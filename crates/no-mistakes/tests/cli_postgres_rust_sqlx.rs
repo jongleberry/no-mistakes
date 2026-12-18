@@ -216,3 +216,20 @@ fn postgres_rust_sqlx_transactions_prove_only_awaited_executors() {
     assert!(text.contains("must start with a /* name */ annotation"));
     assert!(text.contains("leading SQL is unanalyzable"));
 }
+
+#[test]
+fn postgres_rust_sqlx_followups_check_json_snapshot() {
+    let root = rules_path(
+        "postgres-lock-written-rows-only",
+        "fixture",
+        "rust-sqlx-followups",
+    );
+    let report = assert_saved_fixture_report(
+        "postgres_rust_sqlx_followups",
+        &[("executions", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let report = &report["executions"]["report"];
+    assert!(!report.to_string().contains("lock_unchanged"));
+}

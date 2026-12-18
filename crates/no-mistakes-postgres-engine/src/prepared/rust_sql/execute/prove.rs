@@ -1,9 +1,9 @@
 use super::apply::{self, Exec};
 use super::helpers::{self, Bind};
+use super::index::Executions;
 use super::origin::{Built, Root};
 use super::scope::{self, Handle};
 use crate::prepared::rust_sql::{bindings::Bindings, resolve};
-use crate::EmbeddedSqlCall;
 use std::collections::BTreeMap;
 use syn::spanned::Spanned;
 use syn::{Expr, ExprAwait, Lit};
@@ -73,8 +73,7 @@ pub(super) fn origins(
 
 #[expect(clippy::too_many_arguments, reason = "one recorded execution")]
 pub(super) fn record(
-    calls: &mut [EmbeddedSqlCall],
-    starts: &[u32],
+    calls: &mut Executions<'_>,
     start: u32,
     binds: Vec<Option<String>>,
     waited: &ExprAwait,
@@ -82,10 +81,9 @@ pub(super) fn record(
     unconditional: bool,
     exec: Exec,
 ) {
-    let Some(index) = starts.iter().position(|origin| *origin == start) else {
+    let Some((index, call)) = calls.lookup(start) else {
         return;
     };
-    let call = &mut calls[index];
     if call.execution_awaited {
         // A second await of the same origin is still an execution. Drop the single
         // transaction proof instead of toggling the annotation obligation off.
@@ -103,42 +101,23 @@ pub(super) fn record(
     if (range.start as u32) > start {
         call.execution_range = (range.start as u32, range.end as u32);
     }
-    let ambiguous = match exec {
+    match exec {
         Exec::Local { id, line } => {
             call.transaction_id = Some(id);
             call.transaction_line = Some(line);
             call.executor_transaction_known = true;
-            None
+            calls.track(id, index);
         }
         Exec::Borrowed { id } => {
             call.caller_transaction_id = Some(id);
-            None
+            calls.track(id, index);
         }
         Exec::Ambiguous { ids } => {
             call.forget_transaction();
             call.caller_transaction_id = None;
-            Some(ids)
+            calls.obscure(&ids);
         }
-        Exec::Unknown => None,
-    };
-    if let Some(ids) = ambiguous {
-        obscure(calls, &ids);
-    }
-}
-
-pub(super) fn obscure(calls: &mut [EmbeddedSqlCall], ids: &[u32]) {
-    if ids.is_empty() {
-        return;
-    }
-    for call in calls {
-        let hit = call.transaction_id.is_some_and(|id| ids.contains(&id))
-            || call
-                .caller_transaction_id
-                .is_some_and(|id| ids.contains(&id));
-        if hit {
-            call.executor_transaction_known = false;
-            call.execution_unconditional = false;
-        }
+        Exec::Unknown => {}
     }
 }
 

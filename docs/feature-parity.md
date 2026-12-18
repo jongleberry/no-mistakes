@@ -22,13 +22,13 @@ no offset, and transformed UUID predicates share the prepared PostgreSQL
 statement facts used for SQL files and TypeScript and JavaScript executors.
 `postgres-lock-written-rows-only` and `postgres-require-query-annotation` also
 prove awaited Rust SQLx execution on a pool, a connection, or a borrowed
-transaction, including a same-file helper whose caller awaits `fetch` or
-`execute`. A builder that is never awaited, a pool call inside a transaction scope, dynamic
+transaction, including a same-file helper whose caller awaits execution through
+`persistent` or directly polls a `fetch` stream with `next` or `try_next`. A builder that is never awaited, a pool call inside a transaction scope, dynamic
 SQL, a shadowed executor, a missing leading comment, another driver, and
 catalog replay stay unproven. So do a transaction binding that differs across
 `if` branches, a write after a path that can return early, a write inside an
 unpolled `async` block, a compound assignment of a row key, a helper parameter
-shadowed before it is bound, and a second await of the same query origin. A
+shadowed, reassigned, or borrowed mutably before binding, and a second await of the same query origin. A
 match arm or loop that assigns a row key leaves that key unresolved. An
 always-evaluated condition or the input to a `match` keeps its assignment. Branches
 that build the same query with different binds still count as an execution and

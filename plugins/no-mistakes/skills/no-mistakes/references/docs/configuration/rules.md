@@ -1101,7 +1101,9 @@ output type. Other supported inline query macros read SQL first.
 
 `postgres-lock-written-rows-only` and `postgres-require-query-annotation`
 use the same SQLx import and executor names. They credit a query only when
-`fetch`, `fetch_one`, `fetch_optional`, `fetch_all`, or `execute` is awaited.
+`fetch_one`, `fetch_optional`, `fetch_all`, or `execute` is awaited, or when
+`fetch` is directly polled with `.next().await` or `.try_next().await`.
+`persistent` preserves the query origin and bound values.
 A local `pool.begin().await` on a proven pool, connection, or transaction is
 that transaction. A `&mut sqlx::Transaction` parameter is the caller's
 transaction. Reborrows and a move keep that identity until an awaited
@@ -1114,8 +1116,8 @@ executor, a name-only parameter, a cross-file helper, another driver, or
 catalog replay. It also abstains when an `if` leaves a transaction binding
 different on each continuing path, when a later write follows a path that can
 return, when the write sits in an unpolled `async` block, a loop, or a closure,
-when a compound assignment changes a row key, or when the helper body shadows
-a parameter before binding it. A match arm or loop that assigns a row key
+when a compound assignment changes a row key, or when the helper shadows, reassigns,
+or mutably borrows a parameter before binding it. A match arm or loop that assigns a row key
 leaves that key unresolved. An always-evaluated condition or the input to a `match`
 keeps its assignment. Branches that build the same query with different binds
 still count as an execution and do not prove the row. A second await of the same query origin drops

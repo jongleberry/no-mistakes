@@ -1,0 +1,56 @@
+use crate::EmbeddedSqlCall;
+use std::collections::HashMap;
+
+pub(in crate::prepared::rust_sql) struct Executions<'a> {
+    calls: &'a mut [EmbeddedSqlCall],
+    origins: HashMap<u32, usize>,
+    transactions: HashMap<u32, Vec<usize>>,
+    #[cfg(test)]
+    pub(super) work: usize,
+}
+
+impl<'a> Executions<'a> {
+    pub(super) fn new(calls: &'a mut [EmbeddedSqlCall]) -> Self {
+        // Execution ranges can move to the await site. Keep the original offsets.
+        let origins = calls
+            .iter()
+            .enumerate()
+            .map(|(i, call)| (call.execution_range.0, i))
+            .collect();
+        Self {
+            calls,
+            origins,
+            transactions: HashMap::new(),
+            #[cfg(test)]
+            work: 0,
+        }
+    }
+
+    pub(super) fn lookup(&mut self, start: u32) -> Option<(usize, &mut EmbeddedSqlCall)> {
+        #[cfg(test)]
+        {
+            self.work += 1;
+        }
+        let index = *self.origins.get(&start)?;
+        Some((index, &mut self.calls[index]))
+    }
+
+    pub(super) fn track(&mut self, id: u32, index: usize) {
+        self.transactions.entry(id).or_default().push(index);
+    }
+
+    pub(super) fn obscure(&mut self, ids: &[u32]) {
+        // Drain only proofs established so far. Later awaits can establish new ones.
+        for id in ids {
+            for index in self.transactions.remove(id).unwrap_or_default() {
+                #[cfg(test)]
+                {
+                    self.work += 1;
+                }
+                let call = &mut self.calls[index];
+                call.executor_transaction_known = false;
+                call.execution_unconditional = false;
+            }
+        }
+    }
+}

@@ -1,6 +1,7 @@
 mod apply;
 mod control;
 mod helpers;
+mod index;
 mod join;
 mod origin;
 mod place;
@@ -18,14 +19,15 @@ use syn::spanned::Spanned;
 use syn::visit::Visit;
 use syn::{Block, Expr, FnArg, Local, Signature};
 
-pub(super) fn attach(file: &syn::File, calls: &mut [EmbeddedSqlCall]) {
-    let starts = calls.iter().map(|call| call.execution_range.0).collect();
+pub(super) fn attach<'a>(
+    file: &syn::File,
+    calls: &'a mut [EmbeddedSqlCall],
+) -> index::Executions<'a> {
     let mut flow = Flow {
         bindings: Bindings::collect(&file.items),
         locals: Vec::new(),
         scopes: vec![BTreeMap::new()],
-        calls,
-        starts,
+        calls: index::Executions::new(calls),
         helpers: helpers::collect(&file.items),
         function: 0,
         in_fn: false,
@@ -34,14 +36,14 @@ pub(super) fn attach(file: &syn::File, calls: &mut [EmbeddedSqlCall]) {
         may_exit: false,
     };
     flow.visit_file(file);
+    flow.calls
 }
 
 struct Flow<'a> {
     bindings: Bindings,
     locals: Vec<Bindings>,
     scopes: Vec<BTreeMap<String, Handle>>,
-    calls: &'a mut [EmbeddedSqlCall],
-    starts: Vec<u32>,
+    calls: index::Executions<'a>,
     helpers: BTreeMap<String, helpers::Returned>,
     function: u32,
     in_fn: bool,

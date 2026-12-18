@@ -26,6 +26,9 @@ pub(super) fn built(expr: &Expr) -> Option<Built<'_>> {
             built.binds.push(call.args.first()?);
             Some(built)
         }
+        Expr::MethodCall(call) if call.method == "persistent" && call.args.len() == 1 => {
+            built(&call.receiver)
+        }
         Expr::Call(call) => {
             let path = super::super::callee::path(&call.func)?;
             Some(Built {

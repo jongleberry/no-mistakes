@@ -20,7 +20,9 @@ slow-query logs and `EXPLAIN ANALYZE` can name the statement. Line comments
 commands are exempt at both effort levels.
 
 With `importSpecifier: sqlx` and nonempty `executorNames`, awaited Rust
-`fetch` and `execute` calls use the same leading `/* name */` comment. A
+`fetch_one`, `fetch_optional`, `fetch_all`, and `execute` calls use the same
+leading `/* name */` comment. Keep it through `persistent` and on streams
+polled with `.fetch(&pool).next().await` or `.fetch(&pool).try_next().await`. A
 builder that is never awaited, a shadowed executor, and a cross-file helper
 stay unproven. A second await of the same query origin, and branches that build
 the same query with different binds, still count as an execution, so a missing

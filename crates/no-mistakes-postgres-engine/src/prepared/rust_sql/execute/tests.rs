@@ -424,3 +424,64 @@ fn uncertain_control_flow_does_not_clear_a_lock_or_hide_an_execution() {
     assert!(inner_write.bound_parameters.first().unwrap().is_none());
     assert_ne!(inner_lock.bound_parameters, inner_write.bound_parameters);
 }
+
+#[test]
+fn origin_and_invalidation_work_scales_with_executions() {
+    use super::super::{bindings::Bindings, Collector};
+    use syn::visit::Visit;
+
+    fn measure(source: &str, count: usize) -> usize {
+        let file = syn::parse_file(source).unwrap();
+        let mut collector = Collector {
+            bindings: Bindings::collect(&file.items),
+            locals: Vec::new(),
+            calls: Vec::new(),
+        };
+        collector.visit_file(&file);
+        let calls = &mut collector.calls;
+        let work = super::attach(&file, calls).work;
+        assert_eq!(calls.len(), count);
+        for (i, call) in calls.iter().enumerate() {
+            assert!(call.execution_awaited);
+            assert_eq!(call.transaction_id.is_some(), i < count / 2, "{i}");
+            assert_eq!(call.executor_transaction_known, i < count / 4, "{i}");
+            assert_eq!(call.execution_unconditional, i < count / 4, "{i}");
+        }
+        work
+    }
+
+    let small = measure(
+        include_str!("../../../../../../fixtures/rust-sqlx-origins/100.rs"),
+        100,
+    );
+    let large = measure(
+        include_str!("../../../../../../fixtures/rust-sqlx-origins/200.rs"),
+        200,
+    );
+    assert_eq!(small, 125);
+    assert_eq!(large, 2 * small);
+}
+
+#[test]
+fn helper_mutations_break_row_identity_and_only_polled_streams_execute() {
+    let helpers = calls(include_str!(
+        "../../../../../../test-cases/rules/postgres-lock-written-rows-only/fixture/rust-sqlx-followups/src/helpers.rs"
+    )).unwrap();
+    assert_eq!(helpers.len(), 8);
+    for (i, pair) in helpers.chunks_exact(2).enumerate() {
+        let [write, lock] = pair else { unreachable!() };
+        assert!(write.execution_awaited && lock.execution_awaited);
+        assert_eq!(write.transaction_id, lock.transaction_id);
+        assert_eq!(write.bound_parameters == lock.bound_parameters, i == 3);
+    }
+    let builders = calls(include_str!(
+        "../../../../../../test-cases/rules/postgres-lock-written-rows-only/fixture/rust-sqlx-followups/src/builders.rs"
+    )).unwrap();
+    assert_eq!(
+        builders
+            .iter()
+            .map(|call| call.execution_awaited)
+            .collect::<Vec<_>>(),
+        [true, true, true, true, false, false]
+    );
+}

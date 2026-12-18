@@ -1,8 +1,8 @@
 use super::helpers;
+use super::index::Executions;
 use super::origin;
 use super::scope::{self, Handle};
 use crate::prepared::rust_sql::bindings::Bindings;
-use crate::EmbeddedSqlCall;
 use std::collections::BTreeMap;
 use syn::{Expr, ExprAwait};
 
@@ -20,8 +20,7 @@ pub(super) fn note_await(
     bindings: &Bindings,
     locals: &[Bindings],
     helpers: &BTreeMap<String, helpers::Returned>,
-    calls: &mut [EmbeddedSqlCall],
-    starts: &[u32],
+    calls: &mut Executions<'_>,
     function: u32,
     unconditional: bool,
     waited: &ExprAwait,
@@ -29,15 +28,19 @@ pub(super) fn note_await(
     let Expr::MethodCall(call) = super::prove::origin_base(&waited.base) else {
         return;
     };
-    if call.method == "commit" || call.method == "rollback" {
-        return;
-    }
-    if !matches!(
-        call.method.to_string().as_str(),
-        "fetch" | "fetch_one" | "fetch_optional" | "fetch_all" | "execute"
-    ) {
-        return;
-    }
+    let call = match call.method.to_string().as_str() {
+        "fetch_one" | "fetch_optional" | "fetch_all" | "execute" => call,
+        "next" | "try_next" if call.args.is_empty() => {
+            let Expr::MethodCall(stream) = super::prove::origin_base(&call.receiver) else {
+                return;
+            };
+            if stream.method != "fetch" {
+                return;
+            }
+            stream
+        }
+        _ => return,
+    };
     let Some(chain) = origin::built(&call.receiver) else {
         return;
     };
@@ -53,7 +56,6 @@ pub(super) fn note_await(
     for start in found.starts {
         super::prove::record(
             calls,
-            starts,
             start,
             found.binds.clone(),
             waited,

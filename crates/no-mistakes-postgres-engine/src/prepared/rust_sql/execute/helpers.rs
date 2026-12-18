@@ -75,12 +75,12 @@ fn returned_query(
         _ => return None,
     };
     let params = parameters(signature);
-    let shadowed = body_names(block);
+    let invalidated = invalidated_names(block);
     let binds = built
         .binds
         .into_iter()
         .map(|bind| match path_ident(bind) {
-            Some(name) if !shadowed.contains(&name) => params
+            Some(name) if !invalidated.contains(&name) => params
                 .iter()
                 .position(|parameter| parameter == &name)
                 .map(Bind::Param)
@@ -118,12 +118,28 @@ fn pat_name(pattern: &Pat) -> Option<String> {
     }
 }
 
-fn body_names(block: &Block) -> BTreeSet<String> {
+fn invalidated_names(block: &Block) -> BTreeSet<String> {
     struct Names(BTreeSet<String>);
     impl Visit<'_> for Names {
         fn visit_pat_ident(&mut self, pattern: &PatIdent) {
             self.0.insert(pattern.ident.to_string());
             syn::visit::visit_pat_ident(self, pattern);
+        }
+        fn visit_expr(&mut self, expr: &Expr) {
+            let target = match expr {
+                Expr::Assign(assign) => Some(&assign.left),
+                Expr::Binary(binary) if super::control::is_compound(&binary.op) => {
+                    Some(&binary.left)
+                }
+                Expr::Reference(reference) if reference.mutability.is_some() => {
+                    Some(&reference.expr)
+                }
+                _ => None,
+            };
+            if let Some(name) = target.and_then(|place| path_ident(place)) {
+                self.0.insert(name);
+            }
+            syn::visit::visit_expr(self, expr);
         }
         fn visit_item(&mut self, _: &Item) {}
         fn visit_impl_item_fn(&mut self, _: &ImplItemFn) {}

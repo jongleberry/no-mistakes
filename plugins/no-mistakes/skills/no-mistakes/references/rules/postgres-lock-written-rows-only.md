@@ -645,14 +645,15 @@ transaction-local write sets. With `importSpecifier: sqlx` and nonempty
 `query_scalar` calls, including inline macros. Credit requires a proven
 `sqlx::Transaction`: a local `begin().await` on a pool, connection, or
 transaction, or a `&mut sqlx::Transaction` parameter. Reborrows, moves, and a
-same-file helper whose caller awaits `fetch` or `execute` keep that identity
+same-file helper whose caller awaits execution, including a direct
+`fetch` stream poll with `next` or `try_next`, keep that identity
 and the caller's bind. An unawaited builder, a pool or connection call inside
 a transaction scope, dynamic SQL, a shadowed executor, a name-only parameter,
 a cross-file helper, another driver, and catalog replay stay unproven. So does
 an `if` that leaves a different transaction binding on each continuing path, a
 write after a path that can return, a write in an unpolled `async` block, a
 loop, or a closure, a compound assignment of a row key, and a helper parameter
-shadowed in the helper body before it is bound. A match arm or loop that
+shadowed, reassigned, or borrowed mutably before binding. A match arm or loop that
 assigns a row key leaves that key unresolved. An always-evaluated condition or
 the input to a `match` keeps its assignment. Branches that build the same query with
 different binds still count as an execution and do not prove the row. A second await of the same

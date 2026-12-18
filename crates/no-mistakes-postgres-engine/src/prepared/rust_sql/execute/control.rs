@@ -96,7 +96,7 @@ pub(super) fn isolate(flow: &mut Flow, visit: impl FnOnce(&mut Flow)) {
         let next = scope::lookup(&after, &name);
         let (handle, ids) = super::join::replacement(previous.as_ref(), next.as_ref());
         // A maybe-executed region that moves a transaction must not leave the old proof.
-        super::prove::obscure(flow.calls, &ids);
+        flow.calls.obscure(&ids);
         scope::replace(&mut flow.scopes, &name, handle);
     }
 }
@@ -113,7 +113,7 @@ pub(super) fn compound_assign(flow: &mut Flow, expr: &ExprBinary) {
     };
     let name = name.to_string();
     if let Some(handle) = scope::lookup(&flow.scopes, &name) {
-        super::prove::obscure(flow.calls, &scope::transaction_ids(&handle));
+        flow.calls.obscure(&scope::transaction_ids(&handle));
     }
     scope::replace(
         &mut flow.scopes,
@@ -153,7 +153,7 @@ fn merged(left: &Checkpoint, right: &Checkpoint) -> Checkpoint {
     }
 }
 
-fn is_compound(op: &BinOp) -> bool {
+pub(super) fn is_compound(op: &BinOp) -> bool {
     matches!(
         op,
         BinOp::AddAssign(_)

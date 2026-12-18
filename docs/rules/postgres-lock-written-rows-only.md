@@ -23,14 +23,15 @@ check already acquires the required parent KEY SHARE lock.
 <!-- cspell:ignore sqlx -->
 
 Configured Rust SQLx calls use the same checks when `importSpecifier` is
-`sqlx` and `executorNames` is nonempty. A proof requires an awaited `fetch`
-or `execute` on a local `begin().await` or a `&mut sqlx::Transaction`
+`sqlx` and `executorNames` is nonempty. A proof requires an awaited `fetch_one`,
+`fetch_optional`, `fetch_all`, `execute`, or direct `fetch` stream poll
+(`.next().await` or `.try_next().await`) on a local `begin().await` or a `&mut sqlx::Transaction`
 parameter, including a same-file helper the caller awaits. A pool or
 connection call, a builder that is never awaited, dynamic SQL, a shadowed
 executor, an `if` with disagreeing transaction bindings, a write after a path
 that can return, a write in an unpolled `async` block, loop, or closure, a
-compound row-key assignment, and a helper parameter shadowed before it is
-bound stay unresolved. A match arm or loop that assigns a row key leaves that
+compound row-key assignment, and a helper parameter shadowed, reassigned, or borrowed
+mutably before it is bound stay unresolved. A match arm or loop that assigns a row key leaves that
 key unresolved. An always-evaluated condition or the input to a `match` keeps its
 assignment. Branches that build the same query with different binds still count
 as an execution and do not prove the row. A second await of the same query origin drops the

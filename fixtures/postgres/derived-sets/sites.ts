@@ -8,6 +8,7 @@ const BASE = [
   { voteTable: 'a_votes', entityIdColumn: 'a_id', live: true },
   { voteTable: 'b_votes', entityIdColumn: 'b_id', live: false },
 ] as const
+const CALL_BASE = [{ voteTable: 'a_votes', entityIdColumn: 'a_id', live: true }] as const
 const RELATIONS = [{ name: 'topic', election: true }, { name: 'feed', election: false }] as const
 
 // Shape A: sets derived with pure array methods.
@@ -60,11 +61,11 @@ export async function exportedStaysUnproven(voteTable: string) {
 }
 
 // Abstentions: each names the callback that is not pure.
-const CALLED = [...BASE.map(c => ({ table: renamed(c.voteTable), entityColumn: c.entityIdColumn }))]
+const CALLED = [...CALL_BASE.map(c => ({ table: renamed(c.voteTable), entityColumn: c.entityIdColumn }))]
 for (const { table, entityColumn } of CALLED) await query(`SELECT old.id FROM ${table} old WHERE old.${entityColumn} = $1`, [id])
 const MUTABLE = [...BASE.map(c => ({ table: outer, entityColumn: c.entityIdColumn }))]
 for (const { table, entityColumn } of MUTABLE) await query(`SELECT old.id FROM ${table} old WHERE old.${entityColumn} = $1`, [id])
-const BLOCK = [...BASE.map(c => { outer = c.voteTable; return { table: c.voteTable, entityColumn: c.entityIdColumn } })]
+const BLOCK = [...CALL_BASE.map(c => { outer = c.voteTable; return { table: c.voteTable, entityColumn: c.entityIdColumn } })]
 for (const { table, entityColumn } of BLOCK) await query(`SELECT old.id FROM ${table} old WHERE old.${entityColumn} = $1`, [id])
 
 // More than 64 members stays over the cap, however it is built.

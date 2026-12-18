@@ -1,3 +1,4 @@
+use super::effects::chain_has_effects;
 use super::{array_values, unwrap_ts_wrappers, Ctx, Vals};
 use oxc_ast::ast::{ArrayExpression, ArrayExpressionElement, Expression};
 
@@ -29,6 +30,7 @@ pub(in super::super) fn chain_root<'a>(
 #[derive(Default)]
 pub(in super::super) struct Chains {
     roots: Vec<(String, u32)>,
+    effects: bool,
 }
 
 /// Mark a chain's root as read. The mark is revoked if the chain is rejected.
@@ -40,12 +42,20 @@ pub(in super::super) fn note_spread(
     if let Some(root) = chain_root(spread) {
         safe.insert(root.span.start);
         chains.roots.push((root.name.to_string(), root.span.start));
+        chains.effects |= chain_has_effects(spread);
     }
 }
 
-/// Roots a derived array shares objects with, so a write through the copy
-/// reaches them. A chain that cannot be evaluated may write through its
-/// element, so it neither keeps its roots read-only nor stays unshared.
+/// What a derived array shares with its roots, and why it is not closed.
+pub(in super::super) struct Shared {
+    /// (array, root) pairs: a write through the array reaches the root.
+    pub pairs: Vec<(String, String)>,
+    pub failure: Option<String>,
+}
+
+/// Roots a derived array shares objects with. A chain that cannot be evaluated
+/// and has effects may write through its element, so it does not keep its roots
+/// read-only and counts as sharing them.
 pub(in super::super) fn shared_roots(
     array: &ArrayExpression<'_>,
     name: &str,
@@ -53,26 +63,35 @@ pub(in super::super) fn shared_roots(
     source: &str,
     safe: &mut crate::fx::FxHashSet<u32>,
     chains: Chains,
-) -> Vec<(String, String)> {
+) -> Shared {
     let ctx = Ctx::new(all, source);
-    let values = array_values(array, &ctx).ok();
-    let shared = ctx.shared.get() || values.is_none();
-    match values {
-        Some(values) => {
+    let evaluated = array_values(array, &ctx);
+    let mut shared = ctx.shared.get();
+    let mut failure = None;
+    match evaluated {
+        Ok(values) => {
             all.insert(name.to_string(), values);
         }
-        None => chains.roots.iter().for_each(|(_, span)| {
-            safe.remove(span);
-        }),
+        Err(why) => {
+            failure = Some(why);
+            if chains.effects {
+                shared = true;
+                chains.roots.iter().for_each(|(_, span)| {
+                    safe.remove(span);
+                });
+            }
+        }
     }
-    if !shared {
-        return Vec::new();
-    }
-    chains
-        .roots
-        .into_iter()
-        .map(|(root, _)| (name.to_string(), root))
-        .collect()
+    let pairs = if shared {
+        chains
+            .roots
+            .into_iter()
+            .map(|(root, _)| (name.to_string(), root))
+            .collect()
+    } else {
+        Vec::new()
+    };
+    Shared { pairs, failure }
 }
 
 pub(in super::super) fn has_call_spread(array: &ArrayExpression<'_>) -> bool {

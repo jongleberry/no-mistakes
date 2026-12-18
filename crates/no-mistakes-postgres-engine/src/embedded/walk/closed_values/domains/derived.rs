@@ -9,6 +9,7 @@ use oxc_ast::ast::{
     CallExpression, Expression,
 };
 mod chain;
+mod effects;
 mod eval;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -144,6 +145,9 @@ fn run(callback: &ArrowFunctionExpression<'_>, item: &Val, ctx: &Ctx<'_>) -> Res
     let BindingPattern::BindingIdentifier(name) = &param.pattern else {
         return Err("its parameter is not a plain name".into());
     };
+    if callback.params.rest.is_some() {
+        return Err("it has a rest parameter".into());
+    }
     if callback.r#async {
         return Err("it has a block body".into());
     }

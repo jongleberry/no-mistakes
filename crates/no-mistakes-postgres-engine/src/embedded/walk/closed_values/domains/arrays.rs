@@ -74,14 +74,19 @@ impl ScopeVisitor<'_> {
                             );
                         }
                     }
-                    spreads.extend(derived::shared_roots(
+                    let shared = derived::shared_roots(
                         array,
                         &name,
                         &mut speculative,
                         source,
                         &mut uses.safe,
                         chains,
-                    ));
+                    );
+                    spreads.extend(shared.pairs);
+                    if let Some(why) = shared.failure.filter(|_| derived::has_call_spread(array)) {
+                        domains.reasons.insert(name.clone(), why);
+                    }
+
                     if primitive {
                         strings.insert(name.clone());
                     }
@@ -132,7 +137,7 @@ fn close(
             vals.insert(name.clone(), values);
         }
         Err(why) if derived => {
-            domains.reasons.insert(name, why);
+            domains.reasons.entry(name).or_insert(why);
             return;
         }
         Err(_) => {}

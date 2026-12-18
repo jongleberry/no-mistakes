@@ -117,7 +117,10 @@ fn object_value(object: &ObjectExpression<'_>, env: Env<'_>) -> Eval {
         if p.key.is_computed() || key == "__proto__" {
             return Err("it has a computed or special key".into());
         }
-        fields.push((key.to_string(), eval(&p.value, env)?));
+        // A later duplicate key replaces the earlier value, as in JavaScript.
+        let value = eval(&p.value, env)?;
+        fields.retain(|(existing, _)| existing != key.as_ref());
+        fields.push((key.to_string(), value));
     }
     Ok(Val::Obj(fields))
 }

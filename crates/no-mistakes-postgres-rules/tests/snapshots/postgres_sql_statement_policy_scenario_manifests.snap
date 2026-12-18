@@ -221,6 +221,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "spread-alias": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-sql-statement-policy",
+          "message": "postgres-sql-statement-policy option planEvidence.scenarioManifests: binding EXPLAIN_SCENARIO_IDS in spread-alias-ids.mts is not a static array of string literals: it spreads `LEAF_IDS` from `@plans/leaf`; only relative imports are followed"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "spread-assign": {
     "exitCode": 1,
     "report": {
@@ -299,6 +317,42 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "postgres-sql-statement-policy",
           "message": "postgres-sql-statement-policy option planEvidence.scenarioManifests: binding EXPLAIN_SCENARIO_IDS in spread-cycle-ids.mts is not a static array of string literals: it spreads itself through a cycle of bindings"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "spread-import-mutated": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-sql-statement-policy",
+          "message": "postgres-sql-statement-policy option planEvidence.scenarioManifests: binding LEAF_IDS in spread-import-mutated-ids.mts is not a static array of string literals: it is changed after its declaration (reached from binding EXPLAIN_SCENARIO_IDS in spread-import-mutated-ids.mts)"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "spread-init": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-sql-statement-policy",
+          "message": "postgres-sql-statement-policy option planEvidence.scenarioManifests: binding LEAF in spread-init-ids.mts is not a static array of string literals: it is changed after its declaration (reached from binding EXPLAIN_SCENARIO_IDS in spread-init-ids.mts)"
         }
       ],
       "integration": [],

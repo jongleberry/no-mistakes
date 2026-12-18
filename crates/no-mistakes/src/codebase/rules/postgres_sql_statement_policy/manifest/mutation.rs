@@ -6,17 +6,26 @@ use std::collections::HashSet;
 pub(super) fn mutated_names(program: &Program<'_>) -> HashSet<String> {
     let mut names = HashSet::new();
     for statement in &program.body {
-        let Statement::ExpressionStatement(statement) = statement else {
-            continue;
-        };
-        let name = match &statement.expression {
-            Expression::AssignmentExpression(assignment) => target_name(&assignment.left),
-            Expression::CallExpression(call) => call_target(call),
-            _ => None,
-        };
-        names.extend(name.map(str::to_string));
+        match statement {
+            Statement::ExpressionStatement(statement) => {
+                names.extend(mutated_by(&statement.expression).map(str::to_string));
+            }
+            Statement::VariableDeclaration(decl) => {
+                let inits = decl.declarations.iter().filter_map(|d| d.init.as_ref());
+                names.extend(inits.filter_map(mutated_by).map(str::to_string));
+            }
+            _ => {}
+        }
     }
     names
+}
+
+fn mutated_by<'a>(expr: &'a Expression<'a>) -> Option<&'a str> {
+    match expr {
+        Expression::AssignmentExpression(assignment) => target_name(&assignment.left),
+        Expression::CallExpression(call) => call_target(call),
+        _ => None,
+    }
 }
 
 fn target_name<'a>(target: &'a AssignmentTarget<'a>) -> Option<&'a str> {

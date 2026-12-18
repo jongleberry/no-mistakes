@@ -38,7 +38,6 @@ struct Loader<'a> {
     root: &'a Path,
     sources: &'a SourceStore,
     option: &'a str,
-    tsconfig: Option<TsConfig>,
     files: HashMap<PathBuf, Rc<Facts>>,
     done: HashMap<(PathBuf, String), Vec<String>>,
     stack: Vec<(PathBuf, String)>,
@@ -51,7 +50,6 @@ impl<'a> Loader<'a> {
             root,
             sources,
             option,
-            tsconfig: None,
             files: HashMap::new(),
             done: HashMap::new(),
             stack: Vec::new(),
@@ -163,10 +161,16 @@ impl<'a> Loader<'a> {
             let reason = format!("it spreads `{target}`, which is not a const or an import");
             return Err(self.fail(owner, file, &reason));
         };
-        let tsconfig = self.tsconfig.get_or_insert_with(|| {
-            crate::codebase::ts_resolver::resolve_tsconfig(None, self.root).unwrap_or_default()
-        });
-        let resolved = ImportResolver::new(tsconfig)
+        if facts.mutated.contains(target) {
+            return Err(self.fail(target, file, "it is changed after its declaration"));
+        }
+        if !specifier.starts_with('.') {
+            let reason = format!(
+                "it spreads `{target}` from `{specifier}`; only relative imports are followed"
+            );
+            return Err(self.fail(owner, file, &reason));
+        }
+        let resolved = ImportResolver::new(&TsConfig::default())
             .without_cache()
             .resolve(specifier, path);
         let Some(resolved) = resolved else {

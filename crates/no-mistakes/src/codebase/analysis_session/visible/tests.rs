@@ -63,10 +63,17 @@ fn canonical_aliases_and_read_failures_are_shared_without_widening_raw_scopes() 
         observer.snapshot().work["resolver.visible_normalizations"],
         1
     );
+    assert!(session
+        .visible_scopes()
+        .canonical
+        .get(missing.as_path())
+        .is_some_and(|entry| entry.value().is_none()));
+    // Set iteration order determines whether the missing sibling sees a verified parent.
+    let initial_calls = observer.snapshot().work["resolver.visible_canonicalize_calls"];
     session.normalized_visible(&crate::fx::PathSet::from_iter([missing]));
     assert_eq!(
         observer.snapshot().work["resolver.visible_canonicalize_calls"],
-        1
+        initial_calls
     );
 }
 

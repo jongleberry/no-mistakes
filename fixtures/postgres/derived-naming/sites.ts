@@ -177,3 +177,20 @@ export async function c9(voteTable: string) {
   if (!config) throw new RangeError(voteTable)
   await query(`SELECT old.id FROM ${config.table} old WHERE old.id = $1 ORDER BY old.id LIMIT 10 OFFSET 1`, [id])
 }
+// A receiver whose own name contains "callback" still gets the callback named.
+const callbackRows: Record<string, number> = { a: 1 }
+const NAMED = [...(Object.keys(callbackRows) as string[]).flatMap(k => [{ table: `${k}_votes` }])]
+for (const { table } of NAMED) await query(`SELECT old.id FROM ${table} old ORDER BY old.id LIMIT 10 OFFSET 1`)
+// A thrown element can be written by its catch, so the joined text stays open.
+const THROWN = [{ table: 'a_votes' }] as const
+try { THROWN.map(row => { throw row }).join(',') } catch (row: any) { row.table = 'b_votes' }
+const THROWN_FROM = THROWN.map(row => `${row.table}`).join(', ')
+await query(`SELECT t.id FROM ${THROWN_FROM} t ORDER BY t.id LIMIT 10 OFFSET 1`)
+// A wrapped update writes the key, so its conditional is not decided per member.
+export async function c10(wrappedTable: string) {
+  const config = T.find(c => c.table === wrappedTable)
+  if (!config) throw new RangeError(wrappedTable)
+  ;(wrappedTable as any)++
+  await query(`SELECT old.id FROM ${config.table} old WHERE old.id = $1 ORDER BY old.id LIMIT 10
+     ${wrappedTable === 'a_votes' ? 'OFFSET 1' : ''}`, [id])
+}

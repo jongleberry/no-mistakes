@@ -117,11 +117,10 @@ fn derive(call: &CallExpression<'_>, ctx: &Ctx<'_>) -> Result<Vec<Val>, String> 
     };
     let snippet = snippet(ctx.source, callback.span.start, callback.span.end);
     // The callback never runs when its array is open, but it is still named.
-    let source =
-        spread_values(&member.object, ctx).map_err(|why| match why.contains("callback") {
-            true => why,
-            false => format!("{why}, so {method} callback {snippet} cannot run"),
-        })?;
+    let source = spread_values(&member.object, ctx).map_err(|why| match names_callback(&why) {
+        true => why,
+        false => format!("{why}, so {method} callback {snippet} cannot run"),
+    })?;
     let mut out = Vec::new();
     for item in &source {
         let value = run(callback, item, ctx)
@@ -213,4 +212,9 @@ pub(super) fn rows(values: &[Val]) -> Option<super::Rows> {
         items,
         count: values.len(),
     })
+}
+
+// A receiver error that already names a callback, not a name containing the word.
+fn names_callback(why: &str) -> bool {
+    why.starts_with("callback ") || why.contains(" callback ")
 }

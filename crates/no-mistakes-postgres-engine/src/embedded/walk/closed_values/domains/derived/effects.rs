@@ -1,10 +1,11 @@
 //! Whether a chain's callbacks can write: an assignment, an update, a call or
-//! `new`, `delete`, `await` or `yield`, or a callback that is not an arrow.
+//! `new`, `delete`, `throw`, `await` or `yield`, or a callback that is not an arrow.
 //! A rejected chain with none of these only reads, so its root stays closed.
 use super::unwrap_ts_wrappers;
 use oxc_ast::ast::{
     AssignmentExpression, AwaitExpression, CallExpression, Expression, NewExpression,
-    TaggedTemplateExpression, UnaryExpression, UnaryOperator, UpdateExpression, YieldExpression,
+    TaggedTemplateExpression, ThrowStatement, UnaryExpression, UnaryOperator, UpdateExpression,
+    YieldExpression,
 };
 use oxc_ast_visit::{walk, Visit};
 
@@ -80,6 +81,10 @@ impl<'a> Visit<'a> for Found {
         self.0 = true;
     }
     fn visit_update_expression(&mut self, _: &UpdateExpression<'a>) {
+        self.0 = true;
+    }
+    // A thrown element reaches a catch that can write it.
+    fn visit_throw_statement(&mut self, _: &ThrowStatement<'a>) {
         self.0 = true;
     }
     fn visit_call_expression(&mut self, _: &CallExpression<'a>) {

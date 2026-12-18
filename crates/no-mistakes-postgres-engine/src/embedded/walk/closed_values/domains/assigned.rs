@@ -1,10 +1,11 @@
 //! Every name written anywhere in the file, whatever scope it is declared in.
 //! A guarded find proves its key equals the found row's field only while
 //! nothing assigns the key, and a shadowing parameter counts too.
+use super::unwrap_ts_wrappers;
 use crate::embedded::walk::resolve::functions::reassigned::for_each_assigned_name;
 use crate::fx::FxHashSet;
 use oxc_ast::ast::{
-    AssignmentExpression, ForInStatement, ForOfStatement, ForStatementLeft, Program,
+    AssignmentExpression, Expression, ForInStatement, ForOfStatement, ForStatementLeft, Program,
     SimpleAssignmentTarget, UpdateExpression, VariableDeclaration, VariableDeclarationKind,
 };
 use oxc_ast_visit::{walk, Visit};
@@ -40,8 +41,17 @@ impl<'a> Visit<'a> for Assigned {
         walk::walk_variable_declaration(self, declaration);
     }
     fn visit_update_expression(&mut self, update: &UpdateExpression<'a>) {
-        if let SimpleAssignmentTarget::AssignmentTargetIdentifier(id) = &update.argument {
-            self.0.insert(id.name.to_string());
+        match &update.argument {
+            SimpleAssignmentTarget::AssignmentTargetIdentifier(id) => {
+                self.0.insert(id.name.to_string());
+            }
+            target => {
+                if let Some(Expression::Identifier(id)) =
+                    target.get_expression().map(unwrap_ts_wrappers)
+                {
+                    self.0.insert(id.name.to_string());
+                }
+            }
         }
         walk::walk_update_expression(self, update);
     }

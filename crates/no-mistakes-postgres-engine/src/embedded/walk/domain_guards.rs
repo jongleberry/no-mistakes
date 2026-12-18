@@ -106,12 +106,14 @@ impl<'ast> ScopeVisitor<'ast> {
         let Statement::IfStatement(if_statement) = statement else {
             return;
         };
-        let positive = if arm_exits(&if_statement.consequent) {
-            false
-        } else if if_statement.alternate.as_ref().is_some_and(arm_exits) {
-            true
-        } else {
-            return;
+        // When both arms exit the rest of the list is dead, and dead code
+        // keeps the complete domain rather than an arbitrary survivor set.
+        let consequent_exits = arm_exits(&if_statement.consequent);
+        let alternate_exits = if_statement.alternate.as_ref().is_some_and(arm_exits);
+        let positive = match (consequent_exits, alternate_exits) {
+            (true, false) => false,
+            (false, true) => true,
+            _ => return,
         };
         if let Some(guard) = self.domain_guard(&if_statement.test, positive) {
             self.literal_objects

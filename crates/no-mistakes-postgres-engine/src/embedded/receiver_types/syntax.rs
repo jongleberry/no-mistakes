@@ -37,8 +37,10 @@ fn shadow(ty: &mut Type, start: u32, shadows: &[(String, oxc_span::Span)]) {
         Type::Union(types) | Type::Intersection(types) => {
             types.iter_mut().for_each(|ty| shadow(ty, start, shadows))
         }
-        Type::Promise(inner) | Type::Call(inner, ..) => shadow(inner, start, shadows),
-        Type::Object(fields, _, _) => fields
+        Type::Project(inner, _) | Type::Promise(inner) | Type::Call(inner, ..) => {
+            shadow(inner, start, shadows)
+        }
+        Type::Object(fields, ..) => fields
             .values_mut()
             .for_each(|ty| shadow(ty, start, shadows)),
         _ => {}
@@ -56,6 +58,17 @@ fn imported(source: &str, name: String, options: &EmbeddedSqlOptions) -> Type {
 }
 
 impl Module {
+    /// Source modules are shared by all importers. Only the configured entry's
+    /// exported names identify executors when resolving its own signatures.
+    pub fn configure_exports(&mut self, options: &EmbeddedSqlOptions) {
+        self.executors.extend(
+            options
+                .executor_type_names
+                .iter()
+                .filter_map(|name| self.exports.get(name).cloned()),
+        );
+    }
+
     /// The declared types of a file read only as a declaration, such as a
     /// workspace package's `dist/*.d.mts`.
     pub fn from_program(
@@ -123,6 +136,21 @@ impl Module {
 
     fn declaration(&mut self, declaration: &Declaration<'_>, exported: bool) {
         let (name, ty) = match declaration {
+            Declaration::FunctionDeclaration(f) if f.type_parameters.is_none() => {
+                let Some(id) = &f.id else { return };
+                let result = f
+                    .return_type
+                    .as_ref()
+                    .map_or(Type::Gap("undeclared return type"), |ty| {
+                        annotation(&ty.type_annotation)
+                    });
+                let ty = if self.names.contains_key(id.name.as_str()) {
+                    Type::Gap("overloaded function")
+                } else {
+                    super::types::function(&f.params, result)
+                };
+                (&id.name, ty)
+            }
             Declaration::TSTypeAliasDeclaration(alias) if alias.type_parameters.is_none() => {
                 (&alias.id.name, annotation(&alias.type_annotation))
             }
@@ -130,12 +158,13 @@ impl Module {
                 if interface.type_parameters.is_none() =>
             {
                 let mut ty = object(&interface.body.body);
-                if let Type::Object(fields, indexed, bases) = &mut ty {
-                    if let Some(Type::Object(previous, index, parents)) =
+                if let Type::Object(fields, indexed, bases, callable) = &mut ty {
+                    if let Some(Type::Object(previous, index, parents, calls)) =
                         self.names.remove(interface.id.name.as_str())
                     {
                         merge_fields(fields, previous);
                         *indexed |= index;
+                        *callable |= calls;
                         bases.extend(parents);
                     }
                     for base in &interface.extends {

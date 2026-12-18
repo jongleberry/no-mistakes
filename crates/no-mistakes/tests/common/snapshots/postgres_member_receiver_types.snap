@@ -518,6 +518,69 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "shapes": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "caller.ts",
+          "line": 10,
+          "message": "caller.ts:10: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "setup.client.query('TRUNCATE resource')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "caller.ts",
+          "line": 4,
+          "message": "caller.ts:4: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": ";(await pool.connect()).query('TRUNCATE connected')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "caller.ts",
+          "line": 5,
+          "message": "caller.ts:5: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "function clean(admin: Admin) { admin.query('TRUNCATE admin') }",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "caller.ts",
+          "line": 6,
+          "message": "caller.ts:6: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "function run(input: { query: QueryExecutor }) { input.query<number>('TRUNCATE inline') }",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "caller.ts",
+          "line": 7,
+          "message": "caller.ts:7: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "withTransactionForTest(async query => { query.client.query('TRUNCATE contextual') })",
+          "target": "TRUNCATE"
+        }
+      ],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "caller.ts",
+          "line": 11,
+          "reason": "client: any",
+          "receiver": "input.client",
+          "sourceLine": "function missing(input: { client: any }) { input.client.query('TRUNCATE untyped') }"
+        }
+      ],
+      "unprovenMemberQuerySql": 1,
+      "warnings": []
+    }
+  },
   "workspace": {
     "exitCode": 1,
     "report": {

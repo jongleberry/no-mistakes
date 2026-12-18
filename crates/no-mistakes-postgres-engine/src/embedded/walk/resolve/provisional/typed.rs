@@ -13,17 +13,18 @@ pub(super) fn record(
     {
         return false;
     }
-    let Some((start, path)) = visitor.parameter_path(receiver) else {
+    let parameters = &visitor.scoped.parameters;
+    let Some((start, path, request)) = visitor
+        .parameter_path(receiver)
+        .and_then(|(start, path)| Some((start, path.clone(), parameters.request(start, path)?)))
+        .or_else(|| parameters.direct(receiver))
+    else {
         return false;
     };
     let callback = path
         .is_empty()
         .then(|| visitor.scoped.callback_owners.get(&start))
         .flatten();
-    let parameters = &visitor.scoped.parameters;
-    let Some(request) = parameters.request(start, path.clone()) else {
-        return false;
-    };
     // A factory callback can independently establish executor ownership.
     if callback.is_some_and(Vec::is_empty)
         || (!request.requires_strict_proof()

@@ -3,6 +3,8 @@
 use super::EmbeddedSqlOptions;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+mod callable;
+use callable::Step;
 mod declared;
 mod infer;
 mod prove;
@@ -16,12 +18,14 @@ enum Type {
     Executor(String, String),
     Name(String),
     Import(String, String),
-    Object(BTreeMap<String, Type>, bool, Vec<Type>),
+    Object(BTreeMap<String, Type>, bool, Vec<Type>, bool),
     Union(Vec<Type>),
     Intersection(Vec<Type>),
     Promise(Box<Type>),
     /// The declared return types of one method, one per overload.
     Method(Vec<Type>),
+    Function(Vec<Type>, Box<Type>),
+    Project(Box<Type>, Step),
     /// The result of calling `base.method()`, awaited or not.
     Call(Box<Type>, String, bool),
     Generic(&'static str),

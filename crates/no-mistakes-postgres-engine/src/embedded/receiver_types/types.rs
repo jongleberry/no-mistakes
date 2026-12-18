@@ -4,6 +4,9 @@ use oxc_ast::ast::{Class, ClassElement, MethodDefinitionKind, TSSignature, TSTyp
 
 pub(super) fn annotation(ty: &TSType<'_>) -> Type {
     match ty {
+        TSType::TSFunctionType(f) if f.type_parameters.is_none() => {
+            function(&f.params, annotation(&f.return_type.type_annotation))
+        }
         TSType::TSAnyKeyword(_) => Type::Gap("any"),
         TSType::TSUnknownKeyword(_) => Type::Gap("unknown"),
         TSType::TSParenthesizedType(inner) => annotation(&inner.type_annotation),
@@ -57,7 +60,14 @@ pub(super) fn object(members: &[TSSignature<'_>]) -> Type {
             _ => {}
         }
     }
-    Type::Object(fields, indexed, Vec::new())
+    Type::Object(
+        fields,
+        indexed,
+        Vec::new(),
+        members
+            .iter()
+            .any(|m| matches!(m, TSSignature::TSCallSignatureDeclaration(_))),
+    )
 }
 
 /// Instance methods and typed properties of a class declaration.
@@ -88,7 +98,7 @@ pub(super) fn class_object(class: &Class<'_>) -> Type {
             _ => {}
         }
     }
-    Type::Object(fields, false, Vec::new())
+    Type::Object(fields, false, Vec::new(), false)
 }
 
 fn method_overload(
@@ -130,4 +140,20 @@ fn returned(
         Some(ret) => annotation(&ret.type_annotation),
         None => Type::Gap("undeclared return type"),
     }
+}
+
+pub(super) fn function(params: &oxc_ast::ast::FormalParameters<'_>, result: Type) -> Type {
+    let args = params
+        .items
+        .iter()
+        .map(|param| {
+            param
+                .type_annotation
+                .as_ref()
+                .map_or(Type::Gap("untyped parameter"), |ty| {
+                    annotation(&ty.type_annotation)
+                })
+        })
+        .collect();
+    Type::Function(args, Box::new(result))
 }

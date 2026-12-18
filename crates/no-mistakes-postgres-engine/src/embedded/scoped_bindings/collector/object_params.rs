@@ -18,7 +18,12 @@ impl ScopeCollector {
         ident: &oxc_ast::ast::BindingIdentifier<'_>,
         init: &oxc_ast::ast::Expression<'_>,
     ) {
-        let constant = kind == oxc_ast::ast::VariableDeclarationKind::Const;
+        let constant = matches!(
+            kind,
+            oxc_ast::ast::VariableDeclarationKind::Const
+                | oxc_ast::ast::VariableDeclarationKind::AwaitUsing
+                | oxc_ast::ast::VariableDeclarationKind::Using
+        );
         if self.typed && constant && declarator.type_annotation.is_none() {
             let derived = &mut self.found.parameters.derived;
             derived.initialiser(ident.span.start, ident.name.as_str(), init);

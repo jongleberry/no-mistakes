@@ -66,7 +66,7 @@ pub(super) fn method_return(
                 exported(env, name, &target, imported).map_err(|_| missing())?;
             method_return(env, &value, method, &at, &home)
         }
-        Type::Object(fields, _, bases) => match fields.get(method) {
+        Type::Object(fields, _, bases, _) => match fields.get(method) {
             Some(Type::Method(returns)) => match returns.as_slice() {
                 [only] => Ok((only.clone(), file.to_path_buf(), module.clone())),
                 _ => Err(format!("method {method} is overloaded")),

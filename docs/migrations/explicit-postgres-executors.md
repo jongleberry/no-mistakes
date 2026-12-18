@@ -116,10 +116,11 @@ For a configured factory, bind the result first:
 `const tx = openTransaction(); tx.query(sql)`. Inline chains such as
 `openTransaction().query(sql)` do not yet establish receiver provenance,
 whether the factory came from a package or a relative import. `this.db.query`
-and class-field receivers, `pool.connect().query` clients, and untyped
-transaction-callback parameters also lack receiver proof. Binding a pool
-result alone does not suffice: `const client = await pool.connect();
-client.query(sql)` still needs a configured imported type or factory proof.
+and class-field receivers still lack receiver proof. An awaited connection
+can be checked directly or through a local binding when the method's declared
+return type leads to a configured executor. Callback parameters can inherit
+that proof from a helper's declared signature. A missing type leaves the
+query unproven.
 Type wrappers such as `NonNullable<QueryOptions['query']>` do not by themselves
 establish a configured executor parameter.
 Use a locally bound configured factory result or an explicitly typed

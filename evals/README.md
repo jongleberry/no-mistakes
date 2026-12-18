@@ -64,10 +64,12 @@ another. 318 attempts, zero errored, `partial: false` on every flow,
 `~/.cache/no-mistakes/evals/2026-12-17-toolskill/`. Built with
 `python3 evals/readme_table.py skill`.
 
-**Not re-measured after `489af48860`:** three bundled references changed on
-main after this run, `references/docs/cli/tests-plan.md`,
-`references/rules/coverage-patch.md` and `references/tests.md`. The table
-describes the skill at `489af48860`.
+**Not re-measured after `489af48860`:** bundled references changed on main
+after this run, among them `references/docs/cli/tests-plan.md`,
+`references/rules/coverage-patch.md` and `references/tests.md`, and
+`references/docs/postgres-query-annotation/low-effort.md` was added. The
+table describes the skill at `489af48860`; `git diff 489af48860 --
+plugins/no-mistakes/skills/no-mistakes` lists what it does not cover.
 
 | flow | trigger (with-arm) | should-fire Δ | content-only Δ | negatives Δ |
 | --- | --- | --- | --- | --- |

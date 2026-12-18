@@ -201,48 +201,33 @@ fn shrink_error(config: &NoMistakesConfig) -> String {
 }
 
 #[test]
-fn allow_only_shrinks_requires_a_loaded_config_file() {
+fn allow_only_shrinks_without_a_base_requires_check_base() {
     let mut config = shrink_config("head-shrink.yml");
     config.allow_shrink_check = true;
-    config.allow_shrink_base = Some("HEAD".to_string());
     let message = shrink_error(&config);
-    assert!(
-        message.contains("requires a loaded config file"),
-        "{message}"
-    );
+    assert!(message.contains("requires check --base"), "{message}");
 }
 
 #[test]
-fn allow_only_shrinks_without_provenance_is_not_in_the_loaded_file() {
+fn allow_only_shrinks_with_an_unknown_base_cannot_read_the_base_config() {
     let mut config = shrink_config("head-shrink.yml");
     config.allow_shrink_check = true;
-    config.allow_shrink_base = Some("HEAD".to_string());
-    config.loaded_config_path.0 = Some(shrink_dir().join("head-shrink.yml"));
+    config.allow_shrink_base = Some("no-such-revision-for-allow-shrink".to_string());
     let message = shrink_error(&config);
-    assert!(
-        message.contains("is not in the loaded config file"),
-        "{message}"
-    );
+    assert!(message.contains("cannot read the base config"), "{message}");
 }
 
 #[test]
-fn allow_only_shrinks_on_a_rule_outside_the_config_is_not_in_the_loaded_file() {
+fn allow_only_shrinks_is_valid_in_any_config_file_given_a_base() {
     let mut config = shrink_config("head-shrink.yml");
+    config.allow_shrink_check = true;
     config.allow_shrink_base = Some("HEAD".to_string());
-    config.loaded_config_path.0 = Some(shrink_dir().join("head-shrink.yml"));
-    let detached = config.rules[0].clone();
+    let rule = config.rules[0].clone();
     let context = ValidationContext {
         root: &shrink_dir(),
         config: &config,
     };
-    let message = format!(
-        "{:#}",
-        allow_shrink::validate(&detached, &context).unwrap_err()
-    );
-    assert!(
-        message.contains("is not in the loaded config file"),
-        "{message}"
-    );
+    allow_shrink::validate(&rule, &context).unwrap();
 }
 
 #[test]

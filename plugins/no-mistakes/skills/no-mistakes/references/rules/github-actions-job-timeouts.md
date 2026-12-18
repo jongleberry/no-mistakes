@@ -85,7 +85,7 @@ the unnamed application at the same file path and position among enabled rows
 of this rule, including a row with no scope or project target. A base
 application matches one head application at most. With no match, every entry
 is new, and each finding says why it was reported as new; name an application
-before moving it between files. Two rule rows with the same `name` are a config
+before moving it between files. Two `github-actions-job-timeouts` rows with the same `name` are a config
 error, in one file or across fragments; the error names both `file:line`
 locations, so rename one.
 YAML, JSON, and JSONC (comments and trailing commas) parse the same way as

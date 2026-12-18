@@ -19,6 +19,25 @@ person to rediscover it.
 | #1024 | all eleven flows re-baselined; #986's price claim retracted | [The full re-baseline](#the-full-re-baseline), [the variance finding](#the-gate-cannot-resolve-the-difference-it-was-built-on) |
 | #1033 | gate resolution measured; `power.py` added | [METHODOLOGY.md](METHODOLOGY.md#how-large-an-effect-can-a-gate-here-actually-resolve-1025) |
 
+## 2026-12-17 — gates for the flaky-fix description candidate (D1)
+
+Declared before the candidate ran. Candidate: `DESCRIBE` in `rules_variants.py`
+(`testing-rules` and `playwright-rules` name a pull request that fixes a flaky
+or failing test). Control: `--rules-variant control`, single arm, same session,
+`rules-testing`, `rules-playwright` and `rules-offtopic` at `--runs 3`, plus 3
+more attempts of each targeted case. Margins from `python3 evals/power.py
+--runs 3` on the control (`a|obs`).
+
+| gate | needed | control |
+| --- | --- | --- |
+| 1. targeted (`testing-review-widened-random-window`, `playwright-review-clock-blamed-seed-flake`) loaded | ≥ 6/12 | 0/12 |
+| 2. `rules-testing` loaded | ≥ 14/27 | 19/27 |
+| 2. `rules-playwright` loaded | ≥ 8/15 | 12/15 |
+| 3. off-topic loaded | 0/12 | 0/12 |
+| 4. passed overall, testing and playwright (read, not gated) | — | 39/42 |
+
+Ships only if gates 1–3 pass, and only with the user's word.
+
 ## 2026-12-17 — tool skill re-measured, two incident cases added, jsonb rubric stated
 
 **Why.** The first 2026-12-17 run left the tool-skill flows unmeasured after

@@ -21,7 +21,12 @@ import shutil
 # Empty between screens: the 2026-12-10 "writing or reviewing" candidates for
 # dependency-rules and rollout-rules shipped (HISTORY 2026-12-10, second pass).
 # Put the next candidate here before running `describe`.
-DESCRIBE: dict[str, str] = {}
+DESCRIBE: dict[str, str] = {
+    # 2026-12-17 (ROADMAP item 12): name reviewing a fix for a flaky or failing
+    # test, which the incident cases ask for and load 0/12 under control.
+    "testing-rules": "Load before writing, reviewing, or fixing any automated test, test helper, or test runner config such as a coverage threshold, including a pull request that fixes a flaky or failing test even when its cause looks clear (Vitest, Jest, node:test, backend integration tests, React Testing Library, XCTest, xUnit). Lists the test defects to avoid and the patterns that need a stated reason: assertions, mocks, fixtures, isolation, timers, snapshots, coverage. Browser tests also load playwright-rules.",
+    "playwright-rules": "Load before writing, reviewing, or de-flaking a Playwright or other browser end-to-end test or its seed data, including a pull request that fixes a flaky end-to-end test even when its cause looks clear, or adding data-testid attributes to UI. Lists the defects to avoid and the patterns that need a stated reason: waits, locators, test ids, setup and seeding, network mocking, timeouts.",
+}
 
 ENTRY_DESCRIPTION = "Load before writing, reviewing, or fixing code, tests, SQL, migrations, CI workflows, background jobs, infrastructure, or dependencies. Indexes the defects to avoid by topic: tests, PostgreSQL, queues and scheduled jobs, GitHub Actions, TypeScript and Node, React and Next.js, security, third-party APIs, rollout, observability, infra, dependencies, Rust, native apps, and Playwright."
 

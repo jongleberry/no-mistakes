@@ -62,8 +62,33 @@ Rules for adding, changing, running, and recording evals. Scores are in
 - Rules cases end with the shared tail: "General advice, caveats, or lists of
   best practices earn nothing".
 
+## Priority
+
+- Every case has a priority, emitted as a `priority-<level>` tag. Set it from
+  the impact of the mistake and the effort to catch it: critical (money,
+  secrets, irreversible actions, people's data), high (production breaks, data
+  silently dropped, a reviewer misled), medium (rework or review time; the
+  default), low (style or a cost easy to see in review). Non-medium rules
+  cases are listed in `rules_cases.PRIORITY`, tool-skill cases in
+  `generate.TOOL_PRIORITY`.
+- The plugin arm's target is critical 80%, high 70%, medium 60%, low 50%: at
+  3 attempts, 3, 3, 2 and 2 passes. Weights for the weighted pass rate are 4,
+  3, 2, 1. Keep them fixed; rates under other weights are not comparable.
+- The runner cannot run attempts in rounds, so no case stops early.
+
 ## Record
 
+- `cases.csv` holds one row per generated case: its metadata and latest
+  result. After a run, `python3 evals/cases_csv.py update --commit <sha>
+  <report.json>...`; after regenerating cases, `python3 evals/cases_csv.py
+  update` with no reports. The unit tests fail when the CSV and the generated
+  cases differ. `python3 evals/cases_csv.py stats` prints the plain and
+  weighted pass rates.
+- Run with `--keep-temp` so every attempt's trace (each run's `tracePath` in
+  the report) survives the run; without it the runner deletes them. Read
+  non-loading and failing attempts from the trace, not from the final message
+  alone. Delete the kept `/var/tmp/claude-eval-*` directories once the run is
+  recorded.
 - A change to a case, grader, fixture, or the thing under test updates
   README.md and HISTORY.md in the same change. No run: say so in HISTORY.md
   and mark the README rows "not re-measured".

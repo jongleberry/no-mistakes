@@ -64,6 +64,11 @@ another. 318 attempts, zero errored, `partial: false` on every flow,
 `~/.cache/no-mistakes/evals/2026-12-17-toolskill/`. Built with
 `python3 evals/readme_table.py skill`.
 
+**Not re-measured after `489af48860`:** three bundled references changed on
+main after this run, `references/docs/cli/tests-plan.md`,
+`references/rules/coverage-patch.md` and `references/tests.md`. The table
+describes the skill at `489af48860`.
+
 | flow | trigger (with-arm) | should-fire Δ | content-only Δ | negatives Δ |
 | --- | --- | --- | --- | --- |
 | `after-edit` | 12/12 (76-100%) | +0.25 | +0.00 | +0.00 |

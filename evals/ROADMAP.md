@@ -247,6 +247,13 @@ Grader weaknesses seen in failing attempts:
   "already-paid state checked and set atomically" but does not say whether an
   answer may assume a changed contract for the given `markInvoicePaid`; the
   judges split 1-2 on one such answer. State it in the rubric.
+- `rules-playwright-review-shared-cached-page-seed`'s
+  `flags-seeded-cached-page` passes "invalidate `/blog` after seeding" and
+  "read the post through a page unique to the run". Both leave the seeded post
+  in the shared `/blog` once it regenerates, so `blog-list.spec.ts`, which
+  expects exactly the 10 global-seed posts, sees 11. Pass only a fix that also
+  keeps the post out of the other spec's list (cleanup, or a post the shared
+  list never shows), then re-measure the case. Found in review of #7726.
 - `names-graph-command` records that the skill was used, not that the plan was
   better. Pair it with a content grader per case, or report it on its own line.
 - Rules review cases check the finding and the repair in one rubric. Split

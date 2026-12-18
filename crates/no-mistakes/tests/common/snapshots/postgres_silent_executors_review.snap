@@ -28,6 +28,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "offset"
         },
         {
+          "file": "nested.ts",
+          "line": 8,
+          "message": "nested.ts:8: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "before('SELECT id FROM before_parent OFFSET 1')",
+          "target": "offset"
+        },
+        {
           "file": "ordered.ts",
           "line": 8,
           "message": "ordered.ts:8: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
@@ -76,6 +84,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "offset"
         },
         {
+          "file": "subpath-use.ts",
+          "line": 5,
+          "message": "subpath-use.ts:5: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "run('SELECT id FROM subpath OFFSET 1')",
+          "target": "offset"
+        },
+        {
           "file": "wrappers.ts",
           "line": 8,
           "message": "wrappers.ts:8: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
@@ -112,6 +128,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "reason": "unproven fallback left operand",
           "receiver": "run",
           "sourceLine": "run('SELECT id FROM posts OFFSET 1')"
+        },
+        {
+          "file": "nested.ts",
+          "line": 9,
+          "reason": "unproven fallback left operand",
+          "receiver": "after",
+          "sourceLine": "after('SELECT id FROM after_parent OFFSET 1')"
         },
         {
           "file": "ordered.ts",
@@ -156,7 +179,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "run('SELECT id FROM shadowed OFFSET 1')"
         }
       ],
-      "unprovenMemberQuerySql": 10,
+      "unprovenMemberQuerySql": 11,
       "warnings": []
     }
   }

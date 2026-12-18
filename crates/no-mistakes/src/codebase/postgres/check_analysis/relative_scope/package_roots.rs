@@ -101,7 +101,7 @@ fn project_forwarded_factories(
                     binding.exported == candidate.imported_name
                         && match &binding.specifier {
                             Some(source) => {
-                                source == &profile.import_specifier
+                                no_mistakes_postgres_engine::embedded::scoped_bindings::from_configured_module(source, &profile.import_specifier)
                                     && profile.executor_factory_names.contains(&binding.local)
                             }
                             None => local_factory(provider, profile, &binding.local),
@@ -135,7 +135,10 @@ fn local_factory(
     provider.ts.imported_bindings.iter().any(|import| {
         !import.is_type_only
             && import.local == local
-            && import.specifier == profile.import_specifier
+            && no_mistakes_postgres_engine::embedded::scoped_bindings::from_configured_module(
+                &import.specifier,
+                &profile.import_specifier,
+            )
             && profile.executor_factory_names.contains(&import.imported)
     }) || provider
         .postgres()

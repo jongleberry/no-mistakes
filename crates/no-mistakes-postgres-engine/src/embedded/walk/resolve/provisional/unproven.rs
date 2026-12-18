@@ -111,6 +111,31 @@ pub(super) fn record_choice(
 ) {
     let span = call.callee.span();
     let name = visitor.source[span.start as usize..span.end as usize].to_owned();
+    // Source-only extraction consumes confirmed calls without a project resolver.
+    // Confirm local proofs now, then revoke them if a write reaches the lookup.
+    if !choice.reads.is_empty()
+        && choice.groups.is_empty()
+        && choice.gap.is_none()
+        && choice
+            .request()
+            .prove(
+                std::path::Path::new(""),
+                &visitor.scoped.parameters.module,
+                &|_, _, _| None,
+                &|_| None,
+            )
+            .is_ok()
+    {
+        super::push_confirmed(visitor, call, name);
+        let site = unproven_site(
+            visitor,
+            call,
+            &call.callee,
+            visitor.calls.last().expect("confirmed call"),
+        );
+        visitor.record_local_choice(choice, (call.span.start, call.span.end), site);
+        return;
+    }
     if !choice.groups.is_empty() || !choice.reads.is_empty() {
         if !choice.reads.is_empty() {
             visitor

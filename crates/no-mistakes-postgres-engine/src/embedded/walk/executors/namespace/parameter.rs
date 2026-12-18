@@ -1,3 +1,4 @@
+pub(super) mod choices;
 use super::{unwrap_ts_wrappers, Expression, Origin, ScopeVisitor};
 
 impl ScopeVisitor<'_> {
@@ -73,9 +74,8 @@ struct Context {
 }
 
 impl Replacement {
-    fn reaches(&self, call: &ParameterCall, fresh: bool) -> bool {
-        let Some(child) = call
-            .path
+    fn reaches(&self, path: &[String], read: &Context, fresh: bool) -> bool {
+        let Some(child) = path
             .strip_prefix(self.parent.as_slice())
             .and_then(|rest| rest.first())
         else {
@@ -85,7 +85,6 @@ impl Replacement {
             return false;
         }
         let write = &self.context;
-        let read = &call.context;
         // A deferred body or another iteration may observe a later write.
         // Only a shared loop can carry the write back to this particular call.
         // A new argument owns its top-level properties for one invocation.
@@ -145,7 +144,10 @@ impl ScopeVisitor<'_> {
                 continue;
             };
             let fresh = proof.fresh_parameters.contains(&call.start);
-            if !writes.iter().any(|write| write.reaches(&call, fresh)) {
+            if !writes
+                .iter()
+                .any(|write| write.reaches(&call.path, &call.context, fresh))
+            {
                 continue;
             }
             spans.insert(call.span);

@@ -59,7 +59,7 @@ pub(crate) struct MemberQueryProof {
     parameter_calls: Vec<parameter::ParameterCall>,
     replacements: FxHashMap<u32, Vec<parameter::Replacement>>,
     aggregate_receivers: aggregate::AggregateReceivers,
-    reads: FxHashMap<u32, MemberCall>,
+    reads: parameter::choices::Reads,
     captures: Vec<captures::QueryCapture>,
     capture_indices: FxHashMap<u32, FxHashMap<String, Vec<usize>>>,
     captured_calls: Vec<captures::CapturedCall>,

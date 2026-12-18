@@ -67,12 +67,13 @@ pub(super) struct ParameterCall {
 struct Context {
     function: Option<u32>,
     execution_loop: Option<u32>,
+    local_loop: Option<u32>,
     event: u32,
     branches: Vec<(Option<u32>, u32, bool)>,
 }
 
 impl Replacement {
-    fn reaches(&self, call: &ParameterCall) -> bool {
+    fn reaches(&self, call: &ParameterCall, fresh: bool) -> bool {
         let Some(child) = call
             .path
             .strip_prefix(self.parent.as_slice())
@@ -87,7 +88,14 @@ impl Replacement {
         let read = &call.context;
         // A deferred body or another iteration may observe a later write.
         // Only a shared loop can carry the write back to this particular call.
-        if write.execution_loop.is_some() && write.execution_loop == read.execution_loop {
+        // A new argument owns its top-level properties for one invocation.
+        // Objects inside it may still be shared across invocations.
+        let (left, right) = if fresh && self.parent.is_empty() {
+            (write.local_loop, read.local_loop)
+        } else {
+            (write.execution_loop, read.execution_loop)
+        };
+        if left.is_some() && left == right {
             return true;
         }
         (write.event <= read.event || write.function != read.function)
@@ -104,6 +112,7 @@ impl ScopeVisitor<'_> {
         Context {
             function,
             execution_loop,
+            local_loop: self.execution_loop.filter(|_| execution_loop.is_some()),
             event: self.member_query_proof.next_event,
             branches: self.call_fragment_state.param_append_branches.clone(),
         }
@@ -135,7 +144,8 @@ impl ScopeVisitor<'_> {
             let Some(writes) = proof.replacements.get(&call.start) else {
                 continue;
             };
-            if !writes.iter().any(|write| write.reaches(&call)) {
+            let fresh = proof.fresh_parameters.contains(&call.start);
+            if !writes.iter().any(|write| write.reaches(&call, fresh)) {
                 continue;
             }
             spans.insert(call.span);

@@ -62,3 +62,16 @@ export function keys(c: { db: Pool }) {
     c.db = fakePool
   }
 }
+
+export function argumentsInLoop(pool: Pool, shared: { db: Pool }, count: number) {
+  while (count-- > 0) {
+    ;((c: { db: Pool }) => {
+      c.db.query('TRUNCATE fresh_argument')
+      c.db = fakePool
+    })({ db: pool })
+    ;((c: { db: Pool }) => {
+      c.db.query('TRUNCATE shared_argument')
+      c.db = fakePool
+    })(shared)
+  }
+}

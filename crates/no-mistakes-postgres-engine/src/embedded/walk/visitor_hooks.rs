@@ -59,7 +59,7 @@ impl<'a> ScopeVisitor<'a> {
         }
         let reads = self.literal_objects.read_spans.len();
         self.exempt_closed_assertion(call);
-        self.immediate_callee(&call.callee);
+        self.immediate_callee(call);
         self.visit_finite_call(call);
         self.literal_objects.read_spans.truncate(reads);
     }

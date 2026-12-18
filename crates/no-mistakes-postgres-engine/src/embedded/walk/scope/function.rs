@@ -81,16 +81,36 @@ impl ScopeVisitor<'_> {
 impl ScopeVisitor<'_> {
     // A synchronous literal callee runs in its caller's execution order.
     // Nested closures still get their own function identity.
-    pub(in crate::embedded::walk) fn immediate_callee(&mut self, callee: &Expression<'_>) {
-        self.member_query_proof.immediate = match unwrap_ts_wrappers(callee) {
-            Expression::ArrowFunctionExpression(arrow) if !arrow.r#async => Some(arrow.span.start),
+    pub(in crate::embedded::walk) fn immediate_callee(
+        &mut self,
+        call: &oxc_ast::ast::CallExpression<'_>,
+    ) {
+        use oxc_ast::ast::BindingPattern;
+        let (start, params) = match unwrap_ts_wrappers(&call.callee) {
+            Expression::ArrowFunctionExpression(arrow) if !arrow.r#async => {
+                (arrow.span.start, &arrow.params)
+            }
             Expression::FunctionExpression(function)
                 if !function.r#async && !function.generator =>
             {
-                Some(function.span.start)
+                (function.span.start, &function.params)
             }
-            _ => None,
+            _ => return,
         };
+        self.member_query_proof.immediate = Some(start);
+        for (param, argument) in params.items.iter().zip(&call.arguments) {
+            // A spread ends positional correspondence.
+            let Some(value) = argument.as_expression() else {
+                break;
+            };
+            if let (BindingPattern::BindingIdentifier(id), Expression::ObjectExpression(_)) =
+                (&param.pattern, unwrap_ts_wrappers(value))
+            {
+                self.member_query_proof
+                    .fresh_parameters
+                    .insert(id.span.start);
+            }
+        }
     }
 
     pub(in crate::embedded::walk) fn parameter_execution(

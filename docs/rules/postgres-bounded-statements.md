@@ -186,6 +186,14 @@ table. The rule checks each member separately. For example, if a query adds
 paired with their table. Independent choices multiply, and more than 64
 combinations make the statement unanalyzable.
 
+A table list built from other lists counts too. Spreads of `.map`, `.flatMap`
+and `.filter` over closed lists are evaluated statically, so generated table
+sets are checked member by member. A callback that calls a function, reads
+state outside its element or has a block body leaves the set open, and the
+finding names that callback. After `.find` and an early exit on a missing
+member, the fields of the found row expand over every member, because `find`
+can return any of them.
+
 A mutable array or a lookup such as `TABLES[name]` leaves the possible SQL
 open. A record can return inherited properties, so enumerating its own keys
 would miss runtime values.

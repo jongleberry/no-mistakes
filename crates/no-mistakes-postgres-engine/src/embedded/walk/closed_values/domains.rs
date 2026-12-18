@@ -1,6 +1,7 @@
 //! Keep one decision per binding, even when several projected fields are read.
 use super::{unwrap_ts_wrappers, ScopeVisitor};
 use crate::fx::{FxHashMap, FxHashSet};
+use destructure::binding_names;
 use no_mistakes_ts_facts::syntax_helpers::static_property_key_name;
 use oxc_ast::ast::{
     ArrayExpression, ArrayExpressionElement, BinaryOperator, BindingIdentifier, BindingPattern,
@@ -10,7 +11,10 @@ use oxc_ast::ast::{
 };
 use std::sync::Arc;
 mod arrays;
+mod derived;
+mod destructure;
 mod find;
+mod rows;
 mod types;
 mod uses;
 
@@ -37,6 +41,8 @@ pub(in crate::embedded::walk) struct Domains {
     arrays: FxHashMap<String, Arc<Rows>>,
     frames: Vec<FxHashMap<String, Domain>>,
     guards: FxHashMap<u32, u32>,
+    // Why a derived array is not a closed set, named by its callback.
+    reasons: FxHashMap<String, String>,
     missing: Vec<FxHashMap<String, String>>,
 }
 impl Domains {
@@ -112,14 +118,9 @@ impl ScopeVisitor<'_> {
             return;
         };
         let Some(rows) = self.array_rows(xs.name.as_str()) else {
-            if let BindingPattern::BindingIdentifier(id) = &item.id {
-                self.missing_domain(
-                    id.name.as_str(),
-                    format!(
-                        "{} is not a resolved, unchanged module-level const array of literals",
-                        xs.name
-                    ),
-                );
+            let reason = self.unclosed(xs.name.as_str());
+            for name in binding_names(&item.id) {
+                self.missing_domain(name, reason.clone());
             }
             return;
         };
@@ -137,24 +138,7 @@ impl ScopeVisitor<'_> {
             BindingPattern::BindingIdentifier(binding) => {
                 self.domain_bind(binding.name.as_str(), domain)
             }
-            BindingPattern::ObjectPattern(pattern) => {
-                for prop in &pattern.properties {
-                    if prop.key.is_computed() {
-                        continue;
-                    }
-                    if let (Some(field), BindingPattern::BindingIdentifier(binding)) =
-                        (static_property_key_name(&prop.key), &prop.value)
-                    {
-                        self.domain_bind(
-                            binding.name.as_str(),
-                            Domain {
-                                field: Some(field.to_string()),
-                                ..domain.clone()
-                            },
-                        );
-                    }
-                }
-            }
+            BindingPattern::ObjectPattern(pattern) => self.bind_pattern_fields(pattern, &domain),
             _ => {}
         }
     }

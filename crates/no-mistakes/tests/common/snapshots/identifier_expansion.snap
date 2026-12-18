@@ -46,7 +46,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "open.ts",
           "line": 26,
-          "message": "open.ts:26: executed SQL is not statically recoverable for bounded statements",
+          "message": "open.ts:26: changed is not a resolved, unchanged module-level const array of literals",
           "rule": "postgres-bounded-statements",
           "sourceLine": "query(`SELECT 1 FROM ${item.table}`)",
           "target": "unanalyzable"
@@ -190,7 +190,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "open.ts",
           "line": 91,
-          "message": "open.ts:91: executed SQL is not statically recoverable for bounded statements",
+          "message": "open.ts:91: delayedRows is not a resolved, unchanged module-level const array of literals",
           "rule": "postgres-bounded-statements",
           "sourceLine": "query(`SELECT 1 FROM ${delayedHit.table}`)",
           "target": "unanalyzable"

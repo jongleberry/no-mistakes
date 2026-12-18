@@ -8,6 +8,15 @@ exit on `!row` before using its fields. A literal union, `(typeof rows)[number]`
 or `(typeof rows)[number]['table']` can also describe a closed identifier.
 For indexed types, preserve the literal types with `as const`. An inferred
 `string[]` permits arbitrary caller values even when the array never changes.
+A list may also be built with spreads of `.map`, `.flatMap` and `.filter` over
+closed lists, when each callback is an arrow function with an expression body
+that uses only its element: literals, template literals of literals and
+element fields, `===` and `!==` comparisons, `!`, `&&`, `||` and conditionals on
+those fields. Any other callback (a call, a read of outer state, a block body)
+abstains; the finding names the callback, so rewrite it in that form or write
+the list out. A `.find` row can be destructured (`const { table } = row`) or
+read by member, after the exit on `!row`. An exported list is not expanded
+inside a function, because an importer can change it before the function runs.
 Keep independent combinations within 64. Split larger sets into smaller queries.
 Avoid unchecked record lookups such as `TABLES[name]`.
 

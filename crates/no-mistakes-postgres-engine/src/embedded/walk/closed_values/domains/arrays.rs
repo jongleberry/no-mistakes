@@ -1,17 +1,18 @@
+use super::derived::{self, Ctx, Vals};
+use super::rows::rows;
 use super::uses::Uses;
 use super::{
-    static_property_key_name, unwrap_ts_wrappers, Arc, ArrayExpression, ArrayExpressionElement,
-    BindingPattern, Declaration, Domains, Expression, ObjectPropertyKind, Program, Row, Rows,
-    ScopeVisitor, Statement,
+    unwrap_ts_wrappers, Arc, ArrayExpressionElement, BindingPattern, Declaration, Domains,
+    Expression, Program, ScopeVisitor, Statement,
 };
 use crate::fx::FxHashSet;
-use no_mistakes_ts_facts::ast::js_literal;
 use oxc_ast_visit::Visit;
 impl ScopeVisitor<'_> {
     pub(in crate::embedded::walk) fn collect_domains(&mut self, program: &Program<'_>) {
         if self.head_calls_only {
             return;
         }
+        let source = self.source;
         let domains = &mut self.literal_objects.closed.domains;
         let mut candidates = Vec::new();
         let mut uses = Uses::default();
@@ -62,6 +63,12 @@ impl ScopeVisitor<'_> {
                                 }
                             } else {
                                 primitive = false;
+                                if let Some(root) = derived::chain_root(&spread.argument) {
+                                    uses.safe.insert(root.span.start);
+                                    if derived::aliases_root(&spread.argument) {
+                                        spreads.push((name.clone(), root.name.to_string()));
+                                    }
+                                }
                             }
                         } else {
                             primitive &= matches!(
@@ -83,103 +90,57 @@ impl ScopeVisitor<'_> {
         uses.strings = strings;
         uses.visit_program(program);
         let unsafe_names = uses.finish(domains, spreads);
-        for (name, array, annotation, narrow) in candidates {
-            if !unsafe_names.contains(&name) {
-                if let Some((rows, widened)) = rows(array, domains) {
-                    if annotation
-                        .is_some_and(|ty| super::types::matches_tuple(&ty.type_annotation, &rows))
-                    {
-                        domains
-                            .widened_fields
-                            .insert(name.clone(), FxHashSet::default());
-                    } else if let Some(fields) = widened.filter(|_| narrow) {
-                        domains.widened_fields.insert(name.clone(), fields);
-                    }
-                    domains.arrays.insert(name, Arc::new(rows));
-                }
+        let mut vals = Vals::default();
+        for candidate in candidates {
+            if !unsafe_names.contains(&candidate.0) {
+                close(candidate, &mut vals, source, domains);
             }
         }
     }
 }
-// Assertions erase at runtime but may widen the type of a spread, a row,
-// or a single field. Keep the runtime value and revoke only type evidence.
-fn runtime<'a>(expr: &'a Expression<'a>, exact: &mut bool) -> &'a Expression<'a> {
-    let value = unwrap_ts_wrappers(expr);
-    let (preserved, _) = super::super::relation::unwrap_const_preserving(expr);
-    *exact &= std::ptr::eq(value, preserved);
-    value
-}
-// A contextual object type interrupts the array's const context. The
-// row or a field can restore it with its own literal assertion.
-fn contextual(mut row: &Expression<'_>) -> bool {
-    while let Expression::ParenthesizedExpression(inner) = row {
-        row = &inner.expression;
+
+type Candidate<'a> = (
+    String,
+    &'a oxc_allocator::Box<'a, oxc_ast::ast::ArrayExpression<'a>>,
+    Option<&'a oxc_ast::ast::TSTypeAnnotation<'a>>,
+    bool,
+);
+
+/// Record one safe const array: evaluate derived spreads statically, or fall back
+/// to plain literal rows. An array that cannot close records why, for the message.
+fn close(
+    (name, array, annotation, narrow): Candidate<'_>,
+    vals: &mut Vals,
+    source: &str,
+    domains: &mut Domains,
+) {
+    let derived = derived::has_call_spread(array);
+    match derived::array_values(array, &Ctx { vals, source }) {
+        Ok(values) if derived => {
+            if let Some(rows) = derived::rows(&values) {
+                domains.arrays.insert(name.clone(), Arc::new(rows));
+            }
+            vals.insert(name, values);
+            return;
+        }
+        Ok(values) => {
+            vals.insert(name.clone(), values);
+        }
+        Err(why) if derived => {
+            domains.reasons.insert(name, why);
+            return;
+        }
+        Err(_) => {}
     }
-    matches!(row, Expression::TSSatisfiesExpression(_))
-        && !super::super::relation::unwrap_const_preserving(row).1
-}
-fn rows(
-    array: &ArrayExpression<'_>,
-    domains: &Domains,
-) -> Option<(Rows, Option<FxHashSet<String>>)> {
-    let mut widened = FxHashSet::default();
-    let mut exact_elements = true;
-    let mut rows = Rows {
-        items: vec![],
-        count: 0,
+    let Some((rows, widened)) = rows(array, domains) else {
+        return;
     };
-    for element in &array.elements {
-        if let ArrayExpressionElement::SpreadElement(spread) = element {
-            let Expression::Identifier(id) = runtime(&spread.argument, &mut exact_elements) else {
-                return None;
-            };
-            if let Some(fields) = domains.widened_fields.get(id.name.as_str()) {
-                widened.extend(fields.iter().cloned());
-            } else {
-                exact_elements = false;
-            }
-            let source = domains.arrays.get(id.name.as_str())?;
-            rows.count = rows.count.saturating_add(source.count);
-            if rows.count <= 64 {
-                rows.items.extend_from_slice(&source.items)
-            }
-            continue;
-        }
-        let expression = element.as_expression()?;
-        let row = match runtime(expression, &mut exact_elements) {
-            Expression::StringLiteral(s) => {
-                Row::from_iter([(String::new(), js_literal(s).into_owned())])
-            }
-            Expression::ObjectExpression(o) => {
-                let contextual = contextual(expression);
-                let mut row = Row::default();
-                for property in &o.properties {
-                    let ObjectPropertyKind::ObjectProperty(p) = property else {
-                        return None;
-                    };
-                    let mut exact_field =
-                        !contextual || super::super::relation::unwrap_const_preserving(&p.value).1;
-                    let Expression::StringLiteral(value) = runtime(&p.value, &mut exact_field)
-                    else {
-                        return None;
-                    };
-                    let key = static_property_key_name(&p.key)?;
-                    if p.key.is_computed() || key == "__proto__" || key.is_empty() {
-                        return None;
-                    }
-                    if !exact_field {
-                        widened.insert(key.to_string());
-                    }
-                    row.insert(key.to_string(), js_literal(value).into_owned());
-                }
-                row
-            }
-            _ => return None,
-        };
-        rows.count = rows.count.saturating_add(1);
-        if rows.count <= 64 {
-            rows.items.push(row)
-        }
+    if annotation.is_some_and(|ty| super::types::matches_tuple(&ty.type_annotation, &rows)) {
+        domains
+            .widened_fields
+            .insert(name.clone(), FxHashSet::default());
+    } else if let Some(fields) = widened.filter(|_| narrow) {
+        domains.widened_fields.insert(name.clone(), fields);
     }
-    (rows.count > 0).then_some((rows, exact_elements.then_some(widened)))
+    domains.arrays.insert(name, Arc::new(rows));
 }

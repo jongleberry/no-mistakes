@@ -139,6 +139,8 @@ impl ScopeVisitor<'_> {
             return;
         };
         let Some(rows) = self.array_rows(xs) else {
+            let reason = self.unclosed(xs);
+            self.missing_domain(id.name.as_str(), reason);
             return;
         };
         if rows.items.iter().all(|row| row.contains_key(field)) {

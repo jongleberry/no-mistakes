@@ -130,6 +130,11 @@ impl ScopeVisitor<'_> {
 
     pub(super) fn mark_dynamic(&mut self, name: &str) {
         self.forget_closed(name);
+        if let Some(scope) = self.capture_scope(name) {
+            if let Some(choices) = self.member_query_proof.choices.get_mut(&scope) {
+                choices.remove(name);
+            }
+        }
         self.invalidate_query_capture(name);
         self.clear_undeclared_binding(name);
         self.forget_receiver_alias(name);

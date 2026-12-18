@@ -58,7 +58,7 @@ impl TsConfigCatalog {
             .as_ref()
             .map(EffectiveConfig::verbatim_module_syntax)
             .unwrap_or(false);
-        let module = effective.and_then(|config| config.module);
+        let module = effective.and_then(|config| config.module.flatten());
         let path = match path.as_deref().and_then(real_path) {
             Some(path) => path,
             None => normalize_path(&config.dir.join("tsconfig.json")),

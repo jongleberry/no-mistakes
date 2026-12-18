@@ -1,4 +1,17 @@
 impl IndexedWorkspaceMap {
+    /// Overlay nearest-package format metadata without changing workspace
+    /// package selection. Manifest-only sibling views can contribute package
+    /// types while the ordinary workspace map still owns dependency resolution.
+    #[doc(hidden)]
+    pub fn with_package_type_overlay(
+        &self,
+        overlay: std::collections::BTreeMap<PathBuf, Option<String>>,
+    ) -> Self {
+        let mut package_types = self.package_types.as_ref().clone();
+        package_types.extend(overlay);
+        self.clone().with_package_types(package_types)
+    }
+
     #[doc(hidden)]
     pub fn with_package_types(
         mut self,

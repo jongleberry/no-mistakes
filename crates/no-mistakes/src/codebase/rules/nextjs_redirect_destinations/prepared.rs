@@ -30,23 +30,6 @@ impl<'a> PreparedConfigResolver<'a> {
         }
     }
 
-    /// Complete manifest visibility: the request snapshot plus configured
-    /// sibling project snapshots outside the request root.
-    #[doc(hidden)]
-    pub fn manifest_visible_paths(
-        root: &Path,
-        config: &NoMistakesConfig,
-        paths: impl Fn(&Path) -> Arc<Vec<PathBuf>>,
-    ) -> Arc<Vec<PathBuf>> {
-        let mut visible = paths(root);
-        for project in super::super::postgres_sql_statement_policy::manifest_project_roots(root, config) {
-            if !project.starts_with(root) {
-                Arc::make_mut(&mut visible).extend(paths(&project).iter().cloned());
-            }
-        }
-        visible
-    }
-
     /// Prepare extra project ownership only for manifest imports. Ordinary
     /// consumers retain the original catalog even when both rules are enabled.
     #[doc(hidden)]
@@ -67,7 +50,7 @@ impl<'a> PreparedConfigResolver<'a> {
         if roots.is_empty() {
             return None;
         }
-        let visible = Self::manifest_visible_paths(root, config, &paths);
+        let visible = super::prepared_manifest_inputs::visible_paths(root, config, &paths);
         // A failed config still blocks parent aliases. Seed the original
         // candidates, including those that did not load successfully.
         roots.extend(ordinary_roots());
@@ -113,6 +96,57 @@ impl<'a> PreparedConfigResolver<'a> {
     }
 }
 
+struct PreparedRequest<'a> {
+    root: &'a Path,
+    config: &'a NoMistakesConfig,
+    files: &'a [PathBuf],
+    sources: &'a SourceStore,
+}
+
+fn with_prepared<T>(
+    request: PreparedRequest<'_>,
+    paths: impl Fn(&Path) -> Arc<Vec<PathBuf>>,
+    catalog_uses_visible: bool,
+    requirement: &'static str,
+    run: impl FnOnce(&PreparedConfigResolver<'_>) -> anyhow::Result<T>,
+) -> anyhow::Result<T> {
+    let PreparedRequest {
+        root,
+        config,
+        files,
+        sources,
+    } = request;
+    let mut roots = vec![root.to_path_buf()];
+    roots.extend(super::configured_project_roots(root, config));
+    roots.sort();
+    roots.dedup();
+    // Match the ordinary session/catalog's tolerant workspace projection;
+    // unrelated malformed manifests must not block config extraction.
+    let workspace = crate::codebase::package_analysis::load_indexed_from_source_store(root, sources)
+        .unwrap_or_default();
+    let workspace = Arc::new(workspace);
+    let (visible, manifest_workspace) = super::prepared_manifest_inputs::manifest_inputs(
+        root,
+        config,
+        Arc::clone(&workspace),
+        sources,
+        &paths,
+    );
+    let catalog_files = if catalog_uses_visible { visible.as_ref() } else { files };
+    let catalog = TsConfigCatalog::from_visible_and_sources_with_workspace(
+        root, &roots, catalog_files, sources, &workspace,
+    );
+    let session = AnalysisSession::new(crate::diagnostics::current());
+    let manifests = PreparedConfigResolver::manifest_catalog(
+        root, config, &catalog, sources, || roots, || Arc::clone(&workspace), &paths,
+    );
+    let resolver = PreparedConfigResolver::for_request(
+        manifests.as_ref(), &catalog, files, &session, config,
+        || (visible, manifest_workspace),
+    ).expect(requirement);
+    run(&resolver)
+}
+
 /// Prepare the compatibility resolver from the request's already discovered
 /// snapshot, including configured sibling projects outside the request root.
 pub(crate) fn with_visible_snapshot<T>(
@@ -123,29 +157,18 @@ pub(crate) fn with_visible_snapshot<T>(
     sources: &SourceStore,
     run: impl FnOnce(&PreparedConfigResolver<'_>) -> anyhow::Result<T>,
 ) -> anyhow::Result<T> {
-    let mut roots = vec![root.to_path_buf()];
-    roots.extend(super::configured_project_roots(root, config));
-    roots.sort();
-    roots.dedup();
-    let workspace = crate::codebase::package_analysis::load_indexed_from_source_store(root, sources)
-        .unwrap_or_default();
-    let workspace = Arc::new(workspace);
-    let visible = PreparedConfigResolver::manifest_visible_paths(root, config, |path| {
-        snapshot.paths_for(path)
-    });
-    let catalog = TsConfigCatalog::from_visible_and_sources_with_workspace(
-        root, &roots, visible.as_ref(), sources, &workspace,
-    );
-    let session = AnalysisSession::new(crate::diagnostics::current());
-    let manifests = PreparedConfigResolver::manifest_catalog(
-        root, config, &catalog, sources, || roots, || Arc::clone(&workspace),
+    with_prepared(
+        PreparedRequest {
+            root,
+            config,
+            files,
+            sources,
+        },
         |path| snapshot.paths_for(path),
-    );
-    let resolver = PreparedConfigResolver::for_request(
-        manifests.as_ref(), &catalog, files, &session, config,
-        || (visible, workspace),
-    ).expect("snapshot config resolver requires a configured consumer");
-    run(&resolver)
+        true,
+        "snapshot config resolver requires a configured consumer",
+        run,
+    )
 }
 
 /// Compatibility entrypoints own missing preparation; engines only borrow it.
@@ -156,27 +179,18 @@ pub(crate) fn with_standalone<T>(
     sources: &SourceStore,
     run: impl FnOnce(&PreparedConfigResolver<'_>) -> anyhow::Result<T>,
 ) -> anyhow::Result<T> {
-    let mut roots = vec![root.to_path_buf()];
-    roots.extend(super::configured_project_roots(root, config));
-    roots.sort();
-    roots.dedup();
-    // Match the ordinary session/catalog's tolerant workspace projection;
-    // unrelated malformed manifests must not block config extraction.
-    let workspace = crate::codebase::package_analysis::load_indexed_from_source_store(root, sources)
-        .unwrap_or_default();
-    let workspace = Arc::new(workspace);
-    let catalog = TsConfigCatalog::from_visible_and_sources_with_workspace(
-        root, &roots, files, sources, &workspace,
-    );
-    let session = AnalysisSession::new(crate::diagnostics::current());
-    let manifests = PreparedConfigResolver::manifest_catalog(
-        root, config, &catalog, sources, || roots, || Arc::clone(&workspace), |_| sources.inventory().paths(),
-    );
-    let resolver = PreparedConfigResolver::for_request(
-        manifests.as_ref(), &catalog, files, &session, config,
-        || (sources.inventory().paths(), workspace),
-    ).expect("standalone config resolver requires a configured consumer");
-    run(&resolver)
+    with_prepared(
+        PreparedRequest {
+            root,
+            config,
+            files,
+            sources,
+        },
+        |_| sources.inventory().paths(),
+        false,
+        "standalone config resolver requires a configured consumer",
+        run,
+    )
 }
 
 impl no_mistakes_playwright::nextjs_redirect_destinations::AliasResolver

@@ -1,0 +1,18 @@
+projects:
+  app:
+    root: .
+  shared:
+    root: ../shared
+rules:
+  - rule: postgres-sql-statement-policy
+    projects: [app, shared]
+    include: ["esm-query.ts"]
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      bannedStatements: []
+      planEvidence:
+        shapes: [distinct]
+        scenarioManifests:
+          - file: esm-manifest.mts
+            binding: EXPLAIN_SCENARIO_IDS

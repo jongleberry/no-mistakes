@@ -17,4 +17,6 @@ mod exports_strict_tests;
 #[cfg(test)]
 mod indexed_created_require_tests;
 #[cfg(test)]
+mod indexed_package_types_tests;
+#[cfg(test)]
 mod tests;

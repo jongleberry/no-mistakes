@@ -1,3 +1,11 @@
+fn optional_string<'de, D>(deserializer: D) -> std::result::Result<Option<String>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    Ok(Option::<serde_json::Value>::deserialize(deserializer)?
+        .and_then(|value| value.as_str().map(str::to_owned)))
+}
+
 #[derive(Deserialize, Default)]
 struct PackageJson {
     name: Option<String>,
@@ -7,7 +15,7 @@ struct PackageJson {
     exports: Option<serde_json::Value>,
     imports: Option<serde_json::Value>,
     types: Option<String>,
-    #[serde(rename = "type")]
+    #[serde(rename = "type", default, deserialize_with = "optional_string")]
     package_type: Option<String>,
     dependencies: Option<serde_json::Value>,
     #[serde(rename = "devDependencies")]

@@ -5,6 +5,8 @@ use std::path::{Path, PathBuf};
 
 mod dispatch;
 mod prepared;
+#[doc(hidden)]
+pub mod prepared_manifest_inputs;
 pub(crate) use prepared::with_standalone as with_standalone_resolver;
 pub(crate) use prepared::with_visible_snapshot;
 pub use no_mistakes_playwright::nextjs_redirect_destinations::{options, RULE_ID};

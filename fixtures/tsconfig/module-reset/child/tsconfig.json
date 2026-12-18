@@ -1,0 +1,12 @@
+{
+  "extends": [
+    "../base.json",
+    "../reset.json"
+  ],
+  "compilerOptions": {
+    "composite": true
+  },
+  "include": [
+    "src/**/*.ts"
+  ]
+}

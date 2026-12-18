@@ -53,23 +53,18 @@ pub struct DomainCheckInputs<'a> {
 }
 
 impl DomainCheckInputs<'_> {
-    pub(super) fn manifest_visible_paths(&self) -> std::sync::Arc<Vec<PathBuf>> {
-        no_mistakes::codebase::rules::nextjs_redirect_destinations::PreparedConfigResolver::manifest_visible_paths(
-            self.root,
-            self.config,
-            |path| self.visible_paths.paths_for(path),
-        )
-    }
-
     pub(super) fn manifest_inputs(
         &self,
     ) -> (
         std::sync::Arc<Vec<PathBuf>>,
         std::sync::Arc<no_mistakes::codebase::workspaces::IndexedWorkspaceMap>,
     ) {
-        (
-            self.manifest_visible_paths(),
+        no_mistakes::codebase::rules::nextjs_redirect_destinations::prepared_manifest_inputs::manifest_inputs(
+            self.root,
+            self.config,
             self.session.workspace(self.root),
+            &self.sources,
+            |path| self.visible_paths.paths_for(path),
         )
     }
 

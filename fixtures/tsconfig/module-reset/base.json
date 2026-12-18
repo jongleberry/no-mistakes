@@ -1,0 +1,10 @@
+{
+  "compilerOptions": {
+    "module": "NodeNext",
+    "paths": {
+      "@app/*": [
+        "src/*"
+      ]
+    }
+  }
+}

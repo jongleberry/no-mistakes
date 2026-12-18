@@ -12,7 +12,7 @@ pub struct EffectiveConfig {
     pub allow_js: Option<bool>,
     pub out_dir: Option<PathBuf>,
     pub module_resolution: Option<String>,
-    module: Option<String>,
+    module: Option<Option<String>>,
     verbatim_module_syntax: Option<bool>,
     pub references: Vec<PathBuf>,
     identity: BTreeSet<PathBuf>,

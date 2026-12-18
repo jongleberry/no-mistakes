@@ -188,6 +188,24 @@ fn package_type_uses_the_nearest_manifest_even_when_it_shadows_the_root() {
 }
 
 #[test]
+fn non_string_package_type_does_not_drop_root_or_member_metadata() {
+    let root = materialize_workspace_fixture("non-string-package-type");
+    let files = crate::codebase::ts_source::discover_visible_paths(root.path());
+
+    let map = load_indexed_from_files(root.path(), &files).unwrap();
+    let member = map
+        .package_by_name("@fixture/non-string-type")
+        .expect("member metadata survives a non-string package type");
+
+    let entry = root.path().join("packages/member/index.ts");
+    assert_eq!(member.entry.as_deref(), Some(entry.as_path()));
+    assert_eq!(
+        map.package_type_for_file(&root.path().join("packages/member/index.ts")),
+        None
+    );
+}
+
+#[test]
 fn loaded_workspace_reuses_root_dependency_metadata() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/codebase-analysis/codebase-intel/fixture");

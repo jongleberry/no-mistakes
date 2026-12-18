@@ -108,6 +108,38 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:b_votes"
         },
         {
+          "file": "guards.ts",
+          "line": 73,
+          "message": "guards.ts:73: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (table = 'a_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "if (table === 'a_votes') query(`SELECT 1 FROM ${table}`)",
+          "target": "table:a_votes"
+        },
+        {
+          "file": "guards.ts",
+          "line": 78,
+          "message": "guards.ts:78: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (table = 'a_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${table}`)",
+          "target": "table:a_votes"
+        },
+        {
+          "file": "guards.ts",
+          "line": 84,
+          "message": "guards.ts:84: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (row.column = 'a_id', row.table = 'a_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "if (row.table === 'a_votes') query(`SELECT ${row.column} FROM ${row.table}`)",
+          "target": "table:a_votes"
+        },
+        {
+          "file": "guards.ts",
+          "line": 91,
+          "message": "guards.ts:91: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (column = 'a_id', table = 'a_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "if (table === 'a_votes') query(`SELECT ${column} FROM ${table}`)",
+          "target": "table:a_votes"
+        },
+        {
           "file": "open.ts",
           "line": 12,
           "message": "open.ts:12: cannot prove a closed identifier set for tables[name]",

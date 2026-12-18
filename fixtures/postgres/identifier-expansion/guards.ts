@@ -65,3 +65,28 @@ function siblingCaseHelper(table: (typeof guardedTables)[number]) {
       break
   }
 }
+
+const baseRows = [{ table: 'a_votes', column: 'a_id' }, { table: 'b_votes', column: 'b_id' }] as const
+const derivedTables = [...baseRows.map(row => row.table)]
+
+for (const table of derivedTables) {
+  if (table === 'a_votes') query(`SELECT 1 FROM ${table}`)
+}
+
+for (const table of derivedTables) {
+  if (table === 'b_votes') continue
+  query(`SELECT 1 FROM ${table}`)
+}
+
+function findThenGuard(voteTable: string) {
+  const row = baseRows.find(r => r.table === voteTable)
+  if (!row) return
+  if (row.table === 'a_votes') query(`SELECT ${row.column} FROM ${row.table}`)
+}
+
+function findDestructureThenGuard(voteTable: string) {
+  const row = baseRows.find(r => r.table === voteTable)
+  if (!row) return
+  const { table, column } = row
+  if (table === 'a_votes') query(`SELECT ${column} FROM ${table}`)
+}

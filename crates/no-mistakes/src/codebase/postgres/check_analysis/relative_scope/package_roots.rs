@@ -46,6 +46,7 @@ pub(super) fn project_packages(
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
     resolver: &ImportResolver<'_>,
 ) {
+    project_forwarded_factories(files, resolver);
     let mut package_roots = HashMap::<String, PathBuf>::new();
     for (path, facts) in &mut *files {
         let Some(postgres) = facts.postgres_if_present_mut() else {
@@ -74,5 +75,49 @@ pub(super) fn project_packages(
                 |specifier| resolver.resolve(specifier, path),
             );
         }
+    }
+}
+
+/// A local barrel can forward a configured factory without living inside the
+/// package. Use prepared value exports so a same-named local function is ignored.
+fn project_forwarded_factories(
+    files: &mut FileIdMap<CheckFileFacts>,
+    resolver: &ImportResolver<'_>,
+) {
+    let mut forwarded = Vec::new();
+    for (path, file) in &*files {
+        for (index, (profile, facts)) in file.postgres().embedded_sql.iter().enumerate() {
+            for (owner, candidate) in facts.pending_relative.candidates.iter().enumerate() {
+                if !candidate.factory {
+                    continue;
+                }
+                let Some(target) = resolver.resolve(&candidate.specifier, path) else {
+                    continue;
+                };
+                let Some(provider) = files.get(&target) else {
+                    continue;
+                };
+                if provider.ts.exported_bindings.iter().any(|binding| {
+                    binding.exported == candidate.imported_name
+                        && binding.specifier.as_deref() == Some(profile.import_specifier.as_str())
+                        && profile.executor_factory_names.contains(&binding.local)
+                }) {
+                    forwarded.push((path.to_owned(), index, owner as u32));
+                }
+            }
+        }
+    }
+    for (path, index, owner) in forwarded {
+        let postgres = files
+            .get_mut(&path)
+            .unwrap()
+            .postgres_if_present_mut()
+            .unwrap();
+        postgres.embedded_sql[index]
+            .1
+            .pending_relative
+            .typed
+            .forwarded_factories
+            .insert(owner);
     }
 }

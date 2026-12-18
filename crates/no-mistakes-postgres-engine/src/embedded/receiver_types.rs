@@ -63,6 +63,8 @@ impl Parameters {
 #[derive(Default, Clone, Debug, PartialEq, Eq)]
 pub struct Pending {
     pub module: Module,
+    pub(crate) choices: BTreeMap<u32, Choice>,
+    pub forwarded_factories: std::collections::BTreeSet<u32>,
     pub requests: BTreeMap<u32, Request>,
     pub proven: std::collections::BTreeSet<u32>,
 }
@@ -81,5 +83,30 @@ impl Request {
     ) -> Result<(), String> {
         let env = prove::Env::new(resolve, lookup);
         prove::prove(&env, &self.0, &self.1, file, module)
+    }
+}
+
+/// Owners within a group are alternatives. Every callable arm needs a proof.
+#[derive(Default, Clone, Debug, PartialEq, Eq)]
+pub(crate) struct Choice {
+    pub evidence: bool,
+    pub gap: Option<&'static str>,
+    pub groups: BTreeMap<Vec<u32>, &'static str>,
+}
+
+impl Choice {
+    pub fn known(gap: Option<&'static str>) -> Self {
+        Self {
+            evidence: true,
+            gap,
+            ..Self::default()
+        }
+    }
+
+    pub fn relative(owners: Vec<u32>) -> Self {
+        Self {
+            groups: BTreeMap::from([(owners, "unresolved relative executor")]),
+            ..Self::default()
+        }
     }
 }

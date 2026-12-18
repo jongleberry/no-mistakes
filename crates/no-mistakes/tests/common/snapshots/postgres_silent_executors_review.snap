@@ -12,6 +12,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "relative.ts",
+          "line": 12,
+          "message": "relative.ts:12: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await run('SELECT id FROM aliases OFFSET 1')",
+          "target": "offset#2"
+        },
+        {
+          "file": "relative.ts",
+          "line": 5,
+          "message": "relative.ts:5: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await run('SELECT id FROM posts OFFSET 1')",
+          "target": "offset"
+        },
+        {
           "file": "review.ts",
           "line": 13,
           "message": "review.ts:13: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
@@ -30,18 +46,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ],
       "unprovenMemberQuerySites": [
         {
-          "file": "relative.ts",
+          "file": "preview.ts",
           "line": 12,
           "reason": "unproven conditional consequent",
-          "receiver": "run",
-          "sourceLine": "await run('SELECT id FROM aliases OFFSET 1')"
-        },
-        {
-          "file": "relative.ts",
-          "line": 5,
-          "reason": "unproven conditional consequent",
-          "receiver": "run",
-          "sourceLine": "await run('SELECT id FROM posts OFFSET 1')"
+          "receiver": "mixed",
+          "sourceLine": "await mixed('SELECT id FROM posts OFFSET 3')"
         },
         {
           "file": "review.ts",
@@ -58,7 +67,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "after('SELECT id FROM replaced OFFSET 1')"
         }
       ],
-      "unprovenMemberQuerySql": 4,
+      "unprovenMemberQuerySql": 3,
       "warnings": []
     }
   }

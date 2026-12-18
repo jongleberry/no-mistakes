@@ -3,7 +3,7 @@ use super::{unwrap_ts_wrappers, BindingPattern, Expression, ScopeVisitor, Variab
 use oxc_ast::ast::LogicalOperator;
 use std::path::Path;
 
-type Choice = Result<(), &'static str>;
+use crate::embedded::receiver_types::Choice;
 
 impl ScopeVisitor<'_> {
     pub(in crate::embedded::walk) fn remember_executor_choice(
@@ -45,7 +45,7 @@ impl ScopeVisitor<'_> {
                     .choices
                     .get(&self.capture_scope(name)?)?
                     .get(name)
-                    .copied()
+                    .cloned()
             }
             Expression::ConditionalExpression(branch) => self.join_executors(
                 &branch.consequent,
@@ -73,7 +73,9 @@ impl ScopeVisitor<'_> {
                     return None;
                 }
                 if self.query_property_written(member.object()) {
-                    return Some(Err("optional executor property was replaced"));
+                    return Some(Choice::known(Some(
+                        "optional executor property was replaced",
+                    )));
                 }
                 let proven =
                     self.parameter_path(member.object())
@@ -91,11 +93,9 @@ impl ScopeVisitor<'_> {
                                     .is_ok()
                             })
                         });
-                Some(
-                    proven
-                        .then_some(())
-                        .ok_or("unproven optional executor property"),
-                )
+                Some(Choice::known(
+                    (!proven).then_some("unproven optional executor property"),
+                ))
             }
             _ => None,
         }
@@ -111,11 +111,13 @@ impl ScopeVisitor<'_> {
         match value {
             Expression::AwaitExpression(awaited) => self.factory_call(&awaited.argument),
             Expression::CallExpression(_) => self.factory_call(value),
-            _ if self.proven_executor(value) && !self.namespace_expression(value) => Some(Ok(())),
+            _ if self.proven_executor(value) && !self.namespace_expression(value) => {
+                Some(Choice::known(None))
+            }
             // Relative owners are alternatives for a single binding. Do not
             // let one resolved owner prove every branch of a choice.
             _ if self.relative_executor_proof(value).is_some() => {
-                Some(Err("unresolved relative executor"))
+                Some(Choice::relative(self.relative_executor_owners(value)))
             }
             _ => self.executor_choice(value),
         }
@@ -133,12 +135,13 @@ impl ScopeVisitor<'_> {
             return None;
         }
         if self.scoped.factories.contains(name) {
-            return Some(Ok(()));
+            return Some(Choice::known(None));
         }
         self.scoped
             .provisional_factories
-            .contains_key(name)
-            .then_some(Err("unresolved relative factory"))
+            .get(name)
+            .cloned()
+            .map(Choice::relative)
     }
 
     fn join_executors(
@@ -154,13 +157,22 @@ impl ScopeVisitor<'_> {
         if a.is_none() && b.is_none() {
             return None;
         }
-        if a != Some(Ok(())) && !self.absent(left) {
-            return Some(Err(left_gap));
+        let mut result = Choice::default();
+        for (arm, value, reason) in [(a, left, left_gap), (b, right, right_gap)] {
+            if self.absent(value) {
+                continue;
+            }
+            if arm.as_ref().is_none_or(|proof| proof.gap.is_some()) {
+                result.gap.get_or_insert(reason);
+            }
+            if let Some(proof) = arm {
+                result.evidence |= proof.evidence;
+                for owners in proof.groups.into_keys() {
+                    result.groups.entry(owners).or_insert(reason);
+                }
+            }
         }
-        if b != Some(Ok(())) && !self.absent(right) {
-            return Some(Err(right_gap));
-        }
-        Some(Ok(()))
+        Some(result)
     }
 }
 

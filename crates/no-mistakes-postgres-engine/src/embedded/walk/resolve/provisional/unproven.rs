@@ -107,11 +107,21 @@ fn push_text_branch(
 pub(super) fn record_choice(
     visitor: &mut ScopeVisitor<'_>,
     call: &CallExpression<'_>,
-    choice: Result<(), &str>,
+    choice: crate::embedded::receiver_types::Choice,
 ) {
     let span = call.callee.span();
     let name = visitor.source[span.start as usize..span.end as usize].to_owned();
-    let Err(reason) = choice else {
+    if !choice.groups.is_empty() {
+        let owners = choice.groups.keys().flatten().copied().collect();
+        visitor
+            .member_query_proof
+            .typed
+            .choices
+            .insert(visitor.next_seq, choice);
+        super::push_pending(visitor, call, &name, owners, Some(&call.callee));
+        return;
+    }
+    let Some(reason) = choice.gap else {
         super::push_confirmed(visitor, call, name);
         return;
     };

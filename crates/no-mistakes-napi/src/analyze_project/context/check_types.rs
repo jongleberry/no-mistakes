@@ -97,6 +97,9 @@ fn prepare_selected_config(
         if compare_allow {
             selected.allow_shrink_check = true;
             selected.allow_shrink_base = check.base.clone();
+            selected.allow_shrink_explicit_config = check
+                .config_path
+                .is_some_and(|path| !path.as_os_str().is_empty());
         }
         if !check.selection.is_empty() || check.effort.is_some() {
             selected.effort_override = check.effort;

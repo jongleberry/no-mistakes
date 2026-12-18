@@ -6,6 +6,7 @@
 
 mod applications;
 mod base;
+mod batch;
 mod git;
 mod matching;
 mod options;

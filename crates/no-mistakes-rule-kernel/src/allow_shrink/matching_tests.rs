@@ -1,5 +1,6 @@
 use super::applications::applications_in;
-use super::base::{is_fragment, parse_batch, BaseFile};
+use super::base::{is_fragment, BaseFile};
+use super::batch::parse_batch;
 use super::{BaseMatch, HeadApplication, Matcher};
 
 fn file(path: &str, source: &str) -> BaseFile {
@@ -25,6 +26,7 @@ fn base() -> Vec<super::Application> {
             file(".no-mistakes/rules/empty.yml", ""),
         ],
         RULE,
+        false,
     )
     .unwrap()
 }
@@ -59,15 +61,17 @@ fn a_document_that_does_not_parse_or_has_the_wrong_shape_is_an_error() {
         (".no-mistakes/rules/a.yml", "rules: {a: 1}\n"),
     ] {
         assert!(
-            applications_in(&[file(path, source)], RULE).is_err(),
+            applications_in(&[file(path, source)], RULE, false).is_err(),
             "{path}"
         );
     }
-    assert!(applications_in(&[file(".no-mistakes.yml", "")], RULE)
-        .unwrap()
-        .is_empty());
     assert!(
-        applications_in(&[file(".no-mistakes.yml", "rules:\n  - 3\n")], RULE)
+        applications_in(&[file(".no-mistakes.yml", "")], RULE, false)
+            .unwrap()
+            .is_empty()
+    );
+    assert!(
+        applications_in(&[file(".no-mistakes.yml", "rules:\n  - 3\n")], RULE, false)
             .unwrap()
             .is_empty()
     );
@@ -141,7 +145,10 @@ fn an_explicit_fragment_path_with_a_rules_mapping_is_read_as_a_config() {
     let found = applications_in(
         &[file(".no-mistakes/rules/a.yml", "rules:\n  - {rule: r}\n")],
         RULE,
+        true,
     )
     .unwrap();
     assert_eq!(found.len(), 1);
+    let wrapped = file(".no-mistakes/rules/a.yml", "rules:\n  - {rule: r}\n");
+    assert!(applications_in(&[wrapped], RULE, false).is_err());
 }

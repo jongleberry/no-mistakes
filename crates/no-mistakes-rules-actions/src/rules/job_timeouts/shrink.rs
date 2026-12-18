@@ -24,12 +24,15 @@ pub(super) fn findings(host: &impl ActionsRuleHost) -> Result<Vec<RuleFinding>> 
         return Ok(Vec::new());
     }
     let base_ref = host.allow_shrink_base().context(missing_base())?;
-    let explicit = host
-        .explicit_config_path()
-        .map(|path| relative_slash_path(host.root(), path));
-    let files = read_base_files(host.root(), base_ref, explicit.as_deref())
-        .with_context(|| unreadable(base_ref))?;
-    let base = applications_in(&files, RULE_ID)?;
+    let explicit = host.explicit_config_path();
+    let mut files =
+        read_base_files(host.root(), base_ref, explicit).with_context(|| unreadable(base_ref))?;
+    if let Some(path) = explicit {
+        // Name the base file the way the head side does, so positions compare.
+        let name = relative_slash_path(host.root(), path);
+        files.iter_mut().for_each(|file| file.path = name.clone());
+    }
+    let base = applications_in(&files, RULE_ID, explicit.is_some())?;
     let origins = host.rule_application_origins(RULE_ID);
     let mut matcher = Matcher::default();
     let mut findings = Vec::new();

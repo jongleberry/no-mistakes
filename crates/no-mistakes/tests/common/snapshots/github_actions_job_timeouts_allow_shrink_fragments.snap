@@ -23,6 +23,26 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "explicit-above-root": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "<temp>",
+          "line": 8,
+          "message": "allow entry `a.yml#x` raised maxMinutes from 5 to 7; lower the limit, or justify the increase in a reviewed change",
+          "rule": "github-actions-job-timeouts",
+          "target": "a.yml#x"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "explicit-config": {
     "exitCode": 1,
     "report": {

@@ -58,7 +58,7 @@ fn repo(case: &str) -> tempfile::TempDir {
     dir
 }
 
-const CASES: [&str; 12] = [
+const CASES: [&str; 13] = [
     "fragment-unchanged",
     "fragment-raised",
     "fragment-shrunk",
@@ -71,6 +71,7 @@ const CASES: [&str; 12] = [
     "option-line-second",
     "explicit-config",
     "duplicate-names",
+    "explicit-above-root",
 ];
 
 #[test]
@@ -80,11 +81,13 @@ fn github_actions_job_timeouts_allow_shrink_fragments_match_snapshot() {
         .iter()
         .map(|(case, dir)| {
             // `check --config` loads one file with no discovery.
-            let config = match *case {
-                "explicit-config" => dir.path().join("ci.yml"),
-                _ => PathBuf::new(),
+            let (root, config) = match *case {
+                "explicit-config" => (dir.path().to_path_buf(), dir.path().join("ci.yml")),
+                // A shared config above the check root.
+                "explicit-above-root" => (dir.path().join("pkg"), dir.path().join("shared.yml")),
+                _ => (dir.path().to_path_buf(), PathBuf::new()),
             };
-            (*case, dir.path().to_path_buf(), config)
+            (*case, root, config)
         })
         .collect();
     assert_saved_fixture_with_env_and_args(

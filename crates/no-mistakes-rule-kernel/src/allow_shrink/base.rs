@@ -1,11 +1,10 @@
 //! Config files as they were at the merge base, read with one `cat-file` process.
 
-use super::git::{git, redact_shas};
+use super::batch::cat_file;
+use super::git::git;
 use anyhow::{bail, Context, Result};
 use no_mistakes_invocation::RepoPath;
-use std::io::Write;
 use std::path::Path;
-use std::process::{Command, Stdio};
 
 /// Extensions a config file or fragment may have; mirrors `CONFIG_EXTENSIONS`
 /// in the `no-mistakes` crate, which a test there keeps in step.
@@ -25,12 +24,13 @@ pub struct BaseFile {
 /// missing merge base, or a blob Git cannot show is an error: the caller must
 /// fail the run instead of skipping the comparison.
 ///
-/// With `explicit` (a path relative to `root`, from `check --config`) only that
-/// file is read, because an explicit config loads alone with no discovery.
+/// With `explicit` (the file `check --config` selected, which may sit above
+/// `root`) only that file is read, because an explicit config loads alone with
+/// no discovery. Its `path` is relative to the Git toplevel; the caller renames it.
 pub fn read_base_files(
     root: &Path,
     base_ref: &str,
-    explicit: Option<&str>,
+    explicit: Option<&Path>,
 ) -> Result<Vec<BaseFile>> {
     let merge_base = merge_base(root, base_ref)?;
     let toplevel = git(root, &["rev-parse", "--show-toplevel"])
@@ -38,6 +38,20 @@ pub fn read_base_files(
     let toplevel = std::path::PathBuf::from(toplevel.trim())
         .canonicalize()
         .context("canonicalize Git toplevel")?;
+    if let Some(path) = explicit {
+        let path = path
+            .canonicalize()
+            .context("canonicalize the config path")?;
+        let name = RepoPath::from_os_path(&toplevel, &path)
+            .with_context(|| format!("{} is outside the Git worktree", path.display()))?;
+        let name = name.as_str().to_string();
+        let source = cat_file(&toplevel, &merge_base, std::slice::from_ref(&name))?.pop();
+        return Ok(source
+            .flatten()
+            .map(|source| BaseFile { path: name, source })
+            .into_iter()
+            .collect());
+    }
     let root = root.canonicalize().context("canonicalize the check root")?;
     let prefix = RepoPath::from_os_path(&toplevel, &root)
         .with_context(|| format!("{} is outside the Git worktree", root.display()))?;
@@ -49,30 +63,23 @@ pub fn read_base_files(
             format!("{prefix}/{name}")
         }
     };
-    let listed = if explicit.is_some() {
-        String::new()
-    } else {
-        git(
-            &toplevel,
-            &[
-                "ls-tree",
-                "-r",
-                "--name-only",
-                "-z",
-                &merge_base,
-                "--",
-                &at(".no-mistakes/rules"),
-            ],
-        )
-        .with_context(|| "list fragments at the merge base")?
-    };
-    let mut paths: Vec<String> = match explicit {
-        Some(path) => vec![at(path)],
-        None => CONFIG_EXTENSIONS
-            .iter()
-            .map(|extension| at(&format!(".no-mistakes.{extension}")))
-            .collect(),
-    };
+    let listed = git(
+        &toplevel,
+        &[
+            "ls-tree",
+            "-r",
+            "--name-only",
+            "-z",
+            &merge_base,
+            "--",
+            &at(".no-mistakes/rules"),
+        ],
+    )
+    .with_context(|| "list fragments at the merge base")?;
+    let mut paths: Vec<String> = CONFIG_EXTENSIONS
+        .iter()
+        .map(|extension| at(&format!(".no-mistakes.{extension}")))
+        .collect();
     paths.extend(
         listed
             .split('\0')
@@ -121,80 +128,4 @@ pub(super) fn is_fragment(path: &str) -> bool {
     };
     let extension = name.rsplit_once('.').map_or("", |(_, extension)| extension);
     !name.starts_with('.') && CONFIG_EXTENSIONS.contains(&extension)
-}
-
-/// Blob text for each path, `None` when the path is absent at `commit`.
-fn cat_file(toplevel: &Path, commit: &str, paths: &[String]) -> Result<Vec<Option<String>>> {
-    let mut child = Command::new("git")
-        .arg("-C")
-        .arg(toplevel)
-        .args(["cat-file", "--batch"])
-        .env_remove("GIT_DIR")
-        .env_remove("GIT_WORK_TREE")
-        .env_remove("GIT_COMMON_DIR")
-        .env_remove("GIT_INDEX_FILE")
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .context("run git cat-file --batch")?;
-    let mut input = String::new();
-    for path in paths {
-        input.push_str(&format!("{commit}:{path}\n"));
-    }
-    let mut stdin = child.stdin.take().context("open git cat-file stdin")?;
-    // Git answers each request as it reads it, so write from a thread while this one
-    // drains the output; writing it all first deadlocks once both pipes fill.
-    let (written, output) = std::thread::scope(|scope| {
-        let writer = scope.spawn(move || stdin.write_all(input.as_bytes()));
-        let output = child.wait_with_output();
-        (writer.join(), output)
-    });
-    let output = output.context("read git cat-file")?;
-    if let Ok(Err(error)) = written {
-        if output.status.success() {
-            return Err(error).context("write to git cat-file");
-        }
-    }
-    if !output.status.success() {
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        bail!(
-            "{}",
-            redact_shas(&format!("git cat-file failed: {}", stderr.trim()))
-        );
-    }
-    parse_batch(&output.stdout, paths.len())
-}
-
-pub(super) fn parse_batch(bytes: &[u8], count: usize) -> Result<Vec<Option<String>>> {
-    let mut results = Vec::with_capacity(count);
-    let mut at = 0;
-    for _ in 0..count {
-        let end = bytes[at..]
-            .iter()
-            .position(|byte| *byte == b'\n')
-            .context("truncated git cat-file output")?;
-        let header = String::from_utf8_lossy(&bytes[at..at + end]).into_owned();
-        at += end + 1;
-        if header.ends_with(" missing") {
-            results.push(None);
-            continue;
-        }
-        let size: usize = header
-            .rsplit(' ')
-            .next()
-            .and_then(|size| size.parse().ok())
-            .with_context(|| format!("unexpected git cat-file header {header:?}"))?;
-        if !header.contains(" blob ") || bytes.len() < at + size + 1 {
-            bail!(
-                "{}",
-                redact_shas(&format!("cannot read {header:?} at the merge base"))
-            );
-        }
-        results.push(Some(
-            String::from_utf8_lossy(&bytes[at..at + size]).into_owned(),
-        ));
-        at += size + 1;
-    }
-    Ok(results)
 }

@@ -21,7 +21,11 @@ pub struct Application {
 /// A file under `.no-mistakes/rules/` is a bare list of rows; any other file
 /// is a config document with a `rules:` list. A file that cannot be parsed is
 /// an error, never an empty application list.
-pub fn applications_in(files: &[BaseFile], rule_id: &str) -> Result<Vec<Application>> {
+pub fn applications_in(
+    files: &[BaseFile],
+    rule_id: &str,
+    explicit: bool,
+) -> Result<Vec<Application>> {
     let mut found = Vec::new();
     for file in files {
         let value = parse_value(&file.source, Path::new(&file.path)).with_context(|| {
@@ -30,16 +34,19 @@ pub fn applications_in(files: &[BaseFile], rule_id: &str) -> Result<Vec<Applicat
                 file.path
             )
         })?;
-        let rows =
-            if file.path.contains(".no-mistakes/rules/") && !matches!(value, Value::Mapping(_)) {
-                value
-            } else {
-                match value {
-                    Value::Mapping(mut map) => map.remove("rules").unwrap_or(Value::Null),
-                    Value::Null => Value::Null,
-                    _ => bail!("config {} is not a mapping", file.path),
-                }
-            };
+        // An explicit `--config` loads whole, so a file under `rules/` may hold a
+        // `rules:` mapping; a discovered fragment must be a bare list.
+        let bare = file.path.contains(".no-mistakes/rules/")
+            && !(explicit && matches!(value, Value::Mapping(_)));
+        let rows = if bare {
+            value
+        } else {
+            match value {
+                Value::Mapping(mut map) => map.remove("rules").unwrap_or(Value::Null),
+                Value::Null => Value::Null,
+                _ => bail!("config {} is not a mapping", file.path),
+            }
+        };
         let rows = match rows {
             Value::Sequence(rows) => rows,
             Value::Null => Vec::new(),

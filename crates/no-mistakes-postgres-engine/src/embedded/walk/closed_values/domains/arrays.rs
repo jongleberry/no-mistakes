@@ -53,7 +53,7 @@ impl ScopeVisitor<'_> {
                         });
                     let mut primitive = true;
                     let mut chains = derived::Chains::default();
-                    for element in &array.elements {
+                    for (index, element) in array.elements.iter().enumerate() {
                         if let ArrayExpressionElement::SpreadElement(spread) = element {
                             if let Expression::Identifier(source) =
                                 unwrap_ts_wrappers(&spread.argument)
@@ -65,7 +65,12 @@ impl ScopeVisitor<'_> {
                                 }
                             } else {
                                 primitive = false;
-                                derived::note_spread(&spread.argument, &mut uses.safe, &mut chains);
+                                derived::note_spread(
+                                    &spread.argument,
+                                    index,
+                                    &mut uses.safe,
+                                    &mut chains,
+                                );
                             }
                         } else {
                             primitive &= matches!(
@@ -101,9 +106,10 @@ impl ScopeVisitor<'_> {
         uses.visit_program(program);
         let unsafe_names = uses.finish(domains, spreads);
         let mut vals = Vals::default();
+        let mut derived_sets = FxHashSet::default();
         for candidate in candidates {
             if !unsafe_names.contains(&candidate.0) {
-                close(candidate, &mut vals, source, domains);
+                close(candidate, &mut vals, &mut derived_sets, source, domains);
             }
         }
     }
@@ -121,22 +127,32 @@ type Candidate<'a> = (
 fn close(
     (name, array, annotation, narrow): Candidate<'_>,
     vals: &mut Vals,
+    derived_sets: &mut FxHashSet<String>,
     source: &str,
     domains: &mut Domains,
 ) {
-    let derived = derived::has_call_spread(array);
+    let call = derived::has_call_spread(array);
+    // A derived set keeps no stored rows when it is empty, so an array that
+    // spreads one builds its rows from the evaluated values instead.
+    let derived = call
+        || array.elements.iter().any(|element| {
+            matches!(element, ArrayExpressionElement::SpreadElement(spread)
+                if matches!(unwrap_ts_wrappers(&spread.argument), Expression::Identifier(id)
+                    if derived_sets.contains(id.name.as_str())))
+        });
     match derived::array_values(array, &Ctx::new(vals, source)) {
         Ok(values) if derived => {
             if let Some(rows) = derived::rows(&values) {
                 domains.arrays.insert(name.clone(), Arc::new(rows));
             }
+            derived_sets.insert(name.clone());
             vals.insert(name, values);
             return;
         }
         Ok(values) => {
             vals.insert(name.clone(), values);
         }
-        Err(why) if derived => {
+        Err(why) if call => {
             domains.reasons.entry(name).or_insert(why);
             return;
         }

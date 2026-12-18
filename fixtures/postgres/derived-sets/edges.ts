@@ -202,3 +202,136 @@ export async function aliasRoot(name: string) {
   if (!found) return
   await query(`SELECT 1 FROM ${found.table}`)
 }
+
+// A short-circuit guard reads its right side only when the left does not decide.
+const GUARD_ROWS = [
+  { table: 'a_votes', kind: 'x', live: true },
+  { table: 'b_votes', kind: 'y' },
+]
+const GUARDED = [...GUARD_ROWS.filter(c => c.kind === 'x' && c.live)]
+for (const row of GUARDED) await query(`SELECT 1 FROM ${row.table}`)
+const GUARDED_OR = [...GUARD_ROWS.filter(c => c.kind === 'y' || c.live)]
+for (const row of GUARDED_OR) await query(`SELECT 1 FROM ${row.table}`)
+// Control: the right side is read for the row that has no `live` field.
+const UNGUARDED = [...GUARD_ROWS.filter(c => c.kind !== 'x' && c.live)]
+for (const row of UNGUARDED) await query(`SELECT 1 FROM ${row.table}`)
+
+// An empty derived set next to a literal row leaves the nonempty list closed.
+const WITH_EMPTY = [...EMPTY_SET, { table: 'a_votes' }]
+for (const row of WITH_EMPTY) await query(`SELECT 1 FROM ${row.table}`)
+
+// A read-only method on the root does not poison it: FILTER_EQ above still expands.
+const SLICED_ROOT = [...ROOT.slice(0)]
+for (const row of SLICED_ROOT) await query(`SELECT 1 FROM ${row.table}`)
+const CONCATENATED = [...ROOT.concat([]).map(c => c)]
+for (const row of CONCATENATED) await query(`SELECT 1 FROM ${row.table}`)
+// Control: writing through a copy that aliases the root still makes the root unsafe.
+const SLICE_WRITTEN_ROOT = [{ table: 'a_votes' }]
+const SLICE_WRITTEN = [...SLICE_WRITTEN_ROOT.slice(0)]
+SLICE_WRITTEN[0].table = 'b_votes'
+for (const row of SLICE_WRITTEN_ROOT) await query(`SELECT 1 FROM ${row.table}`)
+
+// Each root of an array is aliased on its own: exporting MIXED exports A, not B.
+const A = [{ table: 'a_votes', live: true }]
+const B = [{ table: 'b_votes' }]
+export const MIXED = [...A.filter(c => c.live), ...B.map(c => ({ table: c.table }))]
+export async function findInA(name: string) {
+  const found = A.find(c => c.table === name)
+  if (!found) return
+  await query(`SELECT 1 FROM ${found.table}`)
+}
+export async function findInB(name: string) {
+  const found = B.find(c => c.table === name)
+  if (!found) return
+  await query(`SELECT 1 FROM ${found.table}`)
+}
+
+// A destructuring inside a block after the guard reads fields and keeps no alias.
+const NESTED = [{ table: 'a_votes', column: 'a_id' }, { table: 'b_votes', column: 'b_id' }]
+export async function nestedIf(name: string, flag: boolean) {
+  const hit = NESTED.find(c => c.table === name)
+  if (!hit) return
+  if (flag) {
+    const { table, column } = hit
+    await query(`SELECT 1 FROM ${table} WHERE ${column} = $1`, [flag])
+  }
+}
+export async function nestedLoop(name: string) {
+  const hit = NESTED.find(c => c.table === name)
+  if (!hit) return
+  for (const _ of [1, 2]) {
+    const { table } = hit
+    await query(`SELECT 1 FROM ${table}`)
+  }
+}
+export async function nestedKinds(name: string, flag: boolean, items: string[]) {
+  const hit = NESTED.find(c => c.table === name)
+  if (!hit) return
+  if (flag) {
+    await query(`SELECT 1 FROM ${hit.table}`)
+  } else {
+    const { table } = hit
+    await query(`SELECT 2 FROM ${table}`)
+  }
+  try {
+    const { table } = hit
+    await query(`SELECT 3 FROM ${table}`)
+  } catch {
+    const { table } = hit
+    await query(`SELECT 4 FROM ${table}`)
+  } finally {
+    const { table } = hit
+    await query(`SELECT 5 FROM ${table}`)
+  }
+  switch (name) {
+    case 'a_votes': {
+      const { table } = hit
+      await query(`SELECT 6 FROM ${table}`)
+    }
+  }
+  while (flag) {
+    const { table } = hit
+    await query(`SELECT 7 FROM ${table}`)
+    break
+  }
+  do {
+    const { table } = hit
+    await query(`SELECT 8 FROM ${table}`)
+  } while (!flag)
+  for (const key in items) {
+    const { table } = hit
+    await query(`SELECT 9 FROM ${table}`)
+  }
+  outer: for (;;) {
+    const { table } = hit
+    await query(`SELECT 10 FROM ${table}`)
+    break outer
+  }
+  for (let i = 0; i < 1; i++) {
+    const { table } = hit
+    await query(`SELECT 11 FROM ${table}`)
+  }
+}
+// Control: a nested destructured name read outside a template still escapes.
+declare function sink(value: string): void
+const NESTED_ESCAPE = [{ table: 'a_votes' }]
+export async function nestedEscape(name: string, flag: boolean) {
+  const hit = NESTED_ESCAPE.find(c => c.table === name)
+  if (!hit) return
+  if (flag) {
+    const { table } = hit
+    sink(table)
+  }
+  await query(`SELECT 1 FROM ${hit.table}`)
+}
+
+// A rejected chain over strings shares nothing with its root.
+declare function other(name: string): boolean
+const NAMES = ['a_votes', 'b_votes']
+const SORTED = [...NAMES.filter(n => other(n)).sort()]
+for (const name of SORTED) await query(`SELECT 1 FROM ${name}`)
+for (const name of NAMES) await query(`SELECT 1 FROM ${name}`)
+// Control: a rejected chain over objects can still write through its element.
+const OBJECT_NAMES = [{ table: 'a_votes' }]
+const OBJECT_SORTED = [...OBJECT_NAMES.filter(n => other(n.table)).sort()]
+for (const row of OBJECT_NAMES) await query(`SELECT 1 FROM ${row.table}`)

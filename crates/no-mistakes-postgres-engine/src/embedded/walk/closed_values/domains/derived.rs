@@ -43,25 +43,42 @@ impl<'a> Ctx<'a> {
 }
 /// The elements of a const array, with each spread resolved.
 pub(super) fn array_values(array: &ArrayExpression<'_>, ctx: &Ctx<'_>) -> Result<Vec<Val>, String> {
+    array_values_by_element(array, ctx, &mut Vec::new())
+}
+
+/// Like `array_values`, and `shares` gets one entry per element reached: whether
+/// that element's value may hold an object of its root. An element that failed
+/// counts as sharing, because evaluation stopped before it could be seen.
+pub(super) fn array_values_by_element(
+    array: &ArrayExpression<'_>,
+    ctx: &Ctx<'_>,
+    shares: &mut Vec<bool>,
+) -> Result<Vec<Val>, String> {
     let mut out = Vec::new();
     for element in &array.elements {
-        if let ArrayExpressionElement::SpreadElement(spread) = element {
-            out.extend(spread_values(&spread.argument, ctx)?);
-        } else {
-            let expression = element.as_expression().ok_or("holes are not closed")?;
-            out.push(eval(
-                expression,
-                Env {
-                    elem: None,
-                    shared: &ctx.shared,
-                },
-            )?);
-        }
+        let before = ctx.shared.replace(false);
+        let values = element_values(element, ctx);
+        let shared = ctx.shared.get();
+        ctx.shared.set(before || shared);
+        shares.push(shared || values.is_err());
+        out.extend(values?);
         if out.len() > MAX_MEMBERS {
             return Err("more than 4096 members".into());
         }
     }
     Ok(out)
+}
+
+fn element_values(element: &ArrayExpressionElement<'_>, ctx: &Ctx<'_>) -> Result<Vec<Val>, String> {
+    if let ArrayExpressionElement::SpreadElement(spread) = element {
+        return spread_values(&spread.argument, ctx);
+    }
+    let expression = element.as_expression().ok_or("holes are not closed")?;
+    let env = Env {
+        elem: None,
+        shared: &ctx.shared,
+    };
+    Ok(vec![eval(expression, env)?])
 }
 
 pub(super) use chain::{has_call_spread, note_spread, shared_roots, Chains};

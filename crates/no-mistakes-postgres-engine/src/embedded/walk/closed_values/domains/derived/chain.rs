@@ -1,9 +1,12 @@
-use super::effects::chain_has_effects;
-use super::{array_values, unwrap_ts_wrappers, Ctx, Vals};
+use super::effects::{chain_has_effects, COPYING, IN_PLACE};
+use super::{array_values_by_element, unwrap_ts_wrappers, Ctx, Val, Vals};
 use oxc_ast::ast::{ArrayExpression, ArrayExpressionElement, Expression};
 
-/// The root array of a `.map`, `.flatMap` or `.filter` chain. Any other method
-/// (`fill`, `sort`, `splice`) may write to the root, so it is not a chain.
+/// The root array of a chain of `.map`, `.flatMap`, `.filter`, `.slice` and
+/// `.concat` calls. Each makes a new array, so none writes to the root. A
+/// no-argument `.sort()` or `.reverse()` is also a link, but only on such a
+/// copy. Any other method (`fill`, `splice`, a sort of the root itself) may
+/// write to the root, so it is not a chain.
 pub(in super::super) fn chain_root<'a>(
     spread: &'a Expression<'a>,
 ) -> Option<&'a oxc_ast::ast::IdentifierReference<'a>> {
@@ -11,38 +14,56 @@ pub(in super::super) fn chain_root<'a>(
     if !matches!(current, Expression::CallExpression(_)) {
         return None;
     }
+    // Set while an in-place link waits for a copying link below it.
+    let mut needs_copy = false;
     while let Expression::CallExpression(call) = current {
         let Expression::StaticMemberExpression(member) = unwrap_ts_wrappers(&call.callee) else {
             return None;
         };
-        if !matches!(member.property.name.as_str(), "map" | "flatMap" | "filter") {
+        let method = member.property.name.as_str();
+        if COPYING.contains(&method) {
+            needs_copy = false;
+        } else if IN_PLACE.contains(&method) && call.arguments.is_empty() {
+            needs_copy = true;
+        } else {
             return None;
         }
         current = unwrap_ts_wrappers(&member.object);
     }
     match current {
-        Expression::Identifier(id) => Some(id),
+        Expression::Identifier(id) if !needs_copy => Some(id),
         _ => None,
     }
 }
 
-/// The chains one array spreads, noted while its elements are scanned.
-#[derive(Default)]
-pub(in super::super) struct Chains {
-    roots: Vec<(String, u32)>,
+/// One chain an array spreads: its root, the element it is, and whether a
+/// callback in it can write.
+struct Chain {
+    root: String,
+    span: u32,
+    element: usize,
     effects: bool,
 }
+
+/// The chains one array spreads, noted while its elements are scanned.
+#[derive(Default)]
+pub(in super::super) struct Chains(Vec<Chain>);
 
 /// Mark a chain's root as read. The mark is revoked if the chain is rejected.
 pub(in super::super) fn note_spread(
     spread: &Expression<'_>,
+    element: usize,
     safe: &mut crate::fx::FxHashSet<u32>,
     chains: &mut Chains,
 ) {
     if let Some(root) = chain_root(spread) {
         safe.insert(root.span.start);
-        chains.roots.push((root.name.to_string(), root.span.start));
-        chains.effects |= chain_has_effects(spread);
+        chains.0.push(Chain {
+            root: root.name.to_string(),
+            span: root.span.start,
+            element,
+            effects: chain_has_effects(spread),
+        });
     }
 }
 
@@ -53,9 +74,16 @@ pub(in super::super) struct Shared {
     pub failure: Option<String>,
 }
 
-/// Roots a derived array shares objects with. A chain that cannot be evaluated
-/// and has effects may write through its element, so it does not keep its roots
-/// read-only and counts as sharing them.
+/// A root that holds only strings has no object to share or to write through.
+fn only_strings(all: &Vals, root: &str) -> bool {
+    all.get(root)
+        .is_some_and(|values| values.iter().all(|value| matches!(value, Val::Str(_))))
+}
+
+/// Roots a derived array shares objects with, one decision per spread. A
+/// spread that cannot be evaluated may have missed a returned element, so it
+/// counts as sharing its root. If it also has effects, it may write through its
+/// element, so it does not keep that root read-only.
 pub(in super::super) fn shared_roots(
     array: &ArrayExpression<'_>,
     name: &str,
@@ -65,32 +93,27 @@ pub(in super::super) fn shared_roots(
     chains: Chains,
 ) -> Shared {
     let ctx = Ctx::new(all, source);
-    let evaluated = array_values(array, &ctx);
-    let mut shared = ctx.shared.get();
-    let mut failure = None;
-    match evaluated {
-        Ok(values) => {
-            all.insert(name.to_string(), values);
+    let mut shares = Vec::new();
+    let evaluated = array_values_by_element(array, &ctx, &mut shares);
+    let mut pairs = Vec::new();
+    for chain in chains.0 {
+        if only_strings(all, &chain.root) {
+            continue;
         }
-        Err(why) => {
-            // Evaluation stopped early, so it may have missed a returned element.
-            failure = Some(why);
-            shared = true;
-            if chains.effects {
-                chains.roots.iter().for_each(|(_, span)| {
-                    safe.remove(span);
-                });
-            }
+        if evaluated.is_err() && chain.effects {
+            safe.remove(&chain.span);
+        }
+        // An element that was never reached may share too.
+        if shares.get(chain.element).copied().unwrap_or(true) {
+            pairs.push((name.to_string(), chain.root));
         }
     }
-    let pairs = if shared {
-        chains
-            .roots
-            .into_iter()
-            .map(|(root, _)| (name.to_string(), root))
-            .collect()
-    } else {
-        Vec::new()
+    let failure = match evaluated {
+        Ok(values) => {
+            all.insert(name.to_string(), values);
+            None
+        }
+        Err(why) => Some(why),
     };
     Shared { pairs, failure }
 }

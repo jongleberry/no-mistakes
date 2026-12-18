@@ -92,6 +92,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "export function property(c: { db: Client }) { c.db.query('TRUNCATE nested_client') }",
           "target": "TRUNCATE"
+        },
+        {
+          "file": "packages/db/caller.ts",
+          "line": 7,
+          "message": "packages/db/caller.ts:7: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "export function wrapped(c: Client) { c.db.query('TRUNCATE nested_transaction') }",
+          "target": "TRUNCATE"
         }
       ],
       "unprovenMemberQuerySites": [
@@ -108,9 +116,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "reason": "non-executor union member: object is not a configured executor",
           "receiver": "c",
           "sourceLine": "export function reverse(c: Transaction | Foreign) { c.query('TRUNCATE foreign_last') }"
+        },
+        {
+          "file": "packages/db/caller.ts",
+          "line": 8,
+          "reason": "search: object is not a configured executor",
+          "receiver": "c.search",
+          "sourceLine": "export function search(c: Client) { c.search.query('TRUNCATE unrelated_search') }"
         }
       ],
-      "unprovenMemberQuerySql": 2,
+      "unprovenMemberQuerySql": 3,
       "warnings": []
     }
   },

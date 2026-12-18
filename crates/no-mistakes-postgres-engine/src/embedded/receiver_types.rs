@@ -93,8 +93,8 @@ fn prove<'a>(
         Type::Import(source, name) => {
             let missing = || format!("unresolved type {name} from {source}");
             let (target, configured) = resolve(source, name, file).ok_or_else(missing)?;
-            if configured {
-                return prove(&Type::Executor, path, file, module, resolve, lookup, budget);
+            if configured && path.is_empty() {
+                return Ok(());
             }
             let imported = lookup(&target).ok_or_else(missing)?;
             let local = imported.exports.get(name).ok_or_else(missing)?;

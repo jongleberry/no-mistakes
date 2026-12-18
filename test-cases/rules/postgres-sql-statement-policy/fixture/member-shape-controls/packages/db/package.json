@@ -1,0 +1,1 @@
+{"name":"@example/db","version":"1.0.0","exports":{".":"./index.ts","./sql":"./sql.ts"}}

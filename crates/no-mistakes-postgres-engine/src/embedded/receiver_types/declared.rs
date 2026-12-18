@@ -16,24 +16,48 @@ pub(super) fn exported(
     file: &Path,
     module: Module,
 ) -> Result<Exported, String> {
+    lookup_export(env, name, file, module, false)
+}
+
+impl Module {
+    pub(super) fn lookup(&self, name: &str, value: bool) -> Option<&Type> {
+        if value {
+            self.values.get(name)
+        } else {
+            self.names.get(name)
+        }
+    }
+}
+
+pub(super) fn lookup_export(
+    env: &Env<'_>,
+    name: &str,
+    file: &Path,
+    module: Module,
+    value: bool,
+) -> Result<Exported, String> {
     env.spend()?;
-    if let Some(local) = module.exports.get(name) {
+    let (exports, stars) = if value {
+        (&module.value_exports, &module.value_stars)
+    } else {
+        (&module.exports, &module.stars)
+    };
+    if let Some(local) = exports.get(name) {
         let value = module
-            .names
-            .get(local)
+            .lookup(local, value)
             .cloned()
             .ok_or_else(|| format!("unresolved export {name}"))?;
         let executor = module.executors.contains(local);
         return Ok(((value, file.to_path_buf(), module), executor));
     }
-    for source in module.stars.clone() {
+    for source in stars.clone() {
         let Some((target, _)) = (env.resolve)(&source, name, file) else {
             continue;
         };
         let Some(next) = (env.lookup)(&target) else {
             continue;
         };
-        if let Ok(found) = exported(env, name, &target, next) {
+        if let Ok(found) = lookup_export(env, name, &target, next, value) {
             return Ok(found);
         }
     }
@@ -66,7 +90,7 @@ pub(super) fn method_return(
                 exported(env, name, &target, imported).map_err(|_| missing())?;
             method_return(env, &value, method, &at, &home)
         }
-        Type::Object(fields, _, bases) => match fields.get(method) {
+        Type::Object(fields, _, bases, _) => match fields.get(method) {
             Some(Type::Method(returns)) => match returns.as_slice() {
                 [only] => Ok((only.clone(), file.to_path_buf(), module.clone())),
                 _ => Err(format!("method {method} is overloaded")),

@@ -108,7 +108,11 @@ an index signature, `any`, `unknown`, a generic, or a mixed union. The proof
 follows re-exports, `export *` and tsconfig `paths` aliases, type aliases and
 intersections (a property on any member counts; an `any` member abstains), and
 a workspace package's declared `types`/`exports` entry, such as `dist/*.d.mts`.
-A `const client = await pool.connect()` takes the declared return type of
+For `input.query(sql)` with `input: { query: QueryExecutor }`, declare a call
+signature on the configured executor type. For an arrow callback, declare
+its parameter type in the helper signature. For `await using tx = await begin()`,
+declare the factory return type, for example `() => Promise<{ client: Client }>`.
+An inline `(await pool.connect()).query(sql)` or a `const client = await pool.connect()` takes the declared return type of
 `connect` on the type of `pool`, read from the package's declaration (for
 example `@types/pg`). It abstains on an overloaded or undeclared method, an
 unawaited promise, a generic method, and a name bound more than once in the

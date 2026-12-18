@@ -135,12 +135,18 @@ fn object_value(object: &ObjectExpression<'_>, env: Env<'_>) -> Eval {
 }
 
 fn logical(l: &LogicalExpression<'_>, env: Env<'_>) -> Eval {
-    let (left, right) = (boolean(&l.left, env)?, boolean(&l.right, env)?);
-    match l.operator {
-        LogicalOperator::And => Ok(Val::Bool(left && right)),
-        LogicalOperator::Or => Ok(Val::Bool(left || right)),
-        _ => Err("it uses `??`".into()),
+    // JavaScript reads the right side only when the left does not decide the
+    // result, so a guard such as `c.kind === 'x' && c.live` never reads `live`
+    // for a row of another kind.
+    let decides = match l.operator {
+        LogicalOperator::And => false,
+        LogicalOperator::Or => true,
+        _ => return Err("it uses `??`".into()),
+    };
+    if boolean(&l.left, env)? == decides {
+        return Ok(Val::Bool(decides));
     }
+    Ok(Val::Bool(boolean(&l.right, env)?))
 }
 
 fn comparison(b: &BinaryExpression<'_>, env: Env<'_>) -> Eval {

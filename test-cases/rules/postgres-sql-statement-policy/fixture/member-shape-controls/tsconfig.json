@@ -1,0 +1,1 @@
+{"compilerOptions":{"paths":{"@alias/db":["./packages/db/index.ts"]}}}

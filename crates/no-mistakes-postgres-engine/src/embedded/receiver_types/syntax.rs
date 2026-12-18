@@ -2,7 +2,8 @@ use super::types::{annotation, class_object, merge_fields, object};
 use super::{EmbeddedSqlOptions, Module, Parameters, Type};
 use no_mistakes_ts_facts::ast::{js_literal, module_export_name};
 use oxc_ast::ast::{
-    Declaration, ImportDeclarationSpecifier, Program, Statement, TSType, TSTypeName,
+    Declaration, ImportDeclarationSpecifier, ImportOrExportKind, Program, Statement, TSType,
+    TSTypeName,
 };
 
 impl Parameters {
@@ -25,7 +26,7 @@ impl Parameters {
     }
 }
 
-fn shadow(ty: &mut Type, start: u32, shadows: &[(String, oxc_span::Span)]) {
+pub(super) fn shadow(ty: &mut Type, start: u32, shadows: &[(String, oxc_span::Span)]) {
     match ty {
         Type::Name(name)
             if shadows
@@ -37,8 +38,10 @@ fn shadow(ty: &mut Type, start: u32, shadows: &[(String, oxc_span::Span)]) {
         Type::Union(types) | Type::Intersection(types) => {
             types.iter_mut().for_each(|ty| shadow(ty, start, shadows))
         }
-        Type::Promise(inner) | Type::Call(inner, ..) => shadow(inner, start, shadows),
-        Type::Object(fields, _, _) => fields
+        Type::Project(inner, _) | Type::Promise(inner) | Type::Call(inner, ..) => {
+            shadow(inner, start, shadows)
+        }
+        Type::Object(fields, ..) => fields
             .values_mut()
             .for_each(|ty| shadow(ty, start, shadows)),
         _ => {}
@@ -66,10 +69,7 @@ impl Module {
         let mut module = Module::default();
         module.collect(program, options);
         if configured_package {
-            module.executors = (module.names.keys())
-                .filter(|name| options.executor_type_names.contains(name))
-                .cloned()
-                .collect();
+            module.configure_declarations(options);
         }
         module
     }
@@ -85,12 +85,25 @@ impl Module {
                         };
                         let name = module_export_name(&spec.imported).to_string();
                         let ty = imported(&source, name, options);
+                        if import.import_kind == ImportOrExportKind::Value
+                            && spec.import_kind == ImportOrExportKind::Value
+                        {
+                            self.values.insert(spec.local.name.to_string(), ty.clone());
+                        }
                         self.names.insert(spec.local.name.to_string(), ty);
                     }
                 }
                 Statement::ExportDeclaration(export) => self.declaration(&export.declaration, true),
                 Statement::ExportNamedDeclaration(export) => {
                     for spec in &export.specifiers {
+                        if export.export_kind == ImportOrExportKind::Value
+                            && spec.export_kind == ImportOrExportKind::Value
+                        {
+                            self.value_exports.insert(
+                                module_export_name(&spec.exported).to_string(),
+                                module_export_name(&spec.local).to_string(),
+                            );
+                        }
                         self.exports.insert(
                             module_export_name(&spec.exported).to_string(),
                             module_export_name(&spec.local).to_string(),
@@ -98,6 +111,10 @@ impl Module {
                     }
                 }
                 Statement::ExportAllDeclaration(export) if export.exported.is_none() => {
+                    if export.export_kind == ImportOrExportKind::Value {
+                        self.value_stars
+                            .push(js_literal(&export.source).to_string());
+                    }
                     self.stars.push(js_literal(&export.source).to_string());
                 }
                 Statement::ExportFromDeclaration(export) => {
@@ -105,10 +122,14 @@ impl Module {
                         let name = module_export_name(&spec.exported).to_string();
                         let local = module_export_name(&spec.local).to_string();
                         let key = format!("\0{name}");
-                        self.names.insert(
-                            key.clone(),
-                            imported(&js_literal(&export.source), local, options),
-                        );
+                        let ty = imported(&js_literal(&export.source), local, options);
+                        if export.export_kind == ImportOrExportKind::Value
+                            && spec.export_kind == ImportOrExportKind::Value
+                        {
+                            self.values.insert(key.clone(), ty.clone());
+                            self.value_exports.insert(name.clone(), key.clone());
+                        }
+                        self.names.insert(key.clone(), ty);
                         self.exports.insert(name, key);
                     }
                 }
@@ -122,6 +143,7 @@ impl Module {
     }
 
     fn declaration(&mut self, declaration: &Declaration<'_>, exported: bool) {
+        self.value_declaration(declaration, exported);
         let (name, ty) = match declaration {
             Declaration::TSTypeAliasDeclaration(alias) if alias.type_parameters.is_none() => {
                 (&alias.id.name, annotation(&alias.type_annotation))
@@ -130,12 +152,13 @@ impl Module {
                 if interface.type_parameters.is_none() =>
             {
                 let mut ty = object(&interface.body.body);
-                if let Type::Object(fields, indexed, bases) = &mut ty {
-                    if let Some(Type::Object(previous, index, parents)) =
+                if let Type::Object(fields, indexed, bases, callable) = &mut ty {
+                    if let Some(Type::Object(previous, index, parents, calls)) =
                         self.names.remove(interface.id.name.as_str())
                     {
                         merge_fields(fields, previous);
                         *indexed |= index;
+                        *callable |= calls;
                         bases.extend(parents);
                     }
                     for base in &interface.extends {

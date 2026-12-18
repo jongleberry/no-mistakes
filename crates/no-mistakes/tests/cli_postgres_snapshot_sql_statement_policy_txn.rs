@@ -460,42 +460,24 @@ fn member_receiver_types_check_json_snapshot() {
     assert_saved_fixture_report(
         "postgres_member_receiver_types",
         &[
+            ("shapes", "member-shapes", "member-shapes.yml"),
+            ("entry", "member-entry", "member-shapes.yml"),
+            ("controls", "member-shape-controls", "member-shapes.yml"),
+            ("package", "member-package", "member-package.yml"),
+            ("control", "member-control", "member-review.yml"),
+            ("replacement", "member-replacement", "member-review.yml"),
+            ("review", "member-review", "member-review.yml"),
+            ("edges", "member-edges", "member-types.yml"),
+            ("parameters", "member-types", "member-types.yml"),
+            ("workspace", "member-workspace", "member-workspace.yml"),
+        ]
+        .map(|(name, fixture, config)| {
             (
-                "package",
-                rules_path(rule, "fixture", "member-package"),
-                rules_path(rule, "configs", "member-package.yml"),
-            ),
-            (
-                "control",
-                rules_path(rule, "fixture", "member-control"),
-                rules_path(rule, "configs", "member-review.yml"),
-            ),
-            (
-                "replacement",
-                rules_path(rule, "fixture", "member-replacement"),
-                rules_path(rule, "configs", "member-review.yml"),
-            ),
-            (
-                "review",
-                rules_path(rule, "fixture", "member-review"),
-                rules_path(rule, "configs", "member-review.yml"),
-            ),
-            (
-                "edges",
-                rules_path(rule, "fixture", "member-edges"),
-                rules_path(rule, "configs", "member-types.yml"),
-            ),
-            (
-                "parameters",
-                rules_path(rule, "fixture", "member-types"),
-                rules_path(rule, "configs", "member-types.yml"),
-            ),
-            (
-                "workspace",
-                rules_path(rule, "fixture", "member-workspace"),
-                rules_path(rule, "configs", "member-workspace.yml"),
-            ),
-        ],
+                name,
+                rules_path(rule, "fixture", fixture),
+                rules_path(rule, "configs", config),
+            )
+        }),
         &[],
         &[],
     );

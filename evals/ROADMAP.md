@@ -125,8 +125,14 @@ control ran, so the run does not say whether the body changes moved
 anything. The four flows whose references changed again after
 `ad54cbaf9d` (`after-edit`, `before-edit`, `napi`, `usage`) were re-measured
 at `994f49a6a3` the same night, each within one attempt of the first run
-([entry](HISTORY.md#2026-12-17--full-rules-run-json-rule-reworded-haiku-run-four-tool-skill-flows)). Nothing left to do unless a comparison with the old
-body is wanted.
+([entry](HISTORY.md#2026-12-17--full-rules-run-json-rule-reworded-haiku-run-four-tool-skill-flows)). The other seven flows were re-measured
+at `ad0b99525a` on 2026-12-18: summed loading 93/117 across all eleven rows,
+`ci` 9/12 and `queues` 7/12 two and three loads below their first run; every
+with-arm failure was an attempt that called no tool ([entry](HISTORY.md#2026-12-18--postgresql-re-run-temp-table-grader-split-seven-tool-skill-flows)).
+Left: `after-edit`, `before-edit`, `napi` and `usage` after main's reference
+changes between `0c81310299` and `12eccb90ed`, and every flow after the
+`check`, `diagnostics`, `queues-check` and check-verdict reference changes
+between `12eccb90ed` and `91d6a9c24c`.
 
 ### 10. New rules at the ceiling — found 2026-12-17, still open
 
@@ -155,16 +161,21 @@ either, except `playwright-review-clock-blamed-seed-flake` (1/3 in both arms,
 loaded 1/3). Next: raise Haiku loading on that case, then measure it at six
 attempts per arm; otherwise leave these cases as regression checks.
 
-### 11. `postgresql-rules` JSON rule is quoted and not followed — reworded 2026-12-17
+### 11. `postgresql-rules` JSON rule is quoted and not followed — reworded 2026-12-17, re-measured 2026-12-18, still open
 
 The fixture's index gained `received_at`; the full run still scored
 `postgresql-review-jsonb-filter` 0/3 in both arms. The rule gained a sentence
 saying the fix is typed columns and a JSON-path index is not an interim step,
 which scored 3/3 against the same-session 0/3 (and 3/3 against 0/3
 without the plugin at `966de5f2d8`), with
-`exception-jsonb-projection` still 3/3 ([entry](HISTORY.md#2026-12-17--full-rules-run-json-rule-reworded-haiku-run-four-tool-skill-flows)). Left: re-measure
-the other ten `postgresql` cases under the new text with the next
-`postgresql` change.
+`exception-jsonb-projection` still 3/3 ([entry](HISTORY.md#2026-12-17--full-rules-run-json-rule-reworded-haiku-run-four-tool-skill-flows)). All twelve
+`postgresql` cases re-ran under it on 2026-12-18: 35/36 with the plugin
+against 23/36 without, `jsonb-filter` 2/3 (one review still offered the
+JSON-path index for today), every case at its target ([entry](HISTORY.md#2026-12-18--postgresql-re-run-temp-table-grader-split-seven-tool-skill-flows)). In the nudge screen the
+same day it scored 3/3 in the control and 1/3 under the nudge, every failure
+the same offer of the JSON-path index for today ([entry](HISTORY.md#2026-12-18--nudge-on-every-rules-topic-n2-passed-every-gate)).
+Next: make the rule say a review must not offer the JSON-path index as a
+merge-now option, then re-measure `jsonb-filter` at six attempts per arm.
 
 ### 12. Flake-review prompts do not load `testing-rules` or `playwright-rules` — shipped 2026-12-17
 
@@ -173,18 +184,21 @@ loaded the two targeted cases 11/12 against a 0/12 control
 ([entry](HISTORY.md#2026-12-17--loading-screens-flaky-fix-descriptions-shipped-nudge-passed-entry-failed)); in the full run they loaded 2/3 and 3/3
 ([entry](HISTORY.md#2026-12-17--full-rules-run-json-rule-reworded-haiku-run-four-tool-skill-flows)).
 
-### 13. Session-start nudge — screened on three groups 2026-12-17, not shipped
+### 13. Session-start nudge — passed on every rules topic 2026-12-18, awaiting a decision
 
 A `SessionStart` hook telling the agent to load matching `*-rules` skills
-before writing or reviewing code loaded the targeted cases 12/12 (control
-0/12), `rules-testing` 25/27, `rules-playwright` 15/15, off-topic 0/12
-([entry](HISTORY.md#2026-12-17--loading-screens-flaky-fix-descriptions-shipped-nudge-passed-entry-failed)).
-It touches every topic, so screen it on all sixteen rules tags against a
-same-session control before shipping (about `$50` per arm at three attempts).
+before writing or reviewing code. On all sixteen rules tags against a
+same-session control it loaded 171/171 topic attempts (control 141/171),
+off-topic 0/12, passed 178/183 (control 179/183) and the exception cases
+23/24 (control 23/24), at 6% more agent cost per attempt
+([entry](HISTORY.md#2026-12-18--nudge-on-every-rules-topic-n2-passed-every-gate)).
+Every gate passed. Shipping it means a hook in every session that has the
+plugin, which is the user's call. If shipped, add the hook to
+`plugins/no-mistakes-rules` and re-run the full rules suite with-without.
 The `entry` variant (one `coding-rules` skill routing to references) failed
 its gates and is not worth repeating.
 
-### 14. Review prompts below 80% loading in five rules skills — found 2026-12-17
+### 14. Review prompts below 80% loading in five rules skills — found 2026-12-17, the nudge covers it
 
 Full run: `queue-rules` 10/18, `observability-rules` 3/6, `react-rules` 3/6,
 `rollout-rules` 5/9, `infra-rules` 6/9; every miss on a review or exception
@@ -193,16 +207,23 @@ cases read (`queue-review-held-connection-concurrency`,
 `infra-review-in-process-cron`, `observability-review-empty-query-as-absence`)
 and two `rollout-review-refund-fails-open` misses called no tool at all: the
 agent answered from the code shown, as the flaky-fix control did
-([entry](HISTORY.md#2026-12-17--full-rules-run-json-rule-reworded-haiku-run-four-tool-skill-flows)). Try the session nudge (item 13) first, since it covers
-all five at once; otherwise screen `describe` variants per skill at six
-attempts per case.
+([entry](HISTORY.md#2026-12-17--full-rules-run-json-rule-reworded-haiku-run-four-tool-skill-flows)).
+The 2026-12-18 control loaded them 24/48 and the nudge 48/48
+([entry](HISTORY.md#2026-12-18--nudge-on-every-rules-topic-n2-passed-every-gate)).
+If the nudge ships, this closes; if not, screen `describe` variants per skill
+at six attempts per case.
 
-### 15. `postgresql-write-temp-table-scratch` grades two rules — found 2026-12-17
+### 15. `postgresql-write-temp-table-scratch` grades two rules — split 2026-12-18
 
 `no-session-temp-table` also fails an answer that selects every id unbounded,
 which the prompt asks for ("load the ids of every ledger row"). One attempt
 failed only on that. Split it into a temp-table grader and a bounded-fetch
-grader, or drop "every" from the prompt, then re-measure.
+grader, or drop "every" from the prompt, then re-measure. Done 2026-12-18:
+`postgresql-rules` bans an unbounded select in a job whatever the prompt
+says, so the prompt stays and the grader is split into
+`no-session-temp-table` and `bounded-id-fetch`, both scored. 3/3 with the
+plugin, 0/3 without, every without-plugin answer failing `bounded-id-fetch`
+([entry](HISTORY.md#2026-12-18--postgresql-re-run-temp-table-grader-split-seven-tool-skill-flows)).
 
 ## Learnings from the 2026-11-26 pass
 
@@ -261,16 +282,17 @@ counts.
 8. **Rules-plugin loading gaps.** Several cases load the skill in at most one of
    three attempts. Try `describe` variants for those topics at six attempts or
    more per case.
-9. **Rows without a current run.** The README marks seven tool-skill flows
-   "not re-measured" after `ad54cbaf9d`, and the other ten `postgresql`
-   cases were not re-run under the reworded JSON rule. Re-run them with the
-   next change to their skill.
+9. **Rows without a current run.** The README marks `after-edit`,
+   `before-edit`, `napi` and `usage` "not re-measured" after main's
+   reference changes between `0c81310299` and `12eccb90ed`. Re-run them with
+   the next change to their references.
 10. **Record abandoned and failed pilots** in HISTORY.md so the next person does
     not repeat them.
 
-Grader weaknesses seen in failing attempts: none open besides item 15. The
-ones fixed on 2026-12-17 are listed in
-[HISTORY](HISTORY.md#2026-12-17--full-rules-run-json-rule-reworded-haiku-run-four-tool-skill-flows).
+Grader weaknesses seen in failing attempts: none open. The ones fixed on
+2026-12-17 are listed in
+[HISTORY](HISTORY.md#2026-12-17--full-rules-run-json-rule-reworded-haiku-run-four-tool-skill-flows);
+item 15 was fixed on 2026-12-18 ([entry](HISTORY.md#2026-12-18--postgresql-re-run-temp-table-grader-split-seven-tool-skill-flows)).
 
 ## Considered and not built
 

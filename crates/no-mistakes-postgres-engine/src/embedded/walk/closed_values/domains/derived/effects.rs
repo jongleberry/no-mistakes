@@ -8,9 +8,24 @@ use oxc_ast::ast::{
 };
 use oxc_ast_visit::{walk, Visit};
 
+/// Chain links that return a new array, so a write through the result never
+/// reaches the receiver's own slots.
+pub(super) const COPYING: [&str; 5] = ["map", "flatMap", "filter", "slice", "concat"];
+/// Links that reorder their receiver in place. Without a comparator they run no
+/// callback, and a chain allows them only on a copy.
+pub(super) const IN_PLACE: [&str; 2] = ["sort", "reverse"];
+/// Links that take no callback, so they cannot write through an element.
+const NO_CALLBACK: [&str; 4] = ["slice", "concat", "sort", "reverse"];
+
 pub(in super::super) fn chain_has_effects(spread: &Expression<'_>) -> bool {
     let mut current = unwrap_ts_wrappers(spread);
     while let Expression::CallExpression(call) = current {
+        if let Expression::StaticMemberExpression(member) = unwrap_ts_wrappers(&call.callee) {
+            if NO_CALLBACK.contains(&member.property.name.as_str()) {
+                current = unwrap_ts_wrappers(&member.object);
+                continue;
+            }
+        }
         let Some(Expression::ArrowFunctionExpression(arrow)) = call
             .arguments
             .first()
@@ -27,6 +42,33 @@ pub(in super::super) fn chain_has_effects(spread: &Expression<'_>) -> bool {
         let Expression::StaticMemberExpression(member) = unwrap_ts_wrappers(&call.callee) else {
             return true;
         };
+        current = unwrap_ts_wrappers(&member.object);
+    }
+    false
+}
+
+/// Whether a callback in the chain can reach the array it runs over: a callback
+/// that is not an arrow, or an arrow with a third parameter or a rest
+/// parameter, is handed the receiver and can write to it even when its
+/// elements are strings.
+pub(in super::super) fn chain_reaches_receiver(spread: &Expression<'_>) -> bool {
+    let mut current = unwrap_ts_wrappers(spread);
+    while let Expression::CallExpression(call) = current {
+        let Expression::StaticMemberExpression(member) = unwrap_ts_wrappers(&call.callee) else {
+            return true;
+        };
+        if !NO_CALLBACK.contains(&member.property.name.as_str()) {
+            match call
+                .arguments
+                .first()
+                .and_then(|argument| argument.as_expression())
+                .map(unwrap_ts_wrappers)
+            {
+                Some(Expression::ArrowFunctionExpression(arrow))
+                    if arrow.params.items.len() < 3 && arrow.params.rest.is_none() => {}
+                _ => return true,
+            }
+        }
         current = unwrap_ts_wrappers(&member.object);
     }
     false

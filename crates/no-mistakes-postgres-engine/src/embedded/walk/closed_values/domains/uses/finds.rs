@@ -1,14 +1,68 @@
 use super::{unwrap_ts_wrappers, BindingPattern, Expression, Statement, Uses};
+use oxc_ast::ast::VariableDeclaration;
+
+/// Every `const` declaration in the blocks, branches and loop bodies nested in
+/// a statement. A `var` is scoped to its function, so its alias can outlive the
+/// block and is not collected. A nested function is an expression, so it is not
+/// entered: its own statement list is visited alone.
+fn declarations<'s, 'a>(stmt: &'s Statement<'a>, out: &mut Vec<&'s VariableDeclaration<'a>>) {
+    match stmt {
+        Statement::VariableDeclaration(decl) if decl.kind.is_const() => out.push(decl),
+        Statement::BlockStatement(block) => {
+            block.body.iter().for_each(|inner| declarations(inner, out));
+        }
+        Statement::IfStatement(branch) => {
+            declarations(&branch.consequent, out);
+            if let Some(alternate) = &branch.alternate {
+                declarations(alternate, out);
+            }
+        }
+        Statement::ForStatement(s) => declarations(&s.body, out),
+        Statement::ForInStatement(s) => declarations(&s.body, out),
+        Statement::ForOfStatement(s) => declarations(&s.body, out),
+        Statement::WhileStatement(s) => declarations(&s.body, out),
+        Statement::DoWhileStatement(s) => declarations(&s.body, out),
+        Statement::LabeledStatement(s) => declarations(&s.body, out),
+        Statement::TryStatement(attempt) => {
+            let handler = attempt.handler.iter().flat_map(|h| h.body.body.iter());
+            let finalizer = attempt.finalizer.iter().flat_map(|f| f.body.iter());
+            attempt
+                .block
+                .body
+                .iter()
+                .chain(handler)
+                .chain(finalizer)
+                .for_each(|inner| declarations(inner, out));
+        }
+        Statement::SwitchStatement(switch) => {
+            for case in &switch.cases {
+                case.consequent
+                    .iter()
+                    .for_each(|inner| declarations(inner, out));
+            }
+        }
+        _ => {}
+    }
+}
 
 impl Uses {
     // `const { a, b } = found` reads fields and keeps no alias, but each bound
     // name must then be read only inside a template, like the found row itself.
+    // The destructuring may sit in a block nested after the guard.
     pub(super) fn destructured_finds(&mut self, stmts: &[Statement<'_>], found: usize) {
         let finds: Vec<_> = self.elements[found..].to_vec();
+        if finds.is_empty() {
+            return;
+        }
+        let mut decls: Vec<&VariableDeclaration<'_>> = Vec::new();
         for stmt in stmts {
-            let Statement::VariableDeclaration(decl) = stmt else {
-                continue;
-            };
+            // A declaration in the list that holds the find keeps its old rule.
+            match stmt {
+                Statement::VariableDeclaration(decl) => decls.push(decl),
+                _ => declarations(stmt, &mut decls),
+            }
+        }
+        for decl in decls {
             for d in &decl.declarations {
                 let (BindingPattern::ObjectPattern(p), Some(Expression::Identifier(init))) =
                     (&d.id, d.init.as_ref().map(unwrap_ts_wrappers))

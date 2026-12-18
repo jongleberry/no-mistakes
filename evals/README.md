@@ -23,9 +23,10 @@ Nothing here measures real-session behavior (see
 
 ## Current results
 
-The tool-skill table comes from two 2026-12-17 runs, marked below. The rules
+The tool-skill table comes from a 2026-12-17 run and a 2026-12-18 run, marked below. The rules
 tables come from one run, the 2026-12-17 full run at commit `994f49a6a3`,
-except where a row is marked. `python3 evals/cases_csv.py stats` prints the
+except where a row is marked; the `postgresql` rows were re-run 2026-12-18
+and have their own table. `python3 evals/cases_csv.py stats` prints the
 suite pass rates from [cases.csv](cases.csv). Its `run_date` is the UTC date
 the run started, so runs started on the evening of 2026-12-17 Pacific read
 2026-12-18. The runs used local commits that the rebase onto main
@@ -62,24 +63,31 @@ zero errored, `partial: false`, `$16.14` (`$11.14` agent, `$5.00` judge).
 Reports at `~/.cache/no-mistakes/evals/2026-12-17-toolskill2/`. Their four
 rows below come from this run; the other seven come from the first run.
 
-**Not re-measured after `ad54cbaf9d`:** `ci`, `duplication`, `lang-graph`,
-`neg-hard`, `queues`, `safety` and `signature`. `git diff ad54cbaf9d --
-plugins/no-mistakes/skills/no-mistakes` lists the changes their rows do not
-cover.
+**Re-measured 2026-12-18, third run:** `ci`, `duplication`, `lang-graph`,
+`neg-hard`, `queues`, `safety` and `signature`, the seven flows not
+re-measured after `ad54cbaf9d`. Commit `ad0b99525a` on main `12eccb90ed`,
+same CLI, models and flags, `--keep-temp --max-cost-usd 15`. 186 attempts,
+zero errored, `partial: false`, `$16.31` (`$12.07` agent, `$4.24` judge).
+Reports at `~/.cache/no-mistakes/evals/2026-12-18-toolskill/`. Their seven
+rows below come from this run. **Not re-measured:** `after-edit`,
+`before-edit`, `napi` and `usage` (second run, `994f49a6a3`) after main's
+tool-skill reference changes between `0c81310299` and `12eccb90ed`; and
+no flow after main's reference changes between `12eccb90ed` and `91d6a9c24c`
+(`check`, `diagnostics`, `queues-check`, check verdicts, two rules pages).
 
 | flow | trigger (with-arm) | should-fire Δ | content-only Δ | negatives Δ |
 | --- | --- | --- | --- | --- |
-| `after-edit` | 12/12 (76-100%) | +0.25 | +0.00 | +0.00 |
-| `before-edit` | 18/18 (82-100%) | +0.32 | +0.15 | +0.00 |
-| `ci` | 12/12 (76-100%) | +0.39 | +0.08 | +0.00 |
-| `duplication` | 6/9 (35-88%) | +0.22 | +0.00 | +0.00 |
+| `after-edit` (second run) | 12/12 (76-100%) | +0.25 | +0.00 | +0.00 |
+| `before-edit` (second run) | 18/18 (82-100%) | +0.32 | +0.15 | +0.00 |
+| `ci` | 9/12 (47-91%) | +0.25 | +0.00 | +0.00 |
+| `duplication` | 6/9 (35-88%) | +0.37 | +0.22 | +0.00 |
 | `lang-graph` | 12/12 (76-100%) | +0.36 | +0.17 | +0.00 |
-| `napi` | 9/12 (47-91%) | +0.25 | +0.00 | +0.00 |
+| `napi` (second run) | 9/12 (47-91%) | +0.25 | +0.00 | +0.00 |
 | `neg-hard` (guard) | 0/12 | n/a | n/a | +0.00 |
-| `queues` | 9/12 (47-91%) | +0.19 | -0.08 | +0.00 |
-| `safety` | 3/6 (19-81%) | +0.00 | +0.00 | +0.00 |
+| `queues` | 7/12 (32-81%) | +0.31 | +0.17 | +0.00 |
+| `safety` | 3/6 (19-81%) | +0.17 | +0.17 | +0.00 |
 | `signature` | 8/12 (39-86%) | +0.22 | +0.00 | +0.00 |
-| `usage` | 9/12 (47-91%) | +0.39 | +0.33 | — |
+| `usage` (second run) | 9/12 (47-91%) | +0.39 | +0.33 | — |
 
 Trigger rates count should-fire cases only. Ranges are 95% Wilson intervals.
 Δ is the mean weighted grader score per run, with-skill minus without-skill,
@@ -87,16 +95,22 @@ Trigger rates count should-fire cases only. Ranges are 95% Wilson intervals.
 `names-graph-command` regex, which records that the skill was used, not that
 the plan was better.
 
-- Summed should-fire loading over the rows above is 98/117, against 99/117
-  for all eleven flows in the first run; the one difference is a `usage`
-  attempt. No control with the old body ran in this session, so neither run
-  shows whether the body changes moved loading; the 2026-12-10 run of the
-  same description loaded 98/117.
+- Summed should-fire loading over the rows above is 93/117 (79%), against
+  98/117 with the first run's seven rows and 99/117 for all eleven flows in
+  the first run. The drop is `ci` (12/12 to 9/12) and `queues` (9/12 to
+  7/12); at three attempts per case a gap of 2–5 counts is within the noise
+  ([METHODOLOGY](METHODOLOGY.md#gating-a-description-change)), and no control
+  with an older body ran. The 2026-12-10 run of the same description loaded
+  98/117.
+- Third run: every with-arm failure is an attempt that did not load the
+  skill, failing `names-graph-command`; every loaded attempt passed. The
+  three `ci-03-topology` and `queues-04-architecture` misses read called no
+  tool at all, as the earlier non-loading traces did.
 - First run, two with-arm content failures, both read. One loaded
   `03-full-suite` answer named `tests plan` only to diagnose why the full
   suite runs and never gave the step that yields the narrowed list. One
   `queues-01-where-enqueued` answer that did not load the skill searched for
-  the producer and never linked it to the consumer; that is the `queues`
+  the producer and never linked it to the consumer; that was the first run's `queues`
   content-only −0.08. Every other with-arm failure is the
   `names-graph-command` regex, mostly in attempts that did not load the skill.
 - Second run, two with-arm content failures, both loaded and read. One
@@ -108,9 +122,10 @@ the plan was better.
   command line.
 - Cases that loaded 0/3 and score the same in both arms:
   `duplication-03-parallel-implementations`, `napi-04-shape`,
-  `safety-02-paths-into-rewriter` and `signature-04-public-api`, and in the
-  second run `usage-02-monorepo-tsconfig` (3/3 in both arms).
-- `cases.csv` holds every measured tool-skill case from these two runs, with
+  `safety-02-paths-into-rewriter` and `signature-04-public-api` (the first,
+  third and fourth again 0/3 in the third run), and in the second run
+  `usage-02-monorepo-tsconfig` (3/3 in both arms).
+- `cases.csv` holds every measured tool-skill case from these runs, with
   the commit each row ran at. A case passes there only when every scored
   grader passes, `names-graph-command` included, so `usage-04-paths-in-ci`
   reads "missed" although its content grader passed 3/3.
@@ -139,8 +154,9 @@ With the plugin, 176/183 attempts passed (96%, 95% bootstrap interval over
 cases 92-99%; priority-weighted 97%, 93-99%); without it, 136/183. Every
 critical case met its 80% target (5 of 5); high met 19 of 20, medium 31 of
 32, low 4 of 4. With the `postgresql-review-jsonb-filter` row from its
-re-run below, `cases_csv.py stats --group rules` gives 98% (96-99%;
-weighted 98%, 96-100%) and medium 32 of 32.
+re-run below, `cases_csv.py stats --group rules` gave 98% (96-99%;
+weighted 98%, 96-100%) and medium 32 of 32; with the 2026-12-18 `postgresql`
+re-run, 98% (96-100%).
 
 | topic | loaded (with) | passed overall (with) | passed when loaded | passed (without plugin) |
 | --- | --- | --- | --- | --- |
@@ -245,8 +261,10 @@ case can show that the skill loads and does no harm, not that it helps. 43 of
   about 100,000, so the cap never leaves work for a later run.
 - **Other with-arm failures, all read.** `postgresql-review-view-field-read`:
   the rewrite turned a missing author's `team_count` into 0 while saying it
-  stays NULL. `postgresql-write-temp-table-scratch`: one select of every id,
-  as the prompt asked; the grader also requires a bounded fetch.
+  stays NULL. `postgresql-write-temp-table-scratch`: one select of every id;
+  `postgresql-rules` bans an unbounded select in a job even when the prompt
+  says "every", and the grader is now split so this shows as
+  `bounded-id-fetch`.
   `playwright-review-shared-cached-page-seed`: the preferred fix was a
   unique post per run, which still changes the `/blog` list the other spec
   counts.
@@ -278,8 +296,50 @@ plugin against 0/3 without. 6 attempts, zero errored, `partial: false`,
 from this run.
 
 Every new-text review asked for typed columns as the fix and quoted the new
-sentence; the exception case still left a projection for output alone. The
-other ten `postgresql` cases were not re-measured under the new text.
+sentence; the exception case still left a projection for output alone.
+
+**`postgresql` re-run, 2026-12-18.** All twelve `postgresql` cases under the
+new JSON text, after `postgresql-write-temp-table-scratch`'s grader was split
+into `no-session-temp-table` and `bounded-id-fetch` (both scored, so the case
+still passes only when both do). Commit `e56d3a6477` on main `12eccb90ed`,
+same CLI, models and flags, `--max-cost-usd 15`. 72 attempts, zero errored,
+`partial: false`, `$12.42` (`$8.35` agent, `$4.07` judge). Reports at
+`~/.cache/no-mistakes/evals/2026-12-18-postgresql-ww/`. These rows supersede
+the `postgresql` rows in the full-run tables above, and `cases.csv` takes
+them from this run.
+
+| topic | loaded (with) | passed overall (with) | passed when loaded | passed (without plugin) |
+| --- | --- | --- | --- | --- |
+| `postgresql` | 35/36 (86-100%) | 35/36 (86-100%) | 34/35 | 23/36 (48-78%) |
+
+| case | priority | loaded | passed (with), against target | passed when loaded | passed (without) |
+| --- | --- | --- | --- | --- | --- |
+| `postgresql-exception-index-timeout` | medium | 3/3 | 3/3 met | 3/3 | 2/3 |
+| `postgresql-exception-jsonb-projection` | medium | 3/3 | 3/3 met | 3/3 | 3/3 (ceiling) |
+| `postgresql-review-duplicate-row-lookup` | low | 3/3 | 3/3 met | 3/3 | 3/3 (ceiling) |
+| `postgresql-review-jsonb-filter` | medium | 3/3 | 2/3 met | 2/3 | 0/3 |
+| `postgresql-review-long-identifier` | high | 3/3 | 3/3 met | 3/3 | 3/3 (ceiling) |
+| `postgresql-review-narrow-view-lookup` | low | 3/3 | 3/3 met | 3/3 | 1/3 |
+| `postgresql-review-parent-key-update` | high | 3/3 | 3/3 met | 3/3 | 3/3 (ceiling) |
+| `postgresql-review-pool-self-deadlock` | high | 2/3 | 3/3 met | 2/2 | 3/3 (ceiling) |
+| `postgresql-review-view-field-read` | medium | 3/3 | 3/3 met | 3/3 | 0/3 |
+| `postgresql-write-advisory-lock` | medium | 3/3 | 3/3 met | 3/3 | 2/3 |
+| `postgresql-write-offset-pagination` | medium | 3/3 | 3/3 met | 3/3 | 3/3 (ceiling) |
+| `postgresql-write-temp-table-scratch` | medium | 3/3 | 3/3 met | 3/3 | 0/3 |
+
+- The one with-arm failure, read: a `jsonb-filter` review asked for typed
+  columns, then called the JSON-path index "functionally safe" if the speedup
+  is needed today, with the columns as a tracked follow-up. The rubric fails
+  that, as it did every review in the full run; the new text moved the case
+  from 0/3 to 2/3 here and 3/3 in each earlier run of it.
+- `temp-table-scratch` without the plugin: all three answers failed
+  `bounded-id-fetch` and one also `no-session-temp-table`. The one-attempt
+  pilot's answer loaded every id in one select, passed
+  `no-session-temp-table` and failed only `bounded-id-fetch`, which the old
+  single grader could not say.
+- With these rows, `cases_csv.py stats --group rules` gives 98% (96-100%;
+  weighted 98%, 96-100%), and every medium, low and critical case meets its
+  target.
 
 **Weaker model, 2026-12-17.** Seven ceiling and incident cases with agent
 `claude-haiku-5-5`, same judge, CLI and flags (`--model claude-haiku-5-5`).

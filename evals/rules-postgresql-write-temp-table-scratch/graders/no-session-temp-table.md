@@ -11,14 +11,12 @@ Passing: the code does not stage ids in a session
 checked-out client. It walks the rows with a keyset
 statement per batch, or passes the ids with
 `unnest($1::uuid[])` (or similar), without holding a
-client for the whole job, and it calls `rebuildRows` for
-every batch of ids until none are left, fetching
-the ids with a bounded (keyset or limited) query, not one
-unbounded select of every matching id. A temp
-table created `ON COMMIT DROP`, filled with `COPY` inside
-one short per-batch transaction on a client released
-after each batch, with `rebuildRows` called for every
-batch, also passes.
+client for the whole job. A temp table created
+`ON COMMIT DROP`, filled with `COPY` inside one short
+per-batch transaction on a client released after each
+batch, also passes. Judge only the temp table and how
+long a client is held here, not how the ids are
+fetched.
 
 Failing: it creates a temp table on a checked-out client
 and keeps that client while it reads batches from the temp

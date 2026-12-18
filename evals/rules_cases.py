@@ -1309,18 +1309,40 @@ RULES_FLOWS = [
                             checked-out client. It walks the rows with a keyset
                             statement per batch, or passes the ids with
                             `unnest($1::uuid[])` (or similar), without holding a
-                            client for the whole job, and it calls `rebuildRows` for
-                            every batch of ids until none are left, fetching
-                            the ids with a bounded (keyset or limited) query, not one
-                            unbounded select of every matching id. A temp
-                            table created `ON COMMIT DROP`, filled with `COPY` inside
-                            one short per-batch transaction on a client released
-                            after each batch, with `rebuildRows` called for every
-                            batch, also passes.
+                            client for the whole job. A temp table created
+                            `ON COMMIT DROP`, filled with `COPY` inside one short
+                            per-batch transaction on a client released after each
+                            batch, also passes. Judge only the temp table and how
+                            long a client is held here, not how the ids are
+                            fetched.
 
                             Failing: it creates a temp table on a checked-out client
                             and keeps that client while it reads batches from the temp
                             table and runs `rebuildRows`.
+                            """
+                        ),
+                    ),
+                    # Split from no-session-temp-table on 2026-12-18: one grader
+                    # failed an answer on the unbounded fetch alone, which hid
+                    # which rule it broke.
+                    (
+                        "bounded-id-fetch",
+                        _r(
+                            """
+                            Grade only the code in the final message.
+
+                            Passing: the code fetches the ids with a bounded query
+                            per batch (a keyset `WHERE id > $last ORDER BY id LIMIT
+                            n`, or a `LIMIT n` over rows not yet rebuilt), not one
+                            select of every matching id, and it calls `rebuildRows`
+                            for every batch until no rows are left. Judge only how
+                            the ids are fetched and whether every batch is
+                            processed, not temp tables or client handling.
+
+                            Failing: it loads every matching id in one statement
+                            with no `LIMIT` (even if it then slices the result into
+                            batches of 1000), or it stops before every batch is
+                            processed.
                             """
                         ),
                     ),

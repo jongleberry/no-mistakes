@@ -3,11 +3,14 @@
 use super::EmbeddedSqlOptions;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+mod callable;
+use callable::Step;
 mod declared;
 mod infer;
 mod prove;
 mod syntax;
 mod types;
+mod values;
 pub(crate) use infer::Derived;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -16,12 +19,14 @@ enum Type {
     Executor(String, String),
     Name(String),
     Import(String, String),
-    Object(BTreeMap<String, Type>, bool, Vec<Type>),
+    Object(BTreeMap<String, Type>, bool, Vec<Type>, bool),
     Union(Vec<Type>),
     Intersection(Vec<Type>),
     Promise(Box<Type>),
     /// The declared return types of one method, one per overload.
     Method(Vec<Type>),
+    Function(Vec<Type>, Box<Type>),
+    Project(Box<Type>, Step),
     /// The result of calling `base.method()`, awaited or not.
     Call(Box<Type>, String, bool),
     Generic(&'static str),
@@ -30,6 +35,9 @@ enum Type {
 
 #[derive(Default, Clone, Debug, PartialEq, Eq)]
 pub struct Module {
+    values: BTreeMap<String, Type>,
+    value_exports: BTreeMap<String, String>,
+    value_stars: Vec<String>,
     names: BTreeMap<String, Type>,
     exports: BTreeMap<String, String>,
     stars: Vec<String>,
@@ -57,6 +65,10 @@ pub(crate) struct Requirement {
 }
 
 impl Parameters {
+    pub(crate) fn tracks_identity(&self, start: u32) -> bool {
+        self.contains(start) || self.derived.constructed.contains(&start)
+    }
+
     pub(crate) fn contains(&self, start: u32) -> bool {
         self.annotations.contains_key(&start)
     }

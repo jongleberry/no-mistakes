@@ -190,9 +190,12 @@ A table list built from other lists counts too. Spreads of `.map`, `.flatMap`
 and `.filter` over closed lists are evaluated statically, so generated table
 sets are checked member by member. A callback that calls a function, reads
 state outside its element or has a block body leaves the set open, and the
-finding names that callback. After `.find` and an early exit on a missing
-member, the fields of the found row expand over every member, because `find`
-can return any of them.
+finding names that callback. `&&` and `||` read their right side only when the
+left does not decide, as in JavaScript. A read-only `.slice` or `.concat` on a
+list leaves that list closed, though a set built from it stays open. After
+`.find` and an early exit on a missing member, the fields of the found row
+expand over every member, because `find` can return any of them, including when
+the destructuring sits in a block nested after the exit.
 
 A mutable array or a lookup such as `TABLES[name]` leaves the possible SQL
 open. A record can return inherited properties, so enumerating its own keys

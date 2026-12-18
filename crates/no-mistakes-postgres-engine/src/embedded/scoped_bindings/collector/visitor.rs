@@ -13,7 +13,6 @@ impl<'a> Visit<'a> for ScopeCollector {
         self.count_binding(id);
         self.declare_delayed_binding(id);
     }
-
     fn visit_identifier_reference(&mut self, id: &oxc_ast::ast::IdentifierReference<'a>) {
         self.record_delayed_reference(id);
     }
@@ -24,7 +23,6 @@ impl<'a> Visit<'a> for ScopeCollector {
         });
         walk::walk_simple_assignment_target(self, target);
     }
-
     fn visit_assignment_target_property_identifier(
         &mut self,
         target: &AssignmentTargetPropertyIdentifier<'a>,
@@ -32,7 +30,6 @@ impl<'a> Visit<'a> for ScopeCollector {
         self.delayed.write = target.binding.span;
         walk::walk_assignment_target_property_identifier(self, target);
     }
-
     fn visit_statements(
         &mut self,
         statements: &oxc_allocator::Vec<'a, oxc_ast::ast::Statement<'a>>,
@@ -139,6 +136,9 @@ impl<'a> Visit<'a> for ScopeCollector {
     }
 
     fn visit_call_expression(&mut self, call: &oxc_ast::ast::CallExpression<'a>) {
+        if self.typed {
+            self.found.parameters.derived.context(call);
+        }
         if self.track_resource_transactions && !call.optional {
             if let Some(candidate) =
                 callback_transactions::candidate(call, &self.factory_shadow_names)

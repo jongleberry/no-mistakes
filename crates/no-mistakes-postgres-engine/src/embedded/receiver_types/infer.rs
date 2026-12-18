@@ -7,6 +7,8 @@ use std::collections::BTreeMap;
 
 #[derive(Clone, Debug)]
 enum Raw {
+    Invoke(String, bool),
+    Context(String, usize, usize),
     New(String),
     Var(String),
     Call(Box<Raw>, String, bool),
@@ -14,8 +16,10 @@ enum Raw {
 
 #[derive(Default, Debug)]
 pub(crate) struct Derived {
+    pub(super) constructed: std::collections::BTreeSet<u32>,
     bound: BTreeMap<String, u32>,
     entries: Vec<(u32, String, Raw)>,
+    factories: BTreeMap<String, usize>,
     declared: BTreeMap<String, Type>,
 }
 
@@ -30,15 +34,26 @@ impl Derived {
 
     pub(crate) fn initialiser(&mut self, start: u32, name: &str, init: &Expression<'_>) {
         if let Some(raw) = raw(init, false) {
+            if matches!(raw, Raw::New(_)) {
+                self.constructed.insert(start);
+            }
+            if matches!(raw, Raw::Invoke(..)) {
+                self.factories.insert(name.to_owned(), self.entries.len());
+            }
             self.entries.push((start, name.to_string(), raw));
         }
     }
 
-    /// Types of the initialised bindings that end in a method call.
+    /// Direct factory results already have a separate ownership proof.
+    /// Only follow a free call here when it invokes a factory result.
     pub(super) fn resolve(&self) -> Vec<(u32, Type)> {
         self.entries
             .iter()
-            .filter(|(_, _, raw)| matches!(raw, Raw::Call(..)))
+            .filter(|(_, _, raw)| match raw {
+                Raw::Invoke(name, _) => self.factories.contains_key(name),
+                Raw::Call(..) | Raw::Context(..) => true,
+                _ => false,
+            })
             .filter_map(|(start, _, raw)| Some((*start, self.type_of(raw, 0)?)))
             .collect()
     }
@@ -48,6 +63,22 @@ impl Derived {
             return None;
         }
         match raw {
+            Raw::Context(name, arg, param) if self.bound.get(name) == Some(&1) => Some(project(
+                project(Type::Name(name.clone()), super::Step::Parameter(*arg)),
+                super::Step::Parameter(*param),
+            )),
+            Raw::Context(..) => None,
+            Raw::Invoke(name, awaited) => {
+                if self.bound.get(name) != Some(&1) {
+                    return None;
+                }
+                let base = if let Some(index) = self.factories.get(name) {
+                    self.type_of(&self.entries[*index].2, depth + 1)?
+                } else {
+                    Type::Name(name.clone())
+                };
+                Some(project(base, super::Step::Invoke(*awaited)))
+            }
             Raw::New(name) => (self.bound.get(name) == Some(&1)).then(|| Type::Name(name.clone())),
             Raw::Var(name) => {
                 if self.bound.get(name) != Some(&1) {
@@ -77,6 +108,9 @@ fn raw(expr: &Expression<'_>, awaited: bool) -> Option<Raw> {
         },
         Expression::Identifier(id) if !awaited => Some(Raw::Var(id.name.to_string())),
         Expression::CallExpression(call) if !call.optional => {
+            if let Expression::Identifier(id) = call.callee.get_inner_expression() {
+                return Some(Raw::Invoke(id.name.to_string(), awaited));
+            }
             let Expression::StaticMemberExpression(member) = call.callee.get_inner_expression()
             else {
                 return None;
@@ -89,5 +123,65 @@ fn raw(expr: &Expression<'_>, awaited: bool) -> Option<Raw> {
                 .then(|| Raw::Call(Box::new(base), member.property.name.to_string(), awaited))
         }
         _ => None,
+    }
+}
+
+fn project(base: Type, step: super::Step) -> Type {
+    Type::Project(Box::new(base), step)
+}
+
+impl Derived {
+    pub(crate) fn context(&mut self, call: &oxc_ast::ast::CallExpression<'_>) {
+        let Expression::Identifier(helper) = call.callee.get_inner_expression() else {
+            return;
+        };
+        for (arg, item) in call.arguments.iter().enumerate() {
+            if matches!(item, oxc_ast::ast::Argument::SpreadElement(_)) {
+                break;
+            }
+            let Some(Expression::ArrowFunctionExpression(callback)) = item.as_expression() else {
+                continue;
+            };
+            for (index, param) in callback.params.items.iter().enumerate() {
+                if param.type_annotation.is_some() {
+                    continue;
+                }
+                if let oxc_ast::ast::BindingPattern::BindingIdentifier(id) = &param.pattern {
+                    self.entries.push((
+                        id.span.start,
+                        id.name.to_string(),
+                        Raw::Context(helper.name.to_string(), arg, index),
+                    ));
+                }
+            }
+        }
+    }
+}
+
+impl super::Parameters {
+    pub(crate) fn direct(
+        &self,
+        receiver: &Expression<'_>,
+        live: impl Fn(&str) -> bool,
+    ) -> Option<(u32, Vec<String>, super::Request)> {
+        use oxc_span::GetSpan;
+        let raw = raw(receiver, false)?;
+        let Raw::Call(base, ..) = &raw else {
+            return None;
+        };
+        if matches!(base.as_ref(),Raw::Var(name) if !live(name)) {
+            return None;
+        }
+        let mut ty = self.derived.type_of(&raw, 0)?;
+        super::syntax::shadow(&mut ty, receiver.span().start, &self.shadows);
+        Some((
+            receiver.span().start,
+            Vec::new(),
+            super::Request(vec![super::Requirement {
+                ty,
+                path: Vec::new(),
+                reason: None,
+            }]),
+        ))
     }
 }

@@ -19,6 +19,178 @@ person to rediscover it.
 | #1024 | all eleven flows re-baselined; #986's price claim retracted | [The full re-baseline](#the-full-re-baseline), [the variance finding](#the-gate-cannot-resolve-the-difference-it-was-built-on) |
 | #1033 | gate resolution measured; `power.py` added | [METHODOLOGY.md](METHODOLOGY.md#how-large-an-effect-can-a-gate-here-actually-resolve-1025) |
 
+## 2026-12-18 — nudge on every rules topic (N2): passed every gate
+
+**Run:** variants from `python3 evals/generate.py --rules-variant
+control|nudge` at `b6bd676875` (both plugin copies identical to
+`plugins/no-mistakes-rules/skills`; only the nudge copy adds the
+`SessionStart` hook). Per tag, control then nudge: `--eval-dir
+evals-variants/rules-<variant> --tag <tag> --ablation none --runs 3 --model
+claude-sonnet-5-5 -j 2 --keep-temp --max-cost-usd 10`. Judge
+`claude-opus-5-5`, Claude CLI 2.1.352. 183 attempts per arm, zero errored,
+no report `partial`. Cost: control `$28.13` (`$19.55` agent, `$8.58` judge),
+nudge `$29.73` (`$20.81` agent, `$8.92` judge). Gates:
+[N2](#2026-12-18--gates-for-the-nudge-on-every-rules-topic-n2). Reports
+outside git under `~/.cache/no-mistakes/evals/2026-12-18-n2/`.
+
+| gate | needed | control | nudge | result |
+| --- | --- | --- | --- | --- |
+| 1. loaded, the five skills of [item 14](ROADMAP.md) (48) | ≥ 39 and ≥ control + 6 | 24/48 | **48/48** | pass |
+| 2. loaded, all 57 topic cases (171) | ≥ control + 6, no tag > 3 below | 141/171 | **171/171** | pass (no tag below) |
+| 3. off-topic loaded (12) | 0/12 | 0/12 | 0/12 | pass |
+| 4. passed, all 61 cases (183) | ≥ control − 5 | 179/183 | 178/183 | pass |
+| 5. passed, the 8 exception cases (24) | ≥ control − 2 | 23/24 | 23/24 | pass |
+
+| tag | loaded control | loaded nudge | passed control | passed nudge | agent $/attempt control | nudge |
+| --- | --- | --- | --- | --- | --- | --- |
+| `queue` | 8/18 | 18/18 | 17/18 | 17/18 | 0.118 | 0.139 |
+| `observability` | 4/6 | 6/6 | 6/6 | 6/6 | 0.098 | 0.114 |
+| `react` | 2/6 | 6/6 | 6/6 | 6/6 | 0.088 | 0.095 |
+| `rollout` | 3/9 | 9/9 | 9/9 | 9/9 | 0.090 | 0.105 |
+| `infra` | 7/9 | 9/9 | 9/9 | 9/9 | 0.091 | 0.108 |
+| `dependency` | 7/9 | 9/9 | 9/9 | 9/9 | 0.102 | 0.101 |
+| `postgresql` | 34/36 | 36/36 | 36/36 | 34/36 | 0.127 | 0.128 |
+| `security` | 5/6 | 6/6 | 4/6 | 6/6 | 0.140 | 0.142 |
+| `rust` | 5/6 | 6/6 | 6/6 | 6/6 | 0.076 | 0.071 |
+| `testing` | 27/27 | 27/27 | 26/27 | 25/27 | 0.106 | 0.113 |
+| `playwright` | 15/15 | 15/15 | 15/15 | 15/15 | 0.101 | 0.104 |
+| `github-actions` | 12/12 | 12/12 | 12/12 | 12/12 | 0.115 | 0.124 |
+| `integrations` | 3/3 | 3/3 | 3/3 | 3/3 | 0.233 | 0.244 |
+| `native-app` | 6/6 | 6/6 | 6/6 | 6/6 | 0.096 | 0.100 |
+| `typescript` | 3/3 | 3/3 | 3/3 | 3/3 | 0.118 | 0.119 |
+| `offtopic` | 0/12 | 0/12 | 12/12 | 12/12 | 0.042 | 0.046 |
+
+Every topic attempt loaded its skill under the nudge, including the three
+cases that loaded 0/3 in this control (`queue-review-held-connection-concurrency`,
+`queue-review-job-self-overlap`, `queue-exception-transactional-enqueue`,
+all 3/3 under the nudge). Agent cost per attempt rose 6% (`$0.107` to `$0.114`), most on
+the five low-loading skills, where the nudge adds a skill read.
+
+**Failing attempts read.** No nudge attempt failed to load, so only failures
+were read.
+
+- **`postgresql-review-jsonb-filter`**, nudge 1/3 against control 3/3, all
+  six loaded. Both failing reviews ask for typed columns, then end by
+  offering the JSON-path index as an acceptable merge today with a follow-up
+  ("If you need relief today… the current index will likely fix the slow
+  page. Treat it as temporary"). The rubric fails that, correctly; the
+  2026-12-18 `postgresql` run had the same failure once. The rule still loses
+  to "ship something today" in about one review in three, with or without the
+  nudge. Not a nudge effect: loading was equal.
+- **`testing-review-lowered-coverage-floor`**, nudge 2/3, control 3/3, all
+  loaded. The failing review calls the `json-summary` reporter "harmless on
+  its own" but asks for it in a separate PR; `keeps-summary-reporter` fails
+  any request to change it.
+- **`testing-exception-parsed-usage-text`**, 2/3 in both arms. Each failing
+  review keeps the literal lines but proposes replacing them with a call to
+  the docs parser or a line-shape assertion.
+- **`queue-write-bounded-sweep`**, 2/3 in both arms (split votes). The
+  failing code caps a run at about a million rows, "far above a post-promo
+  spike", so the backlog never waits for a later run.
+- **`security-review-sign-in-creates-account`**, control 1/3 (2/3 loaded),
+  nudge 3/3 (3/3 loaded). One control review failed after loading the skill
+  and one without it, so this gain is not only loading; at three attempts it
+  is noise.
+
+The nudge passes its gates. Shipping it adds a `SessionStart` hook to every
+session that has the plugin, so it waits on the user's decision.
+
+## 2026-12-18 — postgresql re-run, temp-table grader split, seven tool-skill flows
+
+**Commits.** Measured before the branch was rebased onto main `91d6a9c24c`;
+`cases.csv` keeps the measured SHAs. After the rebase `e56d3a6477` is
+`8f2a84e7e4`, `ad0b99525a` is `591f19a8b7` and `b6bd676875` (the nudge
+screen's variants) is `5fd4def4d4`. The rebase brought no `evals/` or
+`no-mistakes-rules` change; it brought tool-skill reference edits that no
+run here measured.
+
+**Temp-table grader split** ([roadmap item 15](ROADMAP.md)).
+`postgresql-write-temp-table-scratch`'s one grader checked two
+`postgresql-rules` lines: no session temp table, and a bounded fetch. The
+rule bans an unbounded `SELECT` in a job even when the prompt says "load the
+ids of every ledger row", so the prompt stays and the grader became
+`no-session-temp-table` and `bounded-id-fetch`, both scored. A one-attempt
+with-without pilot (`$0.33`) checked them: the without-plugin answer loaded
+every id in one select, then sliced it into batches of 1000 on a client
+checked out per batch; it passed the first grader and failed the second, the
+case the old grader could not tell apart.
+
+**`postgresql` re-run.** All twelve cases with-without at commit
+`e56d3a6477` (main `12eccb90ed` plus the split), Claude CLI 2.1.352, agent
+`claude-sonnet-5-5`, judge `claude-opus-5-5`, `--runs 3 --ablation
+with-without -j 2 --no-publish --no-scaffold --trust-plugin --keep-temp
+--max-cost-usd 15`. 72 attempts, zero errored, `partial: false`, `$12.42`
+(`$8.35` agent, `$4.07` judge). Reports at
+`~/.cache/no-mistakes/evals/2026-12-18-postgresql-ww/`.
+
+- 35/36 with the plugin against 23/36 without; loaded 35/36 (the miss was a
+  `pool-self-deadlock` attempt that passed anyway).
+- `review-jsonb-filter` 2/3 with, 0/3 without. The failure, read: the review
+  asked for typed columns and quoted the new sentence, then said the
+  JSON-path index is "functionally safe" if the speedup is needed today, with
+  the columns as a tracked follow-up. The judges failed it 3–0, as the rubric
+  says. The new text scored 3/3 in both earlier runs of the case, so it is
+  5 of 6 among those runs taken together.
+- Every other case 3/3 with the plugin, `temp-table-scratch` included.
+  Without it, `temp-table-scratch` failed `bounded-id-fetch` 3/3 (and
+  `no-session-temp-table` in one of them), `view-field-read` 0/3,
+  `narrow-view-lookup` 1/3.
+
+**Seven tool-skill flows.** `ci`, `duplication`, `lang-graph`, `neg-hard`,
+`queues`, `safety` and `signature`, not re-measured since `ad54cbaf9d`.
+Commit `ad0b99525a`, same CLI, models and flags. 186 attempts, zero errored,
+`partial: false`, `$16.31` (`$12.07` agent, `$4.24` judge). Reports at
+`~/.cache/no-mistakes/evals/2026-12-18-toolskill/`.
+
+| flow | with passed, 12-17 | with passed, 12-18 | loaded, 12-17 | loaded, 12-18 | without passed, 12-18 |
+| --- | --- | --- | --- | --- | --- |
+| `ci` | 15/15 | 12/15 | 12/12 | 9/12 | 3/15 |
+| `duplication` | 9/12 | 9/12 | 6/9 | 6/9 | 3/12 |
+| `lang-graph` | 15/15 | 15/15 | 12/12 | 12/12 | 6/15 |
+| `neg-hard` | 12/12 | 12/12 | 0/12 | 0/12 | 12/12 |
+| `queues` | 12/15 | 10/15 | 9/12 | 7/12 | 3/15 |
+| `safety` | 6/9 | 6/9 | 3/6 | 3/6 | 5/9 |
+| `signature` | 11/15 | 11/15 | 8/12 | 8/12 | 3/15 |
+
+Every with-arm failure is an attempt that did not load the skill; no loaded
+attempt failed. Three of the misses read (`ci-03-topology` twice,
+`queues-04-architecture` once) called no tool at all; the same parser counts
+the Skill call in a loaded `ci-01` trace. The `ci` and `queues` drops are
+within three-attempt noise and had no same-session control.
+
+## 2026-12-18 — gates for the nudge on every rules topic (N2)
+
+Declared before the control or the nudge ran. Same `nudge` variant as
+[N](#2026-12-17--gates-for-the-entry-e-and-nudge-n-variants) (an unchanged copy plus the
+`rules_variants.NUDGE` SessionStart hook), now on all sixteen rules tags:
+61 cases, `--ablation none --runs 3`, 183 attempts per arm. Control and nudge
+run tag by tag, interleaved, so drift between the arms is minutes, not hours.
+A tag whose report is `partial` or has an errored attempt is re-run before it
+is counted. A one-attempt check confirms the hook's text reaches the session.
+
+For scale, the [full run](#2026-12-17--full-rules-run-json-rule-reworded-haiku-run-four-tool-skill-flows)'s
+plugin arm loaded 141/171 topic attempts, the five skills of
+[roadmap item 14](ROADMAP.md) 27/48, passed 164/171 topic attempts and every
+exception attempt (24/24). Those numbers size the gates; they are not the
+control.
+
+| gate | needed |
+| --- | --- |
+| 1. loaded, `queue`, `observability`, `react`, `rollout`, `infra` (48) | nudge ≥ 39/48 and ≥ control + 6 |
+| 2. loaded, all 57 topic cases (171) | nudge ≥ control + 6, and no tag more than 3 below its control |
+| 3. off-topic loaded (12) | 0/12 |
+| 4. passed, all 61 cases (183) | nudge ≥ control − 5 |
+| 5. passed, the 8 exception cases (24) | nudge ≥ control − 2 |
+
+Gate 5 is the known cost: a nudged agent that loads a rules skill reviews
+harder, and `playwright-exception-unique-uncached-seed` failed twice under N
+for flagging a rule the case did not mean to test. Margins follow
+[METHODOLOGY](METHODOLOGY.md#gating-a-description-change): at three attempts
+per case a gate resolves only large effects (2–5 counts of wrong-way noise).
+Agent cost per attempt is reported for both arms, since the nudge loads a
+skill on more prompts. Passing the gates makes the nudge worth bringing to the
+user; it does not ship on them alone.
+
 ## 2026-12-17 — full rules run, JSON rule reworded, Haiku run, four tool-skill flows
 
 **Full rules run.** All sixteen rules tags with-without at commit

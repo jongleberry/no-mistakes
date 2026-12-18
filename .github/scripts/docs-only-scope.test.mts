@@ -85,7 +85,7 @@ function repositoryDocReads(includeDocsSuite = false) {
       "packages/*.cjs",
       "tests/js/*.js",
     ],
-    { cwd: repoRoot, encoding: "utf8" },
+    { cwd: repoRoot, encoding: "utf8", maxBuffer: 16 * 1024 * 1024 },
   );
   assert.equal(listed.status, 0, listed.stderr);
   const reads = [];

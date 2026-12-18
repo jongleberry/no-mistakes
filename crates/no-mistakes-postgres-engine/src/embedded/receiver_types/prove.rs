@@ -46,7 +46,11 @@ pub(super) fn prove(
         Type::Executor(..) => Err(format!("unresolved executor property {}", path[0])),
         Type::Generic(reason) | Type::Gap(reason) => Err(reason.to_string()),
         Type::Promise(_) => Err("unawaited promise is not an executor".into()),
-        Type::Method(_) => Err("method is not an executor".into()),
+        Type::Project(base, step) => {
+            let (value, at, home) = super::callable::project(env, base, step, file, module)?;
+            prove(env, &value, path, &at, &home)
+        }
+        Type::Function(..) | Type::Method(_) => Err("method is not an executor".into()),
         Type::Name(name) if path.is_empty() && module.executors.contains(name) => Ok(()),
         Type::Name(name) => {
             let target = module
@@ -56,7 +60,7 @@ pub(super) fn prove(
             prove(env, target, path, file, module)
         }
         Type::Import(source, name) => imported(env, source, name, path, file),
-        Type::Object(fields, indexed, bases) => {
+        Type::Object(fields, indexed, bases, _) => {
             object(env, (fields, *indexed, bases), path, file, module)
         }
         Type::Union(members) => members.iter().try_for_each(|member| {
@@ -105,6 +109,16 @@ fn object(
     file: &Path,
     module: &Module,
 ) -> Result<(), String> {
+    if path.is_empty() {
+        if let Some(query) = fields
+            .get("query")
+            .filter(|ty| matches!(ty, Type::Name(_) | Type::Import(..) | Type::Executor(..)))
+        {
+            super::callable::project(env, query, &super::Step::Callable(false), file, module)
+                .map_err(|_| "object is not a configured executor")?;
+            return Ok(());
+        }
+    }
     let (key, rest) = path
         .split_first()
         .ok_or("object is not a configured executor")?;

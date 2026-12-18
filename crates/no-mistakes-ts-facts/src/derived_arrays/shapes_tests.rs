@@ -1,8 +1,9 @@
-use super::{deps, element_shares, error, row};
+use super::tests::{deps, element_shares, error, row};
+use super::Vals;
 
 #[test]
 fn numeric_projections_stay_outside_closed_identifier_sets() {
-    let vals = deps(&[("ROWS", vec![row("users")])]);
+    let vals: Vals = deps(&[("ROWS", vec![row("users")])]);
     for source in [
         "const OUT = [1];",
         "const OUT = ROWS.map((row) => 1);",

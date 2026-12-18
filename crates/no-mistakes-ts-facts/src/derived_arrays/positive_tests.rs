@@ -1,4 +1,5 @@
-use super::{deps, error, evaluate, object, row, text, Val};
+use super::tests::{deps, error, evaluate, object, row, text};
+use super::Val;
 
 #[test]
 fn nested_pure_derivations_project_closed_rows() {

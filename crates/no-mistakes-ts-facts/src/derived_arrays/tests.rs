@@ -6,11 +6,11 @@ use oxc_ast::ast::{Expression, Statement};
 use oxc_parser::Parser;
 use oxc_span::SourceType;
 
-fn text(value: &str) -> Val {
+pub(super) fn text(value: &str) -> Val {
     Val::Str(value.to_string())
 }
 
-fn object(fields: &[(&str, Val)]) -> Val {
+pub(super) fn object(fields: &[(&str, Val)]) -> Val {
     Val::Obj(
         fields
             .iter()
@@ -19,7 +19,7 @@ fn object(fields: &[(&str, Val)]) -> Val {
     )
 }
 
-fn deps(entries: &[(&str, Vec<Val>)]) -> Vals {
+pub(super) fn deps(entries: &[(&str, Vec<Val>)]) -> Vals {
     let mut vals = fx_map();
     for (name, values) in entries {
         vals.insert((*name).to_string(), values.clone());
@@ -27,7 +27,7 @@ fn deps(entries: &[(&str, Vec<Val>)]) -> Vals {
     vals
 }
 
-fn row(table: &str) -> Val {
+pub(super) fn row(table: &str) -> Val {
     object(&[
         ("table", text(table)),
         ("kind", text("public")),
@@ -36,15 +36,15 @@ fn row(table: &str) -> Val {
     ])
 }
 
-fn evaluate(source: &str, vals: &Vals) -> Result<Vec<Val>, String> {
+pub(super) fn evaluate(source: &str, vals: &Vals) -> Result<Vec<Val>, String> {
     evaluate_parse(source, vals, true)
 }
 
-fn evaluate_lenient(source: &str, vals: &Vals) -> Result<Vec<Val>, String> {
+pub(super) fn evaluate_lenient(source: &str, vals: &Vals) -> Result<Vec<Val>, String> {
     evaluate_parse(source, vals, false)
 }
 
-fn evaluate_parse(source: &str, vals: &Vals, valid: bool) -> Result<Vec<Val>, String> {
+pub(super) fn evaluate_parse(source: &str, vals: &Vals, valid: bool) -> Result<Vec<Val>, String> {
     let allocator = Allocator::default();
     let parsed = Parser::new(&allocator, source, SourceType::mjs().with_typescript(true)).parse();
     if valid {
@@ -60,7 +60,7 @@ fn evaluate_parse(source: &str, vals: &Vals, valid: bool) -> Result<Vec<Val>, St
     expression_values(initializer, &Ctx::new(vals, source))
 }
 
-fn element_shares(source: &str, vals: &Vals) -> (Result<Vec<Val>, String>, Vec<bool>) {
+pub(super) fn element_shares(source: &str, vals: &Vals) -> (Result<Vec<Val>, String>, Vec<bool>) {
     let allocator = Allocator::default();
     let parsed = Parser::new(&allocator, source, SourceType::mjs().with_typescript(true)).parse();
     assert!(parsed.diagnostics.is_empty(), "{:?}", parsed.diagnostics);
@@ -79,15 +79,6 @@ fn element_shares(source: &str, vals: &Vals) -> (Result<Vec<Val>, String>, Vec<b
     (values, shares)
 }
 
-fn error(source: &str, vals: &Vals) -> String {
+pub(super) fn error(source: &str, vals: &Vals) -> String {
     evaluate(source, vals).expect_err("derivation should fail")
 }
-
-#[path = "derived_arrays_tests/errors_tests.rs"]
-mod errors;
-#[path = "derived_arrays_tests/operators_tests.rs"]
-mod operators;
-#[path = "derived_arrays_tests/positive_tests.rs"]
-mod positive;
-#[path = "derived_arrays_tests/shapes_tests.rs"]
-mod shapes;

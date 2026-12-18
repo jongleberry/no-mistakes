@@ -137,5 +137,12 @@ fn numeric_output(value: &Val) -> bool {
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
-#[path = "derived_arrays_tests.rs"]
+mod errors_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+mod operators_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+mod positive_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+mod shapes_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;

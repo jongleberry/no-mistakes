@@ -1,8 +1,9 @@
-use super::{deps, error, row};
+use super::tests::{deps, error, row};
+use super::Vals;
 
 #[test]
 fn impure_and_unclosed_callback_bodies_name_the_callback() {
-    let vals = deps(&[("ROWS", vec![row("users")])]);
+    let vals: Vals = deps(&[("ROWS", vec![row("users")])]);
     let cases = [
         (
             "const OUT = ROWS.map((row) => suffix(row.table));",

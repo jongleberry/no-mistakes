@@ -1,4 +1,5 @@
-use super::{deps, error, evaluate, evaluate_lenient, object, row, text, Val, Vals};
+use super::tests::{deps, error, evaluate, evaluate_lenient, object, row, text};
+use super::{Val, Vals};
 
 #[test]
 fn logical_operators_short_circuit_and_reject_nullish_coalescing() {

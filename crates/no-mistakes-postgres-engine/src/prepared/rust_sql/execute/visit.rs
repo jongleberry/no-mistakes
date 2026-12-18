@@ -160,6 +160,13 @@ impl<'ast> Visit<'ast> for Flow<'_> {
     }
 
     fn visit_expr_binary(&mut self, expr: &'ast ExprBinary) {
+        if matches!(expr.op, syn::BinOp::And(_) | syn::BinOp::Or(_)) {
+            self.visit_expr(&expr.left);
+            if !self.dead {
+                super::control::isolate(self, |flow| flow.visit_expr(&expr.right));
+            }
+            return;
+        }
         syn::visit::visit_expr_binary(self, expr);
         super::control::compound_assign(self, expr);
     }

@@ -38,12 +38,16 @@ pub(super) fn visit_match(flow: &mut Flow, expr: &ExprMatch) {
         flow.may_exit = true;
         return;
     }
-    let base = checkpoint(flow);
+    let mut base = checkpoint(flow);
     let mut acc: Option<Checkpoint> = None;
     for arm in &expr.arms {
         restore(flow, &base);
-        // An arm may not run. Keep only the fact that it can change a name.
-        isolate(flow, |flow| flow.visit_arm(arm));
+        if let syn::Pat::Guard(guard) = &arm.pat {
+            // A failed guard leaves its effects for later arms. A pattern miss skips it.
+            isolate(flow, |flow| flow.visit_expr(&guard.guard));
+            base = checkpoint(flow);
+        }
+        isolate(flow, |flow| flow.visit_expr(&arm.body));
         let state = checkpoint(flow);
         acc = Some(match acc {
             None => state,

@@ -59,10 +59,11 @@ pub(super) fn replacement(left: Option<&Handle>, right: Option<&Handle>) -> (Han
 }
 
 fn weaken(handle: &Handle) -> Handle {
-    let starts = starts_of(handle);
-    if !starts.is_empty() {
-        let cleared = vec![None; binds_of(handle).len()];
-        return query_handle(&starts, &cleared);
+    if let Handle::Query(query) = handle {
+        let mut query = query.clone();
+        query.unknown_alternative = true;
+        query.binds.fill(None);
+        return Handle::Query(query);
     }
     let ids = scope::transaction_ids(handle);
     if ids.is_empty() {
@@ -73,14 +74,19 @@ fn weaken(handle: &Handle) -> Handle {
 }
 
 fn disagree(left: &Handle, right: &Handle) -> Handle {
-    let mut starts = starts_of(left);
-    for start in starts_of(right) {
-        if !starts.contains(&start) {
-            starts.push(start);
+    match (left, right) {
+        (Handle::Query(a), Handle::Query(b)) => {
+            let mut query = a.clone();
+            query.unknown_alternative |= b.unknown_alternative;
+            query.starts.extend_from_slice(&b.starts);
+            query.starts.sort_unstable();
+            query.starts.dedup();
+            query.binds = merge_binds(&a.binds, &b.binds);
+            return Handle::Query(query);
         }
-    }
-    if !starts.is_empty() {
-        return query_handle(&starts, &merge_binds(binds_of(left), binds_of(right)));
+        (Handle::Query(_), _) => return weaken(left),
+        (_, Handle::Query(_)) => return weaken(right),
+        _ => {}
     }
     let mut ids = scope::transaction_ids(left);
     ids.extend(scope::transaction_ids(right));
@@ -108,35 +114,6 @@ fn changed_transactions(left: Option<&Handle>, right: Option<&Handle>) -> Vec<u3
         Vec::new()
     } else {
         left_ids.union(&right_ids).copied().collect()
-    }
-}
-
-fn query_handle(starts: &[u32], binds: &[Option<String>]) -> Handle {
-    if starts.len() == 1 {
-        Handle::Query {
-            start: starts[0],
-            binds: binds.to_vec(),
-        }
-    } else {
-        Handle::Queries {
-            starts: starts.to_vec(),
-            binds: binds.to_vec(),
-        }
-    }
-}
-
-fn starts_of(handle: &Handle) -> Vec<u32> {
-    match handle {
-        Handle::Query { start, .. } => vec![*start],
-        Handle::Queries { starts, .. } => starts.clone(),
-        _ => Vec::new(),
-    }
-}
-
-fn binds_of(handle: &Handle) -> &[Option<String>] {
-    match handle {
-        Handle::Query { binds, .. } | Handle::Queries { binds, .. } => binds,
-        _ => &[],
     }
 }
 

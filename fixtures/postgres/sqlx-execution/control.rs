@@ -212,3 +212,35 @@ async fn alternatives(pool: sqlx::PgPool, mut id: i64, keys: Vec<i64>, flag: boo
     let stored = q;
     stored.fetch_one(&pool).await.unwrap();
 }
+
+async fn optional(pool: sqlx::PgPool, flag: bool) {
+    let mut tx = pool.begin().await.unwrap();
+    let mut write = sqlx::query("UPDATE optional_items SET value = 1 WHERE id = $1");
+    if flag {
+        write = external_builder();
+    }
+    let stored = write.bind(1);
+    stored.execute(&mut *tx).await.unwrap();
+
+    let mut q = sqlx::query("SELECT * FROM initial_items");
+    if flag && {
+        q = sqlx::query("SELECT * FROM and_items");
+        true
+    } {}
+    if flag || {
+        q = sqlx::query("SELECT * FROM or_items");
+        true
+    } {}
+    match flag {
+        true if {
+            q = sqlx::query("SELECT * FROM guard_items");
+            false
+        } =>
+        {
+            ()
+        }
+        _ => {
+            q.fetch_one(&pool).await.unwrap();
+        }
+    }
+}

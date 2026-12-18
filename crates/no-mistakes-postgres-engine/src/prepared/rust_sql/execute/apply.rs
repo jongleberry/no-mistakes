@@ -1,5 +1,5 @@
 use super::helpers;
-use super::origin::{self, Built};
+use super::origin;
 use super::scope::{self, Handle};
 use crate::prepared::rust_sql::bindings::Bindings;
 use crate::EmbeddedSqlCall;
@@ -41,53 +41,26 @@ pub(super) fn note_await(
     let Some(chain) = origin::built(&call.receiver) else {
         return;
     };
-    let found = super::prove::origins(bindings, locals, scopes, helpers, &chain);
-    if found.is_empty() {
+    let Some(found) = super::prove::origins(bindings, locals, scopes, helpers, &chain) else {
         return;
-    }
-    // One await runs one of these origins. More than one origin stays conditional.
-    let unconditional = unconditional && found.len() == 1;
+    };
+    let unconditional = unconditional && !found.unknown_alternative && found.starts.len() == 1;
     let exec = call
         .args
         .first()
         .map(|arg| executor(scopes, arg))
         .unwrap_or(Exec::Unknown);
-    for (start, binds) in found {
+    for start in found.starts {
         super::prove::record(
             calls,
             starts,
             start,
-            binds,
+            found.binds.clone(),
             waited,
             function,
             unconditional,
             exec.clone(),
         );
-    }
-}
-
-pub(super) fn stored_query(
-    bindings: &Bindings,
-    locals: &[Bindings],
-    scopes: &[BTreeMap<String, Handle>],
-    helpers: &BTreeMap<String, helpers::Returned>,
-    chain: &Built<'_>,
-) -> Option<Handle> {
-    let found = super::prove::origins(bindings, locals, scopes, helpers, chain);
-    let binds = found.first()?.1.clone();
-    let mut starts = Vec::new();
-    for (start, _) in &found {
-        if !starts.contains(start) {
-            starts.push(*start);
-        }
-    }
-    match starts.len() {
-        0 => None,
-        1 => Some(Handle::Query {
-            start: starts[0],
-            binds,
-        }),
-        _ => Some(Handle::Queries { starts, binds }),
     }
 }
 

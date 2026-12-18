@@ -19,15 +19,7 @@ pub(super) enum Handle {
         ids: Vec<u32>,
     },
     Closed,
-    Query {
-        start: u32,
-        binds: Vec<Option<String>>,
-    },
-    /// Every start can reach this name. The await records each one.
-    Queries {
-        starts: Vec<u32>,
-        binds: Vec<Option<String>>,
-    },
+    Query(super::prove::Query),
     Value {
         id: u32,
     },
@@ -145,9 +137,9 @@ pub(super) fn classify(
         super::place::Place::Other => {
             if let Some(chain) = built(peeled) {
                 if let Some(handle) =
-                    super::apply::stored_query(bindings, locals, scopes, helpers, &chain)
+                    super::prove::origins(bindings, locals, scopes, helpers, &chain)
                 {
-                    return handle;
+                    return Handle::Query(handle);
                 }
             }
             Handle::Value {

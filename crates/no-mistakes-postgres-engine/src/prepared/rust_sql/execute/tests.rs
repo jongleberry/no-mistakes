@@ -363,6 +363,19 @@ fn uncertain_control_flow_does_not_clear_a_lock_or_hide_an_execution() {
         assert!(query.execution_awaited && !query.execution_unconditional);
         assert_eq!(query.bound_parameters, [None]);
     }
+    for table in [
+        "optional_items",
+        "initial_items",
+        "and_items",
+        "or_items",
+        "guard_items",
+    ] {
+        let query = call(source, table, &parsed);
+        assert!(
+            query.execution_awaited && !query.execution_unconditional,
+            "{table}"
+        );
+    }
     let switch_lock = call(source, "switch_items", &parsed);
     let switch_write = call(source, "UPDATE switch_items", &parsed);
     assert!(switch_lock.execution_awaited && switch_write.execution_awaited);

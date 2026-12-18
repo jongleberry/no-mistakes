@@ -109,6 +109,38 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "open.ts",
+          "line": 60,
+          "message": "open.ts:60: executed SQL is not statically recoverable for bounded statements",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${t} ${t === 'a_votes' ? 'LIMIT 1' : ''}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "open.ts",
+          "line": 61,
+          "message": "open.ts:61: executed SQL is not statically recoverable for bounded statements",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${s}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "open.ts",
+          "line": 62,
+          "message": "open.ts:62: executed SQL is not statically recoverable for bounded statements",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${key}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "open.ts",
+          "line": 64,
+          "message": "open.ts:64: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (t = 'a_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const t of spread) query(`SELECT 1 FROM ${t}`)",
+          "target": "table:a_votes"
+        },
+        {
+          "file": "open.ts",
           "line": 8,
           "message": "open.ts:8: mutable is not a resolved, unchanged module-level const array of literals",
           "rule": "postgres-bounded-statements",

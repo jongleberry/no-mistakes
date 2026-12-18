@@ -41,7 +41,10 @@ impl ScopeVisitor<'_> {
                     let name = name.name.to_string();
                     let narrow = item.type_annotation.is_none()
                         && item.init.as_ref().is_some_and(|init| {
-                            super::super::relation::unwrap_const_preserving(init).1
+                            matches!(
+                                super::super::relation::unwrap_const_preserving(init),
+                                (Expression::ArrayExpression(_), true)
+                            )
                         });
                     let mut primitive = true;
                     for element in &array.elements {
@@ -94,8 +97,8 @@ impl ScopeVisitor<'_> {
         domains.guards = uses.guards;
         for (name, array, annotation, narrow) in candidates {
             if !uses.unsafe_names.contains(&name) {
-                if let Some((rows, literal_spreads)) = rows(array, domains) {
-                    if (narrow && literal_spreads)
+                if let Some((rows, exact_elements)) = rows(array, domains) {
+                    if (narrow && exact_elements)
                         || annotation.is_some_and(|ty| {
                             super::types::matches_tuple(&ty.type_annotation, &rows)
                         })
@@ -109,18 +112,27 @@ impl ScopeVisitor<'_> {
     }
 }
 
+// Assertions erase at runtime but may widen the type of a spread, a row,
+// or a single field. Keep the runtime value and revoke only type evidence.
+fn runtime<'a>(expr: &'a Expression<'a>, exact: &mut bool) -> &'a Expression<'a> {
+    let value = unwrap_ts_wrappers(expr);
+    let (preserved, _) = super::super::relation::unwrap_const_preserving(expr);
+    *exact &= std::ptr::eq(value, preserved);
+    value
+}
+
 fn rows(array: &ArrayExpression<'_>, domains: &Domains) -> Option<(Rows, bool)> {
-    let mut literal_spreads = true;
+    let mut exact_elements = true;
     let mut rows = Rows {
         items: vec![],
         count: 0,
     };
     for element in &array.elements {
         if let ArrayExpressionElement::SpreadElement(spread) = element {
-            let Expression::Identifier(id) = unwrap_ts_wrappers(&spread.argument) else {
+            let Expression::Identifier(id) = runtime(&spread.argument, &mut exact_elements) else {
                 return None;
             };
-            literal_spreads &= domains.literal_types.contains(id.name.as_str());
+            exact_elements &= domains.literal_types.contains(id.name.as_str());
             let source = domains.arrays.get(id.name.as_str())?;
             rows.count = rows.count.saturating_add(source.count);
             if rows.count <= 64 {
@@ -128,7 +140,7 @@ fn rows(array: &ArrayExpression<'_>, domains: &Domains) -> Option<(Rows, bool)> 
             }
             continue;
         }
-        let row = match unwrap_ts_wrappers(element.as_expression()?) {
+        let row = match runtime(element.as_expression()?, &mut exact_elements) {
             Expression::StringLiteral(s) => {
                 Row::from_iter([(String::new(), js_literal(s).into_owned())])
             }
@@ -138,7 +150,8 @@ fn rows(array: &ArrayExpression<'_>, domains: &Domains) -> Option<(Rows, bool)> 
                     let ObjectPropertyKind::ObjectProperty(p) = property else {
                         return None;
                     };
-                    let Expression::StringLiteral(value) = unwrap_ts_wrappers(&p.value) else {
+                    let Expression::StringLiteral(value) = runtime(&p.value, &mut exact_elements)
+                    else {
                         return None;
                     };
                     let key = static_property_key_name(&p.key)?;
@@ -156,5 +169,5 @@ fn rows(array: &ArrayExpression<'_>, domains: &Domains) -> Option<(Rows, bool)> 
             rows.items.push(row)
         }
     }
-    (rows.count > 0).then_some((rows, literal_spreads))
+    (rows.count > 0).then_some((rows, exact_elements))
 }

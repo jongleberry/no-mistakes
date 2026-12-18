@@ -51,3 +51,14 @@ const wideRow: readonly [{ readonly table: string }] = [{ table: 'a_votes' }] as
 function widenedField(a: (typeof wideRow)[number]['table']) {
   query(`SELECT 1 FROM ${a}`)
 }
+
+const exact: readonly ['a_votes'] = ['a_votes']
+const spread = [...(exact as readonly ('a_votes' | 'b_votes')[])] as const
+const strings = ['a_votes' as string] as const
+const objects = [{ table: 'a_votes' as string }] as const
+function asserted(t: (typeof spread)[number], s: (typeof strings)[number], key: (typeof objects)[number]['table']) {
+  query(`SELECT 1 FROM ${t} ${t === 'a_votes' ? 'LIMIT 1' : ''}`)
+  query(`SELECT 1 FROM ${s}`)
+  query(`SELECT 1 FROM ${key}`)
+}
+for (const t of spread) query(`SELECT 1 FROM ${t}`)

@@ -80,6 +80,9 @@ impl ScopeCollector {
                     .or_default()
                     .push(span);
             }
+            self.found
+                .callback_owners
+                .insert(binding_start, hit.owners.clone());
             self.record(&name, span, hit);
             self.found
                 .transaction_isolation

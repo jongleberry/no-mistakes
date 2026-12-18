@@ -16,13 +16,18 @@ pub(super) fn record(
     let Some((start, path)) = visitor.parameter_path(receiver) else {
         return false;
     };
+    let callback = path
+        .is_empty()
+        .then(|| visitor.scoped.callback_owners.get(&start))
+        .flatten();
     let parameters = &visitor.scoped.parameters;
     let Some(request) = parameters.request(start, path) else {
         return false;
     };
     // A factory callback can independently establish executor ownership.
-    if !request.requires_strict_proof()
-        && (visitor.proven_executor(receiver) || visitor.is_transaction_candidate(receiver))
+    if callback.is_some_and(Vec::is_empty)
+        || (!request.requires_strict_proof()
+            && (visitor.proven_executor(receiver) || visitor.is_transaction_candidate(receiver)))
     {
         return false;
     }
@@ -36,11 +41,13 @@ pub(super) fn record(
         },
         &|_| None,
     );
-    // A local annotation cannot disprove independent factory provenance.
-    // Imported annotations keep both proofs on the same pending call.
-    if !external.get() && result.is_err() && visitor.relative_executor_proof(receiver).is_some() {
-        return false;
-    }
+    // A callable's provisional binding can come from just one union arm.
+    // Only an independent factory can prove such a receiver without all arms.
+    let owners = if request.requires_strict_proof() {
+        callback.cloned().unwrap_or_default()
+    } else {
+        visitor.relative_executor_owners(receiver)
+    };
     // The diagnostic pass ran before this walk. A configured type on one
     // property or union arm alone cannot decide the whole receiver.
     if visitor
@@ -53,13 +60,14 @@ pub(super) fn record(
         visitor.undeclared_executor_types.pop();
     }
     let sequence = visitor.next_seq;
-    if external.get() {
-        visitor
-            .member_query_proof
-            .typed
-            .requests
-            .insert(sequence, request);
-        let owners = visitor.relative_executor_owners(receiver);
+    if external.get() || (result.is_err() && !owners.is_empty()) {
+        if external.get() {
+            visitor
+                .member_query_proof
+                .typed
+                .requests
+                .insert(sequence, request);
+        }
         push_pending(visitor, call, "query", owners, Some(receiver));
     } else if let Err(reason) = result {
         let index = visitor.unproven_member_queries.len();

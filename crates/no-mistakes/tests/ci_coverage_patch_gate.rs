@@ -97,11 +97,13 @@ fn prepare_gate_repo(
     std::fs::create_dir(patch_dir.join("scripts")).expect("create scripts dir");
     std::fs::create_dir(patch_dir.join("rust")).expect("create rust dir");
     std::fs::create_dir(patch_dir.join("runtime")).expect("create runtime dir");
-    std::fs::copy(
-        fixture.join("reports/javascript.lcov"),
-        patch_dir.join("javascript/lcov-1.info"),
-    )
-    .expect("copy javascript.lcov");
+    for shard in 1..=2 {
+        std::fs::copy(
+            fixture.join("reports/javascript.lcov"),
+            patch_dir.join(format!("javascript/lcov-{shard}.info")),
+        )
+        .expect("copy javascript.lcov");
+    }
     std::fs::copy(
         fixture.join("reports/scripts.lcov"),
         patch_dir.join("scripts/lcov.info"),

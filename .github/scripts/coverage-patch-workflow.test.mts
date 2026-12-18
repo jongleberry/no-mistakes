@@ -555,13 +555,20 @@ test("the gate script fails closed on missing input", () => {
     emptyJavaScript.stderr,
     /Missing or empty LCOV report: \.coverage-patch\/javascript\/lcov-1\.info/,
   );
-  fs.rmSync(firstShard);
+  fs.copyFileSync(path.join(gateFixture, "reports/javascript.lcov"), firstShard);
   fs.rmSync(secondShard);
+  const missingSecondShard = runGate(repo, { GITHUB_EVENT_NAME: "pull_request" });
+  assert.equal(missingSecondShard.status, 1, missingSecondShard.stderr);
+  assert.match(
+    missingSecondShard.stderr,
+    /Missing or empty LCOV report: \.coverage-patch\/javascript\/lcov-2\.info/,
+  );
+  fs.rmSync(firstShard);
   const missingJavaScript = runGate(repo, { GITHUB_EVENT_NAME: "pull_request" });
   assert.equal(missingJavaScript.status, 1, missingJavaScript.stderr);
   assert.match(
     missingJavaScript.stderr,
-    /Missing or empty LCOV report: \.coverage-patch\/javascript\/lcov-\*\.info/,
+    /Missing or empty LCOV report: \.coverage-patch\/javascript\/lcov-1\.info/,
   );
   assert.equal(
     runGate(repo, { GITHUB_EVENT_NAME: "pull_request", JAVASCRIPT_REQUIRED: "false" }).status,

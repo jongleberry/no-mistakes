@@ -1,4 +1,6 @@
 use super::ScopeVisitor;
+use crate::embedded::receiver_types::Choice;
+use crate::fx::FxHashMap;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{CallExpression, Expression};
 use std::collections::HashMap;
@@ -39,10 +41,7 @@ enum EscapeKind {
 #[derive(Default)]
 pub(crate) struct MemberQueryProof {
     pub(in crate::embedded::walk) immutable_choice: bool,
-    pub(in crate::embedded::walk) choices: crate::fx::FxHashMap<
-        u32,
-        crate::fx::FxHashMap<String, crate::embedded::receiver_types::Choice>,
-    >,
+    pub(in crate::embedded::walk) choices: FxHashMap<u32, FxHashMap<String, Choice>>,
     pub(in crate::embedded::walk) typed: crate::embedded::receiver_types::Pending,
     pub(in crate::embedded::walk) scope_ids: Vec<u32>,
     pub(in crate::embedded::walk) next_scope_id: u32,
@@ -56,14 +55,13 @@ pub(crate) struct MemberQueryProof {
     pub(super) escapes: HashMap<Origin, Vec<Escape>>,
     pub(in crate::embedded::walk) fresh_parameters: crate::fx::FxHashSet<u32>,
     pub(in crate::embedded::walk) immediate: Option<u32>,
-    pub(in crate::embedded::walk) immediate_owners:
-        crate::fx::FxHashMap<u32, (Option<u32>, Option<u32>)>,
-    pub(in crate::embedded::walk) loop_inputs: crate::fx::FxHashMap<u32, oxc_span::Span>,
+    pub(in crate::embedded::walk) immediate_owners: FxHashMap<u32, (Option<u32>, Option<u32>)>,
+    pub(in crate::embedded::walk) loop_inputs: FxHashMap<u32, oxc_span::Span>,
     parameter_calls: Vec<parameter::ParameterCall>,
-    replacements: crate::fx::FxHashMap<u32, Vec<parameter::Replacement>>,
+    replacements: FxHashMap<u32, Vec<parameter::Replacement>>,
     aggregate_receivers: aggregate::AggregateReceivers,
     captures: Vec<captures::QueryCapture>,
-    capture_indices: crate::fx::FxHashMap<u32, crate::fx::FxHashMap<String, Vec<usize>>>,
+    capture_indices: FxHashMap<u32, FxHashMap<String, Vec<usize>>>,
     captured_calls: Vec<captures::CapturedCall>,
     pub(in crate::embedded::walk) calls: Vec<MemberCall>,
 }

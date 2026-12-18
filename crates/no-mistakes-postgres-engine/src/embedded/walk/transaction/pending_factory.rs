@@ -13,31 +13,35 @@ pub(in crate::embedded::walk) fn annotate_pending_receiver<'a>(
     let Expression::Identifier(identifier) = unwrap_ts_wrappers(receiver) else {
         return &[];
     };
-    let Some(index) = visitor.relative_executor_proof(receiver) else {
+    let name = identifier.name.as_str();
+    let Some(identity) = visitor.lookup(name).and_then(|state| state.value_identity) else {
         return &[];
     };
-    let binding = &visitor.provisional[index as usize];
-    let name = identifier.name.as_str();
-    if !visitor
-        .scoped
-        .transaction_isolation
-        .contains_key(&binding.start)
+    let start = identity.get() - 1;
+    if !visitor.scoped.transaction_isolation.contains_key(&start)
         || visitor.append_crosses_function(name)
     {
         return &[];
     }
-    let Some(identity) = visitor
-        .lookup(name)
-        .and_then(|state| state.value_identity)
-        .filter(|identity| identity.get() - 1 == binding.start)
-    else {
-        return &[];
+    // A type may independently prove the executor, but only the factory
+    // establishes membership in this transaction.
+    let owners = if let Some(owners) = visitor.scoped.callback_owners.get(&start) {
+        owners
+    } else {
+        let Some(index) = visitor.relative_executor_proof(receiver) else {
+            return &[];
+        };
+        let binding = &visitor.provisional[index as usize];
+        if binding.start != start {
+            return &[];
+        }
+        &binding.owners
     };
     if visitor.transaction_options.mutated.contains(&identity) {
-        return &binding.owners;
+        return owners;
     }
-    call.transaction_id = Some(binding.start);
-    call.transaction_line = Some(byte_offset_to_line(visitor.source, binding.start as usize));
+    call.transaction_id = Some(start);
+    call.transaction_line = Some(byte_offset_to_line(visitor.source, start as usize));
     call.executor_transaction_known = true;
-    &binding.owners
+    owners
 }

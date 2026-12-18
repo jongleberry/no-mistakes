@@ -59,7 +59,7 @@ impl Request {
         &self,
         file: &Path,
         module: &'a Module,
-        resolve: &impl Fn(&str, &Path) -> Option<PathBuf>,
+        resolve: &impl Fn(&str, &str, &Path) -> Option<(PathBuf, bool)>,
         lookup: &impl Fn(&Path) -> Option<&'a Module>,
     ) -> Result<(), String> {
         let mut budget = 128;
@@ -72,7 +72,7 @@ fn prove<'a>(
     path: &[String],
     file: &Path,
     module: &'a Module,
-    resolve: &impl Fn(&str, &Path) -> Option<PathBuf>,
+    resolve: &impl Fn(&str, &str, &Path) -> Option<(PathBuf, bool)>,
     lookup: &impl Fn(&Path) -> Option<&'a Module>,
     budget: &mut usize,
 ) -> Result<(), String> {
@@ -92,7 +92,10 @@ fn prove<'a>(
         }
         Type::Import(source, name) => {
             let missing = || format!("unresolved type {name} from {source}");
-            let target = resolve(source, file).ok_or_else(missing)?;
+            let (target, configured) = resolve(source, name, file).ok_or_else(missing)?;
+            if configured {
+                return prove(&Type::Executor, path, file, module, resolve, lookup, budget);
+            }
             let imported = lookup(&target).ok_or_else(missing)?;
             let local = imported.exports.get(name).ok_or_else(missing)?;
             let value = imported.names.get(local).ok_or_else(missing)?;

@@ -68,6 +68,52 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "package": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "packages/db/caller.ts",
+          "line": 3,
+          "message": "packages/db/caller.ts:3: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "export function inside(c: Client | Transaction) { c.query('TRUNCATE inside_db') }",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "packages/db/caller.ts",
+          "line": 6,
+          "message": "packages/db/caller.ts:6: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "export function property(c: { db: Client }) { c.db.query('TRUNCATE nested_client') }",
+          "target": "TRUNCATE"
+        }
+      ],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "packages/db/caller.ts",
+          "line": 4,
+          "reason": "non-executor union member: object is not a configured executor",
+          "receiver": "c",
+          "sourceLine": "export function mixed(c: Foreign | Transaction) { c.query('TRUNCATE foreign_first') }"
+        },
+        {
+          "file": "packages/db/caller.ts",
+          "line": 5,
+          "reason": "non-executor union member: object is not a configured executor",
+          "receiver": "c",
+          "sourceLine": "export function reverse(c: Transaction | Foreign) { c.query('TRUNCATE foreign_last') }"
+        }
+      ],
+      "unprovenMemberQuerySql": 2,
+      "warnings": []
+    }
+  },
   "parameters": {
     "exitCode": 1,
     "report": {

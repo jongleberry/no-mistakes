@@ -35,7 +35,7 @@ pub(super) fn record(
     let result = request.prove(
         Path::new(""),
         &parameters.module,
-        &|_, _| {
+        &|_, _, _| {
             external.set(true);
             None
         },

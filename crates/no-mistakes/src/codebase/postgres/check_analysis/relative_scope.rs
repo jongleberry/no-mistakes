@@ -87,7 +87,7 @@ pub(crate) fn project_relative_executor_scopes(
         None
     };
     if let Some(resolver) = &scoped {
-        typed::project(files, |specifier, from| {
+        typed::project(files, &workspace, |specifier, from| {
             resolver.resolve(specifier, from).or_else(|| {
                 workspace.resolve_specifier_from_file_visible(specifier, from, &visible)
             })

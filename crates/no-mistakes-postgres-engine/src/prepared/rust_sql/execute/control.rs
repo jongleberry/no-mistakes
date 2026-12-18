@@ -2,9 +2,9 @@
 
 use super::scope::{self, Handle};
 use super::Flow;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use syn::visit::Visit;
-use syn::{BinOp, Expr, ExprBinary, ExprIf};
+use syn::{BinOp, Expr, ExprBinary, ExprForLoop, ExprIf, ExprMatch, ExprWhile};
 
 struct Checkpoint {
     scopes: Vec<BTreeMap<String, Handle>>,
@@ -13,9 +13,12 @@ struct Checkpoint {
 }
 
 pub(super) fn visit_if(flow: &mut Flow, expr: &ExprIf) {
-    let saved = checkpoint(flow);
+    // The condition always runs. Keep the assignments it makes.
     flow.nested(|flow| flow.visit_expr(&expr.cond));
-    keep_exit(flow, &saved);
+    if flow.dead {
+        flow.may_exit = true;
+        return;
+    }
     let base = checkpoint(flow);
     flow.nested(|flow| flow.visit_block(&expr.then_branch));
     let then_branch = checkpoint(flow);
@@ -26,15 +29,72 @@ pub(super) fn visit_if(flow: &mut Flow, expr: &ExprIf) {
     } else {
         base
     };
-    merge(flow, &then_branch, &else_branch);
+    restore(flow, &merged(&then_branch, &else_branch));
+}
+
+pub(super) fn visit_match(flow: &mut Flow, expr: &ExprMatch) {
+    flow.nested(|flow| flow.visit_expr(&expr.expr));
+    if flow.dead {
+        flow.may_exit = true;
+        return;
+    }
+    let base = checkpoint(flow);
+    let mut acc: Option<Checkpoint> = None;
+    for arm in &expr.arms {
+        restore(flow, &base);
+        // An arm may not run. Keep only the fact that it can change a name.
+        isolate(flow, |flow| flow.visit_arm(arm));
+        let state = checkpoint(flow);
+        acc = Some(match acc {
+            None => state,
+            Some(previous) => merged(&previous, &state),
+        });
+    }
+    if let Some(state) = acc {
+        restore(flow, &state);
+    }
+}
+
+pub(super) fn visit_while(flow: &mut Flow, expr: &ExprWhile) {
+    flow.nested(|flow| flow.visit_expr(&expr.cond));
+    if flow.dead {
+        flow.may_exit = true;
+        return;
+    }
+    isolate(flow, |flow| flow.visit_block(&expr.body));
+}
+
+pub(super) fn visit_for(flow: &mut Flow, expr: &ExprForLoop) {
+    flow.nested(|flow| flow.visit_expr(&expr.expr));
+    if flow.dead {
+        flow.may_exit = true;
+        return;
+    }
+    isolate(flow, |flow| {
+        flow.scopes.push(BTreeMap::new());
+        if let Some(name) = scope::pat_ident(&expr.pat) {
+            scope::insert(&mut flow.scopes, &name.to_string(), Handle::Unknown);
+        }
+        flow.visit_block(&expr.body);
+        flow.scopes.pop();
+    });
 }
 
 pub(super) fn isolate(flow: &mut Flow, visit: impl FnOnce(&mut Flow)) {
     let saved = checkpoint(flow);
     flow.nested(visit);
     let may_exit = flow.may_exit || (flow.dead && !saved.dead);
+    let after = flow.scopes.clone();
     restore(flow, &saved);
     flow.may_exit = may_exit;
+    for name in super::join::changed_names(&saved.scopes, &after) {
+        let previous = scope::lookup(&saved.scopes, &name);
+        let next = scope::lookup(&after, &name);
+        let (handle, ids) = super::join::replacement(previous.as_ref(), next.as_ref());
+        // A maybe-executed region that moves a transaction must not leave the old proof.
+        super::prove::obscure(flow.calls, &ids);
+        scope::replace(&mut flow.scopes, &name, handle);
+    }
 }
 
 pub(super) fn compound_assign(flow: &mut Flow, expr: &ExprBinary) {
@@ -74,67 +134,19 @@ fn restore(flow: &mut Flow, saved: &Checkpoint) {
     flow.may_exit = saved.may_exit;
 }
 
-fn keep_exit(flow: &mut Flow, saved: &Checkpoint) {
-    let may_exit = flow.may_exit || (flow.dead && !saved.dead);
-    restore(flow, saved);
-    flow.may_exit = may_exit;
-}
-
-fn merge(flow: &mut Flow, then_branch: &Checkpoint, else_branch: &Checkpoint) {
-    let then_live = !then_branch.dead;
-    let else_live = !else_branch.dead;
-    flow.dead = then_branch.dead && else_branch.dead;
-    flow.may_exit = then_branch.may_exit || else_branch.may_exit || then_live != else_live;
-    flow.scopes = match (then_live, else_live) {
-        (true, false) => then_branch.scopes.clone(),
-        (false, true) => else_branch.scopes.clone(),
-        (false, false) => then_branch.scopes.clone(),
-        (true, true) => join_scopes(&then_branch.scopes, &else_branch.scopes),
-    };
-}
-
-fn join_scopes(
-    left: &[BTreeMap<String, Handle>],
-    right: &[BTreeMap<String, Handle>],
-) -> Vec<BTreeMap<String, Handle>> {
-    let len = left.len().min(right.len());
-    (0..len)
-        .map(|index| join_level(&left[index], &right[index]))
-        .collect()
-}
-
-fn join_level(
-    left: &BTreeMap<String, Handle>,
-    right: &BTreeMap<String, Handle>,
-) -> BTreeMap<String, Handle> {
-    let mut joined = BTreeMap::new();
-    let names: BTreeSet<&String> = left.keys().chain(right.keys()).collect();
-    for name in names {
-        match (left.get(name), right.get(name)) {
-            (Some(before), Some(after)) if before == after => {
-                joined.insert(name.clone(), before.clone());
-            }
-            (before, after) => {
-                if let Some(handle) = ambiguous(before, after) {
-                    joined.insert(name.clone(), handle);
-                }
-            }
-        }
+fn merged(left: &Checkpoint, right: &Checkpoint) -> Checkpoint {
+    let left_live = !left.dead;
+    let right_live = !right.dead;
+    Checkpoint {
+        scopes: match (left_live, right_live) {
+            (true, false) => left.scopes.clone(),
+            (false, true) => right.scopes.clone(),
+            (false, false) => left.scopes.clone(),
+            (true, true) => super::join::stacks(&left.scopes, &right.scopes),
+        },
+        dead: left.dead && right.dead,
+        may_exit: left.may_exit || right.may_exit || left_live != right_live,
     }
-    joined
-}
-
-fn ambiguous(left: Option<&Handle>, right: Option<&Handle>) -> Option<Handle> {
-    let mut ids = Vec::new();
-    if let Some(handle) = left {
-        ids.extend(scope::transaction_ids(handle));
-    }
-    if let Some(handle) = right {
-        ids.extend(scope::transaction_ids(handle));
-    }
-    ids.sort_unstable();
-    ids.dedup();
-    (!ids.is_empty()).then_some(Handle::Ambiguous { ids })
 }
 
 fn is_compound(op: &BinOp) -> bool {

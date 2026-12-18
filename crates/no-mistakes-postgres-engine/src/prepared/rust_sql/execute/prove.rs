@@ -8,29 +8,33 @@ use std::collections::BTreeMap;
 use syn::spanned::Spanned;
 use syn::{Expr, ExprAwait, Lit};
 
-pub(super) fn proved(
+pub(super) fn origins(
     bindings: &Bindings,
     locals: &[Bindings],
     scopes: &[BTreeMap<String, Handle>],
     helpers: &BTreeMap<String, helpers::Returned>,
     chain: &Built<'_>,
-) -> Option<(u32, Vec<Option<String>>)> {
+) -> Vec<(u32, Vec<Option<String>>)> {
     match &chain.root {
         Root::Sql { start, path } if resolved(bindings, locals, path, true) => {
-            Some((*start, idents(scopes, &chain.binds)))
+            vec![(*start, idents(scopes, &chain.binds))]
         }
-        Root::Sql { .. } => None,
+        Root::Sql { .. } => Vec::new(),
         Root::Call { start, path, args } => {
             if resolved(bindings, locals, path, false) {
-                return Some((*start, idents(scopes, &chain.binds)));
+                return vec![(*start, idents(scopes, &chain.binds))];
             }
-            let name = path.get_ident()?;
+            let Some(name) = path.get_ident() else {
+                return Vec::new();
+            };
             if locals.iter().any(|scope| scope.shadows(&name.to_string()))
                 || scope::lookup(scopes, &name.to_string()).is_some()
             {
-                return None;
+                return Vec::new();
             }
-            let returned = helpers.get(&name.to_string())?;
+            let Some(returned) = helpers.get(&name.to_string()) else {
+                return Vec::new();
+            };
             let mut binds = returned
                 .binds
                 .iter()
@@ -43,14 +47,21 @@ pub(super) fn proved(
                 })
                 .collect::<Vec<_>>();
             binds.extend(idents(scopes, &chain.binds));
-            Some((returned.start, binds))
+            vec![(returned.start, binds)]
         }
-        Root::Local(name) => match scope::lookup(scopes, &name.to_string())? {
-            Handle::Query { start, mut binds } => {
+        Root::Local(name) => match scope::lookup(scopes, &name.to_string()) {
+            Some(Handle::Query { start, mut binds }) => {
                 binds.extend(idents(scopes, &chain.binds));
-                Some((start, binds))
+                vec![(start, binds)]
             }
-            _ => None,
+            Some(Handle::Queries { starts, mut binds }) => {
+                binds.extend(idents(scopes, &chain.binds));
+                starts
+                    .into_iter()
+                    .map(|start| (start, binds.clone()))
+                    .collect()
+            }
+            _ => Vec::new(),
         },
     }
 }

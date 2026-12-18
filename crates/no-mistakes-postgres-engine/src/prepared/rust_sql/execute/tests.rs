@@ -346,67 +346,23 @@ fn edges_keep_a_proof_only_for_a_resolved_awaited_executor() {
 
 #[test]
 fn uncertain_control_flow_does_not_clear_a_lock_or_hide_an_execution() {
-    let source = r#"
-        async fn switched(pool: sqlx::PgPool, id: i64, cond: bool) -> Result<(), sqlx::Error> {
-            let first = pool.begin().await?;
-            let mut dest = &mut *first;
-            let second = pool.begin().await?;
-            sqlx::query("SELECT id FROM switch_items WHERE id = $1 FOR UPDATE").bind(&id).fetch_one(&mut *second).await?;
-            if cond { dest = &mut *second; }
-            sqlx::query("UPDATE switch_items SET value = 1 WHERE id = $1").bind(&id).execute(&mut *dest).await?;
-            Ok(())
-        }
-        async fn agreed(pool: sqlx::PgPool, id: i64, cond: bool) -> Result<(), sqlx::Error> {
-            let tx = pool.begin().await?;
-            let mut dest = &mut *tx;
-            sqlx::query("SELECT id FROM both_items WHERE id = $1 FOR UPDATE").bind(&id).fetch_one(&mut *dest).await?;
-            if cond { dest = &mut *tx; } else { dest = &mut *tx; }
-            sqlx::query("UPDATE both_items SET value = 1 WHERE id = $1").bind(&id).execute(&mut *dest).await?;
-            Ok(())
-        }
-        async fn canceled(pool: sqlx::PgPool, id: i64, canceled: bool) -> Result<(), sqlx::Error> {
-            let tx = pool.begin().await?;
-            sqlx::query("SELECT id FROM cancel_items WHERE id = $1 FOR UPDATE").bind(&id).fetch_one(&mut *tx).await?;
-            if canceled { return Ok(()); }
-            sqlx::query("UPDATE cancel_items SET value = 1 WHERE id = $1").bind(&id).execute(&mut *tx).await?;
-            Ok(())
-        }
-        async fn pending(pool: sqlx::PgPool, id: i64) -> Result<(), sqlx::Error> {
-            let tx = pool.begin().await?;
-            sqlx::query("SELECT id FROM pending_items WHERE id = $1 FOR UPDATE").bind(&id).fetch_one(&mut *tx).await?;
-            let _pending = async {
-                sqlx::query("UPDATE pending_items SET value = 1 WHERE id = $1").bind(&id).execute(&mut *tx).await?;
-                Ok::<(), sqlx::Error>(())
-            };
-            Ok(())
-        }
-        async fn bumped(pool: sqlx::PgPool, mut id: i64) -> Result<(), sqlx::Error> {
-            let tx = pool.begin().await?;
-            sqlx::query("SELECT id FROM bump_items WHERE id = $1 FOR UPDATE").bind(&id).fetch_one(&mut *tx).await?;
-            id += 1;
-            sqlx::query("UPDATE bump_items SET value = 1 WHERE id = $1").bind(&id).execute(&mut *tx).await?;
-            Ok(())
-        }
-        fn save_shadow(id: i64) -> impl Sized {
-            let id = id + 1;
-            sqlx::query("UPDATE shadow_items SET value = 1 WHERE id = $1").bind(id)
-        }
-        async fn shadowed(pool: sqlx::PgPool, id: i64) -> Result<(), sqlx::Error> {
-            let tx = pool.begin().await?;
-            sqlx::query("SELECT id FROM shadow_items WHERE id = $1 FOR UPDATE").bind(&id).fetch_one(&mut *tx).await?;
-            save_shadow(id).execute(&mut *tx).await?;
-            Ok(())
-        }
-        fn load_repeat(id: i64) -> impl Sized {
-            sqlx::query("SELECT id FROM repeat_items WHERE id = $1").bind(id)
-        }
-        async fn repeated(pool: sqlx::PgPool, id: i64) -> Result<(), sqlx::Error> {
-            load_repeat(id).fetch_one(&pool).await?;
-            load_repeat(id).fetch_one(&pool).await?;
-            Ok(())
-        }
-    "#;
-    let parsed = calls(source).unwrap();
+    use super::super::{bindings::Bindings, Collector};
+    use syn::visit::Visit;
+    let source = include_str!("../../../../../../fixtures/postgres/sqlx-execution/control.rs");
+    let file = syn::parse_file(source).unwrap();
+    let mut collector = Collector {
+        bindings: Bindings::collect(&file.items),
+        locals: Vec::new(),
+        calls: Vec::new(),
+    };
+    collector.visit_file(&file);
+    let mut parsed = collector.calls;
+    super::attach(&file, &mut parsed);
+    for table in ["left_items", "right_items"] {
+        let query = call(source, table, &parsed);
+        assert!(query.execution_awaited && !query.execution_unconditional);
+        assert_eq!(query.bound_parameters, [None]);
+    }
     let switch_lock = call(source, "switch_items", &parsed);
     let switch_write = call(source, "UPDATE switch_items", &parsed);
     assert!(switch_lock.execution_awaited && switch_write.execution_awaited);
@@ -431,4 +387,27 @@ fn uncertain_control_flow_does_not_clear_a_lock_or_hide_an_execution() {
     assert!(shadow_write.bound_parameters.first().unwrap().is_none());
     let repeat = call(source, "repeat_items", &parsed);
     assert!(repeat.execution_awaited && repeat.transaction_id.is_none());
+    let match_lock = call(source, "FROM match_items", &parsed);
+    let match_write = call(source, "UPDATE match_items", &parsed);
+    assert!(match_lock.bound_parameters.first().unwrap().is_some());
+    assert!(match_write.bound_parameters.first().unwrap().is_none());
+    let cond_lock = call(source, "FROM cond_items", &parsed);
+    let cond_write = call(source, "UPDATE cond_items", &parsed);
+    assert_ne!(cond_lock.bound_parameters, cond_write.bound_parameters);
+    assert!(cond_write.bound_parameters.first().unwrap().is_some());
+    let scrutinee_lock = call(source, "FROM scrutinee_items", &parsed);
+    let scrutinee_write = call(source, "UPDATE scrutinee_items", &parsed);
+    assert_ne!(
+        scrutinee_lock.bound_parameters,
+        scrutinee_write.bound_parameters
+    );
+    assert!(scrutinee_write.bound_parameters.first().unwrap().is_some());
+    let branch = call(source, "branch_items", &parsed);
+    assert!(branch.execution_awaited);
+    assert!(branch.bound_parameters.first().unwrap().is_none());
+    let inner_lock = call(source, "FROM inner_items", &parsed);
+    let inner_write = call(source, "UPDATE inner_items", &parsed);
+    assert!(inner_lock.bound_parameters.first().unwrap().is_some());
+    assert!(inner_write.bound_parameters.first().unwrap().is_none());
+    assert_ne!(inner_lock.bound_parameters, inner_write.bound_parameters);
 }

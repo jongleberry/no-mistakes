@@ -6,6 +6,7 @@ use crate::EmbeddedSqlCall;
 use std::collections::BTreeMap;
 use syn::{Expr, ExprAwait};
 
+#[derive(Clone)]
 pub(super) enum Exec {
     Local { id: u32, line: u32 },
     Borrowed { id: u32 },
@@ -40,35 +41,54 @@ pub(super) fn note_await(
     let Some(chain) = origin::built(&call.receiver) else {
         return;
     };
-    let Some((start, binds)) = super::prove::proved(bindings, locals, scopes, helpers, &chain)
-    else {
+    let found = super::prove::origins(bindings, locals, scopes, helpers, &chain);
+    if found.is_empty() {
         return;
-    };
+    }
+    // One await runs one of these origins. More than one origin stays conditional.
+    let unconditional = unconditional && found.len() == 1;
     let exec = call
         .args
         .first()
         .map(|arg| executor(scopes, arg))
         .unwrap_or(Exec::Unknown);
-    super::prove::record(
-        calls,
-        starts,
-        start,
-        binds,
-        waited,
-        function,
-        unconditional,
-        exec,
-    );
+    for (start, binds) in found {
+        super::prove::record(
+            calls,
+            starts,
+            start,
+            binds,
+            waited,
+            function,
+            unconditional,
+            exec.clone(),
+        );
+    }
 }
 
-pub(super) fn query_binds(
+pub(super) fn stored_query(
     bindings: &Bindings,
     locals: &[Bindings],
     scopes: &[BTreeMap<String, Handle>],
     helpers: &BTreeMap<String, helpers::Returned>,
     chain: &Built<'_>,
-) -> Option<(u32, Vec<Option<String>>)> {
-    super::prove::proved(bindings, locals, scopes, helpers, chain)
+) -> Option<Handle> {
+    let found = super::prove::origins(bindings, locals, scopes, helpers, chain);
+    let binds = found.first()?.1.clone();
+    let mut starts = Vec::new();
+    for (start, _) in &found {
+        if !starts.contains(start) {
+            starts.push(*start);
+        }
+    }
+    match starts.len() {
+        0 => None,
+        1 => Some(Handle::Query {
+            start: starts[0],
+            binds,
+        }),
+        _ => Some(Handle::Queries { starts, binds }),
+    }
 }
 
 pub(super) fn executor(scopes: &[BTreeMap<String, Handle>], expr: &Expr) -> Exec {

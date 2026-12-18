@@ -137,15 +137,15 @@ impl<'ast> Visit<'ast> for Flow<'_> {
     }
 
     fn visit_expr_for_loop(&mut self, expr: &'ast ExprForLoop) {
-        super::control::isolate(self, |flow| syn::visit::visit_expr_for_loop(flow, expr));
+        super::control::visit_for(self, expr);
     }
 
     fn visit_expr_while(&mut self, expr: &'ast ExprWhile) {
-        super::control::isolate(self, |flow| syn::visit::visit_expr_while(flow, expr));
+        super::control::visit_while(self, expr);
     }
 
     fn visit_expr_match(&mut self, expr: &'ast ExprMatch) {
-        super::control::isolate(self, |flow| syn::visit::visit_expr_match(flow, expr));
+        super::control::visit_match(self, expr);
     }
 
     fn visit_expr_closure(&mut self, expr: &'ast ExprClosure) {

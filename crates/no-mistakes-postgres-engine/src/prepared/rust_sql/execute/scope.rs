@@ -23,9 +23,16 @@ pub(super) enum Handle {
         start: u32,
         binds: Vec<Option<String>>,
     },
+    /// Every start can reach this name. The await records each one.
+    Queries {
+        starts: Vec<u32>,
+        binds: Vec<Option<String>>,
+    },
     Value {
         id: u32,
     },
+    /// The slot is occupied, so lookup does not revive an outer binding.
+    Unknown,
 }
 
 pub(super) fn transaction_ids(handle: &Handle) -> Vec<u32> {
@@ -137,10 +144,10 @@ pub(super) fn classify(
         super::place::Place::Reborrow(inner) => classify(scopes, bindings, locals, helpers, inner),
         super::place::Place::Other => {
             if let Some(chain) = built(peeled) {
-                if let Some((start, binds)) =
-                    super::apply::query_binds(bindings, locals, scopes, helpers, &chain)
+                if let Some(handle) =
+                    super::apply::stored_query(bindings, locals, scopes, helpers, &chain)
                 {
-                    return Handle::Query { start, binds };
+                    return handle;
                 }
             }
             Handle::Value {

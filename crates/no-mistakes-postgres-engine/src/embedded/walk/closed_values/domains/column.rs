@@ -82,22 +82,18 @@ impl ScopeVisitor<'_> {
             _ => return None,
         };
         let name = id.name.as_str();
-        let domain = self
-            .domains()
-            .frames
-            .get(self.domain_scope(name)?)?
-            .get(name)?;
+        let scope = self.domain_scope(name)?;
+        let domain = self.domains().frames.get(scope)?.get(name)?;
         if id.span.start < domain.after || (field.is_some() && domain.field.is_some()) {
             return None;
         }
         // A function declaration can run before the guard, so an alias only
         // reaches reads in the function that holds the guard.
-        if domain.field.is_some()
-            && self
-                .domains()
-                .alias_depths
-                .get(&domain.id)
-                .is_some_and(|depth| *depth != self.function_scopes.len())
+        if self
+            .domains()
+            .alias_depths
+            .get(&(scope, name.to_owned()))
+            .is_some_and(|depth| *depth != self.function_scopes.len())
         {
             return None;
         }

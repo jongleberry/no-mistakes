@@ -157,3 +157,17 @@ export async function c6(shared: string) {
   await query(`SELECT old.id FROM ${second.table} old WHERE old.id = $1 ORDER BY old.id LIMIT 10
      ${shared === 'zzz' ? 'OFFSET 1' : ''}`, [id])
 }
+// A callback that reads only fields of the found row still expands them per member.
+export async function c7(voteTable: string) {
+  const config = T.find(c => c.table === voteTable)
+  if (!config) throw new RangeError(voteTable)
+  const { table } = config
+  const read = () => query(`SELECT old.id FROM ${table} old WHERE old.id = $1 ORDER BY old.id LIMIT 10 OFFSET 1`, [id])
+  await read()
+}
+// A literal-union parameter keeps its own table choices when it is also a find key.
+export async function c8(voteTable: 'a_votes' | 'b_votes') {
+  const config = T.find(c => c.table === voteTable)
+  if (!config) throw new RangeError(voteTable)
+  await query(`SELECT old.id FROM ${voteTable} old WHERE old.id = $1 ORDER BY old.id LIMIT 10 OFFSET 1`, [id])
+}

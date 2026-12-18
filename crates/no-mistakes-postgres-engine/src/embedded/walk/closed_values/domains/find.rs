@@ -214,17 +214,18 @@ impl ScopeVisitor<'_> {
                 };
                 let depth = self.function_scopes.len();
                 let domains = &mut self.literal_objects.closed.domains;
-                if domains
-                    .frames
-                    .get(scope)
-                    .is_some_and(|frame| frame.contains_key(key))
-                {
+                let slot = (scope, key.to_owned());
+                if domains.alias_depths.contains_key(&slot) {
                     // Two finds on one key pair it with neither result alone.
+                    domains.alias_depths.remove(&slot);
                     domains.frames[scope].remove(key);
                     domains.reassigned.insert(key.to_owned());
                 } else if let Some(frame) = domains.frames.get_mut(scope) {
-                    domains.alias_depths.insert(alias.id, depth);
-                    frame.insert(key.to_owned(), alias);
+                    // A typed parameter already has its own domain: keep it.
+                    if !frame.contains_key(key) {
+                        domains.alias_depths.insert(slot, depth);
+                        frame.insert(key.to_owned(), alias);
+                    }
                 }
             }
             self.domain_bind(

@@ -99,7 +99,7 @@ fn prepare_gate_repo(
     std::fs::create_dir(patch_dir.join("runtime")).expect("create runtime dir");
     std::fs::copy(
         fixture.join("reports/javascript.lcov"),
-        patch_dir.join("javascript/lcov.info"),
+        patch_dir.join("javascript/lcov-1.info"),
     )
     .expect("copy javascript.lcov");
     std::fs::copy(

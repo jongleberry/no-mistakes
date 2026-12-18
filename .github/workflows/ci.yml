@@ -882,88 +882,24 @@ jobs:
       - name: Run JavaScript tests
         if: ${{ github.event_name == 'pull_request' }}
         timeout-minutes: 4
-        run: pnpm run test:ci --shard=${{ matrix.shard }}/2 --reporter=blob
+        run: pnpm run test:ci --shard=${{ matrix.shard }}/2
       - name: Run plain JavaScript tests
         if: ${{ github.event_name != 'pull_request' }}
         timeout-minutes: 4
         run: pnpm run test:ci --shard=${{ matrix.shard }}/2 --coverage.enabled=false
-      - name: Upload JavaScript shard report
+      - name: Name JavaScript LCOV shard
+        if: ${{ always() && github.event_name == 'pull_request' }}
+        timeout-minutes: 1
+        run: mv coverage/lcov.info "coverage/lcov-${{ matrix.shard }}.info"
+      - name: Upload JavaScript LCOV shard
         timeout-minutes: 3
         if: ${{ always() && github.event_name == 'pull_request' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: javascript-shard-${{ matrix.shard }}
-          path: .vitest/blob
-          include-hidden-files: true
-          compression-level: 1
-          if-no-files-found: error
-          retention-days: 1
-  javascript-coverage:
-    name: Merge JavaScript coverage
-    needs: [changes, javascript-shards]
-    if: ${{ github.event_name == 'pull_request' && !cancelled() && needs.changes.outputs.docs-only != 'true' && needs.changes.outputs.internal-rust != 'true' }}
-    runs-on: ubuntu-slim
-    timeout-minutes: 8
-    permissions:
-      contents: read
-    steps:
-      - name: Checkout
-        timeout-minutes: 5
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Set up pnpm and Node.js (attempt 1 of 2)
-        id: pnpm-setup
-        continue-on-error: true
-        timeout-minutes: 3
-        uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
-        with:
-          runtime: node@24
-          cache: true
-          save-cache: ${{ github.ref == 'refs/heads/main' }}
-          install: false
-      - name: Back off before Node.js setup attempt 2 of 2
-        if: ${{ !cancelled() && steps.pnpm-setup.outcome == 'failure' }}
-        timeout-minutes: 1
-        shell: bash
-        run: |
-          # A timed-out cache restore can leave a partial store; the retry skips the cache.
-          rm -rf "$HOME/setup-pnpm/store"
-          echo "Node.js setup attempt 1 failed; retrying attempt 2 of 2 in 5 seconds"
-          sleep 5
-      - name: Retry pnpm and Node.js setup
-        if: ${{ !cancelled() && steps.pnpm-setup.outcome == 'failure' }}
-        timeout-minutes: 3
-        uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
-        with:
-          runtime: node@24
-          cache: false
-          cache-dependency-path: .github/pnpm-lockfile-cache-disabled
-          install: false
-      - name: Install pnpm dependencies
-        timeout-minutes: 5
-        run: pnpm install --frozen-lockfile --ignore-scripts
-      - name: Download JavaScript shard reports
-        timeout-minutes: 5
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          pattern: javascript-shard-*
-          path: .vitest/blob
-          merge-multiple: true
-      - name: Write merged JavaScript LCOV
-        timeout-minutes: 5
-        run: pnpm exec vitest --merge-reports --coverage --reporter=default --reporter=github-actions
-      - name: Require all JavaScript shards
-        timeout-minutes: 3
-        if: ${{ always() }}
-        env:
-          SHARDS: ${{ needs.javascript-shards.result }}
-        run: test "$SHARDS" = success
-      - name: Upload JavaScript LCOV for the patch gate
-        timeout-minutes: 1
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: javascript-patch-lcov
-          path: coverage/lcov.info
+          name: javascript-patch-lcov-${{ matrix.shard }}
+          path: coverage/lcov-${{ matrix.shard }}.info
           overwrite: true
+          compression-level: 1
           if-no-files-found: error
           retention-days: 1
   linux-api-tests:
@@ -2806,7 +2742,7 @@ jobs:
         rust-coverage-shards-integration,
         linux-runtime,
         quality-source,
-        javascript-coverage,
+        javascript-shards,
         native-rust-tests,
         native-rust-tests-macos,
         native-api-tests,
@@ -2951,8 +2887,8 @@ jobs:
           SCRIPTS_LCOV_ARTIFACT_ID: ${{ needs.quality-source.outputs.scripts-lcov-artifact-id }}
           INPUTS_READY: >-
             ${{ needs.linux-runtime.result == 'success' &&
-                (needs.javascript-coverage.result == 'success' ||
-                 (needs.javascript-coverage.result == 'skipped' && needs.changes.outputs.internal-rust == 'true')) &&
+                (needs.javascript-shards.result == 'success' ||
+                 (needs.javascript-shards.result == 'skipped' && needs.changes.outputs.internal-rust == 'true')) &&
                 (needs.native-rust-tests.result == 'success' ||
                  (needs.native-rust-tests.result == 'skipped' && needs.changes.outputs.windows == 'false')) &&
                 (needs.native-rust-tests-macos.result == 'success' ||
@@ -2977,13 +2913,14 @@ jobs:
         with:
           name: linux-runtime-cli
           path: .coverage-patch/runtime
-      - name: Download JavaScript LCOV
+      - name: Download JavaScript LCOV shards
         if: ${{ needs.changes.outputs.docs-only != 'true' && needs.changes.outputs.internal-rust != 'true' }}
         timeout-minutes: 2
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          name: javascript-patch-lcov
+          pattern: javascript-patch-lcov-*
           path: .coverage-patch/javascript
+          merge-multiple: true
       - name: Download GitHub scripts LCOV
         if: ${{ needs.changes.outputs.docs-only != 'true' }}
         timeout-minutes: 2
@@ -3384,7 +3321,6 @@ jobs:
         docs-tests,
         packages,
         javascript-shards,
-        javascript-coverage,
         linux-api-tests,
         timeout-policy-browser-tests,
         native-test-build,

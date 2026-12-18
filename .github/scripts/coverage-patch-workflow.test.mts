@@ -37,14 +37,16 @@ test("the patch gate consumes the tested revision's coverage on pull request eve
   }
   const inputs = check.env.INPUTS_READY;
   assert.match(inputs, /needs\.linux-runtime\.result == 'success'/);
-  assert.match(inputs, /needs\.javascript-coverage\.result == 'success'/);
+  assert.match(inputs, /needs\.javascript-shards\.result == 'success'/);
   assert.match(
     inputs,
-    /needs\.javascript-coverage\.result == 'skipped' && needs\.changes\.outputs\.internal-rust == 'true'/,
+    /needs\.javascript-shards\.result == 'skipped' && needs\.changes\.outputs\.internal-rust == 'true'/,
   );
   const jsRequired = "needs.changes.outputs.internal-rust != 'true'";
   assert.ok(
-    patch.steps.find((step) => step.name === "Download JavaScript LCOV").if.includes(jsRequired),
+    patch.steps
+      .find((step) => step.name === "Download JavaScript LCOV shards")
+      .if.includes(jsRequired),
   );
   assert.ok(patch.steps.at(-1).env.JAVASCRIPT_REQUIRED.includes(jsRequired));
   for (const [job, scope] of [
@@ -69,7 +71,7 @@ test("the patch gate consumes the tested revision's coverage on pull request eve
     "rust-coverage-shards-integration",
     "linux-runtime",
     "quality-source",
-    "javascript-coverage",
+    "javascript-shards",
     "native-rust-tests",
     "native-rust-tests-macos",
     "native-api-tests",
@@ -80,7 +82,6 @@ test("the patch gate consumes the tested revision's coverage on pull request eve
   const artifacts = patch.steps.flatMap((step) => (step.with?.name ? [step.with.name] : []));
   for (const [job, name, downloadName] of [
     ["quality-source", "github-scripts-patch-lcov", "github-scripts-patch-lcov"],
-    ["javascript-coverage", "javascript-patch-lcov", "javascript-patch-lcov"],
     [
       "native-rust-tests",
       "native-rust-patch-lcov-${{ runner.os }}",
@@ -106,6 +107,20 @@ test("the patch gate consumes the tested revision's coverage on pull request eve
       assert.match(expr(producer.if), /github\.event_name == 'pull_request'/);
     }
   }
+  const jsDownload = patch.steps.find((step) => step.name === "Download JavaScript LCOV shards");
+  assert.equal(jsDownload.with.pattern, "javascript-patch-lcov-*");
+  assert.equal(jsDownload.with.path, ".coverage-patch/javascript");
+  assert.equal(jsDownload.with["merge-multiple"], true);
+  const jsProducer = jobs["javascript-shards"].steps.find(
+    (step) => step.with?.name === "javascript-patch-lcov-${{ matrix.shard }}",
+  );
+  assert.ok(jsProducer, "javascript-shards: javascript-patch-lcov shard artifact");
+  assert.equal(jsProducer.with.path, "coverage/lcov-${{ matrix.shard }}.info");
+  assert.match(expr(jsProducer.if), /github\.event_name == 'pull_request'/);
+  assert.equal(
+    patch.steps.some((step) => step.name === "Collect JavaScript LCOV shards"),
+    false,
+  );
   const mergeScripts = jobs["quality-source"].steps.find(
     (step) => step.name === "Merge GitHub scripts LCOV",
   );
@@ -440,10 +455,12 @@ function gateRepository() {
   fs.cpSync(path.join(gateFixture, "runtime"), path.join(repo, ".coverage-patch/runtime"), {
     recursive: true,
   });
-  fs.copyFileSync(
-    path.join(gateFixture, "reports/javascript.lcov"),
-    path.join(repo, ".coverage-patch/javascript/lcov.info"),
-  );
+  for (const shard of [1, 2]) {
+    fs.copyFileSync(
+      path.join(gateFixture, "reports/javascript.lcov"),
+      path.join(repo, `.coverage-patch/javascript/lcov-${shard}.info`),
+    );
+  }
   fs.copyFileSync(
     path.join(gateFixture, "reports/scripts.lcov"),
     path.join(repo, ".coverage-patch/scripts/lcov.info"),
@@ -493,6 +510,7 @@ test("the gate uses the tested PR's first parent and merges every required repor
   assert.equal(git(repo, "rev-parse", "refs/no-mistakes/coverage-base"), base);
   const seen = fs.readFileSync(path.join(repo, ".coverage-patch/seen.lcov"), "utf8");
   assert.match(seen, /SF:\/repo\/web\.js/);
+  assert.equal([...seen.matchAll(/^SF:\/repo\/web\.js$/gm)].length, 2);
   assert.match(seen, /SF:\.github\/scripts\/sample\.mts/);
   assert.match(seen, /SF:\/repo\/other\.rs/);
   assert.match(seen, /SF:\/repo\/crates\/no-mistakes\/src\/tests\/plan\.rs/);
@@ -528,6 +546,30 @@ test("the gate script fails closed on missing input", () => {
   assert.equal(unsupported.status, 2, unsupported.stderr);
   const queue = runGate(repo, { GITHUB_EVENT_NAME: "merge_group" });
   assert.equal(queue.status, 2, queue.stderr);
+  const firstShard = path.join(repo, ".coverage-patch/javascript/lcov-1.info");
+  const secondShard = path.join(repo, ".coverage-patch/javascript/lcov-2.info");
+  fs.writeFileSync(firstShard, "");
+  const emptyJavaScript = runGate(repo, { GITHUB_EVENT_NAME: "pull_request" });
+  assert.equal(emptyJavaScript.status, 1, emptyJavaScript.stderr);
+  assert.match(
+    emptyJavaScript.stderr,
+    /Missing or empty LCOV report: \.coverage-patch\/javascript\/lcov-1\.info/,
+  );
+  fs.rmSync(firstShard);
+  fs.rmSync(secondShard);
+  const missingJavaScript = runGate(repo, { GITHUB_EVENT_NAME: "pull_request" });
+  assert.equal(missingJavaScript.status, 1, missingJavaScript.stderr);
+  assert.match(
+    missingJavaScript.stderr,
+    /Missing or empty LCOV report: \.coverage-patch\/javascript\/lcov-\*\.info/,
+  );
+  assert.equal(
+    runGate(repo, { GITHUB_EVENT_NAME: "pull_request", JAVASCRIPT_REQUIRED: "false" }).status,
+    0,
+  );
+  for (const file of [firstShard, secondShard]) {
+    fs.copyFileSync(path.join(gateFixture, "reports/javascript.lcov"), file);
+  }
   fs.writeFileSync(path.join(repo, ".coverage-patch/rust/lcov.info"), "");
   const empty = runGate(repo, { GITHUB_EVENT_NAME: "pull_request" });
   assert.equal(empty.status, 1, empty.stderr);
@@ -610,9 +652,10 @@ test("Rust coverage shards, report, and complexity run on pull requests only", (
   for (const id of ["rust-coverage-shards", "rust-coverage-shards-integration"]) {
     assert.equal(expr(jobs[id].if), "github.event_name == 'pull_request'", id);
   }
-  for (const id of ["tests", "rust-coverage-build-integration", "javascript-coverage"]) {
+  for (const id of ["tests", "rust-coverage-build-integration"]) {
     assert.match(expr(jobs[id].if), /^github\.event_name == 'pull_request' && /, id);
   }
+  assert.equal(jobs["javascript-coverage"], undefined);
   assert.match(expr(jobs.tests.if), /github\.event_name == 'pull_request'/);
 });
 

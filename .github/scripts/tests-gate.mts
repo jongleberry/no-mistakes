@@ -26,12 +26,7 @@ const crateTestsEnvs = [
   "TS_FACTS_REQUIRED",
 ];
 const mergeGroupSkipped = new Set(["packages"]);
-const docsOnlySkipped = new Set([
-  "packages",
-  "javascript-shards",
-  "javascript-coverage",
-  "linux-api-tests",
-]);
+const docsOnlySkipped = new Set(["packages", "javascript-shards", "linux-api-tests"]);
 const macosJobs = new Set(["native-rust-tests-macos", "native-api-tests-macos"]);
 const windowsJobs = new Set(["native-test-build", "native-rust-tests", "native-api-tests"]);
 const jobs = JSON.parse(process.env.RESULTS);
@@ -42,7 +37,6 @@ for (const [name, { result }] of Object.entries(jobs)) {
   const macos = macosJobs.has(name);
   const windows = windowsJobs.has(name);
   if (result === "skipped") {
-    if (name === "javascript-coverage" && process.env.PATCH_REQUIRED === "false") continue;
     if (name === "docs-tests" && jobs.changes?.outputs?.["docs-contracts"] === "true") {
       console.error("Missing required docs contracts");
       process.exitCode = 1;

@@ -37,10 +37,12 @@ slowest required chain intact (baseline 30-run non-cancelled PR medians:
   took 17–25 seconds, with 82–88% spent before the retention script started.
   The sweep stays off the required checks' critical path.
 
-In PR run `49856855283`, JavaScript coverage finished 441 seconds before
-Rust coverage started. Rust coverage finished 101 seconds after package
-checks and fed the final gate. Keeping the JavaScript merge parallel avoids
-adding Node setup and report generation to that last required chain.
+JavaScript shards upload their own LCOV reports on pull requests. The final
+Rust coverage job downloads those shard reports and concatenates them for the
+changed-line coverage gate, whose LCOV parser already merges repeated file
+records across coverage inputs. This avoids a separate merge job's checkout,
+Node setup, dependency installation, and blob artifact transfer without moving
+that setup onto the required chain.
 
 Parallel test shards (`javascript-shards`, `linux-api-tests`,
 `rust-coverage-shards`) remain parallel.
@@ -70,19 +72,18 @@ The current validation graph is organized as follows:
   [upstream allocator issue](https://github.com/oxc-project/oxc/issues/20331).
   Lightweight policy, report, and aggregate jobs use the slim image where their
   tooling supports it.
-- Superseded pull-request runs stop the validation gates and the JavaScript
-  and Rust coverage merges when GitHub cancels the workflow. Active runs
-  still evaluate dependency results and reject failures.
+- Superseded pull-request runs stop the validation gates and the Rust
+  coverage merge when GitHub cancels the workflow. Active runs still evaluate
+  dependency results and reject failures.
 - The Linux runtime job shares the CLI profile and Cargo target directory
   across both builds and uploads separate binaries for the AST check and
   Linux real-addon tests. Ordinary JavaScript tests run in two parallel Vitest
-  shards;
-  on pull requests only, the shards collect coverage as blob reports and a merge
-  job combines them and exports LCOV for changed-line coverage. Merge-queue,
-  dispatch, and non-main push runs run the shards with coverage disabled and
-  skip the merge job; the tests gate accepts that skip only when the event is
-  not a pull request. Linux real-addon cases run in two isolated matrix jobs, using
-  the shared case partitioning script even for tests registered through umbrella imports.
+  shards. On pull requests only, each shard uploads its LCOV report for
+  changed-line coverage, and the final Rust coverage job concatenates those
+  shard reports. Merge-queue, dispatch, and non-main push runs run the shards
+  with coverage disabled. Linux real-addon cases run in two isolated matrix
+  jobs, using the shared case partitioning script even for tests registered
+  through umbrella imports.
 - PR Rust coverage archives the changed Cargo packages and their transitive
   reverse dependencies. Changes that select `no-mistakes` split library and
   integration targets across parallel producers. A smaller closure uses a
@@ -136,8 +137,9 @@ The current validation graph is organized as follows:
   filesystem and copies them across filesystems. Reporting uses those profiles
   to produce LCOV for the patch gate after complete test execution.
 - Coverage reporting and coverage checks run only on pull requests. The Rust
-  coverage shards, the `Rust tests and coverage` report,
-  the integration producer and the JavaScript coverage merge carry `github.event_name == 'pull_request'`. Merge-queue runs, pushes,
+  coverage shards, the `Rust tests and coverage` report, the integration
+  producer, and the JavaScript LCOV upload steps carry pull-request-only
+  conditions. Merge-queue runs, pushes,
   dispatches, and `release.yml` collect no coverage (release runs
   `pnpm run test:ci --coverage.enabled=false`). Every other event runs the
   uninstrumented Rust tests through build-once producers
@@ -382,7 +384,7 @@ select the lockfile or Actions rules crates through any dependency, since
 Linux API tests own their cross-runtime contracts. Unknown ownership and
 mixed diffs keep the normal checks.
 
-Other internal Rust source PRs skip JavaScript shards and their coverage merge,
+Other internal Rust source PRs skip JavaScript shards and their LCOV exports,
 npm packaging, Linux API tests and shadow planning. Rust tests still cover
 reverse dependencies. Linux runtime builds, AST analysis, Cargo package
 verification and changed-line coverage still run. A downstream CLI or addon
@@ -411,9 +413,8 @@ all Rust inputs).
 JavaScript dependency and Vitest configuration files (`package.json`,
 `pnpm-lock.yaml`, `pnpm-workspace.yaml`, and `vitest.config.js`) are outside
 this allowlist and are validated instead by the ungated Linux JS, package, and
-N-API jobs (`javascript-shards`, `javascript-coverage`,
-`quality-source`, `packages`, `linux-runtime`, `linux-api-tests`, and
-`ast-analysis`).
+N-API jobs (`javascript-shards`, `quality-source`, `packages`, `linux-runtime`,
+`linux-api-tests`, and `ast-analysis`).
 
 Other paths skip Rust validation on pull requests and merge groups. The
 merge queue compares its head with the queue base. An unavailable diff
@@ -2017,12 +2018,11 @@ command. No tests are dropped and failures are never retried. Shared
 instrumentation helpers remain available independently of the selected test
 slice.
 
-The JavaScript coverage merge runs on pull requests only and requires a
-successful export and successful shards. Shard test failures stay fatal on every
-event. The fatal artifact upload that feeds the changed-line coverage
-gate has a one-minute step bound. An earlier best-effort Codecov upload (run
-45014849129 spent 236 seconds on it before the eight-minute job was cancelled)
-was removed with Codecov.
+JavaScript shards collect and upload LCOV on pull requests only. The patch job
+requires successful shards and a fatal, nonempty artifact upload from each
+shard. Shard test failures stay fatal on every event. An earlier best-effort
+Codecov upload (run 45014849129 spent 236 seconds on it before the eight-minute
+job was cancelled) was removed with Codecov.
 
 ## Changed-line coverage
 
@@ -2037,9 +2037,8 @@ The `Rust tests and coverage` job checks changed lines in its
 lines. It reads local Rust LCOV when Rust runs, avoiding another upload, runner
 wait and checkout. JavaScript-only PRs run the same `Rust tests and coverage`
 job and `Enforce patch coverage` step without Rust setup or report generation.
-The job downloads
-JavaScript LCOV when JS shards run, scripts LCOV from `quality-source` and any required
-Windows and macOS LCOV exports from
+The job downloads JavaScript shard LCOV files when JS shards run, scripts LCOV
+from `quality-source`, and any required Windows and macOS LCOV exports from
 `native-rust-tests`, `native-rust-tests-macos`, `native-api-tests`, and
 `native-api-tests-macos`. On pull requests, the native Rust jobs instrument
 `no-mistakes-invocation` during test precompilation while keeping main-branch

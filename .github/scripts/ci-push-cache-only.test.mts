@@ -359,7 +359,7 @@ test("merge_group runs no coverage and packages while running uninstrumented Rus
     assert.doesNotMatch(expr(ci.jobs[id].if), /merge_group/, id);
     assert.match(expr(ci.jobs[id].if), /pull_request|refs\/heads\/main/, id);
   }
-  assert.match(expr(ci.jobs["javascript-coverage"].if), /github\.event_name == 'pull_request'/);
+  assert.equal(ci.jobs["javascript-coverage"], undefined);
   assert.match(expr(ci.jobs["crate-tests"].if), /github\.event_name != 'merge_group'/);
   const actionsRulesStep = ci.jobs["crate-tests"].steps.find(({ id }) => id === "actions-rules");
   assert.match(expr(actionsRulesStep.if), /github\.event_name != 'merge_group'/);
@@ -535,7 +535,6 @@ test("tests-gate accepts merge_group skips and requires uninstrumented Rust and 
   const base = {
     packages: { result: "skipped" },
     "javascript-shards": { result: "success" },
-    "javascript-coverage": { result: "skipped" },
     tests: { result: "skipped" },
     "rust-tests-merge-group": { result: "success" },
   };
@@ -554,12 +553,11 @@ test("tests-gate accepts merge_group skips and requires uninstrumented Rust and 
     packages: { result: "success" },
     tests: { result: "success" },
     "rust-tests-merge-group": { result: "skipped" },
-    "javascript-coverage": { result: "success" },
   };
   const prEnv = { PATCH_REQUIRED: "true", MACOS_EVENT: "pull_request" };
   assert.equal(run(pr, prEnv).status, 0);
-  assert.equal(run({ ...pr, "javascript-coverage": { result: "skipped" } }, prEnv).status, 1);
-  assert.equal(run({ ...pr, "javascript-coverage": { result: "failure" } }, prEnv).status, 1);
+  assert.equal(run({ ...pr, "javascript-shards": { result: "skipped" } }, prEnv).status, 1);
+  assert.equal(run({ ...pr, "javascript-shards": { result: "failure" } }, prEnv).status, 1);
   assert.equal(
     run(
       {
@@ -600,7 +598,6 @@ test("tests-gate accepts merge_group skips and requires uninstrumented Rust and 
     ...base,
     packages: { result: "success" },
     tests: { result: "skipped" },
-    "javascript-coverage": { result: "success" },
     "rust-tests-merge-group": { result: "success" },
     "crate-tests": { result: "success" },
   };

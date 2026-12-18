@@ -294,7 +294,7 @@ test("every required aggregate rejects failed, cancelled and skipped dependencie
     "quality",
     "docs-tests",
     "packages",
-    "javascript-coverage",
+    "javascript-shards",
     "linux-api-tests",
     "timeout-policy-browser-tests",
     "native-test-build",
@@ -305,8 +305,9 @@ test("every required aggregate rejects failed, cancelled and skipped dependencie
     "tests",
   ])
     assert.ok(gate.includes(job));
-  for (const id of ["linux-runtime", "javascript-shards", "javascript-coverage", "packages"])
+  for (const id of ["linux-runtime", "javascript-shards", "packages"])
     assert.match(workflowJob(id), /needs\.changes\.outputs\.docs-only != 'true'/, id);
+  assert.throws(() => workflowJob("javascript-coverage"), /javascript-coverage/);
 });
 
 test("the coverage producer retains content-verified workspace caches without raw profiles", () => {

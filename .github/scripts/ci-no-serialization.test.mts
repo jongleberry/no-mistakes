@@ -8,9 +8,10 @@ const ci = YAML.parse(
   readFileSync(path.resolve(import.meta.dirname, "../workflows/ci.yml"), "utf8"),
 );
 
-test("Tests with coverage waits directly for the coverage merge and the Linux API shards", () => {
+test("Tests with coverage waits directly for the JavaScript and Linux API shards", () => {
   assert.equal(ci.jobs["javascript-tests"], undefined);
-  assert.ok(ci.jobs["tests-gate"].needs.includes("javascript-coverage"));
+  assert.equal(ci.jobs["javascript-coverage"], undefined);
+  assert.ok(ci.jobs["tests-gate"].needs.includes("javascript-shards"));
   assert.ok(ci.jobs["tests-gate"].needs.includes("linux-api-tests"));
 });
 

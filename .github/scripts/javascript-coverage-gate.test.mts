@@ -5,24 +5,21 @@ import { test } from "node:test";
 import { readWorkflow } from "./workflow-contract.mts";
 
 const workflow = readWorkflow(path.join(import.meta.dirname, "../workflows/ci.yml"));
-const job = workflow.jobs["javascript-coverage"];
+const job = workflow.jobs["javascript-shards"];
 const step = (name) => job.steps.find((entry) => entry.name === name);
 
-test("only pull-request JavaScript shards collect coverage and the merge job is pull-request only", () => {
+test("only pull-request JavaScript shards collect and upload coverage", () => {
   assert.equal(
     job.if,
-    "${{ github.event_name == 'pull_request' && !cancelled() && needs.changes.outputs.docs-only != 'true' && needs.changes.outputs.internal-rust != 'true' }}",
+    "${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.docs-only != 'true' && needs.changes.outputs.internal-rust != 'true' }}",
   );
-  const upload = workflow.jobs["javascript-shards"].steps.find(
-    (entry) => entry.name === "Upload JavaScript shard report",
-  );
+  const upload = step("Upload JavaScript LCOV shard");
   assert.equal(upload.if, "${{ always() && github.event_name == 'pull_request' }}");
 });
 
-test("non-PR JavaScript shards run without coverage or a blob report", () => {
-  const shards = workflow.jobs["javascript-shards"];
-  const plain = shards.steps.find((entry) => entry.name === "Run plain JavaScript tests");
-  const covered = shards.steps.find((entry) => entry.name === "Run JavaScript tests");
+test("non-PR JavaScript shards run without coverage and PR shards report directly", () => {
+  const plain = step("Run plain JavaScript tests");
+  const covered = step("Run JavaScript tests");
 
   assert.equal(plain?.if, "${{ github.event_name != 'pull_request' }}");
   assert.equal(
@@ -30,20 +27,25 @@ test("non-PR JavaScript shards run without coverage or a blob report", () => {
     "pnpm run test:ci --shard=${{ matrix.shard }}/2 --coverage.enabled=false",
   );
   assert.equal(covered.if, "${{ github.event_name == 'pull_request' }}");
-  assert.match(covered.run, /--reporter=blob\b/);
+  assert.equal(covered.run, "pnpm run test:ci --shard=${{ matrix.shard }}/2");
+  assert.doesNotMatch(covered.run, /--reporter=blob\b/);
 });
 
-test("JavaScript patch LCOV export and shard failures remain fatal", () => {
+test("JavaScript patch LCOV shard export and shard failures remain fatal", () => {
   assert.equal(vitestConfig.test.coverage.thresholds, undefined);
-  const merge = step("Write merged JavaScript LCOV");
-  const shards = step("Require all JavaScript shards");
-  assert.match(merge.run, /--merge-reports --coverage/);
-  assert.equal(merge["continue-on-error"] ?? false, false);
-  assert.equal(shards["continue-on-error"] ?? false, false);
-  assert.equal(shards.if, "${{ always() }}");
-  assert.equal(shards.run, 'test "$SHARDS" = success');
-  const patch = step("Upload JavaScript LCOV for the patch gate");
-  assert.equal(patch["continue-on-error"] ?? false, false);
+  const upload = step("Upload JavaScript LCOV shard");
+  assert.equal(upload["continue-on-error"] ?? false, false);
+  assert.equal(upload.with.name, "javascript-patch-lcov-${{ matrix.shard }}");
+  assert.equal(upload.with.path, "coverage/lcov-${{ matrix.shard }}.info");
+  assert.equal(upload.with["if-no-files-found"], "error");
+  const inputs = workflow.jobs.tests.steps.find(
+    (entry) => entry.name === "Require patch coverage inputs",
+  );
+  assert.match(inputs.env.INPUTS_READY, /needs\.javascript-shards\.result == 'success'/);
+  const download = workflow.jobs.tests.steps.find(
+    (entry) => entry.name === "Download JavaScript LCOV shards",
+  );
+  assert.equal(download.with["merge-multiple"], true);
   const scriptsStep = workflow.jobs["quality-source"].steps.find(
     (entry) => entry.name === "Test GitHub scripts",
   );

@@ -21,11 +21,7 @@ test("CI reports and gates stop on workflow cancellation and still run after fai
       name,
     );
   }
-  assert.match(
-    job("javascript-coverage"),
-    /^    if: \$\{\{ github\.event_name == 'pull_request' && !cancelled\(\) && needs\.changes\.outputs\.docs-only != 'true' && needs\.changes\.outputs\.internal-rust != 'true' \}\}$/m,
-    "javascript-coverage",
-  );
+  assert.throws(() => job("javascript-coverage"), "javascript-coverage must not remain in ci.yml");
   assert.match(
     workflowJob(benchmarkWorkflow, "benchmark-gate"),
     /^    if: \$\{\{ !cancelled\(\) \}\}$/m,
@@ -33,18 +29,6 @@ test("CI reports and gates stop on workflow cancellation and still run after fai
   );
   for (const name of ["bench", "benchmark-shards", "frontend-lifecycle-smoke", "benchmark-gate"]) {
     assert.throws(() => job(name), `${name} must not remain in ci.yml`);
-  }
-});
-
-test("JavaScript coverage rejects any unsuccessful shard result", () => {
-  const step = job("javascript-coverage").split("      - name: Require all JavaScript shards\n")[1];
-  assert.ok(step);
-  const script = step.match(/^        run: (.+)$/m)[1];
-  for (const fixture of results) {
-    const child = spawnSync("bash", ["-eu", "-c", script], {
-      env: { ...process.env, SHARDS: fixture.result },
-    });
-    assert.equal(child.status, fixture.exit, fixture.result);
   }
 });
 
@@ -159,7 +143,7 @@ test("required names and every full test family remain in the aggregate", () => 
   for (const name of [
     "quality",
     "packages",
-    "javascript-coverage",
+    "javascript-shards",
     "linux-api-tests",
     "native-test-build",
     "native-rust-tests",
@@ -202,7 +186,7 @@ test("docs-only-scope excludes AGENTS.md, CLAUDE.md, and full-test paths", () =>
 
 test("docs-only pull requests skip Linux runtime, JavaScript shards, and package checks while keeping required gates green", () => {
   const ci = readWorkflow(path.join(root, ".github/workflows/ci.yml"));
-  for (const id of ["linux-runtime", "javascript-shards", "javascript-coverage", "packages"]) {
+  for (const id of ["linux-runtime", "javascript-shards", "packages"]) {
     const entry = ci.jobs[id];
     assert.ok([entry.needs].flat().includes("changes"), `${id} needs changes`);
     assert.match(entry.if, /needs\.changes\.outputs\.docs-only != 'true'/, id);
@@ -218,12 +202,7 @@ test("docs-only pull requests skip Linux runtime, JavaScript shards, and package
   const gateStep = gate.steps.find((step) => step.name === "Require all component jobs");
   assert.equal(gateStep.env.DOCS_ONLY, "${{ needs.changes.outputs.docs-only }}");
 
-  const docsOnlySkipped = [
-    "packages",
-    "javascript-shards",
-    "javascript-coverage",
-    "linux-api-tests",
-  ];
+  const docsOnlySkipped = ["packages", "javascript-shards", "linux-api-tests"];
   const allSuccess = Object.fromEntries(gate.needs.map((id) => [id, { result: "success" }]));
   const docsOnlyResults = { ...allSuccess };
   for (const id of docsOnlySkipped) docsOnlyResults[id] = { result: "skipped" };
@@ -270,19 +249,22 @@ test("docs-only pull requests skip Linux runtime, JavaScript shards, and package
   assert.notEqual(mergeGroup.status, 0);
 });
 
-test("JavaScript shards merge LCOV with the same Vitest configuration", () => {
+test("JavaScript shards upload LCOV for direct collection by the patch job", () => {
   const shards = job("javascript-shards");
   assert.match(shards, /shard: \[1, 2\]/);
   assert.match(shards, /--shard=\$\{\{ matrix\.shard \}\}\/2/);
-  assert.match(shards, /reporter=blob/);
+  assert.doesNotMatch(shards, /reporter=blob/);
   assert.match(job("quality-source"), /name: Select link sources/);
-  assert.match(job("javascript-shards"), /runs-on: ubuntu-latest/);
-  assert.match(job("javascript-shards"), /include-hidden-files: true/);
-  assert.match(job("javascript-shards"), /path: \.vitest\/blob/);
-  assert.match(job("javascript-coverage"), /path: \.vitest\/blob/);
-  assert.match(job("javascript-coverage"), /vitest --merge-reports --coverage/);
-  assert.doesNotMatch(job("javascript-coverage"), /vitest-shard.config/);
-  assert.match(job("javascript-coverage"), /needs.javascript-shards.result/);
+  assert.match(shards, /runs-on: ubuntu-latest/);
+  assert.match(shards, /name: javascript-patch-lcov-\$\{\{ matrix\.shard \}\}/);
+  assert.match(shards, /mv coverage\/lcov\.info "coverage\/lcov-\$\{\{ matrix\.shard \}\}\.info"/);
+  assert.match(shards, /path: coverage\/lcov-\$\{\{ matrix\.shard \}\}\.info/);
+  assert.doesNotMatch(shards, /path: \.vitest\/blob/);
+  const tests = job("tests");
+  assert.match(tests, /pattern: javascript-patch-lcov-\*/);
+  assert.match(tests, /path: \.coverage-patch\/javascript/);
+  assert.match(tests, /merge-multiple: true/);
+  assert.doesNotMatch(tests, /vitest --merge-reports/);
 });
 
 test("documentation tests cannot delay coverage archive consumers", () => {
@@ -431,12 +413,7 @@ test("internal Rust PRs skip JS consumers but still require patch coverage", () 
   const { jobs } = readWorkflow(path.join(root, ".github/workflows/ci.yml"));
   assert.match(jobs.changes.outputs["internal-rust"], /github.event_name == 'pull_request'/);
   const results = { changes: { result: "success", outputs: { "internal-rust": "true" } } };
-  for (const id of [
-    "javascript-shards",
-    "javascript-coverage",
-    "linux-api-tests",
-    "shadow-test-plan",
-  ]) {
+  for (const id of ["javascript-shards", "linux-api-tests", "shadow-test-plan"]) {
     assert.match(jobs[id].if, /internal-rust != 'true'/);
     if (id !== "shadow-test-plan") results[id] = { result: "skipped" };
   }

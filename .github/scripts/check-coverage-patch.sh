@@ -10,7 +10,7 @@ git update-ref refs/no-mistakes/coverage-base "$(git rev-parse --verify --end-of
 
 reports=()
 if [[ "${JAVASCRIPT_REQUIRED:-true}" == true ]]; then
-  reports+=(.coverage-patch/javascript/lcov.info)
+  reports+=(.coverage-patch/javascript/lcov-*.info)
 fi
 if [[ "${SCRIPTS_COVERAGE_REQUIRED:-true}" == true ]]; then
   reports+=(.coverage-patch/scripts/lcov.info)

@@ -39,8 +39,11 @@ test("each Linux N-API shard enforces the native CPU gate and uploads a unique r
 test("Tests with coverage gate fails when the Linux N-API matrix fails or skips", () => {
   const aggregate = workflow.jobs["tests-gate"];
   assert.ok(aggregate.needs.includes("linux-api-tests"));
-  assert.ok(aggregate.needs.includes("javascript-coverage"));
-  assert.equal(aggregate.if, "${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && !cancelled() }}");
+  assert.ok(aggregate.needs.includes("javascript-shards"));
+  assert.equal(
+    aggregate.if,
+    "${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && !cancelled() }}",
+  );
   const script = path.join(import.meta.dirname, "tests-gate.mts");
   for (const result of ["success", "failure", "cancelled", "skipped"]) {
     const child = spawnSync(process.execPath, [script], {
@@ -48,7 +51,7 @@ test("Tests with coverage gate fails when the Linux N-API matrix fails or skips"
       env: {
         ...process.env,
         RESULTS: JSON.stringify({
-          "javascript-coverage": { result: "success" },
+          "javascript-shards": { result: "success" },
           "linux-api-tests": { result },
         }),
       },

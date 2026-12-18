@@ -1,0 +1,108 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "choices": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "borrowed.ts",
+          "line": 16,
+          "message": "borrowed.ts:16: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (table = 'a_votes', entityColumn = 'a_id')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "`/* probe */ SELECT old.id FROM ${table} old WHERE old.${entityColumn} = $1::uuid ORDER BY old.id LIMIT 10 OFFSET 1`,",
+          "target": "offset"
+        },
+        {
+          "file": "borrowed.ts",
+          "line": 16,
+          "message": "borrowed.ts:16: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (table = 'b_votes', entityColumn = 'b_id')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "`/* probe */ SELECT old.id FROM ${table} old WHERE old.${entityColumn} = $1::uuid ORDER BY old.id LIMIT 10 OFFSET 1`,",
+          "target": "offset"
+        },
+        {
+          "file": "full.ts",
+          "line": 17,
+          "message": "full.ts:17: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (table = 'a_votes', entityColumn = 'a_id')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "`/* probe */ SELECT old.id FROM ${table} old WHERE old.${entityColumn} = $1::uuid ORDER BY old.id LIMIT 10 OFFSET 1 FOR UPDATE`,",
+          "target": "offset"
+        },
+        {
+          "file": "full.ts",
+          "line": 17,
+          "message": "full.ts:17: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (table = 'b_votes', entityColumn = 'b_id')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "`/* probe */ SELECT old.id FROM ${table} old WHERE old.${entityColumn} = $1::uuid ORDER BY old.id LIMIT 10 OFFSET 1 FOR UPDATE`,",
+          "target": "offset"
+        },
+        {
+          "file": "full.ts",
+          "line": 17,
+          "message": "new PostgreSQL lock site (for-update, 6732bb53403cf8ef99f530e4c32992b2#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "`/* probe */ SELECT old.id FROM ${table} old WHERE old.${entityColumn} = $1::uuid ORDER BY old.id LIMIT 10 OFFSET 1 FOR UPDATE`,",
+          "target": "for-update"
+        },
+        {
+          "file": "full.ts",
+          "line": 17,
+          "message": "new PostgreSQL lock site (for-update, d5f57c4f09ed1be583c45a9c717964ec#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "`/* probe */ SELECT old.id FROM ${table} old WHERE old.${entityColumn} = $1::uuid ORDER BY old.id LIMIT 10 OFFSET 1 FOR UPDATE`,",
+          "target": "for-update"
+        },
+        {
+          "file": "join.ts",
+          "line": 17,
+          "message": "join.ts:17: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (table = 'a_votes', entityColumn = 'a_id')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "`/* probe */ SELECT old.id FROM ${table} old WHERE old.${entityColumn} = $1::uuid ORDER BY old.id LIMIT 10 OFFSET 1`,",
+          "target": "offset"
+        },
+        {
+          "file": "join.ts",
+          "line": 17,
+          "message": "join.ts:17: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (table = 'b_votes', entityColumn = 'b_id')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "`/* probe */ SELECT old.id FROM ${table} old WHERE old.${entityColumn} = $1::uuid ORDER BY old.id LIMIT 10 OFFSET 1`,",
+          "target": "offset"
+        },
+        {
+          "file": "owned.ts",
+          "line": 17,
+          "message": "owned.ts:17: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (table = 'a_votes', entityColumn = 'a_id')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "`/* probe */ SELECT old.id FROM ${table} old WHERE old.${entityColumn} = $1::uuid ORDER BY old.id LIMIT 10 OFFSET 1`,",
+          "target": "offset"
+        },
+        {
+          "file": "owned.ts",
+          "line": 17,
+          "message": "owned.ts:17: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (table = 'b_votes', entityColumn = 'b_id')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "`/* probe */ SELECT old.id FROM ${table} old WHERE old.${entityColumn} = $1::uuid ORDER BY old.id LIMIT 10 OFFSET 1`,",
+          "target": "offset"
+        }
+      ],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "untyped.ts",
+          "line": 16,
+          "reason": "unproven fallback left operand",
+          "receiver": "query",
+          "sourceLine": "const { rows } = await query<{ id: string }>(                                 // generic type argument on the call"
+        }
+      ],
+      "unprovenMemberQuerySql": 1,
+      "warnings": []
+    }
+  }
+}

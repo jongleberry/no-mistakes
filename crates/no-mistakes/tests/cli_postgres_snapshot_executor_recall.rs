@@ -161,7 +161,12 @@ fn silent_executors_check_json_snapshot() {
                         .as_str()
                         .is_some_and(|reason| !reason.is_empty())
             });
-            assert_ne!(analyzed, unproven, "{file}:{line}");
+            let expected_gap = file == "variants.ts" && matches!(line, 38 | 39 | 46 | 47);
+            assert_eq!(
+                (analyzed, unproven),
+                (!expected_gap, expected_gap),
+                "{file}:{line}"
+            );
         }
     }
 }
@@ -179,4 +184,53 @@ fn silent_executors_review_check_json_snapshot() {
         &[],
         &["--only", rule, "--effort", "max"],
     );
+}
+
+#[test]
+fn borrowed_owned_check_json_snapshot() {
+    let rule = "postgres-no-offset";
+    let reports = assert_saved_fixture_report(
+        "postgres_borrowed_owned",
+        &[(
+            "choices",
+            rules_path(rule, "fixture", "borrowed-owned"),
+            rules_path(rule, "configs", "borrowed-owned.yml"),
+        )],
+        &[],
+        &["--effort", "max"],
+    );
+    let report = &reports["choices"]["report"];
+    let findings = report["rules"].as_array().unwrap();
+    for file in ["borrowed.ts", "owned.ts", "join.ts", "full.ts"] {
+        let offsets: Vec<_> = findings
+            .iter()
+            .filter(|row| row["file"] == file && row["rule"] == rule && row["target"] == "offset")
+            .collect();
+        assert_eq!(offsets.len(), 2, "{file}");
+        for pair in [
+            "table = 'a_votes', entityColumn = 'a_id'",
+            "table = 'b_votes', entityColumn = 'b_id'",
+        ] {
+            assert!(
+                offsets
+                    .iter()
+                    .any(|row| row["message"].as_str().unwrap().contains(pair)),
+                "{file}: {pair}"
+            );
+        }
+    }
+    assert_eq!(
+        findings
+            .iter()
+            .filter(|row| row["file"] == "full.ts"
+                && row["rule"] == "postgres-lock-inventory"
+                && row["target"] == "for-update")
+            .count(),
+        2
+    );
+    assert_eq!(findings.len(), 10);
+    let gaps = report["unprovenMemberQuerySites"].as_array().unwrap();
+    assert_eq!(gaps.len(), 1);
+    assert_eq!(gaps[0]["file"], "untyped.ts");
+    assert_eq!(gaps[0]["reason"], "unproven fallback left operand");
 }

@@ -26,6 +26,11 @@ A borrowed executor and an owned transaction can share a call site. For example,
 values are configured executors. If a conditional can instead select an unknown
 function, the report identifies the unproven branch so the coverage gap is visible.
 
+When a guarded `find` selects a row from a closed array of string literals,
+destructuring the table and column into constants keeps them paired. Each
+possible row yields its own OFFSET finding and, for `FOR UPDATE`, its own
+lock inventory entry.
+
 A local barrel or a simple function returning a transaction factory call
 preserves the executor's origin. An optional query property can also come
 from an imported interface. A lookup completed before replacement keeps its

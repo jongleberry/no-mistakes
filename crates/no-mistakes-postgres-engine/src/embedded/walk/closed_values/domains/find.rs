@@ -97,6 +97,21 @@ impl ScopeVisitor<'_> {
         if !self.declaring_const {
             return;
         }
+        if let Some(row) = super::uses::destructured_row(d) {
+            let name = row.name.as_str();
+            if let Some(domain) = self
+                .domain_scope(name)
+                .and_then(|scope| self.domains().frames.get(scope)?.get(name))
+                .filter(|domain| {
+                    domain.after != 0 && row.span.start >= domain.after && domain.field.is_none()
+                })
+            {
+                // The fields belong to one guarded find result. Keep its
+                // decision id so table and column cannot vary independently.
+                self.bind_row_pattern(&d.id, domain.clone());
+            }
+            return;
+        }
         let BindingPattern::BindingIdentifier(id) = &d.id else {
             return;
         };

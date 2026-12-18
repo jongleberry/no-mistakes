@@ -14,7 +14,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "borrowed.ts",
           "line": 16,
-          "message": "borrowed.ts:16: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "message": "borrowed.ts:16: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (table = 'a_votes', entityColumn = 'a_id')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "`/* probe */ SELECT old.id FROM ${table} old WHERE old.${entityColumn} = $1::uuid ORDER BY old.id LIMIT 10 OFFSET 1`,",
+          "target": "offset"
+        },
+        {
+          "file": "borrowed.ts",
+          "line": 16,
+          "message": "borrowed.ts:16: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (table = 'b_votes', entityColumn = 'b_id')",
           "rule": "postgres-no-offset",
           "sourceLine": "`/* probe */ SELECT old.id FROM ${table} old WHERE old.${entityColumn} = $1::uuid ORDER BY old.id LIMIT 10 OFFSET 1`,",
           "target": "offset"
@@ -22,7 +30,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "full.ts",
           "line": 17,
-          "message": "full.ts:17: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "message": "full.ts:17: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (table = 'a_votes', entityColumn = 'a_id')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "`/* probe */ SELECT old.id FROM ${table} old WHERE old.${entityColumn} = $1::uuid ORDER BY old.id LIMIT 10 OFFSET 1`,",
+          "target": "offset"
+        },
+        {
+          "file": "full.ts",
+          "line": 17,
+          "message": "full.ts:17: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (table = 'b_votes', entityColumn = 'b_id')",
           "rule": "postgres-no-offset",
           "sourceLine": "`/* probe */ SELECT old.id FROM ${table} old WHERE old.${entityColumn} = $1::uuid ORDER BY old.id LIMIT 10 OFFSET 1`,",
           "target": "offset"

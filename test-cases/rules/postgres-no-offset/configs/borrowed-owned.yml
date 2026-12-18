@@ -1,0 +1,18 @@
+version: 2
+rules:
+  - rule: postgres-no-offset
+    scope: repository
+    options:
+      importSpecifier: '@db/psql'
+      executorNames: [query]
+      executorTypeNames: [TransactionQuery]
+      executorFactoryNames: [beginTransaction]
+  - rule: postgres-lock-inventory
+    scope: repository
+    include: ['full.ts']
+    options:
+      baselineFile: baseline.json
+      importSpecifier: '@db/psql'
+      executorNames: [query]
+      executorTypeNames: [TransactionQuery]
+      executorFactoryNames: [beginTransaction]

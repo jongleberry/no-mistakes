@@ -177,3 +177,90 @@ fn display_config_path_formats_outside_root_path_relative_to_cwd() {
     );
     assert_eq!(rendered, "configs/fallback.yml");
 }
+
+fn shrink_dir() -> std::path::PathBuf {
+    std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/github-actions-job-timeouts/allow-shrink")
+}
+
+fn shrink_config(name: &str) -> NoMistakesConfig {
+    serde_yaml::from_str(&std::fs::read_to_string(shrink_dir().join(name)).unwrap()).unwrap()
+}
+
+fn shrink_error(config: &NoMistakesConfig) -> String {
+    format!(
+        "{:#}",
+        validate_rule_options(
+            &shrink_dir(),
+            Path::new(".no-mistakes.yml"),
+            config,
+            &|_| None
+        )
+        .unwrap_err()
+    )
+}
+
+#[test]
+fn allow_only_shrinks_requires_a_loaded_config_file() {
+    let mut config = shrink_config("head-shrink.yml");
+    config.allow_shrink_check = true;
+    config.allow_shrink_base = Some("HEAD".to_string());
+    let message = shrink_error(&config);
+    assert!(
+        message.contains("requires a loaded config file"),
+        "{message}"
+    );
+}
+
+#[test]
+fn allow_only_shrinks_without_provenance_is_not_in_the_loaded_file() {
+    let mut config = shrink_config("head-shrink.yml");
+    config.allow_shrink_check = true;
+    config.allow_shrink_base = Some("HEAD".to_string());
+    config.loaded_config_path.0 = Some(shrink_dir().join("head-shrink.yml"));
+    let message = shrink_error(&config);
+    assert!(
+        message.contains("is not in the loaded config file"),
+        "{message}"
+    );
+}
+
+#[test]
+fn allow_only_shrinks_on_a_rule_outside_the_config_is_not_in_the_loaded_file() {
+    let mut config = shrink_config("head-shrink.yml");
+    config.allow_shrink_base = Some("HEAD".to_string());
+    config.loaded_config_path.0 = Some(shrink_dir().join("head-shrink.yml"));
+    let detached = config.rules[0].clone();
+    let context = ValidationContext {
+        root: &shrink_dir(),
+        config: &config,
+    };
+    let message = format!(
+        "{:#}",
+        allow_shrink::validate(&detached, &context).unwrap_err()
+    );
+    assert!(
+        message.contains("is not in the loaded config file"),
+        "{message}"
+    );
+}
+
+#[test]
+fn allow_only_shrinks_requires_max_minutes() {
+    let message = shrink_error(&shrink_config("head-no-max.yml"));
+    assert!(message.contains("requires maxMinutes"), "{message}");
+}
+
+#[test]
+fn session_validation_falls_back_to_the_default_config_path() {
+    let mut config = shrink_config("head-shrink.yml");
+    config.allow_shrink_check = true;
+    let session = crate::codebase::analysis_session::AnalysisSession::new(None);
+    for config_path in [Some(Path::new("configs/ci.yml")), None] {
+        let error =
+            validate_rule_options_for_session(&session, &shrink_dir(), config_path, &config)
+                .unwrap_err();
+        let message = format!("{error:#}");
+        assert!(message.contains("requires check --base"), "{message}");
+    }
+}

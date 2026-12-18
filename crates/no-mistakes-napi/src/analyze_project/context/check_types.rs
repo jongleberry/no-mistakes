@@ -13,19 +13,24 @@ fn requested_check_preparation<'a>(
     options: &'a AnalyzeProjectOptions,
     config_path: Option<&'a Path>,
 ) -> Result<SharedCheckPreparationOptions<'a>> {
-    let selection = options
+    let parsed = options
         .reports
         .iter()
         .find(|request| request.report_type == "check")
-        .map(|request| -> Result<_> {
-            let parsed: ProjectOptions = serde_json::from_str(&project_options(request, options)?)?;
+        .map(|request| -> Result<ProjectOptions> {
+            Ok(serde_json::from_str(&project_options(request, options)?)?)
+        })
+        .transpose()?;
+    let (selection, base) = match parsed {
+        Some(parsed) => (
             no_mistakes::codebase::rules::rule_selectors::RuleSelection::parse(
                 &parsed.only,
                 &parsed.skip,
-            )
-        })
-        .transpose()?
-        .unwrap_or_default();
+            )?,
+            parsed.base.filter(|base| !base.trim().is_empty()),
+        ),
+        None => Default::default(),
+    };
     Ok(SharedCheckPreparationOptions {
         test_body_selection: None,
         config_path,
@@ -40,20 +45,8 @@ fn requested_check_preparation<'a>(
         }),
         effort: requested_check_effort(options)?,
         selection,
-        base: requested_check_base(options)?,
+        base,
     })
-}
-
-fn requested_check_base(options: &AnalyzeProjectOptions) -> Result<Option<String>> {
-    let Some(request) = options
-        .reports
-        .iter()
-        .find(|request| request.report_type == "check")
-    else {
-        return Ok(None);
-    };
-    let parsed: ProjectOptions = serde_json::from_str(&project_options(request, options)?)?;
-    Ok(parsed.base.filter(|base| !base.trim().is_empty()))
 }
 
 struct SharedCheckContext {

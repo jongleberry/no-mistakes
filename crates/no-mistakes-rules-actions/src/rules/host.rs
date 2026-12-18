@@ -152,11 +152,7 @@ pub trait ActionsRuleHost: RuleSources + SuppressionSources + Sync {
     }
     fn is_valid_branch_name(&self, ref_name: &str) -> bool;
     /// Merge-base ref from `check --base`. Absent unless the caller opted in.
-    fn allow_shrink_base(&self) -> Option<&str> {
-        None
-    }
+    fn allow_shrink_base(&self) -> Option<&str>;
     /// Config file this run loaded. Shrink-only comparison reads that path.
-    fn loaded_config_path(&self) -> Option<&Path> {
-        None
-    }
+    fn loaded_config_path(&self) -> Option<&Path>;
 }

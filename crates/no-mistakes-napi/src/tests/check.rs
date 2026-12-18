@@ -16,6 +16,9 @@ mod check_workflow_merge;
 #[path = "check_job_permissions.rs"]
 mod check_job_permissions;
 
+#[path = "check_allow_shrink.rs"]
+mod check_allow_shrink;
+
 #[path = "check_workflow_invalid_yaml.rs"]
 mod check_workflow_invalid_yaml;
 

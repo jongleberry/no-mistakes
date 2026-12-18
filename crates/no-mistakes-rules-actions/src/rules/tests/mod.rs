@@ -32,6 +32,8 @@ pub(crate) struct TestActionsHost<'a> {
     pub(crate) config: TestConfig,
     pub(crate) complete_inventory: bool,
     pub(crate) git_index: Vec<PathBuf>,
+    pub(crate) loaded_config_path: Option<PathBuf>,
+    pub(crate) allow_shrink_base: Option<String>,
     pub(crate) physical_reads: AtomicUsize,
     strict_cache: SourceCache,
     lossy_cache: SourceCache,
@@ -45,6 +47,8 @@ impl<'a> TestActionsHost<'a> {
             config: config.clone(),
             complete_inventory: true,
             git_index: Vec::new(),
+            loaded_config_path: None,
+            allow_shrink_base: None,
             physical_reads: AtomicUsize::new(0),
             strict_cache: Mutex::new(HashMap::new()),
             lossy_cache: Mutex::new(HashMap::new()),
@@ -424,6 +428,14 @@ impl ActionsRuleHost for TestActionsHost<'_> {
             });
             errors.extend(app_errors);
         }
+    }
+
+    fn allow_shrink_base(&self) -> Option<&str> {
+        self.allow_shrink_base.as_deref()
+    }
+
+    fn loaded_config_path(&self) -> Option<&Path> {
+        self.loaded_config_path.as_deref()
     }
 
     fn is_valid_branch_name(&self, ref_name: &str) -> bool {

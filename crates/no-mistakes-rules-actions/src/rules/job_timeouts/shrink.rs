@@ -136,3 +136,6 @@ fn missing_base() -> String {
 fn unreadable(detail: &str) -> String {
     format!("{RULE_ID}: cannot read the base config ({detail})")
 }
+
+#[cfg(test)]
+mod tests;

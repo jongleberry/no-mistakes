@@ -50,12 +50,7 @@ pub(super) fn object(members: &[TSSignature<'_>]) -> Type {
             }
             TSSignature::TSMethodSignature(method) if !method.key.is_computed() => {
                 if let Some(key) = property_key_name(&method.key) {
-                    let returned = method
-                        .return_type
-                        .as_ref()
-                        .map_or(Type::Gap("undeclared return type"), |ret| {
-                            annotation(&ret.type_annotation)
-                        });
+                    let returned = returned(method.type_parameters.is_some(), &method.return_type);
                     method_overload(&mut fields, key.to_string(), returned);
                 }
             }
@@ -76,13 +71,8 @@ pub(super) fn class_object(class: &Class<'_>) -> Type {
                     && !method.key.is_computed() =>
             {
                 if let Some(key) = property_key_name(&method.key) {
-                    let returned = method
-                        .value
-                        .return_type
-                        .as_ref()
-                        .map_or(Type::Gap("undeclared return type"), |ret| {
-                            annotation(&ret.type_annotation)
-                        });
+                    let generic = method.value.type_parameters.is_some();
+                    let returned = returned(generic, &method.value.return_type);
                     method_overload(&mut fields, key.to_string(), returned);
                 }
             }
@@ -112,5 +102,32 @@ fn method_overload(
     {
         Type::Method(returns) => returns.push(returned),
         other => *other = Type::Method(vec![returned]),
+    }
+}
+
+/// Declarations of one interface merge, and a method declared in both keeps every overload.
+pub(super) fn merge_fields(
+    into: &mut std::collections::BTreeMap<String, Type>,
+    previous: std::collections::BTreeMap<String, Type>,
+) {
+    for (key, value) in previous {
+        match (into.get_mut(&key), value) {
+            (Some(Type::Method(returns)), Type::Method(earlier)) => returns.extend(earlier),
+            (_, value) => {
+                into.insert(key, value);
+            }
+        }
+    }
+}
+
+/// A generic method's return may name its own type parameter, which can shadow an imported executor type.
+fn returned(
+    generic: bool,
+    declared: &Option<oxc_allocator::Box<'_, oxc_ast::ast::TSTypeAnnotation<'_>>>,
+) -> Type {
+    match declared {
+        _ if generic => Type::Generic("generic method"),
+        Some(ret) => annotation(&ret.type_annotation),
+        None => Type::Gap("undeclared return type"),
     }
 }

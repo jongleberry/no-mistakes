@@ -134,9 +134,9 @@ fn intersection(
     file: &Path,
     module: &Module,
 ) -> Result<(), String> {
-    if let Some(Type::Gap(reason) | Type::Generic(reason)) = members
+    if let Some(reason) = members
         .iter()
-        .find(|member| matches!(member, Type::Gap(_) | Type::Generic(_)))
+        .find_map(|member| super::declared::opaque(env, member, file, module))
     {
         return Err(format!("intersection member: {reason}"));
     }

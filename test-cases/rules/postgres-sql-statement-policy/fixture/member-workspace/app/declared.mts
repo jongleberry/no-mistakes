@@ -1,5 +1,7 @@
 import { Sloppy } from '@workspace/db'
-import type { Base, Both, Bare, Derived, Holder, Mixed, Nope, Pair, Prop } from '@workspace/db'
+import type {
+  Base, Boxed, Both, Bare, Derived, Factory, Holder, Mixed, Nope, Pair, Prop, Split, Twice,
+} from '@workspace/db'
 export async function viaBase(derived: Derived) {
   const client = await derived.connect()
   await client.query('TRUNCATE declared_extends')
@@ -36,3 +38,16 @@ export async function undeclaredReturn() {
 export async function missingExport(nope: Nope) { await nope.client.query('TRUNCATE declared_missing_export') }
 export async function pairs(pair: Pair) { await pair.first.query('TRUNCATE declared_bad_promise') }
 export async function unusedBase(base: Base) { return base }
+export async function aliasedAny(boxed: Boxed) { await boxed.client.query('TRUNCATE declared_aliased_any') }
+export async function mergedOverloads(split: Split) {
+  const client = await split.connect()
+  await client.query('TRUNCATE declared_merged_overloads')
+}
+export async function memberOverloads(twice: Twice) {
+  const client = await twice.connect()
+  await client.query('TRUNCATE declared_member_overloads')
+}
+export function genericMethod(factory: Factory) {
+  const client = factory.make()
+  client.query('TRUNCATE declared_generic_method')
+}

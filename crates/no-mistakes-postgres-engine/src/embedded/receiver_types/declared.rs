@@ -78,18 +78,41 @@ pub(super) fn method_return(
                 .ok_or_else(|| format!("missing method {method}")),
         },
         Type::Intersection(members) => {
-            if members
+            if let Some(reason) = members
                 .iter()
-                .any(|member| matches!(member, Type::Gap(_) | Type::Generic(_)))
+                .find_map(|member| opaque(env, member, file, module))
             {
-                return Err("intersection member is not a declared type".into());
+                return Err(format!("intersection member: {reason}"));
             }
-            members
+            let mut found = members
                 .iter()
-                .find_map(|member| method_return(env, member, method, file, module).ok())
-                .ok_or_else(|| format!("missing method {method}"))
+                .filter_map(|member| method_return(env, member, method, file, module).ok());
+            match (found.next(), found.next()) {
+                (Some(only), None) => Ok(only),
+                (Some(_), Some(_)) => Err(format!("method {method} is overloaded")),
+                _ => Err(format!("missing method {method}")),
+            }
         }
         Type::Gap(reason) | Type::Generic(reason) => Err(reason.to_string()),
         _ => Err(format!("method {method} is not on a declared type")),
+    }
+}
+
+/// Why `ty` cannot be trusted as a declared type: it is, or aliases, `any`,
+/// `unknown` or a generic. A property on another member cannot rescue it.
+pub(super) fn opaque(env: &Env<'_>, ty: &Type, file: &Path, module: &Module) -> Option<String> {
+    if env.spend().is_err() {
+        return Some("cyclic or excessively complex receiver type".into());
+    }
+    match ty {
+        Type::Gap(reason) | Type::Generic(reason) => Some(reason.to_string()),
+        Type::Name(name) => opaque(env, module.names.get(name)?, file, module),
+        Type::Import(source, name) => {
+            let (target, _) = (env.resolve)(source, name, file)?;
+            let imported = (env.lookup)(&target)?;
+            let ((value, at, home), _) = exported(env, name, &target, imported).ok()?;
+            opaque(env, &value, &at, &home)
+        }
+        _ => None,
     }
 }

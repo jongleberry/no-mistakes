@@ -111,9 +111,10 @@ a workspace package's declared `types`/`exports` entry, such as `dist/*.d.mts`.
 A `const client = await pool.connect()` takes the declared return type of
 `connect` on the type of `pool`, read from the package's declaration (for
 example `@types/pg`). It abstains on an overloaded or undeclared method, an
-unawaited promise, and a name bound more than once in the file. A type named in
-`executorTypeNames` that a first-party workspace package declares is that
-executor. `trustedSqlTags` accepts
+unawaited promise, a generic method, and a name bound more than once in the
+file. A type named in `executorTypeNames` that a first-party workspace
+package's declaration file declares is that executor; a barrel that only
+re-exports it declares nothing. `trustedSqlTags` accepts
 `{ module, name }` entries, as in `postgres-sql-shape-policy`.
 
 When supplied, `bannedStatements` accepts any recognized statement kind, the

@@ -37,20 +37,9 @@ pub(super) fn declaration_module(
     module
 }
 
-/// A configured executor type name declared in a first-party workspace package
-/// is that executor, the same as one declared beside the configured module.
-pub(super) fn workspace_owned(
-    workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
-    source: &str,
-    target: &Path,
-) -> bool {
-    crate::codebase::postgres::package_name(source)
-        .and_then(|name| workspace.package_by_name(name))
-        .is_some_and(|package| target.starts_with(&package.dir))
-}
-
-/// Whether `target` is a declaration file of the configured package itself,
-/// whose own `PoolClient` is then the configured executor type.
+/// Whether `target` is a declaration file of the configured package itself, or
+/// of a first-party workspace package. A configured executor type name that such
+/// a file declares is that executor; a re-export barrel declares nothing.
 pub(super) fn owns_declaration(
     declarations: &Declarations<'_>,
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
@@ -77,4 +66,8 @@ pub(super) fn owns_declaration(
         })
     });
     root.is_some_and(|root| target.starts_with(root))
+        || target
+            .ancestors()
+            .skip(1)
+            .any(|dir| workspace.package_by_dir(dir).is_some())
 }

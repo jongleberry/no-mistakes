@@ -1,4 +1,4 @@
-use super::declared_modules::{declaration_module, owns_declaration, workspace_owned};
+use super::declared_modules::{declaration_module, owns_declaration};
 use super::{CheckFileFacts, FileIdMap, Path};
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::ts_resolver::declarations::DeclarationResolver;
@@ -58,18 +58,16 @@ pub(super) fn project(
             let resolve_type = |source: &str, name: &str, from: &Path| {
                 let target = resolve(source, from)?;
                 let named = profile.executor_type_names.iter().any(|ty| ty == name);
+                let relative = matches!(source.split('/').next(), Some("." | ".."));
                 let configured = named
-                    && if matches!(source.split('/').next(), Some("." | "..")) {
-                        crate::codebase::postgres::package_root_for_specifier(
-                            &profile.import_specifier,
-                            from,
-                            workspace,
-                            resolve,
-                        )
-                        .is_some_and(|root| target.starts_with(root))
-                    } else {
-                        workspace_owned(workspace, source, &target)
-                    };
+                    && relative
+                    && crate::codebase::postgres::package_root_for_specifier(
+                        &profile.import_specifier,
+                        from,
+                        workspace,
+                        resolve,
+                    )
+                    .is_some_and(|root| target.starts_with(root));
                 Some((target, configured))
             };
             for (seq, request) in &typed.requests {

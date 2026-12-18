@@ -366,23 +366,23 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 11,
           "message": "app/declared.mts:11: executed SQL must not use TRUNCATE",
           "rule": "postgres-sql-statement-policy",
+          "sourceLine": "await client.query('TRUNCATE declared_intersection')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "app/declared.mts",
+          "line": 13,
+          "message": "app/declared.mts:13: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
           "sourceLine": "export async function viaClassProperty(holder: Holder) { await holder.client.query('TRUNCATE declared_class_property') }",
           "target": "TRUNCATE"
         },
         {
           "file": "app/declared.mts",
-          "line": 5,
-          "message": "app/declared.mts:5: executed SQL must not use TRUNCATE",
+          "line": 7,
+          "message": "app/declared.mts:7: executed SQL must not use TRUNCATE",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "await client.query('TRUNCATE declared_extends')",
-          "target": "TRUNCATE"
-        },
-        {
-          "file": "app/declared.mts",
-          "line": 9,
-          "message": "app/declared.mts:9: executed SQL must not use TRUNCATE",
-          "rule": "postgres-sql-statement-policy",
-          "sourceLine": "await client.query('TRUNCATE declared_intersection')",
           "target": "TRUNCATE"
         },
         {
@@ -412,6 +412,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ],
       "unprovenMemberQuerySites": [
         {
+          "file": "app/barrel.mts",
+          "line": 2,
+          "reason": "object is not a configured executor",
+          "receiver": "foreign",
+          "sourceLine": "export function barrel(foreign: QueryExecutor) { foreign.query('TRUNCATE barrel_foreign_type') }"
+        },
+        {
           "file": "app/chains.mts",
           "line": 14,
           "receiver": "first",
@@ -431,59 +438,87 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "app/declared.mts",
-          "line": 14,
-          "reason": "intersection member is not a declared type",
+          "line": 16,
+          "reason": "intersection member: any",
           "receiver": "client",
           "sourceLine": "await client.query('TRUNCATE declared_any_member')"
         },
         {
           "file": "app/declared.mts",
-          "line": 18,
+          "line": 20,
           "reason": "connect is not a method",
           "receiver": "client",
           "sourceLine": "await client.query('TRUNCATE declared_property_not_method')"
         },
         {
           "file": "app/declared.mts",
-          "line": 22,
+          "line": 24,
           "reason": "missing method connect",
           "receiver": "client",
           "sourceLine": "await client.query('TRUNCATE declared_missing_method')"
         },
         {
           "file": "app/declared.mts",
-          "line": 26,
+          "line": 28,
           "reason": "any",
           "receiver": "client",
           "sourceLine": "await client.query('TRUNCATE declared_any_base')"
         },
         {
           "file": "app/declared.mts",
-          "line": 30,
+          "line": 32,
           "reason": "method connect is not on a declared type",
           "receiver": "client",
           "sourceLine": "await client.query('TRUNCATE declared_union_base')"
         },
         {
           "file": "app/declared.mts",
-          "line": 34,
+          "line": 36,
           "reason": "open() returns: undeclared return type",
           "receiver": "client",
           "sourceLine": "await client.query('TRUNCATE declared_undeclared_return')"
         },
         {
           "file": "app/declared.mts",
-          "line": 36,
+          "line": 38,
           "reason": "unresolved type Nope from @workspace/db",
           "receiver": "nope.client",
           "sourceLine": "export async function missingExport(nope: Nope) { await nope.client.query('TRUNCATE declared_missing_export') }"
         },
         {
           "file": "app/declared.mts",
-          "line": 37,
+          "line": 39,
           "reason": "first: generic or qualified type",
           "receiver": "pair.first",
           "sourceLine": "export async function pairs(pair: Pair) { await pair.first.query('TRUNCATE declared_bad_promise') }"
+        },
+        {
+          "file": "app/declared.mts",
+          "line": 41,
+          "reason": "intersection member: any",
+          "receiver": "boxed.client",
+          "sourceLine": "export async function aliasedAny(boxed: Boxed) { await boxed.client.query('TRUNCATE declared_aliased_any') }"
+        },
+        {
+          "file": "app/declared.mts",
+          "line": 44,
+          "reason": "method connect is overloaded",
+          "receiver": "client",
+          "sourceLine": "await client.query('TRUNCATE declared_merged_overloads')"
+        },
+        {
+          "file": "app/declared.mts",
+          "line": 48,
+          "reason": "method connect is overloaded",
+          "receiver": "client",
+          "sourceLine": "await client.query('TRUNCATE declared_member_overloads')"
+        },
+        {
+          "file": "app/declared.mts",
+          "line": 52,
+          "reason": "make() returns: generic method",
+          "receiver": "client",
+          "sourceLine": "client.query('TRUNCATE declared_generic_method')"
         },
         {
           "file": "app/gaps.mts",
@@ -542,13 +577,19 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "export function missing(q: Missing) { q.query('TRUNCATE gap_unresolved_package') }"
         },
         {
+          "file": "app/local-class.mts",
+          "line": 5,
+          "receiver": "client",
+          "sourceLine": "await client.query('TRUNCATE local_class_shadow')"
+        },
+        {
           "file": "app/shadow.mts",
           "line": 4,
           "receiver": "client",
           "sourceLine": "await client.query('TRUNCATE shadow_typed')"
         }
       ],
-      "unprovenMemberQuerySql": 20,
+      "unprovenMemberQuerySql": 26,
       "warnings": []
     }
   }

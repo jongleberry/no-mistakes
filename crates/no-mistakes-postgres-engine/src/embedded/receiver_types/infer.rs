@@ -48,7 +48,7 @@ impl Derived {
             return None;
         }
         match raw {
-            Raw::New(name) => Some(Type::Name(name.clone())),
+            Raw::New(name) => (self.bound.get(name) == Some(&1)).then(|| Type::Name(name.clone())),
             Raw::Var(name) => {
                 if self.bound.get(name) != Some(&1) {
                     return None;

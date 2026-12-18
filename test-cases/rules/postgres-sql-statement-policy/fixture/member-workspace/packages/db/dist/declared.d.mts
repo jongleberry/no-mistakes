@@ -13,3 +13,9 @@ export declare class Holder {
 }
 export declare class Sloppy { open() }
 export declare class Pair { first: Promise<string, string> }
+export type Anything = any
+export type Boxed = { client: PoolClient } & Anything
+export interface Split { connect(): Promise<PoolClient> }
+export interface Split { connect(done: () => void): void }
+export type Twice = Base & { connect(done: () => void): void }
+export interface Factory { make<PoolClient>(): PoolClient }

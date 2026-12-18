@@ -1,4 +1,4 @@
-use super::types::{annotation, class_object, object};
+use super::types::{annotation, class_object, merge_fields, object};
 use super::{EmbeddedSqlOptions, Module, Parameters, Type};
 use no_mistakes_ts_facts::ast::{js_literal, module_export_name};
 use oxc_ast::ast::{
@@ -134,7 +134,7 @@ impl Module {
                     if let Some(Type::Object(previous, index, parents)) =
                         self.names.remove(interface.id.name.as_str())
                     {
-                        fields.extend(previous);
+                        merge_fields(fields, previous);
                         *indexed |= index;
                         bases.extend(parents);
                     }

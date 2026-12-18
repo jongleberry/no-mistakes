@@ -1,0 +1,1 @@
+{"name":"@fixture/client-esm","type":"module","dependencies":{"@fixture/plans":"workspace:*"}}

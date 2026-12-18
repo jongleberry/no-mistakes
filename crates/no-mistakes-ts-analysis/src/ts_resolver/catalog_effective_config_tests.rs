@@ -50,7 +50,7 @@ fn catalog_extends_merge_preserves_independent_fields() {
     first
         .apply_own(
             &serde_json::json!({
-                "compilerOptions": {"paths": {"@x/*": ["src/*"]}},
+                "compilerOptions": {"module": "NodeNext", "paths": {"@x/*": ["src/*"]}},
                 "include": ["src/**/*.ts"]
             }),
             &root.join("first.json"),
@@ -75,6 +75,7 @@ fn catalog_extends_merge_preserves_independent_fields() {
     assert_eq!(config.base_url.as_deref(), Some(root.as_path()));
     assert!(child.matcher().allow_js);
     assert!(child.verbatim_module_syntax());
+    assert_eq!(child.module.as_deref(), Some("nodenext"));
     child
         .apply_own(
             &serde_json::json!({"compilerOptions": {"verbatimModuleSyntax": false}}),
@@ -128,6 +129,7 @@ fn catalog_effective_config_rejects_invalid_compiler_and_project_fields() {
         serde_json::json!({"compilerOptions": []}),
         serde_json::json!({"compilerOptions": {"allowJs": "yes"}}),
         serde_json::json!({"compilerOptions": {"moduleResolution": 1}}),
+        serde_json::json!({"compilerOptions": {"module": 1}}),
         serde_json::json!({"compilerOptions": {"verbatimModuleSyntax": "yes"}}),
         serde_json::json!({"files": "src/a.ts"}),
         serde_json::json!({"include": [1]}),

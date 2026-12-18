@@ -25,6 +25,10 @@ fn postgres_sql_statement_policy_scenario_manifests() {
         "spread-local",
         "spread-number",
         "spread-push",
+        "spread-computed-call",
+        "spread-computed-dynamic",
+        "spread-computed-at",
+        "spread-wrapped-call",
         "spread-assign",
         "spread-import-mutated",
         "spread-init",
@@ -104,6 +108,7 @@ fn postgres_sql_statement_policy_scenario_manifests() {
         "spread-diamond",
         "spread-shadow",
         "spread-project",
+        "spread-computed-at",
     ] {
         assert_eq!(reports[name]["exitCode"], 0, "{name}");
         assert!(reports[name]["report"]["incomplete"]
@@ -138,6 +143,21 @@ fn postgres_sql_statement_policy_scenario_manifests() {
             "spread-let",
             "spread-let-ids.mts",
             "not a const or an import",
+        ),
+        (
+            "spread-computed-call",
+            "spread-computed-call-ids.mts",
+            "changed after its declaration",
+        ),
+        (
+            "spread-computed-dynamic",
+            "spread-computed-dynamic-ids.mts",
+            "changed after its declaration",
+        ),
+        (
+            "spread-wrapped-call",
+            "spread-wrapped-call-ids.mts",
+            "changed after its declaration",
         ),
     ] {
         let message = incomplete_message(&reports[name]);
@@ -206,6 +226,7 @@ fn scenario_manifests_follow_scoped_imports() {
     assert_eq!(reports["sibling"]["exitCode"], 0, "{reports}");
     for (case, args) in [
         ("local", &[][..]),
+        ("esm", &[][..]),
         ("commonjs", &[][..]),
         ("forced", &["--tsconfig", "forced.json"][..]),
     ] {

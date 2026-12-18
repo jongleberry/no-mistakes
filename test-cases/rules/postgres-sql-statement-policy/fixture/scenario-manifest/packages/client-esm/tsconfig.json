@@ -1,0 +1,1 @@
+{"compilerOptions":{"module":"NodeNext","paths":{"@fixture/leaf":["./local.ts"]}}}

@@ -20,6 +20,7 @@ pub(crate) fn load_workspace_globs_from_source_store(
 struct WorkspaceMetadata {
     globs: Vec<String>,
     root_dependency_names: std::collections::HashSet<String>,
+    root_package_type: Option<String>,
 }
 
 fn load_workspace_metadata_from_files(
@@ -40,7 +41,11 @@ fn load_workspace_metadata_from_files(
                 "pnpm-workspace.yaml packages field must be a list of strings",
             ));
         }
-        let root_dependency_names = load_optional_root_dependency_names(root, &visible, sources);
+        let root_package = load_optional_root_package(root, &visible, sources);
+        let root_dependency_names = root_package
+            .as_ref()
+            .map_or_else(std::collections::HashSet::new, PackageJson::dependency_names);
+        let root_package_type = root_package.and_then(|package| package.package_type);
         let globs = match resolved.packages {
             PackageGlobs::DefaultStar => vec!["*".to_string()],
             PackageGlobs::List(globs) => globs,
@@ -50,6 +55,7 @@ fn load_workspace_metadata_from_files(
         return Ok(WorkspaceMetadata {
             globs,
             root_dependency_names,
+            root_package_type,
         });
     }
 
@@ -58,6 +64,7 @@ fn load_workspace_metadata_from_files(
         let value = sources.parse_json(&pkg_path)?;
         let root_pkg: PackageJson = serde_json::from_value((*value).clone())?;
         let root_dependency_names = root_pkg.dependency_names();
+        let root_package_type = root_pkg.package_type.clone();
 
         let workspace_globs = match root_pkg.workspaces {
             Some(WorkspacesField::Array(globs)) => globs,
@@ -67,31 +74,30 @@ fn load_workspace_metadata_from_files(
         return Ok(WorkspaceMetadata {
             globs: workspace_globs,
             root_dependency_names,
+            root_package_type,
         });
     }
 
     Ok(WorkspaceMetadata {
         globs: Vec::new(),
         root_dependency_names: std::collections::HashSet::new(),
+        root_package_type: None,
     })
 }
 
-fn load_optional_root_dependency_names(
+fn load_optional_root_package(
     root: &Path,
     visible: &crate::fx::PathSet,
     sources: WorkspaceSources<'_>,
-) -> std::collections::HashSet<String> {
+) -> Option<PackageJson> {
     let pkg_path = root_file(root, "package.json");
     if !visible.contains(&pkg_path) {
-        return std::collections::HashSet::new();
+        return None;
     }
     sources
         .parse_json(&pkg_path)
         .ok()
         .and_then(|value| serde_json::from_value::<PackageJson>((*value).clone()).ok())
-        .map_or_else(std::collections::HashSet::new, |package| {
-            package.dependency_names()
-        })
 }
 
 fn build_glob_set(glob_strs: &[String], excluded: bool) -> globset::GlobSet {

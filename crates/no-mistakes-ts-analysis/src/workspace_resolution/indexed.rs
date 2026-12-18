@@ -13,6 +13,7 @@ pub struct IndexedWorkspaceMap {
     require_entries: std::sync::Arc<std::collections::BTreeMap<PathBuf, PathBuf>>,
     root_dependency_names: std::sync::Arc<std::collections::HashSet<String>>,
     manifest_dependency_names: std::sync::Arc<std::collections::BTreeMap<PathBuf, Vec<String>>>,
+    package_types: std::sync::Arc<std::collections::BTreeMap<PathBuf, Option<String>>>,
 }
 
 impl Default for IndexedWorkspaceMap {
@@ -53,6 +54,7 @@ impl IndexedWorkspaceMap {
             require_entries: std::sync::Arc::new(std::collections::BTreeMap::new()),
             root_dependency_names: std::sync::Arc::new(root_dependency_names),
             manifest_dependency_names: std::sync::Arc::new(manifest_dependency_names),
+            package_types: std::sync::Arc::new(std::collections::BTreeMap::new()),
         }
     }
 
@@ -193,3 +195,4 @@ impl IndexedWorkspaceMap {
 include!("indexed_candidates.rs");
 
 include!("indexed_created_require.rs");
+include!("indexed_package_types.rs");

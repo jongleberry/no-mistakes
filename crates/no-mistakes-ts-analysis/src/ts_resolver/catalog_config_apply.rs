@@ -47,6 +47,15 @@ impl EffectiveConfig {
                 };
                 self.module_resolution = Some(parsed.to_ascii_lowercase());
             }
+            if let Some(module) = compiler.get("module") {
+                let Some(parsed) = module.as_str() else {
+                    return Err(format!(
+                        "{} compilerOptions.module must be a string",
+                        path.display()
+                    ));
+                };
+                self.module = Some(parsed.to_ascii_lowercase());
+            }
             if let Some(verbatim) = compiler.get("verbatimModuleSyntax") {
                 let parsed = match verbatim {
                     serde_json::Value::Null => false,

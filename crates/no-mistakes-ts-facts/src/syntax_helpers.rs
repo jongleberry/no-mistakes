@@ -2,7 +2,7 @@ use oxc_ast::ast::{Argument, Expression, ObjectPropertyKind, PropertyKey, Templa
 use oxc_diagnostics::OxcDiagnostic;
 use std::path::Path;
 
-pub fn unwrap_ts_wrappers<'a>(expr: &'a Expression<'a>) -> &'a Expression<'a> {
+pub fn unwrap_ts_wrappers<'a, 'b>(expr: &'b Expression<'a>) -> &'b Expression<'a> {
     match expr {
         Expression::TSAsExpression(e) => unwrap_ts_wrappers(&e.expression),
         Expression::TSNonNullExpression(e) => unwrap_ts_wrappers(&e.expression),

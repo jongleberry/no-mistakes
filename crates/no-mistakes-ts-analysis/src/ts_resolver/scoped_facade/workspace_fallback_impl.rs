@@ -1,3 +1,12 @@
+impl WorkspaceFallbackResolver<'_> {
+    /// Nearest package manifest `type` for an importing file, when workspace
+    /// preparation discovered that manifest.
+    #[doc(hidden)]
+    pub fn package_type_for_file(&self, importing_file: &Path) -> Option<&str> {
+        self.workspace.package_type_for_file(importing_file)
+    }
+}
+
 impl ImportResolverFacade for WorkspaceFallbackResolver<'_> {
     fn resolve(&self, specifier: &str, importing_file: &Path) -> Option<PathBuf> {
         self.resolve_for_load(specifier, importing_file, ImportKind::Static)
@@ -27,6 +36,10 @@ impl ImportResolverFacade for WorkspaceFallbackResolver<'_> {
 
     fn verbatim_module_syntax(&self, importing_file: &Path) -> bool {
         self.inner.verbatim_module_syntax(importing_file)
+    }
+
+    fn compiler_module(&self, importing_file: &Path) -> Option<&str> {
+        self.inner.compiler_module(importing_file)
     }
 
     fn visible_files(&self) -> Option<&dyn VisiblePathLookup> {

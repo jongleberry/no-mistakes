@@ -51,17 +51,21 @@ impl TsConfigCatalog {
     #[doc(hidden)]
     pub fn forced(root: &Path, config: TsConfig, path: Option<PathBuf>) -> Self {
         let root = normalize_path(root);
-        let verbatim_module_syntax = path
+        let effective = path
             .as_deref()
-            .map(|path| verbatim_module_syntax_at(&root, path))
+            .and_then(|path| forced_effective_config(&root, path));
+        let verbatim_module_syntax = effective
+            .as_ref()
+            .map(EffectiveConfig::verbatim_module_syntax)
             .unwrap_or(false);
+        let module = effective.and_then(|config| config.module);
         let path = match path.as_deref().and_then(real_path) {
             Some(path) => path,
             None => normalize_path(&config.dir.join("tsconfig.json")),
         };
         Self {
             empty: empty_config(&root),
-            configs: vec![CatalogConfig::forced(path, config, verbatim_module_syntax)],
+            configs: vec![CatalogConfig::forced(path, config, verbatim_module_syntax, module)],
             broken_dirs: Vec::new(),
             forced: true,
             build_diagnostics: BTreeSet::new(),

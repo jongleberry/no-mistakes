@@ -7,6 +7,8 @@ struct PackageJson {
     exports: Option<serde_json::Value>,
     imports: Option<serde_json::Value>,
     types: Option<String>,
+    #[serde(rename = "type")]
+    package_type: Option<String>,
     dependencies: Option<serde_json::Value>,
     #[serde(rename = "devDependencies")]
     dev_dependencies: Option<serde_json::Value>,

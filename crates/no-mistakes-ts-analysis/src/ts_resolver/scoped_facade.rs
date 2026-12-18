@@ -28,6 +28,12 @@ pub trait ImportResolverFacade: Sync {
         false
     }
 
+    /// TypeScript `compilerOptions.module` selected for this importer, when
+    /// the resolver facade has automatic project configuration.
+    fn compiler_module(&self, _importing_file: &Path) -> Option<&str> {
+        None
+    }
+
     /// Return conservative local resolution targets, including paths that no
     /// longer exist. This keeps deleted-file planning aligned with the
     /// importer-scoped resolver's aliases and compiler options.
@@ -108,6 +114,10 @@ impl ImportResolverFacade for ScopedImportResolver<'_> {
 
     fn verbatim_module_syntax(&self, importing_file: &Path) -> bool {
         ScopedImportResolver::verbatim_module_syntax_for(self, importing_file)
+    }
+
+    fn compiler_module(&self, importing_file: &Path) -> Option<&str> {
+        ScopedImportResolver::compiler_module_for(self, importing_file)
     }
 
     fn visible_files(&self) -> Option<&dyn VisiblePathLookup> {

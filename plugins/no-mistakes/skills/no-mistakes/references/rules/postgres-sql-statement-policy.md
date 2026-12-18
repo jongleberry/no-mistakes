@@ -633,6 +633,10 @@ binding must be a static array in that module: every element is a string
 literal or a spread of a binding that is itself static, in the same file or
 imported through a relative path, tsconfig alias or workspace package. Each
 import uses the importing file’s project unless `--tsconfig` forces one config.
+For a conditional workspace package export, Node16/NodeNext uses the importing
+file’s emitted format: explicit `.mts`/`.mjs` files import, explicit
+`.cts`/`.cjs` files require, and otherwise the nearest package manifest `type`
+decides.
 An unresolved spread reports the binding and file as a configuration error.
 `as const`, parentheses, `satisfies` and type annotations are fine on any
 binding in the chain. `export const NAME = [...]` and a same-file `const`
@@ -643,7 +647,9 @@ spread of a call, a member access, a `let` or parameter binding, an import
 that does not resolve, or a re-export from another module (point at the module
 that declares the array). A cycle between bindings is also an error. A later
 assignment or mutating call on any array in the chain, such as
-`IDS[0] = "new"` or `IDS.push("new")`, is the same incomplete result. The
+`IDS[0] = "new"` or `IDS.push("new")`, is the same incomplete result. This
+includes a computed mutating member, a computed member whose name cannot be
+determined statically, and a type-wrapped receiver. The
 check does not run the mutation. Those bindings, an id outside the character
 set, a module that fails to parse, and a file that cannot be read are reported
 as `incomplete` for `postgres-sql-statement-policy`. The message names the

@@ -56,6 +56,13 @@ impl ImportResolution for ProjectImportResolver<'_> {
         }
     }
 
+    fn compiler_module(&self, importing_file: &Path) -> Option<&str> {
+        match self {
+            Self::Scoped(resolver) => ImportResolution::compiler_module(resolver.as_ref(), importing_file),
+            Self::Legacy(_) => None,
+        }
+    }
+
     fn visible_files(&self) -> Option<&dyn VisiblePathLookup> {
         match self {
             Self::Scoped(resolver) => ImportResolution::visible_files(resolver.as_ref()),

@@ -12,6 +12,10 @@ impl TsConfigCatalog {
         selection.is_some_and(|index| self.configs[index].verbatim_module_syntax)
     }
 
+    fn module_at(&self, selection: Option<usize>) -> Option<&str> {
+        selection.and_then(|index| self.configs[index].module.as_deref())
+    }
+
     fn selection(&self, importing_file: &Path) -> Option<usize> {
         if self.forced {
             return (!self.configs.is_empty()).then_some(0);

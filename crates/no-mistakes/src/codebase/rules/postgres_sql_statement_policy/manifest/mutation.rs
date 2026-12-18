@@ -4,6 +4,7 @@ use oxc_ast::ast::{
 };
 use oxc_ast_visit::Visit;
 use oxc_semantic::{Scoping, SemanticBuilder};
+use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use std::collections::HashSet;
 
 /// Module-scope names that are assigned to, or mutated through a member write
@@ -87,19 +88,30 @@ fn simple_target<'a, 'b>(
 }
 
 fn call_receiver<'a, 'b>(call: &'b CallExpression<'a>) -> Option<&'b IdentifierReference<'a>> {
-    let Expression::StaticMemberExpression(member) = &call.callee else {
-        return None;
-    };
+    match &call.callee {
+        Expression::StaticMemberExpression(member) => mutating_member(member.property.name.as_str())
+            .then(|| identifier(&member.object))
+            .flatten(),
+        Expression::ComputedMemberExpression(member) => {
+            let possibly_mutating = crate::ast::computed_property_name(member)
+                .is_none_or(|name| mutating_member(name.as_ref()));
+            possibly_mutating
+                .then(|| identifier(&member.object))
+                .flatten()
+        }
+        _ => None,
+    }
+}
+
+fn mutating_member(name: &str) -> bool {
     matches!(
-        member.property.name.as_str(),
+        name,
         "copyWithin" | "fill" | "pop" | "push" | "reverse" | "shift" | "sort" | "splice" | "unshift"
     )
-    .then(|| identifier(&member.object))
-    .flatten()
 }
 
 fn identifier<'a, 'b>(expr: &'b Expression<'a>) -> Option<&'b IdentifierReference<'a>> {
-    match expr {
+    match unwrap_ts_wrappers(expr) {
         Expression::Identifier(identifier) => Some(identifier),
         _ => None,
     }

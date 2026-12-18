@@ -10,6 +10,7 @@ pub use inputs::{DomainCheckInputs, DomainResults};
 
 fn run_selected_domains(inputs: DomainCheckInputs<'_>, audit_queues: bool) -> DomainResults {
     let observer = no_mistakes::diagnostics::current();
+    let manifest_inputs = inputs.clone();
     let manifests = inputs.manifest_catalog();
     let session = inputs.session;
     let config_path = inputs.config_path;
@@ -47,7 +48,7 @@ fn run_selected_domains(inputs: DomainCheckInputs<'_>, audit_queues: bool) -> Do
         discovered_files,
         &session,
         config,
-        || (visible_paths.paths_for(root), session.workspace(root)),
+        || manifest_inputs.manifest_inputs(),
     );
 
     let ((react, queues), (mut rules, (integration, (codebase, filesystem_rules)))) = rayon::join(

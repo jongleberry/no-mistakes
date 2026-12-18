@@ -26,6 +26,11 @@ impl<'a> ScopedImportResolver<'a> {
             .verbatim_module_syntax_at(self.importer_selection(importing_file))
     }
 
+    fn compiler_module_for(&self, importing_file: &ScopedPath) -> Option<&str> {
+        self.catalog
+            .module_at(self.importer_selection(importing_file))
+    }
+
     #[doc(hidden)]
     pub fn importer_selection_build_count(&self) -> usize {
         self.importer_selections

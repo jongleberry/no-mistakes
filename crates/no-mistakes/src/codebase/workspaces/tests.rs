@@ -167,6 +167,27 @@ fn resolve_package_missing_returns_none() {
 }
 
 #[test]
+fn package_type_uses_the_nearest_manifest_even_when_it_shadows_the_root() {
+    let root = materialize_workspace_fixture("package-type-shadow");
+    let files = crate::codebase::ts_source::discover_visible_paths(root.path());
+
+    let map = load_indexed_from_files(root.path(), &files).unwrap();
+
+    assert_eq!(
+        map.package_type_for_file(&root.path().join("query.ts")),
+        Some("module")
+    );
+    assert_eq!(
+        map.package_type_for_file(&root.path().join("packages/client/query.ts")),
+        None
+    );
+    assert_eq!(
+        map.package_type_for_file(&root.path().join("packages/esm/query.ts")),
+        Some("module")
+    );
+}
+
+#[test]
 fn loaded_workspace_reuses_root_dependency_metadata() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/codebase-analysis/codebase-intel/fixture");

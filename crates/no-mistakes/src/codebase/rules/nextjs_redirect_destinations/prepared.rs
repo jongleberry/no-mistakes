@@ -30,6 +30,23 @@ impl<'a> PreparedConfigResolver<'a> {
         }
     }
 
+    /// Complete manifest visibility: the request snapshot plus configured
+    /// sibling project snapshots outside the request root.
+    #[doc(hidden)]
+    pub fn manifest_visible_paths(
+        root: &Path,
+        config: &NoMistakesConfig,
+        paths: impl Fn(&Path) -> Arc<Vec<PathBuf>>,
+    ) -> Arc<Vec<PathBuf>> {
+        let mut visible = paths(root);
+        for project in super::super::postgres_sql_statement_policy::manifest_project_roots(root, config) {
+            if !project.starts_with(root) {
+                Arc::make_mut(&mut visible).extend(paths(&project).iter().cloned());
+            }
+        }
+        visible
+    }
+
     /// Prepare extra project ownership only for manifest imports. Ordinary
     /// consumers retain the original catalog even when both rules are enabled.
     #[doc(hidden)]
@@ -50,12 +67,7 @@ impl<'a> PreparedConfigResolver<'a> {
         if roots.is_empty() {
             return None;
         }
-        let mut visible = paths(root);
-        for project in &roots {
-            if !project.starts_with(root) {
-                Arc::make_mut(&mut visible).extend(paths(project).iter().cloned());
-            }
-        }
+        let visible = Self::manifest_visible_paths(root, config, &paths);
         // A failed config still blocks parent aliases. Seed the original
         // candidates, including those that did not load successfully.
         roots.extend(ordinary_roots());
@@ -99,6 +111,41 @@ impl<'a> PreparedConfigResolver<'a> {
     pub(super) fn resolve_alias(&self, specifier: &str, from: &Path) -> Option<Option<PathBuf>> {
         self.next.as_ref().unwrap_or(&self.resolver).resolve_path_alias(specifier, from)
     }
+}
+
+/// Prepare the compatibility resolver from the request's already discovered
+/// snapshot, including configured sibling projects outside the request root.
+pub(crate) fn with_visible_snapshot<T>(
+    root: &Path,
+    config: &NoMistakesConfig,
+    files: &[PathBuf],
+    snapshot: &crate::codebase::ts_source::VisiblePathSnapshot,
+    sources: &SourceStore,
+    run: impl FnOnce(&PreparedConfigResolver<'_>) -> anyhow::Result<T>,
+) -> anyhow::Result<T> {
+    let mut roots = vec![root.to_path_buf()];
+    roots.extend(super::configured_project_roots(root, config));
+    roots.sort();
+    roots.dedup();
+    let workspace = crate::codebase::package_analysis::load_indexed_from_source_store(root, sources)
+        .unwrap_or_default();
+    let workspace = Arc::new(workspace);
+    let visible = PreparedConfigResolver::manifest_visible_paths(root, config, |path| {
+        snapshot.paths_for(path)
+    });
+    let catalog = TsConfigCatalog::from_visible_and_sources_with_workspace(
+        root, &roots, visible.as_ref(), sources, &workspace,
+    );
+    let session = AnalysisSession::new(crate::diagnostics::current());
+    let manifests = PreparedConfigResolver::manifest_catalog(
+        root, config, &catalog, sources, || roots, || Arc::clone(&workspace),
+        |path| snapshot.paths_for(path),
+    );
+    let resolver = PreparedConfigResolver::for_request(
+        manifests.as_ref(), &catalog, files, &session, config,
+        || (visible, workspace),
+    ).expect("snapshot config resolver requires a configured consumer");
+    run(&resolver)
 }
 
 /// Compatibility entrypoints own missing preparation; engines only borrow it.

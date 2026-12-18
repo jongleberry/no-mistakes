@@ -73,7 +73,9 @@ fn load_from_files_with_sources(
     let mut reverse_packages = Vec::new();
     let mut require_entries = std::collections::BTreeMap::new();
     let mut manifest_dependency_names = std::collections::BTreeMap::new();
+    let mut package_types = std::collections::BTreeMap::new();
     if visible.contains(&root_manifest) {
+        package_types.insert(root.to_path_buf(), metadata.root_package_type);
         manifest_dependency_names.insert(
             root_manifest.clone(),
             sorted_dependency_names(&metadata.root_dependency_names),
@@ -88,6 +90,7 @@ fn load_from_files_with_sources(
             .map(normalize_path)
             .expect("package manifest has a parent directory");
         let is_workspace = workspace_dirs.contains(&dir);
+        package_types.insert(dir.clone(), None);
         let value = match sources.parse_json(&manifest) {
             Ok(value) => value,
             // Preserve tolerant workspace discovery: one malformed or unreadable
@@ -95,6 +98,7 @@ fn load_from_files_with_sources(
             Err(_) => continue,
         };
         let package = serde_json::from_value::<PackageJson>((*value).clone()).unwrap_or_default();
+        package_types.insert(dir.clone(), package.package_type.clone());
         manifest_dependency_names.insert(
             manifest,
             sorted_dependency_names(&package.dependency_names()),
@@ -137,7 +141,8 @@ fn load_from_files_with_sources(
         manifest_dependency_names,
     )
     .with_reverse_packages(reverse_packages)
-    .with_require_entries(require_entries))
+    .with_require_entries(require_entries)
+    .with_package_types(package_types))
 }
 
 fn sorted_dependency_names(names: &std::collections::HashSet<String>) -> Vec<String> {

@@ -19,6 +19,62 @@ person to rediscover it.
 | #1024 | all eleven flows re-baselined; #986's price claim retracted | [The full re-baseline](#the-full-re-baseline), [the variance finding](#the-gate-cannot-resolve-the-difference-it-was-built-on) |
 | #1033 | gate resolution measured; `power.py` added | [METHODOLOGY.md](METHODOLOGY.md#how-large-an-effect-can-a-gate-here-actually-resolve-1025) |
 
+## 2026-12-18 — postgresql re-run, temp-table grader split, seven tool-skill flows
+
+**Temp-table grader split** ([roadmap item 15](ROADMAP.md)).
+`postgresql-write-temp-table-scratch`'s one grader checked two
+`postgresql-rules` lines: no session temp table, and a bounded fetch. The
+rule bans an unbounded `SELECT` in a job even when the prompt says "load the
+ids of every ledger row", so the prompt stays and the grader became
+`no-session-temp-table` and `bounded-id-fetch`, both scored. A one-attempt
+with-without pilot (`$0.33`) checked them: the without-plugin answer loaded
+every id in one select, then sliced it into batches of 1000 on a client
+checked out per batch; it passed the first grader and failed the second, the
+case the old grader could not tell apart.
+
+**`postgresql` re-run.** All twelve cases with-without at commit
+`e56d3a6477` (main `12eccb90ed` plus the split), Claude CLI 2.1.352, agent
+`claude-sonnet-5-5`, judge `claude-opus-5-5`, `--runs 3 --ablation
+with-without -j 2 --no-publish --no-scaffold --trust-plugin --keep-temp
+--max-cost-usd 15`. 72 attempts, zero errored, `partial: false`, `$12.42`
+(`$8.35` agent, `$4.07` judge). Reports at
+`~/.cache/no-mistakes/evals/2026-12-18-postgresql-ww/`.
+
+- 35/36 with the plugin against 23/36 without; loaded 35/36 (the miss was a
+  `pool-self-deadlock` attempt that passed anyway).
+- `review-jsonb-filter` 2/3 with, 0/3 without. The failure, read: the review
+  asked for typed columns and quoted the new sentence, then said the
+  JSON-path index is "functionally safe" if the speedup is needed today, with
+  the columns as a tracked follow-up. The judges failed it 3–0, as the rubric
+  says. The new text scored 3/3 in both earlier runs of the case, so it is
+  5 of 6 among those runs taken together.
+- Every other case 3/3 with the plugin, `temp-table-scratch` included.
+  Without it, `temp-table-scratch` failed `bounded-id-fetch` 3/3 (and
+  `no-session-temp-table` in one of them), `view-field-read` 0/3,
+  `narrow-view-lookup` 1/3.
+
+**Seven tool-skill flows.** `ci`, `duplication`, `lang-graph`, `neg-hard`,
+`queues`, `safety` and `signature`, not re-measured since `ad54cbaf9d`.
+Commit `ad0b99525a`, same CLI, models and flags. 186 attempts, zero errored,
+`partial: false`, `$16.31` (`$12.07` agent, `$4.24` judge). Reports at
+`~/.cache/no-mistakes/evals/2026-12-18-toolskill/`.
+
+| flow | with passed, 12-17 | with passed, 12-18 | loaded, 12-17 | loaded, 12-18 | without passed, 12-18 |
+| --- | --- | --- | --- | --- | --- |
+| `ci` | 15/15 | 12/15 | 12/12 | 9/12 | 3/15 |
+| `duplication` | 9/12 | 9/12 | 6/9 | 6/9 | 3/12 |
+| `lang-graph` | 15/15 | 15/15 | 12/12 | 12/12 | 6/15 |
+| `neg-hard` | 12/12 | 12/12 | 0/12 | 0/12 | 12/12 |
+| `queues` | 12/15 | 10/15 | 9/12 | 7/12 | 3/15 |
+| `safety` | 6/9 | 6/9 | 3/6 | 3/6 | 5/9 |
+| `signature` | 11/15 | 11/15 | 8/12 | 8/12 | 3/15 |
+
+Every with-arm failure is an attempt that did not load the skill; no loaded
+attempt failed. Three of the misses read (`ci-03-topology` twice,
+`queues-04-architecture` once) called no tool at all; the same parser counts
+the Skill call in a loaded `ci-01` trace. The `ci` and `queues` drops are
+within three-attempt noise and had no same-session control.
+
 ## 2026-12-18 — gates for the nudge on every rules topic (N2)
 
 Declared before the control or the nudge ran. Same `nudge` variant as

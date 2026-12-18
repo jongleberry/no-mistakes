@@ -1,3 +1,4 @@
+use syn::visit::Visit;
 use syn::{Expr, Ident, Macro, Path};
 
 pub(super) enum Root<'a> {
@@ -15,19 +16,26 @@ pub(super) enum Root<'a> {
 
 pub(super) struct Built<'a> {
     pub root: Root<'a>,
-    pub binds: Vec<&'a Expr>,
+    pub binds: Vec<Option<&'a Expr>>,
+    mutations: super::mutations::Names,
 }
 
 pub(super) fn built(expr: &Expr) -> Option<Built<'_>> {
     match expr {
         Expr::Paren(inner) => built(&inner.expr),
-        Expr::MethodCall(call) if call.method == "bind" => {
+        Expr::MethodCall(call)
+            if (call.method == "bind" || call.method == "persistent") && call.args.len() == 1 =>
+        {
             let mut built = built(&call.receiver)?;
-            built.binds.push(call.args.first()?);
+            let argument = call.args.first()?;
+            // The receiver captures its binds before this argument runs.
+            if call.method == "bind" {
+                built
+                    .binds
+                    .push((!built.mutations.affects(argument)).then_some(argument));
+            }
+            built.mutations.visit_expr(argument);
             Some(built)
-        }
-        Expr::MethodCall(call) if call.method == "persistent" && call.args.len() == 1 => {
-            built(&call.receiver)
         }
         Expr::Call(call) => {
             let path = super::super::callee::path(&call.func)?;
@@ -38,6 +46,7 @@ pub(super) fn built(expr: &Expr) -> Option<Built<'_>> {
                     args: &call.args,
                 },
                 binds: Vec::new(),
+                mutations: Default::default(),
             })
         }
         Expr::Macro(invocation) if sql_macro(&invocation.mac) => Some(Built {
@@ -46,10 +55,12 @@ pub(super) fn built(expr: &Expr) -> Option<Built<'_>> {
                 path: &invocation.mac.path,
             },
             binds: Vec::new(),
+            mutations: Default::default(),
         }),
         Expr::Path(path) => path.path.get_ident().map(|name| Built {
             root: Root::Local(name),
             binds: Vec::new(),
+            mutations: Default::default(),
         }),
         _ => None,
     }

@@ -1,11 +1,8 @@
 use super::origin::{self, built};
 use crate::prepared::rust_sql::{bindings::Bindings, function_name, resolve};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use syn::visit::Visit;
-use syn::{
-    Block, Expr, ExprClosure, FnArg, ImplItemFn, Item, ItemFn, Pat, PatIdent, Signature, Stmt,
-    TraitItemFn,
-};
+use syn::{Block, Expr, FnArg, Item, ItemFn, Pat, Signature, Stmt};
 
 #[derive(Clone)]
 pub(super) struct Returned {
@@ -56,7 +53,8 @@ fn returned_query(
     bindings: &Bindings,
     locals: &[Bindings],
 ) -> Option<Returned> {
-    let expr = match block.stmts.last()? {
+    let (tail, prefix) = block.stmts.split_last()?;
+    let expr = match tail {
         Stmt::Expr(expr, None) => expr,
         _ => return None,
     };
@@ -75,11 +73,14 @@ fn returned_query(
         _ => return None,
     };
     let params = parameters(signature);
-    let invalidated = invalidated_names(block);
+    let mut invalidated = super::mutations::Names::default();
+    for statement in prefix {
+        invalidated.visit_stmt(statement);
+    }
     let binds = built
         .binds
         .into_iter()
-        .map(|bind| match path_ident(bind) {
+        .map(|bind| match bind.and_then(path_ident) {
             Some(name) if !invalidated.contains(&name) => params
                 .iter()
                 .position(|parameter| parameter == &name)
@@ -116,39 +117,6 @@ fn pat_name(pattern: &Pat) -> Option<String> {
         Pat::Type(inner) => pat_name(&inner.pat),
         _ => None,
     }
-}
-
-fn invalidated_names(block: &Block) -> BTreeSet<String> {
-    struct Names(BTreeSet<String>);
-    impl Visit<'_> for Names {
-        fn visit_pat_ident(&mut self, pattern: &PatIdent) {
-            self.0.insert(pattern.ident.to_string());
-            syn::visit::visit_pat_ident(self, pattern);
-        }
-        fn visit_expr(&mut self, expr: &Expr) {
-            let target = match expr {
-                Expr::Assign(assign) => Some(&assign.left),
-                Expr::Binary(binary) if super::control::is_compound(&binary.op) => {
-                    Some(&binary.left)
-                }
-                Expr::Reference(reference) if reference.mutability.is_some() => {
-                    Some(&reference.expr)
-                }
-                _ => None,
-            };
-            if let Some(name) = target.and_then(|place| path_ident(place)) {
-                self.0.insert(name);
-            }
-            syn::visit::visit_expr(self, expr);
-        }
-        fn visit_item(&mut self, _: &Item) {}
-        fn visit_impl_item_fn(&mut self, _: &ImplItemFn) {}
-        fn visit_trait_item_fn(&mut self, _: &TraitItemFn) {}
-        fn visit_expr_closure(&mut self, _: &ExprClosure) {}
-    }
-    let mut names = Names(BTreeSet::new());
-    names.visit_block(block);
-    names.0
 }
 
 fn path_ident(expr: &Expr) -> Option<String> {

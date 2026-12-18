@@ -3,6 +3,7 @@ mod control;
 mod helpers;
 mod index;
 mod join;
+mod mutations;
 mod origin;
 mod place;
 mod prove;

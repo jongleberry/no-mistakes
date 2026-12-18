@@ -124,10 +124,10 @@ fn resolved(bindings: &Bindings, locals: &[Bindings], path: &syn::Path, is_macro
     resolve(bindings, locals, path, is_macro).is_some_and(|name| helpers::known_sql(&name))
 }
 
-fn idents(scopes: &[BTreeMap<String, Handle>], binds: &[&Expr]) -> Vec<Option<String>> {
+fn idents(scopes: &[BTreeMap<String, Handle>], binds: &[Option<&Expr>]) -> Vec<Option<String>> {
     binds
         .iter()
-        .map(|bind| apply::identity(scopes, bind))
+        .map(|bind| bind.and_then(|expr| apply::identity(scopes, expr)))
         .collect()
 }
 

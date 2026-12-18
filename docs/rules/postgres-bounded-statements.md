@@ -197,12 +197,18 @@ list leaves that list closed, though a set built from it stays open. After
 expand over every member, because `find` can return any of them, including when
 the destructuring sits in a block nested after the exit. The key the `find`
 compared against (`voteTable` in `c.table === voteTable`) equals the found
-row's field past the exit, so a conditional on it is decided per member, unless
-the key is assigned somewhere in the file. A callback may destructure its
-element (`([table, column]) => ...`, `({ table }) => ...`) with plain names. A
-`const` text built as `list.map(callback).join('sep')` over a closed array with
-a literal separator is one closed string, spliced into the statement. A set that
-cannot be closed names the callback even when its receiver is the open part.
+row's field past the exit, so a conditional on it is decided per member. That
+holds only for a key declared in the same block as the find and read in the
+same function. It does not hold when the file assigns the key (including a
+repeated `var` initializer), or when a second find uses the same key. A
+callback may destructure its element (`([table, column]) => ...`,
+`({ table }) => ...`) with plain names. A `const` text built as
+`LIST.map(callback).join('sep')` over a closed module-level array with a
+literal separator is one closed string, spliced into the statement; a local
+array, more than 64 members, or a joined text over 4096 bytes stays open. When
+an arrow callback cannot run because its receiver is open, the finding names
+that callback; a callback that is not an arrow function (`map(toTable)`) gets
+the non-arrow reason without a name.
 
 Guards narrow the members a call can receive. Inside `if (table === 'a_votes')`,
 after `if (table === 'a_votes') return` or `continue`, and inside a switch

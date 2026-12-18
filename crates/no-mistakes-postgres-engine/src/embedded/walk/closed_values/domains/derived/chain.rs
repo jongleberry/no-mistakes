@@ -45,6 +45,11 @@ pub(in super::super) fn chain_root_name<'a>(expr: &'a Expression<'a>) -> Option<
     }
 }
 
+/// Where the root of a `list.map(pure).join('sep')` read starts.
+pub(in super::super) fn join_root_start(call: &oxc_ast::ast::CallExpression<'_>) -> Option<u32> {
+    join_root(call).map(|root| root.span.start)
+}
+
 /// The root of `list.map(pure).join('sep')`: the chain only reads its root and
 /// builds a string, so a join over a chain with no effects keeps the root safe.
 pub(in super::super) fn join_root<'a>(

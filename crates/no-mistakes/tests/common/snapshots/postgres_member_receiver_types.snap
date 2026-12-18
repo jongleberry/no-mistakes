@@ -338,6 +338,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "TRUNCATE"
         },
         {
+          "file": "app/chains.mts",
+          "line": 18,
+          "message": "app/chains.mts:18: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "await client.query('TRUNCATE chain_wrapped')",
+          "target": "TRUNCATE"
+        },
+        {
           "file": "app/controls.mts",
           "line": 3,
           "message": "app/controls.mts:3: executed SQL must not use TRUNCATE",
@@ -351,6 +359,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "app/controls.mts:6: executed SQL must not use TRUNCATE",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "await client.query('TRUNCATE control_pool_connect')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "app/declared.mts",
+          "line": 11,
+          "message": "app/declared.mts:11: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "export async function viaClassProperty(holder: Holder) { await holder.client.query('TRUNCATE declared_class_property') }",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "app/declared.mts",
+          "line": 5,
+          "message": "app/declared.mts:5: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "await client.query('TRUNCATE declared_extends')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "app/declared.mts",
+          "line": 9,
+          "message": "app/declared.mts:9: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "await client.query('TRUNCATE declared_intersection')",
           "target": "TRUNCATE"
         },
         {
@@ -379,6 +411,80 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "unprovenMemberQuerySites": [
+        {
+          "file": "app/chains.mts",
+          "line": 14,
+          "receiver": "first",
+          "sourceLine": "await first.query('TRUNCATE chain_cycle')"
+        },
+        {
+          "file": "app/chains.mts",
+          "line": 5,
+          "receiver": "client",
+          "sourceLine": "await client.query('TRUNCATE chain_namespaced_constructor')"
+        },
+        {
+          "file": "app/chains.mts",
+          "line": 9,
+          "receiver": "client",
+          "sourceLine": "await client.query('TRUNCATE chain_optional_call')"
+        },
+        {
+          "file": "app/declared.mts",
+          "line": 14,
+          "reason": "intersection member is not a declared type",
+          "receiver": "client",
+          "sourceLine": "await client.query('TRUNCATE declared_any_member')"
+        },
+        {
+          "file": "app/declared.mts",
+          "line": 18,
+          "reason": "connect is not a method",
+          "receiver": "client",
+          "sourceLine": "await client.query('TRUNCATE declared_property_not_method')"
+        },
+        {
+          "file": "app/declared.mts",
+          "line": 22,
+          "reason": "missing method connect",
+          "receiver": "client",
+          "sourceLine": "await client.query('TRUNCATE declared_missing_method')"
+        },
+        {
+          "file": "app/declared.mts",
+          "line": 26,
+          "reason": "any",
+          "receiver": "client",
+          "sourceLine": "await client.query('TRUNCATE declared_any_base')"
+        },
+        {
+          "file": "app/declared.mts",
+          "line": 30,
+          "reason": "method connect is not on a declared type",
+          "receiver": "client",
+          "sourceLine": "await client.query('TRUNCATE declared_union_base')"
+        },
+        {
+          "file": "app/declared.mts",
+          "line": 34,
+          "reason": "open() returns: undeclared return type",
+          "receiver": "client",
+          "sourceLine": "await client.query('TRUNCATE declared_undeclared_return')"
+        },
+        {
+          "file": "app/declared.mts",
+          "line": 36,
+          "reason": "unresolved type Nope from @workspace/db",
+          "receiver": "nope.client",
+          "sourceLine": "export async function missingExport(nope: Nope) { await nope.client.query('TRUNCATE declared_missing_export') }"
+        },
+        {
+          "file": "app/declared.mts",
+          "line": 37,
+          "reason": "first: generic or qualified type",
+          "receiver": "pair.first",
+          "sourceLine": "export async function pairs(pair: Pair) { await pair.first.query('TRUNCATE declared_bad_promise') }"
+        },
         {
           "file": "app/gaps.mts",
           "line": 10,
@@ -442,7 +548,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "await client.query('TRUNCATE shadow_typed')"
         }
       ],
-      "unprovenMemberQuerySql": 9,
+      "unprovenMemberQuerySql": 20,
       "warnings": []
     }
   }

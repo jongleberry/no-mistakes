@@ -1,0 +1,38 @@
+import { Sloppy } from '@workspace/db'
+import type { Base, Both, Bare, Derived, Holder, Mixed, Nope, Pair, Prop } from '@workspace/db'
+export async function viaBase(derived: Derived) {
+  const client = await derived.connect()
+  await client.query('TRUNCATE declared_extends')
+}
+export async function viaIntersection(both: Both) {
+  const client = await both.connect()
+  await client.query('TRUNCATE declared_intersection')
+}
+export async function viaClassProperty(holder: Holder) { await holder.client.query('TRUNCATE declared_class_property') }
+export async function poisoned(mixed: Mixed) {
+  const client = await mixed.connect()
+  await client.query('TRUNCATE declared_any_member')
+}
+export async function notMethod(prop: Prop) {
+  const client = await prop.connect()
+  await client.query('TRUNCATE declared_property_not_method')
+}
+export async function noMethod(bare: Bare) {
+  const client = await bare.connect()
+  await client.query('TRUNCATE declared_missing_method')
+}
+export async function anyBase(opaque: any) {
+  const client = await opaque.connect()
+  await client.query('TRUNCATE declared_any_base')
+}
+export async function eitherBase(either: Base | Derived) {
+  const client = await either.connect()
+  await client.query('TRUNCATE declared_union_base')
+}
+export async function undeclaredReturn() {
+  const client = await new Sloppy().open()
+  await client.query('TRUNCATE declared_undeclared_return')
+}
+export async function missingExport(nope: Nope) { await nope.client.query('TRUNCATE declared_missing_export') }
+export async function pairs(pair: Pair) { await pair.first.query('TRUNCATE declared_bad_promise') }
+export async function unusedBase(base: Base) { return base }

@@ -1,6 +1,7 @@
 //! Proof that a receiver's declared type reaches a configured executor.
 use super::{Module, Type};
 use std::cell::Cell;
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 /// Finds the file a named import resolves to, and whether it is a configured executor.
@@ -54,64 +55,15 @@ pub(super) fn prove(
                 .ok_or_else(|| format!("unresolved type {name}"))?;
             prove(env, target, path, file, module)
         }
-        Type::Import(source, name) => {
-            let missing = || format!("unresolved type {name} from {source}");
-            let (target, configured) = (env.resolve)(source, name, file).ok_or_else(missing)?;
-            if configured && path.is_empty() {
-                return Ok(());
-            }
-            let imported = (env.lookup)(&target).ok_or_else(missing)?;
-            let ((value, at, home), executor) =
-                super::declared::exported(env, name, &target, imported).map_err(|_| missing())?;
-            if executor && path.is_empty() {
-                return Ok(());
-            }
-            prove(env, &value, path, &at, &home)
-        }
+        Type::Import(source, name) => imported(env, source, name, path, file),
         Type::Object(fields, indexed, bases) => {
-            let (key, rest) = path
-                .split_first()
-                .ok_or("object is not a configured executor")?;
-            if !fields.contains_key(key)
-                && bases
-                    .iter()
-                    .any(|base| prove(env, base, path, file, module).is_ok())
-            {
-                return Ok(());
-            }
-            let field = fields.get(key).ok_or_else(|| {
-                if *indexed {
-                    format!("property {key} supplied only by index signature")
-                } else {
-                    format!("missing property {key}")
-                }
-            })?;
-            prove(env, field, rest, file, module).map_err(|reason| format!("{key}: {reason}"))
+            object(env, (fields, *indexed, bases), path, file, module)
         }
         Type::Union(members) => members.iter().try_for_each(|member| {
             prove(env, member, path, file, module)
                 .map_err(|reason| format!("non-executor union member: {reason}"))
         }),
-        // A property found on any member counts. A member that is `any` or
-        // `unknown` makes the whole intersection untrustworthy.
-        Type::Intersection(members) => {
-            if let Some(Type::Gap(reason) | Type::Generic(reason)) = members
-                .iter()
-                .find(|member| matches!(member, Type::Gap(_) | Type::Generic(_)))
-            {
-                return Err(format!("intersection member: {reason}"));
-            }
-            let mut first = None;
-            for member in members {
-                match prove(env, member, path, file, module) {
-                    Ok(()) => return Ok(()),
-                    Err(reason) => {
-                        first.get_or_insert(reason);
-                    }
-                }
-            }
-            Err(first.unwrap_or_else(|| "empty intersection".into()))
-        }
+        Type::Intersection(members) => intersection(env, members, path, file, module),
         Type::Call(base, method, awaited) => {
             let (returned, at, home) =
                 super::declared::method_return(env, base, method, file, module)?;
@@ -123,4 +75,79 @@ pub(super) fn prove(
                 .map_err(|reason| format!("{method}() returns: {reason}"))
         }
     }
+}
+
+fn imported(
+    env: &Env<'_>,
+    source: &str,
+    name: &str,
+    path: &[String],
+    file: &Path,
+) -> Result<(), String> {
+    let missing = || format!("unresolved type {name} from {source}");
+    let (target, configured) = (env.resolve)(source, name, file).ok_or_else(missing)?;
+    if configured && path.is_empty() {
+        return Ok(());
+    }
+    let imported = (env.lookup)(&target).ok_or_else(missing)?;
+    let ((value, at, home), executor) =
+        super::declared::exported(env, name, &target, imported).map_err(|_| missing())?;
+    if executor && path.is_empty() {
+        return Ok(());
+    }
+    prove(env, &value, path, &at, &home)
+}
+
+fn object(
+    env: &Env<'_>,
+    (fields, indexed, bases): (&BTreeMap<String, Type>, bool, &[Type]),
+    path: &[String],
+    file: &Path,
+    module: &Module,
+) -> Result<(), String> {
+    let (key, rest) = path
+        .split_first()
+        .ok_or("object is not a configured executor")?;
+    if !fields.contains_key(key)
+        && bases
+            .iter()
+            .any(|base| prove(env, base, path, file, module).is_ok())
+    {
+        return Ok(());
+    }
+    let field = fields.get(key).ok_or_else(|| {
+        if indexed {
+            format!("property {key} supplied only by index signature")
+        } else {
+            format!("missing property {key}")
+        }
+    })?;
+    prove(env, field, rest, file, module).map_err(|reason| format!("{key}: {reason}"))
+}
+
+/// A property found on any member counts. A member that is `any` or `unknown`
+/// makes the whole intersection untrustworthy.
+fn intersection(
+    env: &Env<'_>,
+    members: &[Type],
+    path: &[String],
+    file: &Path,
+    module: &Module,
+) -> Result<(), String> {
+    if let Some(Type::Gap(reason) | Type::Generic(reason)) = members
+        .iter()
+        .find(|member| matches!(member, Type::Gap(_) | Type::Generic(_)))
+    {
+        return Err(format!("intersection member: {reason}"));
+    }
+    let mut first = None;
+    for member in members {
+        match prove(env, member, path, file, module) {
+            Ok(()) => return Ok(()),
+            Err(reason) => {
+                first.get_or_insert(reason);
+            }
+        }
+    }
+    Err(first.unwrap_or_else(|| "empty intersection".into()))
 }

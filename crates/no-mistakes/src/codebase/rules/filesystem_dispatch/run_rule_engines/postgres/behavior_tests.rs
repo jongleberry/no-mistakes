@@ -63,14 +63,14 @@ fn standalone_and_prepared_dispatch_preserve_real_postgres_findings() {
         assert!(files.iter().all(|path| path.is_file()), "{files:?}");
         let config = configuration(rule, options);
         let sources = crate::codebase::rules::source_store_for_files(&files);
-        let standalone = run(rule, &root, &config, &files, &sources, None)
+        let standalone = run(rule, &root, &config, &files, &sources, None, None)
             .unwrap().unwrap();
         assert!(standalone.iter().any(|finding| finding.rule == rule
             && finding.file == expected_file && finding.line > 0), "{rule}: {standalone:#?}");
         let facts = crate::codebase::postgres::prepare_rule_sql_facts(
             &root, &files, sources.clone(), &config, &[rule],
         ).unwrap();
-        let prepared = run(rule, &root, &config, &files, &sources, Some(&facts))
+        let prepared = run(rule, &root, &config, &files, &sources, Some(&facts), None)
             .unwrap().unwrap();
         assert_eq!(prepared, standalone, "{rule}");
     }
@@ -86,7 +86,7 @@ fn standalone_catalog_count_dispatch_matches_prepared_facts() {
     let files = [root.join("schema.sql"), root.join("baseline.json")];
     let sources = crate::codebase::rules::source_store_for_files(&files);
     let rule = POSTGRES_CATALOG_COUNTS;
-    let standalone = run(rule, &root, &config, &files, &sources, None)
+    let standalone = run(rule, &root, &config, &files, &sources, None, None)
         .unwrap()
         .unwrap();
     assert_eq!(standalone.len(), 5);
@@ -110,6 +110,7 @@ fn standalone_catalog_count_dispatch_matches_prepared_facts() {
         &files,
         &sources,
         Some(&projection.facts),
+        None,
     )
     .unwrap()
     .unwrap();

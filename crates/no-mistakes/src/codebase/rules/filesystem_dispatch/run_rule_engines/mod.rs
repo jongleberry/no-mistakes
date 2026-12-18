@@ -125,7 +125,7 @@ pub(super) fn run(request: RunRuleRequest<'_>) -> Result<Vec<RuleFinding>> {
         )
         .map(|diagnostics| diagnostics.findings);
     }
-    if let Some(out) = postgres::run(rule_id, root, config, files, sources, facts) {
+    if let Some(out) = postgres::run(rule_id, root, config, files, sources, facts, session) {
         return out;
     }
     if let Some(out) = deferred::run(rule_id, root, config, files, sources, defer_suppression) {

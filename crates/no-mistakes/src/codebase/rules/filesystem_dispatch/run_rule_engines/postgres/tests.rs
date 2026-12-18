@@ -54,7 +54,16 @@ fn missing_facts_use_the_file_checkers() {
         NO_OFFSET_RULE,
         POSTGRES_IDEMPOTENT_INSERT,
     ] {
-        assert!(run(rule_id, Path::new("."), &config, files, &sources, None).is_some());
+        assert!(run(
+            rule_id,
+            Path::new("."),
+            &config,
+            files,
+            &sources,
+            None,
+            None
+        )
+        .is_some());
     }
 }
 
@@ -96,7 +105,8 @@ fn prepared_facts_use_the_fact_checkers() {
             &config,
             files,
             &sources,
-            Some(&facts)
+            Some(&facts),
+            None
         )
         .is_some());
     }

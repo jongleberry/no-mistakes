@@ -11,6 +11,7 @@ pub(super) fn scan(
     opts: &CompiledOptions,
     files: &[PathBuf],
     sources: &SourceStore,
+    scope: &super::manifest::Scope<'_>,
     facts: &dyn SqlFactContext,
 ) -> anyhow::Result<crate::codebase::rules::PostgresFindings> {
     let policy = &opts.policy;
@@ -41,6 +42,7 @@ pub(super) fn scan(
         Some(options) if options.has_manifests() => Some(super::manifest::allowed_ids(
             root,
             sources,
+            scope,
             options.manifests(),
         )?),
         _ => None,

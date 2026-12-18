@@ -26,9 +26,10 @@ pub(super) fn run(
     files: &[PathBuf],
     sources: &Arc<SourceStore>,
     facts: Option<&CheckFactMap>,
+    session: Option<&crate::codebase::analysis_session::AnalysisSession>,
 ) -> Option<Result<Vec<RuleFinding>>> {
     let result = schema::run(rule_id, root, config, files, sources, facts)
-        .or_else(|| run_schema_rules(rule_id, root, config, files, sources, facts))
+        .or_else(|| run_schema_rules(rule_id, root, config, files, sources, facts, session))
         .or_else(|| run_naming_and_query_rules(rule_id, root, config, files, sources, facts))?;
     Some(result.and_then(|mut findings| {
         // This advisory judges literal JSON writes only; opaque SQL is explicitly out of scope.
@@ -58,6 +59,7 @@ fn run_schema_rules(
     files: &[PathBuf],
     sources: &Arc<SourceStore>,
     facts: Option<&CheckFactMap>,
+    session: Option<&crate::codebase::analysis_session::AnalysisSession>,
 ) -> Option<Result<Vec<RuleFinding>>> {
     Some(match rule_id {
         rules::POSTGRES_GROUPING_NOT_AGGREGATION => {
@@ -115,7 +117,7 @@ fn run_schema_rules(
             ),
         },
         rules::POSTGRES_SQL_STATEMENT_POLICY => {
-            prepared_schema::sql_statement_policy(root, config, files, sources, facts)
+            prepared_schema::sql_statement_policy(root, config, files, sources, facts, session)
         }
         _ => return None,
     })

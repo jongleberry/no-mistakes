@@ -1,30 +1,42 @@
-use oxc_ast::ast::{AssignmentTarget, Expression, Program, Statement};
+use oxc_ast::ast::{
+    AssignmentExpression, AssignmentTarget, CallExpression, Expression, Program, UpdateExpression,
+};
+use oxc_ast_visit::Visit;
 use std::collections::HashSet;
 
-/// Names that a top-level statement assigns to, or mutates through a member
-/// write or an array-mutating call, after their declaration.
+/// Names that are assigned to, or mutated through a member write or an
+/// array-mutating call, anywhere in the module: export declarations,
+/// initializers, nested blocks, conditionals, loops and function bodies.
+/// Whether such code runs is undecidable, so any occurrence disqualifies the
+/// binding rather than guessing.
 pub(super) fn mutated_names(program: &Program<'_>) -> HashSet<String> {
-    let mut names = HashSet::new();
-    for statement in &program.body {
-        match statement {
-            Statement::ExpressionStatement(statement) => {
-                names.extend(mutated_by(&statement.expression).map(str::to_string));
-            }
-            Statement::VariableDeclaration(decl) => {
-                let inits = decl.declarations.iter().filter_map(|d| d.init.as_ref());
-                names.extend(inits.filter_map(mutated_by).map(str::to_string));
-            }
-            _ => {}
-        }
-    }
-    names
+    let mut scan = Scan::default();
+    scan.visit_program(program);
+    scan.names
 }
 
-fn mutated_by<'a>(expr: &'a Expression<'a>) -> Option<&'a str> {
-    match expr {
-        Expression::AssignmentExpression(assignment) => target_name(&assignment.left),
-        Expression::CallExpression(call) => call_target(call),
-        _ => None,
+#[derive(Default)]
+struct Scan {
+    names: HashSet<String>,
+}
+
+impl<'a> Visit<'a> for Scan {
+    fn visit_assignment_expression(&mut self, expr: &AssignmentExpression<'a>) {
+        self.names
+            .extend(target_name(&expr.left).map(str::to_string));
+        oxc_ast_visit::walk::walk_assignment_expression(self, expr);
+    }
+
+    fn visit_update_expression(&mut self, expr: &UpdateExpression<'a>) {
+        if let Some(name) = simple_target_name(&expr.argument) {
+            self.names.insert(name.to_string());
+        }
+        oxc_ast_visit::walk::walk_update_expression(self, expr);
+    }
+
+    fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
+        self.names.extend(call_target(call).map(str::to_string));
+        oxc_ast_visit::walk::walk_call_expression(self, call);
     }
 }
 
@@ -37,7 +49,19 @@ fn target_name<'a>(target: &'a AssignmentTarget<'a>) -> Option<&'a str> {
     }
 }
 
-fn call_target<'a>(call: &'a oxc_ast::ast::CallExpression<'a>) -> Option<&'a str> {
+fn simple_target_name<'a>(
+    target: &'a oxc_ast::ast::SimpleAssignmentTarget<'a>,
+) -> Option<&'a str> {
+    use oxc_ast::ast::SimpleAssignmentTarget as T;
+    match target {
+        T::AssignmentTargetIdentifier(identifier) => Some(identifier.name.as_str()),
+        T::ComputedMemberExpression(member) => identifier_name(&member.object),
+        T::StaticMemberExpression(member) => identifier_name(&member.object),
+        _ => None,
+    }
+}
+
+fn call_target<'a>(call: &'a CallExpression<'a>) -> Option<&'a str> {
     let Expression::StaticMemberExpression(member) = &call.callee else {
         return None;
     };

@@ -52,7 +52,7 @@ fn rows(root_name: &str, config_name: &str) -> Vec<RuleFinding> {
             &|uses| read_local_action(&root, uses),
             audit,
         );
-        findings.extend(batch.findings);
+        findings.extend(batch.diagnostics.findings);
     }
     suppress_findings(&root, &mut findings);
     sort_findings(&mut findings);

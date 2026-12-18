@@ -64,34 +64,37 @@ pub fn evaluate_application(
         .select_rule_files(rule, files, FileSelection::with_sources())?
         .files;
     let unanalyzable = sources.effective_rule_analysis(rule)?.unanalyzable;
-    let scans: Vec<AnalysisDiagnostics> = selected
+    let scans: Vec<(&PathBuf, AnalysisDiagnostics, bool)> = selected
         .par_iter()
         .filter_map(|path| {
             let rel = relative_slash_path(root, path);
             if !opts.scans_file(&rel, explicit_dockerfile_globs) {
                 return None;
             }
-            if let Some(checked) = checked {
-                checked(path);
-            }
             let audit = no_mistakes_rule_kernel::allow_usage::AuditContext::new(
                 unanalyzable,
                 rule.message.as_deref(),
                 usage,
             );
-            if gha_kind(&rel).is_some() {
-                Some(workflow::scan_workflow_file_with_custom_message(
+            let (diagnostics, complete) = if gha_kind(&rel).is_some() {
+                workflow::scan_workflow_file_with_custom_message(
                     root, path, &rel, sources, &opts, audit,
-                ))
+                )
             } else {
-                Some(dockerfile::scan_dockerfile_with_custom_message(
+                dockerfile::scan_dockerfile_with_custom_message(
                     root, path, &rel, sources, &opts, audit,
-                ))
-            }
+                )
+            };
+            Some((path, diagnostics, complete))
         })
         .collect();
     let mut app = AnalysisDiagnostics::default();
-    for scan in scans {
+    for (path, scan, complete) in scans {
+        if complete {
+            if let Some(checked) = checked {
+                checked(path);
+            }
+        }
         app.append(scan);
     }
     if let Some(message) = &rule.message {

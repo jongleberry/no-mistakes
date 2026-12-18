@@ -35,4 +35,5 @@ pub(in crate::container_image_policy) fn scan_workflow_file(
         opts,
         no_mistakes_rule_kernel::allow_usage::AuditContext::new(policy, None, None),
     )
+    .0
 }

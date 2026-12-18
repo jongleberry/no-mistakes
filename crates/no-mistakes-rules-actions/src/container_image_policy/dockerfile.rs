@@ -30,20 +30,24 @@ pub(super) fn scan_dockerfile_with_custom_message(
     sources: &impl ContainerHost,
     opts: &CompiledOptions,
     audit: AuditContext<'_>,
-) -> AnalysisDiagnostics {
+) -> (AnalysisDiagnostics, bool) {
     let mut diagnostics = AnalysisDiagnostics::default();
     let content = match source_access::checked_source(sources, path, root, RULE_ID) {
         Ok(source) => source,
         Err(err_finding) => {
             diagnostics.unanalyzable(audit.unanalyzable, *err_finding);
-            return diagnostics;
+            return (diagnostics, false);
         }
     };
     let document = sources.dockerfile_document(path, content);
+    let complete = document
+        .tree
+        .as_ref()
+        .is_some_and(|tree| !tree.root_node().has_error());
     let index = sources.suppression_index_for_path(path);
     let index = index.as_ref().map(|index| index as &dyn SuppressionIndex);
     scan_document(rel, &document, opts, &mut diagnostics, index, audit);
-    diagnostics
+    (diagnostics, complete)
 }
 
 fn scan_document(

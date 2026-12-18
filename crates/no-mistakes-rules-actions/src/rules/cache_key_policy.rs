@@ -118,23 +118,28 @@ fn check_path(
     let Some(action) = gha_kind(&rel) else {
         return AnalysisDiagnostics::default();
     };
-    if let Some(checked) = checked {
-        checked(path);
-    }
     let audit = no_mistakes_rule_kernel::allow_usage::AuditContext::new(
         application.unanalyzable,
         application.message,
         usage,
     );
     match host.read_path(path) {
-        Ok(source) => evaluate(
-            &rel,
-            &source,
-            action,
-            &application.options,
-            &|uses| read_local_action(host, root, uses),
-            audit,
-        ),
+        Ok(source) => {
+            let outcome = evaluate(
+                &rel,
+                &source,
+                action,
+                &application.options,
+                &|uses| read_local_action(host, root, uses),
+                audit,
+            );
+            if outcome.complete {
+                if let Some(checked) = checked {
+                    checked(path);
+                }
+            }
+            outcome.diagnostics
+        }
         Err(error) => AnalysisDiagnostics {
             findings: unreadable_finding(host, &error, defer_suppression, |line| {
                 hit(

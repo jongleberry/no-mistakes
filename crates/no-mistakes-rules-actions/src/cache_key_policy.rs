@@ -32,6 +32,14 @@ pub fn hit(file: &str, line: usize, message: String) -> RuleFinding {
     }
 }
 
+/// One file's scan result. `complete` is false when the document could not be
+/// fully parsed or aligned, so callers must not treat the file as fully
+/// checked for exception staleness even though partial matches still count.
+pub struct ScanOutcome {
+    pub diagnostics: AnalysisDiagnostics,
+    pub complete: bool,
+}
+
 pub fn evaluate(
     rel: &str,
     source: &str,
@@ -39,7 +47,7 @@ pub fn evaluate(
     options: &options::Options,
     actions: &dyn Fn(&str) -> Option<String>,
     audit: no_mistakes_rule_kernel::allow_usage::AuditContext<'_>,
-) -> AnalysisDiagnostics {
+) -> ScanOutcome {
     let configured: Vec<String> = options
         .caches
         .iter()
@@ -52,7 +60,12 @@ pub fn evaluate(
         )
         .collect();
     let finding = match scan::analyze(source, action, &configured) {
-        scan::Document::Ignored => return AnalysisDiagnostics::default(),
+        scan::Document::Ignored => {
+            return ScanOutcome {
+                diagnostics: AnalysisDiagnostics::default(),
+                complete: true,
+            };
+        }
         scan::Document::Invalid { line, detail } => hit(
             rel,
             line,
@@ -64,12 +77,18 @@ pub fn evaluate(
             "Cache steps could not be aligned to block-style source locations. Rewrite anchors, aliases, and unusual flow as ordinary block-style steps so cache keys can be checked.".into(),
         ),
         scan::Document::Jobs(jobs) => {
-            return judge::judge(rel, &jobs, options, actions, audit);
+            return ScanOutcome {
+                diagnostics: judge::judge(rel, &jobs, options, actions, audit),
+                complete: true,
+            };
         }
     };
-    AnalysisDiagnostics {
-        findings: vec![finding],
-        ..Default::default()
+    ScanOutcome {
+        diagnostics: AnalysisDiagnostics {
+            findings: vec![finding],
+            ..Default::default()
+        },
+        complete: false,
     }
 }
 

@@ -34,13 +34,13 @@ pub(super) fn scan_workflow_file_with_custom_message(
     sources: &impl ContainerHost,
     opts: &CompiledOptions,
     audit: AuditContext<'_>,
-) -> AnalysisDiagnostics {
+) -> (AnalysisDiagnostics, bool) {
     let mut diagnostics = AnalysisDiagnostics::default();
     let content = match source_access::checked_source(sources, path, root, RULE_ID) {
         Ok(source) => source,
         Err(err_finding) => {
             diagnostics.unanalyzable(audit.unanalyzable, *err_finding);
-            return diagnostics;
+            return (diagnostics, false);
         }
     };
     let positional = sources.positional_yaml(path, &content);
@@ -75,7 +75,8 @@ pub(super) fn scan_workflow_file_with_custom_message(
             ),
         );
     }
-    diagnostics
+    let complete = positional.incomplete_line.is_none();
+    (diagnostics, complete)
 }
 
 #[cfg(test)]

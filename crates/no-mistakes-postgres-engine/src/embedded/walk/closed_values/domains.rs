@@ -30,7 +30,8 @@ struct Domain {
 }
 #[derive(Default)]
 pub(in crate::embedded::walk) struct Domains {
-    literal_types: FxHashSet<String>,
+    // An entry proves the tuple shape. Its set lists fields widened by assertions.
+    widened_fields: FxHashMap<String, FxHashSet<String>>,
     arrays: FxHashMap<String, Arc<Rows>>,
     frames: Vec<FxHashMap<String, Domain>>,
     guards: FxHashMap<u32, u32>,

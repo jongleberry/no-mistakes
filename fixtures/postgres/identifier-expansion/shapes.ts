@@ -62,3 +62,10 @@ const spreadTuple = [...exact] as const
 function copied(table: (typeof spreadTuple)[number]['table']) {
   query(`SELECT 1 FROM ${table}`)
 }
+
+const labeled = [{ table: 'a_votes', label: 'Votes' as string }] as const
+const copiedRows = [...labeled] as const
+function projected(t: (typeof copiedRows)[number]['table'], label: (typeof copiedRows)[number]['label']) {
+  query(`SELECT 1 FROM ${t}`)
+  query(`SELECT 1 FROM ${label}`)
+}

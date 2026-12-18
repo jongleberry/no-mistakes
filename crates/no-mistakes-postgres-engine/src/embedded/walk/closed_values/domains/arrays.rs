@@ -4,6 +4,7 @@ use super::{
     BindingPattern, Declaration, Domains, Expression, ObjectPropertyKind, Program, Row, Rows,
     ScopeVisitor, Statement,
 };
+use crate::fx::FxHashSet;
 use no_mistakes_ts_facts::ast::js_literal;
 use oxc_ast_visit::Visit;
 
@@ -97,13 +98,15 @@ impl ScopeVisitor<'_> {
         domains.guards = uses.guards;
         for (name, array, annotation, narrow) in candidates {
             if !uses.unsafe_names.contains(&name) {
-                if let Some((rows, exact_elements)) = rows(array, domains) {
-                    if (narrow && exact_elements)
-                        || annotation.is_some_and(|ty| {
-                            super::types::matches_tuple(&ty.type_annotation, &rows)
-                        })
+                if let Some((rows, widened)) = rows(array, domains) {
+                    if annotation
+                        .is_some_and(|ty| super::types::matches_tuple(&ty.type_annotation, &rows))
                     {
-                        domains.literal_types.insert(name.clone());
+                        domains
+                            .widened_fields
+                            .insert(name.clone(), FxHashSet::default());
+                    } else if let Some(fields) = widened.filter(|_| narrow) {
+                        domains.widened_fields.insert(name.clone(), fields);
                     }
                     domains.arrays.insert(name, Arc::new(rows));
                 }
@@ -121,7 +124,11 @@ fn runtime<'a>(expr: &'a Expression<'a>, exact: &mut bool) -> &'a Expression<'a>
     value
 }
 
-fn rows(array: &ArrayExpression<'_>, domains: &Domains) -> Option<(Rows, bool)> {
+fn rows(
+    array: &ArrayExpression<'_>,
+    domains: &Domains,
+) -> Option<(Rows, Option<FxHashSet<String>>)> {
+    let mut widened = FxHashSet::default();
     let mut exact_elements = true;
     let mut rows = Rows {
         items: vec![],
@@ -132,7 +139,11 @@ fn rows(array: &ArrayExpression<'_>, domains: &Domains) -> Option<(Rows, bool)> 
             let Expression::Identifier(id) = runtime(&spread.argument, &mut exact_elements) else {
                 return None;
             };
-            exact_elements &= domains.literal_types.contains(id.name.as_str());
+            if let Some(fields) = domains.widened_fields.get(id.name.as_str()) {
+                widened.extend(fields.iter().cloned());
+            } else {
+                exact_elements = false;
+            }
             let source = domains.arrays.get(id.name.as_str())?;
             rows.count = rows.count.saturating_add(source.count);
             if rows.count <= 64 {
@@ -150,13 +161,17 @@ fn rows(array: &ArrayExpression<'_>, domains: &Domains) -> Option<(Rows, bool)> 
                     let ObjectPropertyKind::ObjectProperty(p) = property else {
                         return None;
                     };
-                    let Expression::StringLiteral(value) = runtime(&p.value, &mut exact_elements)
+                    let mut exact_field = true;
+                    let Expression::StringLiteral(value) = runtime(&p.value, &mut exact_field)
                     else {
                         return None;
                     };
                     let key = static_property_key_name(&p.key)?;
                     if p.key.is_computed() || key == "__proto__" || key.is_empty() {
                         return None;
+                    }
+                    if !exact_field {
+                        widened.insert(key.to_string());
                     }
                     row.insert(key.to_string(), js_literal(value).into_owned());
                 }
@@ -169,5 +184,5 @@ fn rows(array: &ArrayExpression<'_>, domains: &Domains) -> Option<(Rows, bool)> 
             rows.items.push(row)
         }
     }
-    (rows.count > 0).then_some((rows, exact_elements))
+    (rows.count > 0).then_some((rows, exact_elements.then_some(widened)))
 }

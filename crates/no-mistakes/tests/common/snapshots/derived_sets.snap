@@ -125,11 +125,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "edges.ts",
+          "line": 179,
+          "message": "edges.ts:179: BLOCK_COPY is not a closed set: BLOCK_ROOT is not a closed const array",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const row of BLOCK_COPY) await query(`SELECT 1 FROM ${row.table}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "edges.ts",
           "line": 18,
           "message": "edges.ts:18: SELECT can return every row of b_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (row.table = 'b_votes')",
           "rule": "postgres-bounded-statements",
           "sourceLine": "for (const row of FILTER_NE) await query(`SELECT 1 FROM ${row.table}`)",
           "target": "table:b_votes"
+        },
+        {
+          "file": "edges.ts",
+          "line": 185,
+          "message": "edges.ts:185: NEGATED_ROOT is not a resolved, unchanged module-level const array of literals",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const row of NEGATED_ROOT) await query(`SELECT 1 FROM ${row.table}`)",
+          "target": "unanalyzable"
         },
         {
           "file": "edges.ts",

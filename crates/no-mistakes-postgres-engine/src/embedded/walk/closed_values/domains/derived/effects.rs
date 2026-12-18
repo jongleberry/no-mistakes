@@ -6,7 +6,7 @@ use oxc_ast::ast::{
     AssignmentExpression, AwaitExpression, CallExpression, Expression, NewExpression,
     TaggedTemplateExpression, UnaryExpression, UnaryOperator, UpdateExpression, YieldExpression,
 };
-use oxc_ast_visit::Visit;
+use oxc_ast_visit::{walk, Visit};
 
 pub(in super::super) fn chain_has_effects(spread: &Expression<'_>) -> bool {
     let mut current = unwrap_ts_wrappers(spread);
@@ -56,6 +56,10 @@ impl<'a> Visit<'a> for Found {
         self.0 = true;
     }
     fn visit_unary_expression(&mut self, u: &UnaryExpression<'a>) {
-        self.0 |= u.operator == UnaryOperator::Delete;
+        if u.operator == UnaryOperator::Delete {
+            self.0 = true;
+        } else {
+            walk::walk_unary_expression(self, u);
+        }
     }
 }

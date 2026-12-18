@@ -73,9 +73,10 @@ pub(in super::super) fn shared_roots(
             all.insert(name.to_string(), values);
         }
         Err(why) => {
+            // Evaluation stopped early, so it may have missed a returned element.
             failure = Some(why);
+            shared = true;
             if chains.effects {
-                shared = true;
                 chains.roots.iter().for_each(|(_, span)| {
                     safe.remove(span);
                 });

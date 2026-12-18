@@ -170,3 +170,16 @@ const DUPLICATE_KEY = [...ROOT.map(c => ({ table: 'a_votes', table: c.live }))]
 for (const row of DUPLICATE_KEY) await query(`SELECT 1 FROM ${row.table}`)
 const REST_PARAM = [...ROOT.map((...c) => c)]
 for (const row of REST_PARAM) await query(`SELECT 1 FROM ${row.table}`)
+
+// A rejected block body can still return its element, which aliases the root.
+const BLOCK_ROOT = [{ table: 'a_votes' }]
+const BLOCK_ALIAS = [...BLOCK_ROOT.map(c => { return c })]
+BLOCK_ALIAS[0].table = 'b_votes'
+const BLOCK_COPY = [...BLOCK_ROOT.map(c => ({ table: c.table }))]
+for (const row of BLOCK_COPY) await query(`SELECT 1 FROM ${row.table}`)
+
+// A call under `!` can write through the element.
+declare function retarget(row: { table: string }): boolean
+const NEGATED_ROOT = [{ table: 'a_votes' }]
+const NEGATED = [...NEGATED_ROOT.filter(c => !retarget(c))]
+for (const row of NEGATED_ROOT) await query(`SELECT 1 FROM ${row.table}`)

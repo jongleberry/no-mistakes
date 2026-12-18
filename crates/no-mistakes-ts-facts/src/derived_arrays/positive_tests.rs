@@ -30,6 +30,28 @@ fn nested_callbacks_close_over_outer_array_elements() {
 }
 
 #[test]
+fn destructured_parameters_bind_object_fields_and_array_items() {
+    let vals = deps(&[
+        ("ROWS", vec![row("users")]),
+        ("PAIRS", vec![Val::Arr(vec![text("users"), text("id")])]),
+    ]);
+    assert_eq!(
+        evaluate(
+            "const OUT = ROWS.map(({ table, live }) => live ? table : 'offline');",
+            &vals,
+        ),
+        Ok(vec![text("users")])
+    );
+    assert_eq!(
+        evaluate(
+            "const OUT = PAIRS.map(([table, column]) => `${table}.${column}`);",
+            &vals,
+        ),
+        Ok(vec![text("users.id")])
+    );
+}
+
+#[test]
 fn conditions_numbers_and_object_projection_are_evaluated() {
     let vals = deps(&[(
         "ROWS",

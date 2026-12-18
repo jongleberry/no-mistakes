@@ -1,5 +1,5 @@
-use super::tests::{deps, element_shares, error, row};
-use super::Vals;
+use super::tests::{deps, element_shares, error, row, text};
+use super::{Val, Vals};
 
 #[test]
 fn numeric_projections_stay_outside_closed_identifier_sets() {
@@ -79,6 +79,51 @@ fn malformed_spreads_and_method_calls_are_named() {
 }
 
 #[test]
+fn unsupported_destructuring_shapes_are_specific() {
+    let vals = deps(&[
+        ("ROWS", vec![row("users")]),
+        ("TEXTS", vec![text("users")]),
+        ("PAIRS", vec![Val::Arr(vec![text("users")])]),
+    ]);
+    let cases = [
+        (
+            "const OUT = ROWS.map(({ missing }) => missing);",
+            "it destructures missing field missing",
+        ),
+        (
+            "const OUT = TEXTS.map(({ table }) => table);",
+            "it destructures a non-object",
+        ),
+        (
+            "const OUT = ROWS.map(({ table, ...rest }) => table);",
+            "its parameter has a rest pattern",
+        ),
+        (
+            "const OUT = ROWS.map(({ ['table']: table }) => table);",
+            "its parameter has a computed key",
+        ),
+        (
+            "const OUT = ROWS.map(([table]) => table);",
+            "it destructures a non-array",
+        ),
+        (
+            "const OUT = PAIRS.map(([table, ...rest]) => table);",
+            "its parameter has a rest pattern",
+        ),
+        (
+            "const OUT = PAIRS.map(([table, column]) => column);",
+            "it destructures missing item 1",
+        ),
+    ];
+    for (source, expected) in cases {
+        assert!(
+            error(source, &vals).contains(expected),
+            "{source}: expected {expected}"
+        );
+    }
+}
+
+#[test]
 fn callback_shapes_are_validated_before_evaluation() {
     let vals = deps(&[("ROWS", vec![row("users")])]);
     let cases = [
@@ -91,8 +136,8 @@ fn callback_shapes_are_validated_before_evaluation() {
             "it does not take exactly one element parameter",
         ),
         (
-            "const OUT = ROWS.map(({ table }) => table);",
-            "its parameter is not a plain name",
+            "const OUT = ROWS.map(({ table = 'fallback' }) => table);",
+            "its parameter is not a plain name or a destructuring",
         ),
         (
             "const OUT = ROWS.map((row, ...rest) => 'x');",

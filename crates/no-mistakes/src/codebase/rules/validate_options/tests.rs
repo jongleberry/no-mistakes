@@ -187,16 +187,19 @@ fn shrink_config(name: &str) -> NoMistakesConfig {
     serde_yaml::from_str(&std::fs::read_to_string(shrink_dir().join(name)).unwrap()).unwrap()
 }
 
-fn shrink_error(config: &NoMistakesConfig) -> String {
+fn shrink_repo() -> tempfile::TempDir {
+    use crate::test_support::{git_commit_all, git_init, materialize_saved_fixture};
+
+    let repo = materialize_saved_fixture(&shrink_dir());
+    git_init(repo.path());
+    git_commit_all(repo.path(), "base");
+    repo
+}
+
+fn shrink_error(root: &Path, config: &NoMistakesConfig) -> String {
     format!(
         "{:#}",
-        validate_rule_options(
-            &shrink_dir(),
-            Path::new(".no-mistakes.yml"),
-            config,
-            &|_| None
-        )
-        .unwrap_err()
+        validate_rule_options(root, Path::new(".no-mistakes.yml"), config, &|_| None).unwrap_err()
     )
 }
 
@@ -204,7 +207,7 @@ fn shrink_error(config: &NoMistakesConfig) -> String {
 fn allow_only_shrinks_without_a_base_requires_check_base() {
     let mut config = shrink_config("head-shrink.yml");
     config.allow_shrink_check = true;
-    let message = shrink_error(&config);
+    let message = shrink_error(&shrink_dir(), &config);
     assert!(message.contains("requires check --base"), "{message}");
 }
 
@@ -213,7 +216,7 @@ fn allow_only_shrinks_with_an_unknown_base_cannot_read_the_base_config() {
     let mut config = shrink_config("head-shrink.yml");
     config.allow_shrink_check = true;
     config.allow_shrink_base = Some("no-such-revision-for-allow-shrink".to_string());
-    let message = shrink_error(&config);
+    let message = shrink_error(shrink_repo().path(), &config);
     assert!(message.contains("cannot read the base config"), "{message}");
 }
 
@@ -222,9 +225,10 @@ fn allow_only_shrinks_is_valid_in_any_config_file_given_a_base() {
     let mut config = shrink_config("head-shrink.yml");
     config.allow_shrink_check = true;
     config.allow_shrink_base = Some("HEAD".to_string());
+    let repo = shrink_repo();
     let rule = config.rules[0].clone();
     let context = ValidationContext {
-        root: &shrink_dir(),
+        root: repo.path(),
         config: &config,
     };
     allow_shrink::validate(&rule, &context).unwrap();
@@ -232,7 +236,7 @@ fn allow_only_shrinks_is_valid_in_any_config_file_given_a_base() {
 
 #[test]
 fn allow_only_shrinks_requires_max_minutes() {
-    let message = shrink_error(&shrink_config("head-no-max.yml"));
+    let message = shrink_error(&shrink_dir(), &shrink_config("head-no-max.yml"));
     assert!(message.contains("requires maxMinutes"), "{message}");
 }
 

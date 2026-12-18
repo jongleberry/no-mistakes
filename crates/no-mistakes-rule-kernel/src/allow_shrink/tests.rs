@@ -1,3 +1,6 @@
+#[path = "../../../no-mistakes/tests/common/allow_shrink_repo.rs"]
+mod allow_shrink_repo;
+
 use super::{
     enabled_rule_options, numeric_allow_shrink_violations, read_config_at_merge_base,
     AllowShrinkViolation,
@@ -103,28 +106,31 @@ fn replacing_an_exemption_with_a_ceiling_is_a_shrink() {
 
 const RULE: &str = "github-actions-job-timeouts";
 
-fn crate_root() -> &'static Path {
-    Path::new(env!("CARGO_MANIFEST_DIR"))
-}
-
 fn read_error(config: &Path, base: &str) -> String {
+    let repo = allow_shrink_repo::committed_config();
     format!(
         "{:#}",
-        read_config_at_merge_base(crate_root(), config, base).unwrap_err()
+        read_config_at_merge_base(repo.path(), config, base).unwrap_err()
     )
 }
 
 #[test]
 fn a_base_that_is_empty_or_not_a_revision_is_rejected() {
+    let repo = allow_shrink_repo::committed_config();
     for base in ["", "  ", "--upload-pack=x", "main branch"] {
-        let message = read_error(Path::new("Cargo.toml"), base);
+        let error = read_config_at_merge_base(repo.path(), Path::new(".no-mistakes.yml"), base)
+            .unwrap_err();
+        let message = format!("{error:#}");
         assert!(message.contains("allow-list comparison base"), "{message}");
     }
 }
 
 #[test]
 fn an_unknown_revision_fails_instead_of_skipping_the_comparison() {
-    let message = read_error(Path::new("Cargo.toml"), "no-such-revision-for-allow-shrink");
+    let message = read_error(
+        Path::new(".no-mistakes.yml"),
+        "no-such-revision-for-allow-shrink",
+    );
     assert!(message.contains("resolve merge base"), "{message}");
 }
 
@@ -136,8 +142,7 @@ fn a_config_outside_the_worktree_is_an_error() {
 
 #[test]
 fn the_worktree_root_is_not_a_config_path() {
-    let toplevel = crate_root().parent().unwrap().parent().unwrap();
-    let message = read_error(toplevel, "HEAD");
+    let message = read_error(Path::new("."), "HEAD");
     assert!(message.contains("cannot be read from Git"), "{message}");
 }
 
@@ -149,9 +154,10 @@ fn a_missing_config_is_an_error() {
 
 #[test]
 fn a_committed_config_is_read_at_the_merge_base() {
+    let repo = allow_shrink_repo::committed_config();
     let document =
-        read_config_at_merge_base(crate_root(), Path::new("Cargo.toml"), "HEAD").unwrap();
-    assert!(document.contains("no-mistakes-rule-kernel"), "{document}");
+        read_config_at_merge_base(repo.path(), Path::new(".no-mistakes.yml"), "HEAD").unwrap();
+    assert!(document.contains(RULE), "{document}");
 }
 
 #[test]

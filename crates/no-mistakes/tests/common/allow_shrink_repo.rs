@@ -1,0 +1,28 @@
+#[path = "../../src/test_support/git.rs"]
+mod git;
+
+use std::path::Path;
+
+/// Lower-level crates cannot depend on no-mistakes for its test support.
+pub fn committed_config() -> tempfile::TempDir {
+    let repo = tempfile::tempdir().unwrap();
+    let root = repo.path();
+    let saved = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/github-actions-job-timeouts/allow-shrink/base-shrink.yml");
+    std::fs::copy(saved, root.join(".no-mistakes.yml")).unwrap();
+    git::git_init(root);
+    git::git_add_all(root);
+    git::run_git(
+        root,
+        &[
+            "-c",
+            "user.name=no-mistakes tests",
+            "-c",
+            "user.email=no-mistakes-tests@example.invalid",
+            "commit",
+            "-qm",
+            "base",
+        ],
+    );
+    repo
+}

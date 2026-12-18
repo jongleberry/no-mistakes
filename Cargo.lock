@@ -1848,6 +1848,7 @@ dependencies = [
  "serde_json",
  "serde_path_to_error",
  "serde_yaml",
+ "tempfile",
 ]
 
 [[package]]
@@ -1866,6 +1867,7 @@ dependencies = [
  "serde",
  "serde_json",
  "serde_yaml",
+ "tempfile",
  "tree-sitter",
  "tree-sitter-bash",
  "tree-sitter-containerfile",

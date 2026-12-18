@@ -1,3 +1,6 @@
+#[path = "../../../../../no-mistakes/tests/common/allow_shrink_repo.rs"]
+mod allow_shrink_repo;
+
 use super::{base_map, findings};
 use crate::rules::tests::{TestActionsHost, TestConfig};
 use std::path::{Path, PathBuf};
@@ -14,28 +17,24 @@ fn config(name: &str) -> TestConfig {
     serde_yaml::from_str(&std::fs::read_to_string(saved(name)).unwrap()).unwrap()
 }
 
-fn failure(name: &str, loaded: Option<PathBuf>, base: Option<&str>) -> String {
-    let config = config(name);
-    let root = saved(name).parent().unwrap().to_path_buf();
-    let mut host = TestActionsHost::new(&root, &config);
-    host.loaded_config_path = loaded;
+fn failure(base: Option<&str>) -> String {
+    let config = config("head-shrink.yml");
+    let repo = allow_shrink_repo::committed_config();
+    let mut host = TestActionsHost::new(repo.path(), &config);
+    host.loaded_config_path = Some(repo.path().join(".no-mistakes.yml"));
     host.allow_shrink_base = base.map(str::to_string);
     format!("{:#}", findings(&host).unwrap_err())
 }
 
 #[test]
 fn a_missing_base_ref_fails() {
-    let message = failure("head-shrink.yml", Some(saved("head-shrink.yml")), None);
+    let message = failure(None);
     assert!(message.contains("requires check --base"), "{message}");
 }
 
 #[test]
 fn an_unknown_base_revision_fails() {
-    let message = failure(
-        "head-shrink.yml",
-        Some(saved("head-shrink.yml")),
-        Some("no-such-revision-for-allow-shrink"),
-    );
+    let message = failure(Some("no-such-revision-for-allow-shrink"));
     assert!(message.contains("cannot read the base config"), "{message}");
 }
 

@@ -76,7 +76,7 @@ pub fn prepare_from_shared(
                             tsconfig_path,
                             &tsconfig,
                             &config,
-                            visible_paths.as_ref(),
+                            root_paths.as_ref(),
                             &sources,
                             &workspace,
                         )

@@ -1,0 +1,9 @@
+projects:
+  app:
+    root: project/app
+rules:
+  - rule: nextjs-redirect-destinations
+    scope: repository
+    options:
+      configPath: project/app/next.config.ts
+      appRoot: project/app/pages

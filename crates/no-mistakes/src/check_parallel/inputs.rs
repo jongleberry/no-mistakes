@@ -51,3 +51,19 @@ pub struct DomainCheckInputs<'a> {
         Option<&'a no_mistakes::codebase::rules::tsconfig_gate_coverage::ProjectSourceInputs>,
     pub defer_suppression: bool,
 }
+
+impl DomainCheckInputs<'_> {
+    pub(super) fn manifest_catalog(
+        &self,
+    ) -> Option<no_mistakes::codebase::ts_resolver::TsConfigCatalog> {
+        use no_mistakes::codebase::rules::nextjs_redirect_destinations::PreparedConfigResolver;
+        PreparedConfigResolver::manifest_catalog(
+            self.root,
+            self.config,
+            self.prepared_tsconfig_catalog,
+            &self.sources,
+            || self.session.workspace(self.root),
+            |path| self.visible_paths.paths_for(path),
+        )
+    }
+}

@@ -218,3 +218,20 @@ fn scenario_manifests_follow_scoped_imports() {
         assert_eq!(reports[case]["exitCode"], 0, "{reports}");
     }
 }
+
+#[test]
+fn scenario_manifests_preserve_redirect_alias_ownership() {
+    let root = rules_path(RULE, "fixture", "scenario-manifest");
+    let reports = assert_saved_fixture_report(
+        "postgres_sql_statement_policy_manifest_redirects",
+        &["redirect-only", "redirect-mixed"]
+            .map(|case| (case, root.clone(), root.join(format!("{case}.yml")))),
+        &[],
+        &[],
+    );
+    assert_eq!(reports["redirect-only"], reports["redirect-mixed"]);
+    assert_eq!(
+        reports["redirect-only"]["report"]["rules"][0]["file"],
+        "invalid.ts"
+    );
+}

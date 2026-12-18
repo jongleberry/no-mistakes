@@ -1,0 +1,45 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "redirect-mixed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "invalid.ts",
+          "line": 1,
+          "message": "invalid.ts: redirect destination '/missing' has no matching App Router page (expected project/app/pages/**/page.tsx for route /missing); remove the redirect or restore the page so users are not sent to a 404.",
+          "rule": "nextjs-redirect-destinations",
+          "sourceLine": "export default { async redirects() { return [{ source: \"/old\", destination: \"/missing\", permanent: true }]; } };"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "redirect-only": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "invalid.ts",
+          "line": 1,
+          "message": "invalid.ts: redirect destination '/missing' has no matching App Router page (expected project/app/pages/**/page.tsx for route /missing); remove the redirect or restore the page so users are not sent to a 404.",
+          "rule": "nextjs-redirect-destinations",
+          "sourceLine": "export default { async redirects() { return [{ source: \"/old\", destination: \"/missing\", permanent: true }]; } };"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

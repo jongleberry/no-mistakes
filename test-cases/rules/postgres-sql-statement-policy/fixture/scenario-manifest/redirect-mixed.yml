@@ -1,0 +1,21 @@
+projects:
+  app:
+    root: project/app
+rules:
+  - rule: nextjs-redirect-destinations
+    scope: repository
+    options:
+      configPath: project/app/next.config.ts
+      appRoot: project/app/pages
+  - rule: postgres-sql-statement-policy
+    projects: [app]
+    include: ["query.ts"]
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      bannedStatements: []
+      planEvidence:
+        shapes: [distinct]
+        scenarioManifests:
+          - file: project/app/scenarios.mts
+            binding: EXPLAIN_SCENARIO_IDS

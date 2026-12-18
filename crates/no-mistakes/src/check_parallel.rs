@@ -10,10 +10,11 @@ pub use inputs::{DomainCheckInputs, DomainResults};
 
 fn run_selected_domains(inputs: DomainCheckInputs<'_>, audit_queues: bool) -> DomainResults {
     let observer = no_mistakes::diagnostics::current();
+    let manifests = inputs.manifest_catalog();
     let session = inputs.session;
-    let root = inputs.root;
     let config_path = inputs.config_path;
     let tsconfig_path = inputs.tsconfig_path;
+    let root = inputs.root;
     let react_enabled = inputs.react_enabled;
     let queues_enabled = inputs.queues_enabled;
     let integration_enabled = inputs.integration_enabled;
@@ -41,6 +42,7 @@ fn run_selected_domains(inputs: DomainCheckInputs<'_>, audit_queues: bool) -> Do
     let defer_suppression = inputs.defer_suppression;
     use no_mistakes::codebase::rules::nextjs_redirect_destinations::PreparedConfigResolver;
     let next_config_resolver = PreparedConfigResolver::for_request(
+        manifests.as_ref(),
         prepared_tsconfig_catalog,
         discovered_files,
         &session,

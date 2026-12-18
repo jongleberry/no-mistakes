@@ -1,3 +1,4 @@
+use super::*;
 use serde_json::json;
 
 fn shrink_dir() -> std::path::PathBuf {
@@ -39,4 +40,24 @@ fn analyze_project_ignores_a_blank_base() {
         format!("{error:#}").contains("requires check --base"),
         "{error:#}"
     );
+}
+
+fn prepared_base(request: serde_json::Value) -> Option<String> {
+    let options: AnalyzeProjectOptions = serde_json::from_value(json!({
+        "root": shrink_dir(),
+        "reports": [request]
+    }))
+    .unwrap();
+    requested_check_preparation(&options, None).unwrap().base
+}
+
+#[test]
+fn check_preparation_keeps_a_base_and_drops_a_blank_or_absent_one() {
+    assert_eq!(
+        prepared_base(json!({"type": "check", "base": "origin/main"})),
+        Some("origin/main".to_string())
+    );
+    assert_eq!(prepared_base(json!({"type": "check", "base": " "})), None);
+    assert_eq!(prepared_base(json!({"type": "check"})), None);
+    assert_eq!(prepared_base(json!({"type": "symbols"})), None);
 }

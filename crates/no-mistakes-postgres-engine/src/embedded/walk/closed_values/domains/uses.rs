@@ -144,17 +144,17 @@ impl Uses {
                 self.unsafe_names.insert(array);
             }
         }
-        // Spreading copies references. A write through any copy invalidates
-        // the shared rows in its sources, including transitive spreads.
         for (name, id, start, end) in self.locals {
-            if self
+            if !self
                 .references
                 .get(&name)
                 .is_some_and(|refs| refs.range(start..end).next().is_some())
             {
-                domains.escapes.insert(id);
+                domains.stable_locals.insert(id);
             }
         }
+        // Spreading copies references. A write through any copy invalidates
+        // the shared rows in its sources, including transitive spreads.
         for (copy, source) in spreads.iter().rev() {
             if domains.exported.contains(copy) {
                 domains.exported.insert(source.clone());

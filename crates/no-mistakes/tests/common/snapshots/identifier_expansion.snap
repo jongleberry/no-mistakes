@@ -196,6 +196,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "open.ts",
+          "line": 95,
+          "message": "open.ts:95: executed SQL is not statically recoverable for bounded statements",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "function readPublic() { query(`SELECT 1 FROM ${publicRow.table}`) }",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "open.ts",
+          "line": 99,
+          "message": "open.ts:99: cannot prove a closed identifier set for loopRow.table",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${loopRow.table}`)",
+          "target": "unanalyzable"
+        },
+        {
           "file": "shapes.ts",
           "line": 10,
           "message": "shapes.ts:10: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (table = 'a_votes')",

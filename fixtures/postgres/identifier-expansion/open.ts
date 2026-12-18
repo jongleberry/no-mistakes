@@ -90,3 +90,12 @@ function delayedWrite(key: string) {
   change()
   query(`SELECT 1 FROM ${delayedHit.table}`)
 }
+
+export const publicRow: (typeof rowTypes)[number] = makeRow()
+function readPublic() { query(`SELECT 1 FROM ${publicRow.table}`) }
+declare function replaceTable(row: { table: string }): void
+for (const loopRow: (typeof rowTypes)[number] = makeRow(); ; ) {
+  replaceTable(loopRow)
+  query(`SELECT 1 FROM ${loopRow.table}`)
+  break
+}

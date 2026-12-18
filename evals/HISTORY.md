@@ -19,6 +19,35 @@ person to rediscover it.
 | #1024 | all eleven flows re-baselined; #986's price claim retracted | [The full re-baseline](#the-full-re-baseline), [the variance finding](#the-gate-cannot-resolve-the-difference-it-was-built-on) |
 | #1033 | gate resolution measured; `power.py` added | [METHODOLOGY.md](METHODOLOGY.md#how-large-an-effect-can-a-gate-here-actually-resolve-1025) |
 
+## 2026-12-18 — plan-mode nudge: shipped unmeasured
+
+**Decision.** The user declined the session-start nudge screened below: it
+fires in every session with the plugin, whatever the task, which is too broad.
+They asked for a nudge when a session enters plan mode instead, and ruled out
+rewording skill descriptions to raise loading.
+
+**Trigger.** No hook event fires on entering plan mode. The hook input does
+carry `permission_mode`. `plugins/no-mistakes-rules/hooks/` runs on
+`UserPromptSubmit` and adds its paragraph when `permission_mode` is `plan`. It
+also runs after the `EnterPlanMode` tool. A marker file in the temp dir,
+named by session id, limits it to once per session (the user's choice).
+
+**Probes.** These used `claude -p` on `claude-haiku-5-5`, Claude CLI 2.1.352,
+about $0.04 in all:
+
+| probe | result |
+| --- | --- |
+| `--permission-mode plan` | the hook saw `"permission_mode": "plan"`, a canary line it added appeared in the answer, and the Skill tool loaded a skill |
+| default mode, prompt asks to enter plan mode | `EnterPlanMode` is not available headlessly; the model said so and planned in default mode |
+| `claude plugin eval`, `permission_mode: plan` in frontmatter | rejected: `unknown frontmatter key "permission_mode"` |
+| `claude plugin eval`, key removed | the hook saw `"permission_mode": "dontAsk"` |
+| shipped plugin, `--permission-mode plan`, one attempt | the hook wrote its marker; the agent loaded `postgresql-rules` |
+
+**Not measured.** The runner cannot start a case in plan mode, so the user
+chose to ship without a screen (ROADMAP item 16). The `EnterPlanMode` path is
+untested. The session-start `nudge` variant still builds, now added beside
+the shipped hooks.
+
 ## 2026-12-18 — nudge on every rules topic (N2): passed every gate
 
 **Run:** variants from `python3 evals/generate.py --rules-variant

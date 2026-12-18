@@ -31,6 +31,10 @@ covering at least one subject the description names (to check reach) and one
 it does not (to check generalization). Commit them before the screen runs — a
 case read while tuning is no longer held out.
 
+On 2026-12-18 the user ruled out rewording skill descriptions to raise
+loading (item 14), so no candidate is planned. `heldout-22` to `-27` stay
+unseen for a regression check of the shipped description.
+
 ### 2. Skill surface no case exercises — no typed demand found 2026-12-17, not built
 
 The skill's [quick command table](../plugins/no-mistakes/skills/no-mistakes/SKILL.md) routes to
@@ -184,7 +188,7 @@ loaded the two targeted cases 11/12 against a 0/12 control
 ([entry](HISTORY.md#2026-12-17--loading-screens-flaky-fix-descriptions-shipped-nudge-passed-entry-failed)); in the full run they loaded 2/3 and 3/3
 ([entry](HISTORY.md#2026-12-17--full-rules-run-json-rule-reworded-haiku-run-four-tool-skill-flows)).
 
-### 13. Session-start nudge — passed on every rules topic 2026-12-18, awaiting a decision
+### 13. Session-start nudge — passed on every rules topic 2026-12-18, declined
 
 A `SessionStart` hook telling the agent to load matching `*-rules` skills
 before writing or reviewing code. On all sixteen rules tags against a
@@ -192,13 +196,13 @@ same-session control it loaded 171/171 topic attempts (control 141/171),
 off-topic 0/12, passed 178/183 (control 179/183) and the exception cases
 23/24 (control 23/24), at 6% more agent cost per attempt
 ([entry](HISTORY.md#2026-12-18--nudge-on-every-rules-topic-n2-passed-every-gate)).
-Every gate passed. Shipping it means a hook in every session that has the
-plugin, which is the user's call. If shipped, add the hook to
-`plugins/no-mistakes-rules` and re-run the full rules suite with-without.
-The `entry` variant (one `coding-rules` skill routing to references) failed
+Every gate passed. The user declined it on 2026-12-18: a hook that fires in
+every session with the plugin is too broad. A nudge on entering plan mode,
+which is targeted, shipped instead (item 16). Do not re-propose a
+session-wide nudge. The `entry` variant (one `coding-rules` skill routing to references) failed
 its gates and is not worth repeating.
 
-### 14. Review prompts below 80% loading in five rules skills — found 2026-12-17, the nudge covers it
+### 14. Review prompts below 80% loading in five rules skills — found 2026-12-17, still open
 
 Full run: `queue-rules` 10/18, `observability-rules` 3/6, `react-rules` 3/6,
 `rollout-rules` 5/9, `infra-rules` 6/9; every miss on a review or exception
@@ -210,8 +214,11 @@ agent answered from the code shown, as the flaky-fix control did
 ([entry](HISTORY.md#2026-12-17--full-rules-run-json-rule-reworded-haiku-run-four-tool-skill-flows)).
 The 2026-12-18 control loaded them 24/48 and the nudge 48/48
 ([entry](HISTORY.md#2026-12-18--nudge-on-every-rules-topic-n2-passed-every-gate)).
-If the nudge ships, this closes; if not, screen `describe` variants per skill
-at six attempts per case.
+The nudge was declined (item 13), and on 2026-12-18 the user ruled out
+rewording skill descriptions to raise loading. The plan-mode nudge (item 16)
+does not reach review prompts. In the user's words: "If not that, we can use
+Impact and other CLIs for test planning." Next: find which `no-mistakes`
+commands would bring these rules into a review, before writing any case.
 
 ### 15. `postgresql-write-temp-table-scratch` grades two rules — split 2026-12-18
 
@@ -224,6 +231,20 @@ says, so the prompt stays and the grader is split into
 `no-session-temp-table` and `bounded-id-fetch`, both scored. 3/3 with the
 plugin, 0/3 without, every without-plugin answer failing `bounded-id-fetch`
 ([entry](HISTORY.md#2026-12-18--postgresql-re-run-temp-table-grader-split-seven-tool-skill-flows)).
+
+### 16. Plan-mode nudge — shipped unmeasured 2026-12-18
+
+`plugins/no-mistakes-rules/hooks/` adds one paragraph, once per session, when
+a prompt is sent in plan mode or the agent calls `EnterPlanMode`: load the
+`*-rules` skills that match what the plan will change, and check the plan
+against them. `claude plugin eval` cannot measure it: every case runs in
+`dontAsk` mode, and a `permission_mode` key is rejected
+([entry](HISTORY.md#2026-12-18--plan-mode-nudge-shipped-unmeasured)). The user chose to ship it unmeasured. In one
+`claude -p --permission-mode plan` attempt on Haiku, the hook fired and the
+agent loaded `postgresql-rules`; that is a check that it runs, not a score.
+The `EnterPlanMode` path cannot be reached headlessly and is untested. Next:
+measure loading with and without it once the runner can start a case in plan
+mode.
 
 ## Learnings from the 2026-11-26 pass
 

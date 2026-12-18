@@ -28,3 +28,16 @@ Many rules are enforced by the `no-mistakes` CLI checks and
 `eslint-plugin-no-mistakes`; this plugin states them for code an agent is about
 to write, before any check runs. Install the `no-mistakes` plugin for the
 analysis commands.
+
+## Plan-mode reminder
+
+The first time a Claude Code session is in plan mode, the plugin adds one
+paragraph to the agent's context. It asks the agent to load the `*-rules`
+skills that match what the plan will change, and to check the plan against
+them. A plan is cheaper to fix than the code built from it. The reminder fires
+when a prompt is sent in plan mode or when the agent enters plan mode. It is
+silent in every other mode and after the first time in a session.
+
+It runs `node` once on each prompt, and adds nothing outside plan mode. A
+marker file in the system temp directory, named by session id, records that a
+session has had it.

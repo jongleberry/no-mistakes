@@ -641,6 +641,10 @@ about the same. `usage` (+0.42 of +0.42) is carried by content graders;
   attempts. A pass shows one answer followed one rule on one snippet.
 - **Loading in a real session.** Rules cases install every plugin skill in an
   empty sandbox; real sessions carry more skills and more context.
+- **The plan-mode nudge.** `no-mistakes-rules` adds a paragraph the first time
+  a session is in plan mode. Every case runs in `dontAsk` mode, so the hook
+  stays silent in every case and no score here includes it
+  ([ROADMAP item 16](ROADMAP.md#16-plan-mode-nudge--shipped-unmeasured-2026-12-18)).
 
 ## How to run it
 

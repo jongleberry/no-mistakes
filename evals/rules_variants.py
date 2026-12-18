@@ -13,8 +13,10 @@ are reported separately; see README "Rules-plugin cases".
 - entry: one `coding-rules` skill whose body indexes the topics; each topic's
   rules move to references/<topic>-rules.md.
 - nudge: an unchanged copy plus a SessionStart hook whose output tells the
-  agent to load the matching skill before writing or reviewing code.
+  agent to load the matching skill before writing or reviewing code. Screened
+  2026-12-18 and not shipped: it fires in every session (HISTORY 2026-12-18).
 """
+import json
 import pathlib
 import shutil
 
@@ -38,10 +40,9 @@ NUDGE = (
     "Skill tool, even when the task looks clear. Do not load them for questions "
     "that are not about code.\n"
 )
-NUDGE_HOOKS = (
-    '{"hooks": {"SessionStart": [{"hooks": [{"type": "command", '
-    '"command": "cat \\"${CLAUDE_PLUGIN_ROOT}/hooks/session-start.txt\\""}]}]}}\n'
-)
+#: The SessionStart entry the `nudge` variant adds beside the shipped hooks.
+NUDGE_HOOK = {"hooks": [{"type": "command",
+                         "command": 'cat "${CLAUDE_PLUGIN_ROOT}/hooks/session-start.txt"'}]}
 
 
 def _split(text: str) -> tuple[str, str]:
@@ -79,9 +80,13 @@ def build(name: str, src: pathlib.Path, out: pathlib.Path) -> str | None:
             old = _description(front)
             path.write_text("---\n" + front.replace(old, desc, 1) + "---\n" + body)
     if name == "nudge":
-        (out / "hooks").mkdir()
-        (out / "hooks" / "session-start.txt").write_text(NUDGE)
-        (out / "hooks" / "hooks.json").write_text(NUDGE_HOOKS)
+        hooks_dir = out / "hooks"
+        hooks_dir.mkdir(exist_ok=True)
+        (hooks_dir / "session-start.txt").write_text(NUDGE)
+        manifest = hooks_dir / "hooks.json"
+        hooks = json.loads(manifest.read_text()) if manifest.exists() else {"hooks": {}}
+        hooks["hooks"].setdefault("SessionStart", []).append(NUDGE_HOOK)
+        manifest.write_text(json.dumps(hooks, indent=2) + "\n")
     if name != "entry":
         return None
     rows, refs = [], {}

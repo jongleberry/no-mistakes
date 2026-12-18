@@ -84,3 +84,23 @@ function fieldTypes(t: (typeof specific)[number]['table'], label: (typeof specif
   query(`SELECT 1 FROM ${t}`)
   query(`SELECT 1 FROM ${label}`)
 }
+
+export const exportedTuple = [{ table: 'a_votes' }, { table: 'b_votes' }] as const
+function byType(t: (typeof exportedTuple)[number]['table']) {
+  query(`SELECT 1 FROM ${t}`)
+}
+function sameName(key: string) {
+  const row = rows.find(row => row.table === key)
+  if (!row) return
+  query(`SELECT 1 FROM ${row.table}`)
+}
+function byRow() {
+  const row: (typeof rows)[number] = rowsForType()
+  query(`SELECT 1 FROM ${row.table}`)
+}
+declare function rowsForType(): (typeof rows)[number]
+function unrelated(row: string) { return row.toUpperCase() }
+const stringRows = ['a_votes', 'b_votes']
+let assigned
+for (assigned of stringRows) {}
+for (const t of stringRows) query(`SELECT 1 FROM ${t}`)

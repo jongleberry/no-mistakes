@@ -36,7 +36,7 @@ impl ScopeVisitor<'_> {
     pub(super) fn bind_typed(&mut self, id: &BindingIdentifier<'_>, ty: &TSType<'_>) {
         let (rows, field) = if let Some(projection) = self.indexed_domain(ty) {
             if projection.1.is_none()
-                && self.domains().escapes.contains(id.name.as_str())
+                && self.domains().escapes.contains(&id.span.start)
                 && projection.0.items.iter().any(|row| !row.contains_key(""))
             {
                 return;
@@ -112,7 +112,12 @@ impl ScopeVisitor<'_> {
         {
             return None;
         }
-        let rows = self.array_rows(name.name.as_str())?;
+        // A type query reads the declared tuple even when its runtime array escapes via export.
+        let name = name.name.as_str();
+        if self.domain_scope(name) != Some(0) {
+            return None;
+        }
+        let rows = self.domains().arrays.get(name)?.clone();
         Some((rows, field))
     }
 }

@@ -80,6 +80,7 @@ impl ScopeVisitor<'_> {
         if candidates.is_empty() {
             return;
         }
+        uses.strings = strings;
         uses.visit_program(program);
         let unsafe_names = uses.finish(domains, spreads);
         for (name, array, annotation, narrow) in candidates {

@@ -3,9 +3,8 @@ use super::{
     Row, Rows, ScopeVisitor, Statement, UnaryOperator, VariableDeclarator,
 };
 use no_mistakes_ts_facts::ast::js_literal;
-pub(super) fn shape<'a, 'b>(
-    c: &'a CallExpression<'b>,
-) -> Option<(u32, &'a str, &'a str, Option<String>)> {
+type FindShape<'a> = ((u32, u32), &'a str, &'a str, Option<String>);
+pub(super) fn shape<'a, 'b>(c: &'a CallExpression<'b>) -> Option<FindShape<'a>> {
     let Expression::StaticMemberExpression(m) = unwrap_ts_wrappers(&c.callee) else {
         return None;
     };
@@ -47,7 +46,7 @@ pub(super) fn shape<'a, 'b>(
         return None;
     };
     Some((
-        xs.span.start,
+        (xs.span.start, obj.span.start),
         xs.name.as_str(),
         field.property.name.as_str(),
         match &b.right {

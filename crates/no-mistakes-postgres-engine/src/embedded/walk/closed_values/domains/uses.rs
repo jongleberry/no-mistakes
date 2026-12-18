@@ -7,6 +7,8 @@ use oxc_ast_visit::{walk, Visit};
 // declaration. Admit only the exact reads modeled by this analysis.
 #[derive(Default)]
 pub(super) struct Uses {
+    pub(super) strings: FxHashSet<String>,
+    locals: Vec<(String, u32, u32, u32)>,
     pub(super) safe: FxHashSet<u32>,
     pub(super) elements: Vec<(String, u32, u32, String)>,
     pub(super) references: FxHashMap<String, std::collections::BTreeSet<u32>>,
@@ -39,6 +41,12 @@ impl<'a> Visit<'a> for Uses {
         }
     }
     fn visit_for_of_statement(&mut self, s: &ForOfStatement<'a>) {
+        if let Expression::Identifier(xs) = unwrap_ts_wrappers(&s.right) {
+            if self.strings.contains(xs.name.as_str()) {
+                self.allow(&s.right);
+                return walk::walk_for_of_statement(self, s);
+            }
+        }
         if let (ForStatementLeft::VariableDeclaration(decl), Expression::Identifier(xs)) =
             (&s.left, unwrap_ts_wrappers(&s.right))
         {
@@ -77,6 +85,22 @@ impl<'a> Visit<'a> for Uses {
     fn visit_ts_type_query(&mut self, _: &TSTypeQuery<'a>) {}
     fn visit_statements(&mut self, stmts: &oxc_allocator::Vec<'a, Statement<'a>>) {
         use oxc_span::GetSpan;
+        for stmt in stmts {
+            if let Statement::VariableDeclaration(decl) = stmt {
+                for d in &decl.declarations {
+                    if let BindingPattern::BindingIdentifier(id) = &d.id {
+                        if d.type_annotation.is_some() {
+                            self.locals.push((
+                                id.name.to_string(),
+                                id.span.start,
+                                stmts[0].span().start,
+                                stmts[stmts.len() - 1].span().end,
+                            ));
+                        }
+                    }
+                }
+            }
+        }
         for pair in stmts.windows(2) {
             if let Some((start, check, end)) = find::guard(&pair[0], &pair[1]) {
                 self.guards.insert(start, end);
@@ -87,8 +111,9 @@ impl<'a> Visit<'a> for Uses {
                         Some(Expression::CallExpression(c)),
                     ) = (&d.id, d.init.as_ref().map(unwrap_ts_wrappers))
                     {
-                        if let Some((receiver, xs, _, _)) = find::shape(c) {
+                        if let Some(((receiver, parameter), xs, _, _)) = find::shape(c) {
                             self.safe.insert(receiver);
+                            self.safe.insert(parameter);
                             self.field_reads.insert(check);
                             self.elements.push((
                                 id.name.to_string(),
@@ -121,7 +146,15 @@ impl Uses {
         }
         // Spreading copies references. A write through any copy invalidates
         // the shared rows in its sources, including transitive spreads.
-        domains.escapes = self.references.into_keys().collect();
+        for (name, id, start, end) in self.locals {
+            if self
+                .references
+                .get(&name)
+                .is_some_and(|refs| refs.range(start..end).next().is_some())
+            {
+                domains.escapes.insert(id);
+            }
+        }
         for (copy, source) in spreads.iter().rev() {
             if domains.exported.contains(copy) {
                 domains.exported.insert(source.clone());

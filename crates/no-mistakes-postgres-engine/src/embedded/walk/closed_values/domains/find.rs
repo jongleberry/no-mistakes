@@ -57,7 +57,7 @@ pub(super) fn shape<'a, 'b>(
     ))
 }
 
-pub(super) fn guard(first: &Statement<'_>, second: &Statement<'_>) -> Option<(u32, u32)> {
+pub(super) fn guard(first: &Statement<'_>, second: &Statement<'_>) -> Option<(u32, u32, u32)> {
     let Statement::VariableDeclaration(decl) = first else {
         return None;
     };
@@ -90,7 +90,7 @@ pub(super) fn guard(first: &Statement<'_>, second: &Statement<'_>) -> Option<(u3
             | Statement::ThrowStatement(_)
             | Statement::ContinueStatement(_)
     )
-    .then_some((id.span.start, test.span.end))
+    .then_some((id.span.start, check.span.start, test.span.end))
 }
 
 impl ScopeVisitor<'_> {

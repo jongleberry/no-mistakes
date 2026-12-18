@@ -39,6 +39,9 @@ impl ScopeVisitor<'_> {
                     item.init.as_ref().map(unwrap_ts_wrappers)
                 {
                     let name = name.name.to_string();
+                    if matches!(stmt, Statement::ExportDeclaration(_)) {
+                        domains.exported.insert(name.clone());
+                    }
                     let narrow = item.type_annotation.is_none()
                         && item.init.as_ref().is_some_and(|init| {
                             matches!(
@@ -78,25 +81,9 @@ impl ScopeVisitor<'_> {
             return;
         }
         uses.visit_program(program);
-        for (name, start, end, array) in uses.elements {
-            if uses
-                .references
-                .get(&name)
-                .is_some_and(|refs| refs.range(start..end).next().is_some())
-            {
-                uses.unsafe_names.insert(array);
-            }
-        }
-        // Spreading copies references. A write through any copy invalidates
-        // the shared rows in its sources, including transitive spreads.
-        for (copy, source) in spreads.into_iter().rev() {
-            if uses.unsafe_names.contains(&copy) {
-                uses.unsafe_names.insert(source);
-            }
-        }
-        domains.guards = uses.guards;
+        let unsafe_names = uses.finish(domains, spreads);
         for (name, array, annotation, narrow) in candidates {
-            if !uses.unsafe_names.contains(&name) {
+            if !unsafe_names.contains(&name) {
                 if let Some((rows, widened)) = rows(array, domains) {
                     if annotation
                         .is_some_and(|ty| super::types::matches_tuple(&ty.type_annotation, &rows))

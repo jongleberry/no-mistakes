@@ -141,6 +141,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "open.ts",
+          "line": 69,
+          "message": "open.ts:69: publicRows is not a resolved, unchanged module-level const array of literals",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const r of publicRows) query(`SELECT 1 FROM ${r.table}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "open.ts",
+          "line": 70,
+          "message": "open.ts:70: sharedRows is not a resolved, unchanged module-level const array of literals",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const r of sharedRows) query(`SELECT 1 FROM ${r.table}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "open.ts",
+          "line": 78,
+          "message": "open.ts:78: executed SQL is not statically recoverable for bounded statements",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${typedRow.table}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "open.ts",
           "line": 8,
           "message": "open.ts:8: mutable is not a resolved, unchanged module-level const array of literals",
           "rule": "postgres-bounded-statements",
@@ -149,10 +173,26 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "open.ts",
+          "line": 83,
+          "message": "open.ts:83: assignedRows is not a resolved, unchanged module-level const array of literals",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const r of assignedRows) query(`SELECT 1 FROM ${r.table}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "open.ts",
           "line": 9,
           "message": "open.ts:9: missing is not a resolved, unchanged module-level const array of literals",
           "rule": "postgres-bounded-statements",
           "sourceLine": "for (const t of missing) query(`SELECT 1 FROM ${t}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "open.ts",
+          "line": 91,
+          "message": "open.ts:91: executed SQL is not statically recoverable for bounded statements",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${delayedHit.table}`)",
           "target": "unanalyzable"
         },
         {

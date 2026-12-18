@@ -38,6 +38,8 @@ export function fromBadTuple(table: (typeof BAD_TUPLE)[number], id: string) {
             .unwrap_or_default()
             .into_iter()
             .map(|f| f.sql)
+            // Fully recovered tuples publish complete variants instead of partial fragments.
+            .chain(facts.calls[idx].variants.iter().map(|v| v.sql_text.clone()))
             .collect()
     };
     assert_eq!(

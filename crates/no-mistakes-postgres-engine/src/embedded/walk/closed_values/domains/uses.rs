@@ -42,6 +42,9 @@ impl<'a> Visit<'a> for Uses {
         if let (ForStatementLeft::VariableDeclaration(decl), Expression::Identifier(xs)) =
             (&s.left, unwrap_ts_wrappers(&s.right))
         {
+            if decl.kind.is_const() {
+                self.allow(&s.right);
+            }
             if let Some(BindingPattern::BindingIdentifier(id)) =
                 decl.declarations.first().map(|d| &d.id)
             {
@@ -53,7 +56,6 @@ impl<'a> Visit<'a> for Uses {
                 ));
             }
         }
-        self.allow(&s.right);
         walk::walk_for_of_statement(self, s);
     }
     fn visit_template_literal(&mut self, t: &TemplateLiteral<'a>) {
@@ -76,7 +78,7 @@ impl<'a> Visit<'a> for Uses {
     fn visit_statements(&mut self, stmts: &oxc_allocator::Vec<'a, Statement<'a>>) {
         use oxc_span::GetSpan;
         for pair in stmts.windows(2) {
-            if let Some((start, end)) = find::guard(&pair[0], &pair[1]) {
+            if let Some((start, check, end)) = find::guard(&pair[0], &pair[1]) {
                 self.guards.insert(start, end);
                 if let Statement::VariableDeclaration(decl) = &pair[0] {
                     let d = &decl.declarations[0];
@@ -87,9 +89,10 @@ impl<'a> Visit<'a> for Uses {
                     {
                         if let Some((receiver, xs, _, _)) = find::shape(c) {
                             self.safe.insert(receiver);
+                            self.field_reads.insert(check);
                             self.elements.push((
                                 id.name.to_string(),
-                                end,
+                                stmts[0].span().start,
                                 stmts[stmts.len() - 1].span().end,
                                 xs.to_string(),
                             ));
@@ -99,5 +102,40 @@ impl<'a> Visit<'a> for Uses {
             }
         }
         walk::walk_statements(self, stmts);
+    }
+}
+impl Uses {
+    pub(super) fn finish(
+        mut self,
+        domains: &mut super::Domains,
+        spreads: Vec<(String, String)>,
+    ) -> FxHashSet<String> {
+        for (name, start, end, array) in self.elements {
+            if self
+                .references
+                .get(&name)
+                .is_some_and(|refs| refs.range(start..end).next().is_some())
+            {
+                self.unsafe_names.insert(array);
+            }
+        }
+        // Spreading copies references. A write through any copy invalidates
+        // the shared rows in its sources, including transitive spreads.
+        domains.escapes = self.references.into_keys().collect();
+        for (copy, source) in spreads.iter().rev() {
+            if domains.exported.contains(copy) {
+                domains.exported.insert(source.clone());
+            }
+            if self.unsafe_names.contains(copy) {
+                self.unsafe_names.insert(source.clone());
+            }
+        }
+        for (copy, source) in spreads {
+            if domains.exported.contains(&source) {
+                domains.exported.insert(copy);
+            }
+        }
+        domains.guards = self.guards;
+        self.unsafe_names
     }
 }

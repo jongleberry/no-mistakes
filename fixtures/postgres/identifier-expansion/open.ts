@@ -62,3 +62,31 @@ function asserted(t: (typeof spread)[number], s: (typeof strings)[number], key: 
   query(`SELECT 1 FROM ${key}`)
 }
 for (const t of spread) query(`SELECT 1 FROM ${t}`)
+
+export const publicRows = [{ table: 'a_votes' }]
+const sharedRows = [...publicRows]
+function deferredRead() {
+  for (const r of publicRows) query(`SELECT 1 FROM ${r.table}`)
+  for (const r of sharedRows) query(`SELECT 1 FROM ${r.table}`)
+}
+
+const rowTypes = [{ table: 'a_votes' }] as const
+declare function makeRow(): (typeof rowTypes)[number]
+const typedRow: (typeof rowTypes)[number] = makeRow()
+const escapedRow: any = typedRow
+escapedRow.table = 'b_votes'
+query(`SELECT 1 FROM ${typedRow.table}`)
+
+const assignedRows = [{ table: 'a_votes' }]
+let item
+for (item of assignedRows) item.table = 'b_votes'
+for (const r of assignedRows) query(`SELECT 1 FROM ${r.table}`)
+
+const delayedRows = [{ table: 'a_votes' }]
+function delayedWrite(key: string) {
+  function change() { delayedHit!.table = 'b_votes' }
+  const delayedHit = delayedRows.find(c => c.table === key)
+  if (!delayedHit) return
+  change()
+  query(`SELECT 1 FROM ${delayedHit.table}`)
+}

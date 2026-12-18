@@ -35,6 +35,12 @@ impl ScopeVisitor<'_> {
     }
     pub(super) fn bind_typed(&mut self, id: &BindingIdentifier<'_>, ty: &TSType<'_>) {
         let (rows, field) = if let Some(projection) = self.indexed_domain(ty) {
+            if projection.1.is_none()
+                && self.domains().escapes.contains(id.name.as_str())
+                && projection.0.items.iter().any(|row| !row.contains_key(""))
+            {
+                return;
+            }
             projection
         } else {
             let Some(values) = self.identifier_strings(ty) else {

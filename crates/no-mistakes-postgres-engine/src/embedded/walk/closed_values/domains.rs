@@ -32,6 +32,8 @@ struct Domain {
 pub(in crate::embedded::walk) struct Domains {
     // An entry proves the tuple shape. Its set lists fields widened by assertions.
     widened_fields: FxHashMap<String, FxHashSet<String>>,
+    exported: FxHashSet<String>,
+    escapes: FxHashSet<String>,
     arrays: FxHashMap<String, Arc<Rows>>,
     frames: Vec<FxHashMap<String, Domain>>,
     guards: FxHashMap<u32, u32>,
@@ -62,6 +64,9 @@ impl ScopeVisitor<'_> {
         self.scopes.iter().rposition(|s| s.contains_key(name))
     }
     fn array_rows(&self, name: &str) -> Option<Arc<Rows>> {
+        if !self.function_scopes.is_empty() && self.domains().exported.contains(name) {
+            return None;
+        }
         (self.domain_scope(name) == Some(0)).then(|| self.domains().arrays.get(name).cloned())?
     }
     fn missing_domain(&mut self, name: &str, reason: String) {

@@ -12,6 +12,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "assignment.ts",
+          "line": 5,
+          "message": "assignment.ts:5: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "options.client = makeClient(await (options.client?.query ?? direct)('SELECT id FROM original OFFSET 1'))",
+          "target": "offset"
+        },
+        {
           "file": "consumer.ts",
           "line": 7,
           "message": "consumer.ts:7: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
@@ -102,6 +110,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ],
       "unprovenMemberQuerySites": [
         {
+          "file": "assignment.ts",
+          "line": 7,
+          "reason": "unproven fallback left operand",
+          "receiver": "after",
+          "sourceLine": "after('SELECT id FROM replacement OFFSET 1')"
+        },
+        {
           "file": "consumer.ts",
           "line": 14,
           "reason": "unproven conditional alternate",
@@ -128,6 +143,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "reason": "unproven fallback left operand",
           "receiver": "run",
           "sourceLine": "run('SELECT id FROM posts OFFSET 1')"
+        },
+        {
+          "file": "intersection.ts",
+          "line": 6,
+          "reason": "unproven fallback left operand",
+          "receiver": "run",
+          "sourceLine": "run('SELECT id FROM uncertain OFFSET 1')"
         },
         {
           "file": "nested.ts",
@@ -179,7 +201,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "run('SELECT id FROM shadowed OFFSET 1')"
         }
       ],
-      "unprovenMemberQuerySql": 11,
+      "unprovenMemberQuerySql": 13,
       "warnings": []
     }
   }

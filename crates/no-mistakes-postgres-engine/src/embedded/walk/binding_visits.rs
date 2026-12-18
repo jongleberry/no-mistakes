@@ -39,6 +39,11 @@ impl<'a> ScopeVisitor<'a> {
     }
 
     fn walk_builder_write_member(&mut self, member: &ast::MemberExpression<'a>) {
+        self.walk_write_reference(member);
+        self.apply_member_write(member);
+    }
+
+    fn apply_member_write(&mut self, member: &ast::MemberExpression<'a>) {
         self.poison_stable_member_write(member);
         let object = match member {
             ast::MemberExpression::StaticMemberExpression(value) => Some(&value.object),
@@ -81,6 +86,9 @@ impl<'a> ScopeVisitor<'a> {
             }
             _ => {}
         }
+    }
+
+    fn walk_write_reference(&mut self, member: &ast::MemberExpression<'a>) {
         // The ordinary .text read projection must not exempt a write/delete
         // receiver. Walk each receiver/key once, including computed effects.
         match member {

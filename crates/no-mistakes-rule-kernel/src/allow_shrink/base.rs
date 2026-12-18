@@ -24,7 +24,14 @@ pub struct BaseFile {
 /// A file that does not exist at the base is simply absent. A bad revision, a
 /// missing merge base, or a blob Git cannot show is an error: the caller must
 /// fail the run instead of skipping the comparison.
-pub fn read_base_files(root: &Path, base_ref: &str) -> Result<Vec<BaseFile>> {
+///
+/// With `explicit` (a path relative to `root`, from `check --config`) only that
+/// file is read, because an explicit config loads alone with no discovery.
+pub fn read_base_files(
+    root: &Path,
+    base_ref: &str,
+    explicit: Option<&str>,
+) -> Result<Vec<BaseFile>> {
     let merge_base = merge_base(root, base_ref)?;
     let toplevel = git(root, &["rev-parse", "--show-toplevel"])
         .with_context(|| format!("resolve Git toplevel for {base_ref}"))?;
@@ -42,23 +49,30 @@ pub fn read_base_files(root: &Path, base_ref: &str) -> Result<Vec<BaseFile>> {
             format!("{prefix}/{name}")
         }
     };
-    let listed = git(
-        &toplevel,
-        &[
-            "ls-tree",
-            "-r",
-            "--name-only",
-            "-z",
-            &merge_base,
-            "--",
-            &at(".no-mistakes/rules"),
-        ],
-    )
-    .with_context(|| "list fragments at the merge base")?;
-    let mut paths: Vec<String> = CONFIG_EXTENSIONS
-        .iter()
-        .map(|extension| at(&format!(".no-mistakes.{extension}")))
-        .collect();
+    let listed = if explicit.is_some() {
+        String::new()
+    } else {
+        git(
+            &toplevel,
+            &[
+                "ls-tree",
+                "-r",
+                "--name-only",
+                "-z",
+                &merge_base,
+                "--",
+                &at(".no-mistakes/rules"),
+            ],
+        )
+        .with_context(|| "list fragments at the merge base")?
+    };
+    let mut paths: Vec<String> = match explicit {
+        Some(path) => vec![at(path)],
+        None => CONFIG_EXTENSIONS
+            .iter()
+            .map(|extension| at(&format!(".no-mistakes.{extension}")))
+            .collect(),
+    };
     paths.extend(
         listed
             .split('\0')
@@ -128,13 +142,20 @@ fn cat_file(toplevel: &Path, commit: &str, paths: &[String]) -> Result<Vec<Optio
     for path in paths {
         input.push_str(&format!("{commit}:{path}\n"));
     }
-    child
-        .stdin
-        .take()
-        .context("open git cat-file stdin")?
-        .write_all(input.as_bytes())
-        .context("write to git cat-file")?;
-    let output = child.wait_with_output().context("read git cat-file")?;
+    let mut stdin = child.stdin.take().context("open git cat-file stdin")?;
+    // Git answers each request as it reads it, so write from a thread while this one
+    // drains the output; writing it all first deadlocks once both pipes fill.
+    let (written, output) = std::thread::scope(|scope| {
+        let writer = scope.spawn(move || stdin.write_all(input.as_bytes()));
+        let output = child.wait_with_output();
+        (writer.join(), output)
+    });
+    let output = output.context("read git cat-file")?;
+    if let Ok(Err(error)) = written {
+        if output.status.success() {
+            return Err(error).context("write to git cat-file");
+        }
+    }
     if !output.status.success() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         bail!(

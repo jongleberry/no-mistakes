@@ -24,17 +24,19 @@ pub(super) fn findings(host: &impl ActionsRuleHost) -> Result<Vec<RuleFinding>> 
         return Ok(Vec::new());
     }
     let base_ref = host.allow_shrink_base().context(missing_base())?;
-    let files = read_base_files(host.root(), base_ref).with_context(|| unreadable(base_ref))?;
+    let explicit = host
+        .explicit_config_path()
+        .map(|path| relative_slash_path(host.root(), path));
+    let files = read_base_files(host.root(), base_ref, explicit.as_deref())
+        .with_context(|| unreadable(base_ref))?;
     let base = applications_in(&files, RULE_ID)?;
     let origins = host.rule_application_origins(RULE_ID);
     let mut matcher = Matcher::default();
     let mut findings = Vec::new();
     for ((rule, options), origin) in applications.iter().zip(options).zip(origins) {
-        let Some(options) = options else { continue };
-        let default_max = options
-            .max_minutes
-            .context(format!("{RULE_ID}: allowOnlyShrinks requires maxMinutes"))?;
         let file = relative_slash_path(host.root(), &origin.file);
+        // Every head application claims its base counterpart, opted in or not, so a
+        // later application with a repeated name cannot take one that is not its own.
         let found = matcher.find(
             &base,
             HeadApplication {
@@ -43,6 +45,10 @@ pub(super) fn findings(host: &impl ActionsRuleHost) -> Result<Vec<RuleFinding>> 
                 ordinal: origin.ordinal,
             },
         );
+        let Some(options) = options else { continue };
+        let default_max = options
+            .max_minutes
+            .context(format!("{RULE_ID}: allowOnlyShrinks requires maxMinutes"))?;
         let (base_entries, unmatched) = match found {
             BaseMatch::Found(app) => (base_map(Some(&app.options))?, None),
             BaseMatch::New { reason } => (BTreeMap::new(), Some(reason)),

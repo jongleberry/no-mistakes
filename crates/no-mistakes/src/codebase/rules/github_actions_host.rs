@@ -172,6 +172,12 @@ impl ActionsRuleHost for NoMistakesActionsHost<'_> {
     fn loaded_config_path(&self) -> Option<&Path> {
         self.config.loaded_config_path.0.as_deref()
     }
+    fn explicit_config_path(&self) -> Option<&Path> {
+        self.config
+            .allow_shrink_explicit_config
+            .then_some(self.config.loaded_config_path.0.as_deref())
+            .flatten()
+    }
     fn rule_application_origins(&self, rule_id: &str) -> Vec<ApplicationOrigin> {
         self.config.rule_application_origins(rule_id)
     }

@@ -135,3 +135,13 @@ fn batch_output_maps_missing_and_present_blobs() {
     assert!(parse_batch(b"abc blob zz\n", 1).is_err());
     assert!(parse_batch(b"", 1).is_err());
 }
+
+#[test]
+fn an_explicit_fragment_path_with_a_rules_mapping_is_read_as_a_config() {
+    let found = applications_in(
+        &[file(".no-mistakes/rules/a.yml", "rules:\n  - {rule: r}\n")],
+        RULE,
+    )
+    .unwrap();
+    assert_eq!(found.len(), 1);
+}

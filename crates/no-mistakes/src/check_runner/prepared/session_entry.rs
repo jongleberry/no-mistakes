@@ -21,6 +21,7 @@ pub(super) fn prepare_with_session(
     let mut config = config.as_ref().clone();
     config.effort_override = effort;
     config.allow_shrink_base = flags.allow_shrink_base.map(str::to_string);
+    config.allow_shrink_explicit_config = config_path.is_some_and(|path| !path.as_os_str().is_empty());
     config.allow_shrink_check = config.rules.iter().any(|rule| {
         rule.enabled
             && rule.rule == no_mistakes::codebase::rules::github_actions_job_timeouts::RULE_ID

@@ -30,15 +30,16 @@ pub fn applications_in(files: &[BaseFile], rule_id: &str) -> Result<Vec<Applicat
                 file.path
             )
         })?;
-        let rows = if file.path.contains(".no-mistakes/rules/") {
-            value
-        } else {
-            match value {
-                Value::Mapping(mut map) => map.remove("rules").unwrap_or(Value::Null),
-                Value::Null => Value::Null,
-                _ => bail!("config {} is not a mapping", file.path),
-            }
-        };
+        let rows =
+            if file.path.contains(".no-mistakes/rules/") && !matches!(value, Value::Mapping(_)) {
+                value
+            } else {
+                match value {
+                    Value::Mapping(mut map) => map.remove("rules").unwrap_or(Value::Null),
+                    Value::Null => Value::Null,
+                    _ => bail!("config {} is not a mapping", file.path),
+                }
+            };
         let rows = match rows {
             Value::Sequence(rows) => rows,
             Value::Null => Vec::new(),

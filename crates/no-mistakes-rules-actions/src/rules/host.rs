@@ -163,6 +163,11 @@ pub trait ActionsRuleHost: RuleSources + SuppressionSources + Sync {
     fn allow_shrink_base(&self) -> Option<&str>;
     /// Config file this run loaded, when there is a root config file.
     fn loaded_config_path(&self) -> Option<&Path>;
+    /// The config file `check --config` selected. Only that file loads, so only that
+    /// file is compared at the merge base; `None` means automatic discovery.
+    fn explicit_config_path(&self) -> Option<&Path> {
+        None
+    }
     /// Declaring file and position of each `rule_applications(rule_id)` entry,
     /// in the same order. Auto-discovered fragments are their own files.
     fn rule_application_origins(&self, rule_id: &str) -> Vec<ApplicationOrigin> {

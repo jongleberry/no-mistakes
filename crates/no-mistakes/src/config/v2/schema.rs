@@ -87,6 +87,10 @@ pub struct NoMistakesConfig {
     /// `check --base` ref for shrink-only allow lists. Not configuration.
     #[serde(skip)]
     pub allow_shrink_base: Option<String>,
+    /// Set when `check --config <file>` selected the config: only that file loads, so
+    /// shrink-only comparison reads only that file at the merge base. Not configuration.
+    #[serde(skip)]
+    pub allow_shrink_explicit_config: bool,
     /// Set on the check path so allow-list comparison runs after `--base` is known.
     #[serde(skip)]
     pub allow_shrink_check: bool,

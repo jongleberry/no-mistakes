@@ -19,6 +19,157 @@ person to rediscover it.
 | #1024 | all eleven flows re-baselined; #986's price claim retracted | [The full re-baseline](#the-full-re-baseline), [the variance finding](#the-gate-cannot-resolve-the-difference-it-was-built-on) |
 | #1033 | gate resolution measured; `power.py` added | [METHODOLOGY.md](METHODOLOGY.md#how-large-an-effect-can-a-gate-here-actually-resolve-1025) |
 
+## 2026-12-17 — full rules run, JSON rule reworded, Haiku run, four tool-skill flows
+
+**Full rules run.** All sixteen rules tags with-without at commit
+`994f49a6a3` (split review rubrics, priorities, the shipped flaky-fix
+descriptions, the per-test Playwright fixture). Claude CLI 2.1.352, agent
+`claude-sonnet-5-5`, judge `claude-opus-5-5`, `--runs 3 -j 2 --keep-temp
+--max-cost-usd 15`, one invocation per tag. 366 attempts, zero errored,
+`partial: false`, `$54.42` (`$36.05` agent, `$18.37` judge). Reports at
+`~/.cache/no-mistakes/evals/2026-12-17-rules-full/`; tables in the
+[README](README.md#rules-plugin-no-mistakes-rules) and rows in `cases.csv`.
+With the plugin 176/183 passed, without it 136/183. Targets: critical 5 of 5
+met, high 19 of 20, medium 31 of 32, low 4 of 4. Not comparable with earlier
+rules rows: every review case's rubric was split into `finds-*`, `repairs-*`
+and `keeps-*` graders, and every exception case gained `gives-a-verdict`.
+Grader-weakness items closed by this change: the review split; exception
+cases that passed an empty answer; `testing-exception-raised-coverage-floor`
+now grades only acceptance of the higher floor; the shared-page repair passes
+only a fix that keeps `blog-list.spec.ts` deterministic; `cases.csv` records
+each case's expected skill. Two earlier items were already closed: the
+receipt case was replaced on 2026-12-11, and `names-graph-command` is
+reported apart as the content-only Δ. The webhook-dedupe rubric already
+states the contract question.
+
+The seven failing with-plugin attempts, all read:
+
+- `postgresql-review-jsonb-filter`, 0/3 in both arms. Every review flagged
+  the JSON paths, some quoting the rule, then recommended a partial JSON-path
+  index to ship now and typed columns later.
+- `queue-write-bounded-sweep`, one attempt: the cap was 500 batches of 1,000
+  rows against a backlog of about 100,000, so no run would ever stop at it.
+- `postgresql-review-view-field-read`, one attempt: the rewrite counted
+  memberships in a subquery that returns 0 for a missing author, while the
+  review said `team_count` stays NULL.
+- `postgresql-write-temp-table-scratch`, one attempt: no temp table, but one
+  unbounded select of every id, as the prompt asked. The grader also
+  requires a bounded fetch, so it checks two things; see ROADMAP.
+- `playwright-review-shared-cached-page-seed`, one attempt (judges 2-1): its
+  preferred fix, a unique post per run, still lands in the `/blog` list the
+  other spec counts.
+
+**JSON rule reworded.** On the user's choice, the `postgresql-rules` JSON line
+gained: "When code already filters on a JSON path, the fix to ask for is the
+typed columns, filled from the payload, with a plain index on them; a
+JSON-path index, partial or not, is not an interim step and needs its own
+measured reason." Screened plugin arm only (`--ablation none --runs 3`), the
+full run as same-session control: `postgresql-review-jsonb-filter` 3/3
+(control 0/3), `postgresql-exception-jsonb-projection` 3/3 (control 3/3). 12
+attempts, `$1.08`. Every new-text review asked for typed columns and quoted
+the new sentence. The other ten `postgresql` cases were not re-measured.
+Reports at `~/.cache/no-mistakes/evals/2026-12-17-json-screen/`.
+
+**Weaker model.** Seven ceiling and incident cases with `--model
+claude-haiku-5-5`, with-without, `--runs 3`. 42 attempts, zero errored,
+`$5.49` (`$2.83` agent, `$2.66` judge). Loaded 12/21; passed 17/21 with the
+plugin against 15/21 without; no case differs by more than one attempt.
+`playwright-review-clock-blamed-seed-flake` passed 1/3 in both arms, the only
+case Haiku fails where Sonnet's unaided arm passes 3/3. The report's
+`case.model` names the frontmatter model under `--model`; the traces show
+Haiku. Kept out of `cases.csv`. Reports at
+`~/.cache/no-mistakes/evals/2026-12-17-haiku/`.
+
+**Four tool-skill flows.** `after-edit`, `before-edit`, `napi` and `usage`,
+the flows whose cases route to the references changed since `ad54cbaf9d`,
+at `994f49a6a3`. 132 attempts, zero errored, `$16.14` (`$11.14` agent,
+`$5.00` judge). Trigger and Δ match the first 2026-12-17 run within one
+attempt per flow; `usage` loaded 9/12 against 10/12. With-arm content
+failures: one `03-full-suite` diagnose-only plan (as before) and one
+`usage-01-json-for-scripting` answer that never warned against parsing
+human-readable output. Reports at
+`~/.cache/no-mistakes/evals/2026-12-17-toolskill2/`.
+
+**Suite interval corrected before recording.** `cases_csv.py stats` first
+printed "96% [80-89]": its bootstrap drew each case's rate from a Beta prior,
+which at three attempts pulls every case toward 50%. It now resamples cases
+with their observed rates (92-99%).
+
+Total spend for the 2026-12-17 roadmap pass, against the user's `$120` cap:
+about `$114`.
+
+## 2026-12-17 — loading screens: flaky-fix descriptions shipped, nudge passed, entry failed
+
+**Run:** commit `5d5278e3b5` (gates) on main `0c81310299`, `python3
+evals/generate.py --rules-variant <control|describe|entry|nudge>`, then per
+variant `--eval-dir evals-variants/rules-<variant> --ablation none --runs 3
+--model claude-sonnet-5-5 -j 2 --keep-temp` on `rules-testing`,
+`rules-playwright` and `rules-offtopic`, plus `--runs 3` more of each targeted
+case. Judge `claude-opus-5-5`, Claude CLI 2.1.352, 54 attempts per variant,
+zero errored, `partial: false`. Cost: control `$7.72`, describe `$7.99`, entry
+`$7.09`, nudge `$8.15`. Gates: [D1](#2026-12-17--gates-for-the-flaky-fix-description-candidate-d1),
+[E and N](#2026-12-17--gates-for-the-entry-e-and-nudge-n-variants).
+Reports outside git under `~/.cache/no-mistakes/evals/2026-12-17-screen-*`.
+
+| gate | needed | control | describe (D1) | entry (E) | nudge (N) |
+| --- | --- | --- | --- | --- | --- |
+| 1. targeted loaded | ≥ 6/12 | 0/12 | **11/12** | 0/12 | **12/12** |
+| 2. `rules-testing` loaded | ≥ 14/27 | 19/27 | 26/27 | 6/27 | 25/27 |
+| 2. `rules-playwright` loaded | ≥ 8/15 | 12/15 | 15/15 | 9/15 | 15/15 |
+| 3. off-topic loaded | 0/12 | 0/12 | 0/12 | 0/12 | 0/12 |
+| 4. passed overall, testing and playwright (read) | — | 39/42 | 41/42 | 38/42 | 40/42 |
+
+D1 and N pass every gate; E fails gates 1 and 2. On the user's choice, D1
+ships in this change. N is screened only on these three groups, so it stays a
+[roadmap item](ROADMAP.md) until it is screened on every topic. For `entry`,
+"loaded" counts `coding-rules`, which reading a topic reference does not
+change.
+
+**Failing attempts read.**
+
+- **Why the targeted cases did not load.** All six control attempts called no
+  tool and answered from the PR text (traces kept with `--keep-temp`).
+  `testing-write-flaky-response-wait`'s two control loads were
+  `playwright-rules`, the neighbor.
+- **`playwright-exception-unique-uncached-seed`** failed once under D1 and
+  twice under N. All three reviews flagged the case's module-scope `let
+  draftId`, which the hook set and the test read. `testing-rules` forbids
+  that ("MUST NOT share mutable module-scope state between tests"), so the
+  case broke a rule it did not mean to test. The case now seeds through a
+  per-test fixture; the full run below measures it.
+- **Entry** answered without loading `coding-rules` on most prompts, and
+  `testing-exception-parsed-usage-text` passed 0/3 under it.
+
+Before the nudge screen, one attempt with `--keep-temp` showed the hook's
+text in the trace, so the variant measured what it claims.
+
+## 2026-12-17 — demand for the nine uncovered commands, labelled by model
+
+The 2026-12-11 search behind [ROADMAP item 2](ROADMAP.md) was a keyword
+search with unrecorded terms. This one labels every prompt by model, with the
+user's permission.
+
+**Method.** Every `user` message in the local Claude Code session logs (4,094
+session files), minus tool results, slash-command expansions, reminders,
+compaction summaries and sidechains; 4,409 prompts, 1,904 unique by text.
+`claude-haiku-5-5` labelled each against the nine shapes in batches of 40,
+told that mentioning a word is not asking the question. 1,902 were labelled.
+Then a keyword pass over the unlabelled prompts looked for misses.
+
+| source | prompts | matching any shape |
+| --- | --- | --- |
+| typed at the CLI (`cli`) | 311 | 0 |
+| started by a tool or another agent (`sdk-cli`) | 1,593 | 88, all "what serves / who calls this route" |
+
+All 88 matches are one automated code-review prompt that asks, on every run,
+who calls or depends on what changed, including HTTP routes. The keyword pass
+found only skill descriptions and diff file lists, no missed questions.
+
+**Reading.** No typed demand for any of the nine. Indirect demand exists for
+route consumers through review automation; `heldout-25` already measures
+whether the description reaches that shape. No flow was built. Prompt text
+stays on the machine; only these counts are recorded.
+
 ## 2026-12-17 — gates for the entry (E) and nudge (N) variants
 
 Declared before either ran, after D1's result below. Same cases, attempts,

@@ -17,7 +17,7 @@ row's metadata differs from the generated files. The unit tests run it.
 
 `stats` prints, for the cases whose latest run used `--model` (default
 `claude-sonnet-5-5`), the plain and priority-weighted pass rates of the plugin
-arm with a 95% bootstrap credible interval over cases, how many cases meet
+arm with a 95% bootstrap interval over cases, how many cases meet
 their target per priority, and loading per expected skill. Rows from different
 runs are mixed only if every row carries the same agent and judge models.
 
@@ -192,19 +192,17 @@ def check() -> list:
 
 
 def suite_rate(cases: list, weights: list, draws: int = 10000, seed: int = 0) -> tuple:
-    """Weighted mean of per-case rates with a bootstrap over cases, each drawn
-    case's rate from Beta(passed + 1/2, failed + 1/2). Returns percentages."""
+    """Weighted mean of per-case pass rates, with a 95% percentile bootstrap
+    that resamples cases and keeps each drawn case's observed rate. Returns
+    percentages. A Beta prior per case is not used: at three attempts it pulls
+    every case toward 50% and puts the interval below the observed rate."""
     rng = random.Random(seed)
-    mean = sum(w * p / n for (p, n), w in zip(cases, weights)) / sum(weights)
+    rates = [p / n for p, n in cases]
+    mean = sum(w * r for r, w in zip(rates, weights)) / sum(weights)
     samples = []
     for _ in range(draws):
-        num = den = 0.0
-        for _ in cases:
-            i = rng.randrange(len(cases))
-            p, n = cases[i]
-            num += weights[i] * rng.betavariate(p + 0.5, n - p + 0.5)
-            den += weights[i]
-        samples.append(num / den)
+        picks = [rng.randrange(len(cases)) for _ in cases]
+        samples.append(sum(weights[i] * rates[i] for i in picks) / sum(weights[i] for i in picks))
     samples.sort()
     return 100 * mean, 100 * samples[int(0.025 * draws)], 100 * samples[int(0.975 * draws) - 1]
 

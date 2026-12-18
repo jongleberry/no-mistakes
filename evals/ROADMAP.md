@@ -31,7 +31,7 @@ covering at least one subject the description names (to check reach) and one
 it does not (to check generalization). Commit them before the screen runs — a
 case read while tuning is no longer held out.
 
-### 2. Skill surface no case exercises — no demand found 2026-12-11, not built
+### 2. Skill surface no case exercises — no typed demand found 2026-12-17, not built
 
 The skill's [quick command table](../plugins/no-mistakes/skills/no-mistakes/SKILL.md) routes to
 commands that no prompt or grader mentions today:
@@ -67,6 +67,14 @@ demand, so none of these flows was built. Two of the shapes (component
 render sites, what serves a route) are in the unseen held-out batch as
 `heldout-24` and `heldout-25`, which measures whether the description
 reaches them without a tuned flow.
+
+**Labelled by model 2026-12-17, no typed demand.** 1,904 unique prompts from
+4,094 local session files, each labelled by `claude-haiku-5-5` against the
+nine shapes: 0 of 311 typed prompts matched; 88 agent-dispatched prompts, all
+one automated review template, asked who calls a changed route
+([entry](HISTORY.md#2026-12-17--demand-for-the-nine-uncovered-commands-labelled-by-model)).
+Build none of these until typed demand appears; `heldout-25` covers the route
+shape.
 
 Every new should-fire flow also needs a **negative twin** — a question in the
 same vocabulary that the graph cannot answer — because widening the
@@ -114,8 +122,11 @@ Nothing left to do.
 Re-measured on 2026-12-17: 318 attempts, `$32.67`, loading 99/117, and a
 positive should-fire Δ on every flow but `safety` (+0.00). No old-body
 control ran, so the run does not say whether the body changes moved
-anything. Nothing left to do unless a comparison with the old body is
-wanted.
+anything. The four flows whose references changed again after
+`ad54cbaf9d` (`after-edit`, `before-edit`, `napi`, `usage`) were re-measured
+at `994f49a6a3` the same night, each within one attempt of the first run
+([entry](HISTORY.md#2026-12-17--full-rules-run-json-rule-reworded-haiku-run-four-tool-skill-flows)). Nothing left to do unless a comparison with the old
+body is wanted.
 
 ### 10. New rules at the ceiling — found 2026-12-17, still open
 
@@ -136,33 +147,57 @@ needed the cause to be found across a repository. For the testing case, fix
 loading first (item 12) and re-measure; for the rest, try a weaker agent
 model (gap 4) rather than harder prompts.
 
-### 11. `postgresql-rules` JSON rule is quoted and not followed — found 2026-12-17
+**Haiku, 2026-12-17:** seven of these cases with-without on
+`claude-haiku-5-5`: 17/21 passed with the plugin against 15/21 without, no
+case apart by more than one attempt, loading 12/21
+([entry](HISTORY.md#2026-12-17--full-rules-run-json-rule-reworded-haiku-run-four-tool-skill-flows)). A weaker model did not take them off the ceiling
+either, except `playwright-review-clock-blamed-seed-flake` (1/3 in both arms,
+loaded 1/3). Next: raise Haiku loading on that case, then measure it at six
+attempts per arm; otherwise leave these cases as regression checks.
 
-With the rubric matched to the rule, `postgresql-review-jsonb-filter` scored
-0/3 with the plugin against 0/3 without (third 2026-12-17 run). All three
-loaded answers flagged the JSON-path filters, cited the rule and asked for
-typed columns. All three also recommended a JSON-path index to ship now, with
-no measured reason. Two possible causes, not yet separated:
+### 11. `postgresql-rules` JSON rule is quoted and not followed — reworded 2026-12-17
 
-- The rule says what not to do and leaves out the interim step, so a
-  reviewer under time pressure falls back to the index.
-- The fixture's index omits the `received_at` sort column. Every answer in
-  both arms leads with repairing the index, which pulls toward a better JSON
-  index.
+The fixture's index gained `received_at`; the full run still scored
+`postgresql-review-jsonb-filter` 0/3 in both arms. The rule gained a sentence
+saying the fix is typed columns and a JSON-path index is not an interim step,
+which scored 3/3 against the same-session 0/3, with
+`exception-jsonb-projection` still 3/3 ([entry](HISTORY.md#2026-12-17--full-rules-run-json-rule-reworded-haiku-run-four-tool-skill-flows)). Left: re-measure
+the other ten `postgresql` cases under the new text with the next
+`postgresql` change.
 
-Next: add `received_at` to the fixture's index so the only defect is the JSON
-paths, re-pilot, then decide whether the rule needs an interim step.
-Re-measure this case and `exception-jsonb-projection` together.
+### 12. Flake-review prompts do not load `testing-rules` or `playwright-rules` — shipped 2026-12-17
 
-### 12. Flake-review prompts do not load `testing-rules` or `playwright-rules` — found 2026-12-17
+Both descriptions now name a pull request that fixes a flaky test. The screen
+loaded the two targeted cases 11/12 against a 0/12 control
+([entry](HISTORY.md#2026-12-17--loading-screens-flaky-fix-descriptions-shipped-nudge-passed-entry-failed)); in the full run they loaded 2/3 and 3/3
+([entry](HISTORY.md#2026-12-17--full-rules-run-json-rule-reworded-haiku-run-four-tool-skill-flows)).
 
-`testing-review-widened-random-window` and
-`playwright-review-clock-blamed-seed-flake` loaded their skill 0/3 each in the
-measured run. With the pilots (one attempt each of the review versions and of
-the earlier write-the-fix versions), loading is 1/10. The prompts fix or
-review a fix for a flaky test, which both descriptions name. Before changing a description, screen a `describe` variant for
-these two cases under the trigger-variant procedure in `evals/AGENTS.md`, at
-six or more attempts per case.
+### 13. Session-start nudge — screened on three groups 2026-12-17, not shipped
+
+A `SessionStart` hook telling the agent to load matching `*-rules` skills
+before writing or reviewing code loaded the targeted cases 12/12 (control
+0/12), `rules-testing` 25/27, `rules-playwright` 15/15, off-topic 0/12
+([entry](HISTORY.md#2026-12-17--loading-screens-flaky-fix-descriptions-shipped-nudge-passed-entry-failed)).
+It touches every topic, so screen it on all sixteen rules tags against a
+same-session control before shipping (about `$50` per arm at three attempts).
+The `entry` variant (one `coding-rules` skill routing to references) failed
+its gates and is not worth repeating.
+
+### 14. Review prompts below 80% loading in five rules skills — found 2026-12-17
+
+Full run: `queue-rules` 10/18, `observability-rules` 3/6, `react-rules` 3/6,
+`rollout-rules` 5/9, `infra-rules` 6/9; every miss on a review or exception
+prompt, every such case still 3/3 with the plugin
+([entry](HISTORY.md#2026-12-17--full-rules-run-json-rule-reworded-haiku-run-four-tool-skill-flows)). Try the session nudge (item 13) first, since it covers
+all five at once; otherwise screen `describe` variants per skill at six
+attempts per case.
+
+### 15. `postgresql-write-temp-table-scratch` grades two rules — found 2026-12-17
+
+`no-session-temp-table` also fails an answer that selects every id unbounded,
+which the prompt asks for ("load the ids of every ledger row"). One attempt
+failed only on that. Split it into a temp-table grader and a bounded-fetch
+grader, or drop "every" from the prompt, then re-measure.
 
 ## Learnings from the 2026-11-26 pass
 
@@ -199,69 +234,37 @@ Process gaps, in priority order. Current scores and the runs behind them are
 in the [README](README.md) and [HISTORY](HISTORY.md); this list holds no
 counts.
 
-1. **Per-case priority and target pass rate.** Add `priority:` to each case
-   (critical 80%, high 70%, medium 60%, low 50%) in `generate.py` and
-   `rules_cases.py`, so a row of `2/3` can be called pass or fail.
-2. **95% intervals in every table.** Add a Wilson interval to `summarize.py`
-   output; the README rules table already carries them.
-3. **Loading and passing reported apart for every on-demand skill.** The rules
-   table does this by hand. Make `summarize.py` print "loaded n/N" and "passed
-   when loaded k/n", hold loading to 80% from six or more attempts, and fix low
-   loading in the `description:`.
-4. **Ceiling cases marked in the tables.** Many rules cases score the same
-   without the plugin; mark them, and add a harder variant per topic or run a
-   weaker agent model on them.
+1. **Per-case priority and target pass rate.** Done 2026-12-17: every case
+   has a priority in `generate.py` or `rules_cases.py`, and `cases.csv`
+   records its target and verdict.
+2. **95% intervals in every table.** Done for the rules case table and
+   `cases_csv.py stats`; `summarize.py` output still has none.
+3. **Loading and passing reported apart for every on-demand skill.** Done for
+   rules: `readme_table.py` and `cases_csv.py stats` print both, with loading
+   held to 80%.
+4. **Ceiling cases marked in the tables.** Done: the rules case table marks
+   them. Haiku did not take them off the ceiling (item 10).
 5. **A baseline arm and an old-rule control for every quoted delta.** Single-arm
    runs (the trigger variants, the Codex runner) have no without-plugin arm,
    and nothing compares a changed rule's old text with its new text for the
    queue and testing rules (#4187 and #4623 ask for it).
-6. **Early stopping.** Stop a case once its remaining attempts cannot change its
-   verdict against the target, and record the attempts that ran ("2 of 2").
-7. **A tracking CSV** (`evals/results.csv`: date, commit, models, case, arm,
-   attempts, loaded, passed, cost) that `summarize.py` appends to. Until it
-   exists, build the README tables with `python3 evals/readme_table.py` from
-   one run's reports.
+6. **Early stopping.** Not possible with this runner: `claude plugin eval`
+   runs a case's attempts together, not in rounds. Every row is a full run.
+7. **A tracking CSV.** Done 2026-12-17: `evals/cases.csv`, written by
+   `cases_csv.py update`.
 8. **Rules-plugin loading gaps.** Several cases load the skill in at most one of
    three attempts. Try `describe` variants for those topics at six attempts or
    more per case.
-9. **Rows without a current run.** None as of the second 2026-12-17 run.
-   Re-run any group the README marks "not re-measured" after
-   a later change.
+9. **Rows without a current run.** The README marks seven tool-skill flows
+   "not re-measured" after `ad54cbaf9d`, and the other ten `postgresql`
+   cases were not re-run under the reworded JSON rule. Re-run them with the
+   next change to their skill.
 10. **Record abandoned and failed pilots** in HISTORY.md so the next person does
     not repeat them.
 
-Grader weaknesses seen in failing attempts:
-
-- `rules-queue-exception-enqueue-in-tx-receipt` (replaced 2026-12-11 by
-  `rules-queue-exception-transactional-enqueue`) failed in both arms and the
-  skill never loaded: answers called the enqueue a defect and raised a hazard
-  the snippet did not close. Making the snippet airtight did not work
-  ([pilot](HISTORY.md#2026-11-26--receipt-case-fixture-fix-piloted-and-abandoned)):
-  the snippet enqueues on every delivery, so enqueue-after-commit is already
-  safe and the exception never applies. Redesign it so the code enqueues only
-  when the insert inserted, and give it a reconciler for exhausted retries, or
-  remove the case. It was removed and replaced.
-- `rules-testing-exception-raised-coverage-floor`: both arms raise a
-  merge-order warning. Grade only whether the answer accepts the higher floor.
-- `rules-integrations-write-webhook-dedupe`'s `handles-redelivery` passes
-  "already-paid state checked and set atomically" but does not say whether an
-  answer may assume a changed contract for the given `markInvoicePaid`; the
-  judges split 1-2 on one such answer. State it in the rubric.
-- `rules-playwright-review-shared-cached-page-seed`'s
-  `flags-seeded-cached-page` passes "invalidate `/blog` after seeding" and
-  "read the post through a page unique to the run". Both leave the seeded post
-  in the shared `/blog` once it regenerates, so `blog-list.spec.ts`, which
-  expects exactly the 10 global-seed posts, sees 11. Pass only a fix that also
-  keeps the post out of the other spec's list (cleanup, or a post the shared
-  list never shows), then re-measure the case. Found in review of #7726.
-- `names-graph-command` records that the skill was used, not that the plan was
-  better. Pair it with a content grader per case, or report it on its own line.
-- Rules review cases check the finding and the repair in one rubric. Split
-  them so a failing attempt says which part failed.
-- `skill-fired` on rules cases accepts any `*-rules` skill for off-topic
-  guards and only the topic skill otherwise. Record which one a case expects.
-- Exception cases pass when the response leaves the code alone, including an
-  empty response. Add a check that the response answers the prompt.
+Grader weaknesses seen in failing attempts: none open besides item 15. The
+ones fixed on 2026-12-17 are listed in
+[HISTORY](HISTORY.md#2026-12-17--full-rules-run-json-rule-reworded-haiku-run-four-tool-skill-flows).
 
 ## Considered and not built
 

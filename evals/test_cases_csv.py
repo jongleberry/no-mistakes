@@ -50,6 +50,12 @@ class CasesCsvTest(unittest.TestCase):
         self.assertLess(low, mean)
         self.assertLess(mean, high)
 
+    def test_rate_interval_contains_observed_rate(self):
+        cases = [(3, 3)] * 55 + [(2, 3)] * 4 + [(1, 3)] * 2
+        mean, low, high = cases_csv.suite_rate(cases, [1] * len(cases), draws=500)
+        self.assertLessEqual(low, mean)
+        self.assertLessEqual(mean, high)
+
 
 if __name__ == "__main__":
     unittest.main()

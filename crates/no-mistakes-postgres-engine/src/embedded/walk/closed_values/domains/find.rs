@@ -4,7 +4,10 @@ use super::{
 };
 use no_mistakes_ts_facts::ast::js_literal;
 type FindShape<'a> = ((u32, u32), &'a str, &'a str, Option<String>);
-pub(super) fn shape<'a, 'b>(c: &'a CallExpression<'b>) -> Option<FindShape<'a>> {
+pub(super) fn shape<'a, 'b>(
+    c: &'a CallExpression<'b>,
+    resolve: impl FnOnce(&str) -> Option<String>,
+) -> Option<FindShape<'a>> {
     let Expression::StaticMemberExpression(m) = unwrap_ts_wrappers(&c.callee) else {
         return None;
     };
@@ -32,14 +35,7 @@ pub(super) fn shape<'a, 'b>(c: &'a CallExpression<'b>) -> Option<FindShape<'a>> 
     let Expression::Identifier(obj) = unwrap_ts_wrappers(&field.object) else {
         return None;
     };
-    if f.r#async
-        || obj.name != id.name
-        || b.operator != BinaryOperator::StrictEquality
-        || !matches!(
-            b.right,
-            Expression::Identifier(_) | Expression::StringLiteral(_)
-        )
-    {
+    if f.r#async || obj.name != id.name || b.operator != BinaryOperator::StrictEquality {
         return None;
     }
     let Expression::Identifier(xs) = unwrap_ts_wrappers(&m.object) else {
@@ -51,7 +47,9 @@ pub(super) fn shape<'a, 'b>(c: &'a CallExpression<'b>) -> Option<FindShape<'a>> 
         field.property.name.as_str(),
         match &b.right {
             Expression::StringLiteral(key) => Some(js_literal(key).into_owned()),
-            _ => None,
+            Expression::Identifier(key) if key.name != id.name => resolve(key.name.as_str()),
+            Expression::Identifier(_) => None,
+            _ => return None,
         },
     ))
 }
@@ -140,7 +138,11 @@ impl ScopeVisitor<'_> {
         let Some(Expression::CallExpression(c)) = d.init.as_ref().map(unwrap_ts_wrappers) else {
             return;
         };
-        let Some((_, xs, field, key)) = shape(c) else {
+        let Some((_, xs, field, key)) = shape(c, |name| {
+            let binding = self.lookup(name)?;
+            self.scalar_literals.get(&binding.value_identity?)?;
+            binding.sql
+        }) else {
             return;
         };
         let Some(&after) = self.domains().guards.get(&id.span.start) else {

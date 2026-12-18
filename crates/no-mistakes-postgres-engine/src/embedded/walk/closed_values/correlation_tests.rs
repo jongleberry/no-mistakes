@@ -87,3 +87,11 @@ fn distinct_parameters_keep_the_cross_pairs() {
         ]
     );
 }
+
+#[test]
+fn named_find_key_excludes_unreachable_locks() {
+    assert_eq!(
+        super::fixture::texts("named-find.ts", 0),
+        ["SELECT a_id FROM a_votes FOR UPDATE"]
+    );
+}

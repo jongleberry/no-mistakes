@@ -114,7 +114,7 @@ impl<'a> Visit<'a> for Uses {
                         Some(Expression::CallExpression(c)),
                     ) = (&d.id, d.init.as_ref().map(unwrap_ts_wrappers))
                     {
-                        if let Some(((receiver, parameter), xs, _, _)) = find::shape(c) {
+                        if let Some(((receiver, parameter), xs, _, _)) = find::shape(c, |_| None) {
                             self.safe.insert(receiver);
                             self.safe.insert(parameter);
                             self.field_reads.insert(check);

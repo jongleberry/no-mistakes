@@ -111,6 +111,8 @@ fn parse_single_document(root: &Path, document: &ConfigDocument) -> Result<NoMis
         &mut provenance,
     );
     let documents = std::slice::from_ref(document);
+    // A lone config skips the merge, so check its rule names here like the merge does.
+    super::named_entries::check_rule_names(&value, &document.path, documents)?;
     let mut config = super::fragment_validation::deserialize(value, &provenance, documents)?;
     super::fragment_validation::validate(&config, &provenance, documents, &document.path)?;
     config.config_provenance = provenance;

@@ -3,6 +3,27 @@ use serde_yaml::Value;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
+/// Reject a repeated rule name in one config document, naming both `file:line`s.
+/// Only `rules` is checked, so other named sequences keep their single-file meaning.
+pub(super) fn check_rule_names(
+    value: &Value,
+    path: &Path,
+    documents: &[super::ConfigDocument],
+) -> Result<()> {
+    let Some(rules) = value.as_mapping().and_then(|map| map.get("rules")) else {
+        return Ok(());
+    };
+    let mut only_rules = serde_yaml::Mapping::new();
+    only_rules.insert(Value::String("rules".into()), rules.clone());
+    NamedEntries::default().check(
+        &Value::Mapping(only_rules),
+        "",
+        path,
+        None,
+        &|path, key, name, nth| super::named_locations::locate(documents, path, key, name, nth),
+    )
+}
+
 #[derive(Default)]
 pub(super) struct NamedEntries(BTreeMap<(String, String), PathBuf>);
 

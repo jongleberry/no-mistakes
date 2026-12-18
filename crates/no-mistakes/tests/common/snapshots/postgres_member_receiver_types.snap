@@ -21,6 +21,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "caller.ts",
+          "line": 40,
+          "message": "caller.ts:40: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "c.db.query('TRUNCATE before_imported')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "caller.ts",
           "line": 9,
           "message": "caller.ts:9: executed SQL must not use TRUNCATE",
           "rule": "postgres-sql-statement-policy",
@@ -40,9 +48,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 18,
           "receiver": "c.db",
           "sourceLine": "c.db.query('TRUNCATE after_loop_write')"
+        },
+        {
+          "file": "caller.ts",
+          "line": 23,
+          "receiver": "c.db",
+          "sourceLine": "const run = () => c.db.query('TRUNCATE deferred')"
+        },
+        {
+          "file": "caller.ts",
+          "line": 31,
+          "receiver": "c.db",
+          "sourceLine": "if (!first) c.db.query('TRUNCATE later_iteration')"
+        },
+        {
+          "file": "caller.ts",
+          "line": 41,
+          "receiver": "c.db",
+          "sourceLine": "const run = () => c.db.query('TRUNCATE deferred_imported')"
         }
       ],
-      "unprovenMemberQuerySql": 2,
+      "unprovenMemberQuerySql": 5,
       "warnings": []
     }
   },

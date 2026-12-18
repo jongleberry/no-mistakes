@@ -82,6 +82,7 @@ fn captured_call(capture: &QueryCapture) -> MemberCall {
 
 impl ScopeVisitor<'_> {
     pub(in crate::embedded::walk) fn downgrade_escaped_member_calls(&mut self) {
+        self.discard_replaced_parameters();
         let blocked = self
             .member_query_proof
             .calls

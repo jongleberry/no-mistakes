@@ -47,34 +47,111 @@ impl ScopeVisitor<'_> {
     }
 }
 
-// Keep replacements separate from receiver escapes. A later loop write cannot
-// reach backward to a query before the loop.
+use crate::embedded::UnprovenMemberQuery;
+
 pub(super) struct Replacement {
     parent: Vec<String>,
     key: Option<String>,
+    context: Context,
+}
+
+pub(super) struct ParameterCall {
+    start: u32,
+    path: Vec<String>,
+    sequence: u32,
+    span: (u32, u32),
+    site: Option<UnprovenMemberQuery>,
+    context: Context,
+}
+
+struct Context {
+    function: Option<u32>,
+    execution_loop: Option<u32>,
+    event: u32,
     branches: Vec<(Option<u32>, u32, bool)>,
 }
 
-impl ScopeVisitor<'_> {
-    pub(in crate::embedded::walk) fn parameter_replaced(
-        &self,
-        start: u32,
-        path: &[String],
-    ) -> bool {
-        let Some(writes) = self.member_query_proof.replacements.get(&start) else {
+impl Replacement {
+    fn reaches(&self, call: &ParameterCall) -> bool {
+        let Some(child) = call
+            .path
+            .strip_prefix(self.parent.as_slice())
+            .and_then(|rest| rest.first())
+        else {
             return false;
         };
-        let branches = &self.call_fragment_state.param_append_branches;
-        writes.iter().any(|write| {
-            // A computed key may replace any child, but never the parent itself.
-            path.strip_prefix(write.parent.as_slice())
-                .and_then(|rest| rest.first())
-                .is_some_and(|child| write.key.as_ref().is_none_or(|key| key == child))
-                && !write
-                    .branches
-                    .iter()
-                    .any(|&(owner, id, arm)| branches.contains(&(owner, id, !arm)))
-        })
+        if self.key.as_ref().is_some_and(|key| key != child) {
+            return false;
+        }
+        let write = &self.context;
+        let read = &call.context;
+        // A deferred body or another iteration may observe a later write.
+        // Only a shared loop can carry the write back to this particular call.
+        if write.execution_loop.is_some() && write.execution_loop == read.execution_loop {
+            return true;
+        }
+        (write.event <= read.event || write.function != read.function)
+            && !write
+                .branches
+                .iter()
+                .any(|&(owner, id, arm)| read.branches.contains(&(owner, id, !arm)))
+    }
+}
+
+impl ScopeVisitor<'_> {
+    fn parameter_context(&self) -> Context {
+        Context {
+            function: self.member_query_proof.function_ids.last().copied(),
+            execution_loop: self.execution_loop,
+            event: self.member_query_proof.next_event,
+            branches: self.call_fragment_state.param_append_branches.clone(),
+        }
+    }
+
+    pub(in crate::embedded::walk) fn note_parameter_call(
+        &mut self,
+        start: u32,
+        path: Vec<String>,
+        sequence: u32,
+        span: (u32, u32),
+        site: Option<UnprovenMemberQuery>,
+    ) {
+        let context = self.parameter_context();
+        self.member_query_proof.parameter_calls.push(ParameterCall {
+            start,
+            path,
+            sequence,
+            span,
+            site,
+            context,
+        });
+    }
+
+    pub(super) fn discard_replaced_parameters(&mut self) {
+        let proof = &mut self.member_query_proof;
+        let mut spans = crate::fx::FxHashSet::default();
+        for call in proof.parameter_calls.drain(..) {
+            let Some(writes) = proof.replacements.get(&call.start) else {
+                continue;
+            };
+            if !writes.iter().any(|write| write.reaches(&call)) {
+                continue;
+            }
+            spans.insert(call.span);
+            proof.typed.requests.remove(&call.sequence);
+            let pending = self.diagnostic_member_queries.remove(&call.sequence);
+            self.unproven_member_queries.extend(call.site.or(pending));
+        }
+        if !spans.is_empty() {
+            self.pending_calls.retain(|call| {
+                !self
+                    .pending_spans
+                    .get(&call.seq)
+                    .is_some_and(|span| spans.contains(span))
+            });
+            self.pending_spans.retain(|_, span| !spans.contains(span));
+            self.discard_call_spans_in(&spans);
+        }
     }
 
     pub(in crate::embedded::walk) fn revoke_parameter_property(
@@ -93,6 +170,7 @@ impl ScopeVisitor<'_> {
                 .static_property_name()
                 .and_then(|name| name.as_str())
                 .map(str::to_owned);
+            let context = self.parameter_context();
             self.member_query_proof
                 .replacements
                 .entry(start)
@@ -100,7 +178,7 @@ impl ScopeVisitor<'_> {
                 .push(Replacement {
                     parent,
                     key,
-                    branches: self.call_fragment_state.param_append_branches.clone(),
+                    context,
                 });
         }
     }

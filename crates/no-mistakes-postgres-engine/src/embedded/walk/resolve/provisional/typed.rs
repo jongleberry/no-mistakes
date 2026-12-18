@@ -16,13 +16,12 @@ pub(super) fn record(
     let Some((start, path)) = visitor.parameter_path(receiver) else {
         return false;
     };
-    let replaced = visitor.parameter_replaced(start, &path);
     let callback = path
         .is_empty()
         .then(|| visitor.scoped.callback_owners.get(&start))
         .flatten();
     let parameters = &visitor.scoped.parameters;
-    let Some(request) = parameters.request(start, path) else {
+    let Some(request) = parameters.request(start, path.clone()) else {
         return false;
     };
     // A factory callback can independently establish executor ownership.
@@ -60,12 +59,6 @@ pub(super) fn record(
     {
         visitor.undeclared_executor_types.pop();
     }
-    // A replacement invalidates the annotation, including the configured
-    // diagnostic above. Keep the site without treating it as executed SQL.
-    if replaced {
-        record_unproven_member(visitor, call, receiver, false);
-        return true;
-    }
     let sequence = visitor.next_seq;
     if external.get() || (result.is_err() && !owners.is_empty()) {
         if external.get() {
@@ -85,6 +78,23 @@ pub(super) fn record(
         return true;
     } else {
         push_confirmed(visitor, call, "query".into());
+    }
+    if !path.is_empty() {
+        let site = if visitor.pending_spans.contains_key(&sequence) {
+            None
+        } else {
+            visitor
+                .calls
+                .last()
+                .and_then(|recovered| super::unproven_site(visitor, call, receiver, recovered))
+        };
+        visitor.note_parameter_call(
+            start,
+            path,
+            sequence,
+            (call.span.start, call.span.end),
+            site,
+        );
     }
     visitor.note_member_call(sequence, call, receiver);
     true

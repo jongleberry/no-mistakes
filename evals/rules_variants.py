@@ -12,6 +12,8 @@ are reported separately; see README "Rules-plugin cases".
   rule bodies. Candidates need not match the shipped descriptions.
 - entry: one `coding-rules` skill whose body indexes the topics; each topic's
   rules move to references/<topic>-rules.md.
+- nudge: an unchanged copy plus a SessionStart hook whose output tells the
+  agent to load the matching skill before writing or reviewing code.
 """
 import pathlib
 import shutil
@@ -31,7 +33,20 @@ DESCRIBE: dict[str, str] = {
 ENTRY_DESCRIPTION = "Load before writing, reviewing, or fixing code, tests, SQL, migrations, CI workflows, background jobs, infrastructure, or dependencies. Indexes the defects to avoid by topic: tests, PostgreSQL, queues and scheduled jobs, GitHub Actions, TypeScript and Node, React and Next.js, security, third-party APIs, rollout, observability, infra, dependencies, Rust, native apps, and Playwright."
 
 ENTRY_SKILL = "coding-rules"
-VARIANTS = ("control", "describe", "entry")
+VARIANTS = ("control", "describe", "entry", "nudge")
+
+#: Added to the session by the `nudge` variant's SessionStart hook.
+NUDGE = (
+    "The no-mistakes-rules plugin is installed. Before you write, review, fix, "
+    "or de-flake code, tests, SQL, migrations, CI workflows, background jobs, "
+    "infrastructure, or dependencies, load each matching *-rules skill with the "
+    "Skill tool, even when the task looks clear. Do not load them for questions "
+    "that are not about code.\n"
+)
+NUDGE_HOOKS = (
+    '{"hooks": {"SessionStart": [{"hooks": [{"type": "command", '
+    '"command": "cat \\"${CLAUDE_PLUGIN_ROOT}/hooks/session-start.txt\\""}]}]}}\n'
+)
 
 
 def _split(text: str) -> tuple[str, str]:
@@ -68,6 +83,10 @@ def build(name: str, src: pathlib.Path, out: pathlib.Path) -> str | None:
             front, body = _split(path.read_text())
             old = _description(front)
             path.write_text("---\n" + front.replace(old, desc, 1) + "---\n" + body)
+    if name == "nudge":
+        (out / "hooks").mkdir()
+        (out / "hooks" / "session-start.txt").write_text(NUDGE)
+        (out / "hooks" / "hooks.json").write_text(NUDGE_HOOKS)
     if name != "entry":
         return None
     rows, refs = [], {}

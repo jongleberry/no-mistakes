@@ -11,7 +11,7 @@
             claude plugin eval . --eval-dir evals-variants/<name> \\
                 --ablation with-without --judge-model claude-opus-5-5
 
-    python3 evals/generate.py --rules-variant <control|describe|entry>
+    python3 evals/generate.py --rules-variant <control|describe|entry|nudge>
         Build that variant of plugins/no-mistakes-rules (see rules_variants.py)
         and emit only the rules and off-topic cases under
         evals-variants/rules-<name>/, pointed at it.

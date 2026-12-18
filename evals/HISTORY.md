@@ -19,6 +19,27 @@ person to rediscover it.
 | #1024 | all eleven flows re-baselined; #986's price claim retracted | [The full re-baseline](#the-full-re-baseline), [the variance finding](#the-gate-cannot-resolve-the-difference-it-was-built-on) |
 | #1033 | gate resolution measured; `power.py` added | [METHODOLOGY.md](METHODOLOGY.md#how-large-an-effect-can-a-gate-here-actually-resolve-1025) |
 
+## 2026-12-17 — gates for the entry (E) and nudge (N) variants
+
+Declared before either ran, after D1's result below. Same cases, attempts,
+control and margins as D1's gates. `entry` replaces the topic skills with one
+`coding-rules` skill, so its loading counts `coding-rules`; `nudge` is an
+unchanged copy plus a SessionStart hook (`rules_variants.NUDGE`) that tells the
+agent to load the matching skill before writing or reviewing code. A
+one-attempt check confirmed the hook's text reaches the session.
+
+| gate | needed | control |
+| --- | --- | --- |
+| 1. targeted cases loaded | ≥ 6/12 | 0/12 |
+| 2. `rules-testing` loaded | ≥ 14/27 | 19/27 |
+| 2. `rules-playwright` loaded | ≥ 8/15 | 12/15 |
+| 3. off-topic loaded | 0/12 | 0/12 |
+| 4. passed overall, testing and playwright (read) | — | 39/42 |
+
+Shipping either changes how the plugin is installed or behaves for every
+user, so neither ships on these gates alone: they decide whether it is worth
+bringing to the user.
+
 ## 2026-12-17 — gates for the flaky-fix description candidate (D1)
 
 Declared before the candidate ran. Candidate: `DESCRIBE` in `rules_variants.py`

@@ -110,6 +110,8 @@ impl<'a> ScopeVisitor<'a> {
                     && matches!(declaration.id, ast::BindingPattern::BindingIdentifier(_))
             })
             .and_then(|init| self.forwarded_executor_wrapper(init));
+        // Earlier declarators in this same statement are now initialized.
+        self.remember_executor_choice(declaration);
         let executor = forwarded.is_some()
             || declaration
                 .init

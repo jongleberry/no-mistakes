@@ -8,15 +8,9 @@ type Choice = Result<(), &'static str>;
 impl ScopeVisitor<'_> {
     pub(in crate::embedded::walk) fn remember_executor_choice(
         &mut self,
-        kind: oxc_ast::ast::VariableDeclarationKind,
         declaration: &VariableDeclarator<'_>,
     ) {
-        if !matches!(
-            kind,
-            oxc_ast::ast::VariableDeclarationKind::Const
-                | oxc_ast::ast::VariableDeclarationKind::Using
-                | oxc_ast::ast::VariableDeclarationKind::AwaitUsing
-        ) {
+        if !self.member_query_proof.immutable_choice {
             return;
         }
         if let (BindingPattern::BindingIdentifier(id), Some(init)) =
@@ -53,19 +47,19 @@ impl ScopeVisitor<'_> {
                     .get(name)
                     .copied()
             }
-            Expression::ConditionalExpression(branch) => Some(self.join_executors(
+            Expression::ConditionalExpression(branch) => self.join_executors(
                 &branch.consequent,
                 &branch.alternate,
                 "unproven conditional consequent",
                 "unproven conditional alternate",
-            )),
+            ),
             Expression::LogicalExpression(branch) if branch.operator != LogicalOperator::And => {
-                Some(self.join_executors(
+                self.join_executors(
                     &branch.left,
                     &branch.right,
                     "unproven fallback left operand",
                     "unproven fallback right operand",
-                ))
+                )
             }
             Expression::ChainExpression(chain) => {
                 let member = chain.expression.member_expression()?;
@@ -77,6 +71,9 @@ impl ScopeVisitor<'_> {
                     .any(|name| name == key)
                 {
                     return None;
+                }
+                if self.query_property_written(member.object()) {
+                    return Some(Err("optional executor property was replaced"));
                 }
                 let proven =
                     self.parameter_path(member.object())
@@ -109,15 +106,17 @@ impl ScopeVisitor<'_> {
             || matches!(unwrap_ts_wrappers(value), Expression::Identifier(id) if id.name == "undefined" && self.binding("undefined").is_none())
     }
 
-    fn callable_arm(&self, value: &Expression<'_>) -> bool {
+    fn callable_arm(&self, value: &Expression<'_>) -> Option<Choice> {
         let value = unwrap_ts_wrappers(value);
-        match value {
+        let proven = match value {
             Expression::AwaitExpression(awaited) => self.factory_call(&awaited.argument),
             Expression::CallExpression(_) => self.factory_call(value),
-            _ => {
-                (self.proven_executor(value) && !self.namespace_expression(value))
-                    || self.executor_choice(value) == Some(Ok(()))
-            }
+            _ => self.proven_executor(value) && !self.namespace_expression(value),
+        };
+        if proven {
+            Some(Ok(()))
+        } else {
+            self.executor_choice(value)
         }
     }
 
@@ -135,16 +134,37 @@ impl ScopeVisitor<'_> {
         right: &Expression<'_>,
         left_gap: &'static str,
         right_gap: &'static str,
-    ) -> Choice {
-        // A nullish arm cannot execute SQL. At least one arm still needs proof.
-        if self.absent(left) {
-            return self.callable_arm(right).then_some(()).ok_or(right_gap);
+    ) -> Option<Choice> {
+        let a = self.callable_arm(left);
+        let b = self.callable_arm(right);
+        // SQL text alone does not make a choice between two loggers an executor.
+        if a.is_none() && b.is_none() {
+            return None;
         }
-        if !self.callable_arm(left) {
-            return Err(left_gap);
+        if a != Some(Ok(())) && !self.absent(left) {
+            return Some(Err(left_gap));
         }
-        (self.absent(right) || self.callable_arm(right))
-            .then_some(())
-            .ok_or(right_gap)
+        if b != Some(Ok(())) && !self.absent(right) {
+            return Some(Err(right_gap));
+        }
+        Some(Ok(()))
+    }
+}
+
+impl ScopeVisitor<'_> {
+    fn query_property_written(
+        &self,
+        receiver: &Expression<'_>,
+    ) -> bool {
+        self.member_origins(receiver).iter().any(|origin| {
+            self.member_query_proof
+                .escapes
+                .get(origin)
+                .is_some_and(|events| {
+                    events
+                        .iter()
+                        .any(|event| event.kind == crate::embedded::walk::executors::namespace::EscapeKind::MemberWrite)
+                })
+        })
     }
 }

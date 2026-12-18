@@ -165,3 +165,18 @@ fn silent_executors_check_json_snapshot() {
         }
     }
 }
+
+#[test]
+fn silent_executors_review_check_json_snapshot() {
+    let rule = "postgres-no-offset";
+    assert_saved_fixture_report(
+        "postgres_silent_executors_review",
+        &[(
+            "review",
+            rules_path(rule, "fixture", "silent-executors-review"),
+            rules_path(rule, "configs", "silent-executors.yml"),
+        )],
+        &[],
+        &["--only", rule, "--effort", "max"],
+    );
+}

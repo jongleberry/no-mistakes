@@ -32,6 +32,7 @@ pub(crate) fn has_diagnostic_leading_statement(sql: &str) -> bool {
     is_known_keyword(keyword)
         || [
             "with",
+            "table",
             "begin",
             "commit",
             "rollback",

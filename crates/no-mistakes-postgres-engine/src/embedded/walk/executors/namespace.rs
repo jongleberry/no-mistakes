@@ -38,6 +38,7 @@ enum EscapeKind {
 
 #[derive(Default)]
 pub(crate) struct MemberQueryProof {
+    pub(in crate::embedded::walk) immutable_choice: bool,
     pub(super) choices:
         crate::fx::FxHashMap<u32, crate::fx::FxHashMap<String, Result<(), &'static str>>>,
     pub(in crate::embedded::walk) typed: crate::embedded::receiver_types::Pending,

@@ -5,7 +5,7 @@ rules:
   - rule: postgres-sql-statement-policy
     scope: repository
     options:
-      include: ["app/*.mts"]
+      include: ["app/*.mts", "packages/db/src/*.mts"]
       importSpecifier: pg
       executorTypeNames: [PoolClient, Pool, QueryExecutor]
       bannedStatements: [TRUNCATE]

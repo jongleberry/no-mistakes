@@ -587,9 +587,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 4,
           "receiver": "client",
           "sourceLine": "await client.query('TRUNCATE shadow_typed')"
+        },
+        {
+          "file": "packages/db/src/vendor.mts",
+          "line": 2,
+          "reason": "object is not a configured executor",
+          "receiver": "dependency",
+          "sourceLine": "export function vendored(dependency: QueryExecutor) { dependency.query('TRUNCATE vendor_in_member_node_modules') }"
         }
       ],
-      "unprovenMemberQuerySql": 26,
+      "unprovenMemberQuerySql": 27,
       "warnings": []
     }
   }

@@ -65,9 +65,15 @@ pub(super) fn owns_declaration(
                 .then(|| dir.to_path_buf())
         })
     });
-    root.is_some_and(|root| target.starts_with(root))
+    let inside = |root: &Path| {
+        target
+            .strip_prefix(root)
+            .is_ok_and(|inner| !(inner.components()).any(|part| part.as_os_str() == "node_modules"))
+    };
+    root.is_some_and(|root| inside(&root))
         || target
             .ancestors()
             .skip(1)
-            .any(|dir| workspace.package_by_dir(dir).is_some())
+            .find_map(|dir| workspace.package_by_dir(dir))
+            .is_some_and(|package| inside(&package.dir))
 }

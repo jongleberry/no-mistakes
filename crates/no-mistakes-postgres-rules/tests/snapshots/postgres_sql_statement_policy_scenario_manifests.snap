@@ -229,7 +229,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "incomplete": [
         {
           "consumer": "postgres-sql-statement-policy",
-          "message": "postgres-sql-statement-policy option planEvidence.scenarioManifests: binding EXPLAIN_SCENARIO_IDS in spread-alias-ids.mts is not a static array of string literals: it spreads `LEAF_IDS` from `@plans/leaf`; only relative imports are followed"
+          "message": "postgres-sql-statement-policy option planEvidence.scenarioManifests: binding EXPLAIN_SCENARIO_IDS in spread-alias-ids.mts is not a static array of string literals: it spreads `LEAF_IDS` from `@plans/leaf`, which does not resolve"
         }
       ],
       "integration": [],

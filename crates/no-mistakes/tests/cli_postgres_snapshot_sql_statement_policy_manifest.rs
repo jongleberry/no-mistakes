@@ -192,3 +192,20 @@ fn incomplete_message(report: &serde_json::Value) -> String {
     assert_eq!(incomplete[0]["consumer"], RULE);
     incomplete[0]["message"].as_str().unwrap().to_owned()
 }
+
+#[test]
+fn scenario_manifests_follow_scoped_imports() {
+    let root = rules_path(RULE, "fixture", "scenario-manifest");
+    for (case, args) in [
+        ("local", &[][..]),
+        ("forced", &["--tsconfig", "forced.json"][..]),
+    ] {
+        let reports = assert_saved_fixture_report(
+            &format!("postgres_sql_statement_policy_manifest_{case}"),
+            &[(case, root.clone(), root.join(format!("{case}-query.yml")))],
+            &[],
+            args,
+        );
+        assert_eq!(reports[case]["exitCode"], 0, "{reports}");
+    }
+}

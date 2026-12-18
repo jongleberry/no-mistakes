@@ -2,12 +2,16 @@ use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::ts_resolver::{ScopedImportResolver, TsConfigCatalog};
 use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::NoMistakesConfig;
+use crate::codebase::ts_resolver::{ImportResolverFacade, WorkspaceFallbackResolver};
+use crate::codebase::workspaces::IndexedWorkspaceMap;
+use std::sync::Arc;
 use std::path::{Path, PathBuf};
 
 /// Borrowed ordinary project projection, prepared by the request boundary.
 #[doc(hidden)]
 pub struct PreparedConfigResolver<'a> {
     resolver: ScopedImportResolver<'a>,
+    workspace: Option<Arc<IndexedWorkspaceMap>>,
 }
 
 impl<'a> PreparedConfigResolver<'a> {
@@ -19,8 +23,23 @@ impl<'a> PreparedConfigResolver<'a> {
     ) -> Self {
         let visible: crate::fx::PathSet = files.iter().cloned().collect();
         Self {
+            workspace: None,
             resolver: ScopedImportResolver::new_in_session(catalog, &visible, session),
         }
+    }
+
+    #[doc(hidden)]
+    pub fn with_workspace(mut self, workspace: Option<Arc<IndexedWorkspaceMap>>) -> Self {
+        self.workspace = workspace;
+        self
+    }
+
+    pub(crate) fn imports(&self) -> Option<WorkspaceFallbackResolver<'_>> {
+        Some(WorkspaceFallbackResolver::new(
+            &self.resolver,
+            self.workspace.as_deref()?,
+            self.resolver.visible_files()?,
+        ))
     }
 
     pub(super) fn resolve_alias(&self, specifier: &str, from: &Path) -> Option<Option<PathBuf>> {
@@ -48,7 +67,7 @@ pub(crate) fn with_standalone<T>(
         root, &roots, files, sources, &workspace,
     );
     let session = AnalysisSession::new(crate::diagnostics::current());
-    let resolver = PreparedConfigResolver::new(&catalog, files, &session);
+    let resolver = PreparedConfigResolver::new(&catalog, files, &session).with_workspace(Some(Arc::new(workspace)));
     run(&resolver)
 }
 

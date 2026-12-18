@@ -1,29 +1,22 @@
 use crate::ast::with_program;
-use crate::codebase::analysis_session::AnalysisSession;
-use crate::codebase::ts_resolver::{ImportResolver, TsConfig};
+use crate::codebase::ts_resolver::{ImportResolverFacade, WorkspaceFallbackResolver};
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use anyhow::{anyhow, bail, Result};
 use facts::{Export, Facts, Item};
 use no_mistakes_postgres_rules::sql_statement_policy::{plan_evidence::ManifestExport, RULE_ID};
-use crate::fx::PathSet;
 use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
-use std::sync::Arc;
 
 mod facts;
 mod mutation;
 
-/// The request's file universe and session, borrowed for relative-import resolution.
-pub(super) struct Scope<'a> {
-    pub files: &'a [PathBuf],
-    pub session: Option<&'a AnalysisSession>,
-}
+pub(in crate::codebase::rules) type Scope<'a> = Option<&'a WorkspaceFallbackResolver<'a>>;
 
 pub(super) fn allowed_ids(
     root: &Path,
     sources: &SourceStore,
-    scope: &Scope<'_>,
+    scope: Scope<'_>,
     manifests: &[ManifestExport],
 ) -> Result<BTreeSet<String>> {
     let option = format!("{RULE_ID} option planEvidence.scenarioManifests");
@@ -47,7 +40,7 @@ pub(super) fn allowed_ids(
 struct Loader<'a> {
     root: &'a Path,
     sources: &'a SourceStore,
-    resolver: ImportResolver<'static>,
+    resolver: Scope<'a>,
     option: &'a str,
     files: HashMap<PathBuf, Rc<Facts>>,
     done: HashMap<(PathBuf, String), Vec<String>>,
@@ -56,17 +49,11 @@ struct Loader<'a> {
 }
 
 impl<'a> Loader<'a> {
-    fn new(root: &'a Path, sources: &'a SourceStore, scope: &Scope<'_>, option: &'a str) -> Self {
-        let visible = Arc::new(PathSet::from_iter(scope.files.iter().cloned()));
-        let config = Arc::new(TsConfig::default());
-        let resolver = match scope.session {
-            Some(session) => ImportResolver::new_owned_in_session(config, visible, session),
-            None => ImportResolver::new_owned(config).with_owned_visible(visible),
-        };
+    fn new(root: &'a Path, sources: &'a SourceStore, scope: Scope<'a>, option: &'a str) -> Self {
         Self {
             root,
             sources,
-            resolver,
+            resolver: scope,
             option,
             files: HashMap::new(),
             done: HashMap::new(),
@@ -182,13 +169,7 @@ impl<'a> Loader<'a> {
         if facts.mutated.contains(target) {
             return Err(self.fail(target, file, "it is changed after its declaration"));
         }
-        if !specifier.starts_with('.') {
-            let reason = format!(
-                "it spreads `{target}` from `{specifier}`; only relative imports are followed"
-            );
-            return Err(self.fail(owner, file, &reason));
-        }
-        let resolved = self.resolver.resolve(specifier, path);
+        let resolved = self.resolver.and_then(|resolver| resolver.resolve(specifier, path));
         let Some(resolved) = resolved else {
             let reason = format!("it spreads `{target}` from `{specifier}`, which does not resolve");
             return Err(self.fail(owner, file, &reason));

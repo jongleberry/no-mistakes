@@ -13,7 +13,9 @@ pub(super) fn run(
     defer_suppression: bool,
 ) -> Result<Vec<RuleFinding>> {
     let session = prepared.session;
-    if prepared.next_config_resolver.is_none() && rule_enabled(config, NEXTJS_REDIRECT_DESTINATIONS)
+    if prepared.next_config_resolver.is_none()
+        && (rule_enabled(config, NEXTJS_REDIRECT_DESTINATIONS)
+            || super::rules::postgres_sql_statement_policy::needs_manifest_imports(config))
     {
         let sources = std::sync::Arc::clone(&prepared.sources);
         return nextjs_redirect_destinations::with_standalone_resolver(

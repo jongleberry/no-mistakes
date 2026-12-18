@@ -40,7 +40,8 @@ const CATALOG_RULES: &[&str] = &[
 ];
 
 pub(crate) fn needs_tsconfig_catalog(config: &NoMistakesConfig, deadlines: bool) -> bool {
-    playwright::rules::configured(config)
+    rules::postgres_sql_statement_policy::needs_manifest_imports(config)
+        || playwright::rules::configured(config)
         || unique_exports_configured(config)
         || queues_configured(config)
         || integration_configured(config)
@@ -58,7 +59,8 @@ pub(crate) fn needs_workspace(
     tsconfig_path: Option<&std::path::Path>,
     deadlines: bool,
 ) -> bool {
-    config.rule_configured(rules::TSCONFIG_GATE_COVERAGE)
+    rules::postgres_sql_statement_policy::needs_manifest_imports(config)
+        || config.rule_configured(rules::TSCONFIG_GATE_COVERAGE)
         || playwright::rules::configured(config)
         || (tsconfig_path.is_none() && needs_tsconfig_catalog(config, deadlines))
 }

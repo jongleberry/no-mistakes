@@ -621,8 +621,9 @@ export const EXPLAIN_SCENARIO_IDS = ["example"] as const;
 Each entry is a repository-relative file plus an exported binding. The
 binding must be a static array in that module: every element is a string
 literal or a spread of a binding that is itself static, in the same file or
-imported from another file through a relative import (`./leaf.mts`; tsconfig
-aliases and package names are not followed), recursively.
+imported through a relative path, tsconfig alias or workspace package. Each
+import uses the importing file’s project unless `--tsconfig` forces one config.
+An unresolved spread reports the binding and file as a configuration error.
 `as const`, parentheses, `satisfies` and type annotations are fine on any
 binding in the chain. `export const NAME = [...]` and a same-file `const`
 re-exported with `export { NAME }` are fine. The allowed ids are the union of

@@ -5,7 +5,15 @@ use anyhow::Result;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::{Path, PathBuf};
 
-mod manifest;
+pub(super) mod manifest;
+
+#[doc(hidden)]
+pub fn needs_manifest_imports(config: &NoMistakesConfig) -> bool {
+    config.rule_applications(RULE_ID).iter().any(|rule| {
+        rule.options.get("planEvidence").and_then(|plan| plan.get("scenarioManifests")).is_some()
+    })
+}
+
 mod scan;
 pub(crate) use no_mistakes_postgres_rules::sql_statement_policy::Options;
 pub use no_mistakes_postgres_rules::sql_statement_policy::RULE_ID;
@@ -33,6 +41,23 @@ pub(crate) fn check_with_files_and_sources(
     all_files: &[PathBuf],
     sources: &std::sync::Arc<crate::codebase::ts_source::SourceStore>,
 ) -> Result<Vec<RuleFinding>> {
+    if needs_manifest_imports(config) {
+        return super::nextjs_redirect_destinations::with_standalone_resolver(
+            root, config, all_files, sources, |resolver| {
+                prepare_and_check(root, config, all_files, sources, resolver.imports().as_ref())
+            },
+        );
+    }
+    prepare_and_check(root, config, all_files, sources, None)
+}
+
+pub(super) fn prepare_and_check(
+    root: &Path,
+    config: &NoMistakesConfig,
+    all_files: &[PathBuf],
+    sources: &std::sync::Arc<crate::codebase::ts_source::SourceStore>,
+    scope: manifest::Scope<'_>,
+) -> Result<Vec<RuleFinding>> {
     let facts = crate::codebase::postgres::prepare_rule_sql_facts(
         root,
         all_files,
@@ -41,7 +66,7 @@ pub(crate) fn check_with_files_and_sources(
         &[RULE_ID],
     )?;
     let mut findings =
-        check_with_files_sources_and_facts(root, config, all_files, sources, &facts)?;
+        check_in_scope(root, config, all_files, sources, &facts, scope)?;
     findings.extend(
         super::postgres_unanalyzable_schema::diagnostics_for_rule(
             root, config, all_files, &facts, RULE_ID,
@@ -59,38 +84,16 @@ pub(crate) fn check_with_files_sources_and_facts(
     sources: &crate::codebase::ts_source::SourceStore,
     facts: &crate::codebase::check_facts::CheckFactMap,
 ) -> Result<Vec<RuleFinding>> {
-    let scope = manifest::Scope {
-        files: all_files,
-        session: None,
-    };
-    check_in_scope(root, config, all_files, sources, facts, &scope)
+    check_in_scope(root, config, all_files, sources, facts, None)
 }
 
-/// `visible` is the request's repository-wide path inventory, used only to
-/// resolve manifest imports; `all_files` stays the rule's SQL candidate list.
-pub(crate) fn check_with_files_sources_facts_and_visibility(
+pub(super) fn check_in_scope(
     root: &Path,
     config: &NoMistakesConfig,
     all_files: &[PathBuf],
     sources: &crate::codebase::ts_source::SourceStore,
     facts: &crate::codebase::check_facts::CheckFactMap,
-    visible: &[PathBuf],
-    session: &crate::codebase::analysis_session::AnalysisSession,
-) -> Result<Vec<RuleFinding>> {
-    let scope = manifest::Scope {
-        files: visible,
-        session: Some(session),
-    };
-    check_in_scope(root, config, all_files, sources, facts, &scope)
-}
-
-fn check_in_scope(
-    root: &Path,
-    config: &NoMistakesConfig,
-    all_files: &[PathBuf],
-    sources: &crate::codebase::ts_source::SourceStore,
-    facts: &crate::codebase::check_facts::CheckFactMap,
-    scope: &manifest::Scope<'_>,
+    scope: manifest::Scope<'_>,
 ) -> Result<Vec<RuleFinding>> {
     let mut findings = super::PostgresFindings::default();
     for (index, rule) in config.rule_applications(RULE_ID).into_iter().enumerate() {

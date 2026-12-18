@@ -130,3 +130,14 @@ fn unknown_clause_option_errors_without_input_files() {
         "{error}"
     );
 }
+
+#[test]
+fn standalone_scenario_manifests_use_package_alias_and_workspace() {
+    let root = fixture("scenario-manifest");
+    let path = root.join("local-query.yml");
+    let config = crate::config::v2::load_v2_config(&root, Some(&path)).unwrap();
+    let files = crate::codebase::ts_source::discover_files(&root, &[]);
+    assert!(check_with_files(&root, &config, &files).unwrap().is_empty());
+    let findings = crate::codebase::rules::run_filesystem_rules(&root, Some(&path)).unwrap();
+    assert!(findings.is_empty(), "{findings:?}");
+}

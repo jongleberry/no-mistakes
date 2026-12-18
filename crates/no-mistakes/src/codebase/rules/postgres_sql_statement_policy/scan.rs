@@ -11,7 +11,7 @@ pub(super) fn scan(
     opts: &CompiledOptions,
     files: &[PathBuf],
     sources: &SourceStore,
-    scope: &super::manifest::Scope<'_>,
+    scope: super::manifest::Scope<'_>,
     facts: &dyn SqlFactContext,
 ) -> anyhow::Result<crate::codebase::rules::PostgresFindings> {
     let policy = &opts.policy;

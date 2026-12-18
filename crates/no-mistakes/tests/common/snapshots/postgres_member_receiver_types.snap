@@ -126,6 +126,44 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "controls": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "caller.ts",
+          "line": 13,
+          "message": "caller.ts:13: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "function scoped(arg: Shared) { arg.client.query('TRUNCATE shared') }",
+          "target": "TRUNCATE"
+        }
+      ],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "caller.ts",
+          "line": 10,
+          "reason": "mixed: mixed: overloaded function",
+          "receiver": "value",
+          "sourceLine": "mixed({ query(text: string) {} }, value => value.query('TRUNCATE ambiguous'))"
+        },
+        {
+          "file": "caller.ts",
+          "line": 8,
+          "reason": "object is not a configured executor",
+          "receiver": "input",
+          "sourceLine": "input.query('TRUNCATE unrelated')"
+        }
+      ],
+      "unprovenMemberQuerySql": 2,
+      "warnings": []
+    }
+  },
   "edges": {
     "exitCode": 1,
     "report": {

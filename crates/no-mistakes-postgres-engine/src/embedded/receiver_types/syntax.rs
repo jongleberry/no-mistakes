@@ -136,20 +136,15 @@ impl Module {
 
     fn declaration(&mut self, declaration: &Declaration<'_>, exported: bool) {
         let (name, ty) = match declaration {
-            Declaration::FunctionDeclaration(f) if f.type_parameters.is_none() => {
+            Declaration::FunctionDeclaration(f) => {
                 let Some(id) = &f.id else { return };
-                let result = f
-                    .return_type
-                    .as_ref()
-                    .map_or(Type::Gap("undeclared return type"), |ty| {
-                        annotation(&ty.type_annotation)
-                    });
-                let ty = if self.names.contains_key(id.name.as_str()) {
-                    Type::Gap("overloaded function")
-                } else {
-                    super::types::function(&f.params, result)
-                };
-                (&id.name, ty)
+                let ty = super::types::signature(f, self.functions.contains_key(id.name.as_str()));
+                let name = id.name.to_string();
+                self.functions.insert(name.clone(), ty);
+                if exported {
+                    self.exports.insert(name.clone(), name);
+                }
+                return;
             }
             Declaration::TSTypeAliasDeclaration(alias) if alias.type_parameters.is_none() => {
                 (&alias.id.name, annotation(&alias.type_annotation))

@@ -34,6 +34,7 @@ enum Type {
 
 #[derive(Default, Clone, Debug, PartialEq, Eq)]
 pub struct Module {
+    functions: BTreeMap<String, Type>,
     names: BTreeMap<String, Type>,
     exports: BTreeMap<String, String>,
     stars: Vec<String>,

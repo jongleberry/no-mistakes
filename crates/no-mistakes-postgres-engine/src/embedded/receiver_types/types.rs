@@ -157,3 +157,19 @@ pub(super) fn function(params: &oxc_ast::ast::FormalParameters<'_>, result: Type
         .collect();
     Type::Function(args, Box::new(result))
 }
+
+pub(super) fn signature(f: &oxc_ast::ast::Function<'_>, overloaded: bool) -> Type {
+    let result = f
+        .return_type
+        .as_ref()
+        .map_or(Type::Gap("undeclared return type"), |ty| {
+            annotation(&ty.type_annotation)
+        });
+    if overloaded {
+        Type::Gap("overloaded function")
+    } else if f.type_parameters.is_some() {
+        Type::Generic("generic function")
+    } else {
+        function(&f.params, result)
+    }
+}

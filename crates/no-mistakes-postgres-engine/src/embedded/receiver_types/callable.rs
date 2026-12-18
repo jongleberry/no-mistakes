@@ -1,5 +1,5 @@
 use super::{
-    declared::{exported, Declared},
+    declared::{lookup_export, Declared},
     prove::Env,
     Module, Type,
 };
@@ -7,7 +7,7 @@ use std::path::Path;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) enum Step {
-    Callable,
+    Callable(bool),
     Invoke(bool),
     Parameter(usize),
 }
@@ -19,32 +19,68 @@ pub(super) fn project(
     file: &Path,
     module: &Module,
 ) -> Result<Declared, String> {
+    follow(
+        env,
+        base,
+        step,
+        file,
+        module,
+        !matches!(step, Step::Callable(_)),
+    )
+}
+
+// The first name denotes a value. Types inside its signature use the type namespace.
+fn follow(
+    env: &Env<'_>,
+    base: &Type,
+    step: &Step,
+    file: &Path,
+    module: &Module,
+    value_name: bool,
+) -> Result<Declared, String> {
     env.spend()?;
     match base {
         Type::Name(name) => {
             let target = module
-                .names
-                .get(name)
+                .lookup(name, value_name)
                 .ok_or_else(|| format!("missing declaration of {name}"))?;
-            project(env, target, step, file, module).map_err(|reason| format!("{name}: {reason}"))
+            follow(
+                env,
+                target,
+                &step.configured(module.executors.contains(name)),
+                file,
+                module,
+                value_name,
+            )
+            .map_err(|reason| format!("{name}: {reason}"))
         }
         Type::Import(source, name) | Type::Executor(source, name) => {
             let missing = || format!("missing declaration of {name} from {source}");
-            let (target, _) = (env.resolve)(source, name, file).ok_or_else(missing)?;
+            let (target, configured) = (env.resolve)(source, name, file).ok_or_else(missing)?;
             let imported = (env.lookup)(&target).ok_or_else(missing)?;
-            let ((value, at, home), _) = exported(env, name, &target, imported)?;
-            project(env, &value, step, &at, &home).map_err(|reason| format!("{name}: {reason}"))
+            let ((value, at, home), executor) =
+                lookup_export(env, name, &target, imported, value_name)?;
+            follow(
+                env,
+                &value,
+                &step.configured(configured || executor || matches!(base, Type::Executor(..))),
+                &at,
+                &home,
+                value_name,
+            )
+            .map_err(|reason| format!("{name}: {reason}"))
         }
         Type::Project(inner, prior) => {
             let (value, at, home) = project(env, inner, prior, file, module)?;
-            project(env, &value, step, &at, &home)
+            follow(env, &value, step, &at, &home, false)
         }
-        Type::Object(_, _, _, true) if matches!(step, Step::Callable) => {
+        Type::Object(_, _, _, true) if matches!(step, Step::Callable(true)) => {
             Ok((base.clone(), file.to_path_buf(), module.clone()))
         }
         Type::Function(args, result) => {
             let ty = match step {
-                Step::Callable => base,
+                Step::Callable(true) => base,
+                Step::Callable(false) => return Err("unconfigured callable".into()),
                 Step::Parameter(index) => args
                     .get(*index)
                     .ok_or_else(|| format!("missing parameter {}", index + 1))?,
@@ -60,5 +96,16 @@ pub(super) fn project(
         }
         Type::Gap(reason) | Type::Generic(reason) => Err(reason.to_string()),
         _ => Err("missing callable type".into()),
+    }
+}
+
+// Callable identity must be on this alias chain, never a nested property.
+impl Step {
+    fn configured(&self, executor: bool) -> Self {
+        if executor && matches!(self, Self::Callable(_)) {
+            Self::Callable(true)
+        } else {
+            self.clone()
+        }
     }
 }

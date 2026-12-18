@@ -114,10 +114,9 @@ fn object(
             .get("query")
             .filter(|ty| matches!(ty, Type::Name(_) | Type::Import(..) | Type::Executor(..)))
         {
-            super::callable::project(env, query, &super::Step::Callable, file, module)
+            super::callable::project(env, query, &super::Step::Callable(false), file, module)
                 .map_err(|_| "object is not a configured executor")?;
-            return prove(env, query, path, file, module)
-                .map_err(|reason| format!("query: {reason}"));
+            return Ok(());
         }
     }
     let (key, rest) = path

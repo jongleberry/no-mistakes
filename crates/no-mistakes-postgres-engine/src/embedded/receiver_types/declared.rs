@@ -16,11 +16,34 @@ pub(super) fn exported(
     file: &Path,
     module: Module,
 ) -> Result<Exported, String> {
+    lookup_export(env, name, file, module, false)
+}
+
+impl Module {
+    pub(super) fn lookup(&self, name: &str, value: bool) -> Option<&Type> {
+        if value {
+            self.functions.get(name).or_else(|| {
+                self.names
+                    .get(name)
+                    .filter(|ty| matches!(ty, Type::Import(..) | Type::Executor(..)))
+            })
+        } else {
+            self.names.get(name)
+        }
+    }
+}
+
+pub(super) fn lookup_export(
+    env: &Env<'_>,
+    name: &str,
+    file: &Path,
+    module: Module,
+    value: bool,
+) -> Result<Exported, String> {
     env.spend()?;
     if let Some(local) = module.exports.get(name) {
         let value = module
-            .names
-            .get(local)
+            .lookup(local, value)
             .cloned()
             .ok_or_else(|| format!("unresolved export {name}"))?;
         let executor = module.executors.contains(local);
@@ -33,7 +56,7 @@ pub(super) fn exported(
         let Some(next) = (env.lookup)(&target) else {
             continue;
         };
-        if let Ok(found) = exported(env, name, &target, next) {
+        if let Ok(found) = lookup_export(env, name, &target, next, value) {
             return Ok(found);
         }
     }

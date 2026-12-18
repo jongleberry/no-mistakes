@@ -461,6 +461,7 @@ fn member_receiver_types_check_json_snapshot() {
         "postgres_member_receiver_types",
         &[
             ("shapes", "member-shapes", "member-shapes.yml"),
+            ("controls", "member-shape-controls", "member-shapes.yml"),
             ("package", "member-package", "member-package.yml"),
             ("control", "member-control", "member-review.yml"),
             ("replacement", "member-replacement", "member-review.yml"),

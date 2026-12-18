@@ -76,6 +76,7 @@ pub(crate) fn with_standalone<T>(
 ) -> anyhow::Result<T> {
     let mut roots = vec![root.to_path_buf()];
     roots.extend(super::configured_project_roots(root, config));
+    roots.extend(super::super::postgres_sql_statement_policy::manifest_project_roots(root, config));
     roots.sort();
     roots.dedup();
     // Match the ordinary session/catalog's tolerant workspace projection;

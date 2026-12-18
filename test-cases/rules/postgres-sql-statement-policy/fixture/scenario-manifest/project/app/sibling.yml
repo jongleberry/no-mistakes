@@ -6,7 +6,7 @@ projects:
 rules:
   - rule: postgres-sql-statement-policy
     projects: [app, shared]
-    include: ["query.ts", "scenarios.mts"]
+    include: ["query.ts", "nested.mts", "local.mts"]
     options:
       importSpecifier: "@example/db"
       executorNames: [query]
@@ -14,5 +14,5 @@ rules:
       planEvidence:
         shapes: [distinct]
         scenarioManifests:
-          - file: scenarios.mts
+          - file: nested.mts
             binding: EXPLAIN_SCENARIO_IDS

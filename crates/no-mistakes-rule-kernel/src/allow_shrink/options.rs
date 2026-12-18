@@ -46,17 +46,21 @@ pub fn enabled_rule_options(document: &str, path: &Path, rule_id: &str) -> Resul
 }
 
 fn parse_document(document: &str, path: &Path) -> Result<Document> {
+    Ok(serde_yaml::from_value(parse_value(document, path)?)?)
+}
+
+/// Parse YAML, JSON or JSONC (by extension) into one value.
+pub(super) fn parse_value(document: &str, path: &Path) -> Result<Value> {
     let extension = path.extension().and_then(|extension| extension.to_str());
-    let value = match extension {
+    Ok(match extension {
         Some("json") => serde_yaml::to_value(serde_json::from_str::<serde_json::Value>(document)?)?,
         Some("jsonc") => {
             let value: serde_json::Value =
                 jsonc_parser::parse_to_serde_value(document, &jsonc_options())?;
             serde_yaml::to_value(value)?
         }
-        _ => return Ok(serde_yaml::from_str(document)?),
-    };
-    Ok(serde_yaml::from_value(value)?)
+        _ => serde_yaml::from_str(document)?,
+    })
 }
 
 fn jsonc_options() -> ParseOptions {

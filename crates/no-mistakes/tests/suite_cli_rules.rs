@@ -204,6 +204,8 @@ mod cli_gha_snapshot_job_permissions;
 mod cli_gha_snapshot_job_timeouts;
 #[path = "cli_gha_snapshot_job_timeouts_shrink.rs"]
 mod cli_gha_snapshot_job_timeouts_shrink;
+#[path = "cli_gha_snapshot_job_timeouts_shrink_fragments.rs"]
+mod cli_gha_snapshot_job_timeouts_shrink_fragments;
 #[path = "cli_gha_snapshot_no_insta_snapshot_updates.rs"]
 mod cli_gha_snapshot_no_insta_snapshot_updates;
 #[path = "cli_gha_snapshot_no_poll_wait_job.rs"]

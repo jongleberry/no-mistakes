@@ -218,14 +218,15 @@ and `--base <ref>`.
 The default effort is `max`, preserving current analysis.
 
 `--base <ref>` is the merge-base ref for shrink-only allow lists. A rule that
-sets `allowOnlyShrinks` compares its `allow` entries with the loaded config
-file at the merge base of that ref and HEAD. YAML, JSON, and JSONC configs
-parse the same way as config load. An entry raised above its base
-cap, and a new entry above the rule's `maxMinutes`, are findings. Lowering or
-removing an entry passes. Omitting `--base`, or a base whose config cannot be
-read, fails the run with exit code 2 and empty stdout. An application
-that sets `allowOnlyShrinks` outside the loaded file fails the same way, and
-the error names that file. The same `base` field
+sets `allowOnlyShrinks` compares its `allow` entries with the same application
+at the merge base of that ref and HEAD, wherever it was declared then (the root
+config or an auto-discovered fragment). A named application matches by name in
+any file; an unnamed one matches the same file path and position, else every
+entry is new and the finding says why. YAML, JSON, and JSONC parse the same way
+as config load. An entry raised above its base cap, and a new entry above the
+rule's `maxMinutes`, are findings. Lowering or removing an entry passes.
+Omitting `--base`, or a base Git or a base config document cannot read, fails
+the run with exit code 2 and empty stdout. The same `base` field
 is accepted by async `check()` and `analyzeProject()` check reports.
 
 ### GitHub annotations

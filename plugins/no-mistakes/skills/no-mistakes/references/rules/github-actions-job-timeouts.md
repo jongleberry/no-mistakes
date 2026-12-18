@@ -76,9 +76,16 @@ scanned files are findings.
 
 `allowOnlyShrinks` defaults to `false`. Set it with `maxMinutes` and pass
 `check --base <ref>` (or `check({ base })`) to compare this application's
-`allow` list with the same rule application in the loaded config file at the
-merge base of that ref and HEAD. Applications match in document order among
-enabled rows of this rule, including a row with no scope or project target.
+`allow` list with the same rule application at the merge base of that ref and
+HEAD. The option works in the root config and in auto-discovered fragments
+(`.no-mistakes/rules/**`). A named application (`name:`) matches the
+application of that name at the merge base in any file, so moving or splitting
+it between files is not read as new entries. An unnamed application matches
+the unnamed application at the same file path and position among enabled rows
+of this rule, including a row with no scope or project target. A base
+application matches one head application at most. With no match, every entry
+is new, and each finding says why it was reported as new; name an application
+before moving it between files.
 YAML, JSON, and JSONC (comments and trailing commas) parse the same way as
 config load. A higher `maxMinutes`, or a number replaced by an exemption, is a
 finding. A
@@ -86,9 +93,10 @@ new entry above `maxMinutes`, including a new exemption, is a finding. A new
 entry at or below `maxMinutes` passes. Lowering or removing an entry passes.
 The finding names the job key and says to lower the limit or justify the
 increase in a reviewed change. Omitting the base, or a base config Git cannot
-read, fails the run before findings. An application that sets
-`allowOnlyShrinks` outside the loaded file fails the same way, and the error
-names that file. This comparison reads the loaded config file only.
+read, or a base config document that does not parse, fails the run before
+findings. A config or fragment file that did not exist at the merge base is not
+an error: its applications are new. Option errors such as a missing
+`maxMinutes` point at the `allowOnlyShrinks:` line of the file that sets it.
 
 ## Valid example
 

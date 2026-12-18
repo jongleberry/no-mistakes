@@ -4,12 +4,18 @@
 //! raised-entry and new-entry checks. Git history is read only when a caller
 //! asks for the config at a merge base.
 
+mod applications;
+mod base;
 mod git;
+mod matching;
 mod options;
 
 use std::collections::BTreeMap;
 
+pub use applications::{applications_in, Application};
+pub use base::{probe_merge_base, read_base_files, BaseFile, CONFIG_EXTENSIONS};
 pub use git::read_config_at_merge_base;
+pub use matching::{BaseMatch, HeadApplication, Matcher};
 pub use options::enabled_rule_options;
 
 /// Ceiling for one allow key. `None` exempts the key from the numeric cap.
@@ -80,5 +86,7 @@ fn new_above_default(head: AllowCeiling, default_max: u64) -> bool {
     }
 }
 
+#[cfg(test)]
+mod matching_tests;
 #[cfg(test)]
 mod tests;

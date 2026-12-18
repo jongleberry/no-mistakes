@@ -1,0 +1,154 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "fragment-new-entry": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".no-mistakes/rules/ci.yml",
+          "line": 9,
+          "message": "allow entry `b.yml#y` is new at maxMinutes 12, above the default of 10; lower the limit, or justify the increase in a reviewed change",
+          "rule": "github-actions-job-timeouts",
+          "sourceLine": "- job: b.yml#y",
+          "target": "b.yml#y"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "fragment-new-file": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".no-mistakes/rules/ci.yml",
+          "line": 7,
+          "message": "allow entry `a.yml#x` is new at maxMinutes 15, above the default of 10 (reported as new because it has no name and no unnamed application was at .no-mistakes/rules/ci.yml position 1 at the merge base); lower the limit, or justify the increase in a reviewed change",
+          "rule": "github-actions-job-timeouts",
+          "sourceLine": "- job: a.yml#x",
+          "target": "a.yml#x"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "fragment-raised": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".no-mistakes/rules/ci.yml",
+          "line": 7,
+          "message": "allow entry `a.yml#x` raised maxMinutes from 15 to 16; lower the limit, or justify the increase in a reviewed change",
+          "rule": "github-actions-job-timeouts",
+          "sourceLine": "- job: a.yml#x",
+          "target": "a.yml#x"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "fragment-shrunk": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "fragment-unchanged": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "moved-named": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "moved-unnamed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".no-mistakes/rules/ci.yml",
+          "line": 7,
+          "message": "allow entry `a.yml#x` is new at maxMinutes 15, above the default of 10 (reported as new because it has no name and no unnamed application was at .no-mistakes/rules/ci.yml position 1 at the merge base); lower the limit, or justify the increase in a reviewed change",
+          "rule": "github-actions-job-timeouts",
+          "sourceLine": "- job: a.yml#x",
+          "target": "a.yml#x"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "option-line": {
+    "exitCode": 2,
+    "stderr": "error: .no-mistakes/rules/ci.yml:7: invalid options for rule `github-actions-job-timeouts` at options.allowOnlyShrinks: requires maxMinutes\n"
+  },
+  "option-line-second": {
+    "exitCode": 2,
+    "stderr": "error: .no-mistakes/rules/ci.yml:16: invalid options for rule `github-actions-job-timeouts` at options.allowOnlyShrinks: requires maxMinutes\n"
+  },
+  "split-named": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".no-mistakes/rules/ci-web.yml",
+          "line": 8,
+          "message": "allow entry `w.yml#z` raised maxMinutes from 20 to 21; lower the limit, or justify the increase in a reviewed change",
+          "rule": "github-actions-job-timeouts",
+          "sourceLine": "- job: w.yml#z",
+          "target": "w.yml#z"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

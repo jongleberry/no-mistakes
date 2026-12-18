@@ -14,6 +14,14 @@ use std::fmt;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+/// Where one rule application is declared: its config file and its position
+/// among the enabled applications of that rule in the file.
+#[derive(Clone, Debug)]
+pub struct ApplicationOrigin {
+    pub file: PathBuf,
+    pub ordinal: usize,
+}
+
 #[derive(Clone, Debug)]
 pub struct YamlParseError {
     pub line: usize,
@@ -153,6 +161,20 @@ pub trait ActionsRuleHost: RuleSources + SuppressionSources + Sync {
     fn is_valid_branch_name(&self, ref_name: &str) -> bool;
     /// Merge-base ref from `check --base`. Absent unless the caller opted in.
     fn allow_shrink_base(&self) -> Option<&str>;
-    /// Config file this run loaded. Shrink-only comparison reads that path.
+    /// Config file this run loaded, when there is a root config file.
     fn loaded_config_path(&self) -> Option<&Path>;
+    /// Declaring file and position of each `rule_applications(rule_id)` entry,
+    /// in the same order. Auto-discovered fragments are their own files.
+    fn rule_application_origins(&self, rule_id: &str) -> Vec<ApplicationOrigin> {
+        let file = self
+            .loaded_config_path()
+            .map(Path::to_path_buf)
+            .unwrap_or_default();
+        (0..self.rule_applications(rule_id).len())
+            .map(|ordinal| ApplicationOrigin {
+                file: file.clone(),
+                ordinal,
+            })
+            .collect()
+    }
 }

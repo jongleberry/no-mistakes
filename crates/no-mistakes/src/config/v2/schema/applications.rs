@@ -1,7 +1,10 @@
 use super::{
     rule_targets, DisableDirectivePolicy, NoMistakesConfig, QueueFactoryRoles, RuleDef, RuleScope,
 };
+use crate::config::source_locations::ConfigPath;
 use anyhow::Result;
+use no_mistakes_rules_actions::rules::host::ApplicationOrigin;
+use std::path::PathBuf;
 
 impl NoMistakesConfig {
     pub fn queue_factory_roles(&self) -> QueueFactoryRoles {
@@ -23,6 +26,32 @@ impl NoMistakesConfig {
                 rule.enabled && rule.rule == rule_id && self.rule_has_effective_target(rule)
             })
             .collect()
+    }
+
+    /// The file each `rule_applications(rule_id)` entry was declared in, and its
+    /// position among the enabled applications of the rule in that file. Rows
+    /// without an effective target still count toward the position, so it
+    /// matches the same count over the file at another revision.
+    pub fn rule_application_origins(&self, rule_id: &str) -> Vec<ApplicationOrigin> {
+        let mut seen: std::collections::HashMap<PathBuf, usize> = std::collections::HashMap::new();
+        let mut origins = Vec::new();
+        for (index, rule) in self.rules.iter().enumerate() {
+            if !(rule.enabled && rule.rule == rule_id) {
+                continue;
+            }
+            let key = ConfigPath::default().key("rules").index(index);
+            let file = match self.config_provenance.origin(&key) {
+                Some((file, _)) => file.to_path_buf(),
+                None => self.loaded_config_path.0.clone().unwrap_or_default(),
+            };
+            let count = seen.entry(file.clone()).or_insert(0);
+            let ordinal = *count;
+            *count += 1;
+            if self.rule_has_effective_target(rule) {
+                origins.push(ApplicationOrigin { file, ordinal });
+            }
+        }
+        origins
     }
 
     /// True when every enabled application of `rule_id` is `severity: advisory`.

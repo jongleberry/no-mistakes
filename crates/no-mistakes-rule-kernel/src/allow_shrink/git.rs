@@ -53,7 +53,7 @@ fn absolute(start: &Path, path: &Path) -> Result<PathBuf> {
     })
 }
 
-fn git(root: &Path, args: &[&str]) -> Result<String> {
+pub(super) fn git(root: &Path, args: &[&str]) -> Result<String> {
     let output = Command::new("git")
         .arg("-C")
         .arg(root)
@@ -74,7 +74,7 @@ fn git(root: &Path, args: &[&str]) -> Result<String> {
     );
 }
 
-fn redact_shas(text: &str) -> String {
+pub(super) fn redact_shas(text: &str) -> String {
     let bytes = text.as_bytes();
     let mut out = String::with_capacity(text.len());
     let mut index = 0;

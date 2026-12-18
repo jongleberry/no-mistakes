@@ -1,0 +1,9 @@
+- name: ci-web
+  rule: github-actions-job-timeouts
+  scope: repository
+  options:
+    maxMinutes: 10
+    allowOnlyShrinks: true
+    allow:
+      - job: w.yml#z
+        maxMinutes: 21

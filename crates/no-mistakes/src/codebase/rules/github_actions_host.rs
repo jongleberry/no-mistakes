@@ -6,7 +6,8 @@ use no_mistakes_rule_kernel::config::analysis_policy::EffectiveRuleAnalysis;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rule_kernel::path_filter::RulePathFilter;
 use no_mistakes_rules_actions::rules::host::{
-    ActionsRuleHost, FileSelection, PositionalYaml, SelectedRuleFiles, YamlParseError,
+    ActionsRuleHost, ApplicationOrigin, FileSelection, PositionalYaml, SelectedRuleFiles,
+    YamlParseError,
 };
 use no_mistakes_rules_actions::yaml_document::{Document, SingleDocumentError};
 use std::collections::BTreeSet;
@@ -170,5 +171,8 @@ impl ActionsRuleHost for NoMistakesActionsHost<'_> {
     }
     fn loaded_config_path(&self) -> Option<&Path> {
         self.config.loaded_config_path.0.as_deref()
+    }
+    fn rule_application_origins(&self, rule_id: &str) -> Vec<ApplicationOrigin> {
+        self.config.rule_application_origins(rule_id)
     }
 }

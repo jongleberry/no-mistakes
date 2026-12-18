@@ -1,0 +1,16 @@
+- rule: github-actions-job-timeouts
+  scope: repository
+  options:
+    maxMinutes: 10
+    allow:
+      - job: z.yml#z
+        maxMinutes: 12
+- rule: github-actions-job-timeouts
+  scope: repository
+  options:
+    allow:
+      - job: a.yml#x
+        maxMinutes: 15
+      - job: b.yml#y
+        maxMinutes: 15
+    allowOnlyShrinks: true

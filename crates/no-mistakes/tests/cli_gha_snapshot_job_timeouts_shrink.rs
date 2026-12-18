@@ -126,11 +126,4 @@ fn github_actions_job_timeouts_allow_shrink_matches_snapshot() {
         &[],
         &["--only", RULE],
     );
-    let fragment = saved("fragment-outside");
-    assert_saved_fixture_with_env_and_args(
-        "github_actions_job_timeouts_allow_shrink_fragment",
-        &[("fragment_outside_loaded_file", fragment, PathBuf::new())],
-        &[],
-        &["--base", "HEAD", "--only", RULE],
-    );
 }

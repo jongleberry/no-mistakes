@@ -106,8 +106,33 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "unreadable_base": {
-    "exitCode": 2,
-    "stderr": "error: .no-mistakes.yml:6: invalid options for rule `github-actions-job-timeouts` at options.allowOnlyShrinks: cannot read the base config (read .no-mistakes.yml at the merge base: git show <sha>:./.no-mistakes.yml failed: fatal: path '.no-mistakes.yml' exists on disk, but not in '<sha>')\n"
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".no-mistakes.yml",
+          "line": 10,
+          "message": "allow entry `b.yml#y` is new at maxMinutes 12, above the default of 10 (reported as new because it has no name and no unnamed application was at .no-mistakes.yml position 1 at the merge base); lower the limit, or justify the increase in a reviewed change",
+          "rule": "github-actions-job-timeouts",
+          "sourceLine": "- job: b.yml#y",
+          "target": "b.yml#y"
+        },
+        {
+          "file": ".no-mistakes.yml",
+          "line": 8,
+          "message": "allow entry `a.yml#x` is new at maxMinutes 25, above the default of 10 (reported as new because it has no name and no unnamed application was at .no-mistakes.yml position 1 at the merge base); lower the limit, or justify the increase in a reviewed change",
+          "rule": "github-actions-job-timeouts",
+          "sourceLine": "- job: a.yml#x",
+          "target": "a.yml#x"
+        }
+      ],
+      "warnings": []
+    }
   },
   "untargeted_predecessor": {
     "exitCode": 1,

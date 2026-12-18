@@ -7,10 +7,12 @@ distinguishable from confirmed violations.
 A JSON Lines baseline keeps each allowance on its own line so reviewers
 can see which sites changed.
 
-`--base <ref>` compares a shrink-only allow list with the config at the
-merge base of that ref and HEAD. A missing base, a base config that
-cannot be read, or an application that sets the option outside the loaded
-file fails the run before any findings. The last error names that file.
+`--base <ref>` compares a shrink-only allow list with the same application
+at the merge base of that ref and HEAD, wherever either side declares it: the
+root config or an auto-discovered fragment. A missing base, or a base Git or a
+base config document cannot read, fails the run before any findings. An
+application with no counterpart at the base is reported as new, with the
+reason.
 
 PostgreSQL checks retain findings backed by matching migrations when a
 saved catalog is missing. A warning identifies the missing path.

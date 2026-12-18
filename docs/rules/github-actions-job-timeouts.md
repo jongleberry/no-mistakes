@@ -16,9 +16,11 @@ With `allowOnlyShrinks`, `check --base` reports an entry raised above its
 merge-base cap and a new entry above `maxMinutes`. Lowering or removing an
 entry passes. Applications match in document order, including one with no
 scope or project target. YAML, JSON, and JSONC parse the same way as config
-load. A missing base or an unreadable base config fails the run
-before findings. An application that sets the option outside the loaded
-file fails the same way, and the error names that file.
+load. The option works in the root config and in auto-discovered config
+fragments, so moving or splitting an application between files does not hide
+a raise: a named application is compared with the application of that name at
+the merge base wherever it was declared then. A missing base or an unreadable
+base config fails the run before findings.
 
 With `rejectStepExceedingJob`, the rule also reports a step whose literal
 timeout exceeds its job timeout. With `rejectJobAtOrAboveStepSum`, it reports a

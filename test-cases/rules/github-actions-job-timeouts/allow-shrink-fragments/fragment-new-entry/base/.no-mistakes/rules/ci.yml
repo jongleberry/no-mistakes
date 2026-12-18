@@ -5,4 +5,4 @@
     allowOnlyShrinks: true
     allow:
       - job: a.yml#x
-        maxMinutes: 25
+        maxMinutes: 15

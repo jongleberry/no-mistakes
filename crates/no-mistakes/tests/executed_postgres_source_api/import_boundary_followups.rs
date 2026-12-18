@@ -106,3 +106,22 @@ fn source_api_rejects_ambiguous_supplied_identity_and_edges() {
         .to_string()
         .contains("duplicate resolvedImports"));
 }
+
+#[test]
+fn source_api_checks_imported_choice_intersections_before_promoting_calls() {
+    let mut options = EmbeddedSqlOptions::configured("@example/db", &[]);
+    options.executor_type_names = vec!["TransactionQuery".into()];
+    let consumer = source("choice-imports.ts");
+    let missing =
+        extract_executed_postgres_sql_with_imports(std::slice::from_ref(&consumer), &options, &[])
+            .unwrap();
+    assert_eq!(missing.len(), 2);
+    let types = source("choice-types.ts");
+    let statements =
+        extract_executed_postgres_sql_with_imports(&[consumer, types], &options, &[]).unwrap();
+    let sql: Vec<_> = statements
+        .iter()
+        .map(|item| item.sql_text.as_deref())
+        .collect();
+    assert_eq!(sql, [Some("SELECT 1"), Some("SELECT 2"), Some("SELECT 4")]);
+}

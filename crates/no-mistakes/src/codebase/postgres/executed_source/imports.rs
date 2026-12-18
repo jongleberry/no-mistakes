@@ -49,3 +49,68 @@ pub(super) fn extract_source_with_imports(
         },
     )
 }
+
+// Source extraction has exactly one executor profile. Resolve against the
+// supplied modules before projection consumes any file's pending facts.
+pub(super) fn project_choices(
+    entries: &mut [(PathBuf, CheckFileFacts)],
+    sources: &[ExecutedPostgresSource],
+    resolve: &impl Fn(&str, &Path) -> Option<PathBuf>,
+) {
+    use crate::codebase::ts_resolver::normalize_path;
+    let mut decisions = Vec::new();
+    let modules = std::cell::OnceCell::new();
+    for (index, (path, file)) in entries.iter().enumerate() {
+        let pending = &file.postgres().embedded_sql[0].1.pending_relative.typed;
+        for (seq, request) in &pending.requests {
+            if !pending.choices.contains_key(seq) {
+                continue;
+            }
+            let catalog = modules.get_or_init(|| {
+                entries
+                    .iter()
+                    .map(|(path, file)| {
+                        (
+                            normalize_path(path),
+                            &file.postgres().embedded_sql[0]
+                                .1
+                                .pending_relative
+                                .typed
+                                .module,
+                        )
+                    })
+                    .collect::<crate::fx::FxHashMap<_, _>>()
+            });
+            let missing = std::cell::Cell::new(false);
+            let result = request.prove(
+                &normalize_path(path),
+                &pending.module,
+                &|specifier, _, from| {
+                    let target = resolve(specifier, from);
+                    if target.is_none() {
+                        missing.set(true);
+                    }
+                    target.map(|path| (path, false))
+                },
+                &|path| catalog.get(path).copied().cloned(),
+            );
+            if result.is_ok() && !missing.get() {
+                decisions.push((index, *seq));
+            }
+        }
+    }
+    for (index, seq) in decisions {
+        entries[index].1.postgres_mut().embedded_sql[0]
+            .1
+            .pending_relative
+            .typed
+            .proven
+            .insert(seq);
+    }
+    for ((_, file), source) in entries.iter_mut().zip(sources) {
+        let facts = &mut file.postgres_mut().embedded_sql[0].1;
+        if !facts.pending_relative.typed.proven.is_empty() {
+            super::super::project_relative_scoped_facts(facts, &source.source, None, |_| None);
+        }
+    }
+}

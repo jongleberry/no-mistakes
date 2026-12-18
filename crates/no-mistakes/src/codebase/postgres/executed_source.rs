@@ -94,8 +94,9 @@ pub fn extract_executed_postgres_sql_with_imports_and_session(
             })
         })
         .collect();
-    let entries = batches.into_iter().collect::<Result<Vec<_>>>()?;
+    let mut entries = batches.into_iter().collect::<Result<Vec<_>>>()?;
     let resolve = resolver(&entries, imports)?;
+    imports::project_choices(&mut entries, sources, &resolve);
     let mut files = FileIdMap::from_entries(entries);
     let projected_calls = super::query_annotation::project::project_executed(&mut files, resolve);
     let mut report = ExecutedPostgresSqlReport::default();

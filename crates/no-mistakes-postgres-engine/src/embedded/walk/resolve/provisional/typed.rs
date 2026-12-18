@@ -1,5 +1,4 @@
 use super::{push_confirmed, push_pending, record_unproven_member, ScopeVisitor};
-use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{CallExpression, Expression};
 use std::cell::Cell;
 use std::path::Path;
@@ -14,41 +13,16 @@ pub(super) fn record(
     {
         return false;
     }
-    let mut path = Vec::new();
-    let mut root = unwrap_ts_wrappers(receiver);
-    loop {
-        root = match root {
-            Expression::StaticMemberExpression(member) => {
-                path.push(member.property.name.to_string());
-                unwrap_ts_wrappers(&member.object)
-            }
-            Expression::ComputedMemberExpression(member) => {
-                let Expression::StringLiteral(key) = unwrap_ts_wrappers(&member.expression) else {
-                    return false;
-                };
-                path.push(no_mistakes_ts_facts::ast::js_literal(key).to_string());
-                unwrap_ts_wrappers(&member.object)
-            }
-            _ => break,
-        };
-    }
-    let Expression::Identifier(id) = root else {
+    let Some((start, path)) = visitor.parameter_path(receiver) else {
         return false;
     };
-    let Some(identity) = visitor
-        .binding(id.name.as_str())
-        .and_then(|binding| binding.value_identity)
-    else {
-        return false;
-    };
-    path.reverse();
     let parameters = &visitor.scoped.parameters;
-    let Some(request) = parameters.request(identity.get() - 1, path) else {
+    let Some(request) = parameters.request(start, path) else {
         return false;
     };
     // A factory callback can independently establish executor ownership.
     if !request.requires_strict_proof()
-        && (visitor.relative_executor_proof(receiver).is_some()
+        && ((!request.named() && visitor.relative_executor_proof(receiver).is_some())
             || visitor.proven_executor(receiver)
             || visitor.is_transaction_candidate(receiver))
     {
@@ -82,7 +56,8 @@ pub(super) fn record(
             .typed
             .requests
             .insert(sequence, request);
-        push_pending(visitor, call, "query", Vec::new(), Some(receiver));
+        let owners = visitor.relative_executor_owners(receiver);
+        push_pending(visitor, call, "query", owners, Some(receiver));
     } else if let Err(reason) = result {
         let index = visitor.unproven_member_queries.len();
         record_unproven_member(visitor, call, receiver, false);

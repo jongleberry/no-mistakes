@@ -84,6 +84,11 @@ pub(super) fn collect(
     let workspace = std::sync::OnceLock::new();
     let resolver = std::sync::OnceLock::new();
     let mut support = false;
+    let typed = request
+        .plan
+        .embedded_sql_options
+        .iter()
+        .any(|profile| !profile.executor_type_names.is_empty());
     let mut pending = seeds;
     let mut collected = Vec::new();
     let observer = crate::diagnostics::current();
@@ -119,7 +124,7 @@ pub(super) fn collect(
                 .ts
                 .imported_bindings
                 .iter()
-                .filter(|binding| !binding.is_type_only)
+                .filter(|binding| typed || !binding.is_type_only)
                 .map(|binding| binding.specifier.as_str())
                 .chain(
                     facts

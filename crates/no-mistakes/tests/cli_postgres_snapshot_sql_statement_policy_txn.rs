@@ -461,6 +461,11 @@ fn member_receiver_types_check_json_snapshot() {
         "postgres_member_receiver_types",
         &[
             (
+                "review",
+                rules_path(rule, "fixture", "member-review"),
+                rules_path(rule, "configs", "member-review.yml"),
+            ),
+            (
                 "edges",
                 rules_path(rule, "fixture", "member-edges"),
                 rules_path(rule, "configs", "member-types.yml"),

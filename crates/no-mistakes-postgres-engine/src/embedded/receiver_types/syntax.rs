@@ -27,10 +27,20 @@ fn shadow(ty: &mut Type, start: u32, shadows: &[(String, oxc_span::Span)]) {
             *ty = Type::Generic("generic or shadowed type")
         }
         Type::Union(types) => types.iter_mut().for_each(|ty| shadow(ty, start, shadows)),
-        Type::Object(fields, _) => fields
+        Type::Object(fields, _, _) => fields
             .values_mut()
             .for_each(|ty| shadow(ty, start, shadows)),
         _ => {}
+    }
+}
+
+fn imported(source: &str, name: String, options: &EmbeddedSqlOptions) -> Type {
+    if crate::embedded::scoped_bindings::from_configured_module(source, &options.import_specifier)
+        && options.executor_type_names.contains(&name)
+    {
+        Type::Executor
+    } else {
+        Type::Import(source.to_string(), name)
     }
 }
 
@@ -45,15 +55,7 @@ impl Module {
                             continue;
                         };
                         let name = module_export_name(&spec.imported).to_string();
-                        let ty = if crate::embedded::scoped_bindings::from_configured_module(
-                            &source,
-                            &options.import_specifier,
-                        ) && options.executor_type_names.contains(&name)
-                        {
-                            Type::Executor
-                        } else {
-                            Type::Import(source.to_string(), name)
-                        };
+                        let ty = imported(&source, name, options);
                         self.names.insert(spec.local.name.to_string(), ty);
                     }
                 }
@@ -73,7 +75,7 @@ impl Module {
                         let key = format!("\0{name}");
                         self.names.insert(
                             key.clone(),
-                            Type::Import(js_literal(&export.source).to_string(), local),
+                            imported(&js_literal(&export.source), local, options),
                         );
                         self.exports.insert(name, key);
                     }
@@ -95,7 +97,24 @@ impl Module {
             Declaration::TSInterfaceDeclaration(interface)
                 if interface.type_parameters.is_none() =>
             {
-                (&interface.id.name, object(&interface.body.body))
+                let mut ty = object(&interface.body.body);
+                if let Type::Object(fields, indexed, bases) = &mut ty {
+                    if let Some(Type::Object(previous, index, parents)) =
+                        self.names.remove(interface.id.name.as_str())
+                    {
+                        fields.extend(previous);
+                        *indexed |= index;
+                        bases.extend(parents);
+                    }
+                    for base in &interface.extends {
+                        if let TSTypeName::IdentifierReference(id) = &base.type_name {
+                            if base.type_arguments.is_none() {
+                                bases.push(Type::Name(id.name.to_string()));
+                            }
+                        }
+                    }
+                }
+                (&interface.id.name, ty)
             }
             _ => return,
         };
@@ -139,5 +158,5 @@ fn object(members: &[TSSignature<'_>]) -> Type {
             }
         }
     }
-    Type::Object(fields, indexed)
+    Type::Object(fields, indexed, Vec::new())
 }

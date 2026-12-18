@@ -400,7 +400,7 @@ fn postgres_unproven_member_query_sites_check_json_snapshot() {
             {"file": "src/a-direct.ts", "line": 2, "receiver": "context.db",
              "reason": "db: object is not a configured executor",
              "sourceLine": "context.db[\"query\"](\"SELECT id FROM users\");"},
-            {"file": "src/b-relative.ts", "line": 4, "receiver": "client",
+            {"file": "src/b-relative.ts", "line": 4, "receiver": "client", "reason": "object is not a configured executor",
              "sourceLine": "client.query(\"SELECT id FROM users\");"}
         ]),
         "{report}"

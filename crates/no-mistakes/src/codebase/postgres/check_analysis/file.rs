@@ -93,6 +93,7 @@ pub(crate) fn needs_import_support(file: &CheckFileFacts) -> bool {
             !facts.pending_imported.is_empty()
                 || !facts.imported_lock_helpers.is_empty()
                 || !facts.pending_relative.candidates.is_empty()
+                || !facts.pending_relative.typed.requests.is_empty()
         })
     })
 }

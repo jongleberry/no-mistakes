@@ -10,7 +10,7 @@ enum Type {
     Executor,
     Name(String),
     Import(String, String),
-    Object(BTreeMap<String, Type>, bool),
+    Object(BTreeMap<String, Type>, bool, Vec<Type>),
     Union(Vec<Type>),
     Generic(&'static str),
     Gap(&'static str),
@@ -33,6 +33,10 @@ pub(crate) struct Parameters {
 pub struct Request(Type, Vec<String>);
 
 impl Parameters {
+    pub(crate) fn contains(&self, start: u32) -> bool {
+        self.annotations.contains_key(&start)
+    }
+
     pub(crate) fn request(&self, start: u32, path: Vec<String>) -> Option<Request> {
         let ty = self.annotations.get(&start)?;
         Some(Request(ty.clone(), path))
@@ -47,6 +51,10 @@ pub struct Pending {
 }
 
 impl Request {
+    pub(crate) fn named(&self) -> bool {
+        matches!(self.0, Type::Name(_))
+    }
+
     pub(crate) fn requires_strict_proof(&self) -> bool {
         matches!(self.0, Type::Union(_) | Type::Generic(_))
     }
@@ -94,10 +102,17 @@ fn prove<'a>(
             let value = imported.names.get(local).ok_or_else(missing)?;
             prove(value, path, &target, imported, resolve, lookup, budget)
         }
-        Type::Object(fields, indexed) => {
+        Type::Object(fields, indexed, bases) => {
             let (key, rest) = path
                 .split_first()
                 .ok_or("object is not a configured executor")?;
+            if !fields.contains_key(key)
+                && bases
+                    .iter()
+                    .any(|base| prove(base, path, file, module, resolve, lookup, budget).is_ok())
+            {
+                return Ok(());
+            }
             let field = fields.get(key).ok_or_else(|| {
                 if *indexed {
                     format!("property {key} supplied only by index signature")

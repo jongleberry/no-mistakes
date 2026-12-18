@@ -181,5 +181,82 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "unprovenMemberQuerySql": 6,
       "warnings": []
     }
+  },
+  "review": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "caller.ts",
+          "line": 10,
+          "message": "caller.ts:10: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "export function inherited(c: Derived) { c.db.query('TRUNCATE inherited') }",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "caller.ts",
+          "line": 11,
+          "message": "caller.ts:11: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "export function merged(c: Combined) { c.db.query('TRUNCATE merged') }",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "caller.ts",
+          "line": 14,
+          "message": "caller.ts:14: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "c.db.query('TRUNCATE local_stub')",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "caller.ts",
+          "line": 18,
+          "message": "caller.ts:18: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "c.db.query('TRUNCATE imported_stub')",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "caller.ts",
+          "line": 21,
+          "message": "caller.ts:21: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "export function scoped(c: Context) { c.db.query('TRUNCATE scoped') }",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "caller.ts",
+          "line": 7,
+          "message": "caller.ts:7: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "export function same(c: PoolClient) { c.query('TRUNCATE same_name') }",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "caller.ts",
+          "line": 8,
+          "message": "caller.ts:8: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "export function alias(c: Connection) { c.query('TRUNCATE renamed') }",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "caller.ts",
+          "line": 9,
+          "message": "caller.ts:9: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "export function direct(c: Direct) { c.query('TRUNCATE direct_export') }",
+          "target": "TRUNCATE"
+        }
+      ],
+      "warnings": []
+    }
   }
 }

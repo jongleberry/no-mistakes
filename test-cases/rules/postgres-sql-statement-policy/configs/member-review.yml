@@ -1,0 +1,11 @@
+version: 2
+effort: max
+reportUnusedDisableDirectives: ignore
+rules:
+  - rule: postgres-sql-statement-policy
+    scope: repository
+    options:
+      include: ["caller.ts"]
+      importSpecifier: pg
+      executorTypeNames: [PoolClient, Pool]
+      bannedStatements: [TRUNCATE]

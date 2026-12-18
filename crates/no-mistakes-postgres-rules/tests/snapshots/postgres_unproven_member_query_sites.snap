@@ -22,6 +22,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/b-relative.ts",
           "line": 4,
+          "reason": "object is not a configured executor",
           "receiver": "client",
           "sourceLine": "client.query(\"SELECT id FROM users\");"
         }

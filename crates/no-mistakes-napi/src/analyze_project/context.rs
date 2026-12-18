@@ -45,6 +45,8 @@ fn json_raw_bytes(bytes: Vec<u8>) -> Result<Box<RawValue>> {
 #[cfg(test)]
 mod api_tests;
 #[cfg(test)]
+mod check_types_tests;
+#[cfg(test)]
 mod scope_boundary_tests;
 #[cfg(test)]
 mod scope_derived_resolve_tests;

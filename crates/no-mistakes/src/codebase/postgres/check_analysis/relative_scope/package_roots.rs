@@ -99,8 +99,13 @@ fn project_forwarded_factories(
                 };
                 if provider.ts.exported_bindings.iter().any(|binding| {
                     binding.exported == candidate.imported_name
-                        && binding.specifier.as_deref() == Some(profile.import_specifier.as_str())
-                        && profile.executor_factory_names.contains(&binding.local)
+                        && match &binding.specifier {
+                            Some(source) => {
+                                source == &profile.import_specifier
+                                    && profile.executor_factory_names.contains(&binding.local)
+                            }
+                            None => local_factory(provider, profile, &binding.local),
+                        }
                 }) {
                     forwarded.push((path.to_owned(), index, owner as u32));
                 }
@@ -120,4 +125,28 @@ fn project_forwarded_factories(
             .forwarded_factories
             .insert(owner);
     }
+}
+
+fn local_factory(
+    provider: &CheckFileFacts,
+    profile: &crate::codebase::postgres::EmbeddedSqlOptions,
+    local: &str,
+) -> bool {
+    provider.ts.imported_bindings.iter().any(|import| {
+        !import.is_type_only
+            && import.local == local
+            && import.specifier == profile.import_specifier
+            && profile.executor_factory_names.contains(&import.imported)
+    }) || provider
+        .postgres()
+        .embedded_sql
+        .iter()
+        .any(|(options, facts)| {
+            options == profile
+                && facts
+                    .pending_relative
+                    .typed
+                    .factory_wrappers
+                    .contains(local)
+        })
 }

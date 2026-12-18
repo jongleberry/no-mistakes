@@ -83,6 +83,22 @@ fn captured_call(capture: &QueryCapture) -> MemberCall {
 impl ScopeVisitor<'_> {
     pub(in crate::embedded::walk) fn downgrade_escaped_member_calls(&mut self) {
         self.discard_replaced_parameters();
+        let proof = &mut self.member_query_proof;
+        for choice in proof.typed.choices.values_mut() {
+            for (offset, request) in &choice.reads {
+                if proof.reads.get(offset).is_none_or(|read| {
+                    read.origins.iter().any(|origin| {
+                        proof.escapes.get(origin).is_some_and(|events| {
+                            events
+                                .iter()
+                                .any(|event| property_write(event, read, origin))
+                        })
+                    })
+                }) {
+                    choice.gap = choice.gap.or(request.reason);
+                }
+            }
+        }
         let blocked = self
             .member_query_proof
             .calls
@@ -127,4 +143,48 @@ impl ScopeVisitor<'_> {
             }
         }
     }
+}
+
+impl ScopeVisitor<'_> {
+    // Remember evaluation order at the lookup, independently of when the
+    // enclosing declarator or a later alias call is processed.
+    pub(in crate::embedded::walk) fn note_choice_read(&mut self, kind: oxc_ast::AstKind<'_>) {
+        let oxc_ast::AstKind::ChainExpression(chain) = kind else {
+            return;
+        };
+        let Some(member) = chain.expression.member_expression() else {
+            return;
+        };
+        if self.executor_options.executor_type_names.is_empty()
+            || !member
+                .static_property_name()
+                .and_then(|name| name.as_str())
+                .is_some_and(|key| {
+                    self.executor_options
+                        .executor_names
+                        .iter()
+                        .any(|name| name == key)
+                })
+        {
+            return;
+        }
+        let origins = self.member_origins(member.object());
+        let proof = &mut self.member_query_proof;
+        proof.reads.insert(
+            chain.span.start,
+            super::MemberCall {
+                sequence: 0,
+                span: (chain.span.start, chain.span.end),
+                origins,
+                owner: proof.function_ids.last().copied().unwrap_or_default(),
+                event: proof.next_event,
+                retain_literal_on_escape: true,
+            },
+        );
+        proof.next_event += 1;
+    }
+}
+
+fn property_write(event: &super::Escape, read: &MemberCall, origin: &Origin) -> bool {
+    event.kind == EscapeKind::MemberWrite && capture_blocks(event, read, origin)
 }

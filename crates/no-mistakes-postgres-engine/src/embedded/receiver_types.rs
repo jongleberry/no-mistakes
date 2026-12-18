@@ -47,7 +47,14 @@ pub(crate) struct Parameters {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Request(Type, Vec<String>);
+pub struct Request(Vec<Requirement>);
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct Requirement {
+    ty: Type,
+    path: Vec<String>,
+    pub reason: Option<&'static str>,
+}
 
 impl Parameters {
     pub(crate) fn contains(&self, start: u32) -> bool {
@@ -55,15 +62,23 @@ impl Parameters {
     }
 
     pub(crate) fn request(&self, start: u32, path: Vec<String>) -> Option<Request> {
-        let ty = self.annotations.get(&start)?;
-        Some(Request(ty.clone(), path))
+        Some(Request(vec![self.requirement(start, path)?]))
+    }
+
+    pub(crate) fn requirement(&self, start: u32, path: Vec<String>) -> Option<Requirement> {
+        Some(Requirement {
+            ty: self.annotations.get(&start)?.clone(),
+            path,
+            reason: None,
+        })
     }
 }
 
 #[derive(Default, Clone, Debug, PartialEq, Eq)]
 pub struct Pending {
     pub module: Module,
-    pub(crate) choices: BTreeMap<u32, Choice>,
+    pub factory_wrappers: std::collections::BTreeSet<String>,
+    pub choices: BTreeMap<u32, Choice>,
     pub forwarded_factories: std::collections::BTreeSet<u32>,
     pub requests: BTreeMap<u32, Request>,
     pub proven: std::collections::BTreeSet<u32>,
@@ -71,7 +86,9 @@ pub struct Pending {
 
 impl Request {
     pub(crate) fn requires_strict_proof(&self) -> bool {
-        matches!(self.0, Type::Union(_) | Type::Generic(_))
+        self.0
+            .iter()
+            .any(|item| matches!(item.ty, Type::Union(_) | Type::Generic(_)))
     }
 
     pub fn prove(
@@ -82,20 +99,28 @@ impl Request {
         lookup: &impl Fn(&Path) -> Option<Module>,
     ) -> Result<(), String> {
         let env = prove::Env::new(resolve, lookup);
-        prove::prove(&env, &self.0, &self.1, file, module)
+        self.0.iter().try_for_each(|item| {
+            prove::prove(&env, &item.ty, &item.path, file, module)
+                .map_err(|error| item.reason.map_or(error, String::from))
+        })
     }
 }
 
 /// Owners within a group are alternatives. Every callable arm needs a proof.
 #[derive(Default, Clone, Debug, PartialEq, Eq)]
-pub(crate) struct Choice {
-    pub evidence: bool,
-    pub gap: Option<&'static str>,
-    pub groups: BTreeMap<Vec<u32>, &'static str>,
+pub struct Choice {
+    pub(crate) reads: BTreeMap<u32, Requirement>,
+    pub(crate) evidence: bool,
+    pub(crate) gap: Option<&'static str>,
+    pub(crate) groups: BTreeMap<Vec<u32>, &'static str>,
 }
 
 impl Choice {
-    pub fn known(gap: Option<&'static str>) -> Self {
+    pub(crate) fn request(&self) -> Request {
+        Request(self.reads.values().cloned().collect())
+    }
+
+    pub(crate) fn known(gap: Option<&'static str>) -> Self {
         Self {
             evidence: true,
             gap,
@@ -103,7 +128,7 @@ impl Choice {
         }
     }
 
-    pub fn relative(owners: Vec<u32>) -> Self {
+    pub(crate) fn relative(owners: Vec<u32>) -> Self {
         Self {
             groups: BTreeMap::from([(owners, "unresolved relative executor")]),
             ..Self::default()

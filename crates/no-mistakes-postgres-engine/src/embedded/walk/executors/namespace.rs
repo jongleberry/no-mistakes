@@ -4,7 +4,6 @@ use crate::fx::FxHashMap;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{CallExpression, Expression};
 use std::collections::HashMap;
-
 mod aggregate;
 mod arguments;
 mod captures;
@@ -60,6 +59,7 @@ pub(crate) struct MemberQueryProof {
     parameter_calls: Vec<parameter::ParameterCall>,
     replacements: FxHashMap<u32, Vec<parameter::Replacement>>,
     aggregate_receivers: aggregate::AggregateReceivers,
+    reads: FxHashMap<u32, MemberCall>,
     captures: Vec<captures::QueryCapture>,
     capture_indices: FxHashMap<u32, FxHashMap<String, Vec<usize>>>,
     captured_calls: Vec<captures::CapturedCall>,

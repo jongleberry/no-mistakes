@@ -1,7 +1,6 @@
 //! Direct callable choices are separate from namespace and member receiver proof.
 use super::{unwrap_ts_wrappers, BindingPattern, Expression, ScopeVisitor, VariableDeclarator};
 use oxc_ast::ast::LogicalOperator;
-use std::path::Path;
 
 use crate::embedded::receiver_types::Choice;
 
@@ -72,30 +71,20 @@ impl ScopeVisitor<'_> {
                 {
                     return None;
                 }
-                if self.query_property_written(member.object()) {
-                    return Some(Choice::known(Some(
-                        "optional executor property was replaced",
-                    )));
-                }
-                let proven =
-                    self.parameter_path(member.object())
-                        .is_some_and(|(start, mut path)| {
-                            path.push(key.to_owned());
-                            let parameters = &self.scoped.parameters;
-                            parameters.request(start, path).is_some_and(|request| {
-                                request
-                                    .prove(
-                                        Path::new(""),
-                                        &parameters.module,
-                                        &|_, _, _| None,
-                                        &|_| None,
-                                    )
-                                    .is_ok()
-                            })
-                        });
-                Some(Choice::known(
-                    (!proven).then_some("unproven optional executor property"),
-                ))
+                let reason = "unproven optional executor property";
+                let request = self
+                    .parameter_path(member.object())
+                    .and_then(|(start, mut path)| {
+                        path.push(key.to_owned());
+                        self.scoped.parameters.requirement(start, path)
+                    });
+                let Some(mut request) = request else {
+                    return Some(Choice::known(Some(reason)));
+                };
+                let mut choice = Choice::known(None);
+                request.reason = Some(reason);
+                choice.reads.insert(chain.span.start, request);
+                Some(choice)
             }
             _ => None,
         }
@@ -131,9 +120,16 @@ impl ScopeVisitor<'_> {
             return None;
         };
         let name = id.name.as_str();
-        if self.binding(name).is_some() {
+        let name = if let Some(factory) = self.functions.returned_factories.get(name) {
+            if self.shadowed_locally(name) {
+                return None;
+            }
+            factory.as_str()
+        } else if self.binding(name).is_none() {
+            name
+        } else {
             return None;
-        }
+        };
         if self.scoped.factories.contains(name) {
             return Some(Choice::known(None));
         }
@@ -167,6 +163,10 @@ impl ScopeVisitor<'_> {
             }
             if let Some(proof) = arm {
                 result.evidence |= proof.evidence;
+                for (offset, mut request) in proof.reads {
+                    request.reason = Some(reason);
+                    result.reads.insert(offset, request);
+                }
                 for owners in proof.groups.into_keys() {
                     result.groups.entry(owners).or_insert(reason);
                 }

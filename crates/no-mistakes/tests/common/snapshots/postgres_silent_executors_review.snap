@@ -12,6 +12,38 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "consumer.ts",
+          "line": 7,
+          "message": "consumer.ts:7: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "run('SELECT id FROM forwarded OFFSET 1')",
+          "target": "offset"
+        },
+        {
+          "file": "deferred.ts",
+          "line": 12,
+          "message": "deferred.ts:12: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "captured('SELECT id FROM posts OFFSET 2')",
+          "target": "offset"
+        },
+        {
+          "file": "ordered.ts",
+          "line": 8,
+          "message": "ordered.ts:8: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "imported('SELECT id FROM imported OFFSET 1')",
+          "target": "offset"
+        },
+        {
+          "file": "ordered.ts",
+          "line": 9,
+          "message": "ordered.ts:9: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "untouched('SELECT id FROM untouched OFFSET 1')",
+          "target": "offset#2"
+        },
+        {
           "file": "relative.ts",
           "line": 12,
           "message": "relative.ts:12: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
@@ -42,9 +74,52 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-offset",
           "sourceLine": "before('SELECT id FROM original OFFSET 1')",
           "target": "offset"
+        },
+        {
+          "file": "wrappers.ts",
+          "line": 8,
+          "message": "wrappers.ts:8: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "run('SELECT id FROM wrappers OFFSET 1')",
+          "target": "offset"
         }
       ],
       "unprovenMemberQuerySites": [
+        {
+          "file": "consumer.ts",
+          "line": 14,
+          "reason": "unproven conditional alternate",
+          "receiver": "run",
+          "sourceLine": "run('SELECT id FROM partial OFFSET 1')"
+        },
+        {
+          "file": "consumer.ts",
+          "line": 9,
+          "reason": "unproven conditional consequent",
+          "receiver": "mixed",
+          "sourceLine": "mixed('SELECT id FROM incomplete OFFSET 1')"
+        },
+        {
+          "file": "deferred.ts",
+          "line": 18,
+          "reason": "unproven fallback left operand",
+          "receiver": "run",
+          "sourceLine": "run('SELECT id FROM callbacks OFFSET 1')"
+        },
+        {
+          "file": "deferred.ts",
+          "line": 7,
+          "reason": "unproven fallback left operand",
+          "receiver": "run",
+          "sourceLine": "run('SELECT id FROM posts OFFSET 1')"
+        },
+        {
+          "file": "ordered.ts",
+          "line": 10,
+          "reason": "unproven conditional consequent",
+          "receiver": "run",
+          "sourceLine": "run('SELECT id FROM posts OFFSET 1')"
+        },
         {
           "file": "preview.ts",
           "line": 12,
@@ -65,9 +140,23 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "reason": "unproven fallback left operand",
           "receiver": "after",
           "sourceLine": "after('SELECT id FROM replaced OFFSET 1')"
+        },
+        {
+          "file": "wrappers.ts",
+          "line": 10,
+          "reason": "unproven conditional alternate",
+          "receiver": "mixed",
+          "sourceLine": "mixed('SELECT id FROM mixed OFFSET 1')"
+        },
+        {
+          "file": "wrappers.ts",
+          "line": 15,
+          "reason": "unproven conditional consequent",
+          "receiver": "run",
+          "sourceLine": "run('SELECT id FROM shadowed OFFSET 1')"
         }
       ],
-      "unprovenMemberQuerySql": 3,
+      "unprovenMemberQuerySql": 10,
       "warnings": []
     }
   }

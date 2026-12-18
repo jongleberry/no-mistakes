@@ -75,7 +75,7 @@ fn postgres_required_predicates_flags_escaped_receiver_as_unanalyzable() {
     assert!(!out.status.success(), "{body}\n{err}");
     assert!(body.contains("unanalyzable"), "{body}");
     assert!(
-        !body.contains(".query calls lack executor proof"),
+        !body.contains("SQL-looking calls lack executor proof"),
         "the warning stays off JSON stdout: {body}"
     );
     assert!(
@@ -296,7 +296,7 @@ fn postgres_required_predicates_suppresses_the_unproven_member_query_warning() {
     let body = stdout(&out);
     let err = stderr(&out);
     assert!(out.status.success(), "{body}\n{err}");
-    assert!(!err.contains(".query calls lack executor proof"), "{err}");
+    assert!(!err.contains("SQL-looking calls lack executor proof"), "{err}");
     let report: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
     assert!(report.get("unprovenMemberQuerySql").is_none(), "{report}");
     assert!(report.get("unprovenMemberQuerySites").is_none(), "{report}");
@@ -314,7 +314,7 @@ fn postgres_required_predicates_counts_one_unproven_member_across_profiles() {
         err.contains("warning: 1 SQL-looking calls lack executor proof (use --format json to list sites)"),
         "{err}"
     );
-    assert!(!body.contains(".query calls lack executor proof"), "{body}");
+    assert!(!body.contains("SQL-looking calls lack executor proof"), "{body}");
     let report: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
     assert_eq!(report["unprovenMemberQuerySql"], 1, "{report}");
     assert_eq!(report["warnings"], serde_json::json!([]), "{report}");
@@ -327,7 +327,7 @@ fn postgres_required_predicates_ignores_unproven_member_queries_in_excluded_file
     let body = stdout(&out);
     let err = stderr(&out);
     assert!(out.status.success(), "{body}\n{err}");
-    assert!(!err.contains(".query calls lack executor proof"), "{err}");
+    assert!(!err.contains("SQL-looking calls lack executor proof"), "{err}");
     let report: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
     assert!(report.get("unprovenMemberQuerySql").is_none(), "{report}");
     assert!(report.get("unprovenMemberQuerySites").is_none(), "{report}");
@@ -349,7 +349,7 @@ fn postgres_required_predicates_counts_unproven_member_queries_inside_include() 
     let report: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
     assert_eq!(report["unprovenMemberQuerySql"], 1, "{report}");
     assert_eq!(report["warnings"], serde_json::json!([]), "{report}");
-    assert!(!body.contains(".query calls lack executor proof"), "{body}");
+    assert!(!body.contains("SQL-looking calls lack executor proof"), "{body}");
 }
 
 #[test]

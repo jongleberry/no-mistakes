@@ -14,6 +14,10 @@ pub(super) fn unproven_queries(
         call.owners.clear();
         let mut evidence = choice.evidence;
         let mut gap = choice.gap;
+        // Type proof discharges only the property arms, never a sibling factory.
+        if !choice.reads.is_empty() && !pending.typed.proven.remove(&call.seq) {
+            continue;
+        }
         for (owners, reason) in choice.groups {
             if kept_owner(kept, &owners)
                 || owners

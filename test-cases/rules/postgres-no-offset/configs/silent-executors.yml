@@ -4,6 +4,6 @@ rules:
     scope: repository
     options:
       importSpecifier: '@db/psql'
-      executorNames: [query]
+      extraExecutorNames: [defaultQuery]
       executorTypeNames: [TransactionQuery]
       executorFactoryNames: [beginTransaction, beginReplicaTransaction]

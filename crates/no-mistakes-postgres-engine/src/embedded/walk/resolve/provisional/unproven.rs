@@ -111,7 +111,14 @@ pub(super) fn record_choice(
 ) {
     let span = call.callee.span();
     let name = visitor.source[span.start as usize..span.end as usize].to_owned();
-    if !choice.groups.is_empty() {
+    if !choice.groups.is_empty() || !choice.reads.is_empty() {
+        if !choice.reads.is_empty() {
+            visitor
+                .member_query_proof
+                .typed
+                .requests
+                .insert(visitor.next_seq, choice.request());
+        }
         let owners = choice.groups.keys().flatten().copied().collect();
         visitor
             .member_query_proof

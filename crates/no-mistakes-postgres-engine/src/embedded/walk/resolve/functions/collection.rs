@@ -77,6 +77,12 @@ pub(super) fn collect(
         }
     }
     LocalFunctions {
+        returned_factories: raw
+            .iter()
+            .filter_map(|(name, function)| {
+                returned_factory(function).map(|factory| (name.to_string(), factory))
+            })
+            .collect(),
         resolved,
         guarded_identifiers,
         templates,
@@ -85,4 +91,23 @@ pub(super) fn collect(
         programs,
         declared_elsewhere,
     }
+}
+
+// Only an unreassigned module helper with one unconditional return can
+// transfer the factory's identity. Parameters could shadow its import.
+fn returned_factory(function: &Resolvable<'_>) -> Option<String> {
+    use oxc_ast::ast::{Expression, Statement};
+    if !function.params.items.is_empty() || function.params.rest.is_some() {
+        return None;
+    }
+    let [Statement::ReturnStatement(ret)] = function.body.statements.as_slice() else {
+        return None;
+    };
+    let Expression::CallExpression(call) = super::unwrap_ts_wrappers(ret.argument.as_ref()?) else {
+        return None;
+    };
+    let Expression::Identifier(id) = super::unwrap_ts_wrappers(&call.callee) else {
+        return None;
+    };
+    Some(id.name.to_string())
 }

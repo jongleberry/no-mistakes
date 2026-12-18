@@ -56,3 +56,19 @@ pub(super) fn collect_functions<'a>(
         )
     }
 }
+
+// Project only helpers returning a factory imported from this profile.
+// The importing file resolves its barrel against these prepared facts.
+pub(super) fn with_wrappers(
+    mut pending: crate::embedded::receiver_types::Pending,
+    functions: &super::super::resolve::LocalFunctions,
+    scoped: &crate::embedded::scoped_bindings::ScopedExecutors,
+) -> crate::embedded::receiver_types::Pending {
+    pending.factory_wrappers = functions
+        .returned_factories
+        .iter()
+        .filter(|(_, factory)| scoped.factories.contains(*factory))
+        .map(|(name, _)| name.clone())
+        .collect();
+    pending
+}

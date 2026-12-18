@@ -38,6 +38,7 @@ mod visitor_hooks;
 pub(super) use state::{collect_calls, BindingState, ScopeVisitor};
 impl<'a> Visit<'a> for ScopeVisitor<'a> {
     fn enter_node(&mut self, kind: oxc_ast::AstKind<'a>) {
+        self.note_choice_read(kind);
         self.note_plain_member(kind);
     }
     fn visit_arguments(&mut self, arguments: &oxc_allocator::Vec<'a, ast::Argument<'a>>) {

@@ -2,9 +2,23 @@
 
 ## Executor choices
 
-For `options?.query ?? defaultQuery`, configure the callable type in
-`executorTypeNames` and the imported fallback in `executorNames`. List owned
-transaction factories in `executorFactoryNames`. Check `unprovenMemberQuerySites`
+For `options?.query ?? defaultQuery`, select both the property name `query`
+and the imported fallback name `defaultQuery`. Set `importSpecifier` to the
+module exporting the callable type and fallback. The saved example keeps
+the default `query` with `extraExecutorNames`:
+
+```yaml
+importSpecifier: '@db/psql'
+extraExecutorNames: [defaultQuery]
+executorTypeNames: [TransactionQuery]
+executorFactoryNames: [beginTransaction, beginReplicaTransaction]
+```
+
+With replacement settings use `executorNames: [query, defaultQuery]`.
+An imported options interface may declare `query?: TransactionQuery`.
+A local factory wrapper can forward a configured factory through a single
+unconditional return in an unreassigned, synchronous, zero-parameter module
+function. Check `unprovenMemberQuerySites`
 in JSON for the direct callee and the branch named by `reason` when a choice
 cannot be proven. Give that branch an explicit configured type or import.
 

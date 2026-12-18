@@ -338,7 +338,7 @@ fn baseline_ratchet_gates_executor_only_member_queries_without_warning() {
     );
     let init_err = String::from_utf8_lossy(&init_out.stderr);
     assert!(
-        !init_err.contains(".query calls lack executor proof"),
+        !init_err.contains("SQL-looking calls lack executor proof"),
         "{init_err}"
     );
     let init_report: serde_json::Value = serde_json::from_slice(&init_out.stdout).unwrap();

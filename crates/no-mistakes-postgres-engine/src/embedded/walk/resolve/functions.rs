@@ -29,6 +29,7 @@ use shadows::TagShadows;
 use std::collections::HashMap;
 pub(super) const MAX_RESOLVE_DEPTH: u8 = 8;
 pub struct LocalFunctions {
+    pub(in crate::embedded::walk) returned_factories: FxHashMap<String, String>,
     resolved: FxHashMap<String, provenance::RecoveredSql>,
     guarded_identifiers: FxHashMap<String, Vec<String>>,
     templates: FxHashMap<String, TemplateHelper>,
@@ -51,6 +52,7 @@ impl LocalFunctions {
         raw: &[TrustedSqlTag],
     ) -> Self {
         Self {
+            returned_factories: Default::default(),
             resolved: Default::default(),
             guarded_identifiers: Default::default(),
             templates: Default::default(),

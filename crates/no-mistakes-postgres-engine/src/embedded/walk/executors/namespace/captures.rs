@@ -178,21 +178,3 @@ impl ScopeVisitor<'_> {
         self.member_query_proof.captures.push(capture);
     }
 }
-
-impl ScopeVisitor<'_> {
-    pub(in crate::embedded::walk) fn query_property_written(
-        &self,
-        receiver: &Expression<'_>,
-    ) -> bool {
-        self.member_origins(receiver).iter().any(|origin| {
-            self.member_query_proof
-                .escapes
-                .get(origin)
-                .is_some_and(|events| {
-                    events
-                        .iter()
-                        .any(|event| event.kind == super::EscapeKind::MemberWrite)
-                })
-        })
-    }
-}

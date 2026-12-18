@@ -1,5 +1,5 @@
 use super::super::{executors::MemberQueryProof, imported, namespace_imports};
-use super::{CollectedCalls, ForwardedState, ScopeVisitor};
+use super::{collected::with_wrappers, CollectedCalls, ForwardedState, ScopeVisitor};
 use crate::embedded::{
     bindings::sql_statement_type_bindings, helpers, relative::PendingRelativeSpan,
     scoped_bindings::ScopedExecutors, EmbeddedSqlOptions, SqlProjectionDemand,
@@ -173,7 +173,7 @@ pub(crate) fn collect_calls<'a>(
         lock_summary_passes: visitor.lock_summary_passes,
         lock_helper_summaries,
         imported_lock_helpers: visitor.imported_lock_helpers,
-        typed: visitor.member_query_proof.typed,
+        typed: with_wrappers(visitor.member_query_proof.typed, &visitor.functions, scoped),
         transaction_callbacks: visitor.member_query_proof.transaction_callbacks,
         undeclared_executor_types: visitor.undeclared_executor_types,
         calls: visitor.calls,

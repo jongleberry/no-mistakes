@@ -1,3 +1,6 @@
+#[path = "../../../../no-mistakes/tests/common/allow_shrink_repo.rs"]
+mod allow_shrink_repo;
+
 use super::*;
 use serde_json::json;
 
@@ -6,10 +9,10 @@ fn shrink_dir() -> std::path::PathBuf {
         .join("../../test-cases/rules/github-actions-job-timeouts/allow-shrink")
 }
 
-fn analyze(request: serde_json::Value) -> napi::Result<String> {
+fn analyze(config: std::path::PathBuf, request: serde_json::Value) -> napi::Result<String> {
     let options = json!({
-        "root": shrink_dir(),
-        "config": shrink_dir().join("head-shrink.yml"),
+        "root": config.parent().unwrap(),
+        "config": config,
         "reports": [request],
     });
     crate::analyze_project::analyze_project_json_impl(crate::options::test_json_arg(
@@ -19,14 +22,21 @@ fn analyze(request: serde_json::Value) -> napi::Result<String> {
 
 #[test]
 fn analyze_project_compares_allow_lists_with_the_merge_base_of_a_report_base() {
+    let repo = allow_shrink_repo::committed_config();
+    let config = repo.path().join(".no-mistakes.yml");
+    std::fs::copy(shrink_dir().join("head-shrink.yml"), &config).unwrap();
     let report = json!({"type": "check", "base": "HEAD"});
-    let batch: serde_json::Value = serde_json::from_str(&analyze(report).unwrap()).unwrap();
+    let batch: serde_json::Value = serde_json::from_str(&analyze(config, report).unwrap()).unwrap();
     assert_eq!(batch["reports"][0]["result"]["rules"], json!([]), "{batch}");
 }
 
 #[test]
 fn analyze_project_rejects_a_shrink_only_allow_list_without_a_base() {
-    let error = analyze(json!({"type": "check"})).unwrap_err();
+    let error = analyze(
+        shrink_dir().join("head-shrink.yml"),
+        json!({"type": "check"}),
+    )
+    .unwrap_err();
     assert!(
         format!("{error:#}").contains("requires check --base"),
         "{error:#}"
@@ -35,7 +45,11 @@ fn analyze_project_rejects_a_shrink_only_allow_list_without_a_base() {
 
 #[test]
 fn analyze_project_ignores_a_blank_base() {
-    let error = analyze(json!({"type": "check", "base": "  "})).unwrap_err();
+    let error = analyze(
+        shrink_dir().join("head-shrink.yml"),
+        json!({"type": "check", "base": "  "}),
+    )
+    .unwrap_err();
     assert!(
         format!("{error:#}").contains("requires check --base"),
         "{error:#}"

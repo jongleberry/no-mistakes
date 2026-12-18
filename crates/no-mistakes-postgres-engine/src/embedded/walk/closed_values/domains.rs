@@ -14,6 +14,7 @@ use oxc_ast::ast::{
 use std::sync::Arc;
 mod arrays;
 mod column;
+mod assigned;
 mod derived;
 mod destructure;
 mod find;

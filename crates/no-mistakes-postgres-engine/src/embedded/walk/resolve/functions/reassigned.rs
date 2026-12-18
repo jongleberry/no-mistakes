@@ -57,10 +57,6 @@ impl<'a> ReassignedNames<'a> {
         reassigned
     }
 
-    pub(crate) fn owned_names(&self) -> Vec<String> {
-        self.names.iter().map(|name| (*name).to_owned()).collect()
-    }
-
     pub(crate) fn contains(&self, name: &str) -> bool {
         self.names.contains(name)
     }

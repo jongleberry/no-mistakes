@@ -102,13 +102,7 @@ impl ScopeVisitor<'_> {
         if candidates.is_empty() {
             return;
         }
-        domains.reassigned =
-            crate::embedded::walk::resolve::functions::reassigned::ReassignedNames::collect(
-                program,
-            )
-            .owned_names()
-            .into_iter()
-            .collect();
+        domains.reassigned = super::assigned::Assigned::collect(program);
         uses.strings = strings;
         uses.visit_program(program);
         let unsafe_names = uses.finish(domains, spreads);

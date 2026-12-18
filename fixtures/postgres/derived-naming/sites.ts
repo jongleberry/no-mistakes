@@ -70,15 +70,14 @@ export async function r3(voteTable: string) {
      ${voteTable !== 'a_votes' ? 'AND old.deferred_at IS NULL' : ''}
      ORDER BY old.id LIMIT 10 OFFSET 1`, [id])
 }
-// Control: a reassigned key proves nothing about the found row.
+// Control: a reassigned key proves nothing about the found row, so the conditional stays open.
 export async function r4(voteTable: string) {
   const config = T.find(c => c.table === voteTable)
   if (!config) throw new RangeError(voteTable)
   voteTable = 'b_votes'
   const { table } = config
-  await query(`SELECT old.id FROM ${table} old WHERE old.id = $1
-     ${voteTable === 'a_votes' ? 'AND old.deferred_at IS NULL' : ''}
-     ORDER BY old.id LIMIT 10 OFFSET 1`, [id])
+  await query(`SELECT old.id FROM ${table} old WHERE old.id = $1 ORDER BY old.id LIMIT 10
+     ${voteTable === 'a_votes' ? 'OFFSET 1' : ''}`, [id])
 }
 
 // D: a pure .map(...).join(literal) over a closed array is one closed string.

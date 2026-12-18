@@ -107,6 +107,9 @@ fn cli_and_napi_acquisition_release_locks_and_each_deadline_policy() {
                         (None, Some(Duration::from_secs(60))),
                         (Some(Duration::from_secs(30)), Some(Duration::from_secs(60))),
                     ] {
+                        eprintln!(
+                            "acquire: forward_signals={forward_signals} json={json} timeout={timeout:?} invocation_timeout={invocation_timeout:?}"
+                        );
                         let guard = InvocationGuard::acquire_resolving_path_with_json(
                             InvocationOptions {
                                 timeout,
@@ -124,8 +127,10 @@ fn cli_and_napi_acquisition_release_locks_and_each_deadline_policy() {
                         if let Some(active) = active {
                             assert_eq!(active.timeout, timeout.or(invocation_timeout).unwrap());
                         }
+                        eprintln!("release: dropping the guard");
                         drop(guard);
                         assert!(active_deadline().read().unwrap().is_none());
+                        eprintln!("release: re-acquiring the lock");
                         let released = acquire_lock(&path, None, true).unwrap();
                         drop(released);
                     }

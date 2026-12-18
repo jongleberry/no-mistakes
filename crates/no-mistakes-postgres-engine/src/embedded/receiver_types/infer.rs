@@ -18,6 +18,7 @@ enum Raw {
 pub(crate) struct Derived {
     bound: BTreeMap<String, u32>,
     entries: Vec<(u32, String, Raw)>,
+    factories: BTreeMap<String, usize>,
     declared: BTreeMap<String, Type>,
 }
 
@@ -32,15 +33,23 @@ impl Derived {
 
     pub(crate) fn initialiser(&mut self, start: u32, name: &str, init: &Expression<'_>) {
         if let Some(raw) = raw(init, false) {
+            if matches!(raw, Raw::Invoke(..)) {
+                self.factories.insert(name.to_owned(), self.entries.len());
+            }
             self.entries.push((start, name.to_string(), raw));
         }
     }
 
-    /// Types of the initialised bindings that end in a method call.
+    /// Direct factory results already have a separate ownership proof.
+    /// Only follow a free call here when it invokes a factory result.
     pub(super) fn resolve(&self) -> Vec<(u32, Type)> {
         self.entries
             .iter()
-            .filter(|(_, _, raw)| matches!(raw, Raw::Call(..) | Raw::Invoke(..) | Raw::Context(..)))
+            .filter(|(_, _, raw)| match raw {
+                Raw::Invoke(name, _) => self.factories.contains_key(name),
+                Raw::Call(..) | Raw::Context(..) => true,
+                _ => false,
+            })
             .filter_map(|(start, _, raw)| Some((*start, self.type_of(raw, 0)?)))
             .collect()
     }
@@ -59,10 +68,8 @@ impl Derived {
                 if self.bound.get(name) != Some(&1) {
                     return None;
                 }
-                let base = if let Some((_, _, raw)) =
-                    self.entries.iter().find(|(_, key, _)| key == name)
-                {
-                    self.type_of(raw, depth + 1)?
+                let base = if let Some(index) = self.factories.get(name) {
+                    self.type_of(&self.entries[*index].2, depth + 1)?
                 } else {
                     Type::Name(name.clone())
                 };

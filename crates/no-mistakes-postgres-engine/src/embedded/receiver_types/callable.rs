@@ -53,6 +53,9 @@ pub(super) fn project(
                     other => other,
                 },
             };
+            if let Type::Gap(reason) = ty {
+                return Err(reason.to_string());
+            }
             Ok((ty.clone(), file.to_path_buf(), module.clone()))
         }
         Type::Gap(reason) | Type::Generic(reason) => Err(reason.to_string()),

@@ -112,7 +112,7 @@ fn object(
     if path.is_empty() {
         if let Some(query) = fields
             .get("query")
-            .filter(|ty| !matches!(ty, Type::Method(_)))
+            .filter(|ty| matches!(ty, Type::Name(_) | Type::Import(..) | Type::Executor(..)))
         {
             super::callable::project(env, query, &super::Step::Callable, file, module)
                 .map_err(|_| "object is not a configured executor")?;

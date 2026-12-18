@@ -196,6 +196,14 @@ fn incomplete_message(report: &serde_json::Value) -> String {
 #[test]
 fn scenario_manifests_follow_scoped_imports() {
     let root = rules_path(RULE, "fixture", "scenario-manifest");
+    let sibling = root.join("project/app");
+    let reports = assert_saved_fixture_report(
+        "postgres_sql_statement_policy_manifest_sibling",
+        &[("sibling", sibling.clone(), sibling.join("sibling.yml"))],
+        &[],
+        &[],
+    );
+    assert_eq!(reports["sibling"]["exitCode"], 0, "{reports}");
     for (case, args) in [
         ("local", &[][..]),
         ("commonjs", &[][..]),

@@ -43,11 +43,14 @@ impl<'a> PreparedConfigResolver<'a> {
             return next.then(|| Self::new(catalog, files, session));
         }
         let (visible, workspace) = manifest_inputs();
-        let mut prepared = Self::new(catalog, &visible, session);
-        prepared.workspace = Some(workspace);
-        // Next config imports retain the filtered filesystem view when both rules run.
-        prepared.next = next.then(|| Self::new(catalog, files, session).resolver);
-        Some(prepared)
+        // The snapshot includes skipped directories, while discovery can add
+        // explicitly included sibling projects outside the request root.
+        let paths: crate::fx::PathSet = visible.iter().chain(files).cloned().collect();
+        Some(Self {
+            resolver: ScopedImportResolver::new_in_session(catalog, &paths, session),
+            workspace: Some(workspace),
+            next: next.then(|| Self::new(catalog, files, session).resolver),
+        })
     }
 
     pub(crate) fn imports(&self) -> Option<WorkspaceFallbackResolver<'_>> {

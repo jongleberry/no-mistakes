@@ -7,7 +7,6 @@ use super::{
 use crate::fx::FxHashSet;
 use no_mistakes_ts_facts::ast::js_literal;
 use oxc_ast_visit::Visit;
-
 impl ScopeVisitor<'_> {
     pub(in crate::embedded::walk) fn collect_domains(&mut self, program: &Program<'_>) {
         if self.head_calls_only {
@@ -114,25 +113,23 @@ impl ScopeVisitor<'_> {
         }
     }
 }
-
 // Assertions erase at runtime but may widen the type of a spread, a row,
 // or a single field. Keep the runtime value and revoke only type evidence.
 fn runtime<'a>(expr: &'a Expression<'a>, exact: &mut bool) -> &'a Expression<'a> {
     let value = unwrap_ts_wrappers(expr);
-    let (preserved, asserted) = super::super::relation::unwrap_const_preserving(expr);
-    // A contextual object type interrupts the array's const context.
-    // Only an assertion on the row itself protects its literal fields.
-    if !asserted && matches!(value, Expression::ObjectExpression(_)) {
-        let mut row = expr;
-        while let Expression::ParenthesizedExpression(inner) = row {
-            row = &inner.expression;
-        }
-        *exact &= !matches!(row, Expression::TSSatisfiesExpression(_));
-    }
+    let (preserved, _) = super::super::relation::unwrap_const_preserving(expr);
     *exact &= std::ptr::eq(value, preserved);
     value
 }
-
+// A contextual object type interrupts the array's const context. The
+// row or a field can restore it with its own literal assertion.
+fn contextual(mut row: &Expression<'_>) -> bool {
+    while let Expression::ParenthesizedExpression(inner) = row {
+        row = &inner.expression;
+    }
+    matches!(row, Expression::TSSatisfiesExpression(_))
+        && !super::super::relation::unwrap_const_preserving(row).1
+}
 fn rows(
     array: &ArrayExpression<'_>,
     domains: &Domains,
@@ -160,17 +157,20 @@ fn rows(
             }
             continue;
         }
-        let row = match runtime(element.as_expression()?, &mut exact_elements) {
+        let expression = element.as_expression()?;
+        let row = match runtime(expression, &mut exact_elements) {
             Expression::StringLiteral(s) => {
                 Row::from_iter([(String::new(), js_literal(s).into_owned())])
             }
             Expression::ObjectExpression(o) => {
+                let contextual = contextual(expression);
                 let mut row = Row::default();
                 for property in &o.properties {
                     let ObjectPropertyKind::ObjectProperty(p) = property else {
                         return None;
                     };
-                    let mut exact_field = true;
+                    let mut exact_field =
+                        !contextual || super::super::relation::unwrap_const_preserving(&p.value).1;
                     let Expression::StringLiteral(value) = runtime(&p.value, &mut exact_field)
                     else {
                         return None;

@@ -370,6 +370,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-bounded-statements",
           "sourceLine": "for (const row of contextual) query(`SELECT 1 FROM ${row.table}`)",
           "target": "table:a_votes"
+        },
+        {
+          "file": "shapes.ts",
+          "line": 84,
+          "message": "shapes.ts:84: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (t = 'a_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${t}`)",
+          "target": "table:a_votes"
+        },
+        {
+          "file": "shapes.ts",
+          "line": 85,
+          "message": "shapes.ts:85: executed SQL is not statically recoverable for bounded statements",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${label}`)",
+          "target": "unanalyzable"
         }
       ],
       "warnings": []

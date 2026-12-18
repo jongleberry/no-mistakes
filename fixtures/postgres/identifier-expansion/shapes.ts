@@ -78,3 +78,9 @@ function contextualTypes(a: (typeof contextual)[number]['table'], b: (typeof ass
   query(`SELECT 1 FROM ${b}`)
 }
 for (const row of contextual) query(`SELECT 1 FROM ${row.table}`)
+
+const specific = [({ table: 'a_votes' as const, label: 'Votes' } satisfies Described)] as const
+function fieldTypes(t: (typeof specific)[number]['table'], label: (typeof specific)[number]['label']) {
+  query(`SELECT 1 FROM ${t}`)
+  query(`SELECT 1 FROM ${label}`)
+}

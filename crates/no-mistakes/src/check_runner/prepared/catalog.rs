@@ -24,22 +24,7 @@ pub(super) fn prepare(
     } else if !super::consumers::needs_tsconfig_catalog(config, workspace.deadlines) {
         TsConfigCatalog::forced(root, tsconfig.clone(), None)
     } else {
-        let mut candidate_roots = vec![root.to_path_buf()];
-        candidate_roots.extend(
-            no_mistakes::integration_tests::configured_runner_config_dirs_from_visible(
-                root, config, root_paths,
-            ),
-        );
-        candidate_roots.extend(
-            no_mistakes::codebase::rules::require_storybook_stories::configured_project_roots(
-                root, config,
-            ),
-        );
-        candidate_roots.extend(
-            no_mistakes::codebase::rules::nextjs_redirect_destinations::configured_project_roots(
-                root, config,
-            ),
-        );
+        let candidate_roots = candidate_roots(root, config, root_paths);
         TsConfigCatalog::from_visible_and_sources_with_workspace(
             root,
             &candidate_roots,
@@ -52,4 +37,28 @@ pub(super) fn prepare(
         )
     };
     Arc::new(catalog)
+}
+
+pub(crate) fn candidate_roots(
+    root: &Path,
+    config: &NoMistakesConfig,
+    root_paths: &[PathBuf],
+) -> Vec<PathBuf> {
+    let mut candidate_roots = vec![root.to_path_buf()];
+    candidate_roots.extend(
+        no_mistakes::integration_tests::configured_runner_config_dirs_from_visible(
+            root, config, root_paths,
+        ),
+    );
+    candidate_roots.extend(
+        no_mistakes::codebase::rules::require_storybook_stories::configured_project_roots(
+            root, config,
+        ),
+    );
+    candidate_roots.extend(
+        no_mistakes::codebase::rules::nextjs_redirect_destinations::configured_project_roots(
+            root, config,
+        ),
+    );
+    candidate_roots
 }

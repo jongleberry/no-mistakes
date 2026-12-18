@@ -1,0 +1,24 @@
+projects:
+  app:
+    root: project/app
+  shared:
+    root: project/shared
+  child:
+    root: project/shared/child
+rules:
+  - rule: nextjs-redirect-destinations
+    name: shared-redirects
+    projects: [shared, child]
+    options: {}
+  - rule: postgres-sql-statement-policy
+    projects: [app]
+    include: ["query.ts"]
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      bannedStatements: []
+      planEvidence:
+        shapes: [distinct]
+        scenarioManifests:
+          - file: project/app/child.mts
+            binding: EXPLAIN_SCENARIO_IDS

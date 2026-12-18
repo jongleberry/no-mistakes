@@ -1,0 +1,23 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "broken": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-sql-statement-policy",
+          "message": "postgres-sql-statement-policy option planEvidence.scenarioManifests: binding SHARED_IDS in project/shared/child/ids.mts is not a static array of string literals: it spreads `LOCAL_IDS` from `@plans/local`, which does not resolve (reached from binding EXPLAIN_SCENARIO_IDS in project/app/child.mts)"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

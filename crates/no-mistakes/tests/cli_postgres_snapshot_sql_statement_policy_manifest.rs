@@ -235,3 +235,20 @@ fn scenario_manifests_preserve_redirect_alias_ownership() {
         "invalid.ts"
     );
 }
+
+#[test]
+fn scenario_manifests_respect_broken_child_config() {
+    let root = rules_path(RULE, "fixture", "scenario-manifest");
+    let reports = assert_saved_fixture_report(
+        "postgres_sql_statement_policy_manifest_broken_child",
+        &[("broken", root.clone(), root.join("broken-child.yml"))],
+        &[],
+        &[],
+    );
+    let message = incomplete_message(&reports["broken"]);
+    assert!(
+        message.contains("project/shared/child/ids.mts"),
+        "{message}"
+    );
+    assert!(message.contains("@plans/local"), "{message}");
+}

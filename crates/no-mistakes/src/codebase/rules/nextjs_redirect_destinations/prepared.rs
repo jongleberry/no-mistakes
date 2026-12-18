@@ -38,6 +38,7 @@ impl<'a> PreparedConfigResolver<'a> {
         config: &NoMistakesConfig,
         ordinary: &TsConfigCatalog,
         sources: &SourceStore,
+        ordinary_roots: impl FnOnce() -> Vec<PathBuf>,
         workspace: impl FnOnce() -> Arc<IndexedWorkspaceMap>,
         paths: impl Fn(&Path) -> Arc<Vec<PathBuf>>,
     ) -> Option<TsConfigCatalog> {
@@ -55,9 +56,9 @@ impl<'a> PreparedConfigResolver<'a> {
                 Arc::make_mut(&mut visible).extend(paths(project).iter().cloned());
             }
         }
-        roots.push(root.to_path_buf());
-        // Keep ownership already established by other configured consumers.
-        roots.extend(ordinary.config_paths().into_iter().map(|(_, path)| path));
+        // A failed config still blocks parent aliases. Seed the original
+        // candidates, including those that did not load successfully.
+        roots.extend(ordinary_roots());
         Some(TsConfigCatalog::from_visible_and_sources_with_workspace(
             root, &roots, &visible, sources, &workspace(),
         ))
@@ -122,7 +123,7 @@ pub(crate) fn with_standalone<T>(
     );
     let session = AnalysisSession::new(crate::diagnostics::current());
     let manifests = PreparedConfigResolver::manifest_catalog(
-        root, config, &catalog, sources, || Arc::clone(&workspace), |_| sources.inventory().paths(),
+        root, config, &catalog, sources, || roots, || Arc::clone(&workspace), |_| sources.inventory().paths(),
     );
     let resolver = PreparedConfigResolver::for_request(
         manifests.as_ref(), &catalog, files, &session, config,

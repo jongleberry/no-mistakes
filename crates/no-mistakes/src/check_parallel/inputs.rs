@@ -62,6 +62,13 @@ impl DomainCheckInputs<'_> {
             self.config,
             self.prepared_tsconfig_catalog,
             &self.sources,
+            || {
+                crate::check_runner::prepared::candidate_roots(
+                    self.root,
+                    self.config,
+                    &self.visible_paths.paths_for(self.root),
+                )
+            },
             || self.session.workspace(self.root),
             |path| self.visible_paths.paths_for(path),
         )

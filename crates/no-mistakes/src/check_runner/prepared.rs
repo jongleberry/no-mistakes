@@ -5,6 +5,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 mod catalog;
+pub(crate) use catalog::candidate_roots;
 pub mod consumers;
 mod independent;
 mod parallel;

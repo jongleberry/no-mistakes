@@ -189,3 +189,50 @@ fn unsupported_yaml_collections_leave_following_documents_and_jobs_visible() {
         assert_eq!(diagnostics.findings[0].target.as_deref(), Some(image));
     }
 }
+
+#[test]
+fn budget_truncated_scans_report_incomplete() {
+    use std::fmt::Write;
+
+    let mut nested = String::from("x-step-0: &step0\n  - uses: docker://ghcr.io/acme/check:1\n");
+    for depth in 1..=257 {
+        writeln!(
+            nested,
+            "x-step-{depth}: &step{depth}\n  - parallel: *step{}",
+            depth - 1
+        )
+        .unwrap();
+    }
+    nested.push_str("jobs:\n  check:\n    steps:\n      - parallel: *step257\n");
+    let (doc, incomplete) = Document::parse_with_comments(&nested);
+    assert_eq!(incomplete, None);
+    let mut diagnostics = AnalysisDiagnostics::default();
+    let complete = scan_document(
+        &doc,
+        0,
+        ".github/workflows/ci.yml",
+        &compiled(&["ghcr.io/acme/"], false),
+        Unanalyzable::Advise,
+        &mut diagnostics,
+        None,
+    );
+    assert!(
+        !complete,
+        "traversal-budget truncation must not prove coverage"
+    );
+
+    let plain = "jobs:\n  check:\n    container: redis:7\n";
+    let (doc, incomplete) = Document::parse_with_comments(plain);
+    assert_eq!(incomplete, None);
+    let mut diagnostics = AnalysisDiagnostics::default();
+    let complete = scan_document(
+        &doc,
+        0,
+        ".github/workflows/ci.yml",
+        &compiled(&["ghcr.io/acme/"], false),
+        Unanalyzable::Advise,
+        &mut diagnostics,
+        None,
+    );
+    assert!(complete, "a fully scanned document proves coverage");
+}

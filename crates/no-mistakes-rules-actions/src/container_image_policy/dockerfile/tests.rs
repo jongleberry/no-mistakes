@@ -187,3 +187,39 @@ fn expanded_image_findings_are_bounded_per_dockerfile() {
             <= super::super::dockerfile_budget::MAX_DIAGNOSTIC_BYTES
     );
 }
+
+#[test]
+fn byte_budget_truncation_reports_incomplete() {
+    let mut source = String::new();
+    for _ in 0..20_000 {
+        source.push_str("FROM evil.example.com/image:latest\n");
+    }
+    let document = DockerfileDocument::parse(source.as_str().into());
+    let mut diagnostics = AnalysisDiagnostics::default();
+    let complete = scan_document(
+        "Dockerfile",
+        &document,
+        &compiled(&["ghcr.io/acme/"], false),
+        &mut diagnostics,
+        None,
+        no_mistakes_rule_kernel::allow_usage::AuditContext::new(Unanalyzable::Report, None, None),
+    );
+    assert!(!complete, "a budget-truncated walk must not prove coverage");
+    assert!(diagnostics
+        .advisories
+        .iter()
+        .chain(&diagnostics.findings)
+        .any(|finding| finding.message.contains("byte budget")));
+
+    let document = DockerfileDocument::parse("FROM ghcr.io/acme/api:1\n".into());
+    let mut diagnostics = AnalysisDiagnostics::default();
+    let complete = scan_document(
+        "Dockerfile",
+        &document,
+        &compiled(&["ghcr.io/acme/"], false),
+        &mut diagnostics,
+        None,
+        no_mistakes_rule_kernel::allow_usage::AuditContext::new(Unanalyzable::Report, None, None),
+    );
+    assert!(complete, "a fully walked Dockerfile proves coverage");
+}

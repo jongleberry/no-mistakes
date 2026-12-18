@@ -55,10 +55,11 @@ pub(super) fn scan_workflow_file_with_custom_message(
         custom_message: audit.message,
         usage: audit.usage,
     };
-    scan_document_with_custom_message(&positional.document, 0, &scan_opts, &mut diagnostics);
+    let mut scanned =
+        scan_document_with_custom_message(&positional.document, 0, &scan_opts, &mut diagnostics);
     if positional.incomplete_line.is_some() {
         if let Some(recovery) = &positional.recovery {
-            scan_document_with_custom_message(
+            scanned &= scan_document_with_custom_message(
                 recovery,
                 positional.document.roots().len(),
                 &scan_opts,
@@ -75,7 +76,7 @@ pub(super) fn scan_workflow_file_with_custom_message(
             ),
         );
     }
-    let complete = positional.incomplete_line.is_none();
+    let complete = positional.incomplete_line.is_none() && scanned;
     (diagnostics, complete)
 }
 

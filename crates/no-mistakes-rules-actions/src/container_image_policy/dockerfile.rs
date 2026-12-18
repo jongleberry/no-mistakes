@@ -46,10 +46,13 @@ pub(super) fn scan_dockerfile_with_custom_message(
         .is_some_and(|tree| !tree.root_node().has_error());
     let index = sources.suppression_index_for_path(path);
     let index = index.as_ref().map(|index| index as &dyn SuppressionIndex);
-    scan_document(rel, &document, opts, &mut diagnostics, index, audit);
-    (diagnostics, complete)
+    let walked = scan_document(rel, &document, opts, &mut diagnostics, index, audit);
+    (diagnostics, complete && walked)
 }
 
+/// Scan one parsed Dockerfile, returning false when the diagnostic byte
+/// budget stopped the walk before every instruction was evaluated; a
+/// truncated scan must not prove exception staleness.
 fn scan_document(
     rel: &str,
     document: &DockerfileDocument,
@@ -57,7 +60,7 @@ fn scan_document(
     diagnostics: &mut AnalysisDiagnostics,
     index: Option<&dyn SuppressionIndex>,
     audit: AuditContext<'_>,
-) {
+) -> bool {
     check_directives(
         rel,
         document,
@@ -67,7 +70,7 @@ fn scan_document(
         audit.usage,
     );
     let Some(tree) = &document.tree else {
-        return;
+        return true;
     };
     let normalized = document.source.as_ref();
     let root_node = tree.root_node();
@@ -103,9 +106,10 @@ fn scan_document(
             },
         );
         if !budget.append(staged, diagnostics) {
-            break;
+            return false;
         }
     }
+    true
 }
 
 fn collect_literal_stage_names(root: Node<'_>, source: &str) -> rustc_hash::FxHashSet<String> {

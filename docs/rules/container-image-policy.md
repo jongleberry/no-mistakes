@@ -106,6 +106,7 @@ Configuration, options, fix steps, suppression syntax, and effort behavior live 
 
 An `allowedExpressions` entry is used when it suppresses an unverifiable image
 reference matching the expression exactly. A stale exception is reported as
-`unused-allow-entry` when every workflow and Dockerfile in scope was checked
-successfully. Set `reportUnusedAllowEntries: report` to fail the check on
+`unused-allow-entry` when every workflow, composite action, and Dockerfile in
+scope was checked successfully, with no scan truncated by a diagnostic or
+traversal budget. Set `reportUnusedAllowEntries: report` to fail the check on
 stale entries.

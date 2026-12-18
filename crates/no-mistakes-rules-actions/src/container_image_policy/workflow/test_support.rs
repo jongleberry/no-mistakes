@@ -7,7 +7,7 @@ pub(in crate::container_image_policy) fn scan_document(
     policy: Unanalyzable,
     diagnostics: &mut AnalysisDiagnostics,
     suppression_index: Option<&dyn SuppressionIndex>,
-) {
+) -> bool {
     let scan_opts = ScanOptions {
         rel,
         policy,
@@ -16,7 +16,7 @@ pub(in crate::container_image_policy) fn scan_document(
         custom_message: None,
         usage: None,
     };
-    scan_document_with_custom_message(document, start_root, &scan_opts, diagnostics);
+    scan_document_with_custom_message(document, start_root, &scan_opts, diagnostics)
 }
 
 pub(in crate::container_image_policy) fn scan_workflow_file(

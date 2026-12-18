@@ -14,12 +14,15 @@ use no_mistakes_rule_kernel::allow_usage::AuditContext;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use rustc_hash::FxHashSet;
 
+/// Scan one YAML document, returning false when traversal or diagnostic
+/// budgets truncated the scan or suppression-detail exhaustion skipped image
+/// evaluation; a truncated scan must not prove exception staleness.
 pub(super) fn scan_document_with_custom_message(
     document: &Document,
     start_root: usize,
     scan_opts: &ScanOptions<'_>,
     diagnostics: &mut AnalysisDiagnostics,
-) {
+) -> bool {
     let ScanOptions {
         rel,
         policy,
@@ -37,6 +40,7 @@ pub(super) fn scan_document_with_custom_message(
     let mut dropped_advisories = FxHashSet::default();
     let mut clean_ids: FxHashSet<usize> = FxHashSet::default();
     let action = super::super::gha_kind(rel) == Some(true);
+    let mut truncated = false;
     visit_images_from_root(
         document,
         start_root,
@@ -61,6 +65,7 @@ pub(super) fn scan_document_with_custom_message(
                     if directive.is_some_and(|directive| {
                         suppressed_budget.exhausted_for(directive, MAX_ALIAS_FINDING_BYTES)
                     }) {
+                        truncated = true;
                         return ImageVisit::Continue;
                     }
                     let mut staged = AnalysisDiagnostics::default();
@@ -133,6 +138,7 @@ pub(super) fn scan_document_with_custom_message(
                 ImageVisit::Continue
             }
             YamlImageEvent::Limited { root_line } => {
+                truncated = true;
                 retained_bytes = 0;
                 if let Some(line) = finding_overflow_line.take() {
                     diagnostics.findings.push(finding(
@@ -156,6 +162,7 @@ pub(super) fn scan_document_with_custom_message(
             }
         },
     );
+    !truncated
 }
 fn evaluate_workflow_image(
     rel: &str,

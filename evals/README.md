@@ -54,7 +54,8 @@ Claude CLI 2.1.341, agent `claude-sonnet-5-5`, judge `claude-opus-5-5`,
 **Re-measured 2026-12-17** after the 2026-12-12 to 12-17 body changes:
 reference routing lines and PostgreSQL catalog text in `SKILL.md`, and #6830
 moving rule, CLI, configuration and Node usage into bundled references. The
-description (B2, shipped 2026-12-10) did not change. Commit `489af48860`, the
+description (B2, shipped 2026-12-10) did not change. Main `ad54cbaf9d` plus this change's cases (local commit
+`489af48860`, rewritten by the rebase before merge), the
 skill from `plugins/`, Claude CLI 2.1.352, agent `claude-sonnet-5-5`, judge
 `claude-opus-5-5`, all eleven routine flows (`heldout` excluded),
 `runs: 3` per arm, `--ablation with-without -j 2 --no-publish --no-scaffold
@@ -64,11 +65,11 @@ another. 318 attempts, zero errored, `partial: false` on every flow,
 `~/.cache/no-mistakes/evals/2026-12-17-toolskill/`. Built with
 `python3 evals/readme_table.py skill`.
 
-**Not re-measured after `489af48860`:** bundled references changed on main
+**Not re-measured after `ad54cbaf9d`:** bundled references changed on main
 after this run, among them `references/docs/cli/tests-plan.md`,
 `references/rules/coverage-patch.md` and `references/tests.md`, and
 `references/docs/postgres-query-annotation/low-effort.md` was added. The
-table describes the skill at `489af48860`; `git diff 489af48860 --
+table describes the skill at main `ad54cbaf9d`; `git diff ad54cbaf9d --
 plugins/no-mistakes/skills/no-mistakes` lists what it does not cover.
 
 | flow | trigger (with-arm) | should-fire Δ | content-only Δ | negatives Δ |
@@ -121,7 +122,8 @@ newest first.
 its rubric matched to the rule's SHOULD NOT: a review fails if it recommends a
 JSON-path index as the change to make now without a stated, measured reason,
 and may mention one as a fallback the author must justify. Commit
-`dac5b74b73`, Claude CLI 2.1.352, same models and flags as the first run
+main `ad54cbaf9d` plus this change's cases and rubric (local commit
+`dac5b74b73`), Claude CLI 2.1.352, same models and flags as the first run
 below. 6 attempts, zero errored, `partial: false`, `$0.69` (`$0.52` agent,
 `$0.17` judge). Report at `~/.cache/no-mistakes/evals/2026-12-17-rules3/`.
 
@@ -140,7 +142,8 @@ below. 6 attempts, zero errored, `partial: false`, `$0.69` (`$0.52` agent,
   are graded inconsistently. See [ROADMAP](ROADMAP.md) item 11.
 
 **Re-measured 2026-12-17, second run.** Two cases modeled on real flakes,
-each a review of the wrong fix that was first proposed. Commit `489af48860`,
+each a review of the wrong fix that was first proposed. Main `ad54cbaf9d` plus this change's cases (local commit
+`489af48860`),
 Claude CLI 2.1.352, same models and flags as the first run below, one
 invocation per case. The run also measured `postgresql-review-jsonb-filter`
 under a stricter rubric that failed any JSON-path stopgap, 0/3 against 0/3.
@@ -171,7 +174,7 @@ exception twin where the rule states one; the four topics, the off-topic
 guards and `integrations` (not measured with-without since the webhook-claim
 sentence shipped) were run whole
 ([entry](HISTORY.md#2026-12-17--four-changed-rules-topics-re-measured-seven-cases-added)).
-Commit `19a482fd9c` (main `ad54cbaf9d` plus the new cases), plugin from the
+Main `ad54cbaf9d` plus the new cases (local commit `19a482fd9c`), plugin from the
 worktree, Claude CLI 2.1.351, agent `claude-sonnet-5-5`, judge
 `claude-opus-5-5`, `runs: 3` per arm, `--ablation with-without -j 2
 --no-publish --no-scaffold --trust-plugin`, one invocation per topic. 198

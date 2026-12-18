@@ -68,6 +68,11 @@ review that recommends a JSON-path index as the change to make now without a
 stated, measured reason, and lets it mention one as a fallback the author
 must justify. The case was re-run under that wording (third run below).
 
+Commit hashes in this entry are local commits on main `ad54cbaf9d`, rewritten when
+the branch was rebased before merge; they label the raw reports. This change
+does not touch `plugins/`, so every run measured the skills as on
+`ad54cbaf9d`.
+
 **What ran.** Commit `489af48860`, Claude CLI 2.1.352, agent
 `claude-sonnet-5-5`, judge `claude-opus-5-5`, `runs: 3` per arm,
 `--ablation with-without -j 2 --no-publish --no-scaffold --trust-plugin`,

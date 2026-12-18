@@ -19,6 +19,39 @@ person to rediscover it.
 | #1024 | all eleven flows re-baselined; #986's price claim retracted | [The full re-baseline](#the-full-re-baseline), [the variance finding](#the-gate-cannot-resolve-the-difference-it-was-built-on) |
 | #1033 | gate resolution measured; `power.py` added | [METHODOLOGY.md](METHODOLOGY.md#how-large-an-effect-can-a-gate-here-actually-resolve-1025) |
 
+## 2026-12-18 — gates for the nudge on every rules topic (N2)
+
+Declared before the control or the nudge ran. Same `nudge` variant as
+[N](#2026-12-17--gates-for-the-entry-e-and-nudge-n-variants) (an unchanged copy plus the
+`rules_variants.NUDGE` SessionStart hook), now on all sixteen rules tags:
+61 cases, `--ablation none --runs 3`, 183 attempts per arm. Control and nudge
+run tag by tag, interleaved, so drift between the arms is minutes, not hours.
+A tag whose report is `partial` or has an errored attempt is re-run before it
+is counted. A one-attempt check confirms the hook's text reaches the session.
+
+For scale, the [full run](#2026-12-17--full-rules-run-json-rule-reworded-haiku-run-four-tool-skill-flows)'s
+plugin arm loaded 141/171 topic attempts, the five skills of
+[roadmap item 14](ROADMAP.md) 27/48, passed 164/171 topic attempts and every
+exception attempt (24/24). Those numbers size the gates; they are not the
+control.
+
+| gate | needed |
+| --- | --- |
+| 1. loaded, `queue`, `observability`, `react`, `rollout`, `infra` (48) | nudge ≥ 39/48 and ≥ control + 6 |
+| 2. loaded, all 57 topic cases (171) | nudge ≥ control + 6, and no tag more than 3 below its control |
+| 3. off-topic loaded (12) | 0/12 |
+| 4. passed, all 61 cases (183) | nudge ≥ control − 5 |
+| 5. passed, the 8 exception cases (24) | nudge ≥ control − 2 |
+
+Gate 5 is the known cost: a nudged agent that loads a rules skill reviews
+harder, and `playwright-exception-unique-uncached-seed` failed twice under N
+for flagging a rule the case did not mean to test. Margins follow
+[METHODOLOGY](METHODOLOGY.md#gating-a-description-change): at three attempts
+per case a gate resolves only large effects (2–5 counts of wrong-way noise).
+Agent cost per attempt is reported for both arms, since the nudge loads a
+skill on more prompts. Passing the gates makes the nudge worth bringing to the
+user; it does not ship on them alone.
+
 ## 2026-12-17 — full rules run, JSON rule reworded, Haiku run, four tool-skill flows
 
 **Full rules run.** All sixteen rules tags with-without at commit

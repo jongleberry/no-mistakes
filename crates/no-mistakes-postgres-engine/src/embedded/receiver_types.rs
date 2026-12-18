@@ -51,10 +51,6 @@ pub struct Pending {
 }
 
 impl Request {
-    pub(crate) fn named(&self) -> bool {
-        matches!(self.0, Type::Name(_))
-    }
-
     pub(crate) fn requires_strict_proof(&self) -> bool {
         matches!(self.0, Type::Union(_) | Type::Generic(_))
     }

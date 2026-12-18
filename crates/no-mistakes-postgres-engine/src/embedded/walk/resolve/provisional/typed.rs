@@ -22,10 +22,23 @@ pub(super) fn record(
     };
     // A factory callback can independently establish executor ownership.
     if !request.requires_strict_proof()
-        && ((!request.named() && visitor.relative_executor_proof(receiver).is_some())
-            || visitor.proven_executor(receiver)
-            || visitor.is_transaction_candidate(receiver))
+        && (visitor.proven_executor(receiver) || visitor.is_transaction_candidate(receiver))
     {
+        return false;
+    }
+    let external = Cell::new(false);
+    let result = request.prove(
+        Path::new(""),
+        &parameters.module,
+        &|_, _| {
+            external.set(true);
+            None
+        },
+        &|_| None,
+    );
+    // A local annotation cannot disprove independent factory provenance.
+    // Imported annotations keep both proofs on the same pending call.
+    if !external.get() && result.is_err() && visitor.relative_executor_proof(receiver).is_some() {
         return false;
     }
     // The diagnostic pass ran before this walk. A configured type on one
@@ -39,16 +52,6 @@ pub(super) fn record(
     {
         visitor.undeclared_executor_types.pop();
     }
-    let external = Cell::new(false);
-    let result = request.prove(
-        Path::new(""),
-        &parameters.module,
-        &|_, _| {
-            external.set(true);
-            None
-        },
-        &|_| None,
-    );
     let sequence = visitor.next_seq;
     if external.get() {
         visitor

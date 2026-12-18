@@ -1,5 +1,14 @@
 # `postgres-bounded-statements`
 
+For interpolated identifiers, use a module-level `const` array of literal
+strings or objects with literal string fields. Keep the array unchanged.
+Spreads can combine these arrays. Iterate with `for (const row of rows)`
+or destructure fields together. After `const row = rows.find(c => c.id === id)`,
+exit on `!row` before using its fields. A literal union, `(typeof rows)[number]`
+or `(typeof rows)[number]['table']` can also describe a closed identifier.
+Keep independent combinations within 64. Split larger sets into smaller queries.
+Avoid unchecked record lookups such as `TABLES[name]`.
+
 Applies to PostgreSQL files, configured TypeScript and JavaScript executors,
 [configured Rust SQLx functions](../docs/configuration/rules.md#rust-sqlx-executors),
 and [configured Python executors](../docs/configuration/rules.md#python-psycopg-executors).

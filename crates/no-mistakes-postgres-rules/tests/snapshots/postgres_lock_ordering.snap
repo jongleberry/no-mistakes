@@ -69,23 +69,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "fail_catalog_interpolated": {
-    "exitCode": 1,
+    "exitCode": 0,
     "report": {
       "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [
-        {
-          "file": "src/lock.ts",
-          "line": 7,
-          "message": "src/lock.ts:7: multi-row FOR UPDATE locks a relation whose name is interpolated, so its schema-catalog key order cannot be checked; write the relation name literally, use SKIP LOCKED, or add a `deadlock-safe` comment",
-          "rule": "postgres-lock-ordering",
-          "sourceLine": "return query(`SELECT id FROM ${table} WHERE id = ANY($1::uuid[]) ORDER BY id FOR UPDATE`, [ids]);",
-          "target": "unresolved-relation"
-        }
-      ],
+      "rules": [],
       "warnings": []
     }
   },

@@ -52,6 +52,9 @@ impl<'a> VariantFindingDedup<'a> {
         record: impl FnOnce(&RuleFinding),
     ) {
         if let Some(locations) = &facts.variant_locations {
+            if let Some(member) = &locations.identifier_member {
+                finding.message.push_str(&format!(" ({member})"));
+            }
             if let Some(position) = locations.position(site) {
                 if self.foreign_file(facts, position).is_some() {
                     if let Some((file, line)) =
@@ -92,7 +95,10 @@ impl<'a> VariantFindingDedup<'a> {
                 record(&finding);
                 // Keep disabled executions for suppression accounting, without
                 // hiding another execution of the same SQL token.
-                if !disabled_call && !self.keep_at(&finding, position.source_offset) {
+                if locations.identifier_member.is_none()
+                    && !disabled_call
+                    && !self.keep_at(&finding, position.source_offset)
+                {
                     return;
                 }
                 output.push_at(finding, position.source_offset);

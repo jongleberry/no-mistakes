@@ -70,6 +70,7 @@ pub struct SqlFactPosition {
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 #[doc(hidden)]
 pub struct SqlVariantLocations {
+    pub identifier_member: Option<String>,
     pub original_call_line: u32,
     pub call_index: usize,
     pub variant_index: usize,

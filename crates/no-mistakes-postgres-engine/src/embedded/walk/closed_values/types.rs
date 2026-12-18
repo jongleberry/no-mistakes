@@ -155,7 +155,7 @@ impl ClosedValues {
 
 impl ScopeVisitor<'_> {
     pub(in crate::embedded::walk) fn is_closed_relation_type(&self, ty: &TSType<'_>) -> bool {
-        strings(self, ty, 8, true).is_some()
+        strings(self, ty, 8, true).is_some() || self.indexed_primitive(ty)
     }
 
     pub(in crate::embedded::walk) fn note_closed_parameter(&mut self, param: &FormalParameter<'_>) {

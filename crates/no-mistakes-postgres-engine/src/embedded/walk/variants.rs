@@ -21,7 +21,7 @@ pub(crate) mod origins;
 mod recovery;
 mod state;
 pub(super) mod switch;
-mod template;
+pub(super) mod template;
 mod text;
 
 #[derive(Clone, Debug, PartialEq, Eq)]

@@ -176,3 +176,16 @@ SELECT code FROM currencies; -- Keep the configured allow entry in use.
 ```
 
 Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-bounded-statements.md).
+
+## Interpolated identifiers
+
+A loop over a fixed list of tables can issue a different statement for each
+table. The rule checks each member separately. For example, if a query adds
+`LIMIT 1` only when `table === 'a_votes'`, the finding for an unbounded
+`b_votes` query names `table = 'b_votes'`. Columns from the same row stay
+paired with their table. Independent choices multiply, and more than 64
+combinations make the statement unanalyzable.
+
+A mutable array or a lookup such as `TABLES[name]` leaves the possible SQL
+open. A record can return inherited properties, so enumerating its own keys
+would miss runtime values.

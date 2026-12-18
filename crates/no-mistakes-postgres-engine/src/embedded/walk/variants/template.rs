@@ -8,6 +8,7 @@ mod append;
 pub(super) mod builder_text;
 pub(super) mod clauses;
 mod effects;
+pub(in crate::embedded::walk) mod identifiers;
 mod piece;
 
 #[derive(Clone, Copy, PartialEq, Eq)]

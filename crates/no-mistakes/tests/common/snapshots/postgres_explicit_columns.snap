@@ -271,7 +271,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/interpolated-table.ts",
           "line": 10,
-          "message": "src/interpolated-table.ts:10: SELECT * reads all 14 columns of entries (limit 12); list the columns the caller uses",
+          "message": "src/interpolated-table.ts:10: SELECT * reads all 14 columns of entries (limit 12); list the columns the caller uses (table = 'entries')",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return query(`SELECT * FROM ${table} WHERE id = $1`, [id]);",
           "target": "entries"
@@ -287,7 +287,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/interpolated-table.ts",
           "line": 32,
-          "message": "src/interpolated-table.ts:32: SELECT * reads all 14 columns of records (limit 12); list the columns the caller uses",
+          "message": "src/interpolated-table.ts:32: SELECT * reads all 14 columns of records (limit 12); list the columns the caller uses (table = 'records')",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return query(`SELECT * FROM ${table} WHERE id = $1`, [id]);",
           "target": "records"

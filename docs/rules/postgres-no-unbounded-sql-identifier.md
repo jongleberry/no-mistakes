@@ -141,3 +141,10 @@ So are `${identity(process.env.SCHEMA)}`, `${process.env.SCHEMA.toLowerCase()}`,
 `${table}`. A plain parameter beside that environment value stays a bind.
 
 Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-no-unbounded-sql-identifier.md).
+
+## Statement analysis and runtime checks
+
+PostgreSQL statement checks can evaluate each member of a literal union.
+A TypeScript annotation alone still provides no runtime membership check.
+In particular, indexing a record with an unchecked name can reach inherited
+keys. Statement expansion leaves that lookup unresolved.

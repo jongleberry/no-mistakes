@@ -267,13 +267,10 @@ fn postgres_lock_ordering_pins_lock_targets_through_join_keys_and_interpolations
 }
 
 #[test]
-fn postgres_lock_ordering_reports_interpolated_relations_distinctly() {
-    let fail = check(
+fn postgres_lock_ordering_checks_each_closed_relation() {
+    let result = check(
         &fixture("fail-catalog-interpolated"),
         &config(RULE, CATALOG),
     );
-    let body = stdout(&fail);
-    assert!(!fail.status.success(), "expected exit 1: {body}");
-    assert!(body.contains("name is interpolated"), "{body}");
-    assert!(!body.contains("unique-key order"), "{body}");
+    assert_eq!(result.status.code(), Some(0), "{}", stdout(&result));
 }

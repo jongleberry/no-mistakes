@@ -96,6 +96,7 @@ impl<'a> Visit<'a> for ScopeVisitor<'a> {
     }
     fn visit_variable_declarator(&mut self, declaration: &ast::VariableDeclarator<'a>) {
         self.walk_variable_declarator_bindings(declaration);
+        self.bind_domain_local(declaration);
     }
     fn visit_update_expression(&mut self, expression: &oxc_ast::ast::UpdateExpression<'a>) {
         self.walk_update_binding(expression);
@@ -157,15 +158,12 @@ impl<'a> Visit<'a> for ScopeVisitor<'a> {
     fn visit_try_statement(&mut self, statement: &oxc_ast::ast::TryStatement<'a>) {
         flow::try_statement(self, statement);
     }
-
     fn visit_for_statement(&mut self, statement: &oxc_ast::ast::ForStatement<'a>) {
         self.walk_classic_for_scope(statement);
     }
-
     fn visit_for_in_statement(&mut self, statement: &oxc_ast::ast::ForInStatement<'a>) {
         loop_visits::for_in_statement(self, statement);
     }
-
     fn visit_for_of_statement(&mut self, statement: &oxc_ast::ast::ForOfStatement<'a>) {
         self.walk_for_of_scope(statement);
     }

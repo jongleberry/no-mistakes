@@ -50,7 +50,9 @@ pub(super) fn scan(
                 findings.push(finding(
                     &rel,
                     call.line.max(1) as usize,
-                    "executed SQL is not statically recoverable for bounded statements",
+                    call.identifier_failure.as_deref().unwrap_or(
+                        "executed SQL is not statically recoverable for bounded statements",
+                    ),
                     "unanalyzable",
                 ));
             }

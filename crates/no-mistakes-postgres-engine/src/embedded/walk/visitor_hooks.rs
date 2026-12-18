@@ -135,6 +135,7 @@ impl<'a> ScopeVisitor<'a> {
     pub(super) fn walk_program_scope(&mut self, program: &ast::Program<'a>) {
         self.push_scope();
         self.note_closed_imports(program);
+        self.collect_domains(program);
         resolve::hoist_vars(&program.body, self);
         resolve::record_statements(&program.body, self);
         walk::walk_program(self, program);
@@ -174,6 +175,7 @@ impl<'a> ScopeVisitor<'a> {
                 .push((self.scopes.len() - 1, self.loop_depth));
         }
         resolve::bind_for_statement_left(&statement.left, self);
+        self.bind_domain_loop(statement);
         self.with_append_loop(statement.span.start, |visitor| {
             walk::walk_for_of_statement(visitor, statement)
         });

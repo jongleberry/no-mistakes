@@ -9,6 +9,10 @@ pub use variants::{EmbeddedSqlVariant, MAX_EMBEDDED_SQL_VARIANTS};
 pub struct EmbeddedSqlCall {
     /// Concrete alternatives for a recoverable Dynamic call; empty for legacy calls.
     pub variants: Vec<EmbeddedSqlVariant>,
+    #[doc(hidden)]
+    pub identifier_members: Vec<String>,
+    #[doc(hidden)]
+    pub identifier_failure: Option<String>,
     pub lock_scope_analysis: bool,
     #[doc(hidden)]
     pub track_share_lock_writes: bool,

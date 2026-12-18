@@ -1,0 +1,109 @@
+use super::uses::Uses;
+use super::*;
+use no_mistakes_ts_facts::ast::js_literal;
+use oxc_ast_visit::Visit;
+
+impl ScopeVisitor<'_> {
+    pub(in crate::embedded::walk) fn collect_domains(&mut self, program: &Program<'_>) {
+        if self.head_calls_only {
+            return;
+        }
+        let domains = &mut self.literal_objects.closed.domains;
+        let mut candidates = Vec::new();
+        for stmt in &program.body {
+            let decl = match stmt {
+                Statement::VariableDeclaration(v) => v,
+                Statement::ExportDeclaration(e) => {
+                    let Declaration::VariableDeclaration(v) = &e.declaration else {
+                        continue;
+                    };
+                    v
+                }
+                _ => continue,
+            };
+            if !decl.kind.is_const() {
+                continue;
+            }
+            for item in &decl.declarations {
+                let BindingPattern::BindingIdentifier(name) = &item.id else {
+                    continue;
+                };
+                if let Some(Expression::ArrayExpression(array)) =
+                    item.init.as_ref().map(unwrap_ts_wrappers)
+                {
+                    candidates.push((name.name.to_string(), array));
+                }
+            }
+        }
+        if candidates.is_empty() {
+            return;
+        }
+        let mut uses = Uses::default();
+        uses.visit_program(program);
+        for (name, start, end, array) in uses.elements {
+            if uses
+                .references
+                .get(&name)
+                .is_some_and(|refs| refs.range(start..end).next().is_some())
+            {
+                uses.unsafe_names.insert(array);
+            }
+        }
+        domains.guards = uses.guards;
+        for (name, array) in candidates {
+            if !uses.unsafe_names.contains(&name) {
+                if let Some(rows) = rows(array, domains) {
+                    domains.arrays.insert(name, Arc::new(rows));
+                }
+            }
+        }
+    }
+}
+
+fn rows(array: &ArrayExpression<'_>, domains: &Domains) -> Option<Rows> {
+    let mut rows = Rows {
+        items: vec![],
+        count: 0,
+    };
+    for element in &array.elements {
+        if let ArrayExpressionElement::SpreadElement(spread) = element {
+            let Expression::Identifier(id) = unwrap_ts_wrappers(&spread.argument) else {
+                return None;
+            };
+            let source = domains.arrays.get(id.name.as_str())?;
+            rows.count = rows.count.saturating_add(source.count);
+            if rows.count <= 64 {
+                rows.items.extend_from_slice(&source.items)
+            }
+            continue;
+        }
+        let row = match unwrap_ts_wrappers(element.as_expression()?) {
+            Expression::StringLiteral(s) => {
+                Row::from_iter([(String::new(), js_literal(s).into_owned())])
+            }
+            Expression::ObjectExpression(o) => {
+                let mut row = Row::default();
+                for property in &o.properties {
+                    let ObjectPropertyKind::ObjectProperty(p) = property else {
+                        return None;
+                    };
+                    let Expression::StringLiteral(value) = unwrap_ts_wrappers(&p.value) else {
+                        return None;
+                    };
+                    let key = static_property_key_name(&p.key)?;
+                    if p.key.is_computed() || key == "__proto__" || key.is_empty() {
+                        return None;
+                    }
+                    row.insert(key.to_string(), js_literal(value).into_owned());
+                }
+                row
+            }
+            _ => return None,
+        };
+        rows.count = rows.count.saturating_add(1);
+        if rows.count <= 64 {
+            rows.items.push(row)
+        }
+    }
+    (rows.count > 0).then_some(rows)
+}

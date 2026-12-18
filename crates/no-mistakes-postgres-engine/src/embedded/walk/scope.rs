@@ -171,6 +171,7 @@ impl ScopeVisitor<'_> {
         for param in &params.items {
             self.note_executor_parameter(param);
             self.note_closed_parameter(param);
+            self.bind_domain_parameter(param);
         }
         if let Some(rest) = &params.rest {
             self.bind_param(&rest.rest.argument, false);

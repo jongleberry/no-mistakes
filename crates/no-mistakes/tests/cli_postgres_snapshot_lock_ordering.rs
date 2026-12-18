@@ -111,7 +111,7 @@ fn postgres_lock_ordering_check_json_snapshot() {
             ("fail_unique_key_partial", fix("fail-unique-key-partial")),
             ("pass_catalog_lateral", fix("pass-catalog-lateral")),
             ("fail_catalog_lateral", fix("fail-catalog-lateral")),
-            // Messages must not contain "unique-key order".
+            // Both possible relations have a unique id key.
             (
                 "fail_catalog_interpolated",
                 fix("fail-catalog-interpolated"),

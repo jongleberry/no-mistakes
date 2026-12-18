@@ -35,6 +35,12 @@ pub(crate) fn executor_call_at(
         }
     }
     let mut recovered = legacy::legacy_executor_call(visitor, call, callee, sql_index);
+    if let Some(argument) = argument {
+        if super::super::variants::template::identifiers::expand(visitor, argument, &mut recovered)
+        {
+            return recovered;
+        }
+    }
     if recovered.variants.is_empty() {
         recovered.variants = argument
             .map(|argument| variants::argument(visitor, argument, recovered.kind))

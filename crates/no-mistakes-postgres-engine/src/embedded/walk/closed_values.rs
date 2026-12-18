@@ -12,16 +12,15 @@ use oxc_ast::ast::{
 };
 use oxc_span::GetSpan;
 use std::collections::{BTreeMap, HashMap};
-
 /// Helper-object mark. Type-annotation keys use bit 62, and `select` copies
 /// those choices onto an indexed record, so this mark must not share that bit.
 const HELPER_OBJECT_CHOICE: u64 = 1 << 61;
-
 mod assertions;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod controls_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod correlation_tests;
+pub(super) mod domains;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod edge_tests;
 mod expression;
@@ -56,7 +55,6 @@ mod lookup_keys;
 mod tests;
 mod type_names;
 mod types;
-
 #[derive(Clone)]
 enum Node {
     Text(String),
@@ -76,6 +74,7 @@ struct Arm {
 }
 #[derive(Default)]
 pub(super) struct ClosedValues {
+    pub(super) domains: domains::Domains,
     frames: Vec<FxHashMap<String, Vec<Arm>>>,
     relation_frames: Vec<FxHashMap<String, Vec<Arm>>>,
     const_literal_arrays: Vec<FxHashMap<String, Vec<String>>>,
@@ -87,6 +86,7 @@ pub(super) struct ClosedValues {
 }
 impl ClosedValues {
     pub(in crate::embedded::walk) fn push(&mut self) {
+        self.domains.push();
         self.frames.push(FxHashMap::default());
         self.relation_frames.push(FxHashMap::default());
         self.const_literal_arrays.push(FxHashMap::default());
@@ -95,6 +95,7 @@ impl ClosedValues {
         self.relation_type_frames.push(FxHashMap::default());
     }
     pub(in crate::embedded::walk) fn pop(&mut self) {
+        self.domains.pop();
         self.frames.pop();
         self.relation_frames.pop();
         self.const_literal_arrays.pop();
@@ -125,7 +126,6 @@ fn lookup(visitor: &ScopeVisitor<'_>, name: &str) -> Option<Vec<Arm>> {
         .cloned()
 }
 pub(super) use relation::recover_relation;
-
 pub(super) fn recover(visitor: &ScopeVisitor<'_>, expr: &Expression<'_>) -> Option<Vec<Recovered>> {
     if matches!(
         unwrap_ts_wrappers(expr),
@@ -136,7 +136,6 @@ pub(super) fn recover(visitor: &ScopeVisitor<'_>, expr: &Expression<'_>) -> Opti
     let arms = expression(visitor, expr, 8)?;
     materialize_arms(visitor, expr, arms)
 }
-
 fn materialize_arms(
     visitor: &ScopeVisitor<'_>,
     expr: &Expression<'_>,

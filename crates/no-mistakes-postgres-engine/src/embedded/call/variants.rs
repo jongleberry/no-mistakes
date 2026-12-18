@@ -125,7 +125,8 @@ impl EmbeddedSqlCall {
                 self.variants
                     .iter()
                     .filter(move |_| !mirrored)
-                    .map(|variant| {
+                    .enumerate()
+                    .map(|(index, variant)| {
                         Cow::Owned(Self {
                             lock_scope_analysis: self.lock_scope_analysis,
                             track_share_lock_writes: self.track_share_lock_writes,
@@ -164,6 +165,13 @@ impl EmbeddedSqlCall {
                                 .recovered_placeholder_positions
                                 .clone(),
                             variants: vec![variant.clone()],
+                            identifier_members: self
+                                .identifier_members
+                                .get(index)
+                                .cloned()
+                                .into_iter()
+                                .collect(),
+                            identifier_failure: self.identifier_failure.clone(),
                         })
                     }),
             )

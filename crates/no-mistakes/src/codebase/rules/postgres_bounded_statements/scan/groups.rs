@@ -14,7 +14,7 @@ use std::path::{Path, PathBuf};
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum Execution {
-    Call(usize),
+    Call(usize, Option<usize>),
     Projection(usize),
 }
 
@@ -48,7 +48,15 @@ impl Groups {
         let call = file
             .variant_locations
             .as_ref()
-            .map(|locations| Execution::Call(locations.call_index))
+            .map(|locations| {
+                Execution::Call(
+                    locations.call_index,
+                    locations
+                        .identifier_member
+                        .as_ref()
+                        .map(|_| locations.variant_index),
+                )
+            })
             .or_else(|| embedded_projection.map(Execution::Projection));
         let (position, at) =
             self.positions

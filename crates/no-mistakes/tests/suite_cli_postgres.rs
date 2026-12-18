@@ -115,3 +115,16 @@ fn generated_schema_move_check_json_snapshot() {
         .map(|case| (case, root.clone(), root.join(format!("{case}.yml")))),
     );
 }
+
+#[test]
+fn identifier_expansion_check_json_snapshot() {
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres/identifier-expansion");
+    check_json_snapshot::assert_saved_fixture(
+        "identifier_expansion",
+        &[
+            ("paired", root.clone(), root.join(".no-mistakes.yml")),
+            ("members", root.clone(), root.join("shapes.yml")),
+        ],
+    );
+}

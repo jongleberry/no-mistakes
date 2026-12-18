@@ -19,6 +19,12 @@ pub(super) fn embedded_call_facts_with_policy(
     let needs_statement_policy = policy.collect_plan_queries
         || policy.collect_grouping
         || policy.collect_duplicate_keyed_lookups;
+    let needs_full_policy = needs_statement_policy
+        || policy.collect_json_writes
+        || policy.collect_index_probes
+        || policy.collect_body_bounds
+        || policy.collect_lookup_steps
+        || policy.collect_lock_inventory;
     let exact_locations = demand != SqlLocationDemand::None;
     file.calls
         .iter()
@@ -90,15 +96,7 @@ pub(super) fn embedded_call_facts_with_policy(
                         ..policy.clone()
                     },
                 )
-            } else if opaque_sql_prefix
-                || call.lock_scope_analysis
-                || policy.collect_json_writes
-                || needs_statement_policy
-                || policy.collect_index_probes
-                || policy.collect_body_bounds
-                || policy.collect_lookup_steps
-                || policy.collect_lock_inventory
-            {
+            } else if opaque_sql_prefix || call.lock_scope_analysis || needs_full_policy {
                 extract_sql_statement_facts_with_policy(
                     sql,
                     collect_bounds,
@@ -147,6 +145,7 @@ pub(super) fn embedded_call_facts_with_policy(
             facts.path = file.path.clone();
             if let Some(locations) = &mut facts.variant_locations {
                 locations.original_call_line = call.line;
+                locations.identifier_member = call.identifier_members.first().cloned();
                 locations.call_index = call_index;
                 locations.variant_index = variant_index;
                 locations.caller_lines = file

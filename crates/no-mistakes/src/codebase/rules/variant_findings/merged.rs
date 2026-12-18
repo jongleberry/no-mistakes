@@ -49,6 +49,13 @@ impl VariantFindingDedup<'_> {
         source: Option<&str>,
         mut finding: RuleFinding,
     ) {
+        if facts
+            .variant_locations
+            .as_ref()
+            .is_some_and(|l| l.identifier_member.is_some())
+        {
+            return self.push(output, facts, site, source, finding);
+        }
         let position = facts.variant_locations.as_ref().and_then(|locations| {
             locations.position(site.clone()).and_then(|position| {
                 let disabled = source.is_some_and(|source| {

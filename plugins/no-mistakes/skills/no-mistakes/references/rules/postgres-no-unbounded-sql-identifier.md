@@ -1,5 +1,9 @@
 # `postgres-no-unbounded-sql-identifier`
 
+Use a runtime membership check for input names. A literal union helps statement
+checks enumerate possible SQL, but cannot validate external input. Avoid
+unchecked keyed record access, which can return inherited properties.
+
 The Node declaration types the legacy `unanalyzableSql` option as
 `PostgresLegacyUnanalyzableSql` (`"fail"`, `"advise"`, or `"ignore"`).
 The current `unanalyzable` option spells the failing policy `"report"`.

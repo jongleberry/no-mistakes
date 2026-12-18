@@ -59,12 +59,18 @@ impl<'a> ScopeVisitor<'a> {
         }
         let reads = self.literal_objects.read_spans.len();
         self.exempt_closed_assertion(call);
+        self.immediate_callee(&call.callee);
         self.visit_finite_call(call);
         self.literal_objects.read_spans.truncate(reads);
     }
 
     pub(super) fn walk_classic_for_scope(&mut self, statement: &ast::ForStatement<'a>) {
         resolve::enter_classic_for(statement, self);
+        if let Some(init) = &statement.init {
+            self.member_query_proof
+                .loop_inputs
+                .insert(statement.span.start, oxc_span::GetSpan::span(init));
+        }
         self.with_append_loop(statement.span.start, |visitor| {
             walk::walk_for_statement(visitor, statement)
         });
@@ -176,6 +182,10 @@ impl<'a> ScopeVisitor<'a> {
         }
         resolve::bind_for_statement_left(&statement.left, self);
         self.bind_domain_loop(statement);
+        self.member_query_proof.loop_inputs.insert(
+            statement.span.start,
+            oxc_span::GetSpan::span(&statement.right),
+        );
         self.with_append_loop(statement.span.start, |visitor| {
             walk::walk_for_of_statement(visitor, statement)
         });

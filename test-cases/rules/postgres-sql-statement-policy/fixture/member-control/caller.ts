@@ -42,3 +42,23 @@ export function imported(c: Context) {
   c.db = fakePool
   run()
 }
+
+export function once(c: { db: Pool }, count: number) {
+  ;(() => c.db.query('TRUNCATE immediate_arrow'))()
+  ;(function () { c.db.query('TRUNCATE immediate_function') })()
+  for (c.db.query('TRUNCATE initializer'); count-- > 0;) {
+    c.db = fakePool
+  }
+}
+
+export function iterable(c: { db: Pool }) {
+  for (const item of [c.db.query('TRUNCATE iterable')]) {
+    c.db = fakePool
+  }
+}
+
+export function keys(c: { db: Pool }) {
+  for (const key in { result: c.db.query('TRUNCATE keys') }) {
+    c.db = fakePool
+  }
+}

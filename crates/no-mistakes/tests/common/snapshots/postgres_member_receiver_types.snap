@@ -29,6 +29,46 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "caller.ts",
+          "line": 47,
+          "message": "caller.ts:47: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": ";(() => c.db.query('TRUNCATE immediate_arrow'))()",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "caller.ts",
+          "line": 48,
+          "message": "caller.ts:48: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": ";(function () { c.db.query('TRUNCATE immediate_function') })()",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "caller.ts",
+          "line": 49,
+          "message": "caller.ts:49: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "for (c.db.query('TRUNCATE initializer'); count-- > 0;) {",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "caller.ts",
+          "line": 55,
+          "message": "caller.ts:55: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "for (const item of [c.db.query('TRUNCATE iterable')]) {",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "caller.ts",
+          "line": 61,
+          "message": "caller.ts:61: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "for (const key in { result: c.db.query('TRUNCATE keys') }) {",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "caller.ts",
           "line": 9,
           "message": "caller.ts:9: executed SQL must not use TRUNCATE",
           "rule": "postgres-sql-statement-policy",

@@ -49,6 +49,10 @@ pub(crate) struct MemberQueryProof {
     pub(super) next_event: u32,
     pub(super) aliases: HashMap<(u32, String), Vec<Origin>>,
     pub(super) escapes: HashMap<Origin, Vec<Escape>>,
+    pub(in crate::embedded::walk) immediate: Option<u32>,
+    pub(in crate::embedded::walk) immediate_owners:
+        crate::fx::FxHashMap<u32, (Option<u32>, Option<u32>)>,
+    pub(in crate::embedded::walk) loop_inputs: crate::fx::FxHashMap<u32, oxc_span::Span>,
     parameter_calls: Vec<parameter::ParameterCall>,
     replacements: crate::fx::FxHashMap<u32, Vec<parameter::Replacement>>,
     aggregate_receivers: aggregate::AggregateReceivers,

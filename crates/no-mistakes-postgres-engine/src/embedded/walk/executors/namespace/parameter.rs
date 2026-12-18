@@ -99,10 +99,11 @@ impl Replacement {
 }
 
 impl ScopeVisitor<'_> {
-    fn parameter_context(&self) -> Context {
+    fn parameter_context(&self, offset: u32) -> Context {
+        let (function, execution_loop) = self.parameter_execution(offset);
         Context {
-            function: self.member_query_proof.function_ids.last().copied(),
-            execution_loop: self.execution_loop,
+            function,
+            execution_loop,
             event: self.member_query_proof.next_event,
             branches: self.call_fragment_state.param_append_branches.clone(),
         }
@@ -116,7 +117,7 @@ impl ScopeVisitor<'_> {
         span: (u32, u32),
         site: Option<UnprovenMemberQuery>,
     ) {
-        let context = self.parameter_context();
+        let context = self.parameter_context(span.0);
         self.member_query_proof.parameter_calls.push(ParameterCall {
             start,
             path,
@@ -170,7 +171,7 @@ impl ScopeVisitor<'_> {
                 .static_property_name()
                 .and_then(|name| name.as_str())
                 .map(str::to_owned);
-            let context = self.parameter_context();
+            let context = self.parameter_context(oxc_span::GetSpan::span(member).start);
             self.member_query_proof
                 .replacements
                 .entry(start)

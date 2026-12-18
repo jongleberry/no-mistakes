@@ -152,3 +152,28 @@ fn an_explicit_fragment_path_with_a_rules_mapping_is_read_as_a_config() {
     let wrapped = file(".no-mistakes/rules/a.yml", "rules:\n  - {rule: r}\n");
     assert!(applications_in(&[wrapped], RULE, false).is_err());
 }
+
+#[test]
+fn a_name_the_base_repeats_matches_nothing() {
+    let base = applications_in(
+        &[file(
+            ".no-mistakes.yml",
+            "rules:\n  - {rule: r, name: dup}\n  - {rule: r, name: dup}\n",
+        )],
+        RULE,
+        false,
+    )
+    .unwrap();
+    let head = HeadApplication {
+        name: Some("dup"),
+        file: ".no-mistakes.yml",
+        ordinal: 0,
+    };
+    let BaseMatch::New { reason } = Matcher::default().find(&base, head) else {
+        panic!("an ambiguous name must not match");
+    };
+    assert!(
+        reason.contains("several applications named `dup`"),
+        "{reason}"
+    );
+}

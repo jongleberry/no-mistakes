@@ -36,6 +36,22 @@ impl Matcher {
         base: &'a [Application],
         head: HeadApplication<'_>,
     ) -> BaseMatch<'a> {
+        // A name the base repeats cannot say which application is meant; compare
+        // against nothing so a raise cannot hide behind the wrong ceiling.
+        let repeated = head.name.is_some_and(|name| {
+            base.iter()
+                .filter(|app| app.name.as_deref() == Some(name))
+                .count()
+                > 1
+        });
+        if repeated {
+            return BaseMatch::New {
+                reason: format!(
+                    "several applications named `{}` existed at the merge base",
+                    head.name.unwrap_or_default()
+                ),
+            };
+        }
         let hit = match head.name {
             Some(name) => base.iter().enumerate().find(|(index, app)| {
                 !self.claimed.contains(index) && app.name.as_deref() == Some(name)

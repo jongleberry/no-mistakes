@@ -1,0 +1,266 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "members": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sites.ts",
+          "line": 14,
+          "message": "sites.ts:14: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (table = 'a_votes', column = 'a_id')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "for (const { table, column } of PLAIN) await query(`SELECT old.id FROM ${table} old WHERE old.${column} = $1 ORDER BY old.id LIMIT 10 OFFSET 1`, [id])",
+          "target": "offset"
+        },
+        {
+          "file": "sites.ts",
+          "line": 14,
+          "message": "sites.ts:14: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (table = 'b_votes', column = 'b_id')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "for (const { table, column } of PLAIN) await query(`SELECT old.id FROM ${table} old WHERE old.${column} = $1 ORDER BY old.id LIMIT 10 OFFSET 1`, [id])",
+          "target": "offset"
+        },
+        {
+          "file": "sites.ts",
+          "line": 16,
+          "message": "sites.ts:16: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (table = 'a_votes', column = 'a_id')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "for (const { table, column } of DERIVED) await query(`SELECT old.id FROM ${table} old WHERE old.${column} = $1 ORDER BY old.id LIMIT 10 OFFSET 1`, [id])",
+          "target": "offset#2"
+        },
+        {
+          "file": "sites.ts",
+          "line": 16,
+          "message": "sites.ts:16: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (table = 'b_votes', column = 'b_id')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "for (const { table, column } of DERIVED) await query(`SELECT old.id FROM ${table} old WHERE old.${column} = $1 ORDER BY old.id LIMIT 10 OFFSET 1`, [id])",
+          "target": "offset#2"
+        },
+        {
+          "file": "sites.ts",
+          "line": 17,
+          "message": "sites.ts:17: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (row.table = 'a_votes', row.column = 'a_id')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "for (const row of DERIVED) await query(`SELECT old.id FROM ${row.table} old WHERE old.${row.column} = $1 ORDER BY old.id LIMIT 10 OFFSET 1`, [id])",
+          "target": "offset#3"
+        },
+        {
+          "file": "sites.ts",
+          "line": 17,
+          "message": "sites.ts:17: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (row.table = 'b_votes', row.column = 'b_id')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "for (const row of DERIVED) await query(`SELECT old.id FROM ${row.table} old WHERE old.${row.column} = $1 ORDER BY old.id LIMIT 10 OFFSET 1`, [id])",
+          "target": "offset#3"
+        },
+        {
+          "file": "sites.ts",
+          "line": 22,
+          "message": "sites.ts:22: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (table = 'a_votes', column = 'a_id')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "for (const { table, column } of FROM_TUPLES) await query(`SELECT old.id FROM ${table} old WHERE old.${column} = $1 ORDER BY old.id LIMIT 10 OFFSET 1`, [id])",
+          "target": "offset#4"
+        },
+        {
+          "file": "sites.ts",
+          "line": 22,
+          "message": "sites.ts:22: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (table = 'b_votes', column = 'b_id')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "for (const { table, column } of FROM_TUPLES) await query(`SELECT old.id FROM ${table} old WHERE old.${column} = $1 ORDER BY old.id LIMIT 10 OFFSET 1`, [id])",
+          "target": "offset#4"
+        },
+        {
+          "file": "sites.ts",
+          "line": 24,
+          "message": "sites.ts:24: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (table = 'a_votes', column = 'a_id')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "for (const { table, column } of FROM_OBJECTS) await query(`SELECT old.id FROM ${table} old WHERE old.${column} = $1 ORDER BY old.id LIMIT 10 OFFSET 1`, [id])",
+          "target": "offset#5"
+        },
+        {
+          "file": "sites.ts",
+          "line": 24,
+          "message": "sites.ts:24: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (table = 'b_votes', column = 'b_id')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "for (const { table, column } of FROM_OBJECTS) await query(`SELECT old.id FROM ${table} old WHERE old.${column} = $1 ORDER BY old.id LIMIT 10 OFFSET 1`, [id])",
+          "target": "offset#5"
+        },
+        {
+          "file": "sites.ts",
+          "line": 27,
+          "message": "sites.ts:27: DEFAULTED is not a closed set: callback `([table, column = 'id']) => ({ table, column })` is not pure: its parameter is not a plain name or a destructuring",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const { table, column } of DEFAULTED) await query(`SELECT old.id FROM ${table} old WHERE old.${column} = $1 ORDER BY old.id LIMIT 10 OFFSET 1`, [id])",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "sites.ts",
+          "line": 27,
+          "message": "sites.ts:27: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "for (const { table, column } of DEFAULTED) await query(`SELECT old.id FROM ${table} old WHERE old.${column} = $1 ORDER BY old.id LIMIT 10 OFFSET 1`, [id])",
+          "target": "offset#6"
+        },
+        {
+          "file": "sites.ts",
+          "line": 32,
+          "message": "sites.ts:32: CALLED is not a closed set: callback `c => ({ table: tableNameFor(c.voteTable), column: c.entityIdColumn })` is not pure: it calls a function",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const { table, column } of CALLED) await query(`SELECT old.id FROM ${table} old WHERE old.${column} = $1 ORDER BY old.id LIMIT 10 OFFSET 1`, [id])",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "sites.ts",
+          "line": 32,
+          "message": "sites.ts:32: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "for (const { table, column } of CALLED) await query(`SELECT old.id FROM ${table} old WHERE old.${column} = $1 ORDER BY old.id LIMIT 10 OFFSET 1`, [id])",
+          "target": "offset#7"
+        },
+        {
+          "file": "sites.ts",
+          "line": 35,
+          "message": "sites.ts:35: NULLISH is not a closed set: callback `c => ({ table: c.voteTable, column: c.entityIdColumn, live: c.live ?? false })` is not pure: it uses `??`",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const { table, column } of NULLISH) await query(`SELECT old.id FROM ${table} old WHERE old.${column} = $1 ORDER BY old.id LIMIT 10 OFFSET 1`, [id])",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "sites.ts",
+          "line": 35,
+          "message": "sites.ts:35: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "for (const { table, column } of NULLISH) await query(`SELECT old.id FROM ${table} old WHERE old.${column} = $1 ORDER BY old.id LIMIT 10 OFFSET 1`, [id])",
+          "target": "offset#8"
+        },
+        {
+          "file": "sites.ts",
+          "line": 38,
+          "message": "sites.ts:38: KEYED is not a closed set: array method keys is not map, flatMap or filter, so flatMap callback `k => [{ table: `${k}_votes` }]` cannot run",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const { table } of KEYED) await query(`SELECT old.id FROM ${table} old ORDER BY old.id LIMIT 10 OFFSET 1`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "sites.ts",
+          "line": 38,
+          "message": "sites.ts:38: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "for (const { table } of KEYED) await query(`SELECT old.id FROM ${table} old ORDER BY old.id LIMIT 10 OFFSET 1`)",
+          "target": "offset#9"
+        },
+        {
+          "file": "sites.ts",
+          "line": 43,
+          "message": "sites.ts:43: OPEN is not a closed set: array method keys is not map, flatMap or filter, so flatMap callback `k => [{ table: `${k}_votes` }]` cannot run",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const { table } of OPEN) await query(`SELECT old.id FROM ${table} old ORDER BY old.id LIMIT 10 OFFSET 1`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "sites.ts",
+          "line": 43,
+          "message": "sites.ts:43: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "for (const { table } of OPEN) await query(`SELECT old.id FROM ${table} old ORDER BY old.id LIMIT 10 OFFSET 1`)",
+          "target": "offset#10"
+        },
+        {
+          "file": "sites.ts",
+          "line": 53,
+          "message": "sites.ts:53: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (table = 'a_votes', col = 'a_id')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "ORDER BY old.id LIMIT 10 OFFSET 1`, [id])",
+          "target": "offset#11"
+        },
+        {
+          "file": "sites.ts",
+          "line": 53,
+          "message": "sites.ts:53: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (table = 'b_votes', col = 'b_id')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "ORDER BY old.id LIMIT 10 OFFSET 1`, [id])",
+          "target": "offset#11"
+        },
+        {
+          "file": "sites.ts",
+          "line": 61,
+          "message": "sites.ts:61: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (table = 'a_votes', col = 'a_id')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "ORDER BY old.id LIMIT 10 OFFSET 1`, [id])",
+          "target": "offset#12"
+        },
+        {
+          "file": "sites.ts",
+          "line": 61,
+          "message": "sites.ts:61: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (table = 'b_votes', col = 'b_id')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "ORDER BY old.id LIMIT 10 OFFSET 1`, [id])",
+          "target": "offset#12"
+        },
+        {
+          "file": "sites.ts",
+          "line": 71,
+          "message": "sites.ts:71: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (table = 'a_votes')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "ORDER BY old.id LIMIT 10 OFFSET 1`, [id])",
+          "target": "offset#13"
+        },
+        {
+          "file": "sites.ts",
+          "line": 71,
+          "message": "sites.ts:71: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (table = 'b_votes')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "ORDER BY old.id LIMIT 10 OFFSET 1`, [id])",
+          "target": "offset#13"
+        },
+        {
+          "file": "sites.ts",
+          "line": 81,
+          "message": "sites.ts:81: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (table = 'a_votes')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "ORDER BY old.id LIMIT 10 OFFSET 1`, [id])",
+          "target": "offset#14"
+        },
+        {
+          "file": "sites.ts",
+          "line": 81,
+          "message": "sites.ts:81: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (table = 'b_votes')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "ORDER BY old.id LIMIT 10 OFFSET 1`, [id])",
+          "target": "offset#14"
+        },
+        {
+          "file": "sites.ts",
+          "line": 87,
+          "message": "sites.ts:87: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await query(`SELECT t.id FROM ids t WHERE t.id = ANY($1) AND ${pred} ORDER BY t.id LIMIT 10 OFFSET 1`, [[id]])",
+          "target": "offset#15"
+        },
+        {
+          "file": "sites.ts",
+          "line": 91,
+          "message": "sites.ts:91: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await query(`SELECT t.id FROM ids t WHERE t.id = ANY($1) AND ${IMPURE} ORDER BY t.id LIMIT 10 OFFSET 1`, [[id]])",
+          "target": "offset#16"
+        },
+        {
+          "file": "sites.ts",
+          "line": 91,
+          "message": "sites.ts:91: executed SQL is not statically recoverable for bounded statements",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await query(`SELECT t.id FROM ids t WHERE t.id = ANY($1) AND ${IMPURE} ORDER BY t.id LIMIT 10 OFFSET 1`, [[id]])",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -195,7 +195,14 @@ left does not decide, as in JavaScript. A read-only `.slice` or `.concat` on a
 list leaves that list closed, though a set built from it stays open. After
 `.find` and an early exit on a missing member, the fields of the found row
 expand over every member, because `find` can return any of them, including when
-the destructuring sits in a block nested after the exit.
+the destructuring sits in a block nested after the exit. The key the `find`
+compared against (`voteTable` in `c.table === voteTable`) equals the found
+row's field past the exit, so a conditional on it is decided per member, unless
+the key is assigned somewhere in the file. A callback may destructure its
+element (`([table, column]) => ...`, `({ table }) => ...`) with plain names. A
+`const` text built as `list.map(callback).join('sep')` over a closed array with
+a literal separator is one closed string, spliced into the statement. A set that
+cannot be closed names the callback even when its receiver is the open part.
 
 Guards narrow the members a call can receive. Inside `if (table === 'a_votes')`,
 after `if (table === 'a_votes') return` or `continue`, and inside a switch

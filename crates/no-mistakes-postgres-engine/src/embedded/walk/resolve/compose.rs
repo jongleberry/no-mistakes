@@ -53,6 +53,9 @@ pub(super) fn classify_init(
             kind_for_const(unpublished_sql_text(expr).unwrap_or_default(), is_const)
         }
         Expression::TemplateLiteral(_) => visitor.classified_const_template(expr, is_const),
+        Expression::CallExpression(call) if visitor.closed_join(call).is_some() => {
+            kind_for_const(visitor.closed_join(call).unwrap_or_default(), is_const)
+        }
         Expression::CallExpression(_) => match resolve_chain(expr, visitor) {
             Some(text) if is_const => (Some(text), EmbeddedSqlKind::Composed),
             Some(text) => (Some(text), EmbeddedSqlKind::Dynamic),
@@ -97,7 +100,9 @@ pub(in crate::embedded::walk) fn static_fragment(
         }
         Expression::TaggedTemplateExpression(_) => tagged::text(expr, visitor),
         Expression::BinaryExpression(_) => composed_sql(expr, visitor).map(|(text, _)| text),
-        Expression::CallExpression(_) => resolve_chain(expr, visitor),
+        Expression::CallExpression(call) => visitor
+            .closed_join(call)
+            .or_else(|| resolve_chain(expr, visitor)),
         Expression::Identifier(ident) => {
             builder::recovered_binding_sql(ident.name.as_str(), visitor)
         }

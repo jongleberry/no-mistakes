@@ -156,7 +156,12 @@ pub(super) fn record_declarator(
     if is_const {
         let ann = declarator.type_annotation.as_deref();
         visitor.note_const_object(ann, init, scope_index, init_name);
-        visitor.note_text_const(init, scope_index, init_name);
+        // `list.map(pure).join('sep')` over a closed array is a closed string.
+        let joined = matches!(
+            no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(init),
+            oxc_ast::ast::Expression::CallExpression(call) if visitor.closed_join(call).is_some()
+        );
+        visitor.note_text_const(init, scope_index, init_name, joined);
         super::super::imported::constants::note_fragment_const(
             visitor,
             init,

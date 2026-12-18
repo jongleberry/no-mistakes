@@ -36,6 +36,37 @@ pub(in super::super) fn chain_root<'a>(
     }
 }
 
+/// The array a chain starts from: a bare name, or the root of a chain of
+/// copying calls.
+pub(in super::super) fn chain_root_name<'a>(expr: &'a Expression<'a>) -> Option<&'a str> {
+    match unwrap_ts_wrappers(expr) {
+        Expression::Identifier(id) => Some(id.name.as_str()),
+        other => chain_root(other).map(|id| id.name.as_str()),
+    }
+}
+
+/// The root of `list.map(pure).join('sep')`: the chain only reads its root and
+/// builds a string, so a join over a chain with no effects keeps the root safe.
+pub(in super::super) fn join_root<'a>(
+    call: &'a oxc_ast::ast::CallExpression<'a>,
+) -> Option<&'a oxc_ast::ast::IdentifierReference<'a>> {
+    let Expression::StaticMemberExpression(member) = unwrap_ts_wrappers(&call.callee) else {
+        return None;
+    };
+    if member.property.name != "join"
+        || !matches!(
+            call.arguments.as_slice(),
+            [oxc_ast::ast::Argument::StringLiteral(_)]
+        )
+    {
+        return None;
+    }
+    match unwrap_ts_wrappers(&member.object) {
+        Expression::Identifier(id) => Some(id),
+        receiver => chain_root(receiver).filter(|_| !chain_has_effects(receiver)),
+    }
+}
+
 /// One chain an array spreads: its root, the element it is, and whether a
 /// callback in it can write.
 struct Chain {

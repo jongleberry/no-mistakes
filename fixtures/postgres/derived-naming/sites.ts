@@ -1,0 +1,91 @@
+import { query } from '@example/db'
+
+declare const id: number
+declare function tableNameFor(meta: string): string
+declare function lookup(): { voteTable: string; live?: boolean }[]
+
+const BASE = [
+  { voteTable: 'a_votes', entityIdColumn: 'a_id', live: true },
+  { voteTable: 'b_votes', entityIdColumn: 'b_id', live: false },
+] as const
+
+// A: a plain closed loop reports one finding per member; so must a derived set.
+const PLAIN = [{ table: 'a_votes', column: 'a_id' }, { table: 'b_votes', column: 'b_id' }] as const
+for (const { table, column } of PLAIN) await query(`SELECT old.id FROM ${table} old WHERE old.${column} = $1 ORDER BY old.id LIMIT 10 OFFSET 1`, [id])
+const DERIVED = [...BASE.map(c => ({ table: c.voteTable, column: c.entityIdColumn }))]
+for (const { table, column } of DERIVED) await query(`SELECT old.id FROM ${table} old WHERE old.${column} = $1 ORDER BY old.id LIMIT 10 OFFSET 1`, [id])
+for (const row of DERIVED) await query(`SELECT old.id FROM ${row.table} old WHERE old.${row.column} = $1 ORDER BY old.id LIMIT 10 OFFSET 1`, [id])
+
+// A: callbacks that destructure their element are evaluated, so each member is named.
+const TUPLES = [['a_votes', 'a_id'], ['b_votes', 'b_id']] as const
+const FROM_TUPLES = [...TUPLES.map(([table, column]) => ({ table, column }))]
+for (const { table, column } of FROM_TUPLES) await query(`SELECT old.id FROM ${table} old WHERE old.${column} = $1 ORDER BY old.id LIMIT 10 OFFSET 1`, [id])
+const FROM_OBJECTS = [...BASE.map(({ voteTable, entityIdColumn }) => ({ table: voteTable, column: entityIdColumn }))]
+for (const { table, column } of FROM_OBJECTS) await query(`SELECT old.id FROM ${table} old WHERE old.${column} = $1 ORDER BY old.id LIMIT 10 OFFSET 1`, [id])
+// Control: a default in the pattern is not a closed value, and the callback is named.
+const DEFAULTED = [...TUPLES.map(([table, column = 'id']) => ({ table, column }))]
+for (const { table, column } of DEFAULTED) await query(`SELECT old.id FROM ${table} old WHERE old.${column} = $1 ORDER BY old.id LIMIT 10 OFFSET 1`, [id])
+
+// B: a rejected callback is named, whatever shape rejects it.
+const CALL_BASE = [{ voteTable: 'a_votes', entityIdColumn: 'a_id' }] as const
+const CALLED = [...CALL_BASE.map(c => ({ table: tableNameFor(c.voteTable), column: c.entityIdColumn }))]
+for (const { table, column } of CALLED) await query(`SELECT old.id FROM ${table} old WHERE old.${column} = $1 ORDER BY old.id LIMIT 10 OFFSET 1`, [id])
+const NULL_BASE = [{ voteTable: 'a_votes', entityIdColumn: 'a_id', live: true }] as const
+const NULLISH = [...NULL_BASE.map(c => ({ table: c.voteTable, column: c.entityIdColumn, live: c.live ?? false }))]
+for (const { table, column } of NULLISH) await query(`SELECT old.id FROM ${table} old WHERE old.${column} = $1 ORDER BY old.id LIMIT 10 OFFSET 1`, [id])
+const FAMILIES = { a: 1, b: 2 }
+const KEYED = [...Object.keys(FAMILIES).flatMap(k => [{ table: `${k}_votes` }])]
+for (const { table } of KEYED) await query(`SELECT old.id FROM ${table} old ORDER BY old.id LIMIT 10 OFFSET 1`)
+
+// B: a callback is named even when its receiver is the part that is open.
+const OPEN_FAMILIES: Record<string, number> = { a: 1 }
+const OPEN = [...(Object.keys(OPEN_FAMILIES) as string[]).flatMap(k => [{ table: `${k}_votes` }])]
+for (const { table } of OPEN) await query(`SELECT old.id FROM ${table} old ORDER BY old.id LIMIT 10 OFFSET 1`)
+
+// C: a conditional on the narrowed find key is decided per member.
+const T = [{ table: 'a_votes', col: 'a_id' }, { table: 'b_votes', col: 'b_id' }] as const
+export async function r1(voteTable: string) {
+  const config = T.find(c => c.table === voteTable)
+  if (!config) throw new RangeError(voteTable)
+  const { table, col } = config
+  await query(`SELECT old.id FROM ${table} old WHERE old.${col} = $1
+     ${voteTable === 'a_votes' ? 'AND old.deferred_at IS NULL' : ''}
+     ORDER BY old.id LIMIT 10 OFFSET 1`, [id])
+}
+export async function r2(voteTable: string) {
+  const config = T.find(c => c.table === voteTable)
+  if (!config) throw new RangeError(voteTable)
+  const { table, col } = config
+  await query(`SELECT old.id FROM ${table} old WHERE old.${col} = $1
+     ${table === 'a_votes' ? 'AND old.deferred_at IS NULL' : ''}
+     ORDER BY old.id LIMIT 10 OFFSET 1`, [id])
+}
+
+// C: after the find narrows the key, a mismatch against another literal abstains nowhere.
+export async function r3(voteTable: string) {
+  const config = T.find(c => c.table === voteTable)
+  if (!config) throw new RangeError(voteTable)
+  const { table } = config
+  await query(`SELECT old.id FROM ${table} old WHERE old.id = $1
+     ${voteTable !== 'a_votes' ? 'AND old.deferred_at IS NULL' : ''}
+     ORDER BY old.id LIMIT 10 OFFSET 1`, [id])
+}
+// Control: a reassigned key proves nothing about the found row.
+export async function r4(voteTable: string) {
+  const config = T.find(c => c.table === voteTable)
+  if (!config) throw new RangeError(voteTable)
+  voteTable = 'b_votes'
+  const { table } = config
+  await query(`SELECT old.id FROM ${table} old WHERE old.id = $1
+     ${voteTable === 'a_votes' ? 'AND old.deferred_at IS NULL' : ''}
+     ORDER BY old.id LIMIT 10 OFFSET 1`, [id])
+}
+
+// D: a pure .map(...).join(literal) over a closed array is one closed string.
+const REFS = [['memberships', 'id'], ['membership_changes', 'membership_id']] as const
+const pred = REFS.map(([o, c]) => `NOT EXISTS (SELECT 1 FROM ${o} WHERE ${c} = t.id)`).join(' AND ')
+await query(`SELECT t.id FROM ids t WHERE t.id = ANY($1) AND ${pred} ORDER BY t.id LIMIT 10 OFFSET 1`, [[id]])
+// Control: a callback that is not closed leaves the joined string open, and the SQL unanalyzable.
+const IMPURE_REFS = [['memberships', 'id']] as const
+const IMPURE = IMPURE_REFS.map(([o, c]) => `NOT EXISTS (SELECT 1 FROM ${tableNameFor(o)} WHERE ${c} = t.id)`).join(' AND ')
+await query(`SELECT t.id FROM ids t WHERE t.id = ANY($1) AND ${IMPURE} ORDER BY t.id LIMIT 10 OFFSET 1`, [[id]])

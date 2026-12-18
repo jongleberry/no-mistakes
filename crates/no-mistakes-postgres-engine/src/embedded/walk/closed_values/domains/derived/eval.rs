@@ -11,7 +11,9 @@ use std::cell::Cell;
 /// or array with that element (so a write through the copy reaches the root).
 #[derive(Clone, Copy)]
 pub(super) struct Env<'s> {
-    pub elem: Option<(&'s str, &'s Val)>,
+    /// The names a callback's parameter binds: the element itself, or the
+    /// parts of it a destructuring pattern picks out.
+    pub bound: &'s [(String, Val)],
     pub shared: &'s Cell<bool>,
 }
 
@@ -93,10 +95,12 @@ fn template(t: &TemplateLiteral<'_>, env: Env<'_>) -> Eval {
 /// value a callback finally produces can alias its root, not a path through it.
 fn place(expr: &Expression<'_>, env: Env<'_>) -> Eval {
     match unwrap_ts_wrappers(expr) {
-        Expression::Identifier(id) => match env.elem {
-            Some((name, value)) if name == id.name.as_str() => Ok(value.clone()),
-            _ => Err(format!("it reads `{}`, which is not its element", id.name)),
-        },
+        Expression::Identifier(id) => env
+            .bound
+            .iter()
+            .find(|(name, _)| name == id.name.as_str())
+            .map(|(_, value)| value.clone())
+            .ok_or_else(|| format!("it reads `{}`, which is not its element", id.name)),
         Expression::StaticMemberExpression(member) => field(member, env),
         _ => eval(expr, env),
     }

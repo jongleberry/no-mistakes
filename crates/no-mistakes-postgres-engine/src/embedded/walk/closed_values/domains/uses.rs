@@ -1,6 +1,7 @@
 use super::{
-    find, unwrap_ts_wrappers, BindingPattern, Expression, ForOfStatement, ForStatementLeft,
-    FxHashMap, FxHashSet, IdentifierReference, Statement, TSTypeQuery, TemplateLiteral,
+    find, unwrap_ts_wrappers, BindingPattern, CallExpression, Expression, ForOfStatement,
+    ForStatementLeft, FxHashMap, FxHashSet, IdentifierReference, Statement, TSTypeQuery,
+    TemplateLiteral,
 };
 use oxc_ast::ast::{BinaryExpression, BinaryOperator};
 use oxc_ast_visit::{walk, Visit};
@@ -108,6 +109,12 @@ impl<'a> Visit<'a> for Uses {
             self.allow_field(expr);
         }
         walk::walk_template_literal(self, t);
+    }
+    fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
+        if let Some(root) = super::derived::join_root(call) {
+            self.safe.insert(root.span.start);
+        }
+        walk::walk_call_expression(self, call);
     }
     fn visit_ts_type_query(&mut self, _: &TSTypeQuery<'a>) {}
     fn visit_statements(&mut self, stmts: &oxc_allocator::Vec<'a, Statement<'a>>) {

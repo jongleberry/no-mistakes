@@ -90,6 +90,20 @@ pub(super) fn guard(first: &Statement<'_>, second: &Statement<'_>) -> Option<(u3
     .then_some((id.span.start, check.span.start, test.span.end))
 }
 
+/// The identifier a find compares against: `voteTable` in `c.table === voteTable`.
+fn key_name<'a>(call: &'a CallExpression<'_>) -> Option<&'a str> {
+    let Expression::ArrowFunctionExpression(f) = call.arguments.first()?.as_expression()? else {
+        return None;
+    };
+    let Expression::BinaryExpression(b) = unwrap_ts_wrappers(f.body.as_expression()?) else {
+        return None;
+    };
+    match &b.right {
+        Expression::Identifier(id) => Some(id.name.as_str()),
+        _ => None,
+    }
+}
+
 impl ScopeVisitor<'_> {
     pub(in crate::embedded::walk) fn bind_domain_local(&mut self, d: &VariableDeclarator<'_>) {
         if !self.declaring_const {
@@ -183,6 +197,23 @@ impl ScopeVisitor<'_> {
             } else {
                 rows
             };
+            // Past the guard the key equals this field of the found row, member
+            // by member, unless something assigns the key.
+            let key_scope = key_name(c)
+                .filter(|key| !self.domains().reassigned.contains(*key))
+                .and_then(|key| Some((key, self.domain_scope(key)?)));
+            if let Some((key, scope)) = key_scope {
+                let alias = Domain {
+                    id: id.span.start,
+                    rows: rows.clone(),
+                    field: Some(field.to_owned()),
+                    typed: false,
+                    after,
+                };
+                if let Some(frame) = self.literal_objects.closed.domains.frames.get_mut(scope) {
+                    frame.entry(key.to_owned()).or_insert(alias);
+                }
+            }
             self.domain_bind(
                 id.name.as_str(),
                 Domain {

@@ -127,6 +127,16 @@ fn derived_sets_check_json_snapshot() {
 }
 
 #[test]
+fn derived_naming_check_json_snapshot() {
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres/derived-naming");
+    check_json_snapshot::assert_saved_fixture(
+        "derived_naming",
+        &[("members", root.clone(), root.join(".no-mistakes.yml"))],
+    );
+}
+
+#[test]
 fn identifier_expansion_check_json_snapshot() {
     let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/postgres/identifier-expansion");

@@ -91,11 +91,18 @@ impl ScopeVisitor<'_> {
             frame.insert(name.to_string(), members);
         }
     }
-    pub(super) fn note_text_const(&mut self, init: &Expression<'_>, scope_index: usize, name: &str) {
-        let text = matches!(
-            unwrap_ts_wrappers(init),
-            Expression::StringLiteral(_) | Expression::TemplateLiteral(_)
-        );
+    pub(super) fn note_text_const(
+        &mut self,
+        init: &Expression<'_>,
+        scope_index: usize,
+        name: &str,
+        closed_text: bool,
+    ) {
+        let text = closed_text
+            || matches!(
+                unwrap_ts_wrappers(init),
+                Expression::StringLiteral(_) | Expression::TemplateLiteral(_)
+            );
         if text {
             if let Some(names) = self.literal_objects.text_consts.get_mut(scope_index) {
                 names.insert(name.to_string());

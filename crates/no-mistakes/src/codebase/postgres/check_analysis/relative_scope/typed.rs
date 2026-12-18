@@ -76,7 +76,14 @@ pub(super) fn project(
             let entry = resolve(&profile.import_specifier, path);
             for (seq, request) in &typed.requests {
                 let result = request.prove(path, &typed.module, &resolve_type, &|target| {
-                    let Some(file) = files.get(target) else {
+                    let mut module = if let Some(file) = files.get(target) {
+                        let (_, facts) = file
+                            .postgres()
+                            .embedded_sql
+                            .iter()
+                            .find(|(options, _)| options == profile)?;
+                        facts.pending_relative.typed.module.clone()
+                    } else {
                         let owned = owns_declaration(
                             declarations,
                             workspace,
@@ -85,20 +92,8 @@ pub(super) fn project(
                             path,
                             target,
                         );
-                        return declaration_module(
-                            declarations,
-                            &declared_modules,
-                            target,
-                            profile,
-                            owned,
-                        );
+                        declaration_module(declarations, &declared_modules, target, profile, owned)?
                     };
-                    let (_, facts) = file
-                        .postgres()
-                        .embedded_sql
-                        .iter()
-                        .find(|(options, _)| options == profile)?;
-                    let mut module = facts.pending_relative.typed.module.clone();
                     if entry.as_deref() == Some(target) {
                         module.configure_exports(profile);
                     }

@@ -26,7 +26,7 @@ impl Parameters {
     }
 }
 
-fn shadow(ty: &mut Type, start: u32, shadows: &[(String, oxc_span::Span)]) {
+pub(super) fn shadow(ty: &mut Type, start: u32, shadows: &[(String, oxc_span::Span)]) {
     match ty {
         Type::Name(name)
             if shadows
@@ -69,7 +69,7 @@ impl Module {
         let mut module = Module::default();
         module.collect(program, options);
         if configured_package {
-            module.configure_exports(options);
+            module.configure_declarations(options);
         }
         module
     }

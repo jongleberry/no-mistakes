@@ -150,6 +150,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "WithTransaction(client => client.query('TRUNCATE audit'))",
           "target": "TRUNCATE"
+        },
+        {
+          "file": "caller.ts",
+          "line": 21,
+          "message": "caller.ts:21: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "ready.client.query('TRUNCATE aliased')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "caller.ts",
+          "line": 34,
+          "message": "caller.ts:34: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "(await original.connect()).query('TRUNCATE stable')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "caller.ts",
+          "line": 37,
+          "message": "caller.ts:37: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "function alias(db: Storage) { db.query('TRUNCATE public_alias') }",
+          "target": "TRUNCATE"
         }
       ],
       "unprovenMemberQuerySites": [
@@ -169,13 +193,39 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "caller.ts",
+          "line": 23,
+          "reason": "unawaited promise is not an executor",
+          "receiver": "pending.client",
+          "sourceLine": "pending.client.query('TRUNCATE pending')"
+        },
+        {
+          "file": "caller.ts",
+          "line": 25,
+          "receiver": "q",
+          "sourceLine": "helper(...prefix, q => q.query('TRUNCATE spread'))"
+        },
+        {
+          "file": "caller.ts",
+          "line": 27,
+          "reason": "generic or shadowed type",
+          "receiver": "(await shadow.connect())",
+          "sourceLine": "(await shadow.connect()).query('TRUNCATE shadow')"
+        },
+        {
+          "file": "caller.ts",
+          "line": 31,
+          "receiver": "(await changed.connect())",
+          "sourceLine": ";(await changed.connect()).query('TRUNCATE replaced')"
+        },
+        {
+          "file": "caller.ts",
           "line": 8,
           "reason": "object is not a configured executor",
           "receiver": "input",
           "sourceLine": "input.query('TRUNCATE unrelated')"
         }
       ],
-      "unprovenMemberQuerySql": 3,
+      "unprovenMemberQuerySql": 7,
       "warnings": []
     }
   },
@@ -644,6 +694,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "app/barrel.mts",
+          "line": 4,
+          "message": "app/barrel.mts:4: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "export function real(client: Real) { client.query('TRUNCATE renamed_real') }",
+          "target": "TRUNCATE"
+        },
+        {
           "file": "app/bounds.mts",
           "line": 2,
           "message": "app/bounds.mts:2: executed SQL must not use TRUNCATE",
@@ -731,6 +789,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "reason": "object is not a configured executor",
           "receiver": "foreign",
           "sourceLine": "export function barrel(foreign: QueryExecutor) { foreign.query('TRUNCATE barrel_foreign_type') }"
+        },
+        {
+          "file": "app/barrel.mts",
+          "line": 5,
+          "reason": "object is not a configured executor",
+          "receiver": "logger",
+          "sourceLine": "export function fake(logger: Fake) { logger.query('TRUNCATE renamed_fake') }"
         },
         {
           "file": "app/chains.mts",
@@ -910,7 +975,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "export function vendored(dependency: QueryExecutor) { dependency.query('TRUNCATE vendor_in_member_node_modules') }"
         }
       ],
-      "unprovenMemberQuerySql": 27,
+      "unprovenMemberQuerySql": 28,
       "warnings": []
     }
   }

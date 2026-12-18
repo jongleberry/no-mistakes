@@ -15,3 +15,23 @@ import type { QueryExecutor } from '@example/db/sql'
 import { withLogger, WithTransaction } from '@example/db'
 withLogger(logger => logger.query('TRUNCATE log'))
 WithTransaction(client => client.query('TRUNCATE audit'))
+import { helper, makeBegin, type Pool } from '@example/db'
+const begin = makeBegin()
+const ready = await begin()
+ready.client.query('TRUNCATE aliased')
+const pending = begin()
+pending.client.query('TRUNCATE pending')
+declare const prefix: [number, (x: Client) => void]
+helper(...prefix, q => q.query('TRUNCATE spread'))
+async function generic<Pool extends { connect(): Promise<any> }>(shadow: Pool) {
+  (await shadow.connect()).query('TRUNCATE shadow')
+}
+async function invalidated(changed: Pool, replacement: any) {
+  changed = replacement
+  ;(await changed.connect()).query('TRUNCATE replaced')
+}
+async function stable(original: Pool) {
+  (await original.connect()).query('TRUNCATE stable')
+}
+import type { Storage } from '@alias/db'
+function alias(db: Storage) { db.query('TRUNCATE public_alias') }

@@ -17,7 +17,14 @@ pub(super) fn record(
     let Some((start, path, request)) = visitor
         .parameter_path(receiver)
         .and_then(|(start, path)| Some((start, path.clone(), parameters.request(start, path)?)))
-        .or_else(|| parameters.direct(receiver))
+        .or_else(|| {
+            parameters.direct(receiver, |name| {
+                visitor
+                    .binding(name)
+                    .and_then(|b| b.value_identity)
+                    .is_some()
+            })
+        })
     else {
         return false;
     };

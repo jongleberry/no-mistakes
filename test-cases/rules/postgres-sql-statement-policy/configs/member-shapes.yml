@@ -7,5 +7,5 @@ rules:
     options:
       include: ["caller.ts"]
       importSpecifier: "@example/db"
-      executorTypeNames: [Client, QueryExecutor]
+      executorTypeNames: [Client, QueryExecutor, Storage]
       bannedStatements: [TRUNCATE]

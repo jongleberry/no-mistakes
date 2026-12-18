@@ -39,17 +39,26 @@ impl Module {
 }
 
 impl Module {
-    /// Only local type declarations confer identity here. A barrel must follow
-    /// the re-export to its owner before it can claim executor provenance.
+    /// At the configured entry the public name defines the executor contract,
+    /// including re-exports reached through a tsconfig path alias.
     pub fn configure_exports(&mut self, options: &super::EmbeddedSqlOptions) {
-        for name in &options.executor_type_names {
-            let Some(local) = self.exports.get(name) else {
-                continue;
-            };
-            if self
-                .names
-                .get(local)
-                .is_some_and(|ty| !matches!(ty, Type::Import(..) | Type::Executor(..)))
+        self.executors.extend(
+            options
+                .executor_type_names
+                .iter()
+                .filter_map(|name| self.exports.get(name).cloned()),
+        );
+    }
+
+    /// Other workspace declarations retain the identity of the local type.
+    /// A public alias cannot turn a foreign re-export into a local declaration.
+    pub(super) fn configure_declarations(&mut self, options: &super::EmbeddedSqlOptions) {
+        for local in self.exports.values() {
+            if options.executor_type_names.contains(local)
+                && self
+                    .names
+                    .get(local)
+                    .is_some_and(|ty| !matches!(ty, Type::Import(..) | Type::Executor(..)))
             {
                 self.executors.insert(local.clone());
             }

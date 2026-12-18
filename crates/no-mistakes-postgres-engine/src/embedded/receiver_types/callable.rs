@@ -84,10 +84,13 @@ fn follow(
                 Step::Parameter(index) => args
                     .get(*index)
                     .ok_or_else(|| format!("missing parameter {}", index + 1))?,
-                Step::Invoke(awaited) => match result.as_ref() {
-                    Type::Promise(inner) if *awaited => inner.as_ref(),
-                    other => other,
-                },
+                Step::Invoke(true) => {
+                    if let Some(declared) = promise(env, result, file, module)? {
+                        return Ok(declared);
+                    }
+                    result.as_ref()
+                }
+                Step::Invoke(false) => result.as_ref(),
             };
             if let Type::Gap(reason) = ty {
                 return Err(reason.to_string());
@@ -107,5 +110,38 @@ impl Step {
         } else {
             self.clone()
         }
+    }
+}
+
+// Preserve the original executor name for non-promises. A promise's inner
+// annotation, however, must resolve in the module declaring that promise.
+fn promise(
+    env: &Env<'_>,
+    ty: &Type,
+    file: &Path,
+    module: &Module,
+) -> Result<Option<Declared>, String> {
+    env.spend()?;
+    match ty {
+        Type::Promise(inner) => Ok(Some((
+            inner.as_ref().clone(),
+            file.to_path_buf(),
+            module.clone(),
+        ))),
+        Type::Name(name) => match module.names.get(name) {
+            Some(target) => promise(env, target, file, module),
+            None => Ok(None),
+        },
+        Type::Import(source, name) => {
+            let Some((target, _)) = (env.resolve)(source, name, file) else {
+                return Ok(None);
+            };
+            let Some(imported) = (env.lookup)(&target) else {
+                return Ok(None);
+            };
+            let ((value, at, home), _) = lookup_export(env, name, &target, imported, false)?;
+            promise(env, &value, &at, &home)
+        }
+        _ => Ok(None),
     }
 }

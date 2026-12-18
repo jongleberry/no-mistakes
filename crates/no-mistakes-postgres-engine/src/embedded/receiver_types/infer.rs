@@ -132,6 +132,9 @@ impl Derived {
             return;
         };
         for (arg, item) in call.arguments.iter().enumerate() {
+            if matches!(item, oxc_ast::ast::Argument::SpreadElement(_)) {
+                break;
+            }
             let Some(Expression::ArrowFunctionExpression(callback)) = item.as_expression() else {
                 continue;
             };
@@ -155,13 +158,18 @@ impl super::Parameters {
     pub(crate) fn direct(
         &self,
         receiver: &Expression<'_>,
+        live: impl Fn(&str) -> bool,
     ) -> Option<(u32, Vec<String>, super::Request)> {
         use oxc_span::GetSpan;
         let raw = raw(receiver, false)?;
-        if !matches!(raw, Raw::Call(..)) {
+        let Raw::Call(base, ..) = &raw else {
+            return None;
+        };
+        if matches!(base.as_ref(),Raw::Var(name) if !live(name)) {
             return None;
         }
-        let ty = self.derived.type_of(&raw, 0)?;
+        let mut ty = self.derived.type_of(&raw, 0)?;
+        super::syntax::shadow(&mut ty, receiver.span().start, &self.shadows);
         Some((
             receiver.span().start,
             Vec::new(),

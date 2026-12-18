@@ -149,11 +149,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "edges.ts",
+          "line": 195,
+          "message": "edges.ts:195: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (found.table = 'a_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await query(`SELECT 1 FROM ${found.table}`)",
+          "target": "table:a_votes"
+        },
+        {
+          "file": "edges.ts",
+          "line": 195,
+          "message": "edges.ts:195: SELECT can return every row of b_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (found.table = 'b_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await query(`SELECT 1 FROM ${found.table}`)",
+          "target": "table:b_votes"
+        },
+        {
+          "file": "edges.ts",
           "line": 20,
           "message": "edges.ts:20: SELECT can return every row of b_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (row.table = 'b_votes')",
           "rule": "postgres-bounded-statements",
           "sourceLine": "for (const row of FILTER_NOT) await query(`SELECT 1 FROM ${row.table}`)",
           "target": "table:b_votes"
+        },
+        {
+          "file": "edges.ts",
+          "line": 203,
+          "message": "edges.ts:203: ALIAS_ROOT is not a resolved, unchanged module-level const array of literals",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await query(`SELECT 1 FROM ${found.table}`)",
+          "target": "unanalyzable"
         },
         {
           "file": "edges.ts",
@@ -534,34 +558,98 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sites.ts",
           "line": 36,
-          "message": "sites.ts:36: executed SQL is not statically recoverable for bounded statements",
+          "message": "sites.ts:36: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (table = 'a_votes', entityColumn = 'a_id')",
           "rule": "postgres-bounded-statements",
           "sourceLine": "await query(`SELECT old.id FROM ${table} old WHERE old.${entityColumn} = $1`, [id])",
-          "target": "unanalyzable"
+          "target": "table:a_votes"
+        },
+        {
+          "file": "sites.ts",
+          "line": 36,
+          "message": "sites.ts:36: SELECT can return every row of b_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (table = 'b_votes', entityColumn = 'b_id')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await query(`SELECT old.id FROM ${table} old WHERE old.${entityColumn} = $1`, [id])",
+          "target": "table:b_votes"
+        },
+        {
+          "file": "sites.ts",
+          "line": 36,
+          "message": "sites.ts:36: SELECT can return every row of topic_relation_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (table = 'topic_relation_votes', entityColumn = 'entity_relation_id')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await query(`SELECT old.id FROM ${table} old WHERE old.${entityColumn} = $1`, [id])",
+          "target": "table:topic_relation_votes"
         },
         {
           "file": "sites.ts",
           "line": 41,
-          "message": "sites.ts:41: LOOKUP is not a resolved, unchanged module-level const array of literals",
+          "message": "sites.ts:41: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (config.table = 'a_votes', config.entityColumn = 'a_id')",
           "rule": "postgres-bounded-statements",
           "sourceLine": "await query(`SELECT old.id FROM ${config.table} old WHERE old.${config.entityColumn} = $1`, [id])",
-          "target": "unanalyzable"
+          "target": "table:a_votes"
+        },
+        {
+          "file": "sites.ts",
+          "line": 41,
+          "message": "sites.ts:41: SELECT can return every row of b_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (config.table = 'b_votes', config.entityColumn = 'b_id')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await query(`SELECT old.id FROM ${config.table} old WHERE old.${config.entityColumn} = $1`, [id])",
+          "target": "table:b_votes"
+        },
+        {
+          "file": "sites.ts",
+          "line": 41,
+          "message": "sites.ts:41: SELECT can return every row of topic_relation_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (config.table = 'topic_relation_votes', config.entityColumn = 'entity_relation_id')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await query(`SELECT old.id FROM ${config.table} old WHERE old.${config.entityColumn} = $1`, [id])",
+          "target": "table:topic_relation_votes"
         },
         {
           "file": "sites.ts",
           "line": 47,
-          "message": "sites.ts:47: executed SQL is not statically recoverable for bounded statements",
+          "message": "sites.ts:47: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (table = 'a_votes', entityColumn = 'a_id')",
           "rule": "postgres-bounded-statements",
           "sourceLine": "await query(`SELECT old.id FROM ${table} old WHERE old.${entityColumn} = $1`, [id])",
-          "target": "unanalyzable"
+          "target": "table:a_votes"
+        },
+        {
+          "file": "sites.ts",
+          "line": 47,
+          "message": "sites.ts:47: SELECT can return every row of b_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (table = 'b_votes', entityColumn = 'b_id')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await query(`SELECT old.id FROM ${table} old WHERE old.${entityColumn} = $1`, [id])",
+          "target": "table:b_votes"
+        },
+        {
+          "file": "sites.ts",
+          "line": 47,
+          "message": "sites.ts:47: SELECT can return every row of topic_relation_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (table = 'topic_relation_votes', entityColumn = 'entity_relation_id')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await query(`SELECT old.id FROM ${table} old WHERE old.${entityColumn} = $1`, [id])",
+          "target": "table:topic_relation_votes"
         },
         {
           "file": "sites.ts",
           "line": 52,
-          "message": "sites.ts:52: LOOKUP is not a resolved, unchanged module-level const array of literals",
+          "message": "sites.ts:52: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (config.table = 'a_votes', config.entityColumn = 'a_id')",
           "rule": "postgres-bounded-statements",
           "sourceLine": "await query(`SELECT old.id FROM ${config.table} old WHERE old.${config.entityColumn} = $1`, [id])",
-          "target": "unanalyzable"
+          "target": "table:a_votes"
+        },
+        {
+          "file": "sites.ts",
+          "line": 52,
+          "message": "sites.ts:52: SELECT can return every row of b_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (config.table = 'b_votes', config.entityColumn = 'b_id')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await query(`SELECT old.id FROM ${config.table} old WHERE old.${config.entityColumn} = $1`, [id])",
+          "target": "table:b_votes"
+        },
+        {
+          "file": "sites.ts",
+          "line": 52,
+          "message": "sites.ts:52: SELECT can return every row of topic_relation_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (config.table = 'topic_relation_votes', config.entityColumn = 'entity_relation_id')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await query(`SELECT old.id FROM ${config.table} old WHERE old.${config.entityColumn} = $1`, [id])",
+          "target": "table:topic_relation_votes"
         },
         {
           "file": "sites.ts",

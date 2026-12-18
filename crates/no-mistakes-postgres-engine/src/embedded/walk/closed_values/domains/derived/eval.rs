@@ -28,14 +28,11 @@ pub(super) fn eval(expr: &Expression<'_>, env: Env<'_>) -> Eval {
         Expression::StringLiteral(s) => Ok(Val::Str(js_literal(s).into_owned())),
         Expression::BooleanLiteral(b) => Ok(Val::Bool(b.value)),
         Expression::TemplateLiteral(t) => template(t, env),
-        Expression::Identifier(id) => match env.elem {
-            Some((name, value)) if name == id.name.as_str() => {
-                share(env, value);
-                Ok(value.clone())
-            }
-            _ => Err(format!("it reads `{}`, which is not its element", id.name)),
-        },
-        Expression::StaticMemberExpression(member) => field(member, env),
+        Expression::Identifier(_) | Expression::StaticMemberExpression(_) => {
+            let value = place(expr, env)?;
+            share(env, &value);
+            Ok(value)
+        }
         Expression::ObjectExpression(object) => object_value(object, env),
         Expression::ArrayExpression(array) => {
             let mut values = Vec::new();
@@ -92,18 +89,30 @@ fn template(t: &TemplateLiteral<'_>, env: Env<'_>) -> Eval {
     Ok(Val::Str(text))
 }
 
+/// Reads the element or one of its fields without marking it shared: only the
+/// value a callback finally produces can alias its root, not a path through it.
+fn place(expr: &Expression<'_>, env: Env<'_>) -> Eval {
+    match unwrap_ts_wrappers(expr) {
+        Expression::Identifier(id) => match env.elem {
+            Some((name, value)) if name == id.name.as_str() => Ok(value.clone()),
+            _ => Err(format!("it reads `{}`, which is not its element", id.name)),
+        },
+        Expression::StaticMemberExpression(member) => field(member, env),
+        _ => eval(expr, env),
+    }
+}
+
 fn field(member: &StaticMemberExpression<'_>, env: Env<'_>) -> Eval {
     if member.optional {
         return Err("it uses optional chaining".into());
     }
-    let Val::Obj(fields) = eval(&member.object, env)? else {
+    let Val::Obj(fields) = place(&member.object, env)? else {
         return Err("it reads a field of a non-object".into());
     };
     fields
         .into_iter()
         .find(|(key, _)| key == member.property.name.as_str())
         .map(|(_, value)| value)
-        .inspect(|value| share(env, value))
         .ok_or_else(|| format!("it reads missing field {}", member.property.name))
 }
 

@@ -183,3 +183,22 @@ declare function retarget(row: { table: string }): boolean
 const NEGATED_ROOT = [{ table: 'a_votes' }]
 const NEGATED = [...NEGATED_ROOT.filter(c => !retarget(c))]
 for (const row of NEGATED_ROOT) await query(`SELECT 1 FROM ${row.table}`)
+
+// A projection of primitive fields copies them, so exporting it leaves its root
+// and the sibling set built from that root provable.
+const PRIM_ROOT = [{ table: 'a_votes' }, { table: 'b_votes' }]
+export const PRIM_EXPORTED = [...PRIM_ROOT.map(c => ({ table: c.table }))]
+const PRIM_SIBLING = [...PRIM_ROOT.map(c => ({ table: ({ t: c.table }).t }))]
+export async function primitiveSibling(name: string) {
+  const found = PRIM_SIBLING.find(c => c.table === name)
+  if (!found) return
+  await query(`SELECT 1 FROM ${found.table}`)
+}
+// Control: returning the element itself shares it, so an exported copy exports the root.
+const ALIAS_ROOT = [{ table: 'a_votes' }, { table: 'b_votes' }]
+export const ALIAS_EXPORTED = [...ALIAS_ROOT.map(c => c)]
+export async function aliasRoot(name: string) {
+  const found = ALIAS_ROOT.find(c => c.table === name)
+  if (!found) return
+  await query(`SELECT 1 FROM ${found.table}`)
+}

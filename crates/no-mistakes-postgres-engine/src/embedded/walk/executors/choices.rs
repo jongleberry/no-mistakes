@@ -108,24 +108,37 @@ impl ScopeVisitor<'_> {
 
     fn callable_arm(&self, value: &Expression<'_>) -> Option<Choice> {
         let value = unwrap_ts_wrappers(value);
-        let proven = match value {
+        match value {
             Expression::AwaitExpression(awaited) => self.factory_call(&awaited.argument),
             Expression::CallExpression(_) => self.factory_call(value),
-            _ => self.proven_executor(value) && !self.namespace_expression(value),
-        };
-        if proven {
-            Some(Ok(()))
-        } else {
-            self.executor_choice(value)
+            _ if self.proven_executor(value) && !self.namespace_expression(value) => Some(Ok(())),
+            // Relative owners are alternatives for a single binding. Do not
+            // let one resolved owner prove every branch of a choice.
+            _ if self.relative_executor_proof(value).is_some() => {
+                Some(Err("unresolved relative executor"))
+            }
+            _ => self.executor_choice(value),
         }
     }
 
-    fn factory_call(&self, value: &Expression<'_>) -> bool {
+    fn factory_call(&self, value: &Expression<'_>) -> Option<Choice> {
         let Expression::CallExpression(call) = unwrap_ts_wrappers(value) else {
-            return false;
+            return None;
         };
-        matches!(unwrap_ts_wrappers(&call.callee), Expression::Identifier(id)
-            if self.scoped.factories.contains(id.name.as_str()) && self.binding(id.name.as_str()).is_none())
+        let Expression::Identifier(id) = unwrap_ts_wrappers(&call.callee) else {
+            return None;
+        };
+        let name = id.name.as_str();
+        if self.binding(name).is_some() {
+            return None;
+        }
+        if self.scoped.factories.contains(name) {
+            return Some(Ok(()));
+        }
+        self.scoped
+            .provisional_factories
+            .contains_key(name)
+            .then_some(Err("unresolved relative factory"))
     }
 
     fn join_executors(

@@ -30,6 +30,20 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ],
       "unprovenMemberQuerySites": [
         {
+          "file": "relative.ts",
+          "line": 12,
+          "reason": "unproven conditional consequent",
+          "receiver": "run",
+          "sourceLine": "await run('SELECT id FROM aliases OFFSET 1')"
+        },
+        {
+          "file": "relative.ts",
+          "line": 5,
+          "reason": "unproven conditional consequent",
+          "receiver": "run",
+          "sourceLine": "await run('SELECT id FROM posts OFFSET 1')"
+        },
+        {
           "file": "review.ts",
           "line": 18,
           "reason": "unproven conditional alternate",
@@ -44,7 +58,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "after('SELECT id FROM replaced OFFSET 1')"
         }
       ],
-      "unprovenMemberQuerySql": 2,
+      "unprovenMemberQuerySql": 4,
       "warnings": []
     }
   }

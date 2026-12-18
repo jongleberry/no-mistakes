@@ -31,7 +31,7 @@ pub(super) struct ScopeCollector {
     callback_candidates: Vec<callback_transactions::Candidate>,
     resource_isolation: Vec<(u32, isolation::Initializer)>,
     undeclared: HashMap<String, super::super::UndeclaredExecutorType>,
-    provisional_factories: HashMap<String, Vec<u32>>,
+    pub(super) provisional_factories: HashMap<String, Vec<u32>>,
     provisional_types: HashMap<String, Vec<u32>>,
     scopes: Vec<Span>,
     var_scopes: Vec<Span>,

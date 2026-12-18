@@ -6,4 +6,4 @@ rules:
       importSpecifier: '@db/psql'
       executorNames: [query]
       executorTypeNames: [TransactionQuery]
-      executorFactoryNames: [beginTransaction]
+      executorFactoryNames: [beginTransaction, beginReplicaTransaction]

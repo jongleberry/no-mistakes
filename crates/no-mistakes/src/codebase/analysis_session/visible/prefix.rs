@@ -5,21 +5,27 @@ pub(super) type PrefixMap = dashmap::DashMap<PathBuf, PathBuf, rustc_hash::FxBui
 
 /// Same alias as `canonical_alias`. A verified parent avoids walking ancestors
 /// again; symlinks, dot components, and unexpected IO errors fall back.
+/// Case-insensitive hosts skip the prefix walk: metadata does not prove spelling.
 pub(super) fn cached_alias(
     session: &AnalysisSession,
     path: &Path,
     normalized: &Path,
 ) -> Option<Arc<Path>> {
-    if let Some(alias) = extend(session, path, normalized) {
-        return alias;
+    let reuse_prefix = no_mistakes_invocation::platform::path::metadata_proves_path_spelling();
+    if reuse_prefix {
+        if let Some(alias) = extend(session, path, normalized) {
+            return alias;
+        }
     }
     session.increment("resolver.visible_canonicalize_calls", 1);
     let real = path
         .canonicalize()
         .ok()
         .map(|path| crate::codebase::ts_resolver::normalize_path(&path));
-    if let Some(real) = &real {
-        remember(session, path, real);
+    if reuse_prefix {
+        if let Some(real) = &real {
+            remember(session, path, real);
+        }
     }
     real.filter(|real| real != normalized)
         .map(Arc::<Path>::from)

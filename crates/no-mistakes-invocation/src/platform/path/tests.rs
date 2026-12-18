@@ -177,3 +177,11 @@ fn normalizes_visible_paths_only_when_needed() {
     assert_eq!(out_dotty, dotty);
     assert_eq!(is_windows_host(), cfg!(windows));
 }
+
+#[test]
+fn metadata_success_proves_spelling_only_on_case_sensitive_hosts() {
+    assert_eq!(
+        metadata_proves_path_spelling(),
+        cfg!(not(any(windows, target_os = "macos")))
+    );
+}

@@ -173,5 +173,14 @@ pub const fn is_windows_host() -> bool {
     cfg!(windows)
 }
 
+/// `symlink_metadata` success proves the requested component spelling.
+///
+/// Windows and macOS open a different case as the same file. `canonicalize`
+/// is what returns that directory entry's spelling, so a prefix walk must not
+/// reuse a parent there.
+pub const fn metadata_proves_path_spelling() -> bool {
+    cfg!(not(any(windows, target_os = "macos")))
+}
+
 #[cfg(test)]
 mod tests;

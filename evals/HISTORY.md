@@ -33,7 +33,7 @@ also runs after the `EnterPlanMode` tool. A marker file in the temp dir,
 named by session id, limits it to once per session (the user's choice).
 
 **Probes.** These used `claude -p` on `claude-haiku-5-5`, Claude CLI 2.1.352,
-about $0.04 in all:
+except the runner pilot, about $0.18 in all:
 
 | probe | result |
 | --- | --- |
@@ -42,6 +42,8 @@ about $0.04 in all:
 | `claude plugin eval`, `permission_mode: plan` in frontmatter | rejected: `unknown frontmatter key "permission_mode"` |
 | `claude plugin eval`, key removed | the hook saw `"permission_mode": "dontAsk"` |
 | shipped plugin, `--permission-mode plan`, one attempt | the hook wrote its marker; the agent loaded `postgresql-rules` |
+| shipped plugin, `claude plugin eval`, `rules-postgresql-write-temp-table-scratch`, one attempt on `claude-sonnet-5-5` ($0.12) | no error, no marker written, no hook output in the trace; both content graders passed, `skill-fired` did not |
+| hook command pointed at a missing binary | Claude Code reported a hook error (exit 127) on every prompt; with `2>/dev/null \|\| true`, which the shipped command uses, it reported success and printed nothing |
 
 **Not measured.** The runner cannot start a case in plan mode, so the user
 chose to ship without a screen (ROADMAP item 16). The `EnterPlanMode` path is

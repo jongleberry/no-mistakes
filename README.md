@@ -267,7 +267,7 @@ topic (testing, Playwright, PostgreSQL, queues, TypeScript, React, Rust,
 GitHub Actions, dependencies, security, git, infrastructure, integrations,
 rollout, observability, native apps), each loaded only when that topic comes up.
 In Claude Code it also adds a [plan-mode reminder](plugins/no-mistakes-rules/README.md#plan-mode-reminder),
-which needs `node` on `PATH`.
+which runs only when `node` is on `PATH`.
 
 ```sh
 # Claude Code

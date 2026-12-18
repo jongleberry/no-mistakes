@@ -5,7 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/plan-mode-nudge.cjs\""
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/plan-mode-nudge.cjs\" 2>/dev/null || true"
           }
         ]
       }
@@ -16,7 +16,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/plan-mode-nudge.cjs\""
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/plan-mode-nudge.cjs\" 2>/dev/null || true"
           }
         ]
       }

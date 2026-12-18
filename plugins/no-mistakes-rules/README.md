@@ -35,9 +35,12 @@ The first time a Claude Code session is in plan mode, the plugin adds one
 paragraph to the agent's context. It asks the agent to load the `*-rules`
 skills that match what the plan will change, and to check the plan against
 them. A plan is cheaper to fix than the code built from it. The reminder fires
-when a prompt is sent in plan mode or when the agent enters plan mode. It is
-silent in every other mode and after the first time in a session.
+on the first prompt sent in plan mode. It is meant to fire too when the agent
+switches into plan mode itself, but that path is untested. It is silent in
+every other mode and after the first time in a session.
 
-It runs `node` once on each prompt, and adds nothing outside plan mode. A
-marker file in the system temp directory, named by session id, records that a
-session has had it.
+- It runs `node` on every prompt, in every mode, and prints nothing outside
+  plan mode. Without `node` on `PATH` it does nothing and reports no error.
+- Each session that reaches plan mode leaves one empty marker file in the
+  system temp directory, named by session id. The plugin never deletes it; the
+  operating system's temp cleanup does.

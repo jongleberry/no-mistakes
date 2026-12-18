@@ -95,3 +95,10 @@ fn named_find_key_excludes_unreachable_locks() {
         ["SELECT a_id FROM a_votes FOR UPDATE"]
     );
 }
+
+#[test]
+fn unsupported_find_predicates_do_not_prove_a_lock_target() {
+    let call = super::fixture::call("unsupported-find.ts", 0);
+    assert!(call.variants.is_empty(), "{call:#?}");
+    assert!(call.is_unanalyzable(), "{call:#?}");
+}

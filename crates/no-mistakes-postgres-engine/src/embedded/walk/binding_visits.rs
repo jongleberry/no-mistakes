@@ -50,6 +50,9 @@ impl<'a> ScopeVisitor<'a> {
         {
             self.invalidate_record_object(id.name.as_str());
         }
+        if let Some(receiver) = object {
+            self.revoke_parameter_property(receiver, member);
+        }
         match member {
             ast::MemberExpression::StaticMemberExpression(value)
                 if value.property.name == "query" =>

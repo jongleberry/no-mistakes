@@ -93,7 +93,8 @@ impl ScopeVisitor<'_> {
         call: &CallExpression<'_>,
         receiver: &Expression<'_>,
     ) {
-        let origins = self.member_origins(receiver);
+        let mut origins = self.member_origins(receiver);
+        self.add_property_dependencies(receiver, &mut origins);
         let retain_literal_on_escape = !self.executor_options.track_transaction_helpers
             && !origins.is_empty()
             && origins
@@ -166,6 +167,10 @@ impl ScopeVisitor<'_> {
         if kind == EscapeKind::MemberWrite && origins.is_empty() {
             origins = self.aggregate_member_origins(receiver).to_vec();
         }
+        self.record_escapes(origins, kind);
+    }
+
+    fn record_escapes(&mut self, origins: impl IntoIterator<Item = Origin>, kind: EscapeKind) {
         let owner = self
             .member_query_proof
             .function_ids

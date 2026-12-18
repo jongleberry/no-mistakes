@@ -16,6 +16,7 @@ pub(super) fn record(
     let Some((start, path)) = visitor.parameter_path(receiver) else {
         return false;
     };
+    let replaced = visitor.parameter_replaced(start, &path);
     let callback = path
         .is_empty()
         .then(|| visitor.scoped.callback_owners.get(&start))
@@ -58,6 +59,12 @@ pub(super) fn record(
         })
     {
         visitor.undeclared_executor_types.pop();
+    }
+    // A replacement invalidates the annotation, including the configured
+    // diagnostic above. Keep the site without treating it as executed SQL.
+    if replaced {
+        record_unproven_member(visitor, call, receiver, false);
+        return true;
     }
     let sequence = visitor.next_seq;
     if external.get() || (result.is_err() && !owners.is_empty()) {

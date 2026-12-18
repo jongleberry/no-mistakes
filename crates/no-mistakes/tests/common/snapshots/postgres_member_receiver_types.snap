@@ -243,6 +243,80 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "replacement": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "caller.ts",
+          "line": 13,
+          "message": "caller.ts:13: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "c.context.db.query('TRUNCATE before_context')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "caller.ts",
+          "line": 16,
+          "message": "caller.ts:16: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "c.other.query('TRUNCATE outside_context')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "caller.ts",
+          "line": 22,
+          "message": "caller.ts:22: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "c.db2.query('TRUNCATE similar_name')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "caller.ts",
+          "line": 6,
+          "message": "caller.ts:6: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "c.db.query('TRUNCATE before_write')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "caller.ts",
+          "line": 9,
+          "message": "caller.ts:9: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "c.other.query('TRUNCATE unchanged')",
+          "target": "TRUNCATE"
+        }
+      ],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "caller.ts",
+          "line": 15,
+          "receiver": "c.context.db",
+          "sourceLine": "c.context.db.query('TRUNCATE after_context')"
+        },
+        {
+          "file": "caller.ts",
+          "line": 21,
+          "receiver": "c.db",
+          "sourceLine": "c.db.query('TRUNCATE after_computed')"
+        },
+        {
+          "file": "caller.ts",
+          "line": 8,
+          "receiver": "c.db",
+          "sourceLine": "c.db.query('TRUNCATE after_write')"
+        }
+      ],
+      "unprovenMemberQuerySql": 3,
+      "warnings": []
+    }
+  },
   "review": {
     "exitCode": 1,
     "report": {

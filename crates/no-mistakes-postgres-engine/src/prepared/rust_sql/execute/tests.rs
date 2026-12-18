@@ -490,10 +490,11 @@ fn builder_arguments_only_invalidate_later_binds() {
     let source = include_str!("../../../../../../fixtures/rust-sqlx-origins/order.rs");
     let parsed = calls(source).unwrap();
     assert!(parsed.iter().all(|call| call.execution_awaited));
-    let [tuple, later, earlier, lock, direct]: [_; 5] = parsed.try_into().unwrap();
+    let [tuple, later, earlier, indexed, lock, direct]: [_; 6] = parsed.try_into().unwrap();
     assert!(lock.bound_parameters[0].is_some());
     assert_eq!(tuple.bound_parameters, [None]);
     assert_eq!(later.bound_parameters[0], lock.bound_parameters[0]);
     assert_eq!(earlier.bound_parameters, [None, None]);
+    assert_eq!(indexed.bound_parameters[1], lock.bound_parameters[0]);
     assert_eq!(direct.bound_parameters, [None]);
 }

@@ -1,7 +1,6 @@
 use super::origin::{self, built};
 use crate::prepared::rust_sql::{bindings::Bindings, function_name, resolve};
 use std::collections::BTreeMap;
-use syn::visit::Visit;
 use syn::{Block, Expr, FnArg, Item, ItemFn, Pat, Signature, Stmt};
 
 #[derive(Clone)]
@@ -75,7 +74,7 @@ fn returned_query(
     let params = parameters(signature);
     let mut invalidated = super::mutations::Names::default();
     for statement in prefix {
-        invalidated.visit_stmt(statement);
+        invalidated.preceding(statement);
     }
     let binds = built
         .binds

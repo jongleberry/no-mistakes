@@ -16,11 +16,20 @@ fn earlier(mut id: i64) -> sqlx::query::Query<'static, sqlx::Postgres, sqlx::pos
     sqlx::query("UPDATE items SET value = $1 WHERE id = $2").bind(change(&mut id)).bind(id)
 }
 
+fn indexed(id: i64, parent: Option<i64>) -> sqlx::query::Query<'static, sqlx::Postgres, sqlx::postgres::PgArguments> {
+    let mut flags = [false; 100];
+    flags[id as usize] = true;
+    sqlx::query("UPDATE items SET parent_id = $1 WHERE id = $2")
+        .bind(match parent { Some(id) => id, None => 0 })
+        .bind(id)
+}
+
 async fn run(pool: sqlx::PgPool, mut id: i64) -> Result<(), sqlx::Error> {
     let mut tx = pool.begin().await?;
     sqlx::query("SELECT id FROM items WHERE id = $1 FOR UPDATE").bind(id).fetch_one(&mut *tx).await?;
     tuple(id, 9).execute(&mut *tx).await?;
     later(id).execute(&mut *tx).await?;
+    indexed(id, None).execute(&mut *tx).await?;
     earlier(id).execute(&mut *tx).await?;
     sqlx::query("UPDATE items SET value = 1 WHERE id = $1").persistent({ id = 2; false }).bind(&id).execute(&mut *tx).await?;
     tx.commit().await

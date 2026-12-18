@@ -6,6 +6,11 @@ use syn::{Expr, ExprClosure, ImplItemFn, Item, PatIdent, TraitItemFn};
 struct Targets<'a>(&'a mut BTreeSet<String>);
 
 impl Visit<'_> for Targets<'_> {
+    fn visit_expr_index(&mut self, index: &syn::ExprIndex) {
+        // Only the indexed collection is written. The index expression is a read.
+        self.visit_expr(&index.expr);
+    }
+
     fn visit_expr_path(&mut self, path: &syn::ExprPath) {
         if let Some(ident) = path.path.get_ident() {
             self.0.insert(ident.to_string());
@@ -15,11 +20,35 @@ impl Visit<'_> for Targets<'_> {
 
 #[derive(Default)]
 pub(super) struct Names(BTreeSet<String>);
-impl Visit<'_> for Names {
+struct Bindings<'a>(&'a mut BTreeSet<String>);
+impl Visit<'_> for Bindings<'_> {
     fn visit_pat_ident(&mut self, pattern: &PatIdent) {
         self.0.insert(pattern.ident.to_string());
         syn::visit::visit_pat_ident(self, pattern);
     }
+}
+
+impl Visit<'_> for Names {
+    fn visit_arm(&mut self, arm: &syn::Arm) {
+        let mut local = Self::default();
+        syn::visit::visit_arm(&mut local, arm);
+        let mut shadowed = BTreeSet::new();
+        Bindings(&mut shadowed).visit_pat(&arm.pat);
+        self.0.extend(local.0.difference(&shadowed).cloned());
+    }
+
+    fn visit_block(&mut self, block: &syn::Block) {
+        let mut shadowed = BTreeSet::new();
+        for stmt in &block.stmts {
+            let mut local = Self::default();
+            local.visit_stmt(stmt);
+            self.0.extend(local.0.difference(&shadowed).cloned());
+            if let syn::Stmt::Local(binding) = stmt {
+                Bindings(&mut shadowed).visit_pat(&binding.pat);
+            }
+        }
+    }
+
     fn visit_expr(&mut self, expr: &Expr) {
         let target = match expr {
             Expr::Assign(assign) => Some(&assign.left),
@@ -39,6 +68,13 @@ impl Visit<'_> for Names {
 }
 
 impl Names {
+    pub(super) fn preceding(&mut self, statement: &syn::Stmt) {
+        self.visit_stmt(statement);
+        if let syn::Stmt::Local(binding) = statement {
+            Bindings(&mut self.0).visit_pat(&binding.pat);
+        }
+    }
+
     pub(super) fn contains(&self, name: &str) -> bool {
         self.0.contains(name)
     }

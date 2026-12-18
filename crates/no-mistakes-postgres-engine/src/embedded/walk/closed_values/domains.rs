@@ -13,8 +13,8 @@ use oxc_ast::ast::{
 };
 use std::sync::Arc;
 mod arrays;
-mod column;
 mod assigned;
+mod column;
 mod derived;
 mod destructure;
 mod find;

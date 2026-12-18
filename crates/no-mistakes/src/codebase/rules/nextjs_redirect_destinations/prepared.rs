@@ -56,6 +56,8 @@ impl<'a> PreparedConfigResolver<'a> {
             }
         }
         roots.push(root.to_path_buf());
+        // Keep ownership already established by other configured consumers.
+        roots.extend(ordinary.config_paths().into_iter().map(|(_, path)| path));
         Some(TsConfigCatalog::from_visible_and_sources_with_workspace(
             root, &roots, &visible, sources, &workspace(),
         ))

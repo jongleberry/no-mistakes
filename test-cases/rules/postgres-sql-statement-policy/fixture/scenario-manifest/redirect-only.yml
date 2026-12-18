@@ -1,9 +1,15 @@
 projects:
   app:
     root: project/app
+  shared:
+    root: project/shared
 rules:
   - rule: nextjs-redirect-destinations
     scope: repository
     options:
       configPath: project/app/next.config.ts
       appRoot: project/app/pages
+  - rule: nextjs-redirect-destinations
+    name: shared-redirects
+    projects: [shared]
+    options: {}

@@ -1,14 +1,15 @@
 use crate::ast::with_program;
-use crate::codebase::ts_source::SourceStore;
+use crate::codebase::ts_resolver::{ImportResolver, TsConfig};
+use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use anyhow::{anyhow, bail, Result};
+use facts::{Export, Facts, Item};
 use no_mistakes_postgres_rules::sql_statement_policy::{plan_evidence::ManifestExport, RULE_ID};
-use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{
-    AssignmentTarget, BindingPattern, Declaration, Expression, Statement, VariableDeclaration,
-    VariableDeclarationKind,
-};
 use std::collections::{BTreeSet, HashMap};
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use std::rc::Rc;
+
+mod facts;
+mod mutation;
 
 pub(super) fn allowed_ids(
     root: &Path,
@@ -16,23 +17,13 @@ pub(super) fn allowed_ids(
     manifests: &[ManifestExport],
 ) -> Result<BTreeSet<String>> {
     let option = format!("{RULE_ID} option planEvidence.scenarioManifests");
+    let mut loader = Loader::new(root, sources, &option);
     let mut allowed = BTreeSet::new();
     for export in manifests {
         let path = no_mistakes_invocation::RepoPath::resolve_os_path(root, export.file());
-        let file = export.file();
-        let binding = export.binding();
-        let source = sources
-            .read_source_path(&path)
-            .map_err(|_| anyhow!("{option}: cannot read {file}"))?;
-        let ids = with_program(&path, source.as_ref(), |program, _| {
-            binding_ids(program, binding)
-        })
-        .map_err(|_| anyhow!("{option}: failed to parse {file}"))?
-        .ok_or_else(|| {
-            anyhow!(
-                "{option}: binding {binding} in {file} is not a static array of string literals"
-            )
-        })?;
+        let (file, binding) = (export.file(), export.binding());
+        loader.top = Some((binding.to_string(), file.to_string()));
+        let ids = loader.exported_ids(&path, file, binding)?;
         for id in ids {
             if !valid_scenario_id(&id) {
                 bail!("{option}: invalid scenario id `{id}` in binding {binding} in {file}");
@@ -43,137 +34,148 @@ pub(super) fn allowed_ids(
     Ok(allowed)
 }
 
-fn binding_ids(program: &oxc_ast::ast::Program<'_>, binding: &str) -> Option<Vec<String>> {
-    let mut consts = HashMap::new();
-    let mut alias = None;
-    let mut reexport = false;
-    for statement in &program.body {
-        match statement {
-            Statement::VariableDeclaration(decl) => note_consts(decl, &mut consts),
-            Statement::ExportDeclaration(export) => {
-                let Declaration::VariableDeclaration(decl) = &export.declaration else {
-                    continue;
-                };
-                note_consts(decl, &mut consts);
-                if decl.kind == VariableDeclarationKind::Const {
-                    for declarator in &decl.declarations {
-                        if const_name(&declarator.id) == Some(binding) {
-                            alias = Some(binding.to_string());
+struct Loader<'a> {
+    root: &'a Path,
+    sources: &'a SourceStore,
+    option: &'a str,
+    tsconfig: Option<TsConfig>,
+    files: HashMap<PathBuf, Rc<Facts>>,
+    done: HashMap<(PathBuf, String), Vec<String>>,
+    stack: Vec<(PathBuf, String)>,
+    top: Option<(String, String)>,
+}
+
+impl<'a> Loader<'a> {
+    fn new(root: &'a Path, sources: &'a SourceStore, option: &'a str) -> Self {
+        Self {
+            root,
+            sources,
+            option,
+            tsconfig: None,
+            files: HashMap::new(),
+            done: HashMap::new(),
+            stack: Vec::new(),
+            top: None,
+        }
+    }
+
+    fn fail(&self, binding: &str, file: &str, reason: &str) -> anyhow::Error {
+        let mut message = format!(
+            "{}: binding {binding} in {file} is not a static array of string literals",
+            self.option
+        );
+        if !reason.is_empty() {
+            message.push_str(&format!(": {reason}"));
+        }
+        match &self.top {
+            Some((top, top_file)) if (top.as_str(), top_file.as_str()) != (binding, file) => {
+                message.push_str(&format!(" (reached from binding {top} in {top_file})"));
+            }
+            _ => {}
+        }
+        anyhow!(message)
+    }
+
+    fn facts(&mut self, path: &Path, file: &str) -> Result<Rc<Facts>> {
+        if let Some(facts) = self.files.get(path) {
+            return Ok(Rc::clone(facts));
+        }
+        let option = self.option;
+        let source = self
+            .sources
+            .read_source_path(path)
+            .map_err(|_| anyhow!("{option}: cannot read {file}"))?;
+        let facts = with_program(path, source.as_ref(), |program, _| facts::extract(program))
+            .map_err(|_| anyhow!("{option}: failed to parse {file}"))?;
+        let facts = Rc::new(facts);
+        self.files.insert(path.to_path_buf(), Rc::clone(&facts));
+        Ok(facts)
+    }
+
+    /// Ids of the const that `file` exports as `binding`.
+    fn exported_ids(&mut self, path: &Path, file: &str, binding: &str) -> Result<Vec<String>> {
+        let facts = self.facts(path, file)?;
+        match facts.exports.get(binding) {
+            Some(Export::Local(local)) => self.local_ids(path, file, local),
+            Some(Export::Reexport) => Err(self.fail(
+                binding,
+                file,
+                "a re-export is not followed; point at the module that declares the array",
+            )),
+            None => Err(self.fail(binding, file, "")),
+        }
+    }
+
+    fn local_ids(&mut self, path: &Path, file: &str, name: &str) -> Result<Vec<String>> {
+        let key = (path.to_path_buf(), name.to_string());
+        if let Some(ids) = self.done.get(&key) {
+            return Ok(ids.clone());
+        }
+        if self.stack.contains(&key) {
+            return Err(self.fail(name, file, "it spreads itself through a cycle of bindings"));
+        }
+        let facts = self.facts(path, file)?;
+        if facts.mutated.contains(name) {
+            return Err(self.fail(name, file, "it is changed after its declaration"));
+        }
+        let items = match facts.consts.get(name) {
+            Some(Some(items)) => items,
+            Some(None) => {
+                let reason = "every element must be a string literal or a spread of a binding";
+                return Err(self.fail(name, file, reason));
+            }
+            None => return Err(self.fail(name, file, "it is not a const declared in this file")),
+        };
+        self.stack.push(key.clone());
+        let mut ids = Vec::new();
+        for item in items {
+            match item {
+                Item::Literal(id) => ids.push(id.clone()),
+                Item::Spread(target) => {
+                    let spread = self.spread_ids(path, file, name, &facts, target);
+                    match spread {
+                        Ok(more) => ids.extend(more),
+                        Err(error) => {
+                            self.stack.pop();
+                            return Err(error);
                         }
                     }
                 }
             }
-            Statement::ExportNamedDeclaration(export) if !export.export_kind.is_type() => {
-                for specifier in &export.specifiers {
-                    if specifier.export_kind.is_type() {
-                        continue;
-                    }
-                    if crate::ast::module_export_name(&specifier.exported) == binding {
-                        alias = Some(crate::ast::module_export_name(&specifier.local).into_owned());
-                    }
-                }
-            }
-            Statement::ExportFromDeclaration(export) if !export.export_kind.is_type() => {
-                for specifier in &export.specifiers {
-                    if !specifier.export_kind.is_type()
-                        && crate::ast::module_export_name(&specifier.exported) == binding
-                    {
-                        reexport = true;
-                    }
-                }
-            }
-            _ => {}
         }
+        self.stack.pop();
+        self.done.insert(key, ids.clone());
+        Ok(ids)
     }
-    if reexport {
-        return None;
-    }
-    let local = alias?;
-    if directly_mutates(program, &local) {
-        return None;
-    }
-    string_array(consts.get(local.as_str())?)
-}
 
-fn directly_mutates(program: &oxc_ast::ast::Program<'_>, name: &str) -> bool {
-    program.body.iter().any(|statement| {
-        let Statement::ExpressionStatement(statement) = statement else {
-            return false;
+    fn spread_ids(
+        &mut self,
+        path: &Path,
+        file: &str,
+        owner: &str,
+        facts: &Facts,
+        target: &str,
+    ) -> Result<Vec<String>> {
+        if facts.consts.contains_key(target) {
+            return self.local_ids(path, file, target);
+        }
+        let Some((specifier, imported)) = facts.imports.get(target) else {
+            let reason = format!("it spreads `{target}`, which is not a const or an import");
+            return Err(self.fail(owner, file, &reason));
         };
-        match &statement.expression {
-            Expression::AssignmentExpression(assignment) => {
-                assignment_names_binding(&assignment.left, name)
-            }
-            Expression::CallExpression(call) => call_mutates_binding(call, name),
-            _ => false,
-        }
-    })
-}
-
-fn assignment_names_binding(target: &AssignmentTarget<'_>, name: &str) -> bool {
-    match target {
-        AssignmentTarget::AssignmentTargetIdentifier(identifier) => identifier.name == name,
-        AssignmentTarget::ComputedMemberExpression(member) => {
-            expression_is_binding(&member.object, name)
-        }
-        AssignmentTarget::StaticMemberExpression(member) => {
-            expression_is_binding(&member.object, name)
-        }
-        _ => false,
-    }
-}
-
-fn call_mutates_binding(call: &oxc_ast::ast::CallExpression<'_>, name: &str) -> bool {
-    let Expression::StaticMemberExpression(member) = &call.callee else {
-        return false;
-    };
-    expression_is_binding(&member.object, name)
-        && matches!(
-            member.property.name.as_str(),
-            "copyWithin" | "fill" | "pop" | "push" | "reverse" | "shift" | "sort" | "splice"
-                | "unshift"
-        )
-}
-
-fn expression_is_binding(expr: &Expression<'_>, name: &str) -> bool {
-    matches!(expr, Expression::Identifier(identifier) if identifier.name == name)
-}
-
-fn note_consts<'a>(
-    decl: &'a VariableDeclaration<'a>,
-    consts: &mut HashMap<&'a str, &'a Expression<'a>>,
-) {
-    if decl.kind != VariableDeclarationKind::Const {
-        return;
-    }
-    for declarator in &decl.declarations {
-        if let (Some(name), Some(init)) = (const_name(&declarator.id), declarator.init.as_ref()) {
-            consts.insert(name, init);
-        }
-    }
-}
-
-fn const_name<'a>(pattern: &'a BindingPattern<'a>) -> Option<&'a str> {
-    match pattern {
-        BindingPattern::BindingIdentifier(id) => Some(id.name.as_str()),
-        _ => None,
-    }
-}
-
-fn string_array(expr: &Expression<'_>) -> Option<Vec<String>> {
-    let Expression::ArrayExpression(array) = unwrap_ts_wrappers(expr) else {
-        return None;
-    };
-    let mut ids = Vec::new();
-    for element in &array.elements {
-        let Some(Expression::StringLiteral(literal)) =
-            element.as_expression().map(unwrap_ts_wrappers)
-        else {
-            return None;
+        let tsconfig = self.tsconfig.get_or_insert_with(|| {
+            crate::codebase::ts_resolver::resolve_tsconfig(None, self.root).unwrap_or_default()
+        });
+        let resolved = ImportResolver::new(tsconfig)
+            .without_cache()
+            .resolve(specifier, path);
+        let Some(resolved) = resolved else {
+            let reason = format!("it spreads `{target}` from `{specifier}`, which does not resolve");
+            return Err(self.fail(owner, file, &reason));
         };
-        ids.push(crate::ast::js_literal(literal).into_owned());
+        let display = relative_slash_path(self.root, &resolved);
+        self.exported_ids(&resolved, &display, imported)
     }
-    Some(ids)
 }
 
 fn valid_scenario_id(id: &str) -> bool {

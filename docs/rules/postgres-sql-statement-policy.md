@@ -45,11 +45,16 @@ For example, a plan for `SELECT DISTINCT id FROM jobs` covers
 Embedded executor SQL can instead name its scenario with a leading
 `/* plan-scenario: <id> */` comment. `planEvidence.scenarioManifests`
 lists module paths and exported bindings. Each binding must be a static
-array of string literals (`as const` is allowed). The allowed ids are the
-union of those arrays. A listed id needs no JSON plan file, and
+array: every element is a string literal or a spread of a binding that is
+itself static, in the same file or imported from another file, resolved
+recursively (`as const`, `satisfies` and type annotations are allowed). The
+allowed ids are the union of those arrays, so a domain manifest can compose
+leaf arrays. A listed id needs no JSON plan file, and
 `directory` may be omitted when that list is the only plan check. A
-computed binding, including `Object.values(...).flat()`, a spread, a
-re-export, or a direct mutation of the exported array, is reported as
+computed binding, including a spread of `Object.values(...).flat()` or any
+other call, a member access, a `let` or reassigned binding, an import that
+does not resolve, a cycle between bindings, a re-export, or a direct
+mutation of an array in the chain, is reported as
 incomplete and the message names the file and binding. A matching shape with
 no leading marker, or a marker whose id is not in the union, is a finding.
 Two markers on one shared statement are separate findings. A marker the

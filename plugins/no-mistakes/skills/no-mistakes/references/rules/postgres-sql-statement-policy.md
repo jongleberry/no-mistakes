@@ -615,17 +615,24 @@ export const EXPLAIN_SCENARIO_IDS = ["example"] as const;
 ```
 
 Each entry is a repository-relative file plus an exported binding. The
-binding must be a static array of string literals in that module. `as const`,
-parentheses, and `satisfies` wrappers are fine. `export const NAME = [...]`
-and a same-file `const` re-exported with `export { NAME }` are fine. The
-allowed ids are the union of every listed array. Point the entry at the
-leaf array, not at `Object.values(...).flat()`, a spread, or a re-export
-from another module. A later assignment or mutating call on that binding,
-such as `IDS[0] = "new"` or `IDS.push("new")`, is the same incomplete
-result. The check does not run the mutation. Those bindings, an id outside
-the character set, a module that fails to parse, and a file that cannot be
-read are reported as `incomplete` for `postgres-sql-statement-policy`. The
-message names the file and binding. The check does not pass.
+binding must be a static array in that module: every element is a string
+literal or a spread of a binding that is itself static, in the same file or
+imported from another file (resolved with the tsconfig resolver, recursively).
+`as const`, parentheses, `satisfies` and type annotations are fine on any
+binding in the chain. `export const NAME = [...]` and a same-file `const`
+re-exported with `export { NAME }` are fine. The allowed ids are the union of
+every listed array. Compose domain manifests from leaf arrays with
+`[...LEAF_IDS, "own-id"]`. Do not point at `Object.values(...).flat()`, a
+spread of a call, a member access, a `let` or parameter binding, an import
+that does not resolve, or a re-export from another module (point at the module
+that declares the array). A cycle between bindings is also an error. A later
+assignment or mutating call on any array in the chain, such as
+`IDS[0] = "new"` or `IDS.push("new")`, is the same incomplete result. The
+check does not run the mutation. Those bindings, an id outside the character
+set, a module that fails to parse, and a file that cannot be read are reported
+as `incomplete` for `postgres-sql-statement-policy`. The message names the
+file and binding, and for a nested failure the binding it was reached from.
+The check never builds a partial id set and does not pass.
 
 The marker is a block comment at the start of the embedded statement:
 `/* plan-scenario: <id> */`. The id uses ASCII letters, digits, hyphens, or

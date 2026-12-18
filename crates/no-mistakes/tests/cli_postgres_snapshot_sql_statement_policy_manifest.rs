@@ -14,6 +14,18 @@ fn postgres_sql_statement_policy_scenario_manifests() {
         "computed",
         "mutated",
         "spread",
+        "spread-chain",
+        "spread-chain-unknown",
+        "spread-call",
+        "spread-cycle",
+        "spread-unresolved",
+        "spread-let",
+        "spread-nested",
+        "spread-missing",
+        "spread-local",
+        "spread-number",
+        "spread-push",
+        "spread-assign",
         "reexport",
         "bad-id",
         "broken",
@@ -64,7 +76,6 @@ fn postgres_sql_statement_policy_scenario_manifests() {
     for (name, file) in [
         ("computed", "computed-ids.mts"),
         ("mutated", "mutated-ids.mts"),
-        ("spread", "spread-ids.mts"),
         ("reexport", "reexport-ids.mts"),
     ] {
         let message = incomplete_message(&reports[name]);
@@ -77,6 +88,50 @@ fn postgres_sql_statement_policy_scenario_manifests() {
             message.contains("not a static array of string literals"),
             "{message}"
         );
+    }
+    for name in ["spread", "spread-chain"] {
+        assert_eq!(reports[name]["exitCode"], 0, "{name}");
+        assert!(reports[name]["report"]["incomplete"]
+            .as_array()
+            .is_none_or(|incomplete| incomplete.is_empty()));
+    }
+    let unknown_spread = reports["spread-chain-unknown"]["report"]["rules"]
+        .as_array()
+        .unwrap();
+    assert_eq!(unknown_spread.len(), 1, "{unknown_spread:?}");
+    assert!(unknown_spread[0]["message"]
+        .as_str()
+        .unwrap()
+        .contains("plan scenario `leaf-c`"));
+    for (name, file, reason) in [
+        (
+            "spread-call",
+            "spread-call-ids.mts",
+            "every element must be",
+        ),
+        (
+            "spread-cycle",
+            "spread-cycle",
+            "through a cycle of bindings",
+        ),
+        (
+            "spread-unresolved",
+            "spread-unresolved-ids.mts",
+            "`./not-there.mts`, which does not resolve",
+        ),
+        (
+            "spread-let",
+            "spread-let-ids.mts",
+            "not a const or an import",
+        ),
+    ] {
+        let message = incomplete_message(&reports[name]);
+        assert!(message.contains(file), "{message}");
+        assert!(
+            message.contains("not a static array of string literals"),
+            "{message}"
+        );
+        assert!(message.contains(reason), "{message}");
     }
     let bad = incomplete_message(&reports["bad-id"]);
     assert!(bad.contains("bad id"), "{bad}");

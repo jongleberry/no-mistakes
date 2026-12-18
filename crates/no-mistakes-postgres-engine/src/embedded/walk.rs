@@ -8,6 +8,7 @@ mod caller_transactions;
 mod calls;
 mod closed_values;
 mod const_literals;
+mod domain_guards;
 mod executor_arguments;
 mod executor_references;
 mod executors;
@@ -53,7 +54,7 @@ impl<'a> Visit<'a> for ScopeVisitor<'a> {
         if self.executor_options.track_redundant_prelocks {
             discarded_queries::record(statements, &mut self.adjacent_discarded_queries);
         }
-        walk::walk_statements(self, statements);
+        self.walk_guarded_statements(statements);
     }
     fn visit_block_statement(&mut self, block: &ast::BlockStatement<'a>) {
         self.walk_block_scope(block);

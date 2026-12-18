@@ -197,6 +197,12 @@ list leaves that list closed, though a set built from it stays open. After
 expand over every member, because `find` can return any of them, including when
 the destructuring sits in a block nested after the exit.
 
+Guards narrow the members a call can receive. Inside `if (table === 'a_votes')`,
+after `if (table === 'a_votes') return` or `continue`, and inside a switch
+case label, only the rows the comparison admits reach the call, so no finding
+is reported for a member the guard excludes. Compound or opaque conditions
+prove nothing and keep every member.
+
 A mutable array or a lookup such as `TABLES[name]` leaves the possible SQL
 open. A record can return inherited properties, so enumerating its own keys
 would miss runtime values.

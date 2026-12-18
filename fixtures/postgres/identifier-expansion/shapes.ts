@@ -104,3 +104,4 @@ const stringRows = ['a_votes', 'b_votes']
 let assigned
 for (assigned of stringRows) {}
 for (const t of stringRows) query(`SELECT 1 FROM ${t}`)
+

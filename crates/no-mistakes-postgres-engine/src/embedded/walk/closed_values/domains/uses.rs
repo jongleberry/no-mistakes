@@ -2,6 +2,7 @@ use super::{
     find, unwrap_ts_wrappers, BindingPattern, Expression, ForOfStatement, ForStatementLeft,
     FxHashMap, FxHashSet, IdentifierReference, Statement, TSTypeQuery, TemplateLiteral,
 };
+use oxc_ast::ast::{BinaryExpression, BinaryOperator};
 use oxc_ast_visit::{walk, Visit};
 mod finds;
 // Unknown uses can mutate the array through aliases, even after a function's
@@ -30,6 +31,26 @@ impl Uses {
     }
 }
 impl<'a> Visit<'a> for Uses {
+    /// Both operands of a strict equality are pure reads: neither a variable
+    /// read nor a property read can mutate the rows, so a literal comparison
+    /// guard is always a safe use.
+    fn visit_binary_expression(&mut self, expression: &BinaryExpression<'a>) {
+        if matches!(
+            expression.operator,
+            BinaryOperator::StrictEquality | BinaryOperator::StrictInequality
+        ) {
+            for operand in [&expression.left, &expression.right] {
+                match unwrap_ts_wrappers(operand) {
+                    Expression::StaticMemberExpression(member) if !member.optional => {
+                        self.allow_field(&member.object)
+                    }
+                    Expression::Identifier(_) => self.allow_field(operand),
+                    _ => {}
+                }
+            }
+        }
+        walk::walk_binary_expression(self, expression);
+    }
     fn visit_identifier_reference(&mut self, id: &IdentifierReference<'a>) {
         if !self.safe.contains(&id.span.start) {
             self.unsafe_names.insert(id.name.to_string());

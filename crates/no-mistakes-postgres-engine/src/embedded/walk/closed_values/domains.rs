@@ -1,5 +1,6 @@
 //! Keep one decision per binding, even when several projected fields are read.
 use super::{unwrap_ts_wrappers, ScopeVisitor};
+use crate::embedded::walk::domain_guards::DomainGuard;
 use crate::fx::{FxHashMap, FxHashSet};
 use destructure::binding_names;
 use no_mistakes_ts_facts::syntax_helpers::static_property_key_name;
@@ -11,6 +12,7 @@ use oxc_ast::ast::{
 };
 use std::sync::Arc;
 mod arrays;
+mod column;
 mod derived;
 mod destructure;
 mod find;
@@ -43,6 +45,7 @@ pub(in crate::embedded::walk) struct Domains {
     guards: FxHashMap<u32, u32>,
     // Why a derived array is not a closed set, named by its callback.
     reasons: FxHashMap<String, String>,
+    pub(in crate::embedded::walk) domain_guards: Vec<DomainGuard>,
     missing: Vec<FxHashMap<String, String>>,
 }
 impl Domains {
@@ -144,39 +147,5 @@ impl ScopeVisitor<'_> {
             BindingPattern::ObjectPattern(pattern) => self.bind_pattern_fields(pattern, &domain),
             _ => {}
         }
-    }
-    pub(in crate::embedded::walk) fn domain_column(&self, expr: &Expression<'_>) -> Option<Column> {
-        let (id, field) = match unwrap_ts_wrappers(expr) {
-            Expression::Identifier(id) => (id, None),
-            Expression::StaticMemberExpression(m) if !m.optional => {
-                let Expression::Identifier(id) = unwrap_ts_wrappers(&m.object) else {
-                    return None;
-                };
-                (id, Some(m.property.name.as_str()))
-            }
-            _ => return None,
-        };
-        let name = id.name.as_str();
-        let domain = self
-            .domains()
-            .frames
-            .get(self.domain_scope(name)?)?
-            .get(name)?;
-        if id.span.start < domain.after || (field.is_some() && domain.field.is_some()) {
-            return None;
-        }
-        let key = field.or(domain.field.as_deref()).unwrap_or("");
-        let values = domain
-            .rows
-            .items
-            .iter()
-            .map(|r| r.get(key).cloned())
-            .collect::<Option<Vec<_>>>()?;
-        Some(Column {
-            id: domain.id,
-            count: domain.rows.count,
-            values,
-            typed: domain.typed,
-        })
     }
 }

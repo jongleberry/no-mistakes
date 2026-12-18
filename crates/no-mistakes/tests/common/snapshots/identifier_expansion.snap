@@ -12,6 +12,102 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "guards.ts",
+          "line": 11,
+          "message": "guards.ts:11: SELECT can return every row of b_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (table = 'b_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${table}`)",
+          "target": "table:b_votes"
+        },
+        {
+          "file": "guards.ts",
+          "line": 16,
+          "message": "guards.ts:16: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (table = 'a_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${table}`)",
+          "target": "table:a_votes"
+        },
+        {
+          "file": "guards.ts",
+          "line": 20,
+          "message": "guards.ts:20: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (table = 'a_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${table}`)",
+          "target": "table:a_votes"
+        },
+        {
+          "file": "guards.ts",
+          "line": 20,
+          "message": "guards.ts:20: SELECT can return every row of b_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (table = 'b_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${table}`)",
+          "target": "table:b_votes"
+        },
+        {
+          "file": "guards.ts",
+          "line": 28,
+          "message": "guards.ts:28: SELECT can return every row of b_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (table = 'b_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${table}`)",
+          "target": "table:b_votes"
+        },
+        {
+          "file": "guards.ts",
+          "line": 35,
+          "message": "guards.ts:35: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (table = 'a_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${table}`)",
+          "target": "table:a_votes"
+        },
+        {
+          "file": "guards.ts",
+          "line": 45,
+          "message": "guards.ts:45: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (row.column = 'a_id', row.table = 'a_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT ${row.column} FROM ${row.table}`)",
+          "target": "table:a_votes"
+        },
+        {
+          "file": "guards.ts",
+          "line": 52,
+          "message": "guards.ts:52: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (table = 'a_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${table}`)",
+          "target": "table:a_votes"
+        },
+        {
+          "file": "guards.ts",
+          "line": 52,
+          "message": "guards.ts:52: SELECT can return every row of b_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (table = 'b_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${table}`)",
+          "target": "table:b_votes"
+        },
+        {
+          "file": "guards.ts",
+          "line": 6,
+          "message": "guards.ts:6: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (table = 'a_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "if (table === 'a_votes') query(`SELECT 1 FROM ${table}`)",
+          "target": "table:a_votes"
+        },
+        {
+          "file": "guards.ts",
+          "line": 63,
+          "message": "guards.ts:63: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (table = 'a_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${table}`)",
+          "target": "table:a_votes"
+        },
+        {
+          "file": "guards.ts",
+          "line": 63,
+          "message": "guards.ts:63: SELECT can return every row of b_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (table = 'b_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${table}`)",
+          "target": "table:b_votes"
+        },
+        {
           "file": "open.ts",
           "line": 12,
           "message": "open.ts:12: cannot prove a closed identifier set for tables[name]",

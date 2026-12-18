@@ -74,13 +74,22 @@ pub(in crate::embedded::walk) fn conditional<'a>(
     let paths = visitor.variant_paths.clone();
     let (yes, no) = truthiness::branches(visitor, &expression.test, &paths, id, truth_arm);
     let taken = paths::taken(&yes, &no).or(taken);
+    let yes_guard = visitor.domain_guard(&expression.test, true);
+    let no_guard = yes_guard.clone().map(|mut guard| {
+        guard.include = !guard.include;
+        guard
+    });
     visitor.restore_variants(&paths::restrict(&original, &yes));
     visitor.variant_paths = yes;
+    visitor.push_domain_guard(&yes_guard);
     visitor.with_control_flow(|visitor| visitor.visit_expression(&expression.consequent));
+    visitor.pop_domain_guard(&yes_guard);
     let left = visitor.variant_snapshot();
     visitor.restore_variants(&paths::restrict(&original, &no));
     visitor.variant_paths = no;
+    visitor.push_domain_guard(&no_guard);
     visitor.with_control_flow(|visitor| visitor.visit_expression(&expression.alternate));
+    visitor.pop_domain_guard(&no_guard);
     let right = visitor.variant_snapshot();
     visitor.variant_paths = paths;
     match taken {
@@ -120,9 +129,16 @@ pub(in crate::embedded::walk) fn logical<'a>(
     let (right_paths, omitted_paths) =
         truthiness::logical_branches(visitor, expression, &paths, id, right_arm);
     let take_right = paths::taken(&right_paths, &omitted_paths).or(take_right);
+    let guard = match expression.operator {
+        oxc_ast::ast::LogicalOperator::And => visitor.domain_guard(&expression.left, true),
+        oxc_ast::ast::LogicalOperator::Or => visitor.domain_guard(&expression.left, false),
+        oxc_ast::ast::LogicalOperator::Coalesce => None,
+    };
     visitor.restore_variants(&paths::restrict(&original, &right_paths));
     visitor.variant_paths = right_paths;
+    visitor.push_domain_guard(&guard);
     visitor.with_control_flow(|visitor| visitor.visit_expression(&expression.right));
+    visitor.pop_domain_guard(&guard);
     let right = visitor.variant_snapshot();
     let original = paths::restrict(&original, &omitted_paths);
     visitor.variant_paths = paths;

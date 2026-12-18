@@ -1,3 +1,4 @@
+use super::super::domain_guards::{statements_exit, string, DomainGuard};
 use super::super::{resolve, ScopeVisitor};
 use super::control::{branch_paths, Snapshot};
 use oxc_ast::ast::{Statement, SwitchStatement};
@@ -49,6 +50,7 @@ fn visit_switch<'a>(visitor: &mut ScopeVisitor<'a>, statement: &SwitchStatement<
     }
     let entry = visitor.variant_snapshot();
     let paths = visitor.variant_paths.clone();
+    let discriminant = visitor.domain_target(&statement.discriminant);
     let mut fallthrough: Option<Snapshot> = None;
     let mut fallthrough_paths = Vec::new();
     let mut exits: Option<Snapshot> = None;
@@ -76,10 +78,13 @@ fn visit_switch<'a>(visitor: &mut ScopeVisitor<'a>, statement: &SwitchStatement<
         visitor.variant_paths.extend(fallthrough_paths.clone());
         let terminal_break = matches!(case.consequent.last(), Some(Statement::BreakStatement(break_)) if break_.label.is_none());
         let length = case.consequent.len() - usize::from(terminal_break);
-        visitor.with_control_flow(|visitor| {
-            for statement in &case.consequent[..length] {
-                visitor.visit_statement(statement);
-            }
+        let guards = case_guards(discriminant.as_ref(), statement, index, &case.test);
+        visitor.walk_with_guards(&guards, |visitor| {
+            visitor.with_control_flow(|visitor| {
+                for statement in &case.consequent[..length] {
+                    visitor.visit_statement(statement);
+                }
+            });
         });
         let current = visitor.variant_snapshot();
         let current_paths = visitor.variant_paths.clone();
@@ -133,4 +138,40 @@ fn visit_switch<'a>(visitor: &mut ScopeVisitor<'a>, statement: &SwitchStatement<
     state::select(visitor, statement);
     visitor.variant_paths = paths;
     visitor.pop_scope();
+}
+
+/// Labels that reach a case body only by matching it narrow the discriminant
+/// to the label literal; `default` excludes every literal the switch names.
+/// A body control can fall into from above proves nothing.
+fn case_guards(
+    discriminant: Option<&(u32, String)>,
+    statement: &SwitchStatement<'_>,
+    index: usize,
+    test: &Option<oxc_ast::ast::Expression<'_>>,
+) -> Vec<DomainGuard> {
+    let Some((domain, key)) = discriminant else {
+        return Vec::new();
+    };
+    if index > 0 && !statements_exit(&statement.cases[index - 1].consequent) {
+        return Vec::new();
+    }
+    let guard = |literal, include| DomainGuard {
+        domain: *domain,
+        key: key.clone(),
+        literal,
+        include,
+    };
+    match test {
+        Some(test) => string(test).map(|literal| vec![guard(literal, true)]),
+        None => Some(
+            statement
+                .cases
+                .iter()
+                .filter_map(|case| case.test.as_ref())
+                .filter_map(string)
+                .map(|literal| guard(literal, false))
+                .collect(),
+        ),
+    }
+    .unwrap_or_default()
 }

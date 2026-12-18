@@ -19,6 +19,10 @@ read by member, after the exit on `!row`. An exported list is not expanded
 inside a function, because an importer can change it before the function runs.
 Keep independent combinations within 64. Split larger sets into smaller queries.
 Avoid unchecked record lookups such as `TABLES[name]`.
+A literal equality guard (`===` or `!==`) narrows the members a call receives:
+inside the guard's own arm, after an early `return`, `throw`, `break`, or
+`continue` the guard dominates, and inside a switch case label. Members the
+guard excludes produce no finding.
 
 Applies to PostgreSQL files, configured TypeScript and JavaScript executors,
 [configured Rust SQLx functions](../docs/configuration/rules.md#rust-sqlx-executors),

@@ -165,6 +165,12 @@ impl<'a> ScopeVisitor<'a> {
         let outer_if_depth = std::mem::take(&mut self.transaction_options.if_depth);
         let outer_caught_effect_depth = std::mem::take(&mut self.caught_effect_depth);
         let outer_try = self.caught_try.take();
+        // A guard dominates the statements after it in its own body, not a
+        // nested function the caller can invoke before it: a hoisted
+        // declaration runs above the guard, so the body is walked without
+        // the enclosing narrowing.
+        let outer_domain_guards =
+            std::mem::take(&mut self.literal_objects.closed.domains.domain_guards);
         walk(self);
         self.execution_loop = outer_loop;
         self.loop_depth = outer_loop_depth;
@@ -172,5 +178,6 @@ impl<'a> ScopeVisitor<'a> {
         self.transaction_options.if_depth = outer_if_depth;
         self.caught_effect_depth = outer_caught_effect_depth;
         self.caught_try = outer_try;
+        self.literal_objects.closed.domains.domain_guards = outer_domain_guards;
     }
 }

@@ -1,0 +1,164 @@
+//! Drop closed-domain rows a dominating literal guard proves cannot reach a
+//! call: an equality test's own arms, the survivors of an early exit, or a
+//! switch case label. Domain bindings are immutable by construction, so a row
+//! excluded on every path to the call can never be the expanded member.
+use super::ScopeVisitor;
+use no_mistakes_ts_facts::ast::js_literal;
+use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
+use oxc_ast::ast::{BinaryOperator, Expression, Statement, UnaryOperator};
+use oxc_ast_visit::Visit;
+
+#[derive(Clone)]
+pub(super) struct DomainGuard {
+    pub(super) domain: u32,
+    pub(super) key: String,
+    pub(super) literal: String,
+    /// True: only rows equal to the literal survive. False: they are dropped.
+    pub(super) include: bool,
+}
+
+impl<'ast> ScopeVisitor<'ast> {
+    /// The row constraint a simple literal equality test imposes on the paths
+    /// where its truth value is `positive`. Compound or opaque tests prove
+    /// nothing and keep every member.
+    pub(super) fn domain_guard(
+        &self,
+        test: &Expression<'_>,
+        positive: bool,
+    ) -> Option<DomainGuard> {
+        let test = unwrap_ts_wrappers(test);
+        if let Expression::UnaryExpression(unary) = test {
+            if unary.operator == UnaryOperator::LogicalNot {
+                return self.domain_guard(&unary.argument, !positive);
+            }
+            return None;
+        }
+        let Expression::BinaryExpression(binary) = test else {
+            return None;
+        };
+        let equality = match binary.operator {
+            BinaryOperator::StrictEquality => true,
+            BinaryOperator::StrictInequality => false,
+            _ => return None,
+        };
+        let (subject, literal) = literal_comparison(&binary.left, &binary.right)?;
+        let (domain, key) = self.domain_target(subject)?;
+        Some(DomainGuard {
+            domain,
+            key,
+            literal,
+            include: equality == positive,
+        })
+    }
+
+    pub(super) fn push_domain_guard(&mut self, guard: &Option<DomainGuard>) {
+        if let Some(guard) = guard {
+            self.literal_objects
+                .closed
+                .domains
+                .domain_guards
+                .push(guard.clone());
+        }
+    }
+    pub(super) fn pop_domain_guard(&mut self, guard: &Option<DomainGuard>) {
+        if guard.is_some() {
+            self.literal_objects.closed.domains.domain_guards.pop();
+        }
+    }
+
+    pub(super) fn walk_with_guards(
+        &mut self,
+        guards: &[DomainGuard],
+        walk: impl FnOnce(&mut Self),
+    ) {
+        for guard in guards {
+            self.literal_objects
+                .closed
+                .domains
+                .domain_guards
+                .push(guard.clone());
+        }
+        walk(self);
+        for _ in guards {
+            self.literal_objects.closed.domains.domain_guards.pop();
+        }
+    }
+
+    /// Walk one statement list, narrowing later statements by the survivors
+    /// of each early exit. Guards stay sound past the list's own end only
+    /// for `return`/`throw`, so the stack is restored conservatively instead.
+    pub(super) fn walk_guarded_statements(&mut self, statements: &[Statement<'ast>]) {
+        let depth = self.literal_objects.closed.domains.domain_guards.len();
+        for statement in statements {
+            self.visit_statement(statement);
+            self.note_early_exit(statement);
+        }
+        self.literal_objects
+            .closed
+            .domains
+            .domain_guards
+            .truncate(depth);
+    }
+
+    /// After `if (test) exit`, only paths falsifying the test continue; an
+    /// exiting alternate proves the survivors affirmed it instead.
+    fn note_early_exit(&mut self, statement: &Statement<'_>) {
+        let Statement::IfStatement(if_statement) = statement else {
+            return;
+        };
+        let positive = if arm_exits(&if_statement.consequent) {
+            false
+        } else if if_statement.alternate.as_ref().is_some_and(arm_exits) {
+            true
+        } else {
+            return;
+        };
+        if let Some(guard) = self.domain_guard(&if_statement.test, positive) {
+            self.literal_objects
+                .closed
+                .domains
+                .domain_guards
+                .push(guard);
+        }
+    }
+}
+
+fn literal_comparison<'a>(
+    left: &'a Expression<'a>,
+    right: &'a Expression<'a>,
+) -> Option<(&'a Expression<'a>, String)> {
+    match (string(left), string(right)) {
+        (None, Some(literal)) => Some((left, literal)),
+        (Some(literal), None) => Some((right, literal)),
+        _ => None,
+    }
+}
+
+pub(super) fn string(expression: &Expression<'_>) -> Option<String> {
+    if let Expression::StringLiteral(value) = unwrap_ts_wrappers(expression) {
+        Some(js_literal(value).into_owned())
+    } else {
+        None
+    }
+}
+
+/// Control cannot pass a statement that definitely exits; everything after
+/// the first one in a statement list is dead, so one member is enough.
+pub(super) fn statements_exit(statements: &[Statement<'_>]) -> bool {
+    statements.iter().any(arm_exits)
+}
+
+pub(super) fn arm_exits(statement: &Statement<'_>) -> bool {
+    match statement {
+        Statement::ReturnStatement(_)
+        | Statement::ThrowStatement(_)
+        | Statement::BreakStatement(_)
+        | Statement::ContinueStatement(_) => true,
+        Statement::BlockStatement(block) => statements_exit(&block.body),
+        Statement::IfStatement(if_statement) => {
+            arm_exits(&if_statement.consequent)
+                && if_statement.alternate.as_ref().is_some_and(arm_exits)
+        }
+        _ => false,
+    }
+}

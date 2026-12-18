@@ -1,8 +1,9 @@
 //! Low annotation head facts from the original prepared program.
 use super::{
     bindings, callback_heads, effects, finite_comments, helper_heads, helper_records,
-    literal_helpers, loop_carried, namespace_heads, primitive_results, returned_params, syntax,
-    trusted_append, AnnotationHeads, HeadCallSpans, HeadProof, PreparedLoopHeads, Span,
+    literal_helpers, loop_carried, namespace_heads, parameter_heads, primitive_results,
+    returned_params, syntax, trusted_append, AnnotationHeads, HeadCallSpans, HeadProof,
+    PreparedLoopHeads, Span,
 };
 use crate::query_annotation::heads::HeadInput;
 mod call_proofs;
@@ -62,6 +63,11 @@ pub fn collect_prepared(
         );
         for (span, proof) in trusted_prefix_calls {
             calls.insert(span, proof);
+        }
+        for (span, proof) in parameter_heads::proofs(&syntax, &bindings, &executor_calls) {
+            if matches!(calls.get(&span), Some(HeadProof::Unproven)) {
+                calls.insert(span, proof);
+            }
         }
         // Source-proven helper results are low-only endpoints. Legacy max
         // append fallback above must see the original call-head proofs.
@@ -123,16 +129,22 @@ pub fn collect_prepared(
         } else {
             Default::default()
         };
-    let (exported_returned_params, pending_returned_params) = if include_all_calls {
-        returned_params::module_projection(
-            &syntax,
-            &bindings,
-            ts.module_bindings.as_deref(),
-            &executor_calls,
-        )
-    } else {
-        Default::default()
-    };
+    let (exported_returned_params, pending_returned_params, local_returned_params) =
+        if include_all_calls {
+            returned_params::module_projection(
+                &syntax,
+                &bindings,
+                ts.module_bindings.as_deref(),
+                &executor_calls,
+            )
+        } else {
+            Default::default()
+        };
+    for (span, proof) in local_returned_params {
+        if matches!(calls.get(&span), Some(HeadProof::Unproven)) {
+            calls.insert(span, proof);
+        }
+    }
     let pending_namespaces = if include_all_calls {
         namespace_heads::pending(
             &syntax,

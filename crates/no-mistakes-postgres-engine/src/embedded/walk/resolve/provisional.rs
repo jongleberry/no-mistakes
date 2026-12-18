@@ -6,8 +6,10 @@ use super::executor_call;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{CallExpression, Expression};
 
+mod dynamic;
 mod typed;
 mod unproven;
+use dynamic::push_dynamic_confirmed;
 use unproven::{record_unproven_member, unproven_site};
 
 pub(in crate::embedded::walk) fn record_executor_call(
@@ -26,6 +28,8 @@ pub(in crate::embedded::walk) fn record_executor_call(
                 .sql_slots
                 .insert((call.span.start, call.span.end), (sql_index, binds));
             push_confirmed_at(visitor, call, callee, sql_index);
+        } else if let Some(callee) = visitor.rejected_forwarded_executor(call) {
+            push_dynamic_confirmed(visitor, call, callee);
         } else {
             visitor.reject_forwarded_function(&name);
         }

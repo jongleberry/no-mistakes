@@ -77,7 +77,7 @@ fn classify_call(
     let fresh_initializer = low
         && syntax
             .fresh_builders
-            .trusted_initializer(declaration, bindings);
+            .trusted_initializer(declaration, syntax, bindings);
     if !fresh_initializer
         && (!bindings.trusted_root(declaration)
             || !(stable_missing

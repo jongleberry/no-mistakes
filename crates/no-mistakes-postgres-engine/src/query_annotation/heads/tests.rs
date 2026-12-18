@@ -110,6 +110,8 @@ fn canonical_direct_eval_gap_rejects_const_beyond_its_call_span() {
 
 #[path = "loop_witness_tests.rs"]
 mod loop_witness_tests;
+#[path = "low_forwarded_provenance_tests.rs"]
+mod low_forwarded_provenance_tests;
 
 #[path = "effect_boundary_coverage_tests.rs"]
 mod effect_boundary_coverage_tests;

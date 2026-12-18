@@ -1,12 +1,27 @@
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::Expression;
+use oxc_ast::ast::{ConditionalExpression, Expression};
 /// The exact tag reference beneath single-argument static append links. Primitive receivers,
 /// String.raw, concatenation, helper calls and aliases never establish trust.
-pub fn tag<'a>(mut expression: &'a Expression<'a>) -> Option<Span> {
+pub fn tag<'a>(expression: &'a Expression<'a>) -> Option<Span> {
+    tag_mode(expression, false)
+}
+
+pub fn tag_or_conditional<'a>(expression: &'a Expression<'a>) -> Option<Span> {
+    tag_mode(expression, true)
+}
+
+fn tag_mode<'a>(mut expression: &'a Expression<'a>, conditional: bool) -> Option<Span> {
+    let mut opaque_append = false;
     loop {
         expression = unwrap_ts_wrappers(expression);
         match expression {
-            Expression::CallExpression(call) => expression = super::append::prefix_receiver(call)?,
+            Expression::CallExpression(call) => {
+                opaque_append |= super::append::literal_receiver(call).is_none();
+                expression = super::append::prefix_receiver(call)?;
+            }
+            Expression::ConditionalExpression(branch) if conditional && opaque_append => {
+                return conditional_tag(branch);
+            }
             Expression::TaggedTemplateExpression(value) => {
                 let Expression::Identifier(tag) = unwrap_ts_wrappers(&value.tag) else {
                     return None;
@@ -16,6 +31,40 @@ pub fn tag<'a>(mut expression: &'a Expression<'a>) -> Option<Span> {
             _ => return None,
         }
     }
+}
+
+/// Every arm must use the same lexical tag name. Conditional expressions cannot
+/// introduce a binding, so the shared name resolves to one owner in this scope.
+fn conditional_tag<'a>(branch: &'a ConditionalExpression<'a>) -> Option<Span> {
+    const MAX_CONDITIONAL_NODES: usize = 255;
+    let mut remaining = MAX_CONDITIONAL_NODES;
+    let mut pending = vec![&branch.alternate, &branch.consequent];
+    let mut first: Option<(&str, Span)> = None;
+    while let Some(expression) = pending.pop() {
+        match unwrap_ts_wrappers(expression) {
+            Expression::ConditionalExpression(branch) => {
+                if remaining == 0 {
+                    return None;
+                }
+                remaining -= 1;
+                pending.push(&branch.alternate);
+                pending.push(&branch.consequent);
+            }
+            Expression::TaggedTemplateExpression(value) => {
+                let Expression::Identifier(tag) = unwrap_ts_wrappers(&value.tag) else {
+                    return None;
+                };
+                let span = (tag.span.start, tag.span.end);
+                match first {
+                    Some((name, _)) if name != tag.name.as_str() => return None,
+                    None => first = Some((tag.name.as_str(), span)),
+                    _ => {}
+                }
+            }
+            _ => return None,
+        }
+    }
+    first.map(|(_, span)| span)
 }
 
 use super::{bindings::Bindings, syntax::Syntax, HeadProof, Span};

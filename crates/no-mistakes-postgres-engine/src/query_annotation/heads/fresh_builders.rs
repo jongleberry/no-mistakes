@@ -7,6 +7,8 @@ mod proofs;
 
 pub(super) struct Root {
     tags: Vec<Span>,
+    helpers: Vec<Span>,
+    self_receivers: Vec<Span>,
 }
 pub(super) struct Initial {
     root: Root,
@@ -17,11 +19,19 @@ pub(super) struct Initial {
 pub(super) struct Candidates {
     declarations: FxHashMap<Span, Initial>,
     writes: FxHashMap<Span, Root>,
+    self_receiver_writes: FxHashMap<Span, Span>,
 }
 impl Candidates {
-    pub fn trusted_initializer(&self, declaration: Span, bindings: &Bindings<'_>) -> bool {
+    pub fn trusted_initializer(
+        &self,
+        declaration: Span,
+        syntax: &Syntax,
+        bindings: &Bindings<'_>,
+    ) -> bool {
         self.declarations.get(&declaration).is_some_and(|initial| {
-            bindings.declaration_safe(initial.span) && proofs::trusted(&initial.root, bindings)
+            initial.context.repeated.is_none()
+                && bindings.declaration_safe(initial.span)
+                && proofs::trusted(&initial.root, syntax, bindings)
         })
     }
     pub fn references(&self) -> impl Iterator<Item = Span> + '_ {
@@ -29,7 +39,12 @@ impl Candidates {
             .values()
             .map(|initial| &initial.root)
             .chain(self.writes.values())
-            .flat_map(|root| root.tags.iter().copied())
+            .flat_map(|root| {
+                root.tags
+                    .iter()
+                    .copied()
+                    .chain(root.helpers.iter().copied())
+            })
     }
 }
 pub(super) fn proofs(

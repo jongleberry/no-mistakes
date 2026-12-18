@@ -12,6 +12,19 @@ pub(crate) fn executor_call(
     executor_call_at(visitor, call, callee, 0)
 }
 
+pub(crate) fn dynamic_executor_call(
+    visitor: &ScopeVisitor<'_>,
+    call: &CallExpression<'_>,
+    callee: String,
+) -> EmbeddedSqlCall {
+    EmbeddedSqlCall {
+        line: byte_offset_to_line(visitor.source, call.span.start as usize),
+        callee,
+        kind: EmbeddedSqlKind::Dynamic,
+        ..Default::default()
+    }
+}
+
 pub(crate) fn executor_call_at(
     visitor: &ScopeVisitor<'_>,
     call: &CallExpression<'_>,

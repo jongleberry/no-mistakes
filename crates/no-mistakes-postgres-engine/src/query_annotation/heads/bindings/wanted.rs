@@ -31,6 +31,10 @@ pub(super) fn references(syntax: &Syntax) -> FxHashSet<Span> {
                 .map(|call| call.reference),
         )
         .chain(syntax.helper_arguments.values().copied())
+        .chain(syntax.parameter_calls.iter().flat_map(|call| {
+            std::iter::once(call.callee)
+                .chain(call.arguments.iter().filter_map(|head| head.reference()))
+        }))
         .chain(syntax.effect_returns.values().flatten().flatten().copied())
         .chain(
             syntax

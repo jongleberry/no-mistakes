@@ -1,0 +1,67 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "annotation_low_advise": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "annotation.mts",
+          "line": 26,
+          "message": "annotation.mts:26: postgres-require-query-annotation application #0 has unresolved SQL for leading-annotation: leading annotation is not visible at effort low; use a leading literal at the executor call, query(\"/* name */ \" + sql), or one local const initialized with that leading literal and passed directly: const statement = \"/* name */ \" + sql; query(statement); any tagged template with that literal head also qualifies in either position",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "const load = () => read(statement);",
+          "target": "leading-annotation"
+        },
+        {
+          "file": "annotation.mts",
+          "line": 45,
+          "message": "annotation.mts:45: postgres-require-query-annotation application #0 has unresolved SQL for leading-annotation: leading annotation is not visible at effort low; use a leading literal at the executor call, query(\"/* name */ \" + sql), or one local const initialized with that leading literal and passed directly: const statement = \"/* name */ \" + sql; query(statement); any tagged template with that literal head also qualifies in either position",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "return read(statement.text, statement.values, options);",
+          "target": "leading-annotation"
+        },
+        {
+          "file": "annotation.mts",
+          "line": 67,
+          "message": "annotation.mts:67: postgres-require-query-annotation application #0 has unresolved SQL for leading-annotation: leading annotation is not visible at effort low; use a leading literal at the executor call, query(\"/* name */ \" + sql), or one local const initialized with that leading literal and passed directly: const statement = \"/* name */ \" + sql; query(statement); any tagged template with that literal head also qualifies in either position",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "return read(statement);",
+          "target": "leading-annotation"
+        },
+        {
+          "file": "annotation.mts",
+          "line": 87,
+          "message": "annotation.mts:87: postgres-require-query-annotation application #0 has unresolved SQL for leading-annotation: leading annotation is not visible at effort low; use a leading literal at the executor call, query(\"/* name */ \" + sql), or one local const initialized with that leading literal and passed directly: const statement = \"/* name */ \" + sql; query(statement); any tagged template with that literal head also qualifies in either position",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "forwardExtra(read, sql`/* forwardedExtraRejectedShape */ SELECT TRUE`, \"extra\");",
+          "target": "leading-annotation"
+        },
+        {
+          "file": "annotation.mts",
+          "line": 90,
+          "message": "annotation.mts:90: postgres-require-query-annotation application #0 has unresolved SQL for leading-annotation: leading annotation is not visible at effort low; use a leading literal at the executor call, query(\"/* name */ \" + sql), or one local const initialized with that leading literal and passed directly: const statement = \"/* name */ \" + sql; query(statement); any tagged template with that literal head also qualifies in either position",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "forwardSpread(read, sql`/* forwardedSpreadRejectedShape */ SELECT TRUE`, ...[]);",
+          "target": "leading-annotation"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "annotation.mts",
+          "line": 76,
+          "message": "annotation.mts:76: query execution must start with a /* name */ annotation",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "await write(statement, { query });",
+          "target": "annotation"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

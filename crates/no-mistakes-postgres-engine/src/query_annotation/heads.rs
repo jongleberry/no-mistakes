@@ -32,6 +32,7 @@ mod loop_carried;
 mod loop_word;
 mod low_proofs;
 mod namespace_heads;
+mod parameter_heads;
 mod primitive_results;
 mod returned_params;
 pub use loop_word::{prepare_loop_heads, PreparedLoopHeads};

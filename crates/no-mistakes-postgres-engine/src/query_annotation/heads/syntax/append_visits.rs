@@ -39,7 +39,7 @@ impl Syntax {
                 .arguments
                 .get(sql_index)
                 .and_then(|arg| arg.as_expression())
-                .and_then(super::super::trusted_append::tag)
+                .and_then(super::super::trusted_append::tag_or_conditional)
             {
                 self.append_tags.insert(span(value.span), tag);
             }
@@ -64,7 +64,7 @@ impl Syntax {
         self.contexts
             .insert(span(binding.span), self.current_function);
         if self.collect_append_tags {
-            if let Some(tag) = init.and_then(super::super::trusted_append::tag) {
+            if let Some(tag) = init.and_then(super::super::trusted_append::tag_or_conditional) {
                 self.append_tags.insert(span(binding.span), tag);
             }
         }

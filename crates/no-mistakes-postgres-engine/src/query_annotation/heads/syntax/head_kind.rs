@@ -1,5 +1,19 @@
 //! Operations on syntax-only SQL head shapes.
-use super::{Head, Span};
+use super::Span;
+
+#[derive(Clone, Copy)]
+pub enum Head {
+    Literal,
+    Tag,
+    AppendTag,
+    AppendPrefixTag,
+    Text(super::super::text::TextHead),
+    Reference(Span),
+    FieldReference(Span),
+    AppendReference(Span),
+    AppendPrefixReference(Span),
+    Unproven,
+}
 
 impl Head {
     pub fn is_constant(self) -> bool {

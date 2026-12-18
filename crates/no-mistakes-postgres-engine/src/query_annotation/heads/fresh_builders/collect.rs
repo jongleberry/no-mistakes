@@ -1,5 +1,5 @@
 use super::{Candidates, Context, Initial, Root, Span};
-use crate::query_annotation::heads::{append, syntax};
+use crate::query_annotation::heads::{append, helper_heads, syntax};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
     AssignmentExpression, AssignmentOperator, AssignmentTarget, BindingPattern, Expression,
@@ -23,7 +23,7 @@ impl Candidates {
             let Some(init) = declaration.init.as_ref() else {
                 continue;
             };
-            if let Some(root) = root(init) {
+            if let Some(root) = root(init, None) {
                 self.declarations.insert(
                     (id.span.start, id.span.end),
                     Initial {
@@ -44,14 +44,20 @@ impl Candidates {
         let AssignmentTarget::AssignmentTargetIdentifier(id) = &value.left else {
             return;
         };
-        if let Some(root) = root(&value.right) {
-            self.writes.insert((id.span.start, id.span.end), root);
+        if let Some(root) = root(&value.right, Some(id.name.as_str())) {
+            let write = (id.span.start, id.span.end);
+            for receiver in &root.self_receivers {
+                self.self_receiver_writes.insert(*receiver, write);
+            }
+            self.writes.insert(write, root);
         }
     }
 }
-fn root(expression: &Expression<'_>) -> Option<Root> {
+fn root(expression: &Expression<'_>, self_name: Option<&str>) -> Option<Root> {
     let mut pending = vec![expression];
     let mut tags = Vec::new();
+    let mut helpers = Vec::new();
+    let mut self_receivers = Vec::new();
     let mut remaining = 255usize;
     while let Some(mut expression) = pending.pop() {
         loop {
@@ -59,9 +65,15 @@ fn root(expression: &Expression<'_>) -> Option<Root> {
             let Expression::CallExpression(call) = expression else {
                 break;
             };
-            expression = append::prefix_receiver(call)?;
+            let Some(receiver) = append::prefix_receiver(call) else {
+                break;
+            };
+            expression = receiver;
         }
         match expression {
+            Expression::Identifier(id) if self_name == Some(id.name.as_str()) => {
+                self_receivers.push((id.span.start, id.span.end));
+            }
             Expression::ConditionalExpression(branch) => {
                 remaining = remaining.checked_sub(1)?;
                 pending.push(&branch.alternate);
@@ -76,8 +88,15 @@ fn root(expression: &Expression<'_>) -> Option<Root> {
                 };
                 tags.push((tag.span.start, tag.span.end));
             }
+            Expression::CallExpression(_) => {
+                helpers.push(helper_heads::callee(expression)?);
+            }
             _ => return None,
         }
     }
-    (!tags.is_empty()).then_some(Root { tags })
+    (!(tags.is_empty() && helpers.is_empty() && self_receivers.is_empty())).then_some(Root {
+        tags,
+        helpers,
+        self_receivers,
+    })
 }

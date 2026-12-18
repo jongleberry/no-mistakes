@@ -346,7 +346,26 @@ or through one local const qualifies, including tagged templates and safe local
 default or named `sql` import also retains a fixed named head through a static `.append()`
 with one opaque suffix expression. The same proof applies to one safe local
 const holding that chain, or a trusted local tagged builder followed by safe
-statement appends. The evaluator does not run. Decidable missing annotations
+statement appends. The evaluator does not run. A closed captured builder may
+also choose among finite conditional trusted tagged arms beneath a static
+one-argument `.append(...)` chain with an opaque suffix when every arm starts
+with a complete named comment. Mixed, missing, unknown, or untrusted arms stay
+unresolved.
+
+A closed same-file function declaration can forward one plain SQL parameter to
+a configured executor when that executor call is its first statement (possibly
+awaited or returned), the parameter has no other runtime use, and every visible
+reference to the function is a direct exact-arity call without spreads or
+optional chaining. Low joins that argument across all callers: annotated
+callers prove the head, a complete missing caller is still a finding, and an
+unknown caller is unresolved. To make this provable, keep the function local
+and unexported, do not alias or reassign it, put the executor call first, and
+pass a directly annotated literal or another low-proven value at every caller.
+Wrong arity, spread or optional calls, extra parameter uses, exported or escaped
+functions, and delayed executor calls remain unresolved. When an executor-forwarding
+wrapper receives a proven executor but its outer call has the wrong arity, a
+spread, or optional chaining, that invocation is still an unresolved dynamic executor application;
+it does not poison other visible callers of the same wrapper. Decidable missing annotations
 remain failing findings under every policy; unresolved shapes follow
 `unanalyzable`. Complete literal transaction commands retain their exemption.
 Every unsupported use of a local builder invalidates its fixed-head proof across
@@ -431,8 +450,11 @@ annotated builder.
 
 A function-local `let` or `const` may also start with finite conditional fresh
 builders. Every arm and every reassignment must have a literal annotation and
-use the trusted tag. Discarded appends and proven local or imported append-only effects
-preserve that head. A missing annotation in any assignment, an alias, a store,
+use the trusted tag. An arm may instead be a direct, non-optional, spread-free
+call to a stable same-file helper whose source proof is a fresh trusted tagged
+builder with a fixed named head; helper arguments are not evaluated. Discarded
+appends and proven local or imported append-only effects preserve that head. A
+missing annotation in any assignment, an unproven helper arm, an alias, a store,
 an opaque call, a write to `strings[0]`, or another unsupported use prevents
 this proof across the binding's lifetime.
 A captured local trusted builder keeps its fixed head when every reference to
@@ -621,11 +643,14 @@ Low's bounded helper proofs also cover one fresh literal `{ text, values }`
 return or trusted tagged builder read through one local const and exactly paired
 `.text`/`.values` executor arguments. Mutated, escaped, optional, or opaque helper
 results remain unresolved; see the [low-effort contract](../docs/postgres-query-annotation/low-effort.md).
-One direct imported helper may instead append literal-only suffixes to its sole
-fresh native builder argument and return a const alias. Named heads survive
-conditional calls to proven helpers, append chains, and discarded literal/tagged
-appends before the paired field read. A statement received as a function
-parameter stays unanalyzable; under `unanalyzable: advise` it remains an advisory.
+One same-file or direct imported helper may instead append literal-only
+suffixes to its sole fresh native builder argument and return a const alias.
+Named heads survive conditional calls to proven helpers, append chains, and
+discarded literal/tagged appends before the paired field read. The helper's
+parameter and returned alias must have only their exact chain and return uses.
+A statement received as a function parameter otherwise stays unanalyzable unless
+it satisfies the closed low-effort forwarding census above; under
+`unanalyzable: advise` an unproven parameter remains an advisory.
 
 ## Suppression
 

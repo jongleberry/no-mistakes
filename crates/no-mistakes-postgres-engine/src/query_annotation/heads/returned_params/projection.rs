@@ -18,7 +18,7 @@ pub(in super::super) fn module_projection(
     bindings: &Bindings<'_>,
     module: Option<&TypeScriptModuleFacts>,
     executors: &FxHashSet<Span>,
-) -> (BTreeSet<String>, Vec<Pending>) {
+) -> (BTreeSet<String>, Vec<Pending>, Vec<(Span, HeadProof)>) {
     if syntax.returned_params.is_empty() && syntax.returned_param_roots.is_empty() {
         return Default::default();
     }
@@ -42,14 +42,14 @@ pub(in super::super) fn module_projection(
             .and_modify(|owner| *owner = None)
             .or_insert(Some(binding));
     }
-    let mut imports: FxHashMap<usize, Option<(&str, &str)>> = FxHashMap::default();
+    let mut import_index: FxHashMap<usize, Option<(&str, &str)>> = FxHashMap::default();
     for import in module.imports.iter().filter(|item| !item.type_only) {
         for binding in import
             .bindings
             .iter()
             .filter(|item| !item.type_only && item.imported != "*")
         {
-            imports
+            import_index
                 .entry(binding.binding_id)
                 .and_modify(|entry| *entry = None)
                 .or_insert(Some((import.specifier.as_str(), binding.imported.as_str())));
@@ -88,6 +88,7 @@ pub(in super::super) fn module_projection(
         }
     }
     let mut pending = Vec::new();
+    let mut local_proofs = Vec::new();
     for call in syntax
         .calls
         .iter()
@@ -97,26 +98,44 @@ pub(in super::super) fn module_projection(
             continue;
         };
         let root = &syntax.returned_param_roots[&declaration];
-        let required = root
-            .sources
-            .iter()
-            .map(|&(callee, tag)| {
-                let callee = bindings.owner(callee).filter(|owner| owner.imported)?;
-                let tag = bindings.owner(tag)?;
-                if !tag.imported || !bindings.trusted_import(tag.id) {
-                    return None;
+        let mut imports = Vec::new();
+        let proven = !root.sources.is_empty()
+            && root.sources.iter().all(|&(callee, tag)| {
+                let Some(callee_owner) = bindings.owner(callee) else {
+                    return false;
+                };
+                let Some(tag_owner) = bindings.owner(tag) else {
+                    return false;
+                };
+                if !tag_owner.imported || !bindings.trusted_import(tag_owner.id) {
+                    return false;
                 }
-                let (specifier, imported) = imports.get(&callee.id).copied().flatten()?;
-                Some((specifier.to_string(), imported.to_string()))
-            })
-            .collect::<Option<Vec<_>>>();
-        if let Some(imports) = required {
-            pending.push(Pending {
-                span: call.span,
-                imports,
-                proof: root.proof,
+                if callee_owner.imported {
+                    let Some((specifier, imported)) =
+                        import_index.get(&callee_owner.id).copied().flatten()
+                    else {
+                        return false;
+                    };
+                    imports.push((specifier.to_string(), imported.to_string()));
+                    return true;
+                }
+                let declaration = (callee_owner.span.start, callee_owner.span.end);
+                let Some(candidate) = syntax.returned_params.get(&declaration) else {
+                    return false;
+                };
+                source_proof(syntax, bindings, callee_owner, candidate, &dynamic)
             });
+        if proven {
+            if imports.is_empty() {
+                local_proofs.push((call.span, root.proof));
+            } else {
+                pending.push(Pending {
+                    span: call.span,
+                    imports,
+                    proof: root.proof,
+                });
+            }
         }
     }
-    (exported, pending)
+    (exported, pending, local_proofs)
 }

@@ -399,6 +399,19 @@ fn postgres_low_prefix_provenance_check_json_snapshot() {
 }
 
 #[test]
+fn postgres_low_forwarded_provenance_check_json_snapshot() {
+    let root = rules_path(RULE, "fixture", "low-forwarded-provenance");
+    assert_saved_fixture(
+        "postgres_low_forwarded_provenance",
+        &[(
+            "annotation_low_advise",
+            root,
+            rules_path(RULE, "configs", "low-forwarded-provenance-advise.yml"),
+        )],
+    );
+}
+
+#[test]
 fn postgres_copy_streams_prefix_boundaries_check_json_snapshot() {
     let cases = [
         "copy-streams-low-report",

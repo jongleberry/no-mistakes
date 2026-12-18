@@ -62,6 +62,17 @@ A configured relative factory or executor type must first resolve to the
 configured package. An unconfirmed relative call cannot make a local builder's
 later use safe.
 
+A same-file function declaration can also return its first plain parameter
+after a literal-only `.append(...)` chain through one local `const` alias. The
+chain may use string literals or interpolation-free trusted tagged templates;
+the parameter and alias may have only their exact chain and return uses. When
+the initializer of a local builder selects among conditional arms whose direct
+helper calls each pass one interpolation-free trusted tagged template, the
+paired `.text`/`.values` executor read keeps the joined head. Outer literal or
+opaque append links do not change that leading prefix. Extra parameter uses,
+aliases, writes, optional or spread helper calls, untrusted tags, interpolations
+in the head template, and escaped builder reads remain unresolved.
+
 Low also follows a same-file function declaration or `const` arrow with one
 returned expression and a fixed named literal head. A block body must have
 one final top-level return; a concise arrow body is the returned expression.
@@ -143,9 +154,12 @@ calls, and source re-exports remain unresolved. Each caller is checked
 separately.
 
 A local `const` selecting between finite conditional arms qualifies when every
-arm starts with a complete named literal comment. Tagged arms retain the
-mutable-builder lifetime checks, including escapes anywhere in its lifetime. An
-unknown, partial, or missing arm remains unanalyzable; the syntax pass does
+arm starts with a complete named literal comment. An arm may instead be a
+direct, non-optional, spread-free call to a stable same-file helper whose
+source proof is a fresh trusted tagged builder with a fixed named head; helper
+arguments are not evaluated. Tagged arms retain the mutable-builder lifetime
+checks, including escapes anywhere in its lifetime. An unknown, partial,
+missing, or unproven helper arm remains unanalyzable; the syntax pass does
 not evaluate the condition or combine SQL text.
 
 Conditional chains and balanced trees share a limit of 255 conditional nodes
@@ -227,8 +241,23 @@ and escaping builders remain unresolved.
 A same-file helper can return a same-function `const` initialized directly with
 a string or ordinary template. The declaration must precede the return and have
 no writes. Named heads resolve and complete missing heads report a finding.
-Captured strings, mutable locals, and parameter forwarding remain unresolved;
-low does not infer literal arguments across every caller of a helper.
+Captured strings, mutable locals, and arbitrary parameter forwarding remain
+unresolved.
+
+One narrow closed forwarding proof does infer the SQL parameter across every
+visible caller. The callee must be a same-file, unexported function declaration
+with plain parameters and no local alias, write, recursive use, or other escape.
+Its first statement must be the configured executor call (optionally awaited or
+returned), with the parameter passed directly as the SQL argument, and that
+parameter must have no other runtime use. Every runtime reference to the
+function must be a direct, non-optional call with no spread and the exact
+declared arity. Low then joins the corresponding argument's ordinary head proof
+across those callers: all annotated callers prove the forwarded head, any
+complete missing caller reports its missing annotation, and any unknown caller
+leaves the executor unresolved. Wrong arity, spreads, optional calls, exported
+or escaped functions, delayed executor calls, extra parameter uses, and dynamic
+binding gaps remain unresolved; low still does not infer arguments through
+arbitrary helpers.
 
 Literal `pg-copy-streams` wrappers preserve their caller's literal SQL argument
 without extra configuration. Both `from` and `to` support named, aliased, and
@@ -287,7 +316,10 @@ locally defined wrapper function or arrow: those already record their inner
 executor calls, so forwarding credit stays off and the original inner findings remain instead of
 duplicating them. Reassigned or duplicated declarations, calls with a wrong
 arity, spreads, optional calls, writes to the forwarding function, and `eval`
-in the file leave the forwarding opaque. An opaque positional forwarder behaves
+in the file leave caller-SQL proof opaque. When the executor argument is proven
+but one outer call is rejected only for wrong arity, a spread, or optional chaining, that call is
+still an unresolved dynamic executor application; it does not poison other
+visible callers of the same forwarder. An otherwise opaque positional forwarder behaves
 exactly as before. An exported or opaque `Reflect.apply` proxy keeps its
 original unresolved executor input, because callers outside the file are
 invisible, while its visible callers are still checked on their own arguments.
@@ -308,6 +340,15 @@ preserves the head. Exports, aliases, stores, returns, used append results,
 property writes, other member reads, defaults that expose the builder, and
 binding gaps remain unanalyzable. This proof applies only to low effort and
 does not infer complete SQL or execute closures.
+
+That captured builder may select its trusted root with a finite conditional,
+including beneath a static one-argument `.append(...)` chain whose suffixes
+include opaque expressions. Every conditional arm must be a tagged template
+using the same trusted `sql-template-strings` tag binding, and every arm must
+start with a complete named comment. The opaque suffixes do not change that
+leading prefix. A missing, unknown, custom-tagged, or mixed-tag arm remains
+unresolved; concatenation and append chains without an opaque suffix keep the
+previous narrower abstention.
 
 A discarded call to a same-file or direct imported function declaration may
 also preserve that trusted local builder's prefix. Imported helpers receive
@@ -368,7 +409,11 @@ a mutable builder's lifetime, its uses must be supported appends, prepared
 executor reads, or proven append-only effects. An opaque suffix is supported for the trusted tagged initializer
 or the trusted local builder described above. Other opaque appends make every
 read of the builder unanalyzable. Repeated
-executor reads qualify. Reassignment, property writes, other receiver methods,
+executor reads qualify. One discarded reassignment of a mutable binding also
+qualifies when its right side is a static one-argument `.append(...)` chain
+rooted at that same binding (`statement = statement.append(...)`): it is the
+same append-only effect as the discarded chain, whether or not the native
+builder returns itself. Other reassignment, property writes, other receiver methods,
 helper escapes, aliases, unsupported returns, stores, and exports make it unanalyzable
 because a const binding does not make its builder immutable. Unsupported uses
 invalidate every executor read of that builder, including reads textually before

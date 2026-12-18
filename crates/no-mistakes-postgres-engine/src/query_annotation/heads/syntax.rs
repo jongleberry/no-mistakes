@@ -18,19 +18,7 @@ pub fn field<'a>(expression: &'a Expression<'a>, name: &str) -> Option<(&'a str,
     };
     Some((id.name.as_str(), span(id.span)))
 }
-#[derive(Clone, Copy)]
-pub enum Head {
-    Literal,
-    Tag,
-    AppendTag,
-    AppendPrefixTag,
-    Text(super::text::TextHead),
-    Reference(Span),
-    FieldReference(Span),
-    AppendReference(Span),
-    AppendPrefixReference(Span),
-    Unproven,
-}
+pub use head_kind::Head;
 pub fn head<'a>(expression: &'a Expression<'a>) -> Head {
     bounded_head(expression, 8)
 }
@@ -63,7 +51,14 @@ pub fn bounded_head<'a>(mut expression: &'a Expression<'a>, depth: u8) -> Head {
         break;
     }
     if let Expression::ConditionalExpression(branch) = expression {
-        return super::conditional::head(branch, depth, concatenated || appended || opaque_append);
+        let transform = if !concatenated && opaque_append {
+            super::conditional::Transform::OpaqueAppend
+        } else if concatenated || appended {
+            super::conditional::Transform::Other
+        } else {
+            super::conditional::Transform::None
+        };
+        return super::conditional::head(branch, depth, transform);
     }
     if literals::literal(expression) {
         if opaque_append {
@@ -163,6 +158,8 @@ pub(super) struct Syntax {
     pub repeated_append_refs: FxHashSet<Span>,
     pub optional_calls: FxHashSet<Span>,
     pub helper_arguments: FxHashMap<Span, Span>,
+    pub parameter_functions: super::parameter_heads::Functions,
+    pub parameter_calls: Vec<super::parameter_heads::CallSite>,
     pub collect_finite: bool,
     pub finite_calls: Vec<super::finite_comments::CallSite>,
     pub finite_templates: Vec<super::finite_comments::TemplateUse>,

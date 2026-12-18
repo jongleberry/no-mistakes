@@ -50,6 +50,7 @@ impl<'a> Visit<'a> for Syntax {
         self.field_call(value);
         if self.collect_helper_heads {
             self.destructure_call(value);
+            self.parameter_call(value);
         }
         if let Some(reference) = self
             .collect_helper_heads

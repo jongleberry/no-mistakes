@@ -2,6 +2,22 @@ use super::super::HeadProof;
 use super::{Bindings, Head, Span};
 
 impl Bindings<'_> {
+    pub(in crate::query_annotation::heads) fn declaration_index(
+        &self,
+    ) -> crate::fx::FxHashMap<Span, Option<&no_mistakes_ts_facts::module_facts::ModuleBinding>>
+    {
+        let mut index = crate::fx::FxHashMap::default();
+        if let Some(module) = self.module {
+            for binding in &module.bindings {
+                index
+                    .entry((binding.span.start, binding.span.end))
+                    .and_modify(|owner| *owner = None)
+                    .or_insert(Some(binding));
+            }
+        }
+        index
+    }
+
     pub fn proof(&self, head: Head, call: Span) -> HeadProof {
         self.proof_mode(head, call, false)
     }

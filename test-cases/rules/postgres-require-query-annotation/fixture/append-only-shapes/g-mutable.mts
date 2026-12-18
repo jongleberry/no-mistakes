@@ -48,6 +48,22 @@ export function rewrittenHead(flag, cursor) {
   read(statement) // low: false
 }
 
+export function reassignedAppendChain(flag, cursor, fragment) {
+  let statement = sql`/* reassigned initial */ SELECT 1`
+  if (flag) statement = statement.append(sql` WHERE id = ${cursor}`)
+  statement = statement
+    .append(sql` AND kind = `)
+    .append(fragment)
+    .append(sql` ORDER BY id`)
+  read(statement) // low: true
+}
+
+export function missingInitialSelfAppend(flag, cursor) {
+  let statement = sql`SELECT 1`
+  if (flag) statement = statement.append(sql` WHERE id = ${cursor}`)
+  read(statement) // low: false
+}
+
 export function capturedWrite(flag, cursor) {
   let statement = sql`/* captured initial */ SELECT 1`.append(cursor)
   function replace() { statement = sql`/* captured alternate */ SELECT 2`.append(cursor) }

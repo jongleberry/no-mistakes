@@ -4,6 +4,8 @@ use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{CallExpression, Expression, IdentifierReference};
 use oxc_span::GetSpan;
 
+mod rejected;
+
 impl ScopeVisitor<'_> {
     pub(super) fn forwarded_inner_call(&self, call: &CallExpression<'_>) -> bool {
         let Some(name) = self
@@ -102,6 +104,10 @@ impl ScopeVisitor<'_> {
                 Some((0, format!("{root}.{method}")))
             }
         }
+    }
+
+    pub(super) fn rejected_forwarded_executor(&self, call: &CallExpression<'_>) -> Option<String> {
+        self.rejected_forwarded_executor_impl(call)
     }
 
     /// Outer argument index holding the executor's second (bind) parameter

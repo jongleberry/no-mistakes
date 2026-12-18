@@ -1111,8 +1111,14 @@ transaction and bind identity when the caller awaits execution. The proof
 does not follow a helper that is never awaited, a pool or connection call
 inside a transaction scope, dynamic SQL, a local function that shadows the
 executor, a name-only parameter, a cross-file helper, another driver, or
-catalog replay. A missing leading `/* name */` on awaited literal SQL is an
-annotation finding. Unresolved SQL follows `unanalyzableSql`.
+catalog replay. It also abstains when an `if` leaves a transaction binding
+different on each continuing path, when a later write follows a path that can
+return, when the write sits in an unpolled `async` block, a loop, or a closure,
+when a compound assignment changes a row key, or when the helper body shadows
+a parameter before binding it. A second await of the same query origin drops
+the single transaction proof and still counts as an execution, so a missing
+leading `/* name */` on awaited literal SQL stays an annotation finding.
+Unresolved SQL follows `unanalyzableSql`.
 
 The extractor skips relative names when an import or a same-name binding
 in the containing function or module makes attribution ambiguous. A glob

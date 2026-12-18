@@ -71,30 +71,58 @@ pub(super) fn record(
     };
     let call = &mut calls[index];
     if call.execution_awaited {
+        // A second await of the same origin is still an execution. Drop the single
+        // transaction proof instead of toggling the annotation obligation off.
         call.forget_transaction();
         call.caller_transaction_id = None;
-        call.execution_awaited = false;
+        call.execution_unconditional = false;
         call.bound_parameters.clear();
         return;
     }
     call.execution_awaited = true;
-    call.execution_unconditional = unconditional;
+    call.execution_unconditional = unconditional && !matches!(exec, Exec::Ambiguous { .. });
     call.execution_scope = function;
     call.bound_parameters = binds;
     let range = waited.span().byte_range();
     if (range.start as u32) > start {
         call.execution_range = (range.start as u32, range.end as u32);
     }
-    match exec {
+    let ambiguous = match exec {
         Exec::Local { id, line } => {
             call.transaction_id = Some(id);
             call.transaction_line = Some(line);
             call.executor_transaction_known = true;
+            None
         }
         Exec::Borrowed { id } => {
             call.caller_transaction_id = Some(id);
+            None
         }
-        Exec::Unknown => {}
+        Exec::Ambiguous { ids } => {
+            call.forget_transaction();
+            call.caller_transaction_id = None;
+            Some(ids)
+        }
+        Exec::Unknown => None,
+    };
+    if let Some(ids) = ambiguous {
+        obscure(calls, &ids);
+    }
+}
+
+pub(super) fn obscure(calls: &mut [EmbeddedSqlCall], ids: &[u32]) {
+    if ids.is_empty() {
+        return;
+    }
+    for call in calls {
+        let hit = call.transaction_id.is_some_and(|id| ids.contains(&id))
+            || call
+                .caller_transaction_id
+                .is_some_and(|id| ids.contains(&id));
+        if hit {
+            call.executor_transaction_known = false;
+            call.execution_unconditional = false;
+        }
     }
 }
 

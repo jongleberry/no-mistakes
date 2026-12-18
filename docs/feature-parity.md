@@ -25,7 +25,11 @@ prove awaited Rust SQLx execution on a pool, a connection, or a borrowed
 transaction, including a same-file helper whose caller awaits `fetch` or
 `execute`. A builder that is never awaited, a pool call inside a transaction scope, dynamic
 SQL, a shadowed executor, a missing leading comment, another driver, and
-catalog replay stay unproven. See [Rust SQLx executors](../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/rules.md#rust-sqlx-executors).
+catalog replay stay unproven. So do a transaction binding that differs across
+`if` branches, a write after a path that can return early, a write inside an
+unpolled `async` block, a compound assignment of a row key, a helper parameter
+shadowed before it is bound, and a second await of the same query origin. The
+second await still counts as an execution for the annotation rule. See [Rust SQLx executors](../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/rules.md#rust-sqlx-executors).
 
 The same four PostgreSQL statement rules also check
 [configured Python executors](../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/rules.md#python-psycopg-executors)

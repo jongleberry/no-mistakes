@@ -22,8 +22,11 @@ commands are exempt at both effort levels.
 With `importSpecifier: sqlx` and nonempty `executorNames`, awaited Rust
 `fetch` and `execute` calls use the same leading `/* name */` comment. A
 builder that is never awaited, a shadowed executor, and a cross-file helper
-stay unproven. Dynamic SQL follows `unanalyzableSql`. Other drivers and
-catalog replay stay out.
+stay unproven. A second await of the same query origin still counts as an
+execution, so a missing leading `/* name */` on awaited literal SQL stays a
+finding. Dynamic SQL follows `unanalyzableSql`. Other drivers and
+catalog replay stay out. See
+[Rust SQLx executors](../docs/configuration/rules.md#rust-sqlx-executors).
 
 If a member call uses a receiver type imported from the configured executor
 module but omitted from `executorTypeNames`, the rule reports an undeclared

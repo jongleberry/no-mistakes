@@ -9,6 +9,7 @@ use syn::{Expr, ExprAwait};
 pub(super) enum Exec {
     Local { id: u32, line: u32 },
     Borrowed { id: u32 },
+    Ambiguous { ids: Vec<u32> },
     Unknown,
 }
 
@@ -80,6 +81,7 @@ pub(super) fn executor(scopes: &[BTreeMap<String, Handle>], expr: &Expr) -> Exec
         Some(Handle::Transaction {
             id, borrowed: true, ..
         }) => Exec::Borrowed { id },
+        Some(Handle::Ambiguous { ids }) => Exec::Ambiguous { ids },
         _ => Exec::Unknown,
     }
 }

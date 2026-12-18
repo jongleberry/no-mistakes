@@ -648,7 +648,13 @@ transaction, or a `&mut sqlx::Transaction` parameter. Reborrows, moves, and a
 same-file helper whose caller awaits `fetch` or `execute` keep that identity
 and the caller's bind. An unawaited builder, a pool or connection call inside
 a transaction scope, dynamic SQL, a shadowed executor, a name-only parameter,
-a cross-file helper, another driver, and catalog replay stay unproven.
+a cross-file helper, another driver, and catalog replay stay unproven. So does
+an `if` that leaves a different transaction binding on each continuing path, a
+write after a path that can return, a write in an unpolled `async` block, a
+loop, or a closure, a compound assignment of a row key, and a helper parameter
+shadowed in the helper body before it is bound. A second await of the same
+query origin drops the single transaction proof. See
+[Rust SQLx executors](../docs/configuration/rules.md#rust-sqlx-executors).
 Standalone SQL files are outside this rule’s scope except for `row-lock-in-trigger-function`, which checks SQL files matched by `sqlInclude`.
 SQL or transaction membership that cannot be resolved follows the shared
 unanalyzable policy: `unanalyzable: report` (default) fails, `advise` adds a

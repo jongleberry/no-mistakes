@@ -1,4 +1,5 @@
 mod apply;
+mod control;
 mod helpers;
 mod origin;
 mod place;
@@ -29,6 +30,7 @@ pub(super) fn attach(file: &syn::File, calls: &mut [EmbeddedSqlCall]) {
         in_fn: false,
         depth: 0,
         dead: false,
+        may_exit: false,
     };
     flow.visit_file(file);
 }
@@ -44,13 +46,18 @@ struct Flow<'a> {
     in_fn: bool,
     depth: u32,
     dead: bool,
+    /// A path to this point can leave the function before a later write runs.
+    may_exit: bool,
 }
 
 impl Flow<'_> {
     fn enter(&mut self, signature: &Signature, block: &Block) {
-        let (function, in_fn) = (self.function, self.in_fn);
+        let (function, in_fn, dead, may_exit) =
+            (self.function, self.in_fn, self.dead, self.may_exit);
         self.function = origin::byte_start(&signature.ident);
         self.in_fn = true;
+        self.dead = false;
+        self.may_exit = false;
         self.locals.push(Bindings::function(signature, block));
         self.scopes.push(BTreeMap::new());
         self.bind_params(signature);
@@ -59,6 +66,8 @@ impl Flow<'_> {
         self.locals.pop();
         self.function = function;
         self.in_fn = in_fn;
+        self.dead = dead;
+        self.may_exit = may_exit;
     }
 
     fn bind_params(&mut self, signature: &Signature) {

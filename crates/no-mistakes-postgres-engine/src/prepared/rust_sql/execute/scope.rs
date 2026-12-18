@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use syn::spanned::Spanned;
 use syn::{Expr, Ident, Type};
 
-#[derive(Clone)]
+#[derive(Clone, PartialEq, Eq)]
 pub(super) enum Handle {
     Pool,
     Connection,
@@ -13,6 +13,10 @@ pub(super) enum Handle {
         id: u32,
         line: u32,
         borrowed: bool,
+    },
+    /// More than one transaction can reach this name, so it proves none of them.
+    Ambiguous {
+        ids: Vec<u32>,
     },
     Closed,
     Query {
@@ -22,6 +26,14 @@ pub(super) enum Handle {
     Value {
         id: u32,
     },
+}
+
+pub(super) fn transaction_ids(handle: &Handle) -> Vec<u32> {
+    match handle {
+        Handle::Transaction { id, .. } => vec![*id],
+        Handle::Ambiguous { ids } => ids.clone(),
+        _ => Vec::new(),
+    }
 }
 
 pub(super) fn lookup(scopes: &[BTreeMap<String, Handle>], name: &str) -> Option<Handle> {

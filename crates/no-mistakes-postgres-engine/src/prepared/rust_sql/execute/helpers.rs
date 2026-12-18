@@ -1,7 +1,11 @@
 use super::origin::{self, built};
 use crate::prepared::rust_sql::{bindings::Bindings, function_name, resolve};
-use std::collections::BTreeMap;
-use syn::{Block, Expr, FnArg, Item, ItemFn, Pat, Signature, Stmt};
+use std::collections::{BTreeMap, BTreeSet};
+use syn::visit::Visit;
+use syn::{
+    Block, Expr, ExprClosure, FnArg, ImplItemFn, Item, ItemFn, Pat, PatIdent, Signature, Stmt,
+    TraitItemFn,
+};
 
 #[derive(Clone)]
 pub(super) struct Returned {
@@ -71,16 +75,17 @@ fn returned_query(
         _ => return None,
     };
     let params = parameters(signature);
+    let shadowed = body_names(block);
     let binds = built
         .binds
         .into_iter()
         .map(|bind| match path_ident(bind) {
-            Some(name) => params
+            Some(name) if !shadowed.contains(&name) => params
                 .iter()
                 .position(|parameter| parameter == &name)
                 .map(Bind::Param)
                 .unwrap_or(Bind::Fixed(None)),
-            None => Bind::Fixed(None),
+            _ => Bind::Fixed(None),
         })
         .collect();
     Some(Returned { start, binds })
@@ -111,6 +116,23 @@ fn pat_name(pattern: &Pat) -> Option<String> {
         Pat::Type(inner) => pat_name(&inner.pat),
         _ => None,
     }
+}
+
+fn body_names(block: &Block) -> BTreeSet<String> {
+    struct Names(BTreeSet<String>);
+    impl Visit<'_> for Names {
+        fn visit_pat_ident(&mut self, pattern: &PatIdent) {
+            self.0.insert(pattern.ident.to_string());
+            syn::visit::visit_pat_ident(self, pattern);
+        }
+        fn visit_item(&mut self, _: &Item) {}
+        fn visit_impl_item_fn(&mut self, _: &ImplItemFn) {}
+        fn visit_trait_item_fn(&mut self, _: &TraitItemFn) {}
+        fn visit_expr_closure(&mut self, _: &ExprClosure) {}
+    }
+    let mut names = Names(BTreeSet::new());
+    names.visit_block(block);
+    names.0
 }
 
 fn path_ident(expr: &Expr) -> Option<String> {

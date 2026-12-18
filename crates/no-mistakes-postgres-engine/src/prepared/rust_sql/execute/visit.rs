@@ -2,8 +2,9 @@ use super::scope::Handle;
 use super::Flow;
 use syn::visit::Visit;
 use syn::{
-    Block, Expr, ExprAssign, ExprAwait, ExprCall, ExprClosure, ExprForLoop, ExprIf, ExprLoop,
-    ExprMatch, ExprReturn, ExprWhile, ImplItemFn, ItemFn, ItemImpl, ItemMod, Local, TraitItemFn,
+    Block, Expr, ExprAssign, ExprAsync, ExprAwait, ExprBinary, ExprCall, ExprClosure, ExprForLoop,
+    ExprIf, ExprLoop, ExprMatch, ExprReturn, ExprWhile, ImplItemFn, ItemFn, ItemImpl, ItemMod,
+    Local, TraitItemFn,
 };
 
 impl<'ast> Visit<'ast> for Flow<'_> {
@@ -54,7 +55,8 @@ impl<'ast> Visit<'ast> for Flow<'_> {
             }
             self.visit_stmt(stmt);
         }
-        self.dead = dead;
+        let ended = self.dead;
+        self.dead = dead || ended;
         self.scopes.pop();
     }
 
@@ -84,7 +86,7 @@ impl<'ast> Visit<'ast> for Flow<'_> {
                 self.calls,
                 &self.starts,
                 self.function,
-                self.depth == 0,
+                self.depth == 0 && !self.may_exit,
                 expr,
             );
         }
@@ -127,30 +129,39 @@ impl<'ast> Visit<'ast> for Flow<'_> {
     }
 
     fn visit_expr_if(&mut self, expr: &'ast ExprIf) {
-        self.nested(|flow| syn::visit::visit_expr_if(flow, expr));
+        super::control::visit_if(self, expr);
     }
 
     fn visit_expr_loop(&mut self, expr: &'ast ExprLoop) {
-        self.nested(|flow| syn::visit::visit_expr_loop(flow, expr));
+        super::control::isolate(self, |flow| syn::visit::visit_expr_loop(flow, expr));
     }
 
     fn visit_expr_for_loop(&mut self, expr: &'ast ExprForLoop) {
-        self.nested(|flow| syn::visit::visit_expr_for_loop(flow, expr));
+        super::control::isolate(self, |flow| syn::visit::visit_expr_for_loop(flow, expr));
     }
 
     fn visit_expr_while(&mut self, expr: &'ast ExprWhile) {
-        self.nested(|flow| syn::visit::visit_expr_while(flow, expr));
+        super::control::isolate(self, |flow| syn::visit::visit_expr_while(flow, expr));
     }
 
     fn visit_expr_match(&mut self, expr: &'ast ExprMatch) {
-        self.nested(|flow| syn::visit::visit_expr_match(flow, expr));
+        super::control::isolate(self, |flow| syn::visit::visit_expr_match(flow, expr));
     }
 
     fn visit_expr_closure(&mut self, expr: &'ast ExprClosure) {
         self.locals
             .push(crate::prepared::rust_sql::bindings::Bindings::closure(expr));
-        self.nested(|flow| syn::visit::visit_expr_closure(flow, expr));
+        super::control::isolate(self, |flow| syn::visit::visit_expr_closure(flow, expr));
         self.locals.pop();
+    }
+
+    fn visit_expr_async(&mut self, expr: &'ast ExprAsync) {
+        super::control::isolate(self, |flow| syn::visit::visit_expr_async(flow, expr));
+    }
+
+    fn visit_expr_binary(&mut self, expr: &'ast ExprBinary) {
+        syn::visit::visit_expr_binary(self, expr);
+        super::control::compound_assign(self, expr);
     }
 }
 

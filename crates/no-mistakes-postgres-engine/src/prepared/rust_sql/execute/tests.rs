@@ -149,7 +149,8 @@ fn early_return_drop_and_a_second_await_do_not_keep_a_proof() {
     assert!(early_lock.transaction_id.is_some());
     assert!(!early_write.execution_awaited && early_write.transaction_id.is_none());
     assert!(dropped.transaction_id.is_none() && !dropped.executor_transaction_known);
-    assert!(!twice.execution_awaited && twice.transaction_id.is_none());
+    assert!(twice.execution_awaited && twice.transaction_id.is_none());
+    assert!(!twice.execution_unconditional && twice.bound_parameters.is_empty());
 }
 
 #[test]
@@ -341,4 +342,93 @@ fn edges_keep_a_proof_only_for_a_resolved_awaited_executor() {
         .sql_text
         .as_deref()
         .is_some_and(|sql| sql.contains("shadow_sqlx"))));
+}
+
+#[test]
+fn uncertain_control_flow_does_not_clear_a_lock_or_hide_an_execution() {
+    let source = r#"
+        async fn switched(pool: sqlx::PgPool, id: i64, cond: bool) -> Result<(), sqlx::Error> {
+            let first = pool.begin().await?;
+            let mut dest = &mut *first;
+            let second = pool.begin().await?;
+            sqlx::query("SELECT id FROM switch_items WHERE id = $1 FOR UPDATE").bind(&id).fetch_one(&mut *second).await?;
+            if cond { dest = &mut *second; }
+            sqlx::query("UPDATE switch_items SET value = 1 WHERE id = $1").bind(&id).execute(&mut *dest).await?;
+            Ok(())
+        }
+        async fn agreed(pool: sqlx::PgPool, id: i64, cond: bool) -> Result<(), sqlx::Error> {
+            let tx = pool.begin().await?;
+            let mut dest = &mut *tx;
+            sqlx::query("SELECT id FROM both_items WHERE id = $1 FOR UPDATE").bind(&id).fetch_one(&mut *dest).await?;
+            if cond { dest = &mut *tx; } else { dest = &mut *tx; }
+            sqlx::query("UPDATE both_items SET value = 1 WHERE id = $1").bind(&id).execute(&mut *dest).await?;
+            Ok(())
+        }
+        async fn canceled(pool: sqlx::PgPool, id: i64, canceled: bool) -> Result<(), sqlx::Error> {
+            let tx = pool.begin().await?;
+            sqlx::query("SELECT id FROM cancel_items WHERE id = $1 FOR UPDATE").bind(&id).fetch_one(&mut *tx).await?;
+            if canceled { return Ok(()); }
+            sqlx::query("UPDATE cancel_items SET value = 1 WHERE id = $1").bind(&id).execute(&mut *tx).await?;
+            Ok(())
+        }
+        async fn pending(pool: sqlx::PgPool, id: i64) -> Result<(), sqlx::Error> {
+            let tx = pool.begin().await?;
+            sqlx::query("SELECT id FROM pending_items WHERE id = $1 FOR UPDATE").bind(&id).fetch_one(&mut *tx).await?;
+            let _pending = async {
+                sqlx::query("UPDATE pending_items SET value = 1 WHERE id = $1").bind(&id).execute(&mut *tx).await?;
+                Ok::<(), sqlx::Error>(())
+            };
+            Ok(())
+        }
+        async fn bumped(pool: sqlx::PgPool, mut id: i64) -> Result<(), sqlx::Error> {
+            let tx = pool.begin().await?;
+            sqlx::query("SELECT id FROM bump_items WHERE id = $1 FOR UPDATE").bind(&id).fetch_one(&mut *tx).await?;
+            id += 1;
+            sqlx::query("UPDATE bump_items SET value = 1 WHERE id = $1").bind(&id).execute(&mut *tx).await?;
+            Ok(())
+        }
+        fn save_shadow(id: i64) -> impl Sized {
+            let id = id + 1;
+            sqlx::query("UPDATE shadow_items SET value = 1 WHERE id = $1").bind(id)
+        }
+        async fn shadowed(pool: sqlx::PgPool, id: i64) -> Result<(), sqlx::Error> {
+            let tx = pool.begin().await?;
+            sqlx::query("SELECT id FROM shadow_items WHERE id = $1 FOR UPDATE").bind(&id).fetch_one(&mut *tx).await?;
+            save_shadow(id).execute(&mut *tx).await?;
+            Ok(())
+        }
+        fn load_repeat(id: i64) -> impl Sized {
+            sqlx::query("SELECT id FROM repeat_items WHERE id = $1").bind(id)
+        }
+        async fn repeated(pool: sqlx::PgPool, id: i64) -> Result<(), sqlx::Error> {
+            load_repeat(id).fetch_one(&pool).await?;
+            load_repeat(id).fetch_one(&pool).await?;
+            Ok(())
+        }
+    "#;
+    let parsed = calls(source).unwrap();
+    let switch_lock = call(source, "switch_items", &parsed);
+    let switch_write = call(source, "UPDATE switch_items", &parsed);
+    assert!(switch_lock.execution_awaited && switch_write.execution_awaited);
+    assert!(!switch_lock.executor_transaction_known);
+    assert!(switch_write.transaction_id.is_none());
+    let both_lock = call(source, "both_items", &parsed);
+    let both_write = call(source, "UPDATE both_items", &parsed);
+    assert_eq!(both_lock.transaction_id, both_write.transaction_id);
+    assert!(both_lock.execution_unconditional && both_write.execution_unconditional);
+    let cancel_lock = call(source, "cancel_items", &parsed);
+    let cancel_write = call(source, "UPDATE cancel_items", &parsed);
+    assert_eq!(cancel_lock.transaction_id, cancel_write.transaction_id);
+    assert!(cancel_lock.execution_unconditional && !cancel_write.execution_unconditional);
+    let pending_write = call(source, "UPDATE pending_items", &parsed);
+    assert!(pending_write.execution_awaited && !pending_write.execution_unconditional);
+    let bump_lock = call(source, "bump_items", &parsed);
+    let bump_write = call(source, "UPDATE bump_items", &parsed);
+    assert_ne!(bump_lock.bound_parameters, bump_write.bound_parameters);
+    let shadow_lock = call(source, "FROM shadow_items", &parsed);
+    let shadow_write = call(source, "UPDATE shadow_items", &parsed);
+    assert!(shadow_lock.bound_parameters.first().unwrap().is_some());
+    assert!(shadow_write.bound_parameters.first().unwrap().is_none());
+    let repeat = call(source, "repeat_items", &parsed);
+    assert!(repeat.execution_awaited && repeat.transaction_id.is_none());
 }

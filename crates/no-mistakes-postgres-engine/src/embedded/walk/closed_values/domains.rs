@@ -64,6 +64,9 @@ impl Domains {
     pub(super) fn pop(&mut self) {
         self.frames.pop();
         self.missing.pop();
+        // The scope index is reused by the next sibling, so its aliases go with it.
+        let popped = self.frames.len();
+        self.alias_depths.retain(|(scope, _), _| *scope != popped);
     }
 }
 pub(in crate::embedded::walk) struct Column {

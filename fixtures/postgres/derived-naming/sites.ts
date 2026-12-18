@@ -171,3 +171,9 @@ export async function c8(voteTable: 'a_votes' | 'b_votes') {
   if (!config) throw new RangeError(voteTable)
   await query(`SELECT old.id FROM ${voteTable} old WHERE old.id = $1 ORDER BY old.id LIMIT 10 OFFSET 1`, [id])
 }
+// Sibling functions that each find on a parameter of the same name expand independently.
+export async function c9(voteTable: string) {
+  const config = T.find(c => c.table === voteTable)
+  if (!config) throw new RangeError(voteTable)
+  await query(`SELECT old.id FROM ${config.table} old WHERE old.id = $1 ORDER BY old.id LIMIT 10 OFFSET 1`, [id])
+}

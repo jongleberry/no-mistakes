@@ -22,7 +22,8 @@ Avoid unchecked record lookups such as `TABLES[name]`.
 A literal equality guard (`===` or `!==`) narrows the members a call receives:
 inside the guard's own arm, after an early `return`, `throw`, `break`, or
 `continue` the guard dominates, and inside a switch case label. Members the
-guard excludes produce no finding.
+guard excludes produce no finding, except when contradictory guards exclude
+every row: the complete domain is kept then, and findings may name any member.
 
 Applies to PostgreSQL files, configured TypeScript and JavaScript executors,
 [configured Rust SQLx functions](../docs/configuration/rules.md#rust-sqlx-executors),

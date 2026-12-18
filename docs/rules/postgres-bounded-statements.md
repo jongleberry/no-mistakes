@@ -201,7 +201,9 @@ Guards narrow the members a call can receive. Inside `if (table === 'a_votes')`,
 after `if (table === 'a_votes') return` or `continue`, and inside a switch
 case label, only the rows the comparison admits reach the call, so no finding
 is reported for a member the guard excludes. Compound or opaque conditions
-prove nothing and keep every member.
+prove nothing and keep every member. When contradictory guards exclude every
+row, the complete domain is kept instead: dead code is otherwise analyzed
+as-if-executed, so findings may still name any member.
 
 A mutable array or a lookup such as `TABLES[name]` leaves the possible SQL
 open. A record can return inherited properties, so enumerating its own keys

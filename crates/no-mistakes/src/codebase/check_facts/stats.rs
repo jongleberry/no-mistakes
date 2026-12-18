@@ -8,7 +8,7 @@ pub struct CheckFactStats {
 pub fn unproven_member_query_warning(count: u32) -> Option<String> {
     (count > 0).then(|| {
         format!(
-            "warning: {count} SQL-looking member .query calls lack executor proof (use --format json to list sites)"
+            "warning: {count} SQL-looking calls lack executor proof (use --format json to list sites)"
         )
     })
 }

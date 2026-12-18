@@ -192,7 +192,7 @@ warning, including when timings are off. Enabling the
 and reports the gate findings under `baselineRatchet`.
 
 ```text
-warning: N SQL-looking member .query calls lack executor proof (use --format json to list sites)
+warning: N SQL-looking calls lack executor proof (use --format json to list sites)
 ```
 
 Use `check --format json` to inspect `unprovenMemberQuerySites`. Each entry

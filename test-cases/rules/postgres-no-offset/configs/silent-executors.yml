@@ -1,0 +1,9 @@
+version: 2
+rules:
+  - rule: postgres-no-offset
+    scope: repository
+    options:
+      importSpecifier: '@db/psql'
+      executorNames: [query]
+      executorTypeNames: [TransactionQuery]
+      executorFactoryNames: [beginTransaction]

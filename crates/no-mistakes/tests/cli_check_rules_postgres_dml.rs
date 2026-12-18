@@ -79,7 +79,7 @@ fn postgres_required_predicates_flags_escaped_receiver_as_unanalyzable() {
         "the warning stays off JSON stdout: {body}"
     );
     assert!(
-        err.contains("warning: 1 SQL-looking member .query calls lack executor proof (use --format json to list sites)"),
+        err.contains("warning: 1 SQL-looking calls lack executor proof (use --format json to list sites)"),
         "{err}"
     );
 }
@@ -311,7 +311,7 @@ fn postgres_required_predicates_counts_one_unproven_member_across_profiles() {
     let err = stderr(&out);
     assert!(out.status.success(), "{body}\n{err}");
     assert!(
-        err.contains("warning: 1 SQL-looking member .query calls lack executor proof (use --format json to list sites)"),
+        err.contains("warning: 1 SQL-looking calls lack executor proof (use --format json to list sites)"),
         "{err}"
     );
     assert!(!body.contains(".query calls lack executor proof"), "{body}");
@@ -343,7 +343,7 @@ fn postgres_required_predicates_counts_unproven_member_queries_inside_include() 
     let err = stderr(&out);
     assert!(out.status.success(), "{body}\n{err}");
     assert!(
-        err.contains("warning: 1 SQL-looking member .query calls lack executor proof (use --format json to list sites)"),
+        err.contains("warning: 1 SQL-looking calls lack executor proof (use --format json to list sites)"),
         "{err}"
     );
     let report: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();

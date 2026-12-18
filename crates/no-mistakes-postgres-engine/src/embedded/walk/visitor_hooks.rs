@@ -17,6 +17,7 @@ impl<'a> ScopeVisitor<'a> {
                     ast::VariableDeclarationKind::Using | ast::VariableDeclarationKind::AwaitUsing
                 ));
         for declarator in &declaration.declarations {
+            self.remember_executor_choice(declaration.kind, declarator);
             if let Some(init) = &declarator.init {
                 // A mutable alias or mixed const result can expose `.query`.
                 let tracked_alias =

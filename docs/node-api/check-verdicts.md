@@ -5,7 +5,9 @@ including configured filesystem rules such as
 `package-json-nested-workspace-coverage`, and `warnings: string[]` for checks
 that could not run. `check()` and `checkJson` also return optional
 `unprovenMemberQuerySql` and `unprovenMemberQuerySites` on the exported
-`CheckReport` when SQL-looking member `.query` calls lack executor proof.
+`CheckReport` when SQL-looking calls lack executor proof.
+For direct calls through optional properties, fallbacks or conditional aliases,
+`receiver` names the callee and `reason` identifies the unproven branch.
 Each exported `UnprovenMemberQuerySite` has a root-relative `file`, a one-based
 `line`, and the `receiver` expression's source text. An optional
 `reason` identifies the missing type or property when a parameter annotation

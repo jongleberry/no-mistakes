@@ -1,4 +1,4 @@
-use super::check_json_snapshot::{assert_saved_fixture, rules_path};
+use super::check_json_snapshot::{assert_saved_fixture, assert_saved_fixture_report, rules_path};
 
 #[test]
 fn postgres_executor_recall_check_json_snapshot() {
@@ -124,4 +124,44 @@ fn postgres_executor_recall_check_json_snapshot() {
             ),
         ],
     );
+}
+
+#[test]
+fn silent_executors_check_json_snapshot() {
+    let rule = "postgres-no-offset";
+    let reports = assert_saved_fixture_report(
+        "postgres_silent_executors",
+        &[(
+            "choices",
+            rules_path(rule, "fixture", "silent-executors"),
+            rules_path(rule, "configs", "silent-executors.yml"),
+        )],
+        &[],
+        &["--only", rule, "--effort", "max"],
+    );
+    let report = &reports["choices"]["report"];
+    let findings = report["rules"].as_array().unwrap();
+    let gaps = report["unprovenMemberQuerySites"].as_array().unwrap();
+    for (file, lines) in [
+        ("full.ts", &[17][..]),
+        ("borrowed.ts", &[16]),
+        (
+            "variants.ts",
+            &[5, 11, 17, 22, 23, 30, 31, 32, 38, 39, 46, 47, 48],
+        ),
+    ] {
+        for &line in lines {
+            let matches = |site: &serde_json::Value| site["file"] == file && site["line"] == line;
+            let analyzed = findings
+                .iter()
+                .any(|site| matches(site) && site["rule"] == rule);
+            let unproven = gaps.iter().any(|site| {
+                matches(site)
+                    && site["reason"]
+                        .as_str()
+                        .is_some_and(|reason| !reason.is_empty())
+            });
+            assert_ne!(analyzed, unproven, "{file}:{line}");
+        }
+    }
 }

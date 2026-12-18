@@ -103,3 +103,21 @@ fn push_text_branch(
         );
     }
 }
+
+pub(super) fn record_choice(
+    visitor: &mut ScopeVisitor<'_>,
+    call: &CallExpression<'_>,
+    choice: Result<(), &str>,
+) {
+    let span = call.callee.span();
+    let name = visitor.source[span.start as usize..span.end as usize].to_owned();
+    let Err(reason) = choice else {
+        super::push_confirmed(visitor, call, name);
+        return;
+    };
+    let recovered = executor_call(visitor, call, name);
+    if let Some(mut site) = unproven_site(visitor, call, &call.callee, &recovered) {
+        site.reason = Some(reason.into());
+        visitor.unproven_member_queries.push(site);
+    }
+}

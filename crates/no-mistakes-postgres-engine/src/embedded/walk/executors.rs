@@ -148,6 +148,7 @@ impl ScopeVisitor<'_> {
     }
 }
 
+mod choices;
 mod detached;
 mod namespace;
 pub(super) use namespace::MemberQueryProof;

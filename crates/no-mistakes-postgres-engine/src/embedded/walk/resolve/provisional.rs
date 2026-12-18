@@ -44,6 +44,10 @@ pub(in crate::embedded::walk) fn record_executor_call(
         visitor.note_captured_call(call, &call.callee, false);
         return;
     }
+    if let Some(choice) = visitor.executor_choice(&call.callee) {
+        unproven::record_choice(visitor, call, choice);
+        return;
+    }
     if let Some(receiver) = member_query_receiver(call) {
         if !visitor.query_members {
             if visitor.ratchet_member_sql && visitor.executor_options.selects_executors() {

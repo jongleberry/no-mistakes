@@ -215,9 +215,7 @@ fn unproven_member_queries_without_relative_candidates_use_the_warning_line() {
     );
     assert_eq!(
         unproven_member_query_warning(count).as_deref(),
-        Some(
-            "warning: 2 SQL-looking member .query calls lack executor proof (use --format json to list sites)"
-        )
+        Some("warning: 2 SQL-looking calls lack executor proof (use --format json to list sites)")
     );
     assert!(unproven_member_query_warning(0).is_none());
     let quiet = crate::diagnostics::InvocationObserver::new(false);

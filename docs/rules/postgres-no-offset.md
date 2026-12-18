@@ -21,6 +21,11 @@ asks for cursor pagination, `LIMIT + 1`, `COUNT`, `EXISTS`, or `ROW_NUMBER()`.
 See [Unanalyzable SQL](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-no-offset-dynamic.md) and
 [mutable SQL builder recovery](../postgres-builder-mutations.md).
 
+A borrowed executor and an owned transaction can share a call site. For example,
+`const run = borrowed ?? owned!` still exposes an OFFSET violation when both
+values are configured executors. If a conditional can instead select an unknown
+function, the report identifies the unproven branch so the coverage gap is visible.
+
 ## Valid example
 
 ```sql

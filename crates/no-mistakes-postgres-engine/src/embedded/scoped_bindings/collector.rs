@@ -22,7 +22,7 @@ pub(super) struct ScopeCollector {
     pub(super) typed: bool,
     delayed: delayed::Bindings,
     pub(super) track_resource_transactions: bool,
-    factories: HashSet<String>,
+    pub(super) factories: HashSet<String>,
     factory_shadow_names: HashSet<String>,
     types: HashSet<String>,
     transaction_types: HashSet<String>,

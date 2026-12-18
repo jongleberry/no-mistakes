@@ -1,5 +1,13 @@
 # `postgres-no-offset`
 
+## Executor choices
+
+For `options?.query ?? defaultQuery`, configure the callable type in
+`executorTypeNames` and the imported fallback in `executorNames`. List owned
+transaction factories in `executorFactoryNames`. Check `unprovenMemberQuerySites`
+in JSON for the direct callee and the branch named by `reason` when a choice
+cannot be proven. Give that branch an explicit configured type or import.
+
 ## Setup
 
 `postgres-no-offset` at `low` supports literal SQL and bounded helper/builder

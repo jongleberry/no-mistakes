@@ -1,0 +1,137 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "choices": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "borrowed.ts",
+          "line": 16,
+          "message": "borrowed.ts:16: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "`/* probe */ SELECT old.id FROM ${table} old WHERE old.${entityColumn} = $1::uuid ORDER BY old.id LIMIT 10 OFFSET 1`,",
+          "target": "offset"
+        },
+        {
+          "file": "full.ts",
+          "line": 17,
+          "message": "full.ts:17: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "`/* probe */ SELECT old.id FROM ${table} old WHERE old.${entityColumn} = $1::uuid ORDER BY old.id LIMIT 10 OFFSET 1`,",
+          "target": "offset"
+        },
+        {
+          "file": "variants.ts",
+          "line": 11,
+          "message": "variants.ts:11: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await run('SELECT id FROM plain_join OFFSET 1')",
+          "target": "offset#2"
+        },
+        {
+          "file": "variants.ts",
+          "line": 17,
+          "message": "variants.ts:17: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await run('SELECT id FROM combined OFFSET 1')",
+          "target": "offset#3"
+        },
+        {
+          "file": "variants.ts",
+          "line": 22,
+          "message": "variants.ts:22: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "run('SELECT id FROM borrowed_only OFFSET 1')",
+          "target": "offset#4"
+        },
+        {
+          "file": "variants.ts",
+          "line": 23,
+          "message": "variants.ts:23: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "direct('SELECT id FROM direct_import OFFSET 1')",
+          "target": "offset#5"
+        },
+        {
+          "file": "variants.ts",
+          "line": 30,
+          "message": "variants.ts:30: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "optional('SELECT id FROM optional_query OFFSET 1')",
+          "target": "offset#6"
+        },
+        {
+          "file": "variants.ts",
+          "line": 31,
+          "message": "variants.ts:31: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "fallback('SELECT id FROM logical_or OFFSET 1')",
+          "target": "offset#7"
+        },
+        {
+          "file": "variants.ts",
+          "line": 32,
+          "message": "variants.ts:32: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "selected('SELECT id FROM conditional_query OFFSET 1')",
+          "target": "offset#8"
+        },
+        {
+          "file": "variants.ts",
+          "line": 48,
+          "message": "variants.ts:48: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "only?.('SELECT id FROM optional_alone OFFSET 1')",
+          "target": "offset#9"
+        },
+        {
+          "file": "variants.ts",
+          "line": 5,
+          "message": "variants.ts:5: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await owned('SELECT id FROM using_only OFFSET 1')",
+          "target": "offset"
+        }
+      ],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "variants.ts",
+          "line": 38,
+          "reason": "unproven conditional alternate",
+          "receiver": "run",
+          "sourceLine": "run('SELECT id FROM partial_conditional OFFSET 1')"
+        },
+        {
+          "file": "variants.ts",
+          "line": 39,
+          "reason": "unproven fallback left operand",
+          "receiver": "maybe",
+          "sourceLine": "maybe('SELECT id FROM partial_fallback OFFSET 1')"
+        },
+        {
+          "file": "variants.ts",
+          "line": 46,
+          "reason": "unproven conditional consequent",
+          "receiver": "left",
+          "sourceLine": "left('SELECT id FROM unknown_left OFFSET 1')"
+        },
+        {
+          "file": "variants.ts",
+          "line": 47,
+          "reason": "unproven fallback right operand",
+          "receiver": "right",
+          "sourceLine": "right('SELECT id FROM unknown_right OFFSET 1')"
+        }
+      ],
+      "unprovenMemberQuerySql": 4,
+      "warnings": []
+    }
+  }
+}

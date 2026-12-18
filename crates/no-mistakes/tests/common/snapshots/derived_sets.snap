@@ -29,6 +29,102 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "edges.ts",
+          "line": 120,
+          "message": "edges.ts:120: FILL_ROOT is not a resolved, unchanged module-level const array of literals",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const row of FILL_ROOT) await query(`SELECT 1 FROM ${row.table} LIMIT 1`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "edges.ts",
+          "line": 127,
+          "message": "edges.ts:127: READ_ONLY is not a closed set: NESTED_ROOT is not a closed const array",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const row of READ_ONLY) await query(`SELECT 1 FROM ${row.table} LIMIT 1`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "edges.ts",
+          "line": 136,
+          "message": "edges.ts:136: executed SQL is not statically recoverable for bounded statements",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await query(`SELECT 1 FROM ${table} LIMIT 1`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "edges.ts",
+          "line": 15,
+          "message": "edges.ts:15: FILTER_EQ is not a closed set: ROOT is not a closed const array",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const row of FILTER_EQ) await query(`SELECT 1 FROM ${row.table} LIMIT 1`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "edges.ts",
+          "line": 17,
+          "message": "edges.ts:17: FILTER_NE is not a closed set: ROOT is not a closed const array",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const row of FILTER_NE) await query(`SELECT 1 FROM ${row.table} LIMIT 1`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "edges.ts",
+          "line": 19,
+          "message": "edges.ts:19: FILTER_NOT is not a closed set: ROOT is not a closed const array",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const row of FILTER_NOT) await query(`SELECT 1 FROM ${row.table} LIMIT 1`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "edges.ts",
+          "line": 21,
+          "message": "edges.ts:21: FILTER_AND is not a closed set: ROOT is not a closed const array",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const row of FILTER_AND) await query(`SELECT 1 FROM ${row.table} LIMIT 1`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "edges.ts",
+          "line": 23,
+          "message": "edges.ts:23: FILTER_OR is not a closed set: ROOT is not a closed const array",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const row of FILTER_OR) await query(`SELECT 1 FROM ${row.table} LIMIT 1`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "edges.ts",
+          "line": 25,
+          "message": "edges.ts:25: FLAT_PLAIN is not a closed set: ROOT is not a closed const array",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const row of FLAT_PLAIN) await query(`SELECT 1 FROM ${row.table} LIMIT 1`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "edges.ts",
+          "line": 27,
+          "message": "edges.ts:27: FLAT_PAIR is not a closed set: ROOT is not a closed const array",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const row of FLAT_PAIR) await query(`SELECT 1 FROM ${row.table} LIMIT 1`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "edges.ts",
+          "line": 29,
+          "message": "edges.ts:29: BARE is not a closed set: ROOT is not a closed const array",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const row of BARE) await query(`SELECT 1 FROM ${row.table} LIMIT 1`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "edges.ts",
+          "line": 31,
+          "message": "edges.ts:31: CHAINED is not a closed set: ROOT is not a closed const array",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const row of CHAINED) await query(`SELECT 1 FROM ${row.table} LIMIT 1`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "edges.ts",
           "line": 33,
           "message": "edges.ts:33: SLICED is not a closed set: array method slice is not map, flatMap or filter",
           "rule": "postgres-bounded-statements",
@@ -38,7 +134,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "edges.ts",
           "line": 35,
-          "message": "edges.ts:35: FUNCTION_EXPR is not a closed set: map callback is not an arrow function",
+          "message": "edges.ts:35: FUNCTION_EXPR is not a closed set: ROOT is not a closed const array",
           "rule": "postgres-bounded-statements",
           "sourceLine": "for (const row of FUNCTION_EXPR) await query(`SELECT 1 FROM ${row.table} LIMIT 1`)",
           "target": "unanalyzable"
@@ -46,7 +142,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "edges.ts",
           "line": 37,
-          "message": "edges.ts:37: TWO_ARGS is not a closed set: map needs exactly one callback",
+          "message": "edges.ts:37: TWO_ARGS is not a closed set: ROOT is not a closed const array",
           "rule": "postgres-bounded-statements",
           "sourceLine": "for (const row of TWO_ARGS) await query(`SELECT 1 FROM ${row.table} LIMIT 1`)",
           "target": "unanalyzable"
@@ -54,7 +150,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "edges.ts",
           "line": 39,
-          "message": "edges.ts:39: NO_ARGS is not a closed set: map needs exactly one callback",
+          "message": "edges.ts:39: NO_ARGS is not a closed set: ROOT is not a closed const array",
           "rule": "postgres-bounded-statements",
           "sourceLine": "for (const row of NO_ARGS) await query(`SELECT 1 FROM ${row.table} LIMIT 1`)",
           "target": "unanalyzable"
@@ -62,7 +158,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "edges.ts",
           "line": 41,
-          "message": "edges.ts:41: DESTRUCTURED is not a closed set: callback `({ table }) => ({ table })` is not pure: its parameter is not a plain name",
+          "message": "edges.ts:41: DESTRUCTURED is not a closed set: ROOT is not a closed const array",
           "rule": "postgres-bounded-statements",
           "sourceLine": "for (const row of DESTRUCTURED) await query(`SELECT 1 FROM ${row.table} LIMIT 1`)",
           "target": "unanalyzable"
@@ -70,7 +166,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "edges.ts",
           "line": 43,
-          "message": "edges.ts:43: TWO_PARAMS is not a closed set: callback `(c, i) => c` is not pure: it does not take exactly one element parameter",
+          "message": "edges.ts:43: TWO_PARAMS is not a closed set: ROOT is not a closed const array",
           "rule": "postgres-bounded-statements",
           "sourceLine": "for (const row of TWO_PARAMS) await query(`SELECT 1 FROM ${row.table} LIMIT 1`)",
           "target": "unanalyzable"
@@ -78,7 +174,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "edges.ts",
           "line": 45,
-          "message": "edges.ts:45: NON_BOOLEAN_FILTER is not a closed set: callback `c => c.kind` does not return a closed boolean",
+          "message": "edges.ts:45: NON_BOOLEAN_FILTER is not a closed set: ROOT is not a closed const array",
           "rule": "postgres-bounded-statements",
           "sourceLine": "for (const row of NON_BOOLEAN_FILTER) await query(`SELECT 1 FROM ${row.table} LIMIT 1`)",
           "target": "unanalyzable"
@@ -86,7 +182,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "edges.ts",
           "line": 47,
-          "message": "edges.ts:47: MISSING_FIELD is not a closed set: callback `c => ({ table: c.nope })` is not pure: it reads missing field nope",
+          "message": "edges.ts:47: MISSING_FIELD is not a closed set: ROOT is not a closed const array",
           "rule": "postgres-bounded-statements",
           "sourceLine": "for (const row of MISSING_FIELD) await query(`SELECT 1 FROM ${row.table} LIMIT 1`)",
           "target": "unanalyzable"
@@ -94,7 +190,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "edges.ts",
           "line": 49,
-          "message": "edges.ts:49: FIELD_OF_STRING is not a closed set: callback `c => ({ table: c.table.length })` is not pure: it reads a field of a non-object",
+          "message": "edges.ts:49: FIELD_OF_STRING is not a closed set: ROOT is not a closed const array",
           "rule": "postgres-bounded-statements",
           "sourceLine": "for (const row of FIELD_OF_STRING) await query(`SELECT 1 FROM ${row.table} LIMIT 1`)",
           "target": "unanalyzable"
@@ -102,7 +198,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "edges.ts",
           "line": 51,
-          "message": "edges.ts:51: OPTIONAL_FIELD is not a closed set: callback `c => ({ table: c?.table })` is not pure: it uses syntax that is not a closed value",
+          "message": "edges.ts:51: OPTIONAL_FIELD is not a closed set: ROOT is not a closed const array",
           "rule": "postgres-bounded-statements",
           "sourceLine": "for (const row of OPTIONAL_FIELD) await query(`SELECT 1 FROM ${row.table} LIMIT 1`)",
           "target": "unanalyzable"
@@ -110,7 +206,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "edges.ts",
           "line": 53,
-          "message": "edges.ts:53: OBJECT_SPREAD is not a closed set: callback `c => ({ ...c })` is not pure: it spreads an object",
+          "message": "edges.ts:53: OBJECT_SPREAD is not a closed set: ROOT is not a closed const array",
           "rule": "postgres-bounded-statements",
           "sourceLine": "for (const row of OBJECT_SPREAD) await query(`SELECT 1 FROM ${row.table} LIMIT 1`)",
           "target": "unanalyzable"
@@ -118,7 +214,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "edges.ts",
           "line": 55,
-          "message": "edges.ts:55: COMPUTED_KEY is not a closed set: callback `c => ({ [c.table]: c.table })` is not pure: it has a computed key",
+          "message": "edges.ts:55: COMPUTED_KEY is not a closed set: ROOT is not a closed const array",
           "rule": "postgres-bounded-statements",
           "sourceLine": "for (const row of COMPUTED_KEY) await query(`SELECT 1 FROM ${row.table} LIMIT 1`)",
           "target": "unanalyzable"
@@ -126,7 +222,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "edges.ts",
           "line": 57,
-          "message": "edges.ts:57: TEMPLATE_OF_BOOLEAN is not a closed set: callback `c => ({ table: `${c.live}` })` is not pure: a template part is not a closed string",
+          "message": "edges.ts:57: TEMPLATE_OF_BOOLEAN is not a closed set: ROOT is not a closed const array",
           "rule": "postgres-bounded-statements",
           "sourceLine": "for (const row of TEMPLATE_OF_BOOLEAN) await query(`SELECT 1 FROM ${row.table} LIMIT 1`)",
           "target": "unanalyzable"
@@ -134,7 +230,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "edges.ts",
           "line": 59,
-          "message": "edges.ts:59: MIXED_COMPARE is not a closed set: callback `c => c.kind === c.live` is not pure: a comparison is not between closed values",
+          "message": "edges.ts:59: MIXED_COMPARE is not a closed set: ROOT is not a closed const array",
           "rule": "postgres-bounded-statements",
           "sourceLine": "for (const row of MIXED_COMPARE) await query(`SELECT 1 FROM ${row.table} LIMIT 1`)",
           "target": "unanalyzable"
@@ -142,7 +238,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "edges.ts",
           "line": 61,
-          "message": "edges.ts:61: NULLISH is not a closed set: callback `c => c.live ?? true` is not pure: it uses `??`",
+          "message": "edges.ts:61: NULLISH is not a closed set: ROOT is not a closed const array",
           "rule": "postgres-bounded-statements",
           "sourceLine": "for (const row of NULLISH) await query(`SELECT 1 FROM ${row.table} LIMIT 1`)",
           "target": "unanalyzable"
@@ -150,7 +246,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "edges.ts",
           "line": 63,
-          "message": "edges.ts:63: LOOSE_EQUALS is not a closed set: callback `c => c.kind == 'x'` is not pure: it uses an operator other than === or !==",
+          "message": "edges.ts:63: LOOSE_EQUALS is not a closed set: ROOT is not a closed const array",
           "rule": "postgres-bounded-statements",
           "sourceLine": "for (const row of LOOSE_EQUALS) await query(`SELECT 1 FROM ${row.table} LIMIT 1`)",
           "target": "unanalyzable"
@@ -158,7 +254,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "edges.ts",
           "line": 65,
-          "message": "edges.ts:65: NUMBER_RESULT is not a closed set: callback `c => 1` is not pure: it uses syntax that is not a closed value",
+          "message": "edges.ts:65: NUMBER_RESULT is not a closed set: ROOT is not a closed const array",
           "rule": "postgres-bounded-statements",
           "sourceLine": "for (const row of NUMBER_RESULT) await query(`SELECT 1 FROM ${row.table} LIMIT 1`)",
           "target": "unanalyzable"
@@ -166,7 +262,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "edges.ts",
           "line": 67,
-          "message": "edges.ts:67: CONDITION_NOT_BOOLEAN is not a closed set: callback `c => (c.kind ? c : c)` is not pure: a condition or operand is not a closed boolean",
+          "message": "edges.ts:67: CONDITION_NOT_BOOLEAN is not a closed set: ROOT is not a closed const array",
           "rule": "postgres-bounded-statements",
           "sourceLine": "for (const row of CONDITION_NOT_BOOLEAN) await query(`SELECT 1 FROM ${row.table} LIMIT 1`)",
           "target": "unanalyzable"
@@ -174,7 +270,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "edges.ts",
           "line": 69,
-          "message": "edges.ts:69: ARRAY_SPREAD_IN_CALLBACK is not a closed set: callback `c => [...[c]]` is not pure: it spreads or has a hole",
+          "message": "edges.ts:69: ARRAY_SPREAD_IN_CALLBACK is not a closed set: ROOT is not a closed const array",
           "rule": "postgres-bounded-statements",
           "sourceLine": "for (const row of ARRAY_SPREAD_IN_CALLBACK) await query(`SELECT 1 FROM ${row.table} LIMIT 1`)",
           "target": "unanalyzable"
@@ -198,7 +294,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "edges.ts",
           "line": 75,
-          "message": "edges.ts:75: NESTED_ROWS is not a resolved, unchanged module-level const array of literals",
+          "message": "edges.ts:75: NESTED_ROWS is not a closed set: ROOT is not a closed const array",
           "rule": "postgres-bounded-statements",
           "sourceLine": "for (const row of NESTED_ROWS) await query(`SELECT 1 FROM ${row.table} LIMIT 1`)",
           "target": "unanalyzable"
@@ -206,7 +302,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "edges.ts",
           "line": 77,
-          "message": "edges.ts:77: EMPTY_SET is not a resolved, unchanged module-level const array of literals",
+          "message": "edges.ts:77: EMPTY_SET is not a closed set: ROOT is not a closed const array",
           "rule": "postgres-bounded-statements",
           "sourceLine": "for (const row of EMPTY_SET) await query(`SELECT 1 FROM ${row.table} LIMIT 1`)",
           "target": "unanalyzable"
@@ -222,7 +318,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "edges.ts",
           "line": 82,
-          "message": "edges.ts:82: HOLEY is not a closed set: holes are not closed",
+          "message": "edges.ts:82: HOLEY is not a closed set: ROOT is not a closed const array",
           "rule": "postgres-bounded-statements",
           "sourceLine": "for (const row of HOLEY) await query(`SELECT 1 FROM ${row.table} LIMIT 1`)",
           "target": "unanalyzable"
@@ -233,6 +329,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "edges.ts:85: CALLED_SPREAD is not a closed set: spread is not an array method call",
           "rule": "postgres-bounded-statements",
           "sourceLine": "for (const row of CALLED_SPREAD) await query(`SELECT 1 FROM ${row.table} LIMIT 1`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "edges.ts",
+          "line": 87,
+          "message": "edges.ts:87: COMBINED is not a resolved, unchanged module-level const array of literals",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const row of COMBINED) await query(`SELECT 1 FROM ${row.table} LIMIT 1`)",
           "target": "unanalyzable"
         },
         {

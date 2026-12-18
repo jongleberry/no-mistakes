@@ -9,6 +9,7 @@ use oxc_ast::ast::{
     CallExpression, Expression,
 };
 mod alias;
+mod chain;
 mod eval;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -46,35 +47,8 @@ pub(super) fn array_values(array: &ArrayExpression<'_>, ctx: &Ctx<'_>) -> Result
     Ok(out)
 }
 
-/// A spread of an array method chain. Its root array is read, never aliased:
-/// callbacks build fresh values, so the root only needs to stay unmutated.
-pub(super) fn chain_root<'a>(
-    spread: &'a Expression<'a>,
-) -> Option<&'a oxc_ast::ast::IdentifierReference<'a>> {
-    let mut current = unwrap_ts_wrappers(spread);
-    if !matches!(current, Expression::CallExpression(_)) {
-        return None;
-    }
-    while let Expression::CallExpression(call) = current {
-        let Expression::StaticMemberExpression(member) = unwrap_ts_wrappers(&call.callee) else {
-            return None;
-        };
-        current = unwrap_ts_wrappers(&member.object);
-    }
-    match current {
-        Expression::Identifier(id) => Some(id),
-        _ => None,
-    }
-}
-
 pub(super) use alias::aliases_root;
-
-pub(super) fn has_call_spread(array: &ArrayExpression<'_>) -> bool {
-    array.elements.iter().any(|element| {
-        matches!(element, ArrayExpressionElement::SpreadElement(s)
-            if matches!(unwrap_ts_wrappers(&s.argument), Expression::CallExpression(_)))
-    })
-}
+pub(super) use chain::{has_call_spread, note_spread, shared_roots, Chains};
 
 fn spread_values(expr: &Expression<'_>, ctx: &Ctx<'_>) -> Result<Vec<Val>, String> {
     match unwrap_ts_wrappers(expr) {

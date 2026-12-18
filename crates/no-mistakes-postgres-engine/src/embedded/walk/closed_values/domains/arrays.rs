@@ -18,6 +18,7 @@ impl ScopeVisitor<'_> {
         let mut uses = Uses::default();
         let mut spreads = Vec::new();
         let mut strings = crate::fx::FxHashSet::default();
+        let mut speculative = Vals::default();
         for stmt in &program.body {
             let decl = match stmt {
                 Statement::VariableDeclaration(v) => v,
@@ -51,6 +52,7 @@ impl ScopeVisitor<'_> {
                             )
                         });
                     let mut primitive = true;
+                    let mut chains = derived::Chains::default();
                     for element in &array.elements {
                         if let ArrayExpressionElement::SpreadElement(spread) = element {
                             if let Expression::Identifier(source) =
@@ -63,12 +65,7 @@ impl ScopeVisitor<'_> {
                                 }
                             } else {
                                 primitive = false;
-                                if let Some(root) = derived::chain_root(&spread.argument) {
-                                    uses.safe.insert(root.span.start);
-                                    if derived::aliases_root(&spread.argument) {
-                                        spreads.push((name.clone(), root.name.to_string()));
-                                    }
-                                }
+                                derived::note_spread(&spread.argument, &mut uses.safe, &mut chains);
                             }
                         } else {
                             primitive &= matches!(
@@ -77,6 +74,13 @@ impl ScopeVisitor<'_> {
                             );
                         }
                     }
+                    spreads.extend(derived::shared_roots(
+                        array,
+                        &name,
+                        &mut speculative,
+                        source,
+                        chains,
+                    ));
                     if primitive {
                         strings.insert(name.clone());
                     }

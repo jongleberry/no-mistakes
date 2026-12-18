@@ -113,3 +113,25 @@ export async function plainObject(object: { table: string }) {
   const { table } = object
   await query(`SELECT 1 FROM ${table} LIMIT 1`)
 }
+
+// A method that can write to its root is not a read-only chain.
+const FILL_ROOT = [{ table: 'a_votes' }]
+const FILLED = [...FILL_ROOT.fill({ table: 'b_votes' }).map(c => c)]
+for (const row of FILL_ROOT) await query(`SELECT 1 FROM ${row.table} LIMIT 1`)
+
+// A callback that returns a nested object shares it with the root.
+const NESTED_ROOT = [{ cfg: { table: 'a_votes' } }]
+const SHARED_COPY = [...NESTED_ROOT.map(r => ({ table: r.cfg.table, cfg: r.cfg }))]
+SHARED_COPY[0].cfg.table = 'b_votes'
+const READ_ONLY = [...NESTED_ROOT.map(r => ({ table: r.cfg.table }))]
+for (const row of READ_ONLY) await query(`SELECT 1 FROM ${row.table} LIMIT 1`)
+
+// A destructured name that holds an object is not a plain field read.
+const WITH_OBJECT = [...NESTED_ROOT.map(r => ({ table: r.cfg.table, config: r.cfg }))]
+export async function keepsObject(name: string) {
+  const hit = WITH_OBJECT.find(c => c.table === name)
+  if (!hit) return
+  const { table, config } = hit
+  config.table = 'b_votes'
+  await query(`SELECT 1 FROM ${table} LIMIT 1`)
+}

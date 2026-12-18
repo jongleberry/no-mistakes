@@ -1,9 +1,9 @@
 use super::{
     find, unwrap_ts_wrappers, BindingPattern, Expression, ForOfStatement, ForStatementLeft,
     FxHashMap, FxHashSet, IdentifierReference, Statement, TSTypeQuery, TemplateLiteral,
-    VariableDeclarator,
 };
 use oxc_ast_visit::{walk, Visit};
+mod finds;
 // Unknown uses can mutate the array through aliases, even after a function's
 // declaration. Admit only the exact reads modeled by this analysis.
 #[derive(Default)]
@@ -83,15 +83,6 @@ impl<'a> Visit<'a> for Uses {
         }
         walk::walk_template_literal(self, t);
     }
-    fn visit_variable_declarator(&mut self, d: &VariableDeclarator<'a>) {
-        // Destructuring a found member reads its fields and keeps no alias.
-        if let (BindingPattern::ObjectPattern(p), Some(init)) = (&d.id, &d.init) {
-            if p.rest.is_none() {
-                self.allow_field(init);
-            }
-        }
-        walk::walk_variable_declarator(self, d);
-    }
     fn visit_ts_type_query(&mut self, _: &TSTypeQuery<'a>) {}
     fn visit_statements(&mut self, stmts: &oxc_allocator::Vec<'a, Statement<'a>>) {
         use oxc_span::GetSpan;
@@ -111,6 +102,7 @@ impl<'a> Visit<'a> for Uses {
                 }
             }
         }
+        let found = self.elements.len();
         for pair in stmts.windows(2) {
             if let Some((start, check, end)) = find::guard(&pair[0], &pair[1]) {
                 self.guards.insert(start, end);
@@ -136,6 +128,7 @@ impl<'a> Visit<'a> for Uses {
                 }
             }
         }
+        self.destructured_finds(stmts, found);
         walk::walk_statements(self, stmts);
     }
 }

@@ -212,5 +212,26 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ],
       "warnings": []
     }
+  },
+  "untargeted-duplicate-names": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".no-mistakes/rules/ci.yml",
+          "line": 6,
+          "message": "allow entry `a.yml#x` raised maxMinutes from 12 to 14; lower the limit, or justify the increase in a reviewed change",
+          "rule": "github-actions-job-timeouts",
+          "sourceLine": "- job: a.yml#x",
+          "target": "a.yml#x"
+        }
+      ],
+      "warnings": []
+    }
   }
 }

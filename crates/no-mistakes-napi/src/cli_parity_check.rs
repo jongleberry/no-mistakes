@@ -71,3 +71,7 @@ mod tests;
 #[cfg(test)]
 #[path = "cli_parity_check_tests/ratchet.rs"]
 mod ratchet_tests;
+
+#[cfg(test)]
+#[path = "cli_parity_check_tests/allow_shrink.rs"]
+mod allow_shrink_tests;

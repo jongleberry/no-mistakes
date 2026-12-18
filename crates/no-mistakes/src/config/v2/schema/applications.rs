@@ -28,10 +28,10 @@ impl NoMistakesConfig {
             .collect()
     }
 
-    /// The file each `rule_applications(rule_id)` entry was declared in, and its
-    /// position among the enabled applications of the rule in that file. Rows
-    /// without an effective target still count toward the position, so it
-    /// matches the same count over the file at another revision.
+    /// Every enabled row of `rule_id` with the file it was declared in, its position
+    /// among the enabled rows of the rule in that file, and whether it has an
+    /// effective target. Untargeted rows stay in the list so they hold their
+    /// position and claim their base match, as at another revision.
     pub fn rule_application_origins(&self, rule_id: &str) -> Vec<ApplicationOrigin> {
         let mut seen: std::collections::HashMap<PathBuf, usize> = std::collections::HashMap::new();
         let mut origins = Vec::new();
@@ -47,9 +47,12 @@ impl NoMistakesConfig {
             let count = seen.entry(file.clone()).or_insert(0);
             let ordinal = *count;
             *count += 1;
-            if self.rule_has_effective_target(rule) {
-                origins.push(ApplicationOrigin { file, ordinal });
-            }
+            origins.push(ApplicationOrigin {
+                file,
+                ordinal,
+                name: rule.name.clone(),
+                targeted: self.rule_has_effective_target(rule),
+            });
         }
         origins
     }

@@ -36,19 +36,26 @@ pub(super) fn findings(host: &impl ActionsRuleHost) -> Result<Vec<RuleFinding>> 
     let origins = host.rule_application_origins(RULE_ID);
     let mut matcher = Matcher::default();
     let mut findings = Vec::new();
-    for ((rule, options), origin) in applications.iter().zip(options).zip(origins) {
+    let mut sources: BTreeMap<std::path::PathBuf, std::sync::Arc<str>> = BTreeMap::new();
+    let mut targeted = options.into_iter();
+    for origin in origins {
         let file = relative_slash_path(host.root(), &origin.file);
-        // Every head application claims its base counterpart, opted in or not, so a
-        // later application with a repeated name cannot take one that is not its own.
+        // Every enabled head row claims its base counterpart, opted in, targeted or
+        // not, so a later row with a repeated name cannot take one that is not its own.
         let found = matcher.find(
             &base,
             HeadApplication {
-                name: rule.name.as_deref(),
+                name: origin.name.as_deref(),
                 file: &file,
                 ordinal: origin.ordinal,
             },
         );
-        let Some(options) = options else { continue };
+        if !origin.targeted {
+            continue;
+        }
+        let Some(options) = targeted.next().flatten() else {
+            continue;
+        };
         let default_max = options
             .max_minutes
             .context(format!("{RULE_ID}: allowOnlyShrinks requires maxMinutes"))?;
@@ -56,10 +63,16 @@ pub(super) fn findings(host: &impl ActionsRuleHost) -> Result<Vec<RuleFinding>> 
             BaseMatch::Found(app) => (base_map(Some(&app.options))?, None),
             BaseMatch::New { reason } => (BTreeMap::new(), Some(reason)),
         };
-        let source = std::fs::read_to_string(&origin.file).unwrap_or_default();
+        if !sources.contains_key(&origin.file) {
+            let source = host
+                .read_path(&origin.file)
+                .with_context(|| format!("{RULE_ID}: cannot read {file}"))?;
+            sources.insert(origin.file.clone(), source);
+        }
+        let source = &sources[&origin.file];
         let head = compile_options(options, None).allow;
         for violation in numeric_allow_shrink_violations(&base_entries, &head, default_max) {
-            findings.push(finding(&file, &source, &violation, unmatched.as_deref()));
+            findings.push(finding(&file, source, &violation, unmatched.as_deref()));
         }
     }
     Ok(findings)

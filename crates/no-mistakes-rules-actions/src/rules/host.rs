@@ -20,6 +20,10 @@ use std::sync::Arc;
 pub struct ApplicationOrigin {
     pub file: PathBuf,
     pub ordinal: usize,
+    pub name: Option<String>,
+    /// False for an enabled row with no effective target: it is not in
+    /// `rule_applications`, but it still holds a position and a base match.
+    pub targeted: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -168,17 +172,22 @@ pub trait ActionsRuleHost: RuleSources + SuppressionSources + Sync {
     fn explicit_config_path(&self) -> Option<&Path> {
         None
     }
-    /// Declaring file and position of each `rule_applications(rule_id)` entry,
-    /// in the same order. Auto-discovered fragments are their own files.
+    /// Declaring file, position and name of every enabled row of the rule, in
+    /// config order, including rows without a target. The targeted ones appear in
+    /// the same order as `rule_applications`. Fragments are their own files.
     fn rule_application_origins(&self, rule_id: &str) -> Vec<ApplicationOrigin> {
         let file = self
             .loaded_config_path()
             .map(Path::to_path_buf)
             .unwrap_or_default();
-        (0..self.rule_applications(rule_id).len())
-            .map(|ordinal| ApplicationOrigin {
+        self.rule_applications(rule_id)
+            .into_iter()
+            .enumerate()
+            .map(|(ordinal, rule)| ApplicationOrigin {
                 file: file.clone(),
                 ordinal,
+                name: rule.name.clone(),
+                targeted: true,
             })
             .collect()
     }

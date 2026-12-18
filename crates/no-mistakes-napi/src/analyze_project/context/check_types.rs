@@ -7,6 +7,8 @@ struct SharedCheckPreparationOptions<'a> {
     effort: Option<no_mistakes::config::v2::Effort>,
     selection: no_mistakes::codebase::rules::rule_selectors::RuleSelection,
     base: Option<String>,
+    /// The caller gave `config`; the resolved path alone does not mean `--config`.
+    explicit_config: bool,
 }
 
 fn requested_check_preparation<'a>(
@@ -46,6 +48,7 @@ fn requested_check_preparation<'a>(
         effort: requested_check_effort(options)?,
         selection,
         base,
+        explicit_config: options.config.as_deref().is_some_and(|path| !path.is_empty()),
     })
 }
 
@@ -97,9 +100,7 @@ fn prepare_selected_config(
         if compare_allow {
             selected.allow_shrink_check = true;
             selected.allow_shrink_base = check.base.clone();
-            selected.allow_shrink_explicit_config = check
-                .config_path
-                .is_some_and(|path| !path.as_os_str().is_empty());
+            selected.allow_shrink_explicit_config = check.explicit_config;
         }
         if !check.selection.is_empty() || check.effort.is_some() {
             selected.effort_override = check.effort;

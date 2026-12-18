@@ -4,10 +4,10 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 fn saved(case: &str, side: &str) -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases/rules/github-actions-job-timeouts/allow-shrink-fragments")
-        .join(case)
-        .join(side)
+    PathBuf::from(format!(
+        "{}/../../test-cases/rules/github-actions-job-timeouts/allow-shrink-fragments/{case}/{side}",
+        env!("CARGO_MANIFEST_DIR")
+    ))
 }
 
 fn git(dir: &Path, work_tree: Option<&Path>, args: &[&str]) {

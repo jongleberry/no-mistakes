@@ -53,7 +53,7 @@ leaf arrays. A listed id needs no JSON plan file, and
 `directory` may be omitted when that list is the only plan check. A
 computed binding, including a spread of `Object.values(...).flat()` or any
 other call, a member access, a `let` or reassigned binding, an import that
-does not resolve or is not relative, a cycle between bindings, a re-export, or a direct
+does not resolve, a cycle between bindings, a re-export, or a direct
 mutation of an array in the chain, is reported as
 incomplete and the message names the file and binding. A matching shape with
 no leading marker, or a marker whose id is not in the union, is a finding.

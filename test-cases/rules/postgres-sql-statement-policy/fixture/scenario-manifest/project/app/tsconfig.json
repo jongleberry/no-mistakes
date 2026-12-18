@@ -1,1 +1,1 @@
-{"compilerOptions":{"paths":{"@redirect-config":["./valid.ts"]}}}
+{"compilerOptions":{"paths":{"@app/extra":["./extra.mts"],"@redirect-config":["./valid.ts"]}}}

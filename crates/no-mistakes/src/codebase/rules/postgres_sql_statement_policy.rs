@@ -21,7 +21,6 @@ fn manifest_rules(config: &NoMistakesConfig) -> impl Iterator<Item = &crate::con
 #[doc(hidden)]
 pub fn manifest_project_roots(root: &Path, config: &NoMistakesConfig) -> Vec<PathBuf> {
     let mut roots: Vec<_> = manifest_rules(config)
-        .filter(|rule| !rule.include.is_empty())
         .flat_map(|rule| super::target_roots(root, config, rule))
         .map(|path| crate::codebase::ts_resolver::normalize_path(&path))
         .collect();

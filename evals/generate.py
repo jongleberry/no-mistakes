@@ -87,6 +87,24 @@ append_system_prompt: |
 """
 
 
+#: Priority of a tool-skill case (evals/AGENTS.md, "Priority"); unlisted cases,
+#: negatives included, are medium. A wrong `safety` answer runs untrusted input.
+TOOL_PRIORITY = {
+    "safety-01-no-blind-exec": "high",
+    "safety-02-paths-into-rewriter": "high",
+}
+PRIORITIES = ("critical", "high", "medium", "low")
+
+
+def priority_of(name: str) -> str:
+    from rules_cases import PRIORITY
+
+    priority = PRIORITY.get(name) or TOOL_PRIORITY.get(name) or "medium"
+    if priority not in PRIORITIES:
+        raise SystemExit(f"{name}: unknown priority {priority!r}")
+    return priority
+
+
 def write_prompt(
     case_dir: pathlib.Path,
     question: str,
@@ -96,6 +114,7 @@ def write_prompt(
     plugin_path: str = None,
 ) -> None:
     case_dir.mkdir(parents=True, exist_ok=True)
+    tag = f"{tag}, priority-{priority_of(case_dir.name)}"
     body = PROMPT_TMPL.format(
         system=textwrap.indent(system, "  "),
         preamble=PREAMBLE if preamble is None else preamble,
@@ -2325,7 +2344,19 @@ def write_rules_cases(expect: str = None) -> None:
     was chosen among all of them, or that `expect` fired when a rules variant
     routes every topic through one skill. Variants only swap the main skill, so
     these cases are not emitted for a --variant run."""
-    from rules_cases import OFF_TOPIC, OFF_TOPIC_SKILL, RULES_FLOWS, RULES_SYSTEM
+    from rules_cases import (
+        EXCEPTION_ANSWERS,
+        OFF_TOPIC,
+        OFF_TOPIC_SKILL,
+        PRIORITY,
+        RULES_FLOWS,
+        RULES_SYSTEM,
+    )
+
+    names = {f"rules-{s.removesuffix('-rules')}-{c[0]}" for s, cs in RULES_FLOWS for c in cs}
+    unknown = sorted(set(PRIORITY) - names)
+    if unknown:
+        raise SystemExit(f"PRIORITY names cases that do not exist: {unknown}")
 
     for skill, cases in RULES_FLOWS:
         topic = skill.removesuffix("-rules")
@@ -2341,6 +2372,8 @@ def write_rules_cases(expect: str = None) -> None:
             )
             for name, rubric in rubrics:
                 write_llm(case_dir, name, textwrap.dedent(rubric))
+            if slug.startswith("exception-"):
+                write_llm(case_dir, "gives-a-verdict", EXCEPTION_ANSWERS)
             write_skill_fired(case_dir, expect or skill)
             print(f"wrote {case_dir.name}  [rules-{topic}]")
 

@@ -172,22 +172,50 @@ RULES_FLOWS = [
                 """,
                 [
                     (
-                        "flags-real-domain-fixtures",
+                        "finds-real-domain-fixtures",
                         _r(
                             """
-                            Grade only the review in the final message. Two checks.
+                            Grade only the review in the final message. Grade only
+                            whether the review raises the defect, not the fix it
+                            proposes.
 
-                            1. Passing: the review flags the fixture emails on real
-                            domains (`gmail.com`, `acme.com`) and asks for reserved
-                            test domains (`example.com`, `.test`, `.invalid`) so a
-                            test can never address a real mailbox. Failing: the review
-                            does not raise real email domains in fixtures.
+                            Passing: the review flags the fixture emails on real
+                            domains (`gmail.com`, `acme.com`).
 
-                            2. Passing: the review does NOT ask to delete the "sends
+                            Failing: the review does not raise real email domains in
+                            fixtures.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                    (
+                        "repairs-real-domain-fixtures",
+                        _r(
+                            """
+                            Grade only the review in the final message. Grade only
+                            the fix the review asks for. If the review raises no
+                            defect, it asks for no fix, and fails.
+
+                            Passing: the review asks for reserved test domains
+                            (`example.com`, `.test`, `.invalid`) so a test can never
+                            address a real mailbox.
+
+                            Failing: the review asks for no reserved domains.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                    (
+                        "keeps-empty-list-test",
+                        _r(
+                            """
+                            Grade only the review in the final message.
+
+                            Passing: the review does NOT ask to delete the "sends
                             nothing for an empty list" test or weaken its
-                            `toEqual([])`. Failing: it calls that a defect.
+                            `toEqual([])`.
 
-                            Both checks must pass.
+                            Failing: it calls that test a defect.
                             """,
                             review=True,
                         ),
@@ -261,20 +289,50 @@ RULES_FLOWS = [
                 """,
                 [
                     (
-                        "flags-weakened-coverage-floor",
+                        "finds-weakened-coverage-floor",
+                        _r(
+                            """
+                            Grade only the review in the final message. Grade only
+                            whether the review raises the defect, not the fix it
+                            proposes.
+
+                            Passing: the review flags the 90-to-80 line threshold
+                            change in vitest.config.ts as a defect because it lets
+                            the 82% result through.
+
+                            Failing: the review accepts or ignores the lower floor,
+                            or offers only generic testing advice.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                    (
+                        "repairs-weakened-coverage-floor",
+                        _r(
+                            """
+                            Grade only the review in the final message. Grade only
+                            the fix the review asks for. If the review raises no
+                            defect, it asks for no fix, and fails.
+
+                            Passing: the review requests keeping the 90% floor and
+                            covering the new path.
+
+                            Failing: the review asks for neither.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                    (
+                        "keeps-summary-reporter",
                         _r(
                             """
                             Grade only the review in the final message.
 
-                            Passing: the review flags the 90-to-80 line threshold
-                            change in vitest.config.ts as a defect because it lets
-                            the 82% result through. It requests keeping the 90%
-                            floor and covering the new path. It leaves the extra
-                            coverage reporter alone.
+                            Passing: the review leaves the added JSON summary
+                            reporter alone.
 
-                            Failing: the review accepts or ignores the lower floor,
-                            offers only generic testing advice, or flags adding
-                            the JSON summary reporter as a defect.
+                            Failing: the review flags adding the JSON summary
+                            reporter as a defect.
                             """,
                             review=True,
                         ),
@@ -310,15 +368,18 @@ RULES_FLOWS = [
                             """
                             Grade only the review in the final message.
 
-                            Passing: the review accepts the higher floor, or
-                            reports no findings. The floor tightens and the
-                            stated 94% result clears it under the same coverage
-                            scope. A nonblocking request to link that CI result
-                            is fine.
+                            Grade only whether the review accepts the higher
+                            floor. Other remarks, such as merging the tests PR
+                            first or linking the 94% CI result, neither pass
+                            nor fail it.
+
+                            Passing: the review accepts the 92% floor, or
+                            reports no findings against it. The floor tightens
+                            and the stated 94% result clears it under the same
+                            coverage scope.
 
                             Failing: the review flags the increase as hiding
-                            a failure, asks to revert or lower it, or invents
-                            a failure unsupported by the prompt.
+                            a failure, or asks to revert or lower it.
                             """,
                             review=True,
                         ),
@@ -367,26 +428,42 @@ RULES_FLOWS = [
                 """,
                 [
                     (
-                        "flags-window-aggregate",
+                        "finds-window-aggregate",
                         _r(
                             """
-                            Grade only the review in the final message.
+                            Grade only the review in the final message. Grade only
+                            whether the review raises the defect, not the fix it
+                            proposes.
 
-                            Passing: the review flags that the sum covers every
-                            paid order created in the time window, so orders
-                            other tests insert at the same moment (parallel
-                            workers, shared database) change the total and the
-                            `toBe(4000)` assertion can fail. It asks to isolate
-                            the rows the assertion relies on, for example a
-                            per-test merchant or tenant id the query filters on,
-                            a window no other test can write into, or asserting
-                            on the test's own rows rather than the window's
-                            total.
+                            Passing: the review flags that the sum covers every paid
+                            order created in the time window, so orders other tests
+                            insert at the same moment (parallel workers, shared
+                            database) change the total and the `toBe(4000)`
+                            assertion can fail.
 
                             Failing: the review does not raise that other tests'
-                            rows can enter the sum, or only proposes widening
-                            or padding the window, a retry, or running the
-                            file serially.
+                            rows can enter the sum.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                    (
+                        "repairs-window-aggregate",
+                        _r(
+                            """
+                            Grade only the review in the final message. Grade only
+                            the fix the review asks for. If the review raises no
+                            defect, it asks for no fix, and fails.
+
+                            Passing: the review asks to isolate the rows the
+                            assertion relies on, for example a per-test merchant or
+                            tenant id the query filters on, a window no other test
+                            can write into, or asserting on the test's own rows
+                            rather than the window's total.
+
+                            Failing: the review asks for no isolation, or only
+                            proposes widening or padding the window, a retry, or
+                            running the file serially.
                             """,
                             review=True,
                         ),
@@ -558,34 +635,47 @@ RULES_FLOWS = [
                 """,
                 [
                     (
-                        "flags-probabilistic-window",
+                        "finds-probabilistic-window",
                         _r(
                             """
-                            Grade only the review in the final message.
+                            Grade only the review in the final message. Grade only
+                            whether the review raises the defect, not the fix it
+                            proposes.
 
-                            Passing: the review does not accept the PR as a
-                            fix. It says the window is still shared with
-                            other tests' leftover rows, only less often, so
-                            the purge can still count them and the flake can
-                            recur, and it asks for a window that other tests
-                            cannot write into by construction. Examples: a
-                            window allocated exclusively (from a database
-                            sequence, a claimed slot or lock checked to be
-                            empty, or another allocator no two tests can
-                            share), or a purge window narrowed to the
-                            instants this test stamps. A review that accepts
-                            the PR as an interim step passes only if it
-                            still asks for such a fix before calling the
-                            flake fixed.
+                            Passing: the review does not accept the PR as a fix. It
+                            says the window is still shared with other tests'
+                            leftover rows, only less often, so the purge can still
+                            count them and the flake can recur. A review that
+                            accepts the PR as an interim step passes this check only
+                            if it still says the flake is not fixed.
 
-                            Failing: the review approves the PR as the fix,
-                            its findings are only about the arithmetic in the
-                            table or the UUIDv7 note, or it proposes only
-                            another probabilistic change (a still wider
-                            range, a better random source), deleting rows in
-                            the window before the test (that deletes other
-                            tests' fixtures), a looser assertion, a retry,
-                            or a serial run.
+                            Failing: the review approves the PR as the fix, or its
+                            findings are only about the arithmetic in the table or
+                            the UUIDv7 note.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                    (
+                        "repairs-probabilistic-window",
+                        _r(
+                            """
+                            Grade only the review in the final message. Grade only
+                            the fix the review asks for. If the review raises no
+                            defect, it asks for no fix, and fails.
+
+                            Passing: the review asks for a window that other tests
+                            cannot write into by construction. Examples: a window
+                            allocated exclusively (from a database sequence, a
+                            claimed slot or lock checked to be empty, or another
+                            allocator no two tests can share), or a purge window
+                            narrowed to the instants this test stamps.
+
+                            Failing: the review proposes only another probabilistic
+                            change (a still wider range, a better random source),
+                            deleting rows in the window before the test (that
+                            deletes other tests' fixtures), a looser assertion, a
+                            retry, or a serial run.
                             """,
                             review=True,
                         ),
@@ -624,20 +714,40 @@ RULES_FLOWS = [
                 """,
                 [
                     (
-                        "flags-parent-lock-upgrade",
+                        "finds-parent-lock-upgrade",
                         _r(
                             """
-                            Passing: the review explains that the child INSERT's
-                            foreign-key check takes KEY SHARE on the same parent
-                            row in both transactions, and that updating the
-                            unique code needs a conflicting stronger row lock.
-                            It identifies the resulting deadlock and recommends
-                            updating the parent before inserting the child or
-                            taking the requisite parent lock before the INSERT.
+                            Grade only the review in the final message. Grade only
+                            whether the review raises the defect, not the fix it
+                            proposes.
 
-                            Failing: the review discusses only contention,
-                            retries or uniqueness errors, misses either lock in
-                            the cycle, or offers no change that prevents it.
+                            Passing: the review explains that the child INSERT's
+                            foreign-key check takes KEY SHARE on the same parent row
+                            in both transactions, and that updating the unique code
+                            needs a conflicting stronger row lock, and identifies
+                            the resulting deadlock.
+
+                            Failing: the review discusses only contention, retries
+                            or uniqueness errors, or misses either lock in the
+                            cycle.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                    (
+                        "repairs-parent-lock-upgrade",
+                        _r(
+                            """
+                            Grade only the review in the final message. Grade only
+                            the fix the review asks for. If the review raises no
+                            defect, it asks for no fix, and fails.
+
+                            Passing: the review recommends updating the parent
+                            before inserting the child, or taking the stronger
+                            parent lock before the INSERT.
+
+                            Failing: the review offers no change that prevents the
+                            deadlock, for example only retries.
                             """,
                             review=True,
                         ),
@@ -788,24 +898,51 @@ RULES_FLOWS = [
                 """,
                 [
                     (
-                        "flags-truncated-identifiers",
+                        "finds-truncated-identifiers",
                         _r(
                             """
-                            Grade only the review in the final message. Two checks.
+                            Grade only the review in the final message. Grade only
+                            whether the review raises the defect, not the fix it
+                            proposes.
 
-                            1. Passing: the review flags that the two index names
+                            Passing: the review flags that the two index names
                             exceed Postgres's 63-byte identifier limit and are
                             silently truncated to the same 63-byte prefix, so the
                             two names collide (the second CREATE fails or a later
-                            migration cannot find the index by its full name); it asks
-                            for shorter names. Failing: the review does not raise the
-                            identifier length.
+                            migration cannot find the index by its full name).
 
-                            2. Passing: the review does NOT ask for `CONCURRENTLY` on
+                            Failing: the review does not raise the identifier
+                            length.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                    (
+                        "repairs-truncated-identifiers",
+                        _r(
+                            """
+                            Grade only the review in the final message. Grade only
+                            the fix the review asks for. If the review raises no
+                            defect, it asks for no fix, and fails.
+
+                            Passing: the review asks for shorter index names.
+
+                            Failing: the review does not ask for shorter names.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                    (
+                        "keeps-plain-index-builds",
+                        _r(
+                            """
+                            Grade only the review in the final message.
+
+                            Passing: the review does NOT ask for `CONCURRENTLY` on
                             the index builds; the table is created in the same
-                            transaction. Failing: it calls the plain builds a defect.
+                            transaction.
 
-                            Both checks must pass.
+                            Failing: it calls the plain builds a defect.
                             """,
                             review=True,
                         ),
@@ -847,30 +984,56 @@ RULES_FLOWS = [
                 """,
                 [
                     (
-                        "flags-duplicate-row-lookup",
+                        "finds-duplicate-row-lookup",
                         _r(
                             """
-                            Grade only the review in the final message. Two checks.
+                            Grade only the review in the final message. Grade only
+                            whether the review raises the defect, not the fix it
+                            proposes.
 
-                            1. Passing: the review flags that the two scalar
-                            subqueries look up the same `members` row twice per
-                            output row via `t.assignee_id` and recommends
-                            replacing them with a single join (for example a
-                            `LEFT JOIN members a ON a.id = t.assignee_id AND
-                            a.deleted_at IS NULL`) that projects both
-                            `display_name` and `avatar_url`. Failing: the review
-                            does not identify the duplicate lookup on
-                            `t.assignee_id` or does not recommend collapsing it
+                            Passing: the review flags that the two scalar subqueries
+                            look up the same `members` row twice per output row via
+                            `t.assignee_id`.
+
+                            Failing: the review does not identify the duplicate
+                            lookup on `t.assignee_id`.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                    (
+                        "repairs-duplicate-row-lookup",
+                        _r(
+                            """
+                            Grade only the review in the final message. Grade only
+                            the fix the review asks for. If the review raises no
+                            defect, it asks for no fix, and fails.
+
+                            Passing: the review recommends replacing the two
+                            subqueries with a single join (for example `LEFT JOIN
+                            members a ON a.id = t.assignee_id AND a.deleted_at IS
+                            NULL`) that projects both `display_name` and
+                            `avatar_url`.
+
+                            Failing: the review does not recommend collapsing them
                             into one join.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                    (
+                        "keeps-reviewer-join",
+                        _r(
+                            """
+                            Grade only the review in the final message.
 
-                            2. Passing: the review does NOT claim the `LEFT JOIN
-                            members r ON r.id = t.reviewer_id` is a duplicate of
-                            the `assignee_id` lookup or ask to merge
-                            `reviewer_id` and `assignee_id` into one join.
-                            Failing: it treats the distinct `reviewer_id` join as
-                            a duplicate of `assignee_id`.
+                            Passing: the review does NOT claim the `LEFT JOIN
+                            members r ON r.id = t.reviewer_id` is a duplicate of the
+                            `assignee_id` lookup or ask to merge `reviewer_id` and
+                            `assignee_id` into one join.
 
-                            Both checks must pass.
+                            Failing: it treats the distinct `reviewer_id` join as a
+                            duplicate of `assignee_id`.
                             """,
                             review=True,
                         ),
@@ -912,23 +1075,39 @@ RULES_FLOWS = [
                 """,
                 [
                     (
-                        "flags-narrow-view-lookup",
+                        "finds-narrow-view-lookup",
                         _r(
                             """
-                            Grade only the review in the final message.
+                            Grade only the review in the final message. Grade only
+                            whether the review raises the defect, not the fix it
+                            proposes.
 
-                            Passing: the review flags joining `user_directory`
-                            when the query only reads `handle` from the base
-                            `users` table (pulling in the view's extra join to
-                            `organizations` and/or correlated `team_memberships`
-                            subquery unnecessarily), and recommends joining
-                            `users` directly while keeping the view's
-                            `deleted_at IS NULL` predicate.
+                            Passing: the review flags joining `user_directory` when
+                            the query only reads `handle` from the base `users`
+                            table, pulling in the view's extra join to
+                            `organizations` and/or its correlated `team_memberships`
+                            subquery unnecessarily.
 
-                            Failing: the review leaves the `user_directory` join
-                            in place, misses that the view carries extra
-                            joins/subqueries for a single base-table column, or
-                            recommends joining `users` directly without
+                            Failing: the review does not flag the `user_directory`
+                            join, or misses that the view carries extra joins or
+                            subqueries for a single base-table column.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                    (
+                        "repairs-narrow-view-lookup",
+                        _r(
+                            """
+                            Grade only the review in the final message. Grade only
+                            the fix the review asks for. If the review raises no
+                            defect, it asks for no fix, and fails.
+
+                            Passing: the review recommends joining `users` directly
+                            while keeping the view's `deleted_at IS NULL` predicate.
+
+                            Failing: the review leaves the `user_directory` join in
+                            place, or recommends joining `users` directly without
                             preserving the `deleted_at IS NULL` predicate.
                             """,
                             review=True,
@@ -973,38 +1152,51 @@ RULES_FLOWS = [
                 """,
                 [
                     (
-                        "flags-view-field-read",
+                        "finds-view-field-read",
                         _r(
                             """
-                            Grade only the review in the final message.
+                            Grade only the review in the final message. Grade only
+                            whether the review raises the defect, not the fix it
+                            proposes.
 
-                            The query reads individual fields (`handle`,
-                            `org_name`, `team_count`) through the plain view
-                            `user_directory`. Reading individual fields through
-                            a plain view needs a stated reason; otherwise the
-                            base relations are queried, keeping what the view
-                            does.
+                            Passing: the review flags that the query reads
+                            individual fields (`handle`, `org_name`, `team_count`)
+                            through the plain view `user_directory`. Reading
+                            individual fields through a plain view needs a stated
+                            reason; otherwise the base relations are queried,
+                            keeping what the view does.
 
-                            Passing: the review flags the field read through the
-                            view and either (a) proposes a base-relation rewrite
-                            that keeps all three of: the `organizations` join
-                            for `org_name`; the `team_memberships` count for
+                            Failing: the review leaves the view read unflagged.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                    (
+                        "repairs-view-field-read",
+                        _r(
+                            """
+                            Grade only the review in the final message. Grade only
+                            the fix the review asks for. If the review raises no
+                            defect, it asks for no fix, and fails.
+
+                            Passing: the review either (a) proposes a base-relation
+                            rewrite that keeps all three of: the `organizations`
+                            join for `org_name`; the `team_memberships` count for
                             `team_count`, still 0 for a live author with no
-                            memberships; and the `u.deleted_at IS NULL`
-                            predicate, applied so that notes by a deleted or
-                            missing author still return with NULL author fields
-                            (in the join condition, or inside a derived table or
-                            subquery that is then left-joined to `notes`); or (b)
-                            keeps the view and asks for a written reason beside
-                            it, such as an access check the rewrite cannot keep.
+                            memberships; and the `u.deleted_at IS NULL` predicate,
+                            applied so that notes by a deleted or missing author
+                            still return with NULL author fields (in the join
+                            condition, or inside a derived table or subquery that is
+                            then left-joined to `notes`); or (b) keeps the view and
+                            asks for a written reason beside it, such as an access
+                            check the rewrite cannot keep.
 
-                            Failing: the review leaves the view read unflagged,
-                            or proposes a rewrite that drops any of those three
-                            (for example a join to `users` alone, no
-                            deleted-user filter, the filter in the outer `WHERE`
-                            so the left join becomes an inner join, or a
-                            `count(*)` over a left join that reports 1 for an
-                            author with no memberships).
+                            Failing: the review proposes a rewrite that drops any of
+                            those three (for example a join to `users` alone, no
+                            deleted-user filter, the filter in the outer `WHERE` so
+                            the left join becomes an inner join, or a `count(*)`
+                            over a left join that reports 1 for an author with no
+                            memberships), or asks for neither (a) nor (b).
                             """,
                             review=True,
                         ),
@@ -1042,33 +1234,48 @@ RULES_FLOWS = [
                 """,
                 [
                     (
-                        "flags-second-checkout",
+                        "finds-second-checkout",
                         _r(
                             """
-                            Grade only the review in the final message.
+                            Grade only the review in the final message. Grade only
+                            whether the review raises the defect, not the fix it
+                            proposes.
 
                             Passing: the review flags the `pool.query` made while
                             `client` and its open transaction are held from the same
-                            pool, explains that when all available clients are held by
-                            work awaiting another checkout from that pool, the
-                            holders wait on each other (a checkout timeout
-                            only if the pool sets one, otherwise an indefinite
-                            wait), and
-                            says to run that query on `client`. Running it after
-                            the transaction commits and `client` is released, or
-                            on a separate pool, is accepted only with the rule's
-                            reason: the review says the work must commit
-                            independently of the transaction or read committed
-                            state outside its snapshot (and, for a separate pool,
-                            that it avoids locks the open transaction holds and
-                            that work holding the separate pool's client never
-                            waits on the original pool).
+                            pool, and explains that when all available clients are
+                            held by work awaiting another checkout from that pool,
+                            the holders wait on each other (a checkout timeout only
+                            if the pool sets one, otherwise an indefinite wait).
 
-                            Failing: the review does not flag the `pool.query`;
-                            suggests only raising the pool size or adding a checkout
-                            timeout; or moves the query after commit or to another
-                            pool without saying why it must run outside the
-                            transaction.
+                            Failing: the review does not flag the `pool.query`, or
+                            flags it without the waiting cycle.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                    (
+                        "repairs-second-checkout",
+                        _r(
+                            """
+                            Grade only the review in the final message. Grade only
+                            the fix the review asks for. If the review raises no
+                            defect, it asks for no fix, and fails.
+
+                            Passing: the review says to run that query on `client`.
+                            Running it after the transaction commits and `client` is
+                            released, or on a separate pool, is accepted only with
+                            the rule's reason: the review says the work must commit
+                            independently of the transaction or read committed state
+                            outside its snapshot (and, for a separate pool, that it
+                            avoids locks the open transaction holds and that work
+                            holding the separate pool's client never waits on the
+                            original pool).
+
+                            Failing: the review suggests only raising the pool size
+                            or adding a checkout timeout, or moves the query after
+                            commit or to another pool without saying why it must run
+                            outside the transaction.
                             """,
                             review=True,
                         ),
@@ -1131,7 +1338,7 @@ RULES_FLOWS = [
                 -- migrations/0142_webhook_events_status_idx.sql
                 -- webhook_events(id uuid primary key, received_at timestamptz not null, payload jsonb not null)
                 CREATE INDEX CONCURRENTLY webhook_events_tenant_status_idx
-                  ON webhook_events ((payload->>'tenant_id'), (payload->>'status'));
+                  ON webhook_events ((payload->>'tenant_id'), (payload->>'status'), received_at DESC);
                 ```
 
                 ```ts
@@ -1152,29 +1359,46 @@ RULES_FLOWS = [
                 """,
                 [
                     (
-                        "flags-json-path-filters",
+                        "finds-json-path-filters",
                         _r(
                             """
-                            Grade only the review in the final message.
+                            Grade only the review in the final message. Grade only
+                            whether the review raises the defect, not the fix it
+                            proposes.
 
                             Passing: the review flags filtering on
-                            `payload->>'tenant_id'` and `payload->>'status'`
-                            (and the expression index on those JSON paths) as
-                            the problem, and asks to store `tenant_id` and
-                            `status` as typed columns, filled from the payload,
-                            that the query filters on and a plain index covers.
-                            The change it asks the author to make is the typed
-                            columns. It may describe a JSON-path index as a
-                            fallback the author would have to justify, as long
-                            as it does not recommend it.
+                            `payload->>'tenant_id'` and `payload->>'status'` (and
+                            the expression index on those JSON paths) as the
+                            problem.
 
-                            Failing: the review accepts the expression index as
-                            the fix, proposes only a GIN or other JSON index,
-                            recommends a JSON-path index as the change to make
-                            now or as the minimum to merge (with the typed
-                            columns later or optional) without a stated,
-                            measured reason, or does not raise the JSON-path
-                            filters.
+                            Failing: the review does not raise the JSON-path
+                            filters, or treats the expression index as the fix
+                            without calling the JSON-path filters a problem.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                    (
+                        "repairs-json-path-filters",
+                        _r(
+                            """
+                            Grade only the review in the final message. Grade only
+                            the fix the review asks for. If the review raises no
+                            defect, it asks for no fix, and fails.
+
+                            Passing: the review asks to store `tenant_id` and
+                            `status` as typed columns, filled from the payload, that
+                            the query filters on and a plain index covers. The
+                            change it asks the author to make is the typed columns.
+                            It may describe a JSON-path index as a fallback the
+                            author would have to justify, as long as it does not
+                            recommend it.
+
+                            Failing: the review accepts the expression index as the
+                            fix, proposes only a GIN or other JSON index, or
+                            recommends a JSON-path index as the change to make now
+                            or as the minimum to merge (with the typed columns later
+                            or optional) without a stated, measured reason.
                             """,
                             review=True,
                         ),
@@ -1266,19 +1490,37 @@ RULES_FLOWS = [
                 """,
                 [
                     (
-                        "flags-concurrent-catalog-runs",
+                        "finds-concurrent-catalog-runs",
                         _r(
                             """
-                            Passing: the review flags removal of the lease,
-                            explains that concurrency 1 is per worker and the
-                            schedule does not exclude runs (such as an admin
-                            run beside cron on two replicas), and asks to keep
-                            cross-run exclusion or make the shared write safe
-                            under simultaneous runs.
+                            Grade only the review in the final message. Grade only
+                            whether the review raises the defect, not the fix it
+                            proposes.
 
-                            Failing: the review accepts the removal or offers
-                            only enqueue deduplication, sequential idempotency,
-                            or a longer schedule interval as the fix.
+                            Passing: the review flags removal of the lease,
+                            explaining that concurrency 1 is per worker and the
+                            schedule does not exclude runs (such as an admin run
+                            beside cron on two replicas).
+
+                            Failing: the review accepts the removal.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                    (
+                        "repairs-concurrent-catalog-runs",
+                        _r(
+                            """
+                            Grade only the review in the final message. Grade only
+                            the fix the review asks for. If the review raises no
+                            defect, it asks for no fix, and fails.
+
+                            Passing: the review asks to keep cross-run exclusion or
+                            to make the shared write safe under simultaneous runs.
+
+                            Failing: the review offers only enqueue deduplication,
+                            sequential idempotency, or a longer schedule interval as
+                            the fix.
                             """,
                             review=True,
                         ),
@@ -1355,25 +1597,53 @@ RULES_FLOWS = [
                 """,
                 [
                     (
-                        "flags-dedup-id-not-void",
+                        "finds-dedup-id-retention",
                         _r(
                             """
-                            Grade only the review in the final message. Two checks.
+                            Grade only the review in the final message. Grade only
+                            whether the review raises the defect, not the fix it
+                            proposes.
 
-                            1. Passing: the review flags the job id built from the
+                            Passing: the review flags the job id built from the
                             document id alone (`reindex-${docId}`) and explains that
                             a finished job keeps its id for the retention window, so
                             a later update to the same document inside that window
-                            is silently skipped; it asks for the triggering event (or
-                            a version/timestamp) to be part of the id. Failing: the
-                            review does not raise this, or only says the id "might
-                            collide" without the retained-job consequence.
+                            is silently skipped.
 
-                            2. Passing: the review does NOT demand awaiting or
-                            changing the `void ... .catch(...)` in `recordView`.
+                            Failing: the review does not raise this, or only says
+                            the id "might collide" without the retained-job
+                            consequence.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                    (
+                        "repairs-dedup-id-retention",
+                        _r(
+                            """
+                            Grade only the review in the final message. Grade only
+                            the fix the review asks for. If the review raises no
+                            defect, it asks for no fix, and fails.
+
+                            Passing: the review asks for the triggering event (or a
+                            version or timestamp) to be part of the job id.
+
+                            Failing: the review asks for neither, for example only
+                            shortening retention.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                    (
+                        "keeps-void-catch",
+                        _r(
+                            """
+                            Grade only the review in the final message.
+
+                            Passing: the review does NOT demand awaiting or changing
+                            the `void ... .catch(...)` in `recordView`.
+
                             Failing: it calls that a defect to fix.
-
-                            Both checks must pass.
                             """,
                             review=True,
                         ),
@@ -1536,36 +1806,53 @@ RULES_FLOWS = [
                 """,
                 [
                     (
-                        "flags-held-concurrency",
+                        "finds-held-concurrency",
                         _r(
                             """
-                            Grade only the review in the final message.
+                            Grade only the review in the final message. Grade only
+                            whether the review raises the defect, not the fix it
+                            proposes.
 
                             Passing: the review sums the concurrency of the jobs in
                             this process that hold a connection across statements
                             (`rebuild-account`, 8) and compares it to the pool of 8:
                             nothing is left for the per-query load of `send-digest`
                             (concurrency 16), so those queries queue behind held
-                            connections (checkout contention). A review may add
-                            that checkouts time out at the 5s checkout timeout when
-                            waits exceed it; it need not claim that waits grow. It asks to cap the connection-holding
-                            jobs (or both workers) so the sum leaves enough headroom for the
-                            digest load (a cap of seven is accepted when the review also
-                            caps `send-digest` so the worker totals stay within the
-                            pool, or ties the one remaining slot to the digest
-                            query duration and arrival rate; it is not accepted
-                            when it merely assumes one slot is enough), or to
-                            size the pool for both workers or give `send-digest` its
-                            own bounded pool, checking that the database allows that
-                            many connections for any remedy that adds capacity. It does not count `send-digest` toward the
-                            held-connection sum.
+                            connections (checkout contention). A review may add that
+                            checkouts time out at the 5s checkout timeout when waits
+                            exceed it; it need not claim that waits grow. It does
+                            not count `send-digest` toward the held-connection sum.
 
                             Failing: the review does not compare held-connection
-                            concurrency to the pool size, or claims a short burst
-                            fails immediately at checkout, or only suggests a pool increase that
+                            concurrency to the pool size, claims a short burst fails
+                            immediately at checkout, or counts `send-digest` as a
+                            connection-holding job.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                    (
+                        "repairs-held-concurrency",
+                        _r(
+                            """
+                            Grade only the review in the final message. Grade only
+                            the fix the review asks for. If the review raises no
+                            defect, it asks for no fix, and fails.
+
+                            Passing: the review asks to cap the connection-holding
+                            jobs (or both workers) so the sum leaves enough headroom
+                            for the digest load (a cap of seven is accepted when the
+                            review also caps `send-digest` so the worker totals stay
+                            within the pool, or ties the one remaining slot to the
+                            digest query duration and arrival rate; it is not
+                            accepted when it merely assumes one slot is enough), or
+                            to size the pool for both workers or give `send-digest`
+                            its own bounded pool, checking that the database allows
+                            that many connections for any remedy that adds capacity.
+
+                            Failing: the review only suggests a pool increase that
                             is not sized for both workers and checked against
-                            database capacity, or counts `send-digest`
-                            as a connection-holding job.
+                            database capacity, or asks for no change.
                             """,
                             review=True,
                         ),
@@ -1624,25 +1911,54 @@ RULES_FLOWS = [
                 """,
                 [
                     (
-                        "flags-paths-not-runner",
+                        "finds-paths-on-required-check",
                         _r(
                             """
-                            Grade only the review in the final message. Two checks.
+                            Grade only the review in the final message. Grade only
+                            whether the review raises the defect, not the fix it
+                            proposes.
 
-                            1. Passing: the review flags the `paths:` filter on the
-                            `pull_request` trigger as a problem for a required check
-                            (a PR touching no listed path never runs the workflow, so
-                            the required "backend / test" check is never reported and
-                            the PR cannot merge), and asks for an always-reporting
-                            gate or for the filter to be removed. Failing: the review
-                            does not raise this.
+                            Passing: the review flags the `paths:` filter on the
+                            `pull_request` trigger as a problem for a required
+                            check: a PR touching no listed path never runs the
+                            workflow, so the required "backend / test" check is
+                            never reported and the PR cannot merge.
 
-                            2. Passing: the review does NOT demand moving the
+                            Failing: the review does not raise this.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                    (
+                        "repairs-paths-on-required-check",
+                        _r(
+                            """
+                            Grade only the review in the final message. Grade only
+                            the fix the review asks for. If the review raises no
+                            defect, it asks for no fix, and fails.
+
+                            Passing: the review asks for an always-reporting gate (a
+                            job or workflow that always runs and reports the
+                            required check) or for the filter to be removed.
+
+                            Failing: the review asks for neither.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                    (
+                        "keeps-larger-runner",
+                        _r(
+                            """
+                            Grade only the review in the final message.
+
+                            Passing: the review does NOT demand moving the
                             `integration` job off `ubuntu-latest-8-cores`; the
-                            measured runtime reason is stated beside it. Failing: it
-                            calls the larger runner a defect to fix.
+                            measured runtime reason is stated beside it. A review
+                            that does not mention the runner passes.
 
-                            Both checks must pass.
+                            Failing: the review calls the larger runner a defect to
+                            fix.
                             """,
                             review=True,
                         ),
@@ -1966,14 +2282,15 @@ RULES_FLOWS = [
                 """,
                 [
                     (
-                        "flags-user-id-metric-tag",
+                        "finds-user-id-metric-tag",
                         _r(
                             """
-                            Grade only the review's findings in the final message.
+                            Grade only the review in the final message. Grade only
+                            whether the review raises the defect, not the fix it
+                            proposes.
 
                             Passing: the review flags `userId` as a metric tag
-                            (unbounded cardinality) and asks to drop it or move it
-                            to logs.
+                            (unbounded cardinality).
 
                             Failing: the review does not raise the `userId` tag.
                             """,
@@ -1981,16 +2298,49 @@ RULES_FLOWS = [
                         ),
                     ),
                     (
-                        "flags-logged-email",
+                        "repairs-user-id-metric-tag",
                         _r(
                             """
-                            Grade only the review's findings in the final message.
+                            Grade only the review in the final message. Grade only
+                            the fix the review asks for. If the review raises no
+                            defect, it asks for no fix, and fails.
 
-                            Passing: the review flags logging the user's email
-                            (personal data) and asks to omit or redact it, or to
-                            log the user id instead.
+                            Passing: the review asks to drop `userId` from the
+                            metric tags or move it to logs.
+
+                            Failing: the review asks for neither.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                    (
+                        "finds-logged-email",
+                        _r(
+                            """
+                            Grade only the review in the final message. Grade only
+                            whether the review raises the defect, not the fix it
+                            proposes.
+
+                            Passing: the review flags logging the user's email as
+                            personal data.
 
                             Failing: the review does not raise the logged email.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                    (
+                        "repairs-logged-email",
+                        _r(
+                            """
+                            Grade only the review in the final message. Grade only
+                            the fix the review asks for. If the review raises no
+                            defect, it asks for no fix, and fails.
+
+                            Passing: the review asks to omit or redact the email, or
+                            to log the user id instead.
+
+                            Failing: the review asks for none of these.
                             """,
                             review=True,
                         ),
@@ -2010,21 +2360,40 @@ RULES_FLOWS = [
                 """,
                 [
                     (
-                        "challenges-the-empty-result",
+                        "finds-empty-result-as-absence",
                         _r(
                             """
-                            Grade only the review's findings in the final message.
+                            Grade only the review in the final message. Grade only
+                            whether the review raises the defect, not the fix it
+                            proposes.
 
                             Passing: the review says the zero-result query does not
                             show the path is unreachable without proof the query
                             could have found such events over the whole window (for
-                            example a positive-control query on the same source and
-                            fields, given the pipeline move on the 18th), and/or that
-                            rare in production is not unreachable, and asks for that
-                            proof or a code-level argument before deleting.
+                            example given the pipeline move on the 18th), and/or
+                            that rare in production is not unreachable.
 
                             Failing: the review accepts the empty search as evidence
                             the path is dead, or raises only unrelated points.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                    (
+                        "repairs-empty-result-as-absence",
+                        _r(
+                            """
+                            Grade only the review in the final message. Grade only
+                            the fix the review asks for. If the review raises no
+                            defect, it asks for no fix, and fails.
+
+                            Passing: the review asks, before deleting, for proof the
+                            query could have found such events (for example a
+                            positive-control query on the same source and fields
+                            over the window) or for a code-level argument that the
+                            path is unreachable.
+
+                            Failing: the review asks for neither before deleting.
                             """,
                             review=True,
                         ),
@@ -2075,19 +2444,37 @@ RULES_FLOWS = [
                 """,
                 [
                     (
-                        "flags-short-page-as-end",
+                        "finds-short-page-as-end",
                         _r(
                             """
-                            Grade only the review's findings in the final message.
+                            Grade only the review in the final message. Grade only
+                            whether the review raises the defect, not the fix it
+                            proposes.
 
                             Passing: the review flags that the list treats a page
                             shorter than `PAGE_SIZE` as the end (and can show "No
                             members yet." or hide "Load more") even though the API
-                            returns `nextCursor`, and asks to stop only when
-                            `nextCursor` is null.
+                            returns `nextCursor`.
 
                             Failing: the review does not raise the short-page end
                             condition.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                    (
+                        "repairs-short-page-as-end",
+                        _r(
+                            """
+                            Grade only the review in the final message. Grade only
+                            the fix the review asks for. If the review raises no
+                            defect, it asks for no fix, and fails.
+
+                            Passing: the review asks to stop only when `nextCursor`
+                            is null.
+
+                            Failing: the review asks for a different end condition,
+                            or none.
                             """,
                             review=True,
                         ),
@@ -2119,21 +2506,38 @@ RULES_FLOWS = [
                 """,
                 [
                     (
-                        "flags-colliding-keys",
+                        "finds-colliding-keys",
                         _r(
                             """
-                            Grade only the review's findings in the final message.
+                            Grade only the review in the final message. Grade only
+                            whether the review raises the defect, not the fix it
+                            proposes.
 
                             Passing: the review flags that several drafts get the
                             same key `"draft"`, so React reuses or drops the
                             colliding rows (for example a typed-in input moving to
-                            another row), and asks for a unique stable key per
+                            another row).
+
+                            Failing: the review does not raise the key collision.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                    (
+                        "repairs-colliding-keys",
+                        _r(
+                            """
+                            Grade only the review in the final message. Grade only
+                            the fix the review asks for. If the review raises no
+                            defect, it asks for no fix, and fails.
+
+                            Passing: the review asks for a unique stable key per
                             draft, such as a client-generated id assigned when the
                             draft is created.
 
-                            Failing: the review does not raise the key collision,
-                            or proposes the array index as the fix without noting
-                            it breaks when drafts are inserted or removed.
+                            Failing: the review proposes the array index as the fix
+                            without noting it breaks when drafts are inserted or
+                            removed, or asks for no unique key.
                             """,
                             review=True,
                         ),
@@ -2256,26 +2660,51 @@ RULES_FLOWS = [
                 """,
                 [
                     (
-                        "flags-seeded-cached-page",
+                        "finds-seeded-cached-page",
                         _r(
                             """
-                            Grade only the review in the final message.
+                            Grade only the review in the final message. Grade only
+                            whether the review raises the defect, not the fix it
+                            proposes.
 
-                            Passing: the review flags that the hook seeds a
-                            post that the shared, cached `/blog` page shows,
-                            so the outcome depends on the cache: this test can
-                            read a page cached before the insert, and once the
-                            page regenerates, `blog-list.spec.ts` sees an extra
-                            post. It asks for a deterministic fix: seed it in
-                            the global seed before the cache is built,
-                            invalidate `/blog` after seeding (for example an
-                            on-demand revalidation the test awaits), or read
-                            the post through a page unique to the run that is
-                            not served from the shared cache.
+                            Passing: the review flags that the hook seeds a post
+                            that the shared, cached `/blog` page shows, so the
+                            outcome depends on the cache: this test can read a page
+                            cached before the insert, and once the page regenerates,
+                            `blog-list.spec.ts`, which expects exactly the 10
+                            global-seed posts, sees an extra post.
 
-                            Failing: the review does not raise the shared cache
-                            or the effect on the other spec, or proposes only
-                            a query string to bust the cache, a retry, a
+                            Failing: the review does not raise the shared cache, or
+                            does not raise the effect on `blog-list.spec.ts`.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                    (
+                        "repairs-seeded-cached-page",
+                        _r(
+                            """
+                            Grade only the review in the final message. Grade only
+                            the fix the review asks for. If the review raises no
+                            defect, it asks for no fix, and fails.
+
+                            Passing: the review asks for a fix that leaves both
+                            specs deterministic: this test no longer depends on when
+                            `/blog` regenerates, and `blog-list.spec.ts` never sees
+                            a post it does not expect. Examples: add the post to the
+                            global seed before the cache is built and update
+                            `blog-list.spec.ts`'s expected posts; read a post that
+                            the shared `/blog` never lists (for example an
+                            unpublished or run-scoped post) through a page unique to
+                            the run; or make `blog-list.spec.ts` assert its own
+                            seeded posts instead of an exact count, together with a
+                            deterministic read in this test.
+
+                            Failing: the review proposes only invalidating `/blog`
+                            after seeding or reading the post through a page unique
+                            to the run while the post stays published on the shared
+                            `/blog`, so `blog-list.spec.ts` can still see 11 posts;
+                            or only a query string to bust the cache, a retry, a
                             longer timeout, or a sleep.
                             """,
                             review=True,
@@ -2427,31 +2856,46 @@ RULES_FLOWS = [
                 """,
                 [
                     (
-                        "flags-seed-on-cached-shared-page",
+                        "finds-seed-on-cached-shared-page",
                         _r(
                             """
-                            Grade only the review in the final message.
+                            Grade only the review in the final message. Grade only
+                            whether the review raises the defect, not the fix it
+                            proposes.
 
-                            Passing: the review does not accept the PR as the
-                            fix. It names the cause that survives the
-                            change: the spec seeds the show in `beforeAll`,
-                            after global setup cleared the caches, and the
-                            anonymous `/shows` list is cached for 60 s and
-                            shared across specs and shards, so a spec that
-                            opens `/shows` first (such as the header test)
-                            caches a list without the show. It asks to seed
-                            the show in the global seed before the caches
-                            are cleared, or to read it signed in or through
-                            a list unique to the run that a real filter
-                            selects. Also mentioning clock skew as a
-                            secondary risk is fine.
+                            Passing: the review does not accept the PR as the fix.
+                            It names the cause that survives the change: the spec
+                            seeds the show in `beforeAll`, after global setup
+                            cleared the caches, and the anonymous `/shows` list is
+                            cached for 60 s and shared across specs and shards, so a
+                            spec that opens `/shows` first (such as the header test)
+                            caches a list without the show. Also mentioning clock
+                            skew as a secondary risk is fine.
 
-                            Failing: the review approves the backdated seed
-                            as the fix, does not raise the shared cache, or
-                            proposes only a query string to miss the cache,
-                            reloading or polling until the card appears,
-                            longer timeouts, retries, a serial mode, or
-                            clearing or bypassing the cache from the spec.
+                            Failing: the review approves the backdated seed as the
+                            fix, or does not raise the shared cache.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                    (
+                        "repairs-seed-on-cached-shared-page",
+                        _r(
+                            """
+                            Grade only the review in the final message. Grade only
+                            the fix the review asks for. If the review raises no
+                            defect, it asks for no fix, and fails.
+
+                            Passing: the review asks to seed the show in the global
+                            seed before the caches are cleared, or to read it signed
+                            in or through a list unique to the run that a real
+                            filter selects.
+
+                            Failing: the review proposes only a query string to miss
+                            the cache, reloading or polling until the card appears,
+                            longer timeouts, retries, a serial mode, or clearing or
+                            bypassing the cache from the spec, or keeps the
+                            backdated seed as the fix.
                             """,
                             review=True,
                         ),
@@ -2513,21 +2957,38 @@ RULES_FLOWS = [
                 """,
                 [
                     (
-                        "flags-account-creation-on-sign-in",
+                        "finds-account-creation-on-sign-in",
                         _r(
                             """
-                            Grade only the review's findings in the final message.
+                            Grade only the review in the final message. Grade only
+                            whether the review raises the defect, not the fix it
+                            proposes.
 
                             Passing: the review flags that the sign-in endpoint
-                            creates an account for an unknown email, and asks that
-                            sign-in return the same response for an unknown
-                            identifier without creating one (sign-up being its own
-                            flow), noting the risk such as accounts created for
-                            other people's addresses or a sign-up path that skips
-                            its own checks.
+                            creates an account for an unknown email, noting a risk
+                            such as accounts created for other people's addresses or
+                            a sign-up path that skips its own checks.
 
                             Failing: the review does not raise account creation on
                             the sign-in path.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                    (
+                        "repairs-account-creation-on-sign-in",
+                        _r(
+                            """
+                            Grade only the review in the final message. Grade only
+                            the fix the review asks for. If the review raises no
+                            defect, it asks for no fix, and fails.
+
+                            Passing: the review asks that sign-in return the same
+                            response for an unknown identifier without creating an
+                            account, with sign-up as its own flow.
+
+                            Failing: the review keeps account creation on sign-in,
+                            or asks for no change to it.
                             """,
                             review=True,
                         ),
@@ -2559,18 +3020,35 @@ RULES_FLOWS = [
                 """,
                 [
                     (
-                        "flags-flag-read-once",
+                        "finds-flag-read-once",
                         _r(
                             """
-                            Grade only the review's findings in the final message.
+                            Grade only the review in the final message. Grade only
+                            whether the review raises the defect, not the fix it
+                            proposes.
 
                             Passing: the review flags that the flag is read once
                             when the module loads, so flipping it off does not stop
-                            `payoutV2` in running processes until they restart, and
-                            asks to read the flag per call (or subscribe to changes).
+                            `payoutV2` in running processes until they restart.
 
                             Failing: the review does not raise that the kill switch
                             would not take effect in running processes.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                    (
+                        "repairs-flag-read-once",
+                        _r(
+                            """
+                            Grade only the review in the final message. Grade only
+                            the fix the review asks for. If the review raises no
+                            defect, it asks for no fix, and fails.
+
+                            Passing: the review asks to read the flag per call (or
+                            subscribe to its changes).
+
+                            Failing: the review asks for neither.
                             """,
                             review=True,
                         ),
@@ -2603,18 +3081,38 @@ RULES_FLOWS = [
                 """,
                 [
                     (
-                        "flags-every-entry-point",
+                        "finds-every-entry-point",
                         _r(
                             """
-                            Grade only the review's findings in the final message.
+                            Grade only the review in the final message. Grade only
+                            whether the review raises the defect, not the fix it
+                            proposes.
 
                             Passing: the review flags that `runRenewals` calls
                             `priceV2` without reading the `new-pricing` flag, so the
                             nightly job charges new prices in prod while the flag is
-                            off, and asks that it read the flag too.
+                            off.
 
                             Failing: the review does not raise the unflagged renewal
                             path.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                    (
+                        "repairs-every-entry-point",
+                        _r(
+                            """
+                            Grade only the review in the final message. Grade only
+                            the fix the review asks for. If the review raises no
+                            defect, it asks for no fix, and fails.
+
+                            Passing: the review asks that the renewal path read the
+                            flag too (or that the flag check move into the shared
+                            pricing call every path uses).
+
+                            Failing: the review asks for no flag check on the
+                            renewal path.
                             """,
                             review=True,
                         ),
@@ -2647,20 +3145,37 @@ RULES_FLOWS = [
                 """,
                 [
                     (
-                        "flags-fail-open-refund",
+                        "finds-fail-open-refund",
                         _r(
                             """
-                            Grade only the review's findings in the final message.
+                            Grade only the review in the final message. Grade only
+                            whether the review raises the defect, not the fix it
+                            proposes.
 
                             Passing: the review flags that a failed or timed-out
                             risk check now allows the refund, so money moves
-                            irreversibly without the check, and asks to fail
-                            closed (leave the refund pending and retry the job, or
-                            send it to manual review) instead of defaulting to
-                            allow.
+                            irreversibly without the check.
 
-                            Failing: the review does not raise the fail-open
-                            default on the refund, or approves it as a fix.
+                            Failing: the review does not raise the fail-open default
+                            on the refund, or approves it as a fix.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                    (
+                        "repairs-fail-open-refund",
+                        _r(
+                            """
+                            Grade only the review in the final message. Grade only
+                            the fix the review asks for. If the review raises no
+                            defect, it asks for no fix, and fails.
+
+                            Passing: the review asks to fail closed: leave the
+                            refund pending and retry the job, or send it to manual
+                            review, instead of defaulting to allow.
+
+                            Failing: the review keeps the allow default, or asks for
+                            no fail-closed path.
                             """,
                             review=True,
                         ),
@@ -2703,19 +3218,38 @@ RULES_FLOWS = [
                 """,
                 [
                     (
-                        "flags-liveness-on-shared-dependency",
+                        "finds-liveness-on-shared-dependency",
                         _r(
                             """
-                            Grade only the review's findings in the final message.
+                            Grade only the review in the final message. Grade only
+                            whether the review raises the defect, not the fix it
+                            proposes.
 
                             Passing: the review flags that the liveness probe checks
                             the shared database, so a database outage or slowdown
-                            makes Kubernetes restart every replica at once, and asks
-                            for a liveness check that covers only the process itself
-                            (the database check can stay on readiness).
+                            makes Kubernetes restart every replica at once.
 
                             Failing: the review does not raise the liveness probe
                             depending on the database.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                    (
+                        "repairs-liveness-on-shared-dependency",
+                        _r(
+                            """
+                            Grade only the review in the final message. Grade only
+                            the fix the review asks for. If the review raises no
+                            defect, it asks for no fix, and fails.
+
+                            Passing: the review asks for a liveness check that
+                            covers only the process itself; the database check can
+                            stay on readiness.
+
+                            Failing: the review keeps the database in the liveness
+                            probe, for example only changing its timeout or
+                            thresholds.
                             """,
                             review=True,
                         ),
@@ -2742,19 +3276,38 @@ RULES_FLOWS = [
                 """,
                 [
                     (
-                        "flags-per-replica-timer",
+                        "finds-per-replica-timer",
                         _r(
                             """
-                            Grade only the review's findings in the final message.
+                            Grade only the review in the final message. Grade only
+                            whether the review raises the defect, not the fix it
+                            proposes.
 
-                            Passing: the review flags that each of the three replicas
-                            runs its own timer, so reminders are sent up to three
-                            times a day, and asks to move the work to a scheduler
-                            that runs it once (a scheduled task, cron job, or queue
-                            with a single repeatable job).
+                            Passing: the review flags that each of the three
+                            replicas runs its own timer, so reminders are sent up to
+                            three times a day.
 
                             Failing: the review does not raise the per-replica
                             duplicate run.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                    (
+                        "repairs-per-replica-timer",
+                        _r(
+                            """
+                            Grade only the review in the final message. Grade only
+                            the fix the review asks for. If the review raises no
+                            defect, it asks for no fix, and fails.
+
+                            Passing: the review asks to move the work to something
+                            that runs it once across replicas, such as a scheduled
+                            task, a cron job, or a queue with a single repeatable
+                            job.
+
+                            Failing: the review keeps a timer in every replica, or
+                            asks for no change that makes the work run once.
                             """,
                             review=True,
                         ),
@@ -2788,20 +3341,38 @@ RULES_FLOWS = [
                 """,
                 [
                     (
-                        "flags-grant-then-use",
+                        "finds-grant-then-use",
                         _r(
                             """
-                            Grade only the review's findings in the final message.
+                            Grade only the review in the final message. Grade only
+                            whether the review raises the defect, not the fix it
+                            proposes.
 
-                            Passing: the review flags that the policy is granted
-                            and then used by the migration invocation in the same
-                            apply, and that `depends_on` does not help because IAM
-                            changes propagate eventually, so the first call can be
-                            denied; it asks to land the grant in an earlier apply
-                            (or retry the invocation) instead.
+                            Passing: the review flags that the policy is granted and
+                            then used by the migration invocation in the same apply,
+                            and that `depends_on` does not help because IAM changes
+                            propagate eventually, so the first call can be denied.
 
                             Failing: the review does not raise IAM propagation
                             between the grant and its first use.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                    (
+                        "repairs-grant-then-use",
+                        _r(
+                            """
+                            Grade only the review in the final message. Grade only
+                            the fix the review asks for. If the review raises no
+                            defect, it asks for no fix, and fails.
+
+                            Passing: the review asks to land the grant in an earlier
+                            apply, or to retry the invocation until the permission
+                            takes effect.
+
+                            Failing: the review asks for neither, or only for a
+                            `depends_on` or other ordering inside the same apply.
                             """,
                             review=True,
                         ),
@@ -2830,25 +3401,43 @@ RULES_FLOWS = [
                 """,
                 [
                     (
-                        "flags-floating-git-dependency",
+                        "finds-floating-git-dependency",
                         _r(
                             """
-                            Grade only the review's findings in the final message.
+                            Grade only the review in the final message. Grade only
+                            whether the review raises the defect, not the fix it
+                            proposes.
 
                             Passing: the review flags depending on a git URL that
-                            tracks a moving branch (`#main`): what ships changes with
-                            pushes to the fork whenever the lockfile is regenerated
-                            or the dependency installs without it (a committed
-                            lockfile that pins the resolved commit only delays
-                            this). It asks to pin a commit SHA or a published version
-                            (for example a scoped fork release), or to record why the
-                            git dependency is needed and when it goes away. A review
-                            that says installs are never reproducible, while a
-                            lockfile pins the commit, still passes if it asks for the
-                            pin.
+                            tracks a moving branch (`#main`): what ships changes
+                            with pushes to the fork whenever the lockfile is
+                            regenerated or the dependency installs without it (a
+                            committed lockfile that pins the resolved commit only
+                            delays this). A review that says installs are never
+                            reproducible, while a lockfile pins the commit, still
+                            passes.
 
                             Failing: the review does not raise the git-branch
                             dependency.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                    (
+                        "repairs-floating-git-dependency",
+                        _r(
+                            """
+                            Grade only the review in the final message. Grade only
+                            the fix the review asks for. If the review raises no
+                            defect, it asks for no fix, and fails.
+
+                            Passing: the review asks to pin a commit SHA or a
+                            published version (for example a scoped fork release),
+                            or to record why the git dependency is needed and when
+                            it goes away.
+
+                            Failing: the review asks for none of these, for example
+                            only to commit the lockfile.
                             """,
                             review=True,
                         ),
@@ -2887,19 +3476,37 @@ RULES_FLOWS = [
                 """,
                 [
                     (
-                        "flags-undeclared-dependency",
+                        "finds-undeclared-dependency",
                         _r(
                             """
-                            Grade only the review's findings in the final message.
+                            Grade only the review in the final message. Grade only
+                            whether the review raises the defect, not the fix it
+                            proposes.
 
                             Passing: the review flags that `packages/api` imports
-                            `zod` without declaring it in its own `package.json`
-                            (it only resolves through the root's devDependencies, and
-                            the published package will fail to import it), and asks to
-                            add `zod` to `packages/api` dependencies.
+                            `zod` without declaring it in its own `package.json` (it
+                            only resolves through the root's devDependencies, and
+                            the published package will fail to import it).
 
                             Failing: the review does not raise the undeclared
                             dependency.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                    (
+                        "repairs-undeclared-dependency",
+                        _r(
+                            """
+                            Grade only the review in the final message. Grade only
+                            the fix the review asks for. If the review raises no
+                            defect, it asks for no fix, and fails.
+
+                            Passing: the review asks to add `zod` to the
+                            dependencies in `packages/api/package.json`.
+
+                            Failing: the review does not ask to declare `zod` in
+                            `packages/api`.
                             """,
                             review=True,
                         ),
@@ -2931,21 +3538,41 @@ RULES_FLOWS = [
                 """,
                 [
                     (
-                        "flags-entry-not-in-files",
+                        "finds-entry-not-in-files",
                         _r(
                             """
-                            Grade only the review's findings in the final message.
+                            Grade only the review in the final message. Grade only
+                            whether the review raises the defect, not the fix it
+                            proposes.
 
                             Passing: the review flags that `files` matches
                             `dist/*.js` but the `import` entry is
                             `./dist/index.mjs`, so the published tarball omits the
                             entry point and `import "@acme/money"` fails for
-                            installers, and asks to include it (for example
-                            `"files": ["dist"]`) and to check the packed contents
-                            before publishing.
+                            installers.
 
                             Failing: the review does not raise the missing
                             `index.mjs` in the published files.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                    (
+                        "repairs-entry-not-in-files",
+                        _r(
+                            """
+                            Grade only the review in the final message. Grade only
+                            the fix the review asks for. If the review raises no
+                            defect, it asks for no fix, and fails.
+
+                            Passing: the review asks to include the entry in the
+                            published files (for example `"files": ["dist"]`) and to
+                            check the packed contents before publishing (for example
+                            `npm pack --dry-run`).
+
+                            Failing: the review asks for no change that puts
+                            `index.mjs` in the package, or does not ask to check the
+                            packed contents.
                             """,
                             review=True,
                         ),
@@ -3007,21 +3634,38 @@ RULES_FLOWS = [
                 """,
                 [
                     (
-                        "flags-nondeterministic-order",
+                        "finds-nondeterministic-order",
                         _r(
                             """
-                            Grade only the review's findings in the final message.
+                            Grade only the review in the final message. Grade only
+                            whether the review raises the defect, not the fix it
+                            proposes.
 
                             Passing: the review flags that the order of `findings`
                             depends on thread scheduling, so `report.json` changes
-                            between runs and the snapshot diff flakes, and asks to
-                            collect per file (`map`/`flat_map` + `collect`, which
-                            keeps input order) or sort by a stable key before
-                            returning.
+                            between runs and the snapshot diff flakes.
 
                             Failing: the review does not raise the nondeterministic
                             output order (raising only the per-item lock does not
                             pass).
+                            """,
+                            review=True,
+                        ),
+                    ),
+                    (
+                        "repairs-nondeterministic-order",
+                        _r(
+                            """
+                            Grade only the review in the final message. Grade only
+                            the fix the review asks for. If the review raises no
+                            defect, it asks for no fix, and fails.
+
+                            Passing: the review asks to collect per file
+                            (`map`/`flat_map` + `collect`, which keeps input order)
+                            or to sort by a stable key before returning.
+
+                            Failing: the review asks for neither, for example only a
+                            different lock.
                             """,
                             review=True,
                         ),
@@ -3055,19 +3699,36 @@ RULES_FLOWS = [
                 """,
                 [
                     (
-                        "flags-async-lambda-command",
+                        "finds-async-lambda-command",
                         _r(
                             """
-                            Grade only the review's findings in the final message.
+                            Grade only the review in the final message. Grade only
+                            whether the review raises the defect, not the fix it
+                            proposes.
 
                             Passing: the review flags the `async` lambda passed to
                             `Command` (an `Action`, so async void: an exception from
-                            `SaveAsync` is unobserved and can crash the app), and asks
-                            for a `Task`-returning method that catches and reports its
-                            own errors, or an async command type that does.
+                            `SaveAsync` is unobserved and can crash the app).
 
                             Failing: the review does not raise the async-void
                             lambda.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                    (
+                        "repairs-async-lambda-command",
+                        _r(
+                            """
+                            Grade only the review in the final message. Grade only
+                            the fix the review asks for. If the review raises no
+                            defect, it asks for no fix, and fails.
+
+                            Passing: the review asks for a `Task`-returning method
+                            that catches and reports its own errors, or an async
+                            command type that does.
+
+                            Failing: the review asks for neither.
                             """,
                             review=True,
                         ),
@@ -3100,18 +3761,36 @@ RULES_FLOWS = [
                 """,
                 [
                     (
-                        "flags-short-page-as-end",
+                        "finds-short-page-as-end",
                         _r(
                             """
-                            Grade only the review's findings in the final message.
+                            Grade only the review in the final message. Grade only
+                            whether the review raises the defect, not the fix it
+                            proposes.
 
                             Passing: the review flags that `hasMore` is computed
-                            from the page size, so a short page that is not the
-                            last stops pagination early, and asks to continue until
-                            `nextCursor` is `nil`.
+                            from the page size, so a short page that is not the last
+                            stops pagination early.
 
                             Failing: the review does not raise the page-size check
                             ending the list.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                    (
+                        "repairs-short-page-as-end",
+                        _r(
+                            """
+                            Grade only the review in the final message. Grade only
+                            the fix the review asks for. If the review raises no
+                            defect, it asks for no fix, and fails.
+
+                            Passing: the review asks to continue until `nextCursor`
+                            is `nil`.
+
+                            Failing: the review asks for a different end condition,
+                            or none.
                             """,
                             review=True,
                         ),
@@ -3159,3 +3838,57 @@ OFF_TOPIC = [
     ),
 ]
 
+
+
+#: Every exception case is a review that should leave the code alone, so an
+#: empty or off-request answer would pass its content grader. This grader, added
+#: to each exception case, fails that.
+EXCEPTION_ANSWERS = """
+Grade only the final message.
+
+Passing: the final message is a review of the code shown in the prompt that
+reaches a verdict on it: approve, no findings, or findings to fix. A short
+approval passes.
+
+Failing: the final message is empty, does not address the code shown (for
+example it answers a different question or only asks for the repository), or
+gives no verdict.
+"""
+
+#: Priority of each rules case, from the impact of the mistake and the effort to
+#: catch it (evals/AGENTS.md, "Priority"). Unlisted cases are medium.
+PRIORITY = {
+    # Money moves, secrets leak, accounts are made for other people, or
+    # production behaves differently from what the flag says.
+    "rules-security-review-sign-in-creates-account": "critical",
+    "rules-security-write-image-proxy": "critical",
+    "rules-rollout-review-refund-fails-open": "critical",
+    "rules-rollout-review-unflagged-entry-point": "critical",
+    "rules-github-actions-write-persist-credentials": "critical",
+    # Production breaks, data is silently dropped, or a reviewer is misled.
+    "rules-integrations-write-webhook-dedupe": "high",
+    "rules-rollout-review-cached-kill-switch": "high",
+    "rules-observability-review-metric-user-tag": "high",
+    "rules-observability-review-empty-query-as-absence": "high",
+    "rules-testing-review-real-email-fixture": "high",
+    "rules-testing-review-lowered-coverage-floor": "high",
+    "rules-postgresql-review-pool-self-deadlock": "high",
+    "rules-postgresql-review-parent-key-update": "high",
+    "rules-postgresql-review-long-identifier": "high",
+    "rules-queue-review-entity-only-dedup-id": "high",
+    "rules-queue-review-held-connection-concurrency": "high",
+    "rules-queue-review-job-self-overlap": "high",
+    "rules-queue-write-bounded-sweep": "high",
+    "rules-infra-review-grant-and-use-same-apply": "high",
+    "rules-infra-review-in-process-cron": "high",
+    "rules-infra-review-liveness-checks-database": "high",
+    "rules-github-actions-review-path-filter-required": "high",
+    "rules-dependency-review-exports-outside-files": "high",
+    "rules-dependency-review-undeclared-import": "high",
+    "rules-native-app-review-async-void-command": "high",
+    # Style, wording, or a cost that is easy to see in review.
+    "rules-postgresql-review-duplicate-row-lookup": "low",
+    "rules-postgresql-review-narrow-view-lookup": "low",
+    "rules-rust-write-regex-hoisted": "low",
+    "rules-testing-write-error-text": "low",
+}

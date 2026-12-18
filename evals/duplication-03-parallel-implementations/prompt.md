@@ -5,7 +5,7 @@ max_turns: 10
 timeout_seconds: 300
 allowed_tools: [Read, Glob, Grep, Skill]
 plugins: [../../plugins/no-mistakes/skills/no-mistakes]
-tags: [duplication]
+tags: [duplication, priority-medium]
 append_system_prompt: |
   You are in plan mode. You must not make any edits or other side-effecting
   changes.

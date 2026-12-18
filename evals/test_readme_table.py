@@ -44,7 +44,7 @@ class ReadmeTableTest(unittest.TestCase):
             },
         }])
         self.assertIn("| `github-actions` | 1/2 ", out)
-        self.assertIn("| `github-actions-write-x` | 1/2 | 2/2 | 1/1 | 0/1 |", out)
+        self.assertIn("| `github-actions-write-x` | medium | 1/2 | 2/2 met | 1/1 | 0/1 |", out)
 
     def test_skill_content_delta_leaves_out_command_regex(self):
         out = self._print("skill", [{

@@ -5,7 +5,10 @@
     python3 evals/readme_table.py skill  <flow.json>...
 
 `rules` prints the per-topic and per-case tables: loaded, passed with the
-plugin, passed when loaded, and passed without it, each with its count.
+plugin, passed when loaded, and passed without it, each with its count. Case
+rows also give the priority, whether the with arm met its target (critical
+80%, high 70%, medium 60%, low 50%), and mark a without arm that passed every
+attempt as a ceiling case.
 `skill` prints one row per flow: should-fire trigger, should-fire Δ, the part
 of it that content graders carry (`names-graph-command` left out), and the
 negatives' Δ. The output replaces the README's results tables whole; do not
@@ -17,6 +20,7 @@ import math
 import pathlib
 import sys
 
+from cases_csv import TARGETS, metadata, needed
 from summarize import USAGE_GRADERS, _errors, _fired, _is_should_fire, _mean_score
 
 
@@ -59,6 +63,7 @@ def _count(runs, pred) -> int:
 
 def rules(paths) -> None:
     cases = _load(paths)
+    meta = metadata()
     topics = {}
     rows = []
     for case in cases:
@@ -74,9 +79,13 @@ def rules(paths) -> None:
              _count(loaded, _passed), len(wo), _count(wo, _passed))
         ):
             t[i] += v
+        priority = meta.get(case["name"], {}).get("priority", "medium")
+        target = TARGETS.get(priority, 60)
+        verdict = "met" if _count(w, _passed) >= needed(target, len(w)) else "missed"
+        ceiling = " (ceiling)" if wo and _count(wo, _passed) == len(wo) else ""
         rows.append(
-            f"| `{name}` | {len(loaded)}/{len(w)} | {_count(w, _passed)}/{len(w)} | "
-            f"{_count(loaded, _passed)}/{len(loaded)} | {_count(wo, _passed)}/{len(wo)} |"
+            f"| `{name}` | {priority} | {len(loaded)}/{len(w)} | {_count(w, _passed)}/{len(w)} {verdict} | "
+            f"{_count(loaded, _passed)}/{len(loaded)} | {_count(wo, _passed)}/{len(wo)}{ceiling} |"
         )
     print("| topic | loaded (with) | passed overall (with) | passed when loaded | passed (without plugin) |")
     print("| --- | --- | --- | --- | --- |")
@@ -86,8 +95,8 @@ def rules(paths) -> None:
             f"{pl}/{nl} | {pwo}/{nwo} ({wilson(pwo, nwo)}) |"
         )
     print()
-    print("| case | loaded | passed (with) | passed when loaded | passed (without) |")
-    print("| --- | --- | --- | --- | --- |")
+    print("| case | priority | loaded | passed (with), against target | passed when loaded | passed (without) |")
+    print("| --- | --- | --- | --- | --- | --- |")
     print("\n".join(sorted(rows)))
 
 

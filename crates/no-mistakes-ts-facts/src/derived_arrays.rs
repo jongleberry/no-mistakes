@@ -1,0 +1,141 @@
+//! A const array built from spreads of `.map`, `.flatMap` and `.filter` over
+//! closed arrays is a closed set when every callback is a pure arrow expression
+//! over its own element: literals, templates of literals and closed fields, and
+//! conditionals on closed fields. Anything else abstains and names the callback.
+use crate::fx::FxHashMap;
+use crate::syntax_helpers::unwrap_ts_wrappers;
+use bind::bind;
+use derive_call::spread_values;
+use eval::{child_env, eval, root_env, Env};
+use oxc_ast::ast::{ArrayExpression, ArrayExpressionElement, ArrowFunctionExpression, Expression};
+use std::cell::Cell;
+mod bind;
+mod derive_call;
+mod eval;
+mod limit;
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum Val {
+    Str(String),
+    Bool(bool),
+    Num(f64),
+    Obj(Vec<(String, Val)>),
+    Arr(Vec<Val>),
+}
+
+pub type Vals = FxHashMap<String, Vec<Val>>;
+
+/// Intermediate sets stay small; the caller applies the 64-member cap to the result.
+const MAX_MEMBERS: usize = 4096;
+
+pub struct Ctx<'a> {
+    vals: &'a Vals,
+    source: &'a str,
+    /// Set when a result may hold an object of its root array.
+    shared: Cell<bool>,
+}
+
+impl<'a> Ctx<'a> {
+    pub fn new(vals: &'a Vals, source: &'a str) -> Self {
+        Self {
+            vals,
+            source,
+            shared: Default::default(),
+        }
+    }
+}
+
+/// The elements of a const array, with each spread resolved.
+pub fn array_values(array: &ArrayExpression<'_>, ctx: &Ctx<'_>) -> Result<Vec<Val>, String> {
+    array_values_by_element(array, ctx, &mut Vec::new())
+}
+
+/// The elements of any closed array expression, with each spread resolved.
+pub fn expression_values(expr: &Expression<'_>, ctx: &Ctx<'_>) -> Result<Vec<Val>, String> {
+    match unwrap_ts_wrappers(expr) {
+        Expression::ArrayExpression(array) => array_values(array, ctx),
+        _ => spread_values(expr, ctx, None),
+    }
+}
+
+/// Like `array_values`, and `shares` gets one entry per element reached: whether
+/// that element's value may hold an object of its root. An element that failed
+/// counts as sharing, because evaluation stopped before it could be seen.
+pub fn array_values_by_element(
+    array: &ArrayExpression<'_>,
+    ctx: &Ctx<'_>,
+    shares: &mut Vec<bool>,
+) -> Result<Vec<Val>, String> {
+    let mut out = Vec::new();
+    for element in &array.elements {
+        let before = ctx.shared.replace(false);
+        let values = element_values(element, ctx);
+        let shared = ctx.shared.get();
+        ctx.shared.set(before || shared);
+        shares.push(shared || values.is_err());
+        out.extend(values?);
+        if out.len() > MAX_MEMBERS {
+            return Err("more than 4096 members".into());
+        }
+    }
+    Ok(out)
+}
+
+fn element_values(element: &ArrayExpressionElement<'_>, ctx: &Ctx<'_>) -> Result<Vec<Val>, String> {
+    if let ArrayExpressionElement::SpreadElement(spread) = element {
+        return spread_values(&spread.argument, ctx, None);
+    }
+    let expression = element.as_expression().ok_or("holes are not closed")?;
+    Ok(vec![closed_output(eval(expression, &root_env(ctx))?)?])
+}
+
+fn snippet(source: &str, start: u32, end: u32) -> String {
+    let text = source.get(start as usize..end as usize).unwrap_or("");
+    let line = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    match line.char_indices().nth(80) {
+        Some((cut, _)) => format!("`{}…`", &line[..cut]),
+        None => format!("`{line}`"),
+    }
+}
+
+fn run(
+    callback: &ArrowFunctionExpression<'_>,
+    item: &Val,
+    ctx: &Ctx<'_>,
+    parent: Option<&Env<'_, '_>>,
+) -> Result<Val, String> {
+    let [param] = callback.params.items.as_slice() else {
+        return Err("it does not take exactly one element parameter".into());
+    };
+    if callback.params.rest.is_some() {
+        return Err("it has a rest parameter".into());
+    }
+    if callback.r#async {
+        return Err("it has a block body".into());
+    }
+    let mut bindings = Vec::new();
+    bind(&param.pattern, item, &mut bindings)?;
+    let body = callback.body.as_expression().ok_or("it has a block body")?;
+    closed_output(eval(body, &child_env(parent, bindings, ctx))?)
+}
+
+/// Numbers may decide a comparison inside a callback, but a number is not a
+/// string identifier or object row, so one cannot be a projected member.
+fn closed_output(value: Val) -> Result<Val, String> {
+    if numeric_output(&value) {
+        return Err("it uses syntax that is not a closed value".into());
+    }
+    Ok(value)
+}
+
+fn numeric_output(value: &Val) -> bool {
+    match value {
+        Val::Num(_) => true,
+        Val::Arr(values) => values.iter().any(numeric_output),
+        _ => false,
+    }
+}
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+#[path = "derived_arrays_tests.rs"]
+mod tests;

@@ -1,34 +1,53 @@
-use super::super::{static_property_key_name, unwrap_ts_wrappers};
-use super::Val;
-use no_mistakes_ts_facts::ast::{js_literal, template_quasi_text};
+use super::derive_call::derived_call;
+use super::{Ctx, Val};
+use crate::ast::{js_literal, template_quasi_text};
+use crate::syntax_helpers::{static_property_key_name, unwrap_ts_wrappers};
 use oxc_ast::ast::{
     BinaryExpression, BinaryOperator, Expression, LogicalExpression, LogicalOperator,
     ObjectExpression, ObjectPropertyKind, StaticMemberExpression, TemplateLiteral, UnaryOperator,
 };
-use std::cell::Cell;
+use std::rc::Rc;
 
-/// The element a callback runs on, and whether any result may share an object
-/// or array with that element (so a write through the copy reaches the root).
-#[derive(Clone, Copy)]
-pub(super) struct Env<'s> {
-    /// The names a callback's parameter binds: the element itself, or the
-    /// parts of it a destructuring pattern picks out.
-    pub bound: &'s [(String, Val)],
-    pub shared: &'s Cell<bool>,
+/// The elements a nested callback closes over, innermost last. A value copied
+/// out of one may share an object or array with a root const array.
+pub(super) struct Env<'ctx, 'vals> {
+    pub elems: Rc<Vec<(String, Val)>>,
+    pub ctx: &'ctx Ctx<'vals>,
 }
 
-fn share(env: Env<'_>, value: &Val) {
+pub(super) fn root_env<'ctx, 'vals>(ctx: &'ctx Ctx<'vals>) -> Env<'ctx, 'vals> {
+    Env {
+        elems: Rc::new(Vec::new()),
+        ctx,
+    }
+}
+
+pub(super) fn child_env<'ctx, 'vals>(
+    parent: Option<&Env<'_, '_>>,
+    mut bindings: Vec<(String, Val)>,
+    ctx: &'ctx Ctx<'vals>,
+) -> Env<'ctx, 'vals> {
+    let mut elems = parent.map_or_else(Vec::new, |env| env.elems.as_ref().clone());
+    elems.append(&mut bindings);
+    Env {
+        elems: Rc::new(elems),
+        ctx,
+    }
+}
+
+fn share(env: &Env<'_, '_>, value: &Val) {
     if matches!(value, Val::Obj(_) | Val::Arr(_)) {
-        env.shared.set(true);
+        env.ctx.shared.set(true);
     }
 }
 
 type Eval = Result<Val, String>;
 
-pub(super) fn eval(expr: &Expression<'_>, env: Env<'_>) -> Eval {
+pub(super) fn eval(expr: &Expression<'_>, env: &Env<'_, '_>) -> Eval {
     match unwrap_ts_wrappers(expr) {
         Expression::StringLiteral(s) => Ok(Val::Str(js_literal(s).into_owned())),
         Expression::BooleanLiteral(b) => Ok(Val::Bool(b.value)),
+        Expression::NumericLiteral(n) => Ok(Val::Num(n.value)),
         Expression::TemplateLiteral(t) => template(t, env),
         Expression::Identifier(_) | Expression::StaticMemberExpression(_) => {
             let value = place(expr, env)?;
@@ -57,6 +76,9 @@ pub(super) fn eval(expr: &Expression<'_>, env: Env<'_>) -> Eval {
         }
         Expression::LogicalExpression(l) => logical(l, env),
         Expression::BinaryExpression(b) => comparison(b, env),
+        Expression::CallExpression(call) if derived_call(call) => {
+            super::derive_call::derive(call, env.ctx, Some(env)).map(Val::Arr)
+        }
         Expression::CallExpression(_) | Expression::NewExpression(_) => {
             Err("it calls a function".into())
         }
@@ -64,14 +86,14 @@ pub(super) fn eval(expr: &Expression<'_>, env: Env<'_>) -> Eval {
     }
 }
 
-fn boolean(expr: &Expression<'_>, env: Env<'_>) -> Result<bool, String> {
+fn boolean(expr: &Expression<'_>, env: &Env<'_, '_>) -> Result<bool, String> {
     match eval(expr, env)? {
         Val::Bool(b) => Ok(b),
         _ => Err("a condition or operand is not a closed boolean".into()),
     }
 }
 
-fn template(t: &TemplateLiteral<'_>, env: Env<'_>) -> Eval {
+fn template(t: &TemplateLiteral<'_>, env: &Env<'_, '_>) -> Eval {
     let mut text = String::new();
     for (index, quasi) in t.quasis.iter().enumerate() {
         if quasi.value.cooked.is_none() {
@@ -91,13 +113,14 @@ fn template(t: &TemplateLiteral<'_>, env: Env<'_>) -> Eval {
     Ok(Val::Str(text))
 }
 
-/// Reads the element or one of its fields without marking it shared: only the
+/// Reads an element or one of its fields without marking it shared: only the
 /// value a callback finally produces can alias its root, not a path through it.
-fn place(expr: &Expression<'_>, env: Env<'_>) -> Eval {
+fn place(expr: &Expression<'_>, env: &Env<'_, '_>) -> Eval {
     match unwrap_ts_wrappers(expr) {
         Expression::Identifier(id) => env
-            .bound
+            .elems
             .iter()
+            .rev()
             .find(|(name, _)| name == id.name.as_str())
             .map(|(_, value)| value.clone())
             .ok_or_else(|| format!("it reads `{}`, which is not its element", id.name)),
@@ -106,7 +129,7 @@ fn place(expr: &Expression<'_>, env: Env<'_>) -> Eval {
     }
 }
 
-fn field(member: &StaticMemberExpression<'_>, env: Env<'_>) -> Eval {
+fn field(member: &StaticMemberExpression<'_>, env: &Env<'_, '_>) -> Eval {
     if member.optional {
         return Err("it uses optional chaining".into());
     }
@@ -120,7 +143,7 @@ fn field(member: &StaticMemberExpression<'_>, env: Env<'_>) -> Eval {
         .ok_or_else(|| format!("it reads missing field {}", member.property.name))
 }
 
-fn object_value(object: &ObjectExpression<'_>, env: Env<'_>) -> Eval {
+fn object_value(object: &ObjectExpression<'_>, env: &Env<'_, '_>) -> Eval {
     let mut fields = Vec::new();
     for property in &object.properties {
         let ObjectPropertyKind::ObjectProperty(p) = property else {
@@ -138,7 +161,7 @@ fn object_value(object: &ObjectExpression<'_>, env: Env<'_>) -> Eval {
     Ok(Val::Obj(fields))
 }
 
-fn logical(l: &LogicalExpression<'_>, env: Env<'_>) -> Eval {
+fn logical(l: &LogicalExpression<'_>, env: &Env<'_, '_>) -> Eval {
     // JavaScript reads the right side only when the left does not decide the
     // result, so a guard such as `c.kind === 'x' && c.live` never reads `live`
     // for a row of another kind.
@@ -153,7 +176,7 @@ fn logical(l: &LogicalExpression<'_>, env: Env<'_>) -> Eval {
     Ok(Val::Bool(boolean(&l.right, env)?))
 }
 
-fn comparison(b: &BinaryExpression<'_>, env: Env<'_>) -> Eval {
+fn comparison(b: &BinaryExpression<'_>, env: &Env<'_, '_>) -> Eval {
     if !matches!(
         b.operator,
         BinaryOperator::StrictEquality | BinaryOperator::StrictInequality
@@ -163,22 +186,10 @@ fn comparison(b: &BinaryExpression<'_>, env: Env<'_>) -> Eval {
     let same = match (eval(&b.left, env)?, eval(&b.right, env)?) {
         (Val::Str(x), Val::Str(y)) => x == y,
         (Val::Bool(x), Val::Bool(y)) => x == y,
+        (Val::Num(x), Val::Num(y)) => x == y,
         _ => return Err("a comparison is not between closed values".into()),
     };
     Ok(Val::Bool(
         same == (b.operator == BinaryOperator::StrictEquality),
     ))
-}
-
-/// Values stay far smaller than any identifier set needs; a bound keeps nested
-/// callbacks from growing a one-member set exponentially.
-pub(super) fn too_large(value: &Val) -> bool {
-    fn size(value: &Val) -> usize {
-        match value {
-            Val::Obj(fields) => 1 + fields.iter().map(|(_, v)| size(v)).sum::<usize>(),
-            Val::Arr(items) => 1 + items.iter().map(size).sum::<usize>(),
-            _ => 1,
-        }
-    }
-    size(value) > 256
 }

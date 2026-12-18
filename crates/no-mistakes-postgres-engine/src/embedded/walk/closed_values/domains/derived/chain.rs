@@ -1,5 +1,6 @@
 use super::effects::{chain_has_effects, chain_reaches_receiver, COPYING, IN_PLACE};
-use super::{array_values_by_element, unwrap_ts_wrappers, Ctx, Val, Vals};
+use no_mistakes_ts_facts::derived_arrays::{array_values_by_element, Ctx, Val, Vals};
+use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{ArrayExpression, ArrayExpressionElement, Expression};
 
 /// The root array of a chain of `.map`, `.flatMap`, `.filter`, `.slice` and
@@ -7,9 +8,7 @@ use oxc_ast::ast::{ArrayExpression, ArrayExpressionElement, Expression};
 /// no-argument `.sort()` or `.reverse()` is also a link, but only on such a
 /// copy. Any other method (`fill`, `splice`, a sort of the root itself) may
 /// write to the root, so it is not a chain.
-pub(in super::super) fn chain_root<'a>(
-    spread: &'a Expression<'a>,
-) -> Option<&'a oxc_ast::ast::IdentifierReference<'a>> {
+fn chain_root<'a>(spread: &'a Expression<'a>) -> Option<&'a oxc_ast::ast::IdentifierReference<'a>> {
     let mut current = unwrap_ts_wrappers(spread);
     if !matches!(current, Expression::CallExpression(_)) {
         return None;
@@ -169,3 +168,7 @@ pub(in super::super) fn has_call_spread(array: &ArrayExpression<'_>) -> bool {
             if matches!(unwrap_ts_wrappers(&s.argument), Expression::CallExpression(_)))
     })
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+#[path = "chain_tests.rs"]
+mod tests;

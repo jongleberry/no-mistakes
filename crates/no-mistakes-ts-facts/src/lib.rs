@@ -1,6 +1,7 @@
 pub mod ast;
 pub mod builtin_receivers;
 pub mod comment_parser;
+pub mod derived_arrays;
 pub mod extract;
 pub mod fixture_reads;
 #[doc(hidden)]

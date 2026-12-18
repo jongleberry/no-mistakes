@@ -1,6 +1,6 @@
 //! Binding a callback's parameter pattern to one element of a closed set.
-use super::super::static_property_key_name;
 use super::Val;
+use crate::syntax_helpers::static_property_key_name;
 use oxc_ast::ast::BindingPattern;
 
 /// Bind a parameter pattern to an element: a plain name, or an object or array

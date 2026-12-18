@@ -44,19 +44,31 @@ For example, a plan for `SELECT DISTINCT id FROM jobs` covers
 
 Embedded executor SQL can instead name its scenario with a leading
 `/* plan-scenario: <id> */` comment. `planEvidence.scenarioManifests`
-lists module paths and exported bindings. Each binding must be a static
-array: every element is a string literal or a spread of a binding that is
-itself static. Relative imports, tsconfig aliases and workspace packages resolve
-recursively from each importing file (`as const`, `satisfies` and type annotations are allowed). For a conditional workspace package export, Node16/NodeNext uses the importing file's emitted format: explicit `.mts`/`.mjs` files import, explicit `.cts`/`.cjs` files require, and otherwise the nearest package manifest `type` decides. The
-allowed ids are the union of those arrays, so a domain manifest can compose
-leaf arrays. A listed id needs no JSON plan file, and
-`directory` may be omitted when that list is the only plan check. A
-computed binding, including a spread of `Object.values(...).flat()` or any
-other call, a member access, a `let` or reassigned binding, an import that
-does not resolve, a cycle between bindings, a re-export, or a direct
-mutation of an array in the chain, including a mutating computed or type-wrapped receiver, is reported as
-incomplete and the message names the file and binding. A matching shape with
-no leading marker, or a marker whose id is not in the union, is a finding.
+lists module paths and exported bindings. Each binding must be a closed array
+whose final elements are strings. Elements may be string literals or spreads
+of bindings that are themselves closed. A binding may also be a pure
+derivation over closed arrays with `.map`, `.flatMap` and `.filter`, including
+nesting: each callback is an arrow expression over its element and the
+elements it closes over, using literals, template literals of literals and
+closed fields, conditionals, `===`/`!==`, `!`, `&&` and `||`. Intermediate
+arrays may hold object rows whose fields feed the projection. Relative
+imports, tsconfig aliases and workspace packages resolve recursively from
+each importing file (`as const`, `satisfies` and type annotations are
+allowed). For a conditional workspace package export, Node16/NodeNext uses
+the importing file's emitted format: explicit `.mts`/`.mjs` files import,
+explicit `.cts`/`.cjs` files require, and otherwise the nearest package
+manifest `type` decides. The allowed ids are the union of those arrays, so a
+domain manifest can compose leaf arrays. A listed id needs no JSON plan file,
+and `directory` may be omitted when that list is the only plan check. A
+computed binding outside that form, including `Object.values(...).flat()`,
+another call, a member access, a `let` or reassigned binding, an import that
+does not resolve, a cycle between bindings, a re-export, or a mutation of an
+array in the chain, including a nested row-field write or delete, a nested
+mutating call, handing part of the array to another function, or a mutating
+computed or type-wrapped receiver, is reported as incomplete and the message
+names the file and binding. An impure callback is the same configuration error
+and names that callback. A matching shape with no leading marker, or a marker
+whose id is not in the union, is a finding.
 Two markers on one shared statement are separate findings. A marker the
 analyzer cannot locate is unanalyzable rather than a pass. A comment body
 that still begins with `/*` and does not end with `*/` is not credited as

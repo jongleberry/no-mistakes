@@ -132,6 +132,30 @@ fn unknown_clause_option_errors_without_input_files() {
 }
 
 #[test]
+fn derived_scenario_manifest_contents_match_nested_projection() {
+    let root = fixture("scenario-manifest");
+    let config_path = root.join("derived.yml");
+    let config = crate::config::v2::load_v2_config(&root, Some(&config_path)).unwrap();
+    let rule = config.rule_applications(RULE_ID)[0];
+    let options: Options = serde_yaml::from_value(rule.options.clone()).unwrap();
+    let compiled = compile_options(&options).unwrap();
+    let plan = compiled.policy.plan_evidence.as_ref().unwrap();
+    let files = [root.join("derived-ids.mts")];
+    let sources = super::super::source_store_for_files(&files);
+    let ids = manifest::allowed_ids(&root, &sources, None, plan.manifests()).unwrap();
+    let ids = ids.into_iter().collect::<Vec<_>>();
+    assert_eq!(
+        ids,
+        [
+            "archive-large-offline",
+            "archive-small-offline",
+            "feed-large",
+            "feed-small",
+        ]
+    );
+}
+
+#[test]
 fn standalone_scenario_manifests_use_package_alias_and_workspace() {
     let root = fixture("scenario-manifest");
     let path = root.join("local-query.yml");

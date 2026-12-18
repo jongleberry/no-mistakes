@@ -1,7 +1,7 @@
 //! Whether a chain's callbacks can write: an assignment, an update, a call or
 //! `new`, `delete`, `throw`, `await` or `yield`, or a callback that is not an arrow.
 //! A rejected chain with none of these only reads, so its root stays closed.
-use super::unwrap_ts_wrappers;
+use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
     AssignmentExpression, AwaitExpression, CallExpression, Expression, NewExpression,
     TaggedTemplateExpression, ThrowStatement, UnaryExpression, UnaryOperator, UpdateExpression,
@@ -18,7 +18,7 @@ pub(super) const IN_PLACE: [&str; 2] = ["sort", "reverse"];
 /// Links that take no callback, so they cannot write through an element.
 const NO_CALLBACK: [&str; 4] = ["slice", "concat", "sort", "reverse"];
 
-pub(in super::super) fn chain_has_effects(spread: &Expression<'_>) -> bool {
+pub(super) fn chain_has_effects(spread: &Expression<'_>) -> bool {
     let mut current = unwrap_ts_wrappers(spread);
     while let Expression::CallExpression(call) = current {
         if let Expression::StaticMemberExpression(member) = unwrap_ts_wrappers(&call.callee) {
@@ -52,7 +52,7 @@ pub(in super::super) fn chain_has_effects(spread: &Expression<'_>) -> bool {
 /// that is not an arrow, or an arrow with a third parameter or a rest
 /// parameter, is handed the receiver and can write to it even when its
 /// elements are strings.
-pub(in super::super) fn chain_reaches_receiver(spread: &Expression<'_>) -> bool {
+pub(super) fn chain_reaches_receiver(spread: &Expression<'_>) -> bool {
     let mut current = unwrap_ts_wrappers(spread);
     while let Expression::CallExpression(call) = current {
         let Expression::StaticMemberExpression(member) = unwrap_ts_wrappers(&call.callee) else {

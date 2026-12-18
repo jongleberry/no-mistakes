@@ -1,0 +1,109 @@
+use super::eval::Env;
+use super::limit::too_large;
+use super::{run, snippet, Ctx, Val, MAX_MEMBERS};
+use crate::syntax_helpers::unwrap_ts_wrappers;
+use oxc_ast::ast::{CallExpression, Expression};
+
+/// A call the evaluator may interpret as a pure array derivation.
+pub(super) fn derived_call(call: &CallExpression<'_>) -> bool {
+    matches!(
+        unwrap_ts_wrappers(&call.callee),
+        Expression::StaticMemberExpression(member)
+            if matches!(member.property.name.as_str(), "map" | "flatMap" | "filter")
+    )
+}
+
+pub(super) fn spread_values(
+    expr: &Expression<'_>,
+    ctx: &Ctx<'_>,
+    parent: Option<&Env<'_, '_>>,
+) -> Result<Vec<Val>, String> {
+    match unwrap_ts_wrappers(expr) {
+        Expression::Identifier(id) => {
+            if let Some((_, value)) = parent.and_then(|env| {
+                env.elems
+                    .iter()
+                    .rev()
+                    .find(|(name, _)| name == id.name.as_str())
+            }) {
+                return match value {
+                    Val::Arr(values) => Ok(values.clone()),
+                    _ => Err(format!("{} is not an array", id.name)),
+                };
+            }
+            ctx.vals
+                .get(id.name.as_str())
+                .cloned()
+                .ok_or_else(|| format!("{} is not a closed const array", id.name))
+        }
+        Expression::CallExpression(call) => derive(call, ctx, parent),
+        _ => Err("spread is not a name or an array method call".into()),
+    }
+}
+
+pub(super) fn derive(
+    call: &CallExpression<'_>,
+    ctx: &Ctx<'_>,
+    parent: Option<&Env<'_, '_>>,
+) -> Result<Vec<Val>, String> {
+    let Expression::StaticMemberExpression(member) = unwrap_ts_wrappers(&call.callee) else {
+        return Err("spread is not an array method call".into());
+    };
+    let method = member.property.name.as_str();
+    if member.optional || call.optional || !matches!(method, "map" | "flatMap" | "filter") {
+        return Err(format!(
+            "array method {method} is not map, flatMap or filter"
+        ));
+    }
+    let callback = match call.arguments.as_slice() {
+        [argument] => match argument.as_expression().map(unwrap_ts_wrappers) {
+            Some(Expression::ArrowFunctionExpression(arrow)) => arrow,
+            _ => return Err(format!("{method} callback is not an arrow function")),
+        },
+        _ => return Err(format!("{method} needs exactly one callback")),
+    };
+    let snippet = snippet(ctx.source, callback.span.start, callback.span.end);
+    // The callback never runs when its array is open, but it is still named.
+    let source = spread_values(&member.object, ctx, parent).map_err(|why| {
+        if names_callback(&why) {
+            why
+        } else {
+            format!("{why}, so {method} callback {snippet} cannot run")
+        }
+    })?;
+    let mut out = Vec::new();
+    for item in &source {
+        let value = run(callback, item, ctx, parent)
+            .map_err(|why| format!("callback {snippet} is not pure: {why}"))?;
+        if too_large(&value) {
+            return Err(format!(
+                "callback {snippet} builds a value that is too large"
+            ));
+        }
+        match (method, value) {
+            ("map", value) => out.push(value),
+            ("flatMap", Val::Arr(values)) => out.extend(values),
+            ("flatMap", value) => out.push(value),
+            (_, Val::Bool(true)) => {
+                ctx.shared
+                    .set(ctx.shared.get() || matches!(item, Val::Obj(_) | Val::Arr(_)));
+                out.push(item.clone())
+            }
+            (_, Val::Bool(false)) => {}
+            _ => {
+                return Err(format!(
+                    "callback {snippet} does not return a closed boolean"
+                ))
+            }
+        }
+        if out.len() > MAX_MEMBERS {
+            return Err("more than 4096 members".into());
+        }
+    }
+    Ok(out)
+}
+
+// A receiver error that already names a callback, not a name containing the word.
+fn names_callback(why: &str) -> bool {
+    why.starts_with("callback ") || why.contains(" callback ")
+}

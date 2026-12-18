@@ -187,28 +187,28 @@ paired with their table. Independent choices multiply, and more than 64
 combinations make the statement unanalyzable.
 
 A table list built from other lists counts too. Spreads of `.map`, `.flatMap`
-and `.filter` over closed lists are evaluated statically, so generated table
-sets are checked member by member. A callback that calls a function, reads
-state outside its element or has a block body leaves the set open, and the
-finding names that callback. `&&` and `||` read their right side only when the
-left does not decide, as in JavaScript. A read-only `.slice` or `.concat` on a
-list leaves that list closed, though a set built from it stays open. After
-`.find` and an early exit on a missing member, the fields of the found row
-expand over every member, because `find` can return any of them, including when
-the destructuring sits in a block nested after the exit. The key the `find`
-compared against (`voteTable` in `c.table === voteTable`) equals the found
-row's field past the exit, so a conditional on it is decided per member. That
-holds only for a key declared in the same block as the find and read in the
-same function. It does not hold when the file assigns the key (including a
-repeated `var` initializer), or when a second find uses the same key. A
-callback may destructure its element (`([table, column]) => ...`,
-`({ table }) => ...`) with plain names. A `const` text built as
-`LIST.map(callback).join('sep')` over a closed module-level array with a
-literal separator is one closed string, spliced into the statement; a local
-array, more than 64 members, or a joined text over 4096 bytes stays open. When
-an arrow callback cannot run because its receiver is open, the finding names
-that callback; a callback that is not an arrow function (`map(toTable)`) gets
-the non-arrow reason without a name.
+and `.filter` over closed lists are evaluated statically, including pure
+nested chains, so generated table sets are checked member by member. A callback
+that calls a function, reads state outside the elements it closes over or has a
+block body leaves the set open, and the finding names that callback. `&&` and
+`||` read their right side only when the left does not decide, as in JavaScript.
+A read-only `.slice` or `.concat` on a list leaves that list closed, though a
+set built from it stays open. After `.find` and an early exit on a missing
+member, the fields of the found row expand over every member, because `find`
+can return any of them, including when the destructuring sits in a block nested
+after the exit. The key the `find` compared against (`voteTable` in
+`c.table === voteTable`) equals the found row's field past the exit, so a
+conditional on it is decided per member. That holds only for a key declared in
+the same block as the find and read in the same function. It does not hold when
+the file assigns the key (including a repeated `var` initializer), or when a
+second find uses the same key. A callback may destructure its element
+(`([table, column]) => ...`, `({ table }) => ...`) with plain names. A `const`
+text built as `LIST.map(callback).join('sep')` over a closed module-level array
+with a literal separator is one closed string, spliced into the statement; a
+local array, more than 64 members, or a joined text over 4096 bytes stays open.
+When an arrow callback cannot run because its receiver is open, the finding
+names that callback; a callback that is not an arrow function (`map(toTable)`)
+gets the non-arrow reason without a name.
 
 Guards narrow the members a call can receive. Inside `if (table === 'a_votes')`,
 after `if (table === 'a_votes') return` or `continue`, and inside a switch

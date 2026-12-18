@@ -633,10 +633,16 @@ export const EXPLAIN_SCENARIO_IDS = ["example"] as const;
 ```
 
 Each entry is a repository-relative file plus an exported binding. The
-binding must be a static array in that module: every element is a string
-literal or a spread of a binding that is itself static, in the same file or
-imported through a relative path, tsconfig alias or workspace package. Each
-import uses the importing file’s project unless `--tsconfig` forces one config.
+binding must be a closed array in that module whose final elements are strings:
+elements may be string literals or spreads of bindings that are themselves
+closed, in the same file or imported through a relative path, tsconfig alias
+or workspace package. A binding may also be a pure derivation over closed
+arrays with `.map`, `.flatMap` and `.filter`, including nesting. Each callback
+is an arrow expression over its element and the elements it closes over, using
+only literals, template literals of literals and closed fields, conditionals,
+`===`/`!==`, `!`, `&&` and `||`. Intermediate arrays may hold object rows
+whose fields feed the projection. Each import uses the importing file’s
+project unless `--tsconfig` forces one config.
 For a conditional workspace package export, Node16/NodeNext uses the importing
 file’s emitted format: explicit `.mts`/`.mjs` files import, explicit
 `.cts`/`.cjs` files require, and otherwise the nearest package manifest `type`
@@ -646,16 +652,20 @@ An unresolved spread reports the binding and file as a configuration error.
 binding in the chain. `export const NAME = [...]` and a same-file `const`
 re-exported with `export { NAME }` are fine. The allowed ids are the union of
 every listed array. Compose domain manifests from leaf arrays with
-`[...LEAF_IDS, "own-id"]`. Do not point at `Object.values(...).flat()`, a
-spread of a call, a member access, a `let` or parameter binding, an import
-that does not resolve, or a re-export from another module (point at the module
-that declares the array). A cycle between bindings is also an error. A later
-assignment or mutating call on any array in the chain, such as
-`IDS[0] = "new"` or `IDS.push("new")`, is the same incomplete result. This
-includes a computed mutating member, a computed member whose name cannot be
-determined statically, and a type-wrapped receiver. The
-check does not run the mutation. Those bindings, an id outside the character
-set, a module that fails to parse, and a file that cannot be read are reported
+`[...LEAF_IDS, "own-id"]` or a pure derivation. Do not point at
+`Object.values(...).flat()`, another unsupported call, a member access, a
+`let` or parameter binding, an import that does not resolve, or a re-export
+from another module (point at the module that declares the array). A cycle
+between bindings is also an error. A later assignment, delete, or mutating
+call on any array in the chain, such as `IDS[0] = "new"` or `IDS.push("new")`,
+is the same incomplete result. This includes a nested row-field write or
+delete, a nested mutating call, handing part of the array to another function,
+a computed mutating member, a computed member whose name cannot be determined
+statically, and a type-wrapped receiver. The check does not run the mutation.
+An impure derivation callback is the same incomplete result and names that
+callback.
+Those bindings, an id outside the
+character set, a module that fails to parse, and a file that cannot be read are reported
 as `incomplete` for `postgres-sql-statement-policy`. The message names the
 file and binding, and for a nested failure the binding it was reached from.
 The check never builds a partial id set and does not pass.

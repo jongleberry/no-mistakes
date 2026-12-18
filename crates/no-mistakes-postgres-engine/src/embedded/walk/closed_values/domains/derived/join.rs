@@ -1,7 +1,8 @@
 //! `.map(pure).join(literal)` over closed arrays, evaluated as one string.
 use super::super::unwrap_ts_wrappers;
-use super::{chain, spread_values, Ctx, Val, Vals};
+use super::{chain, Ctx, Val, Vals};
 use no_mistakes_ts_facts::ast::js_literal;
+use no_mistakes_ts_facts::derived_arrays::expression_values;
 use oxc_ast::ast::{Argument, CallExpression, Expression};
 
 /// `receiver.map(pure).join('sep')` over closed arrays, as one closed string.
@@ -26,7 +27,7 @@ pub(in crate::embedded::walk) fn join_text(
         return None;
     }
     let ctx = Ctx::new(vals, source);
-    let values = spread_values(&member.object, &ctx).ok()?;
+    let values = expression_values(&member.object, &ctx).ok()?;
     if values.len() > 64 {
         return None;
     }

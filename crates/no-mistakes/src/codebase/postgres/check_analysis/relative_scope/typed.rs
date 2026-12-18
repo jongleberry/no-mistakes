@@ -1,4 +1,23 @@
-use super::{CheckFileFacts, FileIdMap, Path, PathBuf};
+use super::declared_modules::{declaration_module, owns_declaration, workspace_owned};
+use super::{CheckFileFacts, FileIdMap, Path};
+use crate::codebase::analysis_session::AnalysisSession;
+use crate::codebase::ts_resolver::declarations::DeclarationResolver;
+use crate::codebase::ts_resolver::{ImportResolver, TsConfig, TsConfigCatalog};
+use crate::codebase::ts_source::SourceStore;
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::path::PathBuf;
+
+/// What the request's declaration resolver needs. A package that ships only
+/// `dist/*.d.mts` resolves through its `types` or `exports` entry, as TypeScript does.
+pub(super) struct Declarations<'a> {
+    pub session: &'a AnalysisSession,
+    pub root: &'a Path,
+    pub sources: &'a SourceStore,
+    pub catalog: Option<&'a TsConfigCatalog>,
+    pub tsconfig: &'a TsConfig,
+    pub resolver: &'a ImportResolver<'a>,
+}
 
 pub(super) fn needed(files: &FileIdMap<CheckFileFacts>) -> bool {
     files.values().any(|file| {
@@ -14,33 +33,70 @@ pub(super) fn needed(files: &FileIdMap<CheckFileFacts>) -> bool {
 pub(super) fn project(
     files: &mut FileIdMap<CheckFileFacts>,
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
-    resolve: impl Fn(&str, &Path) -> Option<PathBuf>,
+    declarations: &Declarations<'_>,
+    resolve_source: impl Fn(&str, &Path) -> Option<PathBuf>,
 ) {
+    let declared = DeclarationResolver::new(
+        declarations.session,
+        declarations.root,
+        declarations.resolver,
+        declarations.tsconfig,
+        declarations.catalog,
+        declarations.sources,
+        Some(workspace),
+    );
+    let resolve = |specifier: &str, from: &Path| {
+        resolve_source(specifier, from)
+            .or_else(|| declared.resolve(specifier, from))
+            .or_else(|| workspace_types(declarations, workspace, specifier, from))
+    };
+    let declared_modules = RefCell::new(HashMap::new());
     let mut decisions = Vec::new();
     for (path, file) in &*files {
         for (index, (profile, facts)) in file.postgres().embedded_sql.iter().enumerate() {
             let typed = &facts.pending_relative.typed;
             let resolve_type = |source: &str, name: &str, from: &Path| {
                 let target = resolve(source, from)?;
-                let configured = matches!(source.split('/').next(), Some("." | ".."))
-                    && profile.executor_type_names.iter().any(|ty| ty == name)
-                    && crate::codebase::postgres::package_root_for_specifier(
-                        &profile.import_specifier,
-                        from,
-                        workspace,
-                        &resolve,
-                    )
-                    .is_some_and(|root| target.starts_with(root));
+                let named = profile.executor_type_names.iter().any(|ty| ty == name);
+                let configured = named
+                    && if matches!(source.split('/').next(), Some("." | "..")) {
+                        crate::codebase::postgres::package_root_for_specifier(
+                            &profile.import_specifier,
+                            from,
+                            workspace,
+                            resolve,
+                        )
+                        .is_some_and(|root| target.starts_with(root))
+                    } else {
+                        workspace_owned(workspace, source, &target)
+                    };
                 Some((target, configured))
             };
             for (seq, request) in &typed.requests {
                 let result = request.prove(path, &typed.module, &resolve_type, &|target| {
-                    let target = files.get(target)?.postgres();
-                    let (_, facts) = target
+                    let Some(file) = files.get(target) else {
+                        let owned = owns_declaration(
+                            declarations,
+                            workspace,
+                            profile,
+                            &resolve,
+                            path,
+                            target,
+                        );
+                        return declaration_module(
+                            declarations,
+                            &declared_modules,
+                            target,
+                            profile,
+                            owned,
+                        );
+                    };
+                    let (_, facts) = file
+                        .postgres()
                         .embedded_sql
                         .iter()
                         .find(|(options, _)| options == profile)?;
-                    Some(&facts.pending_relative.typed.module)
+                    Some(facts.pending_relative.typed.module.clone())
                 });
                 decisions.push((path.clone(), index, *seq, result));
             }
@@ -64,4 +120,23 @@ pub(super) fn project(
             }
         }
     }
+}
+
+/// A workspace package that ships only `dist/*.d.mts` has no runtime entry to
+/// resolve, so its declared `types` or `exports` entry stands in for it.
+fn workspace_types(
+    declarations: &Declarations<'_>,
+    workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
+    specifier: &str,
+    from: &Path,
+) -> Option<PathBuf> {
+    let name = crate::codebase::postgres::package_name(specifier)?;
+    let package = workspace.package_by_name(name)?;
+    crate::codebase::ts_resolver::declarations::package::resolve_in_package_dir(
+        specifier,
+        from,
+        &package.dir,
+        declarations.root,
+        declarations.sources,
+    )
 }

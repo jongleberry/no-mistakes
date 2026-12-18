@@ -10,6 +10,7 @@ use oxc_syntax::scope::ScopeFlags;
 
 impl<'a> Visit<'a> for ScopeCollector {
     fn visit_binding_identifier(&mut self, id: &oxc_ast::ast::BindingIdentifier<'a>) {
+        self.count_binding(id);
         self.declare_delayed_binding(id);
     }
 
@@ -175,6 +176,7 @@ impl<'a> Visit<'a> for ScopeCollector {
                 if let (BindingPattern::BindingIdentifier(ident), Some(init)) =
                     (&declarator.id, &declarator.init)
                 {
+                    self.record_initialiser(declaration.kind, declarator, ident, init);
                     let hit =
                         owners::factory_hit(&self.factories, &self.provisional_factories, init);
                     let span = Span::new(declarator.id.span().start, end);

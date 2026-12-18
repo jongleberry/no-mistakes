@@ -1,0 +1,95 @@
+//! Declaration lookups behind a receiver proof: what a module exports under a
+//! name (through `export *` too) and what a declared method returns.
+use super::prove::Env;
+use super::{Module, Type};
+use std::path::{Path, PathBuf};
+
+/// A declaration with the file and module its own names resolve in.
+pub(super) type Declared = (Type, PathBuf, Module);
+
+/// A declaration found by export name, and whether its own module configures it as an executor.
+pub(super) type Exported = (Declared, bool);
+
+pub(super) fn exported(
+    env: &Env<'_>,
+    name: &str,
+    file: &Path,
+    module: Module,
+) -> Result<Exported, String> {
+    env.spend()?;
+    if let Some(local) = module.exports.get(name) {
+        let value = module
+            .names
+            .get(local)
+            .cloned()
+            .ok_or_else(|| format!("unresolved export {name}"))?;
+        let executor = module.executors.contains(local);
+        return Ok(((value, file.to_path_buf(), module), executor));
+    }
+    for source in module.stars.clone() {
+        let Some((target, _)) = (env.resolve)(&source, name, file) else {
+            continue;
+        };
+        let Some(next) = (env.lookup)(&target) else {
+            continue;
+        };
+        if let Ok(found) = exported(env, name, &target, next) {
+            return Ok(found);
+        }
+    }
+    Err(format!("unresolved export {name}"))
+}
+
+/// The declared return type of `method` on `base`, with the module it is
+/// written in. Overloads and missing declarations abstain.
+pub(super) fn method_return(
+    env: &Env<'_>,
+    base: &Type,
+    method: &str,
+    file: &Path,
+    module: &Module,
+) -> Result<Declared, String> {
+    env.spend()?;
+    match base {
+        Type::Name(name) => {
+            let target = module
+                .names
+                .get(name)
+                .ok_or_else(|| format!("unresolved type {name}"))?;
+            method_return(env, target, method, file, module)
+        }
+        Type::Import(source, name) | Type::Executor(source, name) => {
+            let missing = || format!("no declaration of {name} from {source}");
+            let (target, _) = (env.resolve)(source, name, file).ok_or_else(missing)?;
+            let imported = (env.lookup)(&target).ok_or_else(missing)?;
+            let ((value, at, home), _) =
+                exported(env, name, &target, imported).map_err(|_| missing())?;
+            method_return(env, &value, method, &at, &home)
+        }
+        Type::Object(fields, _, bases) => match fields.get(method) {
+            Some(Type::Method(returns)) => match returns.as_slice() {
+                [only] => Ok((only.clone(), file.to_path_buf(), module.clone())),
+                _ => Err(format!("method {method} is overloaded")),
+            },
+            Some(_) => Err(format!("{method} is not a method")),
+            None => bases
+                .iter()
+                .find_map(|base| method_return(env, base, method, file, module).ok())
+                .ok_or_else(|| format!("missing method {method}")),
+        },
+        Type::Intersection(members) => {
+            if members
+                .iter()
+                .any(|member| matches!(member, Type::Gap(_) | Type::Generic(_)))
+            {
+                return Err("intersection member is not a declared type".into());
+            }
+            members
+                .iter()
+                .find_map(|member| method_return(env, member, method, file, module).ok())
+                .ok_or_else(|| format!("missing method {method}"))
+        }
+        Type::Gap(reason) | Type::Generic(reason) => Err(reason.to_string()),
+        _ => Err(format!("method {method} is not on a declared type")),
+    }
+}

@@ -1,7 +1,8 @@
+use super::types::{annotation, class_object, object};
 use super::{EmbeddedSqlOptions, Module, Parameters, Type};
-use no_mistakes_ts_facts::ast::{js_literal, module_export_name, property_key_name};
+use no_mistakes_ts_facts::ast::{js_literal, module_export_name};
 use oxc_ast::ast::{
-    Declaration, ImportDeclarationSpecifier, Program, Statement, TSSignature, TSType, TSTypeName,
+    Declaration, ImportDeclarationSpecifier, Program, Statement, TSType, TSTypeName,
 };
 
 impl Parameters {
@@ -9,8 +10,15 @@ impl Parameters {
         self.annotations.insert(start, annotation(ty));
     }
 
+    /// A parameter other bindings can derive a type from by its name.
+    pub(crate) fn named_parameter(&mut self, name: &str, start: u32, ty: &TSType<'_>) {
+        self.parameter(start, ty);
+        self.derived.declare(name, annotation(ty));
+    }
+
     pub(crate) fn finish(&mut self, program: &Program<'_>, options: &EmbeddedSqlOptions) {
         self.module.collect(program, options);
+        self.annotations.extend(self.derived.resolve());
         for (start, ty) in &mut self.annotations {
             shadow(ty, *start, &self.shadows);
         }
@@ -26,7 +34,10 @@ fn shadow(ty: &mut Type, start: u32, shadows: &[(String, oxc_span::Span)]) {
         {
             *ty = Type::Generic("generic or shadowed type")
         }
-        Type::Union(types) => types.iter_mut().for_each(|ty| shadow(ty, start, shadows)),
+        Type::Union(types) | Type::Intersection(types) => {
+            types.iter_mut().for_each(|ty| shadow(ty, start, shadows))
+        }
+        Type::Promise(inner) | Type::Call(inner, ..) => shadow(inner, start, shadows),
         Type::Object(fields, _, _) => fields
             .values_mut()
             .for_each(|ty| shadow(ty, start, shadows)),
@@ -38,13 +49,31 @@ fn imported(source: &str, name: String, options: &EmbeddedSqlOptions) -> Type {
     if crate::embedded::scoped_bindings::from_configured_module(source, &options.import_specifier)
         && options.executor_type_names.contains(&name)
     {
-        Type::Executor
+        Type::Executor(source.to_string(), name)
     } else {
         Type::Import(source.to_string(), name)
     }
 }
 
 impl Module {
+    /// The declared types of a file read only as a declaration, such as a
+    /// workspace package's `dist/*.d.mts`.
+    pub fn from_program(
+        program: &Program<'_>,
+        options: &EmbeddedSqlOptions,
+        configured_package: bool,
+    ) -> Module {
+        let mut module = Module::default();
+        module.collect(program, options);
+        if configured_package {
+            module.executors = (module.names.keys())
+                .filter(|name| options.executor_type_names.contains(name))
+                .cloned()
+                .collect();
+        }
+        module
+    }
+
     fn collect(&mut self, program: &Program<'_>, options: &EmbeddedSqlOptions) {
         for statement in &program.body {
             match statement {
@@ -67,6 +96,9 @@ impl Module {
                             module_export_name(&spec.local).to_string(),
                         );
                     }
+                }
+                Statement::ExportAllDeclaration(export) if export.exported.is_none() => {
+                    self.stars.push(js_literal(&export.source).to_string());
                 }
                 Statement::ExportFromDeclaration(export) => {
                     for spec in &export.specifiers {
@@ -116,6 +148,14 @@ impl Module {
                 }
                 (&interface.id.name, ty)
             }
+            Declaration::ClassDeclaration(class)
+                if class.type_parameters.is_none() && class.id.is_some() =>
+            {
+                (
+                    &class.id.as_ref().expect("checked").name,
+                    class_object(class),
+                )
+            }
             _ => return,
         };
         self.names.insert(name.to_string(), ty);
@@ -123,40 +163,4 @@ impl Module {
             self.exports.insert(name.to_string(), name.to_string());
         }
     }
-}
-
-fn annotation(ty: &TSType<'_>) -> Type {
-    match ty {
-        TSType::TSAnyKeyword(_) => Type::Gap("any"),
-        TSType::TSUnknownKeyword(_) => Type::Gap("unknown"),
-        TSType::TSParenthesizedType(inner) => annotation(&inner.type_annotation),
-        TSType::TSTypeLiteral(literal) => object(&literal.members),
-        TSType::TSUnionType(union) => Type::Union(union.types.iter().map(annotation).collect()),
-        TSType::TSTypeReference(reference) => match &reference.type_name {
-            TSTypeName::IdentifierReference(name) if reference.type_arguments.is_none() => {
-                Type::Name(name.name.to_string())
-            }
-            _ => Type::Generic("generic or qualified type"),
-        },
-        _ => Type::Gap("not a configured executor"),
-    }
-}
-
-fn object(members: &[TSSignature<'_>]) -> Type {
-    let mut indexed = false;
-    let mut fields = std::collections::BTreeMap::new();
-    for member in members {
-        indexed |= matches!(member, TSSignature::TSIndexSignature(_));
-        if let TSSignature::TSPropertySignature(property) = member {
-            if property.key.is_computed() {
-                continue;
-            }
-            if let (Some(key), Some(ty)) =
-                (property_key_name(&property.key), &property.type_annotation)
-            {
-                fields.insert(key.to_string(), annotation(&ty.type_annotation));
-            }
-        }
-    }
-    Type::Object(fields, indexed, Vec::new())
 }

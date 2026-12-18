@@ -480,6 +480,11 @@ fn member_receiver_types_check_json_snapshot() {
                 rules_path(rule, "fixture", "member-types"),
                 rules_path(rule, "configs", "member-types.yml"),
             ),
+            (
+                "workspace",
+                rules_path(rule, "fixture", "member-workspace"),
+                rules_path(rule, "configs", "member-workspace.yml"),
+            ),
         ],
         &[],
         &[],

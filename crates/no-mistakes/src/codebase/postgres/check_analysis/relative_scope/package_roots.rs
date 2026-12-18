@@ -1,5 +1,9 @@
-use crate::codebase::postgres::{package_name, package_root_for_specifier};
+use crate::codebase::check_facts::CheckFileFacts;
+use crate::codebase::postgres::{
+    package_name, package_root_for_specifier, project_relative_scoped_facts,
+};
 use crate::codebase::ts_resolver::ImportResolver;
+use crate::codebase::ts_source::{FileIdMap, SourceStore};
 use crate::codebase::workspace_resolution::IndexedWorkspaceMap;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -34,4 +38,41 @@ pub(super) fn remember_package_root(
         }
     }
     resolved
+}
+
+pub(super) fn project_packages(
+    files: &mut FileIdMap<CheckFileFacts>,
+    sources: &SourceStore,
+    workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
+    resolver: &ImportResolver<'_>,
+) {
+    let mut package_roots = HashMap::<String, PathBuf>::new();
+    for (path, facts) in &mut *files {
+        let Some(postgres) = facts.postgres_if_present_mut() else {
+            continue;
+        };
+        for (options, embedded) in &mut postgres.embedded_sql {
+            if embedded.pending_relative.candidates.is_empty()
+                && embedded.pending_relative.typed.requests.is_empty()
+            {
+                continue;
+            }
+            let package_root = cached_package_root(
+                &mut package_roots,
+                &options.import_specifier,
+                path,
+                workspace,
+                resolver,
+            );
+            let source = sources
+                .read_source_path(path)
+                .unwrap_or_else(|_| std::sync::Arc::<str>::from(""));
+            project_relative_scoped_facts(
+                embedded,
+                source.as_ref(),
+                package_root.as_deref(),
+                |specifier| resolver.resolve(specifier, path),
+            );
+        }
+    }
 }

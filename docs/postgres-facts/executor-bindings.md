@@ -174,6 +174,12 @@ also bind `query`. Member calls named `query` are collected when a module is con
 is explicitly enabled in the executor names. Existing SQL-builder fragment recovery is
 independent of executor selection.
 
+A `.query` receiver is proved from declared types, so the proof follows the
+same re-exports, path aliases and workspace-package declarations the compiler
+does, and a pooled client keeps its executor identity through
+`await pool.connect()`. Where a link is missing the analyzer abstains and names
+it, rather than guessing from a name.
+
 A member call through an imported receiver type that matches the configured
 module but is absent from `executorTypeNames` is an undeclared-executor-type
 candidate. It is diagnosed through the rule's shared `unanalyzable` policy:

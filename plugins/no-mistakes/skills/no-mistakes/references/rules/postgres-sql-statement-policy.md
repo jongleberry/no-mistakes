@@ -104,7 +104,16 @@ annotated with configured imported executor types. For `.query`, the receiver
 can also be a nested parameter property declared by an interface, type alias,
 or inline object. Follow `unprovenMemberQuerySites[].reason` to the missing
 type or property. Declare an explicit executor property instead of relying on
-an index signature, `any`, `unknown`, a generic, or a mixed union. `trustedSqlTags` accepts
+an index signature, `any`, `unknown`, a generic, or a mixed union. The proof
+follows re-exports, `export *` and tsconfig `paths` aliases, type aliases and
+intersections (a property on any member counts; an `any` member abstains), and
+a workspace package's declared `types`/`exports` entry, such as `dist/*.d.mts`.
+A `const client = await pool.connect()` takes the declared return type of
+`connect` on the type of `pool`, read from the package's declaration (for
+example `@types/pg`). It abstains on an overloaded or undeclared method, an
+unawaited promise, and a name bound more than once in the file. A type named in
+`executorTypeNames` that a first-party workspace package declares is that
+executor. `trustedSqlTags` accepts
 `{ module, name }` entries, as in `postgres-sql-shape-policy`.
 
 When supplied, `bannedStatements` accepts any recognized statement kind, the

@@ -3,6 +3,28 @@ use oxc_ast::ast::{BindingPattern, ObjectPattern, TSSignature, TSType, TSTypeNam
 use oxc_span::{GetSpan, Span};
 
 impl ScopeCollector {
+    /// Every binding is counted, so a name bound twice never derives a type.
+    pub(super) fn count_binding(&mut self, id: &oxc_ast::ast::BindingIdentifier<'_>) {
+        if self.typed {
+            self.found.parameters.derived.bind(id.name.as_str());
+        }
+    }
+
+    /// A `const` initialised from a method call takes its type from that call.
+    pub(super) fn record_initialiser(
+        &mut self,
+        kind: oxc_ast::ast::VariableDeclarationKind,
+        declarator: &oxc_ast::ast::VariableDeclarator<'_>,
+        ident: &oxc_ast::ast::BindingIdentifier<'_>,
+        init: &oxc_ast::ast::Expression<'_>,
+    ) {
+        let constant = kind == oxc_ast::ast::VariableDeclarationKind::Const;
+        if self.typed && constant && declarator.type_annotation.is_none() {
+            let derived = &mut self.found.parameters.derived;
+            derived.initialiser(ident.span.start, ident.name.as_str(), init);
+        }
+    }
+
     pub(super) fn record(&mut self, name: &str, span: Span, hit: NameHit) {
         if hit.confirmed {
             self.found.add(name, span);
@@ -25,7 +47,11 @@ impl ScopeCollector {
             match &param.pattern {
                 BindingPattern::BindingIdentifier(ident) => {
                     if self.typed {
-                        self.found.parameters.parameter(ident.span.start, annotated);
+                        self.found.parameters.named_parameter(
+                            ident.name.as_str(),
+                            ident.span.start,
+                            annotated,
+                        );
                     }
                     self.record_undeclared(
                         ident.name.as_str(),

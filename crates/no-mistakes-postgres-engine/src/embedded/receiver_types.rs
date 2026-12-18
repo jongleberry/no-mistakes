@@ -3,15 +3,27 @@
 use super::EmbeddedSqlOptions;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+mod declared;
+mod infer;
+mod prove;
 mod syntax;
+mod types;
+pub(crate) use infer::Derived;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum Type {
-    Executor,
+    /// A configured executor type, with the module and name it was imported by.
+    Executor(String, String),
     Name(String),
     Import(String, String),
     Object(BTreeMap<String, Type>, bool, Vec<Type>),
     Union(Vec<Type>),
+    Intersection(Vec<Type>),
+    Promise(Box<Type>),
+    /// The declared return types of one method, one per overload.
+    Method(Vec<Type>),
+    /// The result of calling `base.method()`, awaited or not.
+    Call(Box<Type>, String, bool),
     Generic(&'static str),
     Gap(&'static str),
 }
@@ -20,6 +32,10 @@ enum Type {
 pub struct Module {
     names: BTreeMap<String, Type>,
     exports: BTreeMap<String, String>,
+    stars: Vec<String>,
+    /// Local declarations that are configured executor types, set only for the
+    /// configured package's own declaration files.
+    executors: std::collections::BTreeSet<String>,
 }
 
 #[derive(Default, Debug)]
@@ -27,6 +43,7 @@ pub(crate) struct Parameters {
     pub module: Module,
     annotations: BTreeMap<u32, Type>,
     pub shadows: Vec<(String, oxc_span::Span)>,
+    pub derived: Derived,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -55,76 +72,14 @@ impl Request {
         matches!(self.0, Type::Union(_) | Type::Generic(_))
     }
 
-    pub fn prove<'a>(
+    pub fn prove(
         &self,
         file: &Path,
-        module: &'a Module,
+        module: &Module,
         resolve: &impl Fn(&str, &str, &Path) -> Option<(PathBuf, bool)>,
-        lookup: &impl Fn(&Path) -> Option<&'a Module>,
+        lookup: &impl Fn(&Path) -> Option<Module>,
     ) -> Result<(), String> {
-        let mut budget = 128;
-        prove(&self.0, &self.1, file, module, resolve, lookup, &mut budget)
-    }
-}
-
-fn prove<'a>(
-    ty: &Type,
-    path: &[String],
-    file: &Path,
-    module: &'a Module,
-    resolve: &impl Fn(&str, &str, &Path) -> Option<(PathBuf, bool)>,
-    lookup: &impl Fn(&Path) -> Option<&'a Module>,
-    budget: &mut usize,
-) -> Result<(), String> {
-    *budget = budget
-        .checked_sub(1)
-        .ok_or("cyclic or excessively complex receiver type")?;
-    match ty {
-        Type::Executor if path.is_empty() => Ok(()),
-        Type::Executor => Err(format!("unresolved executor property {}", path[0])),
-        Type::Generic(reason) | Type::Gap(reason) => Err(reason.to_string()),
-        Type::Name(name) => {
-            let target = module
-                .names
-                .get(name)
-                .ok_or_else(|| format!("unresolved type {name}"))?;
-            prove(target, path, file, module, resolve, lookup, budget)
-        }
-        Type::Import(source, name) => {
-            let missing = || format!("unresolved type {name} from {source}");
-            let (target, configured) = resolve(source, name, file).ok_or_else(missing)?;
-            if configured && path.is_empty() {
-                return Ok(());
-            }
-            let imported = lookup(&target).ok_or_else(missing)?;
-            let local = imported.exports.get(name).ok_or_else(missing)?;
-            let value = imported.names.get(local).ok_or_else(missing)?;
-            prove(value, path, &target, imported, resolve, lookup, budget)
-        }
-        Type::Object(fields, indexed, bases) => {
-            let (key, rest) = path
-                .split_first()
-                .ok_or("object is not a configured executor")?;
-            if !fields.contains_key(key)
-                && bases
-                    .iter()
-                    .any(|base| prove(base, path, file, module, resolve, lookup, budget).is_ok())
-            {
-                return Ok(());
-            }
-            let field = fields.get(key).ok_or_else(|| {
-                if *indexed {
-                    format!("property {key} supplied only by index signature")
-                } else {
-                    format!("missing property {key}")
-                }
-            })?;
-            prove(field, rest, file, module, resolve, lookup, budget)
-                .map_err(|reason| format!("{key}: {reason}"))
-        }
-        Type::Union(members) => members.iter().try_for_each(|member| {
-            prove(member, path, file, module, resolve, lookup, budget)
-                .map_err(|reason| format!("non-executor union member: {reason}"))
-        }),
+        let env = prove::Env::new(resolve, lookup);
+        prove::prove(&env, &self.0, &self.1, file, module)
     }
 }

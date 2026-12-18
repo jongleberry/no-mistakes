@@ -58,6 +58,21 @@ pub fn resolve_in_context(
     None
 }
 
+/// Types entry of a package that lives in the workspace at `package_dir`, found
+/// through its `exports`/`types` the way `resolve_in_context` finds an installed one.
+pub fn resolve_in_package_dir(
+    specifier: &str,
+    importer: &Path,
+    package_dir: &Path,
+    consumer_root: &Path,
+    sources: &dyn SourceAccess,
+) -> Option<PathBuf> {
+    let mode = mode::ConditionMode::for_importer(importer);
+    let consumer_root = std::fs::canonicalize(consumer_root).ok()?;
+    let (_, subpath, _) = package_name(specifier)?;
+    entry(package_dir, &subpath, &consumer_root, mode, sources).ok()?
+}
+
 fn installed(path: &Path) -> Result<bool, ()> {
     match std::fs::metadata(path) {
         Ok(metadata) => Ok(metadata.is_dir()),

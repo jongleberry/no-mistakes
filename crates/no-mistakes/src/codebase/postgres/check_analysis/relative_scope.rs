@@ -1,16 +1,15 @@
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_facts::{workspace_setup as setup, CheckFileFacts};
-use crate::codebase::postgres::project_relative_scoped_facts;
 use crate::codebase::ts_resolver::{ImportResolver, ScopedImportResolver, TsConfigCatalog};
 use crate::codebase::ts_source::{FileIdMap, SourceStore};
 use crate::fx::PathSet;
-use std::collections::HashMap;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
+mod declared_modules;
 mod head_helpers;
 mod imported_sql;
 mod package_roots;
-use package_roots::cached_package_root;
+use package_roots::project_packages;
 use setup::{tsconfig_for, workspace_for};
 mod typed;
 mod unproven;
@@ -86,9 +85,17 @@ pub(crate) fn project_relative_executor_scopes(
     } else {
         None
     };
-    if let Some(resolver) = &scoped {
-        typed::project(files, &workspace, |specifier, from| {
-            resolver.resolve(specifier, from).or_else(|| {
+    if let Some(scoped) = &scoped {
+        let declarations = typed::Declarations {
+            session,
+            root,
+            sources,
+            catalog,
+            tsconfig: &tsconfig,
+            resolver: &resolver,
+        };
+        typed::project(files, &workspace, &declarations, |specifier, from| {
+            scoped.resolve(specifier, from).or_else(|| {
                 workspace.resolve_specifier_from_file_visible(specifier, from, &visible)
             })
         });
@@ -140,43 +147,6 @@ pub(crate) fn project_relative_executor_scopes(
         }
     }
     finish_unproven(files)
-}
-
-fn project_packages(
-    files: &mut FileIdMap<CheckFileFacts>,
-    sources: &SourceStore,
-    workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
-    resolver: &ImportResolver<'_>,
-) {
-    let mut package_roots = HashMap::<String, PathBuf>::new();
-    for (path, facts) in &mut *files {
-        let Some(postgres) = facts.postgres_if_present_mut() else {
-            continue;
-        };
-        for (options, embedded) in &mut postgres.embedded_sql {
-            if embedded.pending_relative.candidates.is_empty()
-                && embedded.pending_relative.typed.requests.is_empty()
-            {
-                continue;
-            }
-            let package_root = cached_package_root(
-                &mut package_roots,
-                &options.import_specifier,
-                path,
-                workspace,
-                resolver,
-            );
-            let source = sources
-                .read_source_path(path)
-                .unwrap_or_else(|_| std::sync::Arc::<str>::from(""));
-            project_relative_scoped_facts(
-                embedded,
-                source.as_ref(),
-                package_root.as_deref(),
-                |specifier| resolver.resolve(specifier, path),
-            );
-        }
-    }
 }
 
 fn finish_unproven(files: &FileIdMap<CheckFileFacts>) -> u32 {

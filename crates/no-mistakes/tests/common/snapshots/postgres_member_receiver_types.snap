@@ -319,5 +319,131 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ],
       "warnings": []
     }
+  },
+  "workspace": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "app/bounds.mts",
+          "line": 2,
+          "message": "app/bounds.mts:2: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "export async function bounds(input: QueryExecutor) { await input.query<number>('TRUNCATE bounds_table') }",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "app/controls.mts",
+          "line": 3,
+          "message": "app/controls.mts:3: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "export async function direct(c: PoolClient) { await c.query('TRUNCATE control_direct') }",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "app/controls.mts",
+          "line": 6,
+          "message": "app/controls.mts:6: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "await client.query('TRUNCATE control_pool_connect')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "app/owned.mts",
+          "line": 2,
+          "message": "app/owned.mts:2: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "export async function owned(query: OwnedTransaction) { await query.client.query('TRUNCATE owned_table') }",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "app/parameters.mts",
+          "line": 4,
+          "message": "app/parameters.mts:4: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "await client.query('TRUNCATE param_pool')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "app/pooled.mts",
+          "line": 5,
+          "message": "app/pooled.mts:5: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "await client.query('TRUNCATE pooled_table')",
+          "target": "TRUNCATE"
+        }
+      ],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "app/gaps.mts",
+          "line": 10,
+          "reason": "object is not a configured executor",
+          "receiver": "input",
+          "sourceLine": "export function literal(input: { query: QueryExecutor }) { input.query('TRUNCATE gap_property_not_callable') }"
+        },
+        {
+          "file": "app/gaps.mts",
+          "line": 13,
+          "reason": "connect() returns: unawaited promise is not an executor",
+          "receiver": "client",
+          "sourceLine": "client.query('TRUNCATE gap_unawaited')"
+        },
+        {
+          "file": "app/gaps.mts",
+          "line": 17,
+          "reason": "method connect is overloaded",
+          "receiver": "client",
+          "sourceLine": "await client.query('TRUNCATE gap_overloaded')"
+        },
+        {
+          "file": "app/gaps.mts",
+          "line": 5,
+          "reason": "intersection member: any",
+          "receiver": "q.client",
+          "sourceLine": "export function loose(q: Loose) { q.client.query('TRUNCATE gap_any_member') }"
+        },
+        {
+          "file": "app/gaps.mts",
+          "line": 6,
+          "reason": "generic or qualified type",
+          "receiver": "q.client",
+          "sourceLine": "export function generic(q: Generic<number>) { q.client.query('TRUNCATE gap_generic_alias') }"
+        },
+        {
+          "file": "app/gaps.mts",
+          "line": 7,
+          "reason": "non-executor union member: missing property client",
+          "receiver": "q.client",
+          "sourceLine": "export function either(q: Either) { q.client.query('TRUNCATE gap_union_member') }"
+        },
+        {
+          "file": "app/gaps.mts",
+          "line": 8,
+          "reason": "missing property client",
+          "receiver": "q.client",
+          "sourceLine": "export function opaque(q: Opaque) { q.client.query('TRUNCATE gap_no_member') }"
+        },
+        {
+          "file": "app/gaps.mts",
+          "line": 9,
+          "reason": "unresolved type Missing from not-installed",
+          "receiver": "q",
+          "sourceLine": "export function missing(q: Missing) { q.query('TRUNCATE gap_unresolved_package') }"
+        },
+        {
+          "file": "app/shadow.mts",
+          "line": 4,
+          "receiver": "client",
+          "sourceLine": "await client.query('TRUNCATE shadow_typed')"
+        }
+      ],
+      "unprovenMemberQuerySql": 9,
+      "warnings": []
+    }
   }
 }

@@ -59,9 +59,15 @@ pub(super) fn findings(host: &impl ActionsRuleHost) -> Result<Vec<RuleFinding>> 
         let default_max = options
             .max_minutes
             .context(format!("{RULE_ID}: allowOnlyShrinks requires maxMinutes"))?;
-        let (base_entries, unmatched) = match found {
-            BaseMatch::Found(app) => (base_map(Some(&app.options))?, None),
-            BaseMatch::New { reason } => (BTreeMap::new(), Some(reason)),
+        let (candidates, unmatched) = match found {
+            BaseMatch::Found(app) => (vec![base_map(Some(&app.options))?], None),
+            BaseMatch::Ambiguous(apps) => (
+                apps.iter()
+                    .map(|app| base_map(Some(&app.options)))
+                    .collect::<Result<Vec<_>>>()?,
+                None,
+            ),
+            BaseMatch::New { reason } => (vec![BTreeMap::new()], Some(reason)),
         };
         if !sources.contains_key(&origin.file) {
             let source = host
@@ -71,8 +77,16 @@ pub(super) fn findings(host: &impl ActionsRuleHost) -> Result<Vec<RuleFinding>> 
         }
         let source = &sources[&origin.file];
         let head = compile_options(options, None).allow;
-        for violation in numeric_allow_shrink_violations(&base_entries, &head, default_max) {
-            findings.push(finding(&file, source, &violation, unmatched.as_deref()));
+        let mut violations = Vec::new();
+        for base_entries in &candidates {
+            for violation in numeric_allow_shrink_violations(base_entries, &head, default_max) {
+                if !violations.contains(&violation) {
+                    violations.push(violation);
+                }
+            }
+        }
+        for violation in &violations {
+            findings.push(finding(&file, source, violation, unmatched.as_deref()));
         }
     }
     Ok(findings)

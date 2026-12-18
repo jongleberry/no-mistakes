@@ -14,6 +14,9 @@ pub struct HeadApplication<'a> {
 #[derive(Debug, PartialEq)]
 pub enum BaseMatch<'a> {
     Found(&'a Application),
+    /// The base repeats the name, so any of these may be the one meant. Compare
+    /// against each and keep every finding: recall over precision.
+    Ambiguous(Vec<&'a Application>),
     /// No base counterpart; every entry is new. `reason` says why.
     New {
         reason: String,
@@ -36,21 +39,18 @@ impl Matcher {
         base: &'a [Application],
         head: HeadApplication<'_>,
     ) -> BaseMatch<'a> {
-        // A name the base repeats cannot say which application is meant; compare
-        // against nothing so a raise cannot hide behind the wrong ceiling.
-        let repeated = head.name.is_some_and(|name| {
-            base.iter()
-                .filter(|app| app.name.as_deref() == Some(name))
-                .count()
-                > 1
-        });
-        if repeated {
-            return BaseMatch::New {
-                reason: format!(
-                    "several applications named `{}` existed at the merge base",
-                    head.name.unwrap_or_default()
-                ),
-            };
+        // A name the base repeats cannot say which application is meant, so no
+        // single ceiling may stand in for it.
+        let same_name: Vec<&Application> = head
+            .name
+            .map(|name| {
+                base.iter()
+                    .filter(|app| app.name.as_deref() == Some(name))
+                    .collect()
+            })
+            .unwrap_or_default();
+        if same_name.len() > 1 {
+            return BaseMatch::Ambiguous(same_name);
         }
         let hit = match head.name {
             Some(name) => base.iter().enumerate().find(|(index, app)| {

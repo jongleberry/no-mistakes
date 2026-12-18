@@ -58,7 +58,7 @@ fn repo(case: &str) -> tempfile::TempDir {
     dir
 }
 
-const CASES: [&str; 16] = [
+const CASES: [&str; 17] = [
     "fragment-unchanged",
     "fragment-raised",
     "fragment-shrunk",
@@ -73,6 +73,7 @@ const CASES: [&str; 16] = [
     "duplicate-name-one-file",
     "duplicate-name-across-fragments",
     "duplicate-name-root-file",
+    "base-repeats-name",
     "duplicate-name-explicit-config",
     "explicit-above-root",
 ];

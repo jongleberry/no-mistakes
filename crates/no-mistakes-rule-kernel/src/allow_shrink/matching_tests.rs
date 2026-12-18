@@ -154,7 +154,7 @@ fn an_explicit_fragment_path_with_a_rules_mapping_is_read_as_a_config() {
 }
 
 #[test]
-fn a_name_the_base_repeats_matches_nothing() {
+fn a_name_the_base_repeats_is_ambiguous_between_every_candidate() {
     let base = applications_in(
         &[file(
             ".no-mistakes.yml",
@@ -169,11 +169,8 @@ fn a_name_the_base_repeats_matches_nothing() {
         file: ".no-mistakes.yml",
         ordinal: 0,
     };
-    let BaseMatch::New { reason } = Matcher::default().find(&base, head) else {
-        panic!("an ambiguous name must not match");
+    let BaseMatch::Ambiguous(candidates) = Matcher::default().find(&base, head) else {
+        panic!("a repeated base name must not pick one application");
     };
-    assert!(
-        reason.contains("several applications named `dup`"),
-        "{reason}"
-    );
+    assert_eq!(candidates.len(), 2);
 }

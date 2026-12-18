@@ -2,6 +2,27 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "base-repeats-name": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".no-mistakes/rules/ci-b.yml",
+          "line": 8,
+          "message": "allow entry `a.yml#x` raised maxMinutes from 5 to 7; lower the limit, or justify the increase in a reviewed change",
+          "rule": "github-actions-job-timeouts",
+          "sourceLine": "- job: a.yml#x",
+          "target": "a.yml#x"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "duplicate-name-across-fragments": {
     "exitCode": 2,
     "stderr": "error: duplicate name `dup` in /rules: .no-mistakes/rules/ci-a.yml:1 and .no-mistakes/rules/ci-b.yml:1; names must be unique, rename one\n"

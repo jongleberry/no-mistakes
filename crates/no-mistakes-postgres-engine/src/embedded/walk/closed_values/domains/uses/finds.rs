@@ -1,12 +1,13 @@
 use super::{unwrap_ts_wrappers, BindingPattern, Expression, Statement, Uses};
 use oxc_ast::ast::VariableDeclaration;
 
-/// Every variable declaration in a statement list, including those in the
-/// blocks, branches and loop bodies nested in it. A nested function is an
-/// expression, so it is not entered: its own statement list is visited alone.
+/// Every `const` declaration in the blocks, branches and loop bodies nested in
+/// a statement. A `var` is scoped to its function, so its alias can outlive the
+/// block and is not collected. A nested function is an expression, so it is not
+/// entered: its own statement list is visited alone.
 fn declarations<'s, 'a>(stmt: &'s Statement<'a>, out: &mut Vec<&'s VariableDeclaration<'a>>) {
     match stmt {
-        Statement::VariableDeclaration(decl) => out.push(decl),
+        Statement::VariableDeclaration(decl) if decl.kind.is_const() => out.push(decl),
         Statement::BlockStatement(block) => {
             block.body.iter().for_each(|inner| declarations(inner, out));
         }
@@ -53,8 +54,14 @@ impl Uses {
         if finds.is_empty() {
             return;
         }
-        let mut decls = Vec::new();
-        stmts.iter().for_each(|stmt| declarations(stmt, &mut decls));
+        let mut decls: Vec<&VariableDeclaration<'_>> = Vec::new();
+        for stmt in stmts {
+            // A declaration in the list that holds the find keeps its old rule.
+            match stmt {
+                Statement::VariableDeclaration(decl) => decls.push(decl),
+                _ => declarations(stmt, &mut decls),
+            }
+        }
         for decl in decls {
             for d in &decl.declarations {
                 let (BindingPattern::ObjectPattern(p), Some(Expression::Identifier(init))) =

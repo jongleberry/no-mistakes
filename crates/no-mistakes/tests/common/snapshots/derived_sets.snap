@@ -613,11 +613,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "edges.ts",
+          "line": 342,
+          "message": "edges.ts:342: REWRITTEN is not a resolved, unchanged module-level const array of literals",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const name of REWRITTEN) await query(`SELECT 1 FROM ${name}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "edges.ts",
+          "line": 355,
+          "message": "edges.ts:355: HOISTED_COPY is not a closed set: HOISTED_ROOT is not a closed const array",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const name of HOISTED_COPY) await query(`SELECT 1 FROM ${name}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "edges.ts",
           "line": 36,
           "message": "edges.ts:36: FUNCTION_EXPR is not a closed set: map callback is not an arrow function",
           "rule": "postgres-bounded-statements",
           "sourceLine": "for (const row of FUNCTION_EXPR) await query(`SELECT 1 FROM ${row.table}`)",
           "target": "unanalyzable"
+        },
+        {
+          "file": "edges.ts",
+          "line": 362,
+          "message": "edges.ts:362: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (table = 'a_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await query(`SELECT 1 FROM ${table}`)",
+          "target": "table:a_votes"
         },
         {
           "file": "edges.ts",

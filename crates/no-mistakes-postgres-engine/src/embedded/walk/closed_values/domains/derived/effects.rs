@@ -47,6 +47,33 @@ pub(in super::super) fn chain_has_effects(spread: &Expression<'_>) -> bool {
     false
 }
 
+/// Whether a callback in the chain can reach the array it runs over: a callback
+/// that is not an arrow, or an arrow with a third parameter or a rest
+/// parameter, is handed the receiver and can write to it even when its
+/// elements are strings.
+pub(in super::super) fn chain_reaches_receiver(spread: &Expression<'_>) -> bool {
+    let mut current = unwrap_ts_wrappers(spread);
+    while let Expression::CallExpression(call) = current {
+        let Expression::StaticMemberExpression(member) = unwrap_ts_wrappers(&call.callee) else {
+            return true;
+        };
+        if !NO_CALLBACK.contains(&member.property.name.as_str()) {
+            match call
+                .arguments
+                .first()
+                .and_then(|argument| argument.as_expression())
+                .map(unwrap_ts_wrappers)
+            {
+                Some(Expression::ArrowFunctionExpression(arrow))
+                    if arrow.params.items.len() < 3 && arrow.params.rest.is_none() => {}
+                _ => return true,
+            }
+        }
+        current = unwrap_ts_wrappers(&member.object);
+    }
+    false
+}
+
 struct Found(bool);
 impl<'a> Visit<'a> for Found {
     fn visit_assignment_expression(&mut self, _: &AssignmentExpression<'a>) {

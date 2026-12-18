@@ -141,6 +141,11 @@ fn close(
                     if derived_sets.contains(id.name.as_str())))
         });
     match derived::array_values(array, &Ctx::new(vals, source)) {
+        // A spread of a derived set that kept stored rows takes the plain path,
+        // which also checks a tuple annotation against them.
+        Ok(values) if derived && !call && rows(array, domains).is_some() => {
+            vals.insert(name.clone(), values);
+        }
         Ok(values) if derived => {
             if let Some(rows) = derived::rows(&values) {
                 domains.arrays.insert(name.clone(), Arc::new(rows));

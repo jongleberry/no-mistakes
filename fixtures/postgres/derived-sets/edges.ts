@@ -335,3 +335,29 @@ for (const name of NAMES) await query(`SELECT 1 FROM ${name}`)
 const OBJECT_NAMES = [{ table: 'a_votes' }]
 const OBJECT_SORTED = [...OBJECT_NAMES.filter(n => other(n.table)).sort()]
 for (const row of OBJECT_NAMES) await query(`SELECT 1 FROM ${row.table}`)
+
+// A callback handed the array can replace its strings, so the strings root stays unsafe.
+const REWRITTEN = ['a_votes']
+const REWRITER = [...REWRITTEN.filter((n, i, source) => { source[i] = 'b_votes'; return true })]
+for (const name of REWRITTEN) await query(`SELECT 1 FROM ${name}`)
+
+// A `var` alias outlives its block, so a write after the block reaches the array.
+const HOISTED_ROOT = [{ key: 'x', cfg: { table: 'a_votes' } }]
+export async function hoisted(flag: boolean) {
+  const hit = HOISTED_ROOT.find(c => c.key === 'x')
+  if (!hit) return
+  if (flag) {
+    var { cfg } = hit
+  }
+  cfg.table = 'b_votes'
+}
+const HOISTED_COPY = [...HOISTED_ROOT.map(r => r.cfg.table)]
+for (const name of HOISTED_COPY) await query(`SELECT 1 FROM ${name}`)
+
+// A tuple annotation on a copy of a derived set still types its indexed access.
+const TUPLE_BASE = ['a_votes']
+const TUPLE_DERIVED = [...TUPLE_BASE.map(x => x)] as ['a_votes']
+const TUPLE_COPY: readonly ['a_votes'] = [...TUPLE_DERIVED]
+export async function tupleParam(table: (typeof TUPLE_COPY)[number]) {
+  await query(`SELECT 1 FROM ${table}`)
+}

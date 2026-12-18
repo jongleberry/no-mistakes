@@ -1,4 +1,4 @@
-use super::effects::{chain_has_effects, COPYING, IN_PLACE};
+use super::effects::{chain_has_effects, chain_reaches_receiver, COPYING, IN_PLACE};
 use super::{array_values_by_element, unwrap_ts_wrappers, Ctx, Val, Vals};
 use oxc_ast::ast::{ArrayExpression, ArrayExpressionElement, Expression};
 
@@ -43,6 +43,8 @@ struct Chain {
     span: u32,
     element: usize,
     effects: bool,
+    /// A callback is handed the root array itself, so it can write to it.
+    receiver: bool,
 }
 
 /// The chains one array spreads, noted while its elements are scanned.
@@ -63,6 +65,7 @@ pub(in super::super) fn note_spread(
             span: root.span.start,
             element,
             effects: chain_has_effects(spread),
+            receiver: chain_reaches_receiver(spread),
         });
     }
 }
@@ -97,10 +100,16 @@ pub(in super::super) fn shared_roots(
     let evaluated = array_values_by_element(array, &ctx, &mut shares);
     let mut pairs = Vec::new();
     for chain in chains.0 {
+        let revoke = evaluated.is_err() && chain.effects;
         if only_strings(all, &chain.root) {
+            // Strings hold nothing to write through, but a callback that is
+            // handed the array can still replace them.
+            if revoke && chain.receiver {
+                safe.remove(&chain.span);
+            }
             continue;
         }
-        if evaluated.is_err() && chain.effects {
+        if revoke {
             safe.remove(&chain.span);
         }
         // An element that was never reached may share too.

@@ -336,14 +336,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/query.ts",
-          "line": 62,
-          "message": "src/query.ts:62: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: transaction membership is unresolved; acquire the lock through a configured transaction factory",
-          "rule": "postgres-lock-written-rows-only",
-          "sourceLine": "await tx.query(\"SELECT id FROM items WHERE id = 1 FOR UPDATE\");",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/query.ts",
           "line": 67,
           "message": "src/query.ts:67: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: transaction membership is unresolved; acquire the lock through a configured transaction factory",
           "rule": "postgres-lock-written-rows-only",
@@ -388,6 +380,23 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "src/query.ts",
+          "line": 62,
+          "reason": "generic or shadowed type",
+          "receiver": "tx",
+          "sourceLine": "await tx.query(\"SELECT id FROM items WHERE id = 1 FOR UPDATE\");"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 63,
+          "reason": "generic or shadowed type",
+          "receiver": "tx",
+          "sourceLine": "await tx.query(\"UPDATE items SET value = 1 WHERE id = 1\");"
+        }
+      ],
+      "unprovenMemberQuerySql": 2,
       "warnings": []
     }
   },
@@ -685,14 +694,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/query.ts",
-          "line": 62,
-          "message": "src/query.ts:62: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: transaction membership is unresolved; acquire the lock through a configured transaction factory",
-          "rule": "postgres-lock-written-rows-only",
-          "sourceLine": "await tx.query(\"SELECT id FROM items WHERE id = 1 FOR UPDATE\");",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/query.ts",
           "line": 67,
           "message": "src/query.ts:67: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: transaction membership is unresolved; acquire the lock through a configured transaction factory",
           "rule": "postgres-lock-written-rows-only",
@@ -729,6 +730,23 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "src/query.ts",
+          "line": 62,
+          "reason": "generic or shadowed type",
+          "receiver": "tx",
+          "sourceLine": "await tx.query(\"SELECT id FROM items WHERE id = 1 FOR UPDATE\");"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 63,
+          "reason": "generic or shadowed type",
+          "receiver": "tx",
+          "sourceLine": "await tx.query(\"UPDATE items SET value = 1 WHERE id = 1\");"
+        }
+      ],
+      "unprovenMemberQuerySql": 2,
       "warnings": []
     }
   },
@@ -1034,14 +1052,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/query.ts",
-          "line": 62,
-          "message": "src/query.ts:62: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: transaction membership is unresolved; acquire the lock through a configured transaction factory",
-          "rule": "postgres-lock-written-rows-only",
-          "sourceLine": "await tx.query(\"SELECT id FROM items WHERE id = 1 FOR UPDATE\");",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/query.ts",
           "line": 67,
           "message": "src/query.ts:67: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: transaction membership is unresolved; acquire the lock through a configured transaction factory",
           "rule": "postgres-lock-written-rows-only",
@@ -1078,6 +1088,23 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "src/query.ts",
+          "line": 62,
+          "reason": "generic or shadowed type",
+          "receiver": "tx",
+          "sourceLine": "await tx.query(\"SELECT id FROM items WHERE id = 1 FOR UPDATE\");"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 63,
+          "reason": "generic or shadowed type",
+          "receiver": "tx",
+          "sourceLine": "await tx.query(\"UPDATE items SET value = 1 WHERE id = 1\");"
+        }
+      ],
+      "unprovenMemberQuerySql": 2,
       "warnings": []
     }
   }

@@ -69,3 +69,12 @@ function projected(t: (typeof copiedRows)[number]['table'], label: (typeof copie
   query(`SELECT 1 FROM ${t}`)
   query(`SELECT 1 FROM ${label}`)
 }
+
+type Described = { table: string; label: string }
+const contextual = [({ table: 'a_votes', label: 'Votes' as string } satisfies Described)] as const
+const asserted = [({ table: 'a_votes', label: 'Votes' as string } as const satisfies Described)] as const
+function contextualTypes(a: (typeof contextual)[number]['table'], b: (typeof asserted)[number]['table']) {
+  query(`SELECT 1 FROM ${a}`)
+  query(`SELECT 1 FROM ${b}`)
+}
+for (const row of contextual) query(`SELECT 1 FROM ${row.table}`)

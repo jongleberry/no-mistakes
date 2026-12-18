@@ -119,7 +119,16 @@ impl ScopeVisitor<'_> {
 // or a single field. Keep the runtime value and revoke only type evidence.
 fn runtime<'a>(expr: &'a Expression<'a>, exact: &mut bool) -> &'a Expression<'a> {
     let value = unwrap_ts_wrappers(expr);
-    let (preserved, _) = super::super::relation::unwrap_const_preserving(expr);
+    let (preserved, asserted) = super::super::relation::unwrap_const_preserving(expr);
+    // A contextual object type interrupts the array's const context.
+    // Only an assertion on the row itself protects its literal fields.
+    if !asserted && matches!(value, Expression::ObjectExpression(_)) {
+        let mut row = expr;
+        while let Expression::ParenthesizedExpression(inner) = row {
+            row = &inner.expression;
+        }
+        *exact &= !matches!(row, Expression::TSSatisfiesExpression(_));
+    }
     *exact &= std::ptr::eq(value, preserved);
     value
 }

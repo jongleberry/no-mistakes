@@ -138,7 +138,9 @@ def result(case: dict, report: dict, commit: str, target: int) -> dict:
     row = {
         "run_date": report["startedAt"][:10],
         "commit": commit,
-        "agent_model": case.get("model", ""),
+        # `--model` overrides the case's frontmatter model; the report records
+        # the override only in the suite.
+        "agent_model": report["suite"].get("modelOverride") or case.get("model", ""),
         "judge_model": report["suite"].get("judgeModel", ""),
         "harness": report.get("claudeVersion", ""),
         "with_passed": wp,
@@ -160,13 +162,36 @@ def result(case: dict, report: dict, commit: str, target: int) -> dict:
     return row
 
 
+def _verdict(row: dict) -> str:
+    """met or missed against the row's current target, or "" when unmeasured."""
+    if not row.get("with_attempts") or not row.get("target"):
+        return ""
+    met = int(row["with_passed"]) >= needed(int(row["target"]), int(row["with_attempts"]))
+    return "met" if met else "missed"
+
+
+def _shipped_report(path, report: dict) -> None:
+    """Refuse a report that is not a with-without run of the shipped cases:
+    a single-arm screen has no baseline, and a variant reuses shipped names."""
+    if report["suite"].get("ablation") != "with-without":
+        raise SystemExit(f"{path}: not a with-without run; screens stay out of cases.csv")
+    root = pathlib.Path(report["suite"].get("root", "."))
+    for case in report["cases"]:
+        if (root / case["dir"]).parent.name != "evals":
+            raise SystemExit(f"{path}: {case['name']} ran from {case['dir']}, not evals/")
+
+
 def update(paths: list, commit: str) -> None:
     meta = metadata()
     rows = {n: {**read().get(n, {}), **m} for n, m in meta.items()}
+    for row in rows.values():
+        if row.get("verdict"):
+            row["verdict"] = _verdict(row)  # the priority, so the target, may have changed
     for path in paths:
         report = json.loads(pathlib.Path(path).read_text())
         if report.get("partial"):
             raise SystemExit(f"{path}: partial run, not a result")
+        _shipped_report(path, report)
         for case in report["cases"]:
             if any(_errors(rs) for rs in case["arms"].values()):
                 raise SystemExit(f"{path}: {case['name']} has an errored attempt")

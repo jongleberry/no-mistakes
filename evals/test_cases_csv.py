@@ -50,6 +50,27 @@ class CasesCsvTest(unittest.TestCase):
         self.assertLess(low, mean)
         self.assertLess(mean, high)
 
+    def test_model_override_is_the_agent_model(self):
+        case = {"name": "c", "model": "sonnet", "arms": {"with": [], "without": []}}
+        report = {"startedAt": "2026-12-17T00:00:00Z",
+                  "suite": {"judgeModel": "j", "modelOverride": "haiku"}}
+        self.assertEqual(cases_csv.result(case, report, "abc", 60)["agent_model"], "haiku")
+
+    def test_screens_and_variants_are_refused(self):
+        case = {"name": "rules-x", "dir": "evals/rules-x"}
+        cases_csv._shipped_report("r", {"suite": {"ablation": "with-without", "root": "/r"}, "cases": [case]})
+        with self.assertRaises(SystemExit):
+            cases_csv._shipped_report("r", {"suite": {"ablation": "none", "root": "/r"}, "cases": [case]})
+        variant = {"name": "rules-x", "dir": "evals-variants/rules-nudge/rules-x"}
+        with self.assertRaises(SystemExit):
+            cases_csv._shipped_report("r", {"suite": {"ablation": "with-without", "root": "/r"}, "cases": [variant]})
+
+    def test_verdict_follows_the_current_target(self):
+        row = {"with_passed": "2", "with_attempts": "3", "target": "60"}
+        self.assertEqual(cases_csv._verdict(row), "met")
+        self.assertEqual(cases_csv._verdict({**row, "target": "70"}), "missed")
+        self.assertEqual(cases_csv._verdict({"target": "60"}), "")
+
     def test_rate_interval_contains_observed_rate(self):
         cases = [(3, 3)] * 55 + [(2, 3)] * 4 + [(1, 3)] * 2
         mean, low, high = cases_csv.suite_rate(cases, [1] * len(cases), draws=500)

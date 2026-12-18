@@ -13,7 +13,7 @@ fn assert_case(name: &str, marker: &str, markers: usize) {
 
 #[test]
 fn mutable_fresh_builders_require_every_assignment_and_use_to_preserve_the_literal_head() {
-    assert_case("g-mutable.mts", "read(statement)", 10);
+    assert_case("g-mutable.mts", "read(statement)", 12);
 }
 
 #[test]

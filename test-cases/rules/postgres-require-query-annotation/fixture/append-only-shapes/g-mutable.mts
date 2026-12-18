@@ -70,3 +70,11 @@ export function capturedWrite(flag, cursor) {
   replace()
   read(statement) // low: false
 }
+
+export function loopReads(cursor, rows) {
+  let statement = sql`/* loop read initial */ SELECT 1`.append(cursor)
+  read(statement) // low: true
+  for (const row of rows) {
+    read(statement, row) // low: true
+  }
+}

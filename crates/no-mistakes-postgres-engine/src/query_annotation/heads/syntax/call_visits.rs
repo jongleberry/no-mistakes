@@ -25,11 +25,15 @@ impl Syntax {
             .first()
             .and_then(|argument| argument.as_expression());
         if let Some(sql_index) = self.forwarded_sql_slots.get(&call_span).copied() {
-            let forwarded = value
-                .arguments
-                .get(sql_index)
-                .and_then(|argument| argument.as_expression())
-                .map_or(Head::Unproven, head);
+            let forwarded = if sql_index == crate::forwarding::REJECTED_FORWARDED_SQL_SLOT {
+                Head::Unproven
+            } else {
+                value
+                    .arguments
+                    .get(sql_index)
+                    .and_then(|argument| argument.as_expression())
+                    .map_or(Head::Unproven, head)
+            };
             self.forwarded_call_heads.insert(call_span, forwarded);
         }
         self.calls.push(Call {

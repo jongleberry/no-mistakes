@@ -87,6 +87,25 @@ forward(read, sql`{annotation}SELECT id FROM items`.append(sql` LIMIT ${{limit}}
 }
 
 #[test]
+fn rejected_forwarding_never_uses_the_first_argument_as_the_sql_head() {
+    for annotation in ["/* scan */ ", ""] {
+        let source = format!(
+            r#"import sql from "sql-template-strings";
+import {{ read }} from "@bench/db";
+function reverse(statement, tx) {{ return tx(statement); }}
+reverse(sql`{annotation}SELECT id FROM items`, read, "extra");
+"#
+        );
+        let heads = inline_heads(&source);
+        assert_eq!(
+            proof_at_line(&source, &heads, 4),
+            HeadProof::Unproven,
+            "{source}"
+        );
+    }
+}
+
+#[test]
 fn shadowed_executor_alias_keeps_its_own_sql_argument() {
     let source = r#"import { read } from "@bench/db";
 function forward(tx, statement) { return tx(statement); }

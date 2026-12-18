@@ -53,7 +53,8 @@ pub type Span = (u32, u32);
 pub struct HeadCallSpans {
     pub confirmed: crate::fx::FxHashSet<Span>,
     pub pending: crate::fx::FxHashSet<Span>,
-    /// Confirmed forwarded applications: outer call span to SQL argument index.
+    /// Forwarded applications: outer call span to SQL argument index. A
+    /// rejected shape whose SQL position is not proof-ready uses `usize::MAX`.
     pub forwarded_sql_slots: crate::fx::FxHashMap<Span, usize>,
 }
 

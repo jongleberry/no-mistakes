@@ -3,6 +3,9 @@ use oxc_ast::ast::{Declaration, ImportOrExportKind, ModuleExportName, Program, S
 
 pub(crate) type Span = (u32, u32);
 
+/// SQL-slot sentinel for a rejected forwarded application whose SQL position is not proof-ready.
+pub(crate) const REJECTED_FORWARDED_SQL_SLOT: usize = usize::MAX;
+
 #[derive(Clone, Debug)]
 pub(crate) enum ForwardedKind {
     ExecutorParameter {

@@ -85,7 +85,7 @@ pub(super) fn collect(
                             .is_some_and(|root| trusted(root, syntax, bindings));
                 }
                 if let Some(call) = allowed.get(&reference) {
-                    if call.context.repeated.is_some() || call.span.0 <= initial.span.1 {
+                    if call.span.0 <= initial.span.1 {
                         return false;
                     }
                     calls.push(call.span);

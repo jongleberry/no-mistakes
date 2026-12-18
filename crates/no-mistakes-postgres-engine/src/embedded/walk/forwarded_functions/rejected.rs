@@ -41,6 +41,14 @@ impl ScopeVisitor<'_> {
         if !invalid_shape {
             return None;
         }
+        if call
+            .arguments
+            .iter()
+            .take(executor)
+            .any(|argument| argument.as_expression().is_none())
+        {
+            return None;
+        }
         let argument = call.arguments.get(executor)?.as_expression()?;
         if !self.proven_executor(argument) || self.namespace_expression(argument) {
             return None;

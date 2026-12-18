@@ -29,6 +29,10 @@ pub(in crate::embedded::walk) fn record_executor_call(
                 .insert((call.span.start, call.span.end), (sql_index, binds));
             push_confirmed_at(visitor, call, callee, sql_index);
         } else if let Some(callee) = visitor.rejected_forwarded_executor(call) {
+            visitor.forwarded.sql_slots.insert(
+                (call.span.start, call.span.end),
+                (crate::forwarding::REJECTED_FORWARDED_SQL_SLOT, None),
+            );
             push_dynamic_confirmed(visitor, call, callee);
         } else {
             visitor.reject_forwarded_function(&name);

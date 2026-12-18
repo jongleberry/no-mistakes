@@ -12,6 +12,7 @@ forward?.(read, "SELECT 3");
 function reverse(statement, tx) { return tx(statement); }
 reverse("SELECT 4", read, "extra");
 forward(read, "SELECT 5");
+reverse(...["SELECT 6", noop], read);
 "#,
         &EmbeddedSqlOptions::configured("db", &[]),
     );

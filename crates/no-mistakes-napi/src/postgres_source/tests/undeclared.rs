@@ -325,7 +325,10 @@ fn configured_member_receivers_remain_visible_in_opt_in_source_diagnostics() {
                 serde_json::from_str(&extract_executed_postgres_sql_json_impl(request).unwrap())
                     .unwrap();
             assert_eq!(report["statements"], legacy);
-            assert_eq!(legacy.as_array().unwrap().len(), 1);
+            // The two static ctx.db accesses become statements only when
+            // PoolClient is configured. Class, array and alias sites stay diagnostic.
+            let (statements, unresolved) = if configured { (3, 7) } else { (1, 9) };
+            assert_eq!(legacy.as_array().unwrap().len(), statements);
             let key = if configured {
                 "unresolvedExecutorReceivers"
             } else {
@@ -333,7 +336,7 @@ fn configured_member_receivers_remain_visible_in_opt_in_source_diagnostics() {
             };
             assert_eq!(
                 report[key],
-                serde_json::json!([{"type":"PoolClient", "module":"@example/db", "count":9}]),
+                serde_json::json!([{"type":"PoolClient", "module":"@example/db", "count":unresolved}]),
                 "{resolve}/{configured}: {report}"
             );
             let other = if configured {

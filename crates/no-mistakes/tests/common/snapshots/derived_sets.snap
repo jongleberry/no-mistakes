@@ -94,7 +94,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "edges.ts",
           "line": 160,
-          "message": "edges.ts:160: DOUBLED is not a closed set: callback `x => `${x}${x}`` is not pure: it builds a string longer than 256 bytes, so map callback `x => `${x}${x}`` cannot run",
+          "message": "edges.ts:160: DOUBLED is not a closed set: callback `x => `${x}${x}`` is not pure: it builds a string longer than 256 bytes",
           "rule": "postgres-bounded-statements",
           "sourceLine": "for (const name of DOUBLED) await query(`SELECT 1 FROM ${name}`)",
           "target": "unanalyzable"

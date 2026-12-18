@@ -115,8 +115,11 @@ fn derive(call: &CallExpression<'_>, ctx: &Ctx<'_>) -> Result<Vec<Val>, String> 
     };
     let snippet = snippet(ctx.source, callback.span.start, callback.span.end);
     // The callback never runs when its array is open, but it is still named.
-    let source = spread_values(&member.object, ctx)
-        .map_err(|why| format!("{why}, so {method} callback {snippet} cannot run"))?;
+    let source =
+        spread_values(&member.object, ctx).map_err(|why| match why.contains("callback") {
+            true => why,
+            false => format!("{why}, so {method} callback {snippet} cannot run"),
+        })?;
     let mut out = Vec::new();
     for item in &source {
         let value = run(callback, item, ctx)

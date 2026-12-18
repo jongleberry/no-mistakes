@@ -201,7 +201,9 @@ impl ScopeVisitor<'_> {
             // by member, unless something assigns the key.
             let key_scope = key_name(c)
                 .filter(|key| !self.domains().reassigned.contains(*key))
-                .and_then(|key| Some((key, self.domain_scope(key)?)));
+                .and_then(|key| Some((key, self.domain_scope(key)?)))
+                // The guard only covers what follows it in the block it sits in.
+                .filter(|(_, scope)| *scope + 1 == self.scopes.len());
             if let Some((key, scope)) = key_scope {
                 let alias = Domain {
                     id: id.span.start,

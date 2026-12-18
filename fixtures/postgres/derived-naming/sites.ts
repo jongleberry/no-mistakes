@@ -89,3 +89,42 @@ await query(`SELECT t.id FROM ids t WHERE t.id = ANY($1) AND ${pred} ORDER BY t.
 const IMPURE_REFS = [['memberships', 'id']] as const
 const IMPURE = IMPURE_REFS.map(([o, c]) => `NOT EXISTS (SELECT 1 FROM ${tableNameFor(o)} WHERE ${c} = t.id)`).join(' AND ')
 await query(`SELECT t.id FROM ids t WHERE t.id = ANY($1) AND ${IMPURE} ORDER BY t.id LIMIT 10 OFFSET 1`, [[id]])
+
+// D: the finding exists only because the joined text is spliced in.
+const STEPS = ['1'] as const
+const tail = STEPS.map(n => `OFFSET ${n}`).join(' ')
+await query(`SELECT t.id FROM ids t WHERE t.id = ANY($1) ORDER BY t.id LIMIT 10 ${tail}`, [[id]])
+// Control: a closed array past 64 members is not evaluated, so its joined text stays open.
+const WIDE = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20', '21', '22', '23', '24', '25', '26', '27', '28', '29', '30', '31', '32', '33', '34', '35', '36', '37', '38', '39', '40', '41', '42', '43', '44', '45', '46', '47', '48', '49', '50', '51', '52', '53', '54', '55', '56', '57', '58', '59', '60', '61', '62', '63', '64'] as const
+const wideTail = WIDE.map(n => `t.id <> ${n}`).join(' AND ')
+await query(`SELECT t.id FROM ids t WHERE t.id = ANY($1) AND ${wideTail} ORDER BY t.id LIMIT 10 OFFSET 1`, [[id]])
+
+// C controls. Each conditional is true for no member, so a wrongly applied alias would hide the OFFSET.
+// The find and its guard sit in a nested block; the read is outside it.
+export async function c1(voteTable: string, flag: boolean) {
+  if (flag) {
+    const config = T.find(c => c.table === voteTable)
+    if (!config) throw new RangeError(voteTable)
+  }
+  await query(`SELECT old.id FROM a_votes old WHERE old.id = $1 ORDER BY old.id LIMIT 10
+     ${voteTable === 'zzz' ? 'OFFSET 1' : ''}`, [id])
+}
+// A parameter of the same name shadows the key after the guard.
+export async function c2(voteTable: string) {
+  const config = T.find(c => c.table === voteTable)
+  if (!config) throw new RangeError(voteTable)
+  const read = async (voteTable: string) =>
+    query(`SELECT old.id FROM a_votes old WHERE old.id = $1 ORDER BY old.id LIMIT 10
+     ${voteTable === 'zzz' ? 'OFFSET 1' : ''}`, [id])
+  await read('b_votes')
+}
+// A block-scoped constant of the same name shadows the key after the guard.
+export async function c3(voteTable: string) {
+  const config = T.find(c => c.table === voteTable)
+  if (!config) throw new RangeError(voteTable)
+  {
+    const voteTable = 'a_votes'
+    await query(`SELECT old.id FROM a_votes old WHERE old.id = $1 ORDER BY old.id LIMIT 10
+     ${voteTable === 'zzz' ? 'OFFSET 1' : ''}`, [id])
+  }
+}

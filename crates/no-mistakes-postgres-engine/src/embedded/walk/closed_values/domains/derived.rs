@@ -251,6 +251,9 @@ pub(in crate::embedded::walk) fn join_text(
     }
     let ctx = Ctx::new(vals, source);
     let values = spread_values(&member.object, &ctx).ok()?;
+    if values.len() > 64 {
+        return None;
+    }
     let parts = values
         .iter()
         .map(|value| match value {

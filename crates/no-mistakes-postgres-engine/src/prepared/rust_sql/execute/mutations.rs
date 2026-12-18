@@ -28,7 +28,47 @@ impl Visit<'_> for Bindings<'_> {
     }
 }
 
+#[derive(Default)]
+struct MutableBorrow(bool);
+
+impl Visit<'_> for MutableBorrow {
+    fn visit_pat_ident(&mut self, pat: &PatIdent) {
+        self.0 |= pat.by_ref.is_some() && pat.mutability.is_some();
+        syn::visit::visit_pat_ident(self, pat);
+    }
+}
+
+impl Names {
+    // A ref mut pattern borrows the source place before its names enter scope.
+    fn pattern_source(&mut self, pat: &syn::Pat, source: &Expr) {
+        let mut borrow = MutableBorrow::default();
+        borrow.visit_pat(pat);
+        if borrow.0 {
+            Targets(&mut self.0).visit_expr(source);
+        }
+    }
+}
+
 impl Visit<'_> for Names {
+    fn visit_expr_match(&mut self, expr: &syn::ExprMatch) {
+        for arm in &expr.arms {
+            self.pattern_source(&arm.pat, &expr.expr);
+        }
+        syn::visit::visit_expr_match(self, expr);
+    }
+
+    fn visit_local(&mut self, binding: &syn::Local) {
+        if let Some(init) = &binding.init {
+            self.pattern_source(&binding.pat, &init.expr);
+        }
+        syn::visit::visit_local(self, binding);
+    }
+
+    fn visit_expr_let(&mut self, expr: &syn::ExprLet) {
+        self.pattern_source(&expr.pat, &expr.expr);
+        syn::visit::visit_expr_let(self, expr);
+    }
+
     fn visit_arm(&mut self, arm: &syn::Arm) {
         let mut local = Self::default();
         syn::visit::visit_arm(&mut local, arm);

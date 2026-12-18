@@ -450,14 +450,10 @@ fn origin_and_invalidation_work_scales_with_executions() {
         work
     }
 
-    let small = measure(
-        include_str!("../../../../../../fixtures/rust-sqlx-origins/100.rs"),
-        100,
-    );
-    let large = measure(
-        include_str!("../../../../../../fixtures/rust-sqlx-origins/200.rs"),
-        200,
-    );
+    let hundred = include_str!("../../../../../../fixtures/rust-sqlx-origins/100.rs");
+    let two_hundred = include_str!("../../../../../../fixtures/rust-sqlx-origins/200.rs");
+    let small = measure(hundred, 100);
+    let large = measure(two_hundred, 200);
     assert_eq!(small, 125);
     assert_eq!(large, 2 * small);
 }
@@ -490,7 +486,11 @@ fn builder_arguments_only_invalidate_later_binds() {
     let source = include_str!("../../../../../../fixtures/rust-sqlx-origins/order.rs");
     let parsed = calls(source).unwrap();
     assert!(parsed.iter().all(|call| call.execution_awaited));
-    let [tuple, later, earlier, indexed, lock, direct]: [_; 6] = parsed.try_into().unwrap();
+    let [tuple, later, earlier, indexed, patterns @ .., lock, direct] = parsed.as_slice() else {
+        panic!()
+    };
+    assert_eq!(patterns.len(), 3);
+    assert!(patterns.iter().all(|call| call.bound_parameters == [None]));
     assert!(lock.bound_parameters[0].is_some());
     assert_eq!(tuple.bound_parameters, [None]);
     assert_eq!(later.bound_parameters[0], lock.bound_parameters[0]);

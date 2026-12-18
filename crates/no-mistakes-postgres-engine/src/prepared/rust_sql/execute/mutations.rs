@@ -44,12 +44,72 @@ impl Names {
         let mut borrow = MutableBorrow::default();
         borrow.visit_pat(pat);
         if borrow.0 {
-            Targets(&mut self.0).visit_expr(source);
+            self.borrow_place(source);
         }
     }
 }
 
+impl Names {
+    // A constructor, tuple or other value expression creates a temporary.
+    fn borrow_place(&mut self, source: &Expr) {
+        match super::place::peel_paren(source) {
+            Expr::Path(path) => Targets(&mut self.0).visit_expr_path(path),
+            Expr::Index(index) => self.borrow_place(&index.expr),
+            Expr::Field(field) => self.borrow_place(&field.base),
+            Expr::Unary(unary) if matches!(unary.op, syn::UnOp::Deref(_)) => {
+                self.borrow_place(&unary.expr)
+            }
+            _ => {}
+        }
+    }
+
+    fn condition(&mut self, expr: &Expr, shadowed: &mut BTreeSet<String>) {
+        let expr = super::place::peel_paren(expr);
+        if let Expr::Binary(binary) = expr {
+            if matches!(binary.op, syn::BinOp::And(_)) {
+                self.condition(&binary.left, shadowed);
+                self.condition(&binary.right, shadowed);
+                return;
+            }
+        }
+        let mut local = Self::default();
+        local.visit_expr(expr);
+        self.0.extend(local.0.difference(shadowed).cloned());
+        if let Expr::Let(binding) = expr {
+            Bindings(shadowed).visit_pat(&binding.pat);
+        }
+    }
+
+    fn body(&mut self, block: &syn::Block, shadowed: &BTreeSet<String>) {
+        let mut local = Self::default();
+        local.visit_block(block);
+        self.0.extend(local.0.difference(shadowed).cloned());
+    }
+}
+
 impl Visit<'_> for Names {
+    fn visit_expr_if(&mut self, expr: &syn::ExprIf) {
+        let mut shadowed = BTreeSet::new();
+        self.condition(&expr.cond, &mut shadowed);
+        self.body(&expr.then_branch, &shadowed);
+        if let Some((_, other)) = &expr.else_branch {
+            self.visit_expr(other);
+        }
+    }
+
+    fn visit_expr_while(&mut self, expr: &syn::ExprWhile) {
+        let mut shadowed = BTreeSet::new();
+        self.condition(&expr.cond, &mut shadowed);
+        self.body(&expr.body, &shadowed);
+    }
+
+    fn visit_expr_for_loop(&mut self, expr: &syn::ExprForLoop) {
+        self.visit_expr(&expr.expr);
+        let mut shadowed = BTreeSet::new();
+        Bindings(&mut shadowed).visit_pat(&expr.pat);
+        self.body(&expr.body, &shadowed);
+    }
+
     fn visit_expr_match(&mut self, expr: &syn::ExprMatch) {
         for arm in &expr.arms {
             self.pattern_source(&arm.pat, &expr.expr);
@@ -93,7 +153,10 @@ impl Visit<'_> for Names {
         let target = match expr {
             Expr::Assign(assign) => Some(&assign.left),
             Expr::Binary(binary) if super::control::is_compound(&binary.op) => Some(&binary.left),
-            Expr::Reference(reference) if reference.mutability.is_some() => Some(&reference.expr),
+            Expr::Reference(reference) if reference.mutability.is_some() => {
+                self.borrow_place(&reference.expr);
+                None
+            }
             _ => None,
         };
         if let Some(place) = target {

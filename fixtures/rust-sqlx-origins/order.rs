@@ -19,6 +19,11 @@ fn earlier(mut id: i64) -> sqlx::query::Query<'static, sqlx::Postgres, sqlx::pos
 fn indexed(id: i64, parent: Option<i64>) -> sqlx::query::Query<'static, sqlx::Postgres, sqlx::postgres::PgArguments> {
     let mut flags = [false; 100];
     flags[id as usize] = true;
+    if let Some(ref mut copy) = Some(id) { *copy = 3; }
+    if let Some(mut id) = parent { let ref mut key = id; *key = 9; }
+    for mut id in [1, 2] { id += 1; }
+    let mut iter = [3, 4].into_iter();
+    while let Some(mut id) = iter.next() { id += 1; }
     sqlx::query("UPDATE items SET parent_id = $1 WHERE id = $2")
         .bind(match parent { Some(id) => id, None => 0 })
         .bind(id)

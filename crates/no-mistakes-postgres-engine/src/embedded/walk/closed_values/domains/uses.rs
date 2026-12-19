@@ -2,6 +2,7 @@ use super::{
     find, unwrap_ts_wrappers, BindingPattern, Expression, ForOfStatement, ForStatementLeft,
     FxHashMap, FxHashSet, IdentifierReference, Statement, TSTypeQuery, TemplateLiteral,
 };
+pub(super) use finds::destructured_row;
 use oxc_ast::ast::{BinaryExpression, BinaryOperator};
 use oxc_ast_visit::{walk, Visit};
 mod finds;
@@ -123,6 +124,21 @@ impl<'a> Visit<'a> for Uses {
                         self.field_reads.insert(row.span.start);
                     }
                     if let BindingPattern::BindingIdentifier(id) = &d.id {
+                        if decl.kind.is_const() {
+                            if let Some(Expression::ConditionalExpression(c)) =
+                                d.init.as_ref().map(unwrap_ts_wrappers)
+                            {
+                                if let Some((xs, spans, _)) = find::choice::elements(c) {
+                                    self.safe.extend(spans);
+                                    self.elements.push((
+                                        id.name.to_string(),
+                                        stmts[0].span().start,
+                                        stmts[stmts.len() - 1].span().end,
+                                        xs.to_string(),
+                                    ));
+                                }
+                            }
+                        }
                         if d.type_annotation.is_some() {
                             self.locals.push((
                                 id.name.to_string(),
@@ -146,7 +162,9 @@ impl<'a> Visit<'a> for Uses {
                         Some(Expression::CallExpression(c)),
                     ) = (&d.id, d.init.as_ref().map(unwrap_ts_wrappers))
                     {
-                        if let Some(((receiver, parameter), xs, _, _)) = find::shape(c, |_| None) {
+                        if let Some(((receiver, parameter), xs, _, _)) =
+                            find::shape(c, |_| None, |_, keys| Some(keys.into()))
+                        {
                             self.safe.insert(receiver);
                             self.safe.insert(parameter);
                             self.field_reads.insert(check);
@@ -163,25 +181,5 @@ impl<'a> Visit<'a> for Uses {
         }
         self.destructured_finds(stmts, found);
         walk::walk_statements(self, stmts);
-    }
-}
-
-// Exclude defaults, computed keys and rest patterns from plain field reads.
-pub(super) fn destructured_row<'a>(
-    d: &'a super::VariableDeclarator<'a>,
-) -> Option<&'a IdentifierReference<'a>> {
-    let BindingPattern::ObjectPattern(pattern) = &d.id else {
-        return None;
-    };
-    if pattern.rest.is_some()
-        || pattern.properties.iter().any(|p| {
-            p.key.is_computed() || !matches!(p.value, BindingPattern::BindingIdentifier(_))
-        })
-    {
-        return None;
-    }
-    match unwrap_ts_wrappers(d.init.as_ref()?) {
-        Expression::Identifier(id) => Some(id),
-        _ => None,
     }
 }

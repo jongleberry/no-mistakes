@@ -1,0 +1,2243 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "demo": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "cast-written.mts",
+          "line": 14,
+          "message": "cast-written.mts:14: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await write(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "cast-written.mts",
+          "line": 14,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await write(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "independent.mts",
+          "line": 16,
+          "message": "independent.mts:16: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (other.column = 'alpha_id', target.table = 'alpha_rows')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await query(`SELECT ${other.column} FROM ${target.table} LIMIT 1 OFFSET 1`)",
+          "target": "offset"
+        },
+        {
+          "file": "independent.mts",
+          "line": 16,
+          "message": "independent.mts:16: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (other.column = 'alpha_id', target.table = 'beta_rows')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await query(`SELECT ${other.column} FROM ${target.table} LIMIT 1 OFFSET 1`)",
+          "target": "offset"
+        },
+        {
+          "file": "independent.mts",
+          "line": 16,
+          "message": "independent.mts:16: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (other.column = 'alpha_id', target.table = 'gamma_rows')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await query(`SELECT ${other.column} FROM ${target.table} LIMIT 1 OFFSET 1`)",
+          "target": "offset"
+        },
+        {
+          "file": "independent.mts",
+          "line": 16,
+          "message": "independent.mts:16: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (other.column = 'beta_id', target.table = 'alpha_rows')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await query(`SELECT ${other.column} FROM ${target.table} LIMIT 1 OFFSET 1`)",
+          "target": "offset"
+        },
+        {
+          "file": "independent.mts",
+          "line": 16,
+          "message": "independent.mts:16: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (other.column = 'beta_id', target.table = 'beta_rows')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await query(`SELECT ${other.column} FROM ${target.table} LIMIT 1 OFFSET 1`)",
+          "target": "offset"
+        },
+        {
+          "file": "independent.mts",
+          "line": 16,
+          "message": "independent.mts:16: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (other.column = 'beta_id', target.table = 'gamma_rows')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await query(`SELECT ${other.column} FROM ${target.table} LIMIT 1 OFFSET 1`)",
+          "target": "offset"
+        },
+        {
+          "file": "independent.mts",
+          "line": 16,
+          "message": "independent.mts:16: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (other.column = 'gamma_id', target.table = 'alpha_rows')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await query(`SELECT ${other.column} FROM ${target.table} LIMIT 1 OFFSET 1`)",
+          "target": "offset"
+        },
+        {
+          "file": "independent.mts",
+          "line": 16,
+          "message": "independent.mts:16: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (other.column = 'gamma_id', target.table = 'beta_rows')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await query(`SELECT ${other.column} FROM ${target.table} LIMIT 1 OFFSET 1`)",
+          "target": "offset"
+        },
+        {
+          "file": "independent.mts",
+          "line": 16,
+          "message": "independent.mts:16: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (other.column = 'gamma_id', target.table = 'gamma_rows')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await query(`SELECT ${other.column} FROM ${target.table} LIMIT 1 OFFSET 1`)",
+          "target": "offset"
+        },
+        {
+          "file": "pairs.mts",
+          "line": 14,
+          "message": "pairs.mts:14: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (target.column = 'alpha_id', target.table = 'alpha_rows')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await query(`SELECT ${target.column} FROM ${target.table} LIMIT 1 OFFSET 1`)",
+          "target": "offset"
+        },
+        {
+          "file": "pairs.mts",
+          "line": 14,
+          "message": "pairs.mts:14: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (target.column = 'beta_id', target.table = 'beta_rows')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await query(`SELECT ${target.column} FROM ${target.table} LIMIT 1 OFFSET 1`)",
+          "target": "offset"
+        },
+        {
+          "file": "pairs.mts",
+          "line": 14,
+          "message": "pairs.mts:14: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (target.column = 'gamma_id', target.table = 'gamma_rows')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await query(`SELECT ${target.column} FROM ${target.table} LIMIT 1 OFFSET 1`)",
+          "target": "offset"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-inventory",
+            "postgres-no-offset"
+          ]
+        }
+      ],
+      "sqlSkippedStatements": {
+        "postgres-no-offset": 1
+      },
+      "sqlVerdicts": [
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "clean.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            465,
+            672
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "clean.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-offset",
+          "span": [
+            465,
+            672
+          ],
+          "status": "proven-clear",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "independent.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            568,
+            637
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "independent.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-offset",
+          "span": [
+            568,
+            637
+          ],
+          "status": "violation",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "pairs.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            440,
+            510
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "pairs.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-offset",
+          "span": [
+            440,
+            510
+          ],
+          "status": "violation",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "cast-written.mts",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            465,
+            672
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "cast-written.mts",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            465,
+            672
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "importers": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "annotated.mts",
+          "line": 14,
+          "message": "annotated.mts:14: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await write(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "annotated.mts",
+          "line": 14,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await write(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "cast-written.mts",
+          "line": 14,
+          "message": "cast-written.mts:14: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await write(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "cast-written.mts",
+          "line": 14,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await write(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "computed.mts",
+          "line": 14,
+          "message": "computed.mts:14: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await write(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "computed.mts",
+          "line": 14,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await write(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "defaulted.mts",
+          "line": 14,
+          "message": "defaulted.mts:14: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await write(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "defaulted.mts",
+          "line": 14,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await write(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "destructured-param.mts",
+          "line": 14,
+          "message": "destructured-param.mts:14: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await write(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "destructured-param.mts",
+          "line": 14,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await write(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "equals.mts",
+          "line": 14,
+          "message": "equals.mts:14: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await write(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "equals.mts",
+          "line": 14,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await write(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "excluded.mts",
+          "line": 14,
+          "message": "excluded.mts:14: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await write(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "excluded.mts",
+          "line": 14,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await write(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "filtered.mts",
+          "line": 14,
+          "message": "filtered.mts:14: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await write(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "filtered.mts",
+          "line": 14,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await write(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "independent.mts",
+          "line": 16,
+          "message": "independent.mts:16: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (other.column = 'alpha_id', target.table = 'alpha_rows')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await query(`SELECT ${other.column} FROM ${target.table} LIMIT 1 OFFSET 1`)",
+          "target": "offset"
+        },
+        {
+          "file": "independent.mts",
+          "line": 16,
+          "message": "independent.mts:16: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (other.column = 'alpha_id', target.table = 'beta_rows')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await query(`SELECT ${other.column} FROM ${target.table} LIMIT 1 OFFSET 1`)",
+          "target": "offset"
+        },
+        {
+          "file": "independent.mts",
+          "line": 16,
+          "message": "independent.mts:16: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (other.column = 'alpha_id', target.table = 'gamma_rows')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await query(`SELECT ${other.column} FROM ${target.table} LIMIT 1 OFFSET 1`)",
+          "target": "offset"
+        },
+        {
+          "file": "independent.mts",
+          "line": 16,
+          "message": "independent.mts:16: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (other.column = 'beta_id', target.table = 'alpha_rows')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await query(`SELECT ${other.column} FROM ${target.table} LIMIT 1 OFFSET 1`)",
+          "target": "offset"
+        },
+        {
+          "file": "independent.mts",
+          "line": 16,
+          "message": "independent.mts:16: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (other.column = 'beta_id', target.table = 'beta_rows')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await query(`SELECT ${other.column} FROM ${target.table} LIMIT 1 OFFSET 1`)",
+          "target": "offset"
+        },
+        {
+          "file": "independent.mts",
+          "line": 16,
+          "message": "independent.mts:16: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (other.column = 'beta_id', target.table = 'gamma_rows')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await query(`SELECT ${other.column} FROM ${target.table} LIMIT 1 OFFSET 1`)",
+          "target": "offset"
+        },
+        {
+          "file": "independent.mts",
+          "line": 16,
+          "message": "independent.mts:16: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (other.column = 'gamma_id', target.table = 'alpha_rows')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await query(`SELECT ${other.column} FROM ${target.table} LIMIT 1 OFFSET 1`)",
+          "target": "offset"
+        },
+        {
+          "file": "independent.mts",
+          "line": 16,
+          "message": "independent.mts:16: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (other.column = 'gamma_id', target.table = 'beta_rows')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await query(`SELECT ${other.column} FROM ${target.table} LIMIT 1 OFFSET 1`)",
+          "target": "offset"
+        },
+        {
+          "file": "independent.mts",
+          "line": 16,
+          "message": "independent.mts:16: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (other.column = 'gamma_id', target.table = 'gamma_rows')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await query(`SELECT ${other.column} FROM ${target.table} LIMIT 1 OFFSET 1`)",
+          "target": "offset"
+        },
+        {
+          "file": "loaded.mts",
+          "line": 14,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await write(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "loaded.mts",
+          "line": 14,
+          "message": "loaded.mts:14: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await write(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "looped.mts",
+          "line": 14,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await write(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "looped.mts",
+          "line": 14,
+          "message": "looped.mts:14: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await write(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "mutable.mts",
+          "line": 14,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await write(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "mutable.mts",
+          "line": 14,
+          "message": "mutable.mts:14: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await write(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "namespaced.mts",
+          "line": 14,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await write(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "namespaced.mts",
+          "line": 14,
+          "message": "namespaced.mts:14: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await write(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "own-write.mts",
+          "line": 18,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await write(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "own-write.mts",
+          "line": 18,
+          "message": "own-write.mts:18: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await write(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "paired-param.mts",
+          "line": 14,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await write(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "paired-param.mts",
+          "line": 14,
+          "message": "paired-param.mts:14: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await write(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "pairs.mts",
+          "line": 14,
+          "message": "pairs.mts:14: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (target.column = 'alpha_id', target.table = 'alpha_rows')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await query(`SELECT ${target.column} FROM ${target.table} LIMIT 1 OFFSET 1`)",
+          "target": "offset"
+        },
+        {
+          "file": "pairs.mts",
+          "line": 14,
+          "message": "pairs.mts:14: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (target.column = 'beta_id', target.table = 'beta_rows')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await query(`SELECT ${target.column} FROM ${target.table} LIMIT 1 OFFSET 1`)",
+          "target": "offset"
+        },
+        {
+          "file": "pairs.mts",
+          "line": 14,
+          "message": "pairs.mts:14: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (target.column = 'gamma_id', target.table = 'gamma_rows')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await query(`SELECT ${target.column} FROM ${target.table} LIMIT 1 OFFSET 1`)",
+          "target": "offset"
+        },
+        {
+          "file": "passed.mts",
+          "line": 14,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await write(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "passed.mts",
+          "line": 14,
+          "message": "passed.mts:14: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await write(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "reexported.mts",
+          "line": 14,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await write(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "reexported.mts",
+          "line": 14,
+          "message": "reexported.mts:14: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await write(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "referenced.mts",
+          "line": 14,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await write(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "referenced.mts",
+          "line": 14,
+          "message": "referenced.mts:14: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await write(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "required.mts",
+          "line": 14,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await write(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "required.mts",
+          "line": 14,
+          "message": "required.mts:14: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await write(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "returned.mts",
+          "line": 14,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await write(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "returned.mts",
+          "line": 14,
+          "message": "returned.mts:14: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await write(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "spread.mts",
+          "line": 17,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await write(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "spread.mts",
+          "line": 17,
+          "message": "spread.mts:17: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await write(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "starred.mts",
+          "line": 14,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await write(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "starred.mts",
+          "line": 14,
+          "message": "starred.mts:14: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await write(",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-inventory",
+            "postgres-no-offset"
+          ]
+        }
+      ],
+      "sqlSkippedStatements": {
+        "postgres-no-offset": 21
+      },
+      "sqlVerdicts": [
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "clean.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            465,
+            672
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "clean.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-offset",
+          "span": [
+            465,
+            672
+          ],
+          "status": "proven-clear",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "independent.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            568,
+            637
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "independent.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-offset",
+          "span": [
+            568,
+            637
+          ],
+          "status": "violation",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "pairs.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            440,
+            510
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "pairs.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-offset",
+          "span": [
+            440,
+            510
+          ],
+          "status": "violation",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "types-only.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            465,
+            672
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "types-only.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-offset",
+          "span": [
+            465,
+            672
+          ],
+          "status": "proven-clear",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "annotated.mts",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            502,
+            709
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "annotated.mts",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            502,
+            709
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "cast-written.mts",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            465,
+            672
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "cast-written.mts",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            465,
+            672
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "computed.mts",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            465,
+            672
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "computed.mts",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            465,
+            672
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "defaulted.mts",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            465,
+            672
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "defaulted.mts",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            465,
+            672
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "destructured-param.mts",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            465,
+            672
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "destructured-param.mts",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            465,
+            672
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "equals.mts",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            465,
+            672
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "equals.mts",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            465,
+            672
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "excluded.mts",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            465,
+            672
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "excluded.mts",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            465,
+            672
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "filtered.mts",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            465,
+            672
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "filtered.mts",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            465,
+            672
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "loaded.mts",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            465,
+            672
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "loaded.mts",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            465,
+            672
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "looped.mts",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            465,
+            672
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "looped.mts",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            465,
+            672
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "mutable.mts",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            456,
+            663
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "mutable.mts",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            456,
+            663
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "namespaced.mts",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            465,
+            672
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "namespaced.mts",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            465,
+            672
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "own-write.mts",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            547,
+            754
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "own-write.mts",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            547,
+            754
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "paired-param.mts",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            465,
+            672
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "paired-param.mts",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            465,
+            672
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "passed.mts",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            465,
+            672
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "passed.mts",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            465,
+            672
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "reexported.mts",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            465,
+            672
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "reexported.mts",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            465,
+            672
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "referenced.mts",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            465,
+            672
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "referenced.mts",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            465,
+            672
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "required.mts",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            465,
+            672
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "required.mts",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            465,
+            672
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "returned.mts",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            465,
+            672
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "returned.mts",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            465,
+            672
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "spread.mts",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            538,
+            745
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "spread.mts",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            538,
+            745
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "starred.mts",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            465,
+            672
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "starred.mts",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            465,
+            672
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

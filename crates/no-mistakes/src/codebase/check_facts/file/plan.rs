@@ -46,6 +46,8 @@ pub(super) fn ts_extract_plan(
     ts_plan.module_bindings |= low_sql;
     ts_plan.imports |= crate::codebase::postgres_analysis::identifier_plan::member_evidence(plan);
     ts_plan.imports |= plan.production_import_paths.contains(path);
+    // Exported literal lists are trusted only after every importer is read.
+    ts_plan.imports |= plan.embedded_sql;
     if playwright.is_some_and(|plan| plan.file(path).is_some()) {
         ts_plan.include(TsFactPlan::imports());
     }

@@ -1,0 +1,20 @@
+rules:
+  - rule: postgres-lock-inventory
+    scope: repository
+    severity: error
+    include: ['**/*.mts']
+    exclude: &writer ['excluded-writer.mts']
+    options:
+      importSpecifier: '@example/db'
+  - rule: postgres-lock-ordering
+    scope: repository
+    severity: error
+    exclude: *writer
+    options:
+      importSpecifier: '@example/db'
+  - rule: postgres-no-offset
+    scope: repository
+    severity: error
+    exclude: *writer
+    options:
+      importSpecifier: '@example/db'

@@ -128,6 +128,7 @@ fn a_file_outside_the_package_or_equal_to_the_root_is_not_kept() {
                     start: 0,
                     end: 1,
                 }],
+                export_trust: None,
             },
         );
         project(&mut facts, Some(&root), Some(resolved));

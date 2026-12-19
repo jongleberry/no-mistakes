@@ -18,8 +18,20 @@ finding names the callback, so rewrite it in that form or write the list out.
 A `.find` row can be destructured (`const { table } = row`) or read by member,
 after the exit on `!row`; the compared key follows the same row inside the
 guard's reach, with a literal union filtered to values the row set can return.
-An exported list is not expanded
-inside a function, because an importer can change it before the function runs.
+Inside a function, an exported list is expanded only when it is declared
+`export const NAME = [...] as const` with no type annotation and no spread, its
+elements are string literals or objects with string literal values, and no file
+in the checked tree can write it. An importer may read `NAME.length`, read
+`NAME[i].field`, call `every`, `findIndex`, `forEach`, `map` or `some` with one
+inline arrow whose single parameter is only read as `row.field`, and use
+`typeof NAME`. Anything else keeps the list open: `for...of`, `find`, `filter`,
+destructuring, passing or returning a row, a cast, a default or namespace
+import, a re-export, `import()`, `require`, or an importer that does not parse.
+One failing importer refuses every such list in the exporting file, and `check`
+is the only entry point that reads importers. To fix an abstention, import the
+type only, move the list into the querying file without `export`, or rewrite the
+importer to one of the reads above. A specifier that does not resolve is not
+seen as an importer.
 Keep independent combinations within 64. Split larger sets into smaller queries.
 Avoid unchecked record lookups such as `TABLES[name]`.
 A literal equality guard (`===` or `!==`) narrows the members a call receives:

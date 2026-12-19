@@ -79,8 +79,26 @@ impl ScopeVisitor<'_> {
         if scope + 1 != self.scopes.len() {
             return;
         }
-        let literals = self.intersect_declared(scope, key.as_str(), literals);
-        if literals.is_empty() {
+        // Constrain the shared decision so every projection sees the same rows.
+        if let Some(domain) = self
+            .domains()
+            .frames
+            .get(scope)
+            .and_then(|frame| frame.get(&key))
+            .filter(|domain| domain.rows.count == domain.rows.items.len())
+        {
+            let guard = super::DomainGuard {
+                domain: domain.id,
+                key: domain.field.clone().unwrap_or_default(),
+                literals,
+                include: true,
+                runtime_proof: true,
+            };
+            self.literal_objects
+                .closed
+                .domains
+                .domain_guards
+                .push(guard);
             return;
         }
         let count = literals.len();
@@ -102,29 +120,6 @@ impl ScopeVisitor<'_> {
                 after: statement.span().end,
             },
         );
-    }
-
-    fn intersect_declared(&self, scope: usize, key: &str, literals: Vec<String>) -> Vec<String> {
-        let Some(domain) = self
-            .domains()
-            .frames
-            .get(scope)
-            .and_then(|frame| frame.get(key))
-            .filter(|domain| domain.rows.count == domain.rows.items.len())
-        else {
-            return literals;
-        };
-        let key = domain.field.as_deref().unwrap_or("");
-        let declared = domain
-            .rows
-            .items
-            .iter()
-            .filter_map(|row| row.get(key).map(String::as_str))
-            .collect::<BTreeSet<_>>();
-        literals
-            .into_iter()
-            .filter(|value| declared.contains(value.as_str()))
-            .collect()
     }
 }
 

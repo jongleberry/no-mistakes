@@ -1,0 +1,83 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "members": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "accepted.ts",
+          "line": 14,
+          "message": "accepted.ts:14: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (key = 'b_votes')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return query(`SELECT id FROM ${key} LIMIT 1 ${key === 'b_votes' ? 'OFFSET 1' : ''}`)",
+          "target": "offset#2"
+        },
+        {
+          "file": "accepted.ts",
+          "line": 9,
+          "message": "accepted.ts:9: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (row.col = 'b_id', key = 'b_votes')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return query(`SELECT ${row.col} FROM ${key} LIMIT 1 ${key === 'b_votes' ? 'OFFSET 1' : ''}`)",
+          "target": "offset"
+        },
+        {
+          "file": "case-fallthrough.ts",
+          "line": 9,
+          "message": "case-fallthrough.ts:9: SELECT can return every row of b_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (table = 'b_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT id FROM ${table} ${table === 'a_votes' ? 'LIMIT 1' : ''}`)",
+          "target": "table:b_votes"
+        },
+        {
+          "file": "paired.ts",
+          "line": 11,
+          "message": "paired.ts:11: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (col = 'a_id', table = 'a_votes')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return query(`SELECT ${col} FROM ${table} LIMIT 1 OFFSET 1`)",
+          "target": "offset"
+        },
+        {
+          "file": "paired.ts",
+          "line": 11,
+          "message": "paired.ts:11: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (col = 'b_id', table = 'b_votes')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return query(`SELECT ${col} FROM ${table} LIMIT 1 OFFSET 1`)",
+          "target": "offset"
+        },
+        {
+          "file": "subset.ts",
+          "line": 11,
+          "message": "subset.ts:11: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (col = 'a_id', table = 'a_votes')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return query(`SELECT ${col} FROM ${table} LIMIT 1 OFFSET 1`)",
+          "target": "offset"
+        },
+        {
+          "file": "switch-break.ts",
+          "line": 11,
+          "message": "switch-break.ts:11: SELECT can return every row of b_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (key = 'b_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "return query(`SELECT id FROM ${key} ${key === 'a_votes' ? 'LIMIT 1' : ''}`)",
+          "target": "table:b_votes"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements",
+            "postgres-no-offset"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

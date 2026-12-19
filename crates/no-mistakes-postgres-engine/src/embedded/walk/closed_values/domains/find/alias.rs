@@ -79,10 +79,9 @@ impl ScopeVisitor<'_> {
             return rows.clone();
         };
         let declared_key = declared.field.as_deref().unwrap_or("");
-        let allowed = declared
-            .rows
-            .items
-            .iter()
+        let allowed = self
+            .guarded_rows(declared)
+            .into_iter()
             .filter_map(|row| row.get(declared_key).map(String::as_str))
             .collect::<FxHashSet<_>>();
         let items = rows

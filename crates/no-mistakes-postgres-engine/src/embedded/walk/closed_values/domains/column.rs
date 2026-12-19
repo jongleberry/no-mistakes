@@ -18,11 +18,26 @@ impl ScopeVisitor<'_> {
 
     pub(in crate::embedded::walk) fn domain_column(&self, expr: &Expression<'_>) -> Option<Column> {
         let (domain, key) = self.domain_entry(expr)?;
-        let values = |rows: Vec<&super::Row>| {
-            rows.iter()
+        let rows = self.guarded_rows(domain);
+        Some(Column {
+            id: domain.id,
+            count: if domain.rows.count == domain.rows.items.len() {
+                rows.len()
+            } else {
+                domain.rows.count
+            },
+            values: rows
+                .into_iter()
                 .map(|row| row.get(key.as_str()).cloned())
-                .collect::<Option<Vec<_>>>()
-        };
+                .collect::<Option<_>>()?,
+            typed: domain.typed
+                && !self.domains().domain_guards.iter().any(|guard| {
+                    guard.runtime_proof && guard.domain == domain.id && guard.key == key
+                }),
+        })
+    }
+
+    pub(super) fn guarded_rows<'a>(&self, domain: &'a Domain) -> Vec<&'a super::Row> {
         let complete = domain.rows.count == domain.rows.items.len();
         let guards = self
             .domains()
@@ -31,12 +46,7 @@ impl ScopeVisitor<'_> {
             .filter(|guard| guard.domain == domain.id)
             .collect::<Vec<_>>();
         if guards.is_empty() || !complete {
-            return Some(Column {
-                id: domain.id,
-                count: domain.rows.count,
-                values: values(domain.rows.items.iter().collect())?,
-                typed: domain.typed,
-            });
+            return domain.rows.items.iter().collect();
         }
         let rows = domain
             .rows
@@ -46,7 +56,7 @@ impl ScopeVisitor<'_> {
                 guards.iter().all(|guard| {
                     let matched = row
                         .get(guard.key.as_str())
-                        .is_some_and(|value| *value == guard.literal);
+                        .is_some_and(|value| guard.literals.contains(value));
                     matched == guard.include
                 })
             })
@@ -55,19 +65,10 @@ impl ScopeVisitor<'_> {
         // dead code is otherwise analyzed as-if-executed: keep every row
         // rather than proving a hole the recall rules cannot support.
         if rows.is_empty() {
-            return Some(Column {
-                id: domain.id,
-                count: domain.rows.count,
-                values: values(domain.rows.items.iter().collect())?,
-                typed: domain.typed,
-            });
+            domain.rows.items.iter().collect()
+        } else {
+            rows
         }
-        Some(Column {
-            id: domain.id,
-            count: rows.len(),
-            values: values(rows)?,
-            typed: domain.typed,
-        })
     }
 
     fn domain_entry(&self, expr: &Expression<'_>) -> Option<(&Domain, String)> {

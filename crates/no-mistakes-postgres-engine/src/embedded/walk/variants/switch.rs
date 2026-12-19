@@ -81,9 +81,7 @@ fn visit_switch<'a>(visitor: &mut ScopeVisitor<'a>, statement: &SwitchStatement<
         let guards = case_guards(discriminant.as_ref(), statement, index, &case.test);
         visitor.walk_with_guards(&guards, |visitor| {
             visitor.with_control_flow(|visitor| {
-                for statement in &case.consequent[..length] {
-                    visitor.visit_statement(statement);
-                }
+                visitor.walk_guarded_statements(&case.consequent[..length]);
             });
         });
         let current = visitor.variant_snapshot();
@@ -158,8 +156,9 @@ fn case_guards(
     let guard = |literal, include| DomainGuard {
         domain: *domain,
         key: key.clone(),
-        literal,
+        literals: vec![literal],
         include,
+        runtime_proof: false,
     };
     match test {
         Some(test) => string(test).map(|literal| vec![guard(literal, true)]),

@@ -53,7 +53,7 @@ MUST NOT is a defect. SHOULD NOT needs a stated reason.
 - MUST NOT read replicas for auth or rate limits.
 - MUST NOT leave pub/sub subscriptions open after the client disconnects.
 - SHOULD NOT `DEL` large keys; use `UNLINK`.
-- SHOULD NOT cache an entity that embeds fields of another record without evicting it on every write path that changes those fields, including deletion, scrubbing, and background purges; a TTL leaves the old value readable until it expires. Search for each embedded column's writers.
+- SHOULD NOT cache an entity that embeds fields of another record without evicting it on every write path that changes those fields, including deletion, scrubbing, and background purges; a TTL leaves the old value readable until it expires. Search for each embedded column's writers. For example, a cached workspace that embeds `owner.displayName` goes stale when a rename, or the account-deletion job in another module, rewrites that name; that writer evicts the workspace entry, or the cache stores only `owner_id` and reads the name when it serves the entry.
 
 ## Packages and boundaries
 

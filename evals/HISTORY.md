@@ -19,6 +19,30 @@ person to rediscover it.
 | #1024 | all eleven flows re-baselined; #986's price claim retracted | [The full re-baseline](#the-full-re-baseline), [the variance finding](#the-gate-cannot-resolve-the-difference-it-was-built-on) |
 | #1033 | gate resolution measured; `power.py` added | [METHODOLOGY.md](METHODOLOGY.md#how-large-an-effect-can-a-gate-here-actually-resolve-1025) |
 
+## 2026-12-18 — CLI points at the rules skills: shipped unmeasured
+
+Roadmap item 14: five rules skills loaded on under 80% of review prompts,
+and every miss read called no tool. The user ruled out a session-start nudge
+(item 13) and rewording skill descriptions, and chose to point the CLI at the
+skills, as `herdr --skill` does. Three stacked pull requests shipped it:
+
+- #7837: `no-mistakes skill` lists the bundled skills, and
+  `no-mistakes skill <name>` prints one. The skills are copied into the crate
+  so the published binary carries them. `--help` ends with a footer telling an
+  agent to run it unless the skill is already loaded. N-API: `listSkills()`
+  and `getSkill()`.
+- #7840: `check` adds one line per rules skill covering its findings' rule
+  ids, and a JSON `skills: [{name, rules}]` field. The mapping lives in
+  `rule_skills.rs`: whole rule groups, plus a short per-rule table.
+- #7843: `impacted-checks` adds the same line, and `skills: [{name, files}]`,
+  from facts the run already computes: the planned test frameworks, the
+  configured workflow and action dirs, manifests and lockfiles, configured SQL
+  and queue globs, and checks named after a rule. There is no table from file
+  extension to topic. `tests plan` was left out.
+
+Nothing was measured. The eval cases have no repository or binary, so a
+pointer that reaches only an agent running a command cannot fire there.
+
 ## 2026-12-18 — backlog runs: held-out regression, old-text controls, all tool-skill flows
 
 The user chose three backlog runs on 2026-12-18: the held-out regression

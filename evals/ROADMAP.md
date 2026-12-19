@@ -216,7 +216,7 @@ which is targeted, shipped instead (item 16). Do not re-propose a
 session-wide nudge. The `entry` variant (one `coding-rules` skill routing to references) failed
 its gates and is not worth repeating.
 
-### 14. Review prompts below 80% loading in five rules skills — found 2026-12-17, still open
+### 14. Review prompts below 80% loading in five rules skills — CLI pointers shipped unmeasured 2026-12-18, parked
 
 Full run: `queue-rules` 10/18, `observability-rules` 3/6, `react-rules` 3/6,
 `rollout-rules` 5/9, `infra-rules` 6/9; every miss on a review or exception
@@ -241,6 +241,17 @@ in stacked pull requests. A pointer reaches only an agent that runs a
 command: every miss read above called no tool, and these cases have no
 repository or binary, so the suite cannot measure it. It ships unmeasured,
 like item 16.
+
+Shipped 2026-12-18 in three stacked pull requests
+([entry](HISTORY.md#2026-12-18--cli-points-at-the-rules-skills-shipped-unmeasured)):
+`no-mistakes skill [name]` and the `--help` footer (#7837), the `check`
+pointer per finding topic (#7840), and the `impacted-checks` pointer from
+facts the run already computes (#7843). `tests plan` gets no pointer: it
+would change most plan snapshots, and `impacted-checks` builds its report
+from the same plans. #7848 tracks small fixes to the `impacted-checks`
+usage reference. Parked until a case can give the agent a repository and the
+`no-mistakes` binary; then measure loading on these review prompts with
+and without the pointers.
 
 ### 15. `postgresql-write-temp-table-scratch` grades two rules — split 2026-12-18
 

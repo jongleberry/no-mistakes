@@ -125,6 +125,7 @@ groups, limits, diffs, and deleted-file behavior.
   [check rules](references/rules/README.md) and
   [ESLint rules](references/docs/eslint-rules/README.md) for options, fixes and suppression.
   For local policies see [member reads](references/docs/eslint-rules/restricted-member-reads.md), [factory ownership](references/docs/eslint-rules/restricted-factory-usage.md) and [serial functions](references/docs/eslint-rules/no-eager-promise-fanout.md).
+  For pagination helpers with an external fetch, restrict the file override to those helpers and set `no-mistakes/pagination-no-exact-limit-has-next` to `["error", {"names":["anotherBatch"],"bounds":["capacity"],"checkUnverifiedLengths":true}]`. Omit the flag to require local evidence. Numeric literals still require fetch evidence.
 - [why.md](references/why.md): mistakes this graph exists to prevent.
 - [lifecycle.md](references/lifecycle.md): before-edit, after-edit, and
   handoff recipes.

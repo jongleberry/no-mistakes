@@ -128,6 +128,7 @@ module.exports = rule(
             uniqueItems: true,
           },
           literalFetchSizes: { type: "boolean" },
+          checkUnverifiedLengths: { type: "boolean" },
         },
         additionalProperties: false,
       },
@@ -145,7 +146,11 @@ module.exports = rule(
       const comparison = exactLimitComparison(value, bounds);
       if (!comparison || suppressed(node)) return;
       const fetched = fetchedListCall(comparison.rows, context, bounds);
-      if (!fetched) return;
+      if (!fetched) {
+        if (context.options[0]?.checkUnverifiedLengths && comparison.limit.kind === "path")
+          context.report({ node, messageId: "exactLimit" });
+        return;
+      }
       const { call, trimmed, size } = fetched;
       // A smaller trim size cannot reach the compared literal. A larger cap cannot add rows,
       // so it is still an exact-limit check.

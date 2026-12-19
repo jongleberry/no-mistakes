@@ -24,6 +24,85 @@ function method(context, node, names) {
   return callee.type === "MemberExpression" && names.includes(key(context, callee)) ? callee : null;
 }
 
+function* argumentsOf(items) {
+  for (const item of items) {
+    if (item?.type !== "SpreadElement") {
+      yield unwrap(item);
+      continue;
+    }
+    const value = unwrap(item.argument);
+    if (value.type !== "ArrayExpression") {
+      yield item;
+      return;
+    }
+    yield* argumentsOf(value.elements);
+  }
+}
+
+function usesDefault(context, items, index) {
+  for (const item of argumentsOf(items)) {
+    if (item?.type === "SpreadElement") return false;
+    if (index-- === 0)
+      return (
+        !item ||
+        globalName(context, item, "undefined") ||
+        (item.type === "UnaryExpression" && item.operator === "void")
+      );
+  }
+  return true;
+}
+
+function invocationOf(context, fn) {
+  let target = fn;
+  while (unwrap(target.parent) === fn) target = target.parent;
+  const parent = target.parent;
+  if (parent.type === "TaggedTemplateExpression" && parent.tag === target)
+    return { call: parent, items: [parent.quasi, ...parent.quasi.expressions] };
+  if (parent.type === "CallExpression" && parent.callee === target)
+    return { call: parent, items: parent.arguments };
+  const call = parent.parent;
+  if (parent.object !== target || method(context, call, ["call", "apply"]) !== parent) return null;
+  // Expand before dropping the receiver, which can itself come from a spread.
+  const [receiver, ...rest] = argumentsOf(call.arguments);
+  if (receiver?.type === "SpreadElement") return { call, items: null };
+  if (key(context, parent) === "call") return { call, items: rest };
+  const array = rest[0];
+  if (
+    !array ||
+    globalName(context, array, "undefined") ||
+    (array.type === "Literal" && array.value === null)
+  )
+    return { call, items: [] };
+  return { call, items: array.type === "ArrayExpression" ? array.elements : null };
+}
+
+function aggregateArgument(context, child, combinators) {
+  const parent = child.parent;
+  const member = method(context, parent, combinators);
+  return (
+    member &&
+    parent.arguments.includes(child) &&
+    globalName(context, unwrap(member.object), "Promise")
+  );
+}
+
+function executes(context, fn, child, aggregate, methods, combinators) {
+  const invocation = invocationOf(context, fn);
+  if (!invocation) {
+    if (fn.generator) return false;
+    if (aggregate && !functionName(context, fn)) return true;
+    return method(context, fn.parent, methods) && fn.parent.arguments[0] === fn;
+  }
+  const { call, items } = invocation;
+  if (child.type === "AssignmentPattern")
+    return items && usesDefault(context, items, fn.params.indexOf(child));
+  if (!fn.generator) return true;
+  return (
+    !fn.async &&
+    (call.parent.type === "SpreadElement" || aggregateArgument(context, call, combinators))
+  );
+}
+
 module.exports = policy(
   "no-eager-promise-fanout",
   "Await each item in a serial loop.",
@@ -43,21 +122,11 @@ module.exports = policy(
               if (aggregate) report(node);
               return;
             }
-            const invocation = parent.parent;
-            if (
-              invocation.type !== "CallExpression" ||
-              (invocation.callee !== parent &&
-                !(method(context, invocation, methods) && invocation.arguments[0] === parent))
-            )
-              return;
+            if (!executes(context, parent, child, aggregate, methods, combinators)) return;
           }
-          const member = method(context, parent, combinators);
-          if (
-            member &&
-            parent.arguments.includes(child) &&
-            globalName(context, unwrap(member.object), "Promise")
-          )
-            aggregate = true;
+          if (parent.type === "PropertyDefinition" && !parent.static && parent.value === child)
+            return;
+          if (aggregateArgument(context, child, combinators)) aggregate = true;
         }
       },
     };

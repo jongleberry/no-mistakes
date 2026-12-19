@@ -143,7 +143,7 @@ fn borrowed_projection_matches_canonical_roots() {
         let canonical: Vec<_> = canonical.into_iter().map(|(key, _)| key).collect();
         let mut borrowed = Vec::new();
         roots(&value, None, &mut |scope, name| {
-            borrowed.push((scope, name.to_string()))
+            borrowed.push((scope, name.to_string()));
         });
         assert_eq!(canonical, borrowed, "{value:?}");
     }

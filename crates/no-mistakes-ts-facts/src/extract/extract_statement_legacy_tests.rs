@@ -1,8 +1,8 @@
 use super::*;
 
-pub(super) fn visit_statement_with_type_binding<'a>(
+pub(super) fn visit_statement_with_type_binding(
     collector: &mut ImportCollector,
-    statement: &Statement<'a>,
+    statement: &Statement<'_>,
 ) {
     let previous = collector.collect_value_flow.then(|| {
         #[cfg(feature = "test-instrumentation")]

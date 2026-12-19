@@ -338,7 +338,8 @@ counts.
    three attempts. Description variants are ruled out (2026-12-18); the CLI
    pointers in item 14 are the chosen route.
 9. **Rows without a current run.** Done 2026-12-18: every tool-skill row
-   comes from one run at main `5c1d73d663` (item 9).
+   comes from one run at main `5c1d73d663` (item 9). In `cases.csv`,
+   `safety-01-no-blind-exec` holds its 2026-12-19 six-attempt re-run instead.
 10. **Record abandoned and failed pilots** in HISTORY.md so the next person does
     not repeat them.
 

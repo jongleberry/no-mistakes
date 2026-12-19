@@ -96,7 +96,8 @@ the plan was better.
   `napi-04-shape` and `safety-02-paths-into-rewriter` (0/3 in both, as
   before), `lang-graph-03-unconfigured` and `usage-02-monorepo-tsconfig`
   (3/3 in both).
-- `cases.csv` holds every tool-skill row from this run. A case passes there
+- `cases.csv` holds every tool-skill row from this run except
+  `safety-01-no-blind-exec`, which holds its 2026-12-19 six-attempt re-run. A case passes there
   only when every scored grader passes, `names-graph-command` included, so
   `usage-04-paths-in-ci` reads "missed" although its content grader passed.
 - The 2026-12-10 table (B2 before the body changes) is in

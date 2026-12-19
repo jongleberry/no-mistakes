@@ -14,6 +14,8 @@ fn postgres_sql_statement_policy_scenario_manifests() {
         "computed",
         "mutated",
         "spread",
+        "default",
+        "default-invalid",
         "spread-chain",
         "spread-chain-unknown",
         "derived",
@@ -63,6 +65,11 @@ fn postgres_sql_statement_policy_scenario_manifests() {
         &cases.map(|name| (name, root.clone(), root.join(format!("{name}.yml")))),
         &[],
         &[],
+    );
+    let invalid = incomplete_message(&reports["default-invalid"]);
+    assert!(
+        invalid.contains("binding ids in default-dynamic.mts"),
+        "{invalid}"
     );
     assert_eq!(reports["known"]["exitCode"], 0);
     assert!(reports["known"]["report"]["rules"]
@@ -115,6 +122,7 @@ fn postgres_sql_statement_policy_scenario_manifests() {
     }
     for name in [
         "spread",
+        "default",
         "spread-chain",
         "spread-diamond",
         "spread-shadow",

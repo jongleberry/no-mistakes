@@ -68,7 +68,10 @@ impl ScopeVisitor<'_> {
         };
         if literals.is_empty()
             || literals.len() > LIMIT
-            || self.domains().reassigned.contains(key.as_str())
+            || self
+                .domains()
+                .reassigned
+                .contains(key.as_str(), statement.span().start)
         {
             return;
         }

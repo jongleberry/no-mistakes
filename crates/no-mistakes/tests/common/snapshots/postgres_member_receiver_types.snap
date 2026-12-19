@@ -383,6 +383,56 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "immediate": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "caller.ts",
+          "line": 18,
+          "message": "caller.ts:18: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "((u: unknown) => { c.db = fakePool })(c.db.query('TRUNCATE real_argument'))",
+          "target": "TRUNCATE"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "caller.ts",
+          "line": 10,
+          "receiver": "c.db",
+          "sourceLine": "(function (u: Pool) { c.db.query('TRUNCATE fake_function') })(c.db = fakePool)"
+        },
+        {
+          "file": "caller.ts",
+          "line": 14,
+          "receiver": "c.db",
+          "sourceLine": "((u: Pool) => c.db.query('TRUNCATE fake_nested'))((() => c.db = fakePool)())"
+        },
+        {
+          "file": "caller.ts",
+          "line": 6,
+          "receiver": "c.db",
+          "sourceLine": "((u: Pool) => c.db.query('TRUNCATE fake_arrow'))(c.db = fakePool)"
+        }
+      ],
+      "unprovenMemberQuerySql": 3,
+      "warnings": []
+    }
+  },
   "package": {
     "exitCode": 1,
     "report": {
@@ -738,6 +788,86 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ]
         }
       ],
+      "warnings": []
+    }
+  },
+  "rhs": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "caller.ts",
+          "line": 11,
+          "message": "caller.ts:11: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": ";[c.db = makePool(c.db.query('TRUNCATE default_pool'))] = [undefined]",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "caller.ts",
+          "line": 16,
+          "message": "caller.ts:16: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": ";({ db: c.db } = { db: makePool(c.db.query('TRUNCATE object_rhs')) })",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "caller.ts",
+          "line": 21,
+          "message": "caller.ts:21: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "(c.db as Pool) = makePool(c.db.query('TRUNCATE wrapped_rhs'))",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "caller.ts",
+          "line": 6,
+          "message": "caller.ts:6: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "c.db = makePool(c.db.query('TRUNCATE original_pool'))",
+          "target": "TRUNCATE"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "caller.ts",
+          "line": 12,
+          "receiver": "c.db",
+          "sourceLine": "c.db.query('TRUNCATE replaced_default')"
+        },
+        {
+          "file": "caller.ts",
+          "line": 17,
+          "receiver": "c.db",
+          "sourceLine": "c.db.query('TRUNCATE replaced_object')"
+        },
+        {
+          "file": "caller.ts",
+          "line": 22,
+          "receiver": "c.db",
+          "sourceLine": "c.db.query('TRUNCATE replaced_wrapped')"
+        },
+        {
+          "file": "caller.ts",
+          "line": 7,
+          "receiver": "c.db",
+          "sourceLine": "c.db.query('TRUNCATE after_replacement')"
+        }
+      ],
+      "unprovenMemberQuerySql": 4,
       "warnings": []
     }
   },

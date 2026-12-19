@@ -48,22 +48,18 @@ pub(super) fn visit_target<'a>(visitor: &mut ScopeVisitor<'a>, target: &Assignme
 
 fn visit_default<'a>(visitor: &mut ScopeVisitor<'a>, target: &AssignmentTargetMaybeDefault<'a>) {
     if let AssignmentTargetMaybeDefault::AssignmentTargetWithDefault(default) = target {
-        let mut writes_binding = false;
-        for_each_assigned_name(&default.binding, &mut |_| writes_binding = true);
-        // Member references are evaluated before their default; nested patterns
-        // and identifier writes follow evaluation of the default value.
-        if writes_binding
-            || matches!(
-                default.binding,
-                AssignmentTarget::ArrayAssignmentTarget(_)
-                    | AssignmentTarget::ObjectAssignmentTarget(_)
-            )
+        // Evaluate a member reference before its initializer, then store the result.
+        if let Some(member) = default
+            .binding
+            .as_simple_assignment_target()
+            .and_then(ScopeVisitor::write_member)
         {
+            visitor.walk_write_reference(member);
             visitor.visit_expression(&default.init);
-            visit_target(visitor, &default.binding);
+            visitor.apply_member_write(member);
         } else {
-            visit_target(visitor, &default.binding);
             visitor.visit_expression(&default.init);
+            visit_target(visitor, &default.binding);
         }
     } else {
         visit_target(visitor, target.to_assignment_target());

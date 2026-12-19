@@ -23,3 +23,18 @@ pub(super) fn config(yaml: &str) -> NoMistakesConfig {
 pub(super) fn package_files(root: &Path, files: &[&str]) -> Vec<PathBuf> {
     files.iter().map(|file| root.join(file)).collect()
 }
+
+#[cfg(any(nm_shard_all, nm_shard_0, nm_shard_1))]
+pub(super) fn project_config(name: &str, root: &str, yaml: &str) -> NoMistakesConfig {
+    let mut config = config(yaml);
+    config.projects.insert(
+        name.to_owned(),
+        crate::config::v2::schema::Project {
+            root: Some(root.to_owned()),
+            ..Default::default()
+        },
+    );
+    config.rules[0].scope = None;
+    config.rules[0].projects = vec![name.to_owned()];
+    config
+}

@@ -1,8 +1,7 @@
-use super::test_support::{config, fixture_root, package_files};
+use super::test_support::{fixture_root, package_files, project_config};
 use super::*;
 #[path = "tests_selection.rs"]
 mod tests_selection;
-use crate::config::v2::schema::Project;
 
 fn load_workspace(
     root: &Path,
@@ -24,16 +23,11 @@ fn project_scoped_rule_loads_workspace_from_project_root() {
             "frontend/packages/domain/package.json",
         ],
     );
-    let mut config = config("packages: [\"@acme/app\"]\nforbidden: [\"@acme/secret\"]\n");
-    config.projects.insert(
-        "frontend".to_string(),
-        Project {
-            root: Some("frontend".to_string()),
-            ..Default::default()
-        },
+    let config = project_config(
+        "frontend",
+        "frontend",
+        "packages: [\"@acme/app\"]\nforbidden: [\"@acme/secret\"]\n",
     );
-    config.rules[0].scope = None;
-    config.rules[0].projects = vec!["frontend".to_string()];
 
     let findings = check_with_files(&root, &config, &files).unwrap();
 
@@ -49,16 +43,11 @@ fn project_scoped_rule_loads_workspace_from_project_root() {
 fn project_scoped_package_root_loads_repository_workspace() {
     let root = fixture_root("project-package-root-workspace");
     let files = package_files(&root, &["pnpm-workspace.yaml", "packages/app/package.json"]);
-    let mut config = config("packages: [\"@acme/app\"]\nforbidden: [\"@acme/secret\"]\n");
-    config.projects.insert(
-        "app".to_string(),
-        Project {
-            root: Some("packages/app".to_string()),
-            ..Default::default()
-        },
+    let config = project_config(
+        "app",
+        "packages/app",
+        "packages: [\"@acme/app\"]\nforbidden: [\"@acme/secret\"]\n",
     );
-    config.rules[0].scope = None;
-    config.rules[0].projects = vec!["app".to_string()];
 
     let findings = check_with_files(&root, &config, &files).unwrap();
 

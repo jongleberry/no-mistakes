@@ -1,6 +1,5 @@
-use super::test_support::{config, fixture_root, package_files};
+use super::test_support::{fixture_root, package_files, project_config};
 use super::*;
-use crate::config::v2::schema::Project;
 
 #[test]
 fn project_scoped_relative_lockfile_resolves_from_project_root() {
@@ -14,18 +13,11 @@ fn project_scoped_relative_lockfile_resolves_from_project_root() {
             "frontend/packages/domain/package.json",
         ],
     );
-    let mut config = config(
+    let config = project_config(
+        "frontend",
+        "frontend",
         "packages: [\"@acme/app\"]\nforbidden: [\"@acme/secret\"]\nlockfile: pnpm-lock.yaml\n",
     );
-    config.projects.insert(
-        "frontend".to_string(),
-        Project {
-            root: Some("frontend".to_string()),
-            ..Default::default()
-        },
-    );
-    config.rules[0].scope = None;
-    config.rules[0].projects = vec!["frontend".to_string()];
 
     let findings = check_with_files(&root, &config, &files).unwrap();
 
@@ -39,40 +31,15 @@ fn project_scoped_relative_lockfile_resolves_from_project_root() {
 
 #[test]
 fn project_scoped_relative_lockfile_falls_back_to_repository_root() {
-    let root = fixture_root("project-package-root-workspace");
-    let files = package_files(
-        &root,
-        &[
-            "pnpm-workspace.yaml",
-            "pnpm-lock.yaml",
-            "packages/app/package.json",
-        ],
-    );
-    let mut config = config(
-        "packages: [\"@acme/app\"]\nforbidden: [\"@acme/secret\"]\nlockfile: pnpm-lock.yaml\n",
-    );
-    config.projects.insert(
-        "app".to_string(),
-        Project {
-            root: Some("packages/app".to_string()),
-            ..Default::default()
-        },
-    );
-    config.rules[0].scope = None;
-    config.rules[0].projects = vec!["app".to_string()];
-
-    let findings = check_with_files(&root, &config, &files).unwrap();
-
-    assert_eq!(findings.len(), 1);
-    assert_eq!(findings[0].file, "packages/app/package.json");
-    assert_eq!(
-        findings[0].import.as_deref(),
-        Some("@acme/app -> @acme/secret")
-    );
+    assert_package_root_lockfile("pnpm-lock.yaml");
 }
 
 #[test]
 fn project_scoped_parent_relative_lockfile_normalizes_importer_root() {
+    assert_package_root_lockfile("../../pnpm-lock.yaml");
+}
+
+fn assert_package_root_lockfile(lockfile: &str) {
     let root = fixture_root("project-package-root-workspace");
     let files = package_files(
         &root,
@@ -82,18 +49,13 @@ fn project_scoped_parent_relative_lockfile_normalizes_importer_root() {
             "packages/app/package.json",
         ],
     );
-    let mut config = config(
-        "packages: [\"@acme/app\"]\nforbidden: [\"@acme/secret\"]\nlockfile: ../../pnpm-lock.yaml\n",
+    let config = project_config(
+        "app",
+        "packages/app",
+        &format!(
+            "packages: [\"@acme/app\"]\nforbidden: [\"@acme/secret\"]\nlockfile: {lockfile}\n"
+        ),
     );
-    config.projects.insert(
-        "app".to_string(),
-        Project {
-            root: Some("packages/app".to_string()),
-            ..Default::default()
-        },
-    );
-    config.rules[0].scope = None;
-    config.rules[0].projects = vec!["app".to_string()];
 
     let findings = check_with_files(&root, &config, &files).unwrap();
 

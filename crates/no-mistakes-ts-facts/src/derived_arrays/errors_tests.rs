@@ -1,4 +1,4 @@
-use super::tests::{deps, error, row};
+use super::tests::{deps, error, evaluate, row};
 use super::Vals;
 
 #[test]
@@ -84,4 +84,25 @@ fn object_array_template_and_condition_errors_are_specific() {
         );
     }
     assert!(error(&long, &vals).contains("it builds a string longer than 256 bytes"));
+}
+
+#[test]
+fn nested_derivations_stop_at_a_shared_invocation_budget() {
+    let vals = deps(&[("ROWS", (0..64).map(|_| row("users")).collect::<Vec<_>>())]);
+    // Five nested flatMaps over 64 rows would multiply past a billion
+    // callback invocations; empty results keep every member cap irrelevant.
+    let source = "const OUT = ROWS.flatMap((a) => ROWS.flatMap((b) => ROWS.flatMap((c) => ROWS.flatMap((d) => ROWS.flatMap((e) => [])))));";
+    let message = error(source, &vals);
+    assert!(
+        message.contains("too many callback invocations"),
+        "{message}"
+    );
+    assert!(!message.contains("is not pure"), "{message}");
+}
+
+#[test]
+fn the_invocation_budget_preserves_small_nested_projections() {
+    let vals = deps(&[("ROWS", (0..8).map(|_| row("users")).collect::<Vec<_>>())]);
+    let source = "const OUT = ROWS.flatMap((a) => ROWS.flatMap((b) => ROWS.flatMap((c) => a.live ? [`${a.table}${b.table}${c.kind}`] : [])));";
+    assert_eq!(evaluate(source, &vals).map(|values| values.len()), Ok(512));
 }

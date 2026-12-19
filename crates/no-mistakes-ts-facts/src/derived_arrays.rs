@@ -28,11 +28,19 @@ pub type Vals = FxHashMap<String, Vec<Val>>;
 /// Intermediate sets stay small; the caller applies the 64-member cap to the result.
 const MAX_MEMBERS: usize = 4096;
 
+/// Callback invocations one evaluation may make across every nested chain.
+/// Nested derivations re-evaluate their inner chain per outer element, so a
+/// few `flatMap` levels over a full closed set multiply into more invocations
+/// than a manifest load may spend even when every result is empty.
+const MAX_INVOCATIONS: usize = 65_536;
+
 pub struct Ctx<'a> {
     vals: &'a Vals,
     source: &'a str,
     /// Set when a result may hold an object of its root array.
     shared: Cell<bool>,
+    /// Invocations left before the evaluation is too large to finish.
+    budget: Cell<usize>,
 }
 
 impl<'a> Ctx<'a> {
@@ -41,6 +49,7 @@ impl<'a> Ctx<'a> {
             vals,
             source,
             shared: Default::default(),
+            budget: Cell::new(MAX_INVOCATIONS),
         }
     }
 }

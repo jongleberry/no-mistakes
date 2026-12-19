@@ -4,6 +4,10 @@ use super::{run, snippet, Ctx, Val, MAX_MEMBERS};
 use crate::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{CallExpression, Expression};
 
+/// The budget error reaches the top unchanged: exhaustion is a bound on the
+/// whole derivation, not impurity in whichever callback happened to hit it.
+pub(super) const EXHAUSTED: &str = "the derivation expands to too many callback invocations";
+
 /// A call the evaluator may interpret as a pure array derivation.
 pub(super) fn derived_call(call: &CallExpression<'_>) -> bool {
     matches!(
@@ -65,7 +69,7 @@ pub(super) fn derive(
     let snippet = snippet(ctx.source, callback.span.start, callback.span.end);
     // The callback never runs when its array is open, but it is still named.
     let source = spread_values(&member.object, ctx, parent).map_err(|why| {
-        if names_callback(&why) {
+        if names_callback(&why) || why == EXHAUSTED {
             why
         } else {
             format!("{why}, so {method} callback {snippet} cannot run")
@@ -73,8 +77,20 @@ pub(super) fn derive(
     })?;
     let mut out = Vec::new();
     for item in &source {
-        let value = run(callback, item, ctx, parent)
-            .map_err(|why| format!("callback {snippet} is not pure: {why}"))?;
+        // Charge the invocation before its body runs: nested chains re-enter
+        // this loop per outer element, so the shared budget is the only bound
+        // on their multiplied work.
+        if ctx.budget.get() == 0 {
+            return Err(EXHAUSTED.into());
+        }
+        ctx.budget.set(ctx.budget.get() - 1);
+        let value = run(callback, item, ctx, parent).map_err(|why| {
+            if why == EXHAUSTED {
+                why
+            } else {
+                format!("callback {snippet} is not pure: {why}")
+            }
+        })?;
         if too_large(&value) {
             return Err(format!(
                 "callback {snippet} builds a value that is too large"

@@ -1,4 +1,12 @@
 const values = ["example"];
+publish(...values);
+new Thing(...values);
+const other = [];
+other.push(...values);
+const alias = values;
+publish(alias[0], alias.length);
+const copy = values.slice();
+publish(copy[0]);
 const value = values[0];
 publish(value, values[0]);
 values.forEach(item => publish(item));

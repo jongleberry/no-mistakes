@@ -43,6 +43,7 @@ pub struct CheckResults {
     pub analysis_warning_count: usize,
     pub analysis_fallbacks: Vec<no_mistakes::config::v2::AnalysisFallback>,
     pub advisories: Vec<RuleFinding>,
+    pub postgres_lock_inventory_configured_once: bool,
     pub sql_verdicts: Vec<no_mistakes::codebase::postgres::SqlObligationVerdict>,
     pub sql_skipped_statements: std::collections::BTreeMap<String, usize>,
     pub include_sql_verdicts: bool,

@@ -236,11 +236,12 @@ advisories. Repeated advisories with the same rule and message collapse into one
 occurrence group: the advisory detail prints once, followed by a bounded list
 of locations and an `and N more` remainder when needed. That remainder names
 `no-mistakes check --format json` as the complete listing of the same findings.
-PostgreSQL lock remainders also name `no-mistakes postgres lock-inventory`,
-whose site list includes entries hidden because they are already baselined.
-Every blocking finding remains an individual line. A final `check passed` or
-`check failed` line summarizes the blocking and
-advisory counts. Structured output keeps one entry per finding or advisory.
+When exactly one `postgres-lock-inventory` application is enabled, PostgreSQL
+lock remainders also name `no-mistakes postgres lock-inventory` for lock sites
+in its configured scope, including baselined entries. Every blocking finding
+remains an individual line. A final `check passed` or `check failed` line
+summarizes the blocking and advisory counts. Structured output keeps one entry
+per finding or advisory.
 
 ### Rules skill pointers
 

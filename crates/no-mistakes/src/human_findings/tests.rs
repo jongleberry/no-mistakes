@@ -66,7 +66,7 @@ fn location_preview_points_lock_sites_at_the_inventory() {
     let lock_preview = super::locations_preview(
         &refs,
         |line| line.to_string(),
-        super::check_full_list_pointer("postgres-lock-written-rows-only"),
+        super::check_full_list_pointer("postgres-lock-written-rows-only", true),
     );
     assert!(
         lock_preview.starts_with("1, 2, 3, 4, 5, 6, 7, 8, 9, 10, and 1 more (see all with "),
@@ -74,13 +74,17 @@ fn location_preview_points_lock_sites_at_the_inventory() {
     );
     assert!(
         lock_preview.contains(
-            "; for all lock sites including baselined entries, use `no-mistakes postgres lock-inventory`"
+            "; see lock sites in the configured inventory scope, including baselined entries, with `no-mistakes postgres lock-inventory`"
         ),
         "{lock_preview}"
     );
     assert!(lock_preview.ends_with(')'), "{lock_preview}");
     assert!(matches!(
-        super::check_full_list_pointer("postgres-no-offset"),
+        super::check_full_list_pointer("postgres-lock-written-rows-only", false),
+        super::FullListPointer::CheckJson
+    ));
+    assert!(matches!(
+        super::check_full_list_pointer("postgres-no-offset", true),
         super::FullListPointer::CheckJson
     ));
     let queue_preview = super::locations_preview(

@@ -14,14 +14,17 @@ impl FullListPointer {
         match self {
             Self::CheckJson | Self::QueuesCheckJson => None,
             Self::PostgresLockInventory => Some(
-                "for all lock sites including baselined entries, use `no-mistakes postgres lock-inventory`",
+                "see lock sites in the configured inventory scope, including baselined entries, with `no-mistakes postgres lock-inventory`",
             ),
         }
     }
 }
 
-pub(crate) fn check_full_list_pointer(rule: &str) -> FullListPointer {
-    if rule.starts_with("postgres-lock-") {
+pub(crate) fn check_full_list_pointer(
+    rule: &str,
+    postgres_lock_inventory_configured_once: bool,
+) -> FullListPointer {
+    if rule.starts_with("postgres-lock-") && postgres_lock_inventory_configured_once {
         FullListPointer::PostgresLockInventory
     } else {
         FullListPointer::CheckJson

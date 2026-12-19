@@ -87,15 +87,15 @@ fn emit_fixture_edges(
     possible
 }
 
+type SuffixIndex<'a> = FxHashMap<String, Vec<&'a Path>>;
+type DirectoryIndex<'a> = FxHashMap<PathBuf, Vec<&'a Path>>;
+
 fn build_fixture_indexes<'a>(
     root: &Path,
     all_files: &'a [PathBuf],
-) -> (
-    FxHashMap<String, Vec<&'a Path>>,
-    FxHashMap<PathBuf, Vec<&'a Path>>,
-) {
-    let mut suffix_index: FxHashMap<String, Vec<&'a Path>> = fx_map();
-    let mut dir_index: FxHashMap<PathBuf, Vec<&'a Path>> = fx_map();
+) -> (SuffixIndex<'a>, DirectoryIndex<'a>) {
+    let mut suffix_index: SuffixIndex<'a> = fx_map();
+    let mut dir_index: DirectoryIndex<'a> = fx_map();
     for file in all_files {
         // Checkout ancestors are outside the analyzed inventory.
         let Ok(relative) = file.strip_prefix(root) else {
@@ -149,8 +149,8 @@ fn resolve_fixture_spec<'a>(
     file: &Path,
     owner: &Path,
     spec: &str,
-    suffix_index: &'a FxHashMap<String, Vec<&'a Path>>,
-    dir_index: &'a FxHashMap<PathBuf, Vec<&'a Path>>,
+    suffix_index: &'a SuffixIndex<'a>,
+    dir_index: &'a DirectoryIndex<'a>,
     all_file_set: &'a FxHashMap<&'a Path, ()>,
 ) -> &'a [&'a Path] {
     if let Some(repo_rel) = spec.strip_prefix("repo:") {

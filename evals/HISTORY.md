@@ -55,33 +55,6 @@ Roadmap item 16, the plan-mode nudge, was closed on the user's choice: it
 stays shipped and unmeasured until `claude plugin eval` can start a case in
 plan mode.
 
-## 2026-12-19 — volume QA pass rule lines and eval cases (#7869)
-
-Added seven universal rule lines across four `no-mistakes-rules` skills (and
-regenerated the matching bundled copies in `crates/no-mistakes/skills/`):
-
-- `postgresql-rules`: mapping input-caused constraint violations (`23514`,
-  `22001`) to a client error instead of 500 or driver text; enforcing the same
-  length bound on input when writing to a length-bounded column.
-- `typescript-rules`: handling `-1` when truncating at a delimiter
-  (`lastIndexOf` / `indexOf`).
-- `react-rules`: branching instead of interpolating `?? ''` into copy; not
-  showing loaded row count as the total of a paged list; guarding a page with
-  the same role or permission set as the API it reads.
-- `playwright-rules`: seeding realistic wide inputs when asserting no
-  horizontal overflow.
-
-Generated seven matching synthetic review cases in `evals/rules_cases.py`
-(`rules-postgresql-review-constraint-violation-500`,
-`rules-postgresql-review-length-bound-input-mismatch`,
-`rules-typescript-review-delimiter-truncation-not-found`,
-`rules-react-review-empty-string-interpolated-copy`,
-`rules-react-review-paged-loaded-count-as-total`,
-`rules-react-review-page-api-role-mismatch`,
-`rules-playwright-review-overflow-short-seed`) and updated `cases.csv`. No
-eval run was executed; all seven rows are marked "not re-measured" in
-[README.md](README.md).
-
 ## 2026-12-18 — CLI points at the rules skills: shipped unmeasured
 
 Roadmap item 14: five rules skills loaded on under 80% of review prompts,

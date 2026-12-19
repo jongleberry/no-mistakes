@@ -14,7 +14,7 @@ impl FullListPointer {
         match self {
             Self::CheckJson | Self::QueuesCheckJson => None,
             Self::PostgresLockInventory => Some(
-                "see all, including baselined entries, with `no-mistakes postgres lock-inventory`",
+                "for all lock sites including baselined entries, use `no-mistakes postgres lock-inventory`",
             ),
         }
     }

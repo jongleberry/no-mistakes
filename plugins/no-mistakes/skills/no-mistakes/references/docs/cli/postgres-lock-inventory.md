@@ -1,7 +1,10 @@
 # `no-mistakes postgres lock-inventory`
 
 Report PostgreSQL lock sites in the configured scope and compare them with the
-optional baseline configured on the `postgres-lock-inventory` rule.
+optional baseline configured on the `postgres-lock-inventory` rule. The command
+uses exactly one enabled `postgres-lock-inventory` rule application from the
+selected configuration; zero or multiple enabled applications are a
+configuration error.
 
 ```sh
 no-mistakes postgres lock-inventory --root . --config .no-mistakes.yml

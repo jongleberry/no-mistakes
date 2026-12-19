@@ -74,7 +74,7 @@ fn location_preview_points_lock_sites_at_the_inventory() {
     );
     assert!(
         lock_preview.contains(
-            "; see all, including baselined entries, with `no-mistakes postgres lock-inventory`"
+            "; for all lock sites including baselined entries, use `no-mistakes postgres lock-inventory`"
         ),
         "{lock_preview}"
     );

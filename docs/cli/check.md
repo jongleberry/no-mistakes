@@ -4,10 +4,11 @@ Repository checks surface policy violations across files. A finding identifies
 the rule and affected source. Advisory findings and incomplete analysis remain
 distinguishable from confirmed violations. Non-empty human output leads with
 blocking findings, groups repeated advisory explanations with their locations,
-and ends with a count summary. A capped location group names the command that
-prints the complete list; PostgreSQL lock groups point to the lock inventory,
-whose site list includes entries already in the baseline. Structured output
-keeps every finding and advisory as a separate entry.
+and ends with a count summary. A capped location group names the structured
+check report as the complete list of the same findings. PostgreSQL lock groups
+also point to the lock inventory, whose site list includes entries already in
+the baseline. Structured output keeps every finding and advisory as a separate
+entry.
 
 When a finding comes from a rule that a bundled rules skill covers, the report
 names that skill once per skill, so an agent that did not load it can read the

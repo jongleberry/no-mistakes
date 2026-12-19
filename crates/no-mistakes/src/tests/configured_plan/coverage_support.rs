@@ -10,6 +10,8 @@ pub(super) fn reject_unsupported_coverage_group(
         TestFramework::Dotnet
             | TestFramework::Vitest
             | TestFramework::Jest
+            | TestFramework::Bun
+            | TestFramework::Node
             | TestFramework::Swift
             | TestFramework::Python
             | TestFramework::Go

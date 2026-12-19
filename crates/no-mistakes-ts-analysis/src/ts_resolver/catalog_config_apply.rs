@@ -12,6 +12,9 @@ impl EffectiveConfig {
             .get("compilerOptions")
             .and_then(serde_json::Value::as_object);
         if let Some(compiler) = compiler {
+            if let Some(conditions) = compiler.get("customConditions") {
+                self.custom_conditions = Some(string_list(conditions, path, "compilerOptions.customConditions")?);
+            }
             if let Some(paths) = compiler.get("paths") {
                 self.paths = Some((parse_paths(paths, dir)?, dir.to_path_buf()));
             }

@@ -58,6 +58,8 @@ pub(super) fn test_framework(runner: TestRunner) -> TestFramework {
         TestRunner::Kotlin => TestFramework::Kotlin,
         TestRunner::Elixir => TestFramework::Elixir,
         TestRunner::Dart => TestFramework::Dart,
+        TestRunner::Bun => TestFramework::Bun,
+        TestRunner::Node => TestFramework::Node,
         TestRunner::Jest => TestFramework::Jest,
     }
 }
@@ -155,7 +157,7 @@ pub(crate) fn javascript_dependency_framework(framework: Option<TestFramework>) 
         framework,
         None | Some(TestFramework::Vitest)
             | Some(TestFramework::Playwright)
-            | Some(TestFramework::Jest)
+            | Some(TestFramework::Jest | TestFramework::Bun | TestFramework::Node)
     )
 }
 

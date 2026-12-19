@@ -411,3 +411,25 @@ fn react_check_assert_no_fetch_exits_nonzero() {
     ]);
     assert_eq!(output.status.code(), Some(1));
 }
+
+#[test]
+fn dependents_selects_conditions_per_importing_project() {
+    let root = fixture("conditional-runtime");
+    for (target, importer) in [
+        ("kit/source.ts", "configured/main.ts"),
+        ("kit/standard.ts", "plain/main.ts"),
+    ] {
+        let output = run(&[
+            "dependents",
+            target,
+            "--root",
+            root.to_str().unwrap(),
+            "--json",
+        ]);
+        assert!(output.status.success());
+        let report: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+        let files = report["files"].as_array().unwrap();
+        assert_eq!(files.len(), 1);
+        assert_eq!(files[0]["path"], importer);
+    }
+}

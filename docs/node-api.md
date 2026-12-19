@@ -34,6 +34,9 @@ an optional catalog is absent. Both reports identify the missing file.
 
 DynamoDB budget reports include per-scenario access patterns grouped by operation, table and index. Incomplete count totals are nullable. A reported minimum can prove that a cap was exceeded even when the exact total is unknown.
 
+For Bun and Node, `testsPlan()` accepts `framework: "bun"` or `framework: "node"`
+and returns the same selected files and execution targets as the CLI.
+
 For Swift and .NET, `testsPlan()` returns class filters in each selected
 file's target arguments. A selected file with `fullSuite: true` keeps the
 wider command and explains the fallback in `fullSuiteReason`. A filtered

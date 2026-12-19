@@ -149,6 +149,8 @@ pub(in crate::tests) fn framework_plan(
         TestFramework::Kotlin => &config.test_plan.kotlin,
         TestFramework::Elixir => &config.test_plan.elixir,
         TestFramework::Dart => &config.test_plan.dart,
+        TestFramework::Bun => &config.test_plan.bun,
+        TestFramework::Node => &config.test_plan.node,
         TestFramework::Jest => &config.test_plan.jest,
     }
 }
@@ -175,6 +177,8 @@ fn ignored_changed_test_sets(
             TestPlanIgnoredChangedTestsFramework::Kotlin => TestRunner::Kotlin,
             TestPlanIgnoredChangedTestsFramework::Elixir => TestRunner::Elixir,
             TestPlanIgnoredChangedTestsFramework::Dart => TestRunner::Dart,
+            TestPlanIgnoredChangedTestsFramework::Bun => TestRunner::Bun,
+            TestPlanIgnoredChangedTestsFramework::Node => TestRunner::Node,
             TestPlanIgnoredChangedTestsFramework::Jest => TestRunner::Jest,
         };
         let set = match prepared.discover_runner_tests(runner) {

@@ -4,11 +4,10 @@ impl PreparedTestProjects {
     pub(crate) fn vitest_setup_projects(
         &self,
     ) -> Vec<crate::codebase::dependencies::graph::VitestSetupProject> {
-        let Some(projects) = self.prepared_projects(TestRunner::Vitest) else {
-            return Vec::new();
-        };
-        projects
-            .iter()
+        [TestRunner::Vitest, TestRunner::Bun]
+            .into_iter()
+            .filter_map(|runner| self.prepared_projects(runner))
+            .flatten()
             .filter_map(|project| {
                 let filter = compile_project_filter(project).ok()?;
                 let mut setups = project

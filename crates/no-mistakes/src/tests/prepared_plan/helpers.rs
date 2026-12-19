@@ -87,6 +87,8 @@ pub(super) fn test_runner(framework: TestFramework) -> TestRunner {
         TestFramework::Kotlin => TestRunner::Kotlin,
         TestFramework::Elixir => TestRunner::Elixir,
         TestFramework::Dart => TestRunner::Dart,
+        TestFramework::Bun => TestRunner::Bun,
+        TestFramework::Node => TestRunner::Node,
         TestFramework::Jest => TestRunner::Jest,
     }
 }
@@ -134,70 +136,4 @@ pub(super) fn build_tsconfig_catalog(
     })
 }
 
-pub(super) struct PlanScopeFiles {
-    pub(super) discovery_files: Vec<std::path::PathBuf>,
-    pub(super) skipped_files: usize,
-    pub(super) resource_candidates: Vec<std::path::PathBuf>,
-    pub(super) runner_graph_indexable: Vec<std::path::PathBuf>,
-}
-
-pub(super) fn discover_plan_scope_files(
-    root: &Path,
-    config: &no_mistakes::config::v2::NoMistakesConfig,
-    visible_paths: &no_mistakes::codebase::ts_source::VisiblePathSnapshot,
-    root_visible_paths: &[std::path::PathBuf],
-    collected: &crate::tests::changed_files::ChangedFiles,
-    excluded_configs: &std::collections::HashSet<std::path::PathBuf>,
-) -> PlanScopeFiles {
-    let unskipped_files = no_mistakes::codebase::ts_source::discover_files_from_visible(
-        root,
-        &[],
-        root_visible_paths,
-    );
-    let discovery_files =
-        no_mistakes::codebase::ts_source::filter_discovered_files_by_skip_directories(
-            root,
-            &config.filesystem.skip_directories,
-            &unskipped_files,
-        );
-    let skipped_files = unskipped_files.len().saturating_sub(discovery_files.len());
-    let mut resource_candidates =
-        no_mistakes::codebase::ts_source::filter_paths_by_configured_skip_directories(
-            root,
-            &config.filesystem.skip_directories,
-            visible_paths.tracked_paths_for(root).as_ref(),
-        );
-    // Include non-skipped deleted resources so reverse impact can follow their phantom nodes.
-    resource_candidates.extend(
-        collected
-            .deleted
-            .iter()
-            .filter(|path| {
-                !no_mistakes::codebase::ts_source::is_under_configured_skip_directories(
-                    root,
-                    path,
-                    &config.filesystem.skip_directories,
-                )
-            })
-            .cloned(),
-    );
-    let mut runner_graph_indexable: Vec<std::path::PathBuf> = discovery_files
-        .iter()
-        .filter(|path| {
-            no_mistakes::codebase::dependencies::extract::is_indexable(path)
-                && !excluded_configs.contains(*path)
-        })
-        .cloned()
-        .collect();
-    for path in &collected.authoritative_files {
-        if no_mistakes::codebase::dependencies::extract::is_indexable(path) && path.is_file() {
-            runner_graph_indexable.push(path.clone());
-        }
-    }
-    PlanScopeFiles {
-        discovery_files,
-        skipped_files,
-        resource_candidates,
-        runner_graph_indexable,
-    }
-}
+include!("scope_files.rs");

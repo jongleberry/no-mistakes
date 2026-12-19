@@ -20,6 +20,8 @@ use std::path::Path;
 /// skill that covers their tests.
 pub(super) const FRAMEWORK_SKILLS: &[(TestFramework, &[&str])] = &[
     (TestFramework::Vitest, &["testing-rules"]),
+    (TestFramework::Bun, &["testing-rules"]),
+    (TestFramework::Node, &["testing-rules"]),
     (TestFramework::Jest, &["testing-rules"]),
     (
         TestFramework::Playwright,

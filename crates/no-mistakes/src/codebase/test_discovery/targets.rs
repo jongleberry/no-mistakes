@@ -49,7 +49,8 @@ pub(super) fn target_for_with_base(
         });
         runner_args.push(config.to_string());
     }
-    if let Some(project) = project {
+    if let Some(project) = project.filter(|_| !matches!(runner, TestRunner::Node | TestRunner::Bun))
+    {
         runner_args.push("--project".to_string());
         runner_args.push(project.to_string());
     }
@@ -57,6 +58,8 @@ pub(super) fn target_for_with_base(
 
     let base_command = match runner {
         TestRunner::Playwright => vec!["playwright".to_string(), "test".to_string()],
+        TestRunner::Bun => vec!["bun".into(), "test".into()],
+        TestRunner::Node => vec!["node".into(), "--test".into()],
         TestRunner::Jest => vec!["jest".to_string()],
         _ => vec!["vitest".to_string()],
     };
@@ -134,7 +137,9 @@ fn test_file_arg(runner: TestRunner, test_file: &str) -> String {
     match runner {
         TestRunner::Dotnet => test_file.to_string(),
         TestRunner::Playwright => regex_escape(test_file),
-        TestRunner::Vitest | TestRunner::Jest => test_file.to_string(),
+        TestRunner::Vitest | TestRunner::Jest | TestRunner::Bun | TestRunner::Node => {
+            test_file.to_string()
+        }
         TestRunner::Swift
         | TestRunner::Python
         | TestRunner::Go

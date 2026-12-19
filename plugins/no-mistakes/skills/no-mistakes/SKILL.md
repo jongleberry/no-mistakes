@@ -30,6 +30,8 @@ exists. Recheck changed files after editing, then validate before handoff.
 # Before editing: scope impact and focused tests.
 no-mistakes dependents <file> --format json
 no-mistakes tests plan vitest --changed-file <file> --format json
+no-mistakes tests plan bun --changed-file <file> --format json
+no-mistakes tests plan node --changed-file <file> --format json
 
 # After editing: request the complete local validation set.
 no-mistakes impacted-checks <file...> --format json

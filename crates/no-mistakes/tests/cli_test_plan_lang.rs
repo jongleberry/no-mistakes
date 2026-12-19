@@ -385,3 +385,25 @@ fn cargo_external_entries_keep_multiple_declaring_selectors_and_package_scopes()
     }
     assert!(report["warnings"].as_array().unwrap().is_empty());
 }
+
+#[test]
+fn test_plan_runtime_runners_follow_configured_scope() {
+    let root = fixture("runtime-test-plan");
+    for (runner, command, expected) in [
+        ("bun", ["bun", "test"], vec!["unit/second.spec.ts", "unit/value.test.ts"]),
+        ("node", ["node", "--test"], vec!["native/check.mjs"]),
+    ] {
+        let report = plan(runner, &root, "src/value.js");
+        assert_eq!(report["fallback_triggered"], false);
+        assert_eq!(selected_files(&report), expected);
+        for test in report["selected_tests"].as_array().unwrap() {
+            let target = &test["targets"][0];
+            assert_eq!(target["base_command"], serde_json::json!(command));
+            assert_eq!(target["runner"], runner);
+        }
+    }
+    assert_eq!(
+        selected_files(&plan("bun", &root, "bootstrap.ts")),
+        ["unit/second.spec.ts", "unit/value.test.ts"]
+    );
+}

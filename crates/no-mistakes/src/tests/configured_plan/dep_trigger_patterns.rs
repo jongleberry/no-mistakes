@@ -54,6 +54,8 @@ pub(in crate::tests) fn test_runner(framework: TestFramework) -> TestRunner {
         TestFramework::Kotlin => TestRunner::Kotlin,
         TestFramework::Elixir => TestRunner::Elixir,
         TestFramework::Dart => TestRunner::Dart,
+        TestFramework::Bun => TestRunner::Bun,
+        TestFramework::Node => TestRunner::Node,
         TestFramework::Jest => TestRunner::Jest,
     }
 }

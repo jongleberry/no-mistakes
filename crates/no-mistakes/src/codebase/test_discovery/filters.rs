@@ -93,6 +93,7 @@ pub(crate) fn fallback_runner_match(runner: TestRunner, rel: &str) -> bool {
         TestRunner::Kotlin => is_kotlin_test_path(rel),
         TestRunner::Elixir => is_elixir_test_path(rel),
         TestRunner::Dart => is_dart_test_path(rel),
+        TestRunner::Bun | TestRunner::Node => false,
         TestRunner::Jest => fallback_test_path(rel),
     }
 }

@@ -102,6 +102,8 @@ pub(super) fn mark_deprecated(config: &mut super::NoMistakesConfig, frameworks: 
             "kotlin" => &mut config.test_plan.kotlin,
             "elixir" => &mut config.test_plan.elixir,
             "dart" => &mut config.test_plan.dart,
+            "bun" => &mut config.test_plan.bun,
+            "node" => &mut config.test_plan.node,
             "jest" => &mut config.test_plan.jest,
             _ => continue,
         };

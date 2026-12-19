@@ -21,6 +21,8 @@ pub(super) fn language_target_for(
         | TestRunner::Playwright
         | TestRunner::Vitest
         | TestRunner::Jest
+        | TestRunner::Bun
+        | TestRunner::Node
         | TestRunner::Swift => {
             return None;
         }

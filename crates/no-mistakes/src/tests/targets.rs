@@ -174,25 +174,12 @@ fn runner_for(framework: TestFramework) -> TestRunner {
         TestFramework::Kotlin => TestRunner::Kotlin,
         TestFramework::Elixir => TestRunner::Elixir,
         TestFramework::Dart => TestRunner::Dart,
+        TestFramework::Bun => TestRunner::Bun,
+        TestFramework::Node => TestRunner::Node,
         TestFramework::Jest => TestRunner::Jest,
     }
 }
 
 fn framework_name(framework: TestFramework) -> &'static str {
-    match framework {
-        TestFramework::Dotnet => "dotnet",
-        TestFramework::Vitest => "vitest",
-        TestFramework::Playwright => "playwright",
-        TestFramework::Swift => "swift",
-        TestFramework::Python => "python",
-        TestFramework::Go => "go",
-        TestFramework::Cargo => "cargo",
-        TestFramework::Rails => "rails",
-        TestFramework::Php => "php",
-        TestFramework::Java => "java",
-        TestFramework::Kotlin => "kotlin",
-        TestFramework::Elixir => "elixir",
-        TestFramework::Dart => "dart",
-        TestFramework::Jest => "jest",
-    }
+    runner_for(framework).as_str()
 }

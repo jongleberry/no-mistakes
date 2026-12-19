@@ -28,7 +28,17 @@ fn entry_for_load(
     internal: bool,
     capture: Option<&str>,
 ) -> Option<String> {
-    match package_target(value, load, internal) {
+    conditional_entry(value, load, internal, capture, &[])
+}
+
+fn conditional_entry(
+    value: &serde_json::Value,
+    load: WorkspaceLoadKind,
+    internal: bool,
+    capture: Option<&str>,
+    conditions: &[String],
+) -> Option<String> {
+    match conditional_target(value, load, internal, conditions) {
         PackageTarget::Selected(path) => mapped_path(path, capture),
         // Preserve the workspace compatibility fallback only after a miss.
         PackageTarget::Unmatched => {

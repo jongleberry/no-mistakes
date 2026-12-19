@@ -11,6 +11,7 @@ pub struct EffectiveConfig {
     pub excludes: Option<Vec<PatternInput>>,
     pub allow_js: Option<bool>,
     pub out_dir: Option<PathBuf>,
+    custom_conditions: Option<Vec<String>>,
     pub module_resolution: Option<String>,
     module: Option<Option<String>>,
     verbatim_module_syntax: Option<bool>,
@@ -39,6 +40,7 @@ impl EffectiveConfig {
             excludes: None,
             allow_js: None,
             out_dir: None,
+            custom_conditions: None,
             module_resolution: None,
             module: None,
             verbatim_module_syntax: None,
@@ -55,6 +57,7 @@ impl EffectiveConfig {
         if base.excludes.is_some() { self.excludes = base.excludes; }
         if base.allow_js.is_some() { self.allow_js = base.allow_js; }
         if base.out_dir.is_some() { self.out_dir = base.out_dir; }
+        if base.custom_conditions.is_some() { self.custom_conditions = base.custom_conditions; }
         if base.module_resolution.is_some() { self.module_resolution = base.module_resolution; }
         if base.module.is_some() { self.module = base.module; }
         if base.verbatim_module_syntax.is_some() { self.verbatim_module_syntax = base.verbatim_module_syntax; }

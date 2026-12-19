@@ -84,6 +84,8 @@ pub(crate) fn parse_test_framework(value: &str) -> AnyhowResult<no_mistakes::tes
         "kotlin" => Ok(no_mistakes::tests::TestFramework::Kotlin),
         "elixir" => Ok(no_mistakes::tests::TestFramework::Elixir),
         "dart" => Ok(no_mistakes::tests::TestFramework::Dart),
+        "bun" => Ok(no_mistakes::tests::TestFramework::Bun),
+        "node" => Ok(no_mistakes::tests::TestFramework::Node),
         "jest" => Ok(no_mistakes::tests::TestFramework::Jest),
         _ => bail!("unknown test framework: {value}"),
     }

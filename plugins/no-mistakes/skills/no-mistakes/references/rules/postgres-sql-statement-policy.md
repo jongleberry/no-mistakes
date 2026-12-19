@@ -663,7 +663,14 @@ call on any array in the chain, such as `IDS[0] = "new"` or `IDS.push("new")`,
 is the same incomplete result. This includes a nested row-field write or
 delete, a nested mutating call, handing part of the array to another function,
 a computed mutating member, a computed member whose name cannot be determined
-statically, and a type-wrapped receiver. The check does not run the mutation.
+statically, a type-wrapped receiver, and a type-wrapped mutating member callee
+(static or computed, such as `(LEAF.pop as () => string)()` or
+`(LEAF["pop"] as () => string)()`). Type-wrapped call arguments (such as
+`receive(LEAF as readonly string[])`) and type-wrapped member writes (such as
+`(LEAF as string[]).length = 0`) are intentionally rejected conservatively as
+incomplete because the analyzer cannot prove that a callee leaves the array
+unchanged or that a member write does not alter it. The check does not run the
+mutation.
 An impure derivation callback is the same incomplete result and names that
 callback.
 Those bindings, an id outside the

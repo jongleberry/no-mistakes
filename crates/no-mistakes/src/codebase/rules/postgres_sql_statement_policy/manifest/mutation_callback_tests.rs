@@ -75,3 +75,66 @@ fn handing_a_callback_row_to_a_call_mutates_the_iterated_array() {
     assert_eq!(mutated(source), ["SOURCES"]);
     assert_eq!(shared(source), ["SOURCES"]);
 }
+
+#[test]
+fn a_seeded_reduce_accumulator_is_not_a_row() {
+    let source = r#"
+        const SOURCES = [{ name: 'feed' }];
+        SOURCES.reduce((counts, row) => {
+            counts[row.name] = (counts[row.name] ?? 0) + 1;
+            return counts;
+        }, {});
+    "#;
+    assert_eq!(mutated(source), Vec::<String>::new());
+}
+
+#[test]
+fn reducer_row_writes_mutate_the_iterated_array() {
+    let source = r#"
+        const SOURCES = [{ name: 'feed' }];
+        SOURCES.reduce((counts, row) => {
+            row.name = 'renamed';
+            return counts;
+        }, {});
+    "#;
+    assert_eq!(mutated(source), ["SOURCES"]);
+    assert_eq!(shared(source), ["SOURCES"]);
+}
+
+#[test]
+fn an_unseeded_reduce_accumulator_can_be_a_row() {
+    let source = r#"
+        const SOURCES = [{ name: 'feed' }, { name: 'archive' }];
+        SOURCES.reduce((longest, row) => {
+            longest.name = 'renamed';
+            return row;
+        });
+    "#;
+    assert_eq!(mutated(source), ["SOURCES"]);
+    assert_eq!(shared(source), ["SOURCES"]);
+}
+
+#[test]
+fn sort_comparator_writes_mutate_the_iterated_array() {
+    let source = r#"
+        const SOURCES = [{ name: 'feed' }, { name: 'archive' }];
+        SOURCES.sort((left, right) => {
+            left.name = 'renamed';
+            return 0;
+        });
+    "#;
+    assert_eq!(mutated(source), ["SOURCES"]);
+    assert_eq!(shared(source), ["SOURCES"]);
+}
+
+#[test]
+fn callback_row_writes_reach_the_root_through_method_chains() {
+    let source = r#"
+        const SOURCES = [{ name: 'feed' }];
+        SOURCES.slice().forEach((row) => {
+            row.name = 'renamed';
+        });
+    "#;
+    assert_eq!(mutated(source), ["SOURCES"]);
+    assert_eq!(shared(source), ["SOURCES"]);
+}

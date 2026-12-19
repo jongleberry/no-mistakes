@@ -72,12 +72,14 @@ impl Scan<'_> {
     }
 
     /// The module binding a callback method call iterates, when the receiver
-    /// chain starts at a module-scope name.
+    /// chain starts at a module-scope name. Copying and in-place array methods
+    /// both carry the root's row objects into their result, so the chain is
+    /// walked through any static member call.
     fn receiver_module_name(&self, call: &CallExpression<'_>) -> Option<String> {
         let Expression::StaticMemberExpression(member) = unwrap_ts_wrappers(&call.callee) else {
             return None;
         };
-        let (root, _) = target_identifier(&member.object, 0)?;
+        let root = chain_root(&member.object)?;
         let reference = self.scoping.get_reference(root.reference_id());
         let module = reference.symbol_id().is_some_and(|symbol| {
             self.scoping.symbol_scope_id(symbol) == self.scoping.root_scope_id()
@@ -86,6 +88,10 @@ impl Scan<'_> {
     }
 
     fn note_row_params(&mut self, call: &CallExpression<'_>) {
+        let Expression::StaticMemberExpression(member) = unwrap_ts_wrappers(&call.callee) else {
+            return;
+        };
+        let method = member.property.name.as_str();
         let Some(name) = self.receiver_module_name(call) else {
             return;
         };
@@ -95,7 +101,10 @@ impl Scan<'_> {
                 Some(Expression::FunctionExpression(function)) => &function.params,
                 _ => continue,
             };
-            for param in &params.items {
+            for (index, param) in params.items.iter().enumerate() {
+                if !row_parameter(method, index, call.arguments.len() > 1) {
+                    continue;
+                }
                 if let BindingPattern::BindingIdentifier(id) = &param.pattern {
                     if let Some(symbol) = id.symbol_id.get() {
                         self.row_params.insert(symbol, name.clone());
@@ -103,6 +112,36 @@ impl Scan<'_> {
                 }
             }
         }
+    }
+}
+
+/// The root binding of a static member-call chain, if it starts from one.
+fn chain_root<'a, 'b>(expr: &'b Expression<'a>) -> Option<&'b IdentifierReference<'a>> {
+    match unwrap_ts_wrappers(expr) {
+        Expression::Identifier(identifier) => Some(identifier),
+        Expression::CallExpression(call) => {
+            let Expression::StaticMemberExpression(member) = unwrap_ts_wrappers(&call.callee) else {
+                return None;
+            };
+            chain_root(&member.object)
+        }
+        _ => None,
+    }
+}
+
+/// Whether a callback parameter at `index` can be one of the array's rows.
+/// Iteration methods hand the element as the first parameter. A reducer hands
+/// it as the second; its accumulator starts as the first row only when the
+/// reduce is unseeded, and a seeded accumulator that stays independent of the
+/// rows is not one of them. A sort comparator is handed two rows. An unknown
+/// method's parameters may all carry rows.
+fn row_parameter(method: &str, index: usize, seeded: bool) -> bool {
+    match method {
+        "reduce" | "reduceRight" => index == 1 || (index == 0 && !seeded),
+        "sort" => index <= 1,
+        "every" | "filter" | "find" | "findIndex" | "findLast" | "findLastIndex" | "flatMap"
+        | "forEach" | "map" | "some" => index == 0,
+        _ => true,
     }
 }
 

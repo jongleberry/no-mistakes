@@ -80,7 +80,7 @@ impl<'a> ScopeVisitor<'a> {
                 .insert(statement.span.start, oxc_span::GetSpan::span(init));
         }
         self.with_append_loop(statement.span.start, |visitor| {
-            walk::walk_for_statement(visitor, statement)
+            walk::walk_for_statement(visitor, statement);
         });
         resolve::leave_classic_for(statement, self);
     }
@@ -140,7 +140,7 @@ impl<'a> ScopeVisitor<'a> {
         let reads = self.literal_objects.read_spans.len();
         self.exempt_literal_read(&member.object);
         self.with_builder_receiver(&member.object, matches!(no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(&member.expression), ast::Expression::StringLiteral(name) if name.value == "text"), |visitor| {
-            walk::walk_computed_member_expression(visitor, member)
+            walk::walk_computed_member_expression(visitor, member);
         });
         self.literal_objects.read_spans.truncate(reads);
         self.literal_objects.member_uses.truncate(members);
@@ -164,7 +164,7 @@ impl<'a> ScopeVisitor<'a> {
         let reads = self.literal_objects.read_spans.len();
         self.exempt_literal_read(&member.object);
         self.with_builder_receiver(&member.object, member.property.name == "text", |visitor| {
-            walk::walk_static_member_expression(visitor, member)
+            walk::walk_static_member_expression(visitor, member);
         });
         self.literal_objects.read_spans.truncate(reads);
         self.literal_objects.member_uses.truncate(members);
@@ -195,7 +195,7 @@ impl<'a> ScopeVisitor<'a> {
             oxc_span::GetSpan::span(&statement.right),
         );
         self.with_append_loop(statement.span.start, |visitor| {
-            walk::walk_for_of_statement(visitor, statement)
+            walk::walk_for_of_statement(visitor, statement);
         });
         if runtime_length {
             self.call_fragment_state.runtime_for_of_scopes.pop();

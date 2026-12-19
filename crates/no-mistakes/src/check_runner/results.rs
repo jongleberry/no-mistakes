@@ -177,6 +177,10 @@ pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> 
         analysis_warning_count,
         analysis_fallbacks: config.analysis_fallbacks.clone(),
         advisories,
+        postgres_lock_inventory_configured_once: config
+            .rule_applications(no_mistakes::codebase::rules::POSTGRES_LOCK_INVENTORY)
+            .len()
+            == 1,
         sql_verdicts,
         sql_skipped_statements: facts.sql_skipped_statements(),
         include_sql_verdicts,

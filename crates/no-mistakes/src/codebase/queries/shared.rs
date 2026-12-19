@@ -78,10 +78,10 @@ impl Target {
                 Err(error) => Err(format!("{error:#}")),
             },
             None => {
-                let config = match crate::codebase::ts_resolver::resolve_tsconfig_from_visible_and_sources(
+                let config = match crate::codebase::ts_resolver::resolve_tsconfig_from_normalized_visible_and_sources(
                     None,
                     &self.abs_file,
-                    &self.dataset.paths_for(&self.root),
+                    self.visible_files(),
                     &self.sources,
                 ) {
                     Ok(config) => config,

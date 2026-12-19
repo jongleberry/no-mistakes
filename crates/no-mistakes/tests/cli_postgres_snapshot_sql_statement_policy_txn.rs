@@ -465,6 +465,8 @@ fn member_receiver_types_check_json_snapshot() {
             ("controls", "member-shape-controls", "member-shapes.yml"),
             ("package", "member-package", "member-package.yml"),
             ("control", "member-control", "member-review.yml"),
+            ("rhs", "assignment-rhs", "member-review.yml"),
+            ("immediate", "immediate-arguments", "member-review.yml"),
             ("replacement", "member-replacement", "member-review.yml"),
             ("review", "member-review", "member-review.yml"),
             ("edges", "member-edges", "member-types.yml"),

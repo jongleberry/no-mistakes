@@ -156,7 +156,9 @@ fn type_name(data_type: &DataType) -> Option<BuiltinType> {
 }
 
 fn binary_result(op: &BinaryOperator, left: &Expr, right: &Expr) -> Option<BuiltinType> {
-    use BinaryOperator::*;
+    use BinaryOperator::{
+        And, Divide, Eq, Gt, GtEq, Lt, LtEq, Minus, Modulo, Multiply, NotEq, Or, Plus, StringConcat,
+    };
     let left = operand_type(left)?;
     let right = operand_type(right)?;
     if !left.comparable_to(right) {

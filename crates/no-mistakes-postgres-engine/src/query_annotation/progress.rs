@@ -105,7 +105,7 @@ fn located<T>(
     match label {
         "postgres.annotation.root" => observer.increment("postgres.annotation.roots_completed", 1),
         "postgres.annotation.module" => {
-            observer.increment("postgres.annotation.module_initializations_completed", 1)
+            observer.increment("postgres.annotation.module_initializations_completed", 1);
         }
         _ => {}
     }

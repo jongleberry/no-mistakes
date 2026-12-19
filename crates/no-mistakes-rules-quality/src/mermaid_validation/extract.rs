@@ -137,10 +137,10 @@ impl<'source> MermaidFenceCollector<'source> {
                 self.mdx_code_block = false;
             }
             Event::End(TagEnd::Item) => {
-                self.list_item_depth = self.list_item_depth.saturating_sub(1)
+                self.list_item_depth = self.list_item_depth.saturating_sub(1);
             }
             Event::End(TagEnd::BlockQuote(_)) => {
-                self.blockquote_depth = self.blockquote_depth.saturating_sub(1)
+                self.blockquote_depth = self.blockquote_depth.saturating_sub(1);
             }
             _ => {}
         }

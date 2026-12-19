@@ -42,7 +42,7 @@ pub(in crate::tests::configured_plan) fn dotnet_dependency_seed_candidates(
                 let mut current = NodeId::file(test.clone());
                 while let Some((parent, _)) = parents.get(&current) {
                     path.push(slash_node_name(parent, root));
-                    current = parent.clone()
+                    current = parent.clone();
                 }
                 path.reverse();
                 result.push(SelectedTest {

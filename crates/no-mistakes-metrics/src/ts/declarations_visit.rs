@@ -154,7 +154,7 @@ impl<'a> Visit<'a> for Collector<'_, 'a> {
             .or_else(|| self.pending_name.take());
         match local {
             Some(local) => self.record(local, it.span.start, it.span.end, |this| {
-                walk::walk_function_body(this, body)
+                walk::walk_function_body(this, body);
             }),
             None => walk::walk_function_body(self, body),
         }
@@ -163,7 +163,7 @@ impl<'a> Visit<'a> for Collector<'_, 'a> {
     fn visit_arrow_function_expression(&mut self, it: &ArrowFunctionExpression<'a>) {
         match self.pending_name.take() {
             Some(local) => self.record(local, it.span.start, it.span.end, |this| {
-                walk::walk_arrow_function_expression(this, it)
+                walk::walk_arrow_function_expression(this, it);
             }),
             None => walk::walk_arrow_function_expression(self, it),
         }

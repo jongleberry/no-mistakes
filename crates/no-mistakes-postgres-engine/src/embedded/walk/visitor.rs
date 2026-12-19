@@ -138,13 +138,13 @@ impl<'a> Visit<'a> for ScopeVisitor<'a> {
 
     fn visit_while_statement(&mut self, statement: &oxc_ast::ast::WhileStatement<'a>) {
         self.with_append_loop(statement.span.start, |visitor| {
-            walk::walk_while_statement(visitor, statement)
+            walk::walk_while_statement(visitor, statement);
         });
     }
 
     fn visit_do_while_statement(&mut self, statement: &oxc_ast::ast::DoWhileStatement<'a>) {
         self.with_append_loop(statement.span.start, |visitor| {
-            walk::walk_do_while_statement(visitor, statement)
+            walk::walk_do_while_statement(visitor, statement);
         });
     }
 

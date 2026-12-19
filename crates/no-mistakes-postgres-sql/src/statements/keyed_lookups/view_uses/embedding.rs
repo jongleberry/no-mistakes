@@ -43,7 +43,7 @@ pub(super) fn projection_functions(expr: &Expr, out: &mut FxHashSet<*const Expr>
             }
         }
         visit_shallow_exprs(&function.within_group, &mut |child| {
-            projection_functions(child, out)
+            projection_functions(child, out);
         });
     }
     visit_child_exprs(expr, &mut |child| projection_functions(child, out));

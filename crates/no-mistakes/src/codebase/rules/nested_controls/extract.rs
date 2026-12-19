@@ -33,9 +33,9 @@ pub(super) fn collect(source: &str, program: &Program<'_>) -> Vec<Location> {
 }
 
 impl Collector {
-    fn child_expression<'a>(
+    fn child_expression(
         &mut self,
-        expression: &JSXExpression<'a>,
+        expression: &JSXExpression<'_>,
         span_start: u32,
         ancestor: Option<Ancestor>,
     ) {
@@ -69,7 +69,7 @@ impl Collector {
         }
     }
 
-    fn children_attribute<'a>(&mut self, attr: &JSXAttribute<'a>, ancestor: Option<Ancestor>) {
+    fn children_attribute(&mut self, attr: &JSXAttribute<'_>, ancestor: Option<Ancestor>) {
         match &attr.value {
             None | Some(JSXAttributeValue::StringLiteral(_)) => {}
             Some(JSXAttributeValue::Element(el)) => {
@@ -86,7 +86,7 @@ impl Collector {
         }
     }
 
-    fn children<'a>(&mut self, children: &[JSXChild<'a>], ancestor: Option<Ancestor>) {
+    fn children(&mut self, children: &[JSXChild<'_>], ancestor: Option<Ancestor>) {
         for child in children {
             match child {
                 JSXChild::Element(el) => {

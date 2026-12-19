@@ -66,7 +66,7 @@ pub(super) fn record(
             out,
         ),
         Statement::AlterTable(alter) => {
-            alter::extract_alter_table(alter, tokens, line, &source_order, out)
+            alter::extract_alter_table(alter, tokens, line, &source_order, out);
         }
         Statement::AlterView(view)
             if matches!(
@@ -77,7 +77,7 @@ pub(super) fn record(
             views::record_column_rename(view, line, source_order, out);
         }
         Statement::CreateIndex(index) => {
-            table::record_create_index(index, tokens, line, source_order, out)
+            table::record_create_index(index, tokens, line, source_order, out);
         }
         Statement::Drop {
             object_type:
@@ -151,7 +151,7 @@ pub(super) fn record(
         }
         | Statement::AlterSchema(_)
         | Statement::Execute { .. } => {
-            comment::push_schema_opaque(statement, line, source_order, out)
+            comment::push_schema_opaque(statement, line, source_order, out);
         }
         other => comment::record_unmodeled_ddl(other, line, source_order, procedural_body, out),
     }

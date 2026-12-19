@@ -3,7 +3,7 @@ use crate::statements::extract_sql_statement_facts;
 use no_mistakes_postgres_sql::statement_facts::SqlTriggerFact;
 use std::path::PathBuf;
 
-fn catalog<'a>(triggers: &'a [SqlTriggerFact]) -> Catalog<'a> {
+fn catalog(triggers: &[SqlTriggerFact]) -> Catalog<'_> {
     Catalog {
         schema: &[],
         triggers,

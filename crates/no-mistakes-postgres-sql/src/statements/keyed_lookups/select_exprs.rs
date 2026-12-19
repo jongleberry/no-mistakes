@@ -171,7 +171,7 @@ pub(super) fn walk_select(
         };
         let mut inspect = |expr: &Expr| {
             seen.with_guards(guards, |seen| {
-                inspect_expr(expr, outer, &targets, seen, out)
+                inspect_expr(expr, outer, &targets, seen, out);
             });
             walk_nested_with_context(
                 expr,

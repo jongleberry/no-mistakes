@@ -1,0 +1,5 @@
+{
+  "name": "postgres-unresolved-inputs-full-list-fixture",
+  "private": true,
+  "workspaces": ["db"]
+}

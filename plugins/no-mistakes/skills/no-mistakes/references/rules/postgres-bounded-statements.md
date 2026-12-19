@@ -10,7 +10,9 @@ For indexed types, preserve the literal types with `as const`. An inferred
 `string[]` permits arbitrary caller values even when the array never changes.
 A list may also be built with spreads of `.map`, `.flatMap` and `.filter` over
 closed lists, including pure nested chains, when each callback is an arrow
-function with an expression body that uses only its element and the elements it
+function. A method receiver may be an inline array literal, parenthesized or
+not and with or without `as const` or `satisfies`. The callback body must be an
+expression that uses only its element and the elements it
 closes over: literals, template literals of literals and element fields, `===`
 and `!==` comparisons, `!`, `&&`, `||` and conditionals on those fields. Any
 other callback (a call, a read of outer state, a block body) abstains; the

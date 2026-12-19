@@ -105,7 +105,7 @@ fn callback_parameters<'p, 'ast>(
         })
 }
 
-fn simple_untyped_name<'n, 'ast>(parameter: &'n FormalParameter<'ast>) -> Option<&'n str> {
+fn simple_untyped_name<'n>(parameter: &'n FormalParameter<'_>) -> Option<&'n str> {
     if parameter.type_annotation.is_some() {
         return None;
     }

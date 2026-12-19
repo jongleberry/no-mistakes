@@ -94,11 +94,7 @@ impl TsComplexityCollector<'_> {
         self.stack = saved;
     }
 
-    pub(super) fn walk_named_expression<'a>(
-        &mut self,
-        name: Option<String>,
-        expr: &Expression<'a>,
-    ) {
+    pub(super) fn walk_named_expression(&mut self, name: Option<String>, expr: &Expression<'_>) {
         if is_anonymous_callable(expr) || is_anonymous_class(expr) {
             self.pending_name = name;
             walk::walk_expression(self, expr);

@@ -57,7 +57,7 @@ impl<'a> Visit<'a> for UrlVisitor<'a, '_> {
         self.visit_expression(&expression.left);
         let status = playwright_tests::status_for_if_branch(self.status);
         self.with_status(status, |visitor| {
-            visitor.visit_expression(&expression.right)
+            visitor.visit_expression(&expression.right);
         });
     }
 }

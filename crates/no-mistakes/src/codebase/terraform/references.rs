@@ -23,13 +23,13 @@ pub(super) fn collect_body_refs(
     for structure in body.iter() {
         match structure {
             Structure::Attribute(attr) => {
-                push_expr_refs(&attr.expr, path, from_addr, references, bound)
+                push_expr_refs(&attr.expr, path, from_addr, references, bound);
             }
             Structure::Block(block) if block.identifier.as_str() == "dynamic" => {
                 collect_dynamic_refs(block, path, from_addr, references, bound);
             }
             Structure::Block(block) => {
-                collect_body_refs(&block.body, path, from_addr, references, bound)
+                collect_body_refs(&block.body, path, from_addr, references, bound);
             }
         }
     }

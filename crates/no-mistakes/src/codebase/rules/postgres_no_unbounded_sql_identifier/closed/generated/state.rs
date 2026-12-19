@@ -19,7 +19,7 @@ pub(super) struct Prepared<'a> {
     pub(super) generated: FxHashMap<CallableId, Arc<[&'a ValueExpression]>>,
 }
 
-impl<'a, 'b> Proof<'a, 'b> {
+impl<'a> Proof<'a, '_> {
     pub(super) fn prepared(&mut self, file: &Path) -> Option<&Prepared<'a>> {
         if !self.files.contains_key(file) {
             let ts = self.facts.get_ts_facts(file)?;

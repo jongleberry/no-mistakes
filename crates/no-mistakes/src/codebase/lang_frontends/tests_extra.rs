@@ -1,37 +1,5 @@
+use super::test_support::{all_files, fixture, store_for};
 use super::*;
-use std::path::PathBuf;
-
-fn fixture(name: &str) -> PathBuf {
-    crate::codebase::ts_resolver::normalize_path(
-        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../../fixtures/lang-frontends")
-            .join(name),
-    )
-}
-
-fn store_for(files: &[PathBuf]) -> crate::codebase::ts_source::SourceStore {
-    crate::codebase::ts_source::SourceStore::new(std::sync::Arc::new(
-        crate::codebase::ts_source::FileInventory::from_paths(files),
-    ))
-}
-
-fn all_files(root: &std::path::Path) -> Vec<PathBuf> {
-    let repo = crate::codebase::ts_resolver::normalize_path(
-        &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../.."),
-    );
-    crate::codebase::ts_source::discover_visible_paths(&repo)
-        .into_iter()
-        .map(|path| {
-            let absolute = if path.is_absolute() {
-                path
-            } else {
-                repo.join(path)
-            };
-            crate::codebase::ts_resolver::normalize_path(&absolute)
-        })
-        .filter(|path| path.starts_with(root))
-        .collect()
-}
 
 #[test]
 fn empty_config_collects_nothing() {

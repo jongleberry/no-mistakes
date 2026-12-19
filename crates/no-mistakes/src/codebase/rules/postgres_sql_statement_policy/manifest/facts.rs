@@ -40,7 +40,7 @@ pub(super) fn extract(program: &Program<'_>) -> Facts {
     for statement in &program.body {
         match statement {
             Statement::VariableDeclaration(decl) => {
-                note_declaration(decl, &mut facts, false, scoping)
+                note_declaration(decl, &mut facts, false, scoping);
             }
             Statement::ImportDeclaration(import) if !import.import_kind.is_type() => {
                 let source = crate::ast::js_literal(&import.source).into_owned();

@@ -5,7 +5,7 @@ use super::bindings_calls::{inline_require_callee, nested_fs_promise_callee};
 use super::{ResourceCall, ResourceCallKind, ResourceDiagnosticKind, ResourceVisitor};
 use oxc_ast::ast::{CallExpression, Expression};
 
-impl<'a> ResourceVisitor<'a> {
+impl ResourceVisitor<'_> {
     pub(super) fn record_call(&mut self, call: &CallExpression<'_>) {
         let Some((binding_name, kind)) = self.resolve_callee(&call.callee) else {
             return;

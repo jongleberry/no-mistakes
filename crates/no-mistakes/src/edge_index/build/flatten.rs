@@ -29,7 +29,7 @@ where
         mut compare_sources: impl FnMut(&Node, &Node) -> Ordering,
     ) -> Self {
         Self::from_normalized_adjacency_maps_with_sorted_sources(forward, reverse, |sources| {
-            sources.sort_by(|left, right| compare_sources(left, right))
+            sources.sort_by(|left, right| compare_sources(left, right));
         })
     }
 
@@ -41,7 +41,7 @@ where
         mut source_key: impl FnMut(&Node) -> K,
     ) -> Self {
         Self::from_normalized_adjacency_maps_with_sorted_sources(forward, reverse, |sources| {
-            sources.sort_by_cached_key(|node| source_key(*node))
+            sources.sort_by_cached_key(|node| source_key(*node));
         })
     }
 

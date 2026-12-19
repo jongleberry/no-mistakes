@@ -16,7 +16,7 @@ mod receivers;
 use oxc_semantic::SymbolId;
 use oxc_span::{GetSpan, Span};
 
-impl<'ast> Bindings<'_, 'ast> {
+impl Bindings<'_, '_> {
     pub(in crate::test_reliability::ast) fn non_const_or_destructured_trace(
         &self,
         symbol: SymbolId,

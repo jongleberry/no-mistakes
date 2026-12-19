@@ -79,7 +79,7 @@ impl<'a> Collector<'_, 'a> {
         let name = property_key_name(key, self.source).unwrap_or_else(|| "method".to_owned());
         let local = kind.map_or(name.clone(), |prefix| format!("{prefix} {name}"));
         self.record(local, span.0, span.1, |this| {
-            walk::walk_function_body(this, body)
+            walk::walk_function_body(this, body);
         });
     }
 }

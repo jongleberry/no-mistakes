@@ -1,7 +1,7 @@
 use super::{execution_quality, ValueFlowResolution, CallableId, ValueCall, default_origins};
 use execution_quality::ExecutionPhase;
 
-impl<'a> ValueFlowResolution<'a, '_> {
+impl ValueFlowResolution<'_, '_> {
     fn set_execution_phase(
         &mut self,
         file: &std::path::Path,

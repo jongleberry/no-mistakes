@@ -96,7 +96,7 @@ impl ArithmeticValues {
         }
         let mut refs = FxHashSet::default();
         visit_arithmetic(words, &mut |_| {}, |expr, _| {
-            collect_arithmetic_reads(expr, &mut refs)
+            collect_arithmetic_reads(expr, &mut refs);
         });
         self.emit_writes(refs, on_write);
     }

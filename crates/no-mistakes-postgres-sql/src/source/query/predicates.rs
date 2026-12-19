@@ -166,7 +166,7 @@ impl Collector<'_, '_> {
                 }
             }
             Expr::Function(function) => {
-                self.function_expressions(function, scope, clause, join, context, env)
+                self.function_expressions(function, scope, clause, join, context, env);
             }
             Expr::Tuple(exprs) | Expr::Array(sqlparser::ast::Array { elem: exprs, .. }) => {
                 let child = opaque_context(context);

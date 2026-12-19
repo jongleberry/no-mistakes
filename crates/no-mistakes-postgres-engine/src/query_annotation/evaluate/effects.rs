@@ -104,7 +104,7 @@ impl<F: Fn(&str, &std::path::Path) -> Option<PathBuf>> Evaluator<'_, F> {
                     shadowed.insert(name.clone());
                 }
                 crate::query_annotation::Step::Reserve(names) => {
-                    shadowed.extend(names.iter().cloned())
+                    shadowed.extend(names.iter().cloned());
                 }
                 _ => {}
             }
@@ -153,7 +153,7 @@ impl<F: Fn(&str, &std::path::Path) -> Option<PathBuf>> Evaluator<'_, F> {
             } else {
                 match value {
                     Value::Promise(value) | Value::Evaluated(value, _) => {
-                        replace(value, id, replacement)
+                        replace(value, id, replacement);
                     }
                     Value::Aggregate(values)
                     | Value::References(values)

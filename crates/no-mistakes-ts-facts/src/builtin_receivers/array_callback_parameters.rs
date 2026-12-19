@@ -26,7 +26,7 @@ impl Parameters {
     }
     pub(super) fn arrow(arrow: &ArrowFunctionExpression<'_>) -> Self {
         Self::collect(&arrow.params, false, |uses| {
-            uses.visit_arrow_function_body(&arrow.body)
+            uses.visit_arrow_function_body(&arrow.body);
         })
     }
     fn collect(

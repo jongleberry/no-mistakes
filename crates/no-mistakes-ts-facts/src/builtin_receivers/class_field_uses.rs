@@ -27,7 +27,7 @@ impl<'fields> Unproven<'fields> {
         (!uses.escaped).then_some(uses.names)
     }
 
-    fn visit_proven_call<'a>(&mut self, call: &CallExpression<'a>, discarded: bool) -> bool {
+    fn visit_proven_call(&mut self, call: &CallExpression<'_>, discarded: bool) -> bool {
         let Some((name, method)) = field_method(&call.callee) else {
             return false;
         };

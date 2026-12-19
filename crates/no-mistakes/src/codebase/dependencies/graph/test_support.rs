@@ -30,55 +30,20 @@ pub(crate) fn from_raw_maps(
     forward: HashMap<PathBuf, Vec<PathBuf>>,
     reverse: HashMap<PathBuf, Vec<PathBuf>>,
 ) -> DepGraph {
-    let typed_fwd: EdgeMap = forward
+    from_typed_maps(root, import_edges(forward), import_edges(reverse))
+}
+
+fn import_edges(paths: HashMap<PathBuf, Vec<PathBuf>>) -> EdgeMap {
+    paths
         .into_iter()
-        .map(|(k, vs)| {
-            (
-                NodeId::file(k),
-                vs.into_iter()
-                    .map(|v| (NodeId::file(v), EdgeKind::Import))
-                    .collect(),
-            )
+        .map(|(file, targets)| {
+            let imports = targets
+                .into_iter()
+                .map(|target| (NodeId::file(target), EdgeKind::Import))
+                .collect();
+            (NodeId::file(file), imports)
         })
-        .collect();
-    let typed_rev: EdgeMap = reverse
-        .into_iter()
-        .map(|(k, vs)| {
-            (
-                NodeId::file(k),
-                vs.into_iter()
-                    .map(|v| (NodeId::file(v), EdgeKind::Import))
-                    .collect(),
-            )
-        })
-        .collect();
-    DepGraph {
-        root,
-        edges: edge_index_from_test_maps(typed_fwd, typed_rev),
-        callable_nodes_by_file: fx_map(),
-        callable_export_resolutions: fx_map(),
-        module_files: fx_map(),
-        resolved_call_sites: Vec::new(),
-        assertion_call_sites: AssertionCallSites::default(),
-        call_execution: fx_map(),
-        opaque_external_members: fx_map(),
-        call_prerequisites: fx_map(),
-        class_declarations: Vec::new(),
-        class_ancestry: Default::default(),
-        call_sites_by_file: fx_map(),
-        vitest_setup_projects: Vec::new(),
-        effective_edges: std::sync::OnceLock::new(),
-        parse_errors: HashMap::new(),
-        resource_edge_details: fx_map(),
-        selector_import_sites: SelectorImportSites::default(),
-        unresolved_playwright_projects: Vec::new(),
-        resource_diagnostics: Vec::new(),
-        skipped_http_helpers: Vec::new(),
-        import_targets: fx_map(),
-        root_mock_boundaries: fx_map(),
-        rust_test_facts: Default::default(),
-        dotnet_configured_projects: Vec::new(),
-    }
+        .collect()
 }
 
 /// Construct a graph directly from typed edge maps for tests that need non-File nodes.

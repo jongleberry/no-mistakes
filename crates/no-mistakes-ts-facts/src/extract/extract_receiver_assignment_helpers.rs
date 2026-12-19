@@ -38,19 +38,19 @@ fn receiver_replacement_is_fresh(assignment: &AssignmentExpression<'_>) -> bool 
         )
 }
 
-fn visit_target_default_with_execution<'a>(
+fn visit_target_default_with_execution(
     collector: &mut ImportCollector,
-    target: &oxc_ast::ast::AssignmentTargetWithDefault<'a>,
+    target: &oxc_ast::ast::AssignmentTargetWithDefault<'_>,
 ) {
     collector.visit_assignment_target(&target.binding);
     with_conditional_receiver_write(collector, |collector| {
-        collector.visit_expression(&target.init)
+        collector.visit_expression(&target.init);
     });
 }
 
-fn visit_parameter_default_with_execution<'a>(
+fn visit_parameter_default_with_execution(
     collector: &mut ImportCollector,
-    parameter: &oxc_ast::ast::FormalParameter<'a>,
+    parameter: &oxc_ast::ast::FormalParameter<'_>,
 ) {
     collector.visit_decorators(&parameter.decorators);
     collector.visit_binding_pattern(&parameter.pattern);
@@ -61,7 +61,7 @@ fn visit_parameter_default_with_execution<'a>(
     if let Some(initializer) = &parameter.initializer {
         collector.invalidate_bounded_expression(initializer);
         with_conditional_receiver_write(collector, |collector| {
-            collector.visit_expression(initializer)
+            collector.visit_expression(initializer);
         });
     }
 }
@@ -97,9 +97,9 @@ fn record_assignment_target_writes(
     collector.receiver_escapes.parameter_completion = previous_completion;
 }
 
-fn visit_assignment_expression_with_receiver_effects<'a>(
+fn visit_assignment_expression_with_receiver_effects(
     collector: &mut ImportCollector,
-    assignment: &AssignmentExpression<'a>,
+    assignment: &AssignmentExpression<'_>,
 ) {
     #[cfg(feature = "test-instrumentation")]
     extract_value_flow::ordinary_demand_metrics::site(5);

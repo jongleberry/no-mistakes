@@ -175,7 +175,7 @@ impl ReceiverBindingOrigins {
             match &self.arena[id] {
                 Origin::Value(value) => {
                     if !foreign || id < foreign_before {
-                        nested::write_receiver_references(value, path, reads, output)
+                        nested::write_receiver_references(value, path, reads, output);
                     }
                 }
                 Origin::SingleNamedField(value) => {
@@ -184,7 +184,7 @@ impl ReceiverBindingOrigins {
                     }
                 }
                 Origin::Either(left, right) => {
-                    pending.extend([(*left, foreign), (*right, foreign)])
+                    pending.extend([(*left, foreign), (*right, foreign)]);
                 }
             }
         }

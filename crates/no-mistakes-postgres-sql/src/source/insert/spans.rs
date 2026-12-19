@@ -172,7 +172,7 @@ fn arguments(
         PostgresSqlExpressionRoot::Parenthesized { expression }
         | PostgresSqlExpressionRoot::Cast { expression, .. }
         | PostgresSqlExpressionRoot::Unary { expression, .. } => {
-            arguments(expression, delimiters, locations)
+            arguments(expression, delimiters, locations);
         }
         _ => {}
     }

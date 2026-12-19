@@ -367,7 +367,7 @@ fn signal_listener_forwards_before_terminating_parent() {
     let (sender, receiver) = std::sync::mpsc::channel();
     let registry = std::sync::Arc::new(signals::SignalRegistry::new());
     let thread = signals::spawn_signal_listener(signals, registry, move |signal| {
-        sender.send(signal).unwrap()
+        sender.send(signal).unwrap();
     });
 
     // SAFETY: SIGUSR1 is valid and the signal-hook listener is installed before raising it.

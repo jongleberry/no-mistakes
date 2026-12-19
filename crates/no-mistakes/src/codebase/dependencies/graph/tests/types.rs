@@ -105,7 +105,7 @@ mod tests_types {
         let symbol_clone = symbol.clone();
         match (&symbol, &symbol_clone) {
             (NodeId::Symbol { symbol: left, .. }, NodeId::Symbol { symbol: right, .. }) => {
-                assert!(Arc::ptr_eq(left.as_arc(), right.as_arc()))
+                assert!(Arc::ptr_eq(left.as_arc(), right.as_arc()));
             }
             _ => panic!("expected Symbol"),
         }
@@ -119,14 +119,14 @@ mod tests_types {
         let workflow_clone = workflow.clone();
         match (&workflow, &workflow_clone) {
             (NodeId::WorkflowJob { job: left, .. }, NodeId::WorkflowJob { job: right, .. }) => {
-                assert!(Arc::ptr_eq(left.as_arc(), right.as_arc()))
+                assert!(Arc::ptr_eq(left.as_arc(), right.as_arc()));
             }
             _ => panic!("expected WorkflowJob"),
         }
         let step_clone = step.clone();
         match (&step, &step_clone) {
             (NodeId::WorkflowStep { job: left, .. }, NodeId::WorkflowStep { job: right, .. }) => {
-                assert!(Arc::ptr_eq(left.as_arc(), right.as_arc()))
+                assert!(Arc::ptr_eq(left.as_arc(), right.as_arc()));
             }
             _ => panic!("expected WorkflowStep"),
         }

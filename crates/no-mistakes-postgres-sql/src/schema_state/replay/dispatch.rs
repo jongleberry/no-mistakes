@@ -115,17 +115,17 @@ pub(super) fn apply_object_event(
             provenance,
         ),
         Kind::AlterSequenceOwner { .. } | Kind::DropSequence { .. } => {
-            indexes_sequences::ownership::apply(state, kind, provenance)
+            indexes_sequences::ownership::apply(state, kind, provenance);
         }
         Kind::CommentTable { .. } | Kind::CommentColumn { .. } => {
             scope::apply_comment(state, kind, provenance.clone());
         }
         Kind::Opaque { .. } => opaque::apply_opaque(state, event, ctx, provenance),
         Kind::ConditionalDropIndex { name, cascade } => {
-            indexes_sequences::conditional_drop_index(state, name, *cascade, provenance)
+            indexes_sequences::conditional_drop_index(state, name, *cascade, provenance);
         }
         Kind::OpaqueIndex { name, reason } => {
-            indexes_sequences::opaque_index(state, name, reason, provenance)
+            indexes_sequences::opaque_index(state, name, reason, provenance);
         }
         _ => {}
     }

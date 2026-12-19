@@ -174,7 +174,7 @@ impl ScopeVisitor<'_> {
     fn bind_row_pattern(&mut self, pattern: &BindingPattern<'_>, domain: Domain) {
         match pattern {
             BindingPattern::BindingIdentifier(binding) => {
-                self.domain_bind(binding.name.as_str(), domain)
+                self.domain_bind(binding.name.as_str(), domain);
             }
             BindingPattern::ObjectPattern(pattern) => self.bind_pattern_fields(pattern, &domain),
             _ => {}

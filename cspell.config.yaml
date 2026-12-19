@@ -51,6 +51,7 @@ words:
   - aspnet
   - asynq
   - Basenames
+  - baselined
   - bullmq
   - ioredis
   - rateLimit

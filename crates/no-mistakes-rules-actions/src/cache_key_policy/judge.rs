@@ -92,7 +92,7 @@ fn judge_step(
     match step.key.as_ref() {
         None => findings.push(hit(rel, step.line, missing_key(path))),
         Some(key) if key.value.trim().is_empty() => {
-            findings.push(hit(rel, key.line, missing_key(path)))
+            findings.push(hit(rel, key.line, missing_key(path)));
         }
         Some(key) => {
             let missing: Vec<_> = cache

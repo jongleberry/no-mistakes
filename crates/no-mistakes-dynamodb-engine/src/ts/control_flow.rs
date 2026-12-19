@@ -158,7 +158,7 @@ impl FlowIndex {
                 }
             }
             (BindingPattern::BindingIdentifier(id), _) => {
-                self.bind_declared_response(id.name.as_str(), value, alias.as_ref())
+                self.bind_declared_response(id.name.as_str(), value, alias.as_ref());
             }
             _ => {}
         }

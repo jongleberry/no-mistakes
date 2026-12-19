@@ -113,7 +113,7 @@ impl Syntax {
                 ));
         }
         self.repeating(value.span, |this| {
-            walk::walk_do_while_statement(this, value)
+            walk::walk_do_while_statement(this, value);
         });
     }
 }

@@ -120,7 +120,7 @@ fn record_drop_function(drop: &DropFunction, out: &mut Vec<Event>) {
         }
         match &function.args {
             Some(args) => {
-                out.push(function_identity(&function.name, args).map_or(Event::Reset, Event::Drop))
+                out.push(function_identity(&function.name, args).map_or(Event::Reset, Event::Drop));
             }
             None => out.push(
                 qualified_name(&function.name)

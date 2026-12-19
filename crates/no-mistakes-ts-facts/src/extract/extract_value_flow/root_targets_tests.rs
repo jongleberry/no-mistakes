@@ -25,7 +25,7 @@ impl<'a> Visit<'a> for CompareRoots {
             .collect();
         let mut actual = Vec::new();
         for_each_root(&assignment.left, |name, start| {
-            actual.push((name.to_owned(), start))
+            actual.push((name.to_owned(), start));
         });
         assert_eq!(actual, expected);
         oxc_ast_visit::walk::walk_assignment_expression(self, assignment);

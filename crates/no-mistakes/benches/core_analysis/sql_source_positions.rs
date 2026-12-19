@@ -20,7 +20,7 @@ pub(super) fn bench_sql_source_positions(c: &mut Criterion) {
         ),
     ] {
         c.bench_function(name, |b| {
-            b.iter(|| black_box(extract_sql_statement_facts(black_box(sql))))
+            b.iter(|| black_box(extract_sql_statement_facts(black_box(sql))));
         });
     }
     for (name, sql) in [
@@ -44,7 +44,7 @@ pub(super) fn bench_sql_source_positions(c: &mut Criterion) {
             file_name: None,
         };
         c.bench_function(name, |b| {
-            b.iter(|| black_box(parse_postgres_source(black_box(&source))))
+            b.iter(|| black_box(parse_postgres_source(black_box(&source))));
         });
     }
 }

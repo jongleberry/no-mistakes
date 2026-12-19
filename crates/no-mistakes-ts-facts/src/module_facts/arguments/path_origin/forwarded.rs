@@ -62,7 +62,7 @@ impl<'a> Projector<'a, '_> {
                 for element in &array.elements {
                     match element {
                         ArrayExpressionElement::SpreadElement(spread) => {
-                            expressions.extend(self.array_elements(&spread.argument, depth + 1)?)
+                            expressions.extend(self.array_elements(&spread.argument, depth + 1)?);
                         }
                         _ => expressions.push(self.origin(element.as_expression()?, depth + 1)),
                     }

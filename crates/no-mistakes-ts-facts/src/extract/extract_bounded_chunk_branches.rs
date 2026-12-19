@@ -23,7 +23,7 @@ impl ChunkInvalidations {
     }
 }
 
-impl<'a> ChunkCalls<'_, 'a> {
+impl ChunkCalls<'_, '_> {
     fn alternatives(&mut self, left: impl FnOnce(&mut Self), right: impl FnOnce(&mut Self)) {
         let start = self.invalidated.additions.len();
         left(self);

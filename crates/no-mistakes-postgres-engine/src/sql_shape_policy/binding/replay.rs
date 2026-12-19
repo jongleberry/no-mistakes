@@ -106,7 +106,7 @@ fn record(
     };
     match resolution {
         Ok(Some(owner)) => {
-            record_resolved(catalog, item, local, key(owner, source), key(owner, &dest))
+            record_resolved(catalog, item, local, key(owner, source), key(owner, &dest));
         }
         Ok(None) => {}
         Err(()) => {

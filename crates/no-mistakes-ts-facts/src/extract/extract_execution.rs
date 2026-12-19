@@ -46,13 +46,13 @@ fn with_conditional_execution(
     }
 }
 
-fn visit_binding_default_with_execution<'a>(
+fn visit_binding_default_with_execution(
     collector: &mut ImportCollector,
-    pattern: &oxc_ast::ast::AssignmentPattern<'a>,
+    pattern: &oxc_ast::ast::AssignmentPattern<'_>,
 ) {
     collector.visit_binding_pattern(&pattern.left);
     with_conditional_receiver_write(collector, |collector| {
-        collector.visit_expression(&pattern.right)
+        collector.visit_expression(&pattern.right);
     });
 }
 
@@ -79,9 +79,9 @@ fn literal_truthiness(expression: &Expression<'_>) -> Option<bool> {
         _ => None,
     }
 }
-fn visit_if_with_execution<'a>(
+fn visit_if_with_execution(
     collector: &mut ImportCollector,
-    statement: &oxc_ast::ast::IfStatement<'a>,
+    statement: &oxc_ast::ast::IfStatement<'_>,
 ) {
     record_import_inactive_branch(collector, statement);
     collector.visit_expression(&statement.test);
@@ -97,9 +97,9 @@ fn visit_if_with_execution<'a>(
     }
 }
 
-fn visit_conditional_with_execution<'a>(
+fn visit_conditional_with_execution(
     collector: &mut ImportCollector,
-    expression: &oxc_ast::ast::ConditionalExpression<'a>,
+    expression: &oxc_ast::ast::ConditionalExpression<'_>,
 ) {
     collector.visit_expression(&expression.test);
     let truthy = literal_truthiness(&expression.test);
@@ -111,9 +111,9 @@ fn visit_conditional_with_execution<'a>(
     });
 }
 
-fn visit_logical_with_execution<'a>(
+fn visit_logical_with_execution(
     collector: &mut ImportCollector,
-    expression: &oxc_ast::ast::LogicalExpression<'a>,
+    expression: &oxc_ast::ast::LogicalExpression<'_>,
 ) {
     if collector.collect_value_flow && expression.operator == oxc_ast::ast::LogicalOperator::Coalesce {
         collector.value_flow.has_nullish_alternatives = true;
@@ -132,7 +132,7 @@ fn visit_logical_with_execution<'a>(
     });
 }
 
-fn walk_call_with_execution<'a>(collector: &mut ImportCollector, call: &CallExpression<'a>) {
+fn walk_call_with_execution(collector: &mut ImportCollector, call: &CallExpression<'_>) {
     // The callee executes even when an optional call skips its arguments.
     let previous = collector.bare_callable_callee;
     collector.bare_callable_callee = match crate::syntax_helpers::unwrap_ts_wrappers(&call.callee) {
@@ -164,13 +164,13 @@ fn has_optional_chain(expression: &Expression<'_>) -> bool {
     }
 }
 
-fn visit_try_with_receiver_execution<'a>(
+fn visit_try_with_receiver_execution(
     collector: &mut ImportCollector,
-    statement: &oxc_ast::ast::TryStatement<'a>,
+    statement: &oxc_ast::ast::TryStatement<'_>,
 ) {
     let incoming = collector.parameter_return_offset();
     with_conditional_receiver_write(collector, |collector| {
-        collector.visit_block_statement(&statement.block)
+        collector.visit_block_statement(&statement.block);
     });
     if let Some(handler) = &statement.handler {
         collector.visit_catch_clause(handler);
@@ -180,18 +180,18 @@ fn visit_try_with_receiver_execution<'a>(
     }
 }
 
-fn visit_label_with_receiver_execution<'a>(
+fn visit_label_with_receiver_execution(
     collector: &mut ImportCollector,
-    statement: &oxc_ast::ast::LabeledStatement<'a>,
+    statement: &oxc_ast::ast::LabeledStatement<'_>,
 ) {
     with_conditional_receiver_write(collector, |collector| {
-        collector.visit_statement(&statement.body)
+        collector.visit_statement(&statement.body);
     });
 }
 
-fn visit_new_expression_with_imports_and_calls<'a>(
+fn visit_new_expression_with_imports_and_calls(
     collector: &mut ImportCollector,
-    new: &NewExpression<'a>,
+    new: &NewExpression<'_>,
 ) {
     collector.record_unknown_fresh_call(new.span.end);
     visit_new_expression_with_imports(collector, new);

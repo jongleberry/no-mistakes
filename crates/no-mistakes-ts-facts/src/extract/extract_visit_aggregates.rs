@@ -1,4 +1,4 @@
-fn visit_class_with_scope<'a>(collector: &mut ImportCollector, class: &Class<'a>) {
+fn visit_class_with_scope(collector: &mut ImportCollector, class: &Class<'_>) {
     if let Some(name) = class.id.as_ref().map(|id| id.name.as_str()) {
         let scope = collector.callable_scope_name(name);
         let class_id = CallableId(class.span.start);
@@ -36,9 +36,9 @@ fn visit_class_with_scope<'a>(collector: &mut ImportCollector, class: &Class<'a>
     finish_decorator_applications(collector, class, previous);
 }
 
-fn visit_export_default_declaration_with_scope<'a>(
+fn visit_export_default_declaration_with_scope(
     collector: &mut ImportCollector,
-    export: &ExportDefaultDeclaration<'a>,
+    export: &ExportDefaultDeclaration<'_>,
 ) {
     let default_local = match &export.declaration {
         ExportDefaultDeclarationKind::Identifier(identifier) => Some(identifier.name.to_string()),
@@ -90,9 +90,9 @@ fn visit_export_default_declaration_with_scope<'a>(
     }
 }
 
-fn visit_ts_enum_declaration_with_scope<'a>(
+fn visit_ts_enum_declaration_with_scope(
     collector: &mut ImportCollector,
-    declaration: &TSEnumDeclaration<'a>,
+    declaration: &TSEnumDeclaration<'_>,
 ) {
     collector.record_bounded_enum(declaration);
     if collector.function_stack.is_empty()
@@ -104,9 +104,9 @@ fn visit_ts_enum_declaration_with_scope<'a>(
     }
 }
 
-fn visit_exported_enum_declaration<'a>(
+fn visit_exported_enum_declaration(
     collector: &mut ImportCollector,
-    declaration: &TSEnumDeclaration<'a>,
+    declaration: &TSEnumDeclaration<'_>,
 ) {
     let scope = declaration.id.name.to_string();
     collector.push_function_scope(Some(scope.clone()), CallableId(declaration.span.start));

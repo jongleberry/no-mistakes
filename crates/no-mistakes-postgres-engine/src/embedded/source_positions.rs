@@ -59,7 +59,7 @@ pub(super) fn for_expression_with_offset(
             );
         }
         Expression::TemplateLiteral(template) => {
-            template_positions(template, source, line, &mut out, false)
+            template_positions(template, source, line, &mut out, false);
         }
         Expression::TaggedTemplateExpression(tagged) => {
             let line = line

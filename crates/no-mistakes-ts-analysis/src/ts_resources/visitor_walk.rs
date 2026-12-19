@@ -61,7 +61,7 @@ impl<'a> ResourceVisitor<'a> {
         };
         match (&declarator.init, function_name) {
             (Some(Expression::ArrowFunctionExpression(arrow)), Some(name)) => {
-                self.visit_scoped_arrow(Some(name), arrow)
+                self.visit_scoped_arrow(Some(name), arrow);
             }
             (Some(Expression::FunctionExpression(function)), Some(name)) => self
                 .visit_scoped_function(
@@ -110,7 +110,7 @@ impl<'a> ResourceVisitor<'a> {
             // when the function is anonymous. FunctionExpression only appears after
             // parentheses, which `visit_parenthesized_default` already unwraps.
             ExportDefaultDeclarationKind::ArrowFunctionExpression(arrow) => {
-                self.visit_scoped_arrow(Some("default".to_string()), arrow)
+                self.visit_scoped_arrow(Some("default".to_string()), arrow);
             }
             ExportDefaultDeclarationKind::ParenthesizedExpression(parenthesized) => {
                 self.visit_parenthesized_default(&parenthesized.expression, export);

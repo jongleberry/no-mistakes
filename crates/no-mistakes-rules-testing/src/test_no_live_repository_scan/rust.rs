@@ -15,8 +15,16 @@ pub fn scan_source(
     source: &str,
     options: &Options,
 ) -> (Vec<RuleFinding>, Vec<RuleFinding>) {
-    match syn::parse_file(source) {
-        Ok(parsed) => (scan::scan_file(&display, &parsed, options), Vec::new()),
+    scan_parsed(display, syn::parse_file(source).as_ref(), options)
+}
+
+pub fn scan_parsed(
+    display: String,
+    syntax: Result<&syn::File, &syn::Error>,
+    options: &Options,
+) -> (Vec<RuleFinding>, Vec<RuleFinding>) {
+    match syntax {
+        Ok(parsed) => (scan::scan_file(&display, parsed, options), Vec::new()),
         Err(error) => (
             Vec::new(),
             vec![RuleFinding {

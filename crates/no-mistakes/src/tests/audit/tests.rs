@@ -219,7 +219,7 @@ fn rejects_missing_changes_ambiguous_paths_and_inconsistent_symbols() {
         |plan, _| {
             plan.plan
                 .selected_tests
-                .push(plan.plan.selected_tests[0].clone())
+                .push(plan.plan.selected_tests[0].clone());
         },
         "Duplicate selected",
     );

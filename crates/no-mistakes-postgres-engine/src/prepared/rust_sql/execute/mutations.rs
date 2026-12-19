@@ -58,7 +58,7 @@ impl Names {
             Expr::Field(field) => self.borrow_place(&field.base),
             Expr::Unary(unary) if matches!(unary.op, syn::UnOp::Deref(_)) => {
                 // A computed reference can still point into its receiver.
-                Targets(&mut self.0).visit_expr(&unary.expr)
+                Targets(&mut self.0).visit_expr(&unary.expr);
             }
             _ => {}
         }

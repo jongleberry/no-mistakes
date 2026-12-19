@@ -168,7 +168,7 @@ impl Visitor for Calls<'_> {
                 ..
             }
             | TableFactor::Function { name, .. } => {
-                record(name, self.current, self.ctes.active(), self.out)
+                record(name, self.current, self.ctes.active(), self.out);
             }
             _ => {}
         }

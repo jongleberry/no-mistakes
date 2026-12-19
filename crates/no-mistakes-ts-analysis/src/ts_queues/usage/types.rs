@@ -16,7 +16,7 @@ pub fn extract_queue_usage(source: &str) -> QueueUsage {
     extract_queue_usage_from_program(&ret.program, source)
 }
 
-pub fn extract_queue_usage_from_program<'a>(program: &Program<'a>, source: &str) -> QueueUsage {
+pub fn extract_queue_usage_from_program(program: &Program<'_>, source: &str) -> QueueUsage {
     let mut usage = QueueUsage::default();
 
     // Pass 1: collect named imports and namespace imports.

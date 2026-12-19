@@ -7,7 +7,7 @@ use oxc_syntax::{
     operator::{BinaryOperator, LogicalOperator},
 };
 
-pub(super) fn collect<'a>(projector: &mut Projector<'a, '_>, node: NodeId) -> Vec<ArrayGuard> {
+pub(super) fn collect(projector: &mut Projector<'_, '_>, node: NodeId) -> Vec<ArrayGuard> {
     let semantic = projector.semantic;
     let span = semantic.nodes().kind(node).span();
     let mut guards = Vec::new();

@@ -53,10 +53,10 @@ impl<const ADVANCED: bool> Visitor for Collector<'_, '_, '_, '_, ADVANCED> {
         trigger_writes::collect(statement, &mut self.out.trigger_writes);
         match statement {
             Statement::CreateTable(table) if table.temporary => {
-                self.out.relation_identity_changed = true
+                self.out.relation_identity_changed = true;
             }
             Statement::Commit { .. } | Statement::Rollback { .. } => {
-                self.out.transaction_boundary = true
+                self.out.transaction_boundary = true;
             }
             Statement::Update(update) => {
                 if let Some(sequence) = self.sequence.as_deref_mut() {

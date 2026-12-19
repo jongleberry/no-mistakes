@@ -1,5 +1,5 @@
 use crate::human_findings::{
-    group_by, locations_preview, outcome_summary, without_location_prefix,
+    group_by, locations_preview, outcome_summary, without_location_prefix, FullListPointer,
 };
 use anyhow::Result;
 use no_mistakes::cli::{print_json, Format};
@@ -178,12 +178,13 @@ fn print_queue_group(group: &[&CheckFinding]) {
         group.len(),
         queue_message(first)
     );
-    let locations = locations_preview(group, |finding| {
+    let location = |finding: &CheckFinding| {
         let message = without_location_prefix(&finding.file, finding.line, &finding.message);
         match message.column {
             Some(column) => format!("{}:{}:{}", finding.file, finding.line, column),
             None => format!("{}:{}", finding.file, finding.line),
         }
-    });
+    };
+    let locations = locations_preview(group, location, FullListPointer::QueuesCheckJson);
     output_line!("  locations: {locations}");
 }

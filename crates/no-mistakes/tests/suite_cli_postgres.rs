@@ -44,6 +44,8 @@ mod cli_postgres_snapshot_transported_executors;
 
 #[path = "cli_postgres_snapshot_spread_executor_escape.rs"]
 mod cli_postgres_snapshot_spread_executor_escape;
+#[path = "cli_postgres_snapshot_unresolved_inputs_full_list.rs"]
+mod cli_postgres_snapshot_unresolved_inputs_full_list;
 
 #[path = "cli_postgres_snapshot_indexed_identifier.rs"]
 mod cli_postgres_snapshot_indexed_identifier;

@@ -86,6 +86,28 @@ fn check_human_groups_repeated_advisories_after_blocking_findings() {
 }
 
 #[test]
+fn check_human_lock_advisory_overflow_points_at_lock_inventory() {
+    let root =
+        test_case("rules/postgres-lock-written-rows-only/fixture/unresolved-inputs-full-list");
+    let output = check_human_with_args(root, &[]);
+
+    assert_eq!(output.status.code(), Some(0));
+    let stdout = stdout(&output);
+    assert!(
+        stdout.contains("advisory postgres-lock-written-rows-only (12 occurrences): postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable"),
+        "unresolved lock inputs must collapse into one advisory group: {stdout}"
+    );
+    assert!(
+        stdout.contains("and 2 more; see all, including baselined entries, with `no-mistakes postgres lock-inventory`"),
+        "the collapsed locations must name the complete lock inventory: {stdout}"
+    );
+    assert!(
+        stdout.ends_with("check passed: 0 blocking findings, 12 advisories\n"),
+        "summary must be last: {stdout}"
+    );
+}
+
+#[test]
 fn check_human_advisory_only_still_reports_pass() {
     let output = check_human_with_args(fixture("queue-job-state-config/default-on"), &[]);
     assert_eq!(output.status.code(), Some(0));

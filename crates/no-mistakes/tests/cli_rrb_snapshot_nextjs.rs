@@ -194,3 +194,15 @@ fn nextjs_fact_eligibility_json_matches_snapshot() {
         ],
     );
 }
+
+#[test]
+fn nextjs_no_interrupt_below_loading_json_matches_snapshot() {
+    assert_saved_fixture(
+        "nextjs_no_interrupt_below_loading",
+        &[c(
+            "routes",
+            "nextjs-no-interrupt-below-loading",
+            "check.yml",
+        )],
+    );
+}

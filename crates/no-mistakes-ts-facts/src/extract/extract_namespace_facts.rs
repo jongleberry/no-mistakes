@@ -85,6 +85,8 @@ pub struct NamespaceFacts {
     /// specifiers keyed by the `import` or `require` keyword, with the operation
     /// that loaded the specifier.
     pub literal_import_spans: Vec<(u32, String, ImportKind)>,
+    /// Complete pattern lists and eager flag for direct import.meta.glob calls.
+    pub import_meta_globs: Vec<(Vec<String>, bool)>,
     /// Literal module loads through created require bindings, separate from dependency edges.
     #[doc(hidden)]
     pub created_require_specifiers: Vec<String>,

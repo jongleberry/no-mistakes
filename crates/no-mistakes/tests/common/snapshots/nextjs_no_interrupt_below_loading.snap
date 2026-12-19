@@ -1,0 +1,62 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "routes": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "web/app/inside/child/layout.tsx",
+          "import": "authenticate",
+          "line": 2,
+          "message": "Navigation can interrupt after streaming starts, leaving status 200. Move the check above the loading boundary or move the boundary below it. (authenticate below web/app/inside/loading.tsx)",
+          "rule": "nextjs-no-interrupt-below-loading",
+          "sourceLine": "export default function Layout() { authenticate(); }",
+          "target": "web/app/inside/loading.tsx"
+        },
+        {
+          "file": "web/app/inside/child/page.tsx",
+          "import": "requireSession",
+          "line": 2,
+          "message": "Navigation can interrupt after streaming starts, leaving status 200. Move the check above the loading boundary or move the boundary below it. (requireSession below web/app/inside/loading.tsx)",
+          "rule": "nextjs-no-interrupt-below-loading",
+          "sourceLine": "export default function Page() { requireSession(); }",
+          "target": "web/app/inside/loading.tsx"
+        },
+        {
+          "file": "web/app/inside/local/page.tsx",
+          "import": "deny",
+          "line": 3,
+          "message": "Navigation can interrupt after streaming starts, leaving status 200. Move the check above the loading boundary or move the boundary below it. (deny below web/app/inside/loading.tsx)",
+          "rule": "nextjs-no-interrupt-below-loading",
+          "sourceLine": "export default function Page() { deny(); }",
+          "target": "web/app/inside/loading.tsx"
+        },
+        {
+          "file": "web/app/inside/page.tsx",
+          "import": "missing",
+          "line": 2,
+          "message": "Navigation can interrupt after streaming starts, leaving status 200. Move the check above the loading boundary or move the boundary below it. (missing below web/app/inside/loading.tsx)",
+          "rule": "nextjs-no-interrupt-below-loading",
+          "sourceLine": "export default function Page() { missing(); }",
+          "target": "web/app/inside/loading.tsx"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "nextjs-no-interrupt-below-loading"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

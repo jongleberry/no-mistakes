@@ -38,4 +38,5 @@ export interface NoTopLevelAwaitOptions {
 
 export interface NoSequentialIndependentAwaitsOptions {
   minRun?: number;
+  ignoreCallees?: string[];
 }

@@ -8,7 +8,10 @@ import pluginRequire = require("../src/index.js");
 export const errorAssignmentOptions: NoObjectAssignErrorOptions = {
   constructors: ["ServiceFailure"],
 };
-export const sequentialAwaitOptions: NoSequentialIndependentAwaitsOptions = { minRun: 4 };
+export const sequentialAwaitOptions: NoSequentialIndependentAwaitsOptions = {
+  minRun: 4,
+  ignoreCallees: ["requireAdmin"],
+};
 export const exactLimitPaginationOptions: PaginationNoExactLimitHasNextOptions = {
   names: ["nextPage"],
   bounds: ["pageSize", "options.limit"],

@@ -2,6 +2,14 @@
 
 # Graph Edges
 
+A direct `import.meta.glob` creates a file edge to each matching visible
+file in the request inventory, excluding the caller. Literal `{ eager: true }`
+uses `import`, while lazy loading uses `dynamic-import`. Patterns resolve
+relative to the caller or from the project root for a leading slash. In a
+literal array, exclusions beginning with `!` override every inclusion.
+A computed pattern makes the entire call a computed dynamic import with no
+guessed targets.
+
 `DepGraph` is the canonical graph for `no-mistakes dependencies`,
 `dependents`, `related`, and test-impact traversal. Graph nodes are files,
 external modules, virtual queue jobs, or virtual GitHub Actions workflow jobs

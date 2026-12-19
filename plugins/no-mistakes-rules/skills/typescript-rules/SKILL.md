@@ -53,6 +53,7 @@ MUST NOT is a defect. SHOULD NOT needs a stated reason.
 - MUST NOT read replicas for auth or rate limits.
 - MUST NOT leave pub/sub subscriptions open after the client disconnects.
 - SHOULD NOT `DEL` large keys; use `UNLINK`.
+- SHOULD NOT read a record directly from the database on a request path when a cache exists for it. State the round trips before and after removing a cache or adding a per-request read.
 - SHOULD NOT cache an entity that embeds fields of another record without evicting it on every write path that changes those fields, including deletion, scrubbing, and background purges; a TTL leaves the old value readable until it expires. Search for each embedded column's writers.
 
 ## Packages and boundaries

@@ -19,9 +19,11 @@ fn graph_includes_external_module_and_package_dependency_nodes() {
         entry.node == NodeId::file(root.join("packages/local/src/index.mts"))
             && entry.via.contains(&EdgeKind::WorkspaceImport)
     }));
-    assert!(!deps
-        .iter()
-        .any(|entry| entry.node == NodeId::module("@local/pkg")));
+    assert!(
+        !deps
+            .iter()
+            .any(|entry| entry.node == NodeId::module("@local/pkg"))
+    );
 
     let manifest_deps = graph.deps_of(&[NodeId::file(root.join("package.json"))], None, None);
     assert!(manifest_deps.iter().any(|entry| {
@@ -196,4 +198,39 @@ fn pkg_name_unscoped_no_subpath() {
 #[test]
 fn pkg_name_unscoped_with_subpath() {
     assert_eq!(package_name_from_spec("lodash/merge"), "lodash");
+}
+
+#[test]
+fn import_meta_glob_uses_visible_files_and_preserves_load_kind() {
+    let fixture = crate::test_support::materialize_saved_fixture(
+        &Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/import-meta-glob"),
+    );
+    let root = fixture.path();
+    let tsconfig = TsConfig {
+        dir: root.to_owned(),
+        paths: vec![],
+        paths_dir: root.to_owned(),
+        base_url: None,
+    };
+    let graph = build_graph(root, &tsconfig);
+    let dependencies = |file: &str| graph.deps_of(&[NodeId::file(root.join(file))], None, None);
+    for (file, kind) in [
+        ("lazy.ts", EdgeKind::DynamicImport),
+        ("eager.ts", EdgeKind::Import),
+    ] {
+        let deps = dependencies(file);
+        assert!(deps.iter().any(|entry| {
+            entry.node == NodeId::file(root.join("routes/public.ts")) && entry.via.contains(&kind)
+        }));
+        assert!(
+            !deps
+                .iter()
+                .any(|entry| { entry.node == NodeId::file(root.join("routes/private.ts")) })
+        );
+    }
+    assert!(
+        dependencies("unknown.ts")
+            .iter()
+            .all(|entry| entry.node.as_file().is_none())
+    );
 }

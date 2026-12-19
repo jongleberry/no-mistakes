@@ -88,3 +88,15 @@ forwardExtra(read, sql`/* forwardedExtraRejectedShape */ SELECT TRUE`, "extra");
 
 function forwardSpread(tx, statement) { return tx(statement); }
 forwardSpread(read, sql`/* forwardedSpreadRejectedShape */ SELECT TRUE`, ...[]);
+
+declare const extra: unknown[];
+function prefix(tx, statement) { return tx(statement); }
+prefix(...[read, "SELECT 1", ...extra]);
+prefix(...[read, "SELECT 2", ...[...extra]]);
+prefix(...[read, ...extra, "SELECT 3"]);
+prefix(...[read, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+prefix(...[read, ...[...[...[...[...[...[...[...[...[...[...[...[...[...[...[...[...[0]]]]]]]]]]]]]]]]]]);
+prefix(...[...extra, read, "SELECT 4"]);
+prefix(...[...extra], read, "SELECT 5");
+prefix(...[read, ...[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]]);
+prefix(...[], read, "SELECT 6");

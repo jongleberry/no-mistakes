@@ -51,3 +51,10 @@ export function genericMethod(factory: Factory) {
   const client = factory.make()
   client.query('TRUNCATE declared_generic_method')
 }
+import type { Callable, Outer } from '@workspace/db'
+export function callable(c: Callable) { c.client.query('TRUNCATE callable_client') }
+export async function loose(outer: Outer) {
+  outer.client.query('TRUNCATE loose_client')
+  const client = await outer.connect()
+  client.query('TRUNCATE loose_method')
+}

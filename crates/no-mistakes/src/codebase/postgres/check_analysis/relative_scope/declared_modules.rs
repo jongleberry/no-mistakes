@@ -15,7 +15,6 @@ pub(super) fn declaration_module(
     cache: &DeclaredModules,
     target: &Path,
     profile: &EmbeddedSqlOptions,
-    owned: bool,
 ) -> Option<Module> {
     let key = (target.to_path_buf(), profile.clone());
     if let Some(known) = cache.borrow().get(&key) {
@@ -29,7 +28,7 @@ pub(super) fn declaration_module(
             declarations
                 .session
                 .with_program(target, &source, |program, _| {
-                    Module::from_program(program, profile, owned)
+                    Module::from_program(program, profile, false)
                 })
                 .ok()
         });
@@ -48,14 +47,9 @@ pub(super) fn owns_declaration(
     from: &Path,
     target: &Path,
 ) -> bool {
-    let root = crate::codebase::postgres::package_root_for_specifier(
-        &profile.import_specifier,
-        from,
-        workspace,
-        resolve,
-    )
-    .or_else(|| {
-        let entry = resolve(&profile.import_specifier, from)?;
+    // The driver can be installed below a member. Its own nearest
+    // manifest bounds ownership, never the enclosing workspace directory.
+    let root = resolve(&profile.import_specifier, from).and_then(|entry| {
         entry.ancestors().skip(1).find_map(|dir| {
             let manifest = dir.join("package.json");
             declarations

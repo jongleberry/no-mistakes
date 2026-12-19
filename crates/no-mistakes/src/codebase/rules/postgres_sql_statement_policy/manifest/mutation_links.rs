@@ -34,6 +34,25 @@ impl Links {
             .and_then(|s| self.arrays.get(&s))
     }
 
+    // Only follow copies that cannot introduce new elements.
+    pub fn scalar_array(&self, expr: &Expression<'_>, scope: &Scoping) -> bool {
+        let mut value = unwrap_ts_wrappers(expr);
+        while let Expression::CallExpression(call) = value {
+            let Expression::StaticMemberExpression(member) = unwrap_ts_wrappers(&call.callee)
+            else {
+                return false;
+            };
+            if !matches!(
+                member.property.name.as_str(),
+                "slice" | "filter" | "toSorted" | "toReversed"
+            ) {
+                return false;
+            }
+            value = unwrap_ts_wrappers(&member.object);
+        }
+        matches!(value, Expression::Identifier(id) if matches!(self.shape(id, scope), Some(projection::Shape::Scalars)))
+    }
+
     pub fn scalar_param(
         &self,
         receiver: SymbolId,
@@ -94,6 +113,8 @@ impl Links {
         let init = unwrap_ts_wrappers(expr);
         if let Expression::ArrayExpression(a) = init {
             self.arrays.insert(dest, projection::shape(a));
+        } else if self.scalar_array(init, scope) {
+            self.arrays.insert(dest, projection::Shape::Scalars);
         }
         self.connect(dest, init, Link::Alias, scope);
     }

@@ -322,6 +322,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "scan-alias-fields": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "scan-alias-length": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "scan-alias-push": {
     "exitCode": 1,
     "report": {
@@ -353,6 +377,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "scan-callback-field": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "scan-copy-fields": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "scan-copy-length": {
     "exitCode": 0,
     "report": {
       "advisories": [],
@@ -676,6 +724,90 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "scan-project-call": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-sql-statement-policy",
+          "message": "postgres-sql-statement-policy option planEvidence.scenarioManifests: binding ROWS in scan-project-call.mts is not a static array of string literals: it is changed after its declaration (reached from binding EXPLAIN_SCENARIO_IDS in scan-project-call.mts)"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "scan-project-fields": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "scan-project-held": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-sql-statement-policy",
+          "message": "postgres-sql-statement-policy option planEvidence.scenarioManifests: binding ROWS in scan-project-held.mts is not a static array of string literals: it is changed after its declaration (reached from binding EXPLAIN_SCENARIO_IDS in scan-project-held.mts)"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "scan-project-new": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-sql-statement-policy",
+          "message": "postgres-sql-statement-policy option planEvidence.scenarioManifests: binding ROWS in scan-project-new.mts is not a static array of string literals: it is changed after its declaration (reached from binding EXPLAIN_SCENARIO_IDS in scan-project-new.mts)"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "scan-project-reduce": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-sql-statement-policy",
+          "message": "postgres-sql-statement-policy option planEvidence.scenarioManifests: binding ROWS in scan-project-reduce.mts is not a static array of string literals: it is changed after its declaration (reached from binding EXPLAIN_SCENARIO_IDS in scan-project-reduce.mts)"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "scan-reattach": {
     "exitCode": 1,
     "report": {
@@ -982,6 +1114,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "scan-short-reattach": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-sql-statement-policy",
+          "message": "postgres-sql-statement-policy option planEvidence.scenarioManifests: binding ROWS in scan-short-reattach.mts is not a static array of string literals: it is changed after its declaration (reached from binding EXPLAIN_SCENARIO_IDS in scan-short-reattach.mts)"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "scan-slice": {
     "exitCode": 0,
     "report": {
@@ -1053,6 +1203,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "postgres-sql-statement-policy option planEvidence.scenarioManifests: binding ROWS in scan-wrap.mts is not a static array of string literals: it is changed after its declaration (reached from binding EXPLAIN_SCENARIO_IDS in scan-wrap.mts)"
         }
       ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "scan-wrapper-fields": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],

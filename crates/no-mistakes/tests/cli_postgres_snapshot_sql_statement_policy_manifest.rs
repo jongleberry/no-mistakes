@@ -7,6 +7,17 @@ fn postgres_sql_statement_policy_scenario_manifests() {
     assert_eq!(RULE, "postgres-sql-statement-policy");
     let root = rules_path(RULE, "fixture", "scenario-manifest");
     let cases = [
+        "scan-alias-length",
+        "scan-copy-length",
+        "scan-alias-fields",
+        "scan-copy-fields",
+        "scan-project-call",
+        "scan-project-new",
+        "scan-project-reduce",
+        "scan-project-held",
+        "scan-project-fields",
+        "scan-wrapper-fields",
+        "scan-short-reattach",
         "scan-freeze",
         "scan-groups",
         "scan-flat",
@@ -107,6 +118,17 @@ fn postgres_sql_statement_policy_scenario_manifests() {
         &[],
         &[],
     );
+    assert_eq!(reports["scan-alias-length"]["exitCode"], 0);
+    assert_eq!(reports["scan-copy-length"]["exitCode"], 0);
+    assert_eq!(reports["scan-alias-fields"]["exitCode"], 0);
+    assert_eq!(reports["scan-copy-fields"]["exitCode"], 0);
+    assert_eq!(reports["scan-project-call"]["exitCode"], 1);
+    assert_eq!(reports["scan-project-new"]["exitCode"], 1);
+    assert_eq!(reports["scan-project-reduce"]["exitCode"], 1);
+    assert_eq!(reports["scan-project-held"]["exitCode"], 1);
+    assert_eq!(reports["scan-project-fields"]["exitCode"], 0);
+    assert_eq!(reports["scan-wrapper-fields"]["exitCode"], 0);
+    assert_eq!(reports["scan-short-reattach"]["exitCode"], 1);
     assert_eq!(reports["scan-freeze"]["exitCode"], 1);
     assert_eq!(reports["scan-groups"]["exitCode"], 1);
     assert_eq!(reports["scan-flat"]["exitCode"], 1);

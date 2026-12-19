@@ -79,7 +79,7 @@ pub(super) fn seeded_accumulator_is_row(
     }
     impl<'a> Visit<'a> for Scan<'_> {
         fn visit_expression(&mut self, expr: &Expression<'a>) {
-            if self.found || self.links.scalar_read(expr, self.scoping, &self.rows) {
+            if self.found || self.links.scalar_read(expr, self.scoping) {
                 return;
             }
             match super::unwrap_ts_wrappers(expr) {

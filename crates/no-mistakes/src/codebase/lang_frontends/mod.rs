@@ -33,7 +33,7 @@ pub(crate) use rust_lifetimes::mask_rust_lifetimes;
 mod strip;
 pub(crate) use strip::{mask_strings, strip_comments_keep_strings};
 
-#[cfg(all(test, not(nm_shard_postgres_source)))]
+#[cfg(test)]
 mod test_support;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;

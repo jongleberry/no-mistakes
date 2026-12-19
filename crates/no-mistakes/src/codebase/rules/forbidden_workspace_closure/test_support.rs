@@ -24,7 +24,6 @@ pub(super) fn package_files(root: &Path, files: &[&str]) -> Vec<PathBuf> {
     files.iter().map(|file| root.join(file)).collect()
 }
 
-#[cfg(any(nm_shard_all, nm_shard_0, nm_shard_1))]
 pub(super) fn project_config(name: &str, root: &str, yaml: &str) -> NoMistakesConfig {
     let mut config = config(yaml);
     config.projects.insert(

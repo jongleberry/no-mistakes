@@ -1,5 +1,5 @@
 // Included into the rule module so these tests stay direct children of it.
-#[cfg(all(test, not(nm_shard_postgres_source)))]
+#[cfg(test)]
 mod test_support;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;

@@ -39,22 +39,14 @@ fn location_preview_hides_locations_after_ten() {
     let locations = (1..=12).collect::<Vec<_>>();
     let refs = locations.iter().collect::<Vec<_>>();
     assert_eq!(
-        super::locations_preview(
-            &refs[..10],
-            |line| line.to_string(),
-            super::FullListPointer::CheckJson
-        ),
+        super::locations_preview(&refs[..10], |line| line.to_string()),
         "1, 2, 3, 4, 5, 6, 7, 8, 9, 10"
     );
     assert_eq!(
-        super::locations_preview(
-            &refs,
-            |line| line.to_string(),
-            super::FullListPointer::CheckJson
-        )
-        .split(" (see all with ")
-        .next()
-        .unwrap(),
+        super::locations_preview(&refs, |line| line.to_string())
+            .split(" (see all with ")
+            .next()
+            .unwrap(),
         "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, and 2 more"
     );
 }
@@ -63,11 +55,8 @@ fn location_preview_hides_locations_after_ten() {
 fn location_preview_points_lock_sites_at_the_inventory() {
     let locations = (1..=11).collect::<Vec<_>>();
     let refs = locations.iter().collect::<Vec<_>>();
-    let lock_preview = super::locations_preview(
-        &refs,
-        |line| line.to_string(),
-        super::check_full_list_pointer("postgres-lock-written-rows-only", true),
-    );
+    let lock_preview =
+        super::locations_preview_with_inventory(&refs, |line| line.to_string(), true);
     assert!(
         lock_preview.starts_with("1, 2, 3, 4, 5, 6, 7, 8, 9, 10, and 1 more (see all with "),
         "{lock_preview}"
@@ -79,19 +68,8 @@ fn location_preview_points_lock_sites_at_the_inventory() {
         "{lock_preview}"
     );
     assert!(lock_preview.ends_with(')'), "{lock_preview}");
-    assert!(matches!(
-        super::check_full_list_pointer("postgres-lock-written-rows-only", false),
-        super::FullListPointer::CheckJson
-    ));
-    assert!(matches!(
-        super::check_full_list_pointer("postgres-no-offset", true),
-        super::FullListPointer::CheckJson
-    ));
-    let queue_preview = super::locations_preview(
-        &refs,
-        |line| line.to_string(),
-        super::FullListPointer::QueuesCheckJson,
-    );
+    let queue_preview =
+        super::locations_preview_with_inventory(&refs, |line| line.to_string(), false);
     assert!(
         !queue_preview.contains("postgres lock-inventory"),
         "{queue_preview}"

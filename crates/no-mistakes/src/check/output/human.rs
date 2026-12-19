@@ -2,7 +2,7 @@ use super::text::{diagnostic_line, print_baseline, print_skipped_rules_human};
 use super::SafeText;
 use crate::check_runner::{self, CheckResults};
 use crate::human_findings::{
-    check_full_list_pointer, group_by, locations_preview, outcome_summary, without_location_prefix,
+    group_by, locations_preview_with_inventory, outcome_summary, without_location_prefix,
 };
 use no_mistakes::codebase::rules::RuleFinding;
 use no_mistakes::codebase::unique_exports::UniqueExportFinding;
@@ -179,10 +179,8 @@ fn print_advisory_group(group: &[&RuleFinding], postgres_lock_inventory_configur
             None => format!("{}:{}", SafeText(&finding.file), finding.line),
         }
     };
-    let locations = locations_preview(
-        group,
-        location,
-        check_full_list_pointer(&first.rule, postgres_lock_inventory_configured_once),
-    );
+    let include_lock_inventory =
+        first.rule.starts_with("postgres-lock-") && postgres_lock_inventory_configured_once;
+    let locations = locations_preview_with_inventory(group, location, include_lock_inventory);
     diagnostic_line!("  locations: {locations}");
 }

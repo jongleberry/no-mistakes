@@ -2,34 +2,8 @@ use std::hash::Hash;
 
 pub(crate) const SHOWN_LOCATIONS: usize = 10;
 
-#[derive(Clone, Copy)]
-pub(crate) enum FullListPointer {
-    CheckJson,
-    QueuesCheckJson,
-    PostgresLockInventory,
-}
-
-impl FullListPointer {
-    fn inventory_text(self) -> Option<&'static str> {
-        match self {
-            Self::CheckJson | Self::QueuesCheckJson => None,
-            Self::PostgresLockInventory => Some(
-                "see lock sites in the configured inventory scope, including baselined entries, with `no-mistakes postgres lock-inventory`",
-            ),
-        }
-    }
-}
-
-pub(crate) fn check_full_list_pointer(
-    rule: &str,
-    postgres_lock_inventory_configured_once: bool,
-) -> FullListPointer {
-    if rule.starts_with("postgres-lock-") && postgres_lock_inventory_configured_once {
-        FullListPointer::PostgresLockInventory
-    } else {
-        FullListPointer::CheckJson
-    }
-}
+const POSTGRES_LOCK_INVENTORY_POINTER: &str =
+    "see lock sites in the configured inventory scope, including baselined entries, with `no-mistakes postgres lock-inventory`";
 
 pub(crate) fn group_by<'a, T, K>(findings: &'a [T], key: impl Fn(&'a T) -> K) -> Vec<Vec<&'a T>>
 where
@@ -91,10 +65,14 @@ fn column_prefix(rest: &str) -> Option<(usize, &str)> {
     Some((column, text.strip_prefix(' ').unwrap_or(text)))
 }
 
-pub(crate) fn locations_preview<T>(
+pub(crate) fn locations_preview<T>(findings: &[&T], location: impl Fn(&T) -> String) -> String {
+    locations_preview_with_inventory(findings, location, false)
+}
+
+pub(crate) fn locations_preview_with_inventory<T>(
     findings: &[&T],
     location: impl Fn(&T) -> String,
-    full_list: FullListPointer,
+    include_lock_inventory: bool,
 ) -> String {
     let shown = findings
         .iter()
@@ -108,9 +86,9 @@ pub(crate) fn locations_preview<T>(
     } else {
         let command = json_command(std::env::args_os().skip(1));
         let mut pointer = format!("see all with {command}");
-        if let Some(inventory) = full_list.inventory_text() {
+        if include_lock_inventory {
             pointer.push_str("; ");
-            pointer.push_str(inventory);
+            pointer.push_str(POSTGRES_LOCK_INVENTORY_POINTER);
         }
         format!("{shown}, and {hidden} more ({pointer})")
     }

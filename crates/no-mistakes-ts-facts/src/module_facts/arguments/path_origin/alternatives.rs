@@ -76,7 +76,7 @@ impl PathOrigin {
                     defining_file: None,
                     value: Box::new(right),
                     nullish: true,
-                })
+                });
             }
         }
         self

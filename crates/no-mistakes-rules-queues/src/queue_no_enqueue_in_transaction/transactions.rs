@@ -62,7 +62,7 @@ pub(super) fn collect_boundaries<'a, H: TransactionRuleHost>(
                         boundaries.callbacks.insert(callback);
                     }
                     Err(reason) => {
-                        diagnostics.unanalyzable(ctx.policy, unanalyzable(ctx, site, reason))
+                        diagnostics.unanalyzable(ctx.policy, unanalyzable(ctx, site, reason));
                     }
                 }
             }
@@ -71,7 +71,7 @@ pub(super) fn collect_boundaries<'a, H: TransactionRuleHost>(
                 match scoped::lifetime(flow, direct, &synchronous_callbacks) {
                     Ok(lifetime) => boundaries.handles.push(lifetime),
                     Err(reason) => {
-                        diagnostics.unanalyzable(ctx.policy, unanalyzable(ctx, site, reason))
+                        diagnostics.unanalyzable(ctx.policy, unanalyzable(ctx, site, reason));
                     }
                 }
             }

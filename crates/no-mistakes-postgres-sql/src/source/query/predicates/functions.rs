@@ -106,7 +106,7 @@ impl Collector<'_, '_> {
                     }
                 }
                 WindowType::NamedWindow(_) => {
-                    self.unsupported(scope, clause, "named window", function.span())
+                    self.unsupported(scope, clause, "named window", function.span());
                 }
             }
         }

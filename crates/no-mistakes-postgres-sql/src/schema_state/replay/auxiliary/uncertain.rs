@@ -50,7 +50,7 @@ pub(super) fn invalidate_named_mutation(
         }
         Event::DropDomain { name, cascade, .. } => domains::invalidate_drop(state, name, *cascade),
         Event::DropType { name, cascade, .. } => {
-            invalidate_enum(state, name, Some(*cascade), known_path, at)
+            invalidate_enum(state, name, Some(*cascade), known_path, at);
         }
         Event::ConditionalEnumMutation {
             name,

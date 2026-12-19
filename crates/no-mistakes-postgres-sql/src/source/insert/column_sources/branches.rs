@@ -35,7 +35,7 @@ pub(super) fn collect<'a>(
             for item in &select.projection {
                 match item {
                     SelectItem::UnnamedExpr(expr) | SelectItem::ExprWithAlias { expr, .. } => {
-                        expressions.push(expr)
+                        expressions.push(expr);
                     }
                     SelectItem::ExprWithAliases { .. } => {
                         return Err(unsupported_details(

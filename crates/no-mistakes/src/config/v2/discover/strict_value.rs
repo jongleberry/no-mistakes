@@ -5,7 +5,7 @@ use serde_yaml::{Error, Value};
 // Retain YAML scalar types and reject null for typed collections at every depth.
 pub(super) struct StrictValue(pub(super) Value);
 
-impl<'de> IntoDeserializer<'de, Error> for StrictValue {
+impl IntoDeserializer<'_, Error> for StrictValue {
     type Deserializer = Self;
 
     fn into_deserializer(self) -> Self {

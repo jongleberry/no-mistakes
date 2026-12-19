@@ -31,7 +31,7 @@ pub(super) fn normalize_signature_types(
     match function.return_type.as_mut() {
         Some(FunctionReturnType::DataType(data_type))
         | Some(FunctionReturnType::SetOf(data_type)) => {
-            normalize_type(data_type, input, search_path, &mut position)
+            normalize_type(data_type, input, search_path, &mut position);
         }
         _ => {}
     }
@@ -82,7 +82,7 @@ fn normalize_type(
         | DataType::Array(ArrayElemTypeDef::Parenthesis(inner))
         | DataType::Array(ArrayElemTypeDef::ParenthesisNotNull(inner))
         | DataType::Array(ArrayElemTypeDef::Qualified(inner, _)) => {
-            normalize_type(inner, input, search_path, position)
+            normalize_type(inner, input, search_path, position);
         }
         DataType::Table(Some(columns)) => {
             for column in columns {

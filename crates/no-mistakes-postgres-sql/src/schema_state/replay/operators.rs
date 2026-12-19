@@ -17,7 +17,7 @@ impl SqlSchemaFileFacts {
         // procedural execution can date the catalog signature in this file.
         match statement {
             Statement::CreateTable(table) => {
-                self.temporary_type_shadow |= overloads::can_add_temporary_type(table)
+                self.temporary_type_shadow |= overloads::can_add_temporary_type(table);
             }
             Statement::AlterTable(_) | Statement::CreateIndex(_) | Statement::Set(_) => (),
             Statement::CreateSchema {

@@ -96,7 +96,7 @@ impl<'a> Session<'a> {
             // On an unknown path the parent may be in any schema, so the child's ancestry
             // is unknown rather than unchanged.
             Relation::Temporary | Relation::MaybeTemporary | Relation::Unresolved => {
-                self.parents.mark_unknown(table)
+                self.parents.mark_unknown(table);
             }
         }
     }

@@ -40,7 +40,7 @@ pub(super) fn block(scope: &mut Scope<'_>, statements: &[Statement<'_>]) -> Opti
                 }
             }
             Statement::ExpressionStatement(statement) => {
-                result.push(Stmt::Expr(scope.expression(&statement.expression)))
+                result.push(Stmt::Expr(scope.expression(&statement.expression)));
             }
             Statement::ReturnStatement(statement) => {
                 let mark = scope.mark(
@@ -65,10 +65,10 @@ pub(super) fn block(scope: &mut Scope<'_>, statements: &[Statement<'_>]) -> Opti
             }
             Statement::BlockStatement(block_node) => result.extend(block(scope, &block_node.body)?),
             Statement::SwitchStatement(statement) => {
-                result.extend(super::switch::lower(scope, statement))
+                result.extend(super::switch::lower(scope, statement));
             }
             Statement::ThrowStatement(statement) => {
-                result.push(Stmt::Expr(scope.raise(&statement.argument)))
+                result.push(Stmt::Expr(scope.raise(&statement.argument)));
             }
             Statement::ForStatement(_)
             | Statement::ForInStatement(_)

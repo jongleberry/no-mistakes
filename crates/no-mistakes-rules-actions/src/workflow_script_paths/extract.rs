@@ -111,7 +111,7 @@ fn unwrap_package_runner<'a>(name: &str, words: &'a [Word], start: usize) -> Opt
 
 const TS_NODE_BOOL_FLAGS: &str = "pHTshiv";
 
-fn unwrap_ts_node<'a>(words: &'a [Word], mut index: usize) -> Option<ScriptArg<'a>> {
+fn unwrap_ts_node(words: &[Word], mut index: usize) -> Option<ScriptArg<'_>> {
     let mut dir_flag = None;
     while let Some(word) = words.get(index) {
         let text = word.text.as_str();

@@ -22,7 +22,7 @@ impl<P: Projection> Collector<'_, '_, '_, P> {
         };
         match expr {
             SetExpr::Select(select) => {
-                self.push_select(select, ctes, in_insert_select, in_exists, order)
+                self.push_select(select, ctes, in_insert_select, in_exists, order);
             }
             SetExpr::Query(query) => collect_ordered(
                 OrderedQuery {

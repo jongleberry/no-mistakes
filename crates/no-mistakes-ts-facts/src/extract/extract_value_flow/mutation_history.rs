@@ -111,7 +111,7 @@ impl ValueMutationHistory {
         for (member, child) in source.members {
             match self.members.entry(member) {
                 std::collections::hash_map::Entry::Occupied(mut entry) => {
-                    entry.get_mut().merge(child)
+                    entry.get_mut().merge(child);
                 }
                 std::collections::hash_map::Entry::Vacant(entry) => {
                     entry.insert(child);

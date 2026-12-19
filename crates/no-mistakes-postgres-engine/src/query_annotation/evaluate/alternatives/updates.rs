@@ -84,7 +84,7 @@ fn collect(
             values.insert(*id, next);
         }
         Value::Promise(value) | Value::Evaluated(value, _) => {
-            collect(value, arena, visited, values, definite)
+            collect(value, arena, visited, values, definite);
         }
         Value::Aggregate(children)
         | Value::References(children)

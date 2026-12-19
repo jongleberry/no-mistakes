@@ -9,7 +9,10 @@ pub(super) fn copied_columns(
     table: &sqlparser::ast::CreateTable,
     tokens: &[sqlparser::tokenizer::TokenWithSpan],
 ) -> Option<crate::statement_facts::ColumnAction> {
-    use crate::{idents::object_name_identity, statement_facts::ColumnAction::*};
+    use crate::{
+        idents::object_name_identity,
+        statement_facts::ColumnAction::{CopiedColumns, Inherited, Like, Other},
+    };
     use sqlparser::ast::CreateTableLikeKind::{Parenthesized, Plain};
     if let Some(Parenthesized(like) | Plain(like)) = &table.like {
         // The compatibility parser can collapse several LIKE elements.

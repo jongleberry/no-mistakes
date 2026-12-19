@@ -46,7 +46,7 @@ impl<'a> Visit<'a> for VarDeclarations<'_> {
 }
 
 impl FlowIndex {
-    pub(super) fn visit_response_declarations<'a>(&mut self, decl: &VariableDeclaration<'a>) {
+    pub(super) fn visit_response_declarations(&mut self, decl: &VariableDeclaration<'_>) {
         for item in &decl.declarations {
             self.visit_variable_declarator(item);
             self.declare_response(item, decl.kind.is_var());

@@ -73,7 +73,7 @@ pub(super) fn unwrap_return_call_line(mut expr: &Expr) -> Option<usize> {
     None
 }
 
-impl<'a> RustCollector<'a> {
+impl RustCollector<'_> {
     pub(super) fn pat_is_dynamo_client(&self, pat: &Pat, init: Option<&Expr>) -> bool {
         if let Pat::Type(pt) = pat {
             if self.client_ctx.is_dynamo_client_type(

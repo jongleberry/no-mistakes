@@ -7,7 +7,7 @@ use syn::{
     ExprWhile, ImplItemFn, ItemFn, ItemImpl, ItemMod, ItemUse, Local, Stmt,
 };
 
-impl<'ast, 'a> Visit<'ast> for RustCollector<'a> {
+impl<'ast> Visit<'ast> for RustCollector<'_> {
     fn visit_item_mod(&mut self, node: &'ast ItemMod) {
         self.mod_stack.push(node.ident.to_string());
         let saved = std::mem::take(&mut self.block_use_scopes);

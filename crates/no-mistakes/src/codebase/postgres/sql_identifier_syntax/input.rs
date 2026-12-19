@@ -166,7 +166,7 @@ pub(super) fn literal_sql(expr: &Expression<'_>) -> Option<String> {
             Expression::TemplateLiteral(t)
                 if t.expressions.is_empty() && t.quasis[0].value.cooked.is_some() =>
             {
-                text.push_str(&crate::ast::template_quasi_text(&t.quasis[0]))
+                text.push_str(&crate::ast::template_quasi_text(&t.quasis[0]));
             }
             _ => return None,
         }

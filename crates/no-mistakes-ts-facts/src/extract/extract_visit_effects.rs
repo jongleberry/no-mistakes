@@ -1,6 +1,6 @@
-fn visit_await_expression_with_capture<'a>(
+fn visit_await_expression_with_capture(
     collector: &mut ImportCollector,
-    expression: &oxc_ast::ast::AwaitExpression<'a>,
+    expression: &oxc_ast::ast::AwaitExpression<'_>,
 ) {
     let unconditional = collector.is_unconditional_top_level(expression.span.start);
     if collector.collect_value_flow && unconditional {
@@ -27,9 +27,9 @@ fn visit_await_expression_with_capture<'a>(
     collector.record_descriptor_call(expression.span.end);
 }
 
-fn visit_yield_expression_with_capture<'a>(
+fn visit_yield_expression_with_capture(
     collector: &mut ImportCollector,
-    expression: &oxc_ast::ast::YieldExpression<'a>,
+    expression: &oxc_ast::ast::YieldExpression<'_>,
 ) {
     collector.invalidate_replacement_expression();
     collector.record_unknown_fresh_call(expression.span.end);
@@ -37,9 +37,9 @@ fn visit_yield_expression_with_capture<'a>(
     collector.record_descriptor_call(expression.span.end);
 }
 
-fn visit_unary_expression_with_delete<'a>(
+fn visit_unary_expression_with_delete(
     collector: &mut ImportCollector,
-    expression: &oxc_ast::ast::UnaryExpression<'a>,
+    expression: &oxc_ast::ast::UnaryExpression<'_>,
 ) {
     let previous = collector.metadata_rows.writing;
     if expression.operator == oxc_syntax::operator::UnaryOperator::Delete {
@@ -64,7 +64,7 @@ fn visit_unary_expression_with_delete<'a>(
     collector.metadata_rows.writing = previous;
 }
 
-fn visit_delete_operand<'a>(collector: &mut ImportCollector, operand: &Expression<'a>) {
+fn visit_delete_operand(collector: &mut ImportCollector, operand: &Expression<'_>) {
     use oxc_ast::ast::ChainElement;
     // Delete evaluates the receiver and the key without reading the immediate property.
     match operand.get_inner_expression() {
@@ -88,20 +88,20 @@ fn visit_delete_operand<'a>(collector: &mut ImportCollector, operand: &Expressio
     }
 }
 
-fn visit_new_expression_with_calls<'a>(collector: &mut ImportCollector, new: &NewExpression<'a>) {
+fn visit_new_expression_with_calls(collector: &mut ImportCollector, new: &NewExpression<'_>) {
     visit_new_expression_with_imports_and_calls(collector, new);
 }
 
-fn visit_tagged_template_with_receiver<'a>(
+fn visit_tagged_template_with_receiver(
     collector: &mut ImportCollector,
-    tagged: &TaggedTemplateExpression<'a>,
+    tagged: &TaggedTemplateExpression<'_>,
 ) {
     collector.visit_receiver_tagged(tagged);
 }
 
-fn visit_update_expression_with_calls<'a>(
+fn visit_update_expression_with_calls(
     collector: &mut ImportCollector,
-    update: &oxc_ast::ast::UpdateExpression<'a>,
+    update: &oxc_ast::ast::UpdateExpression<'_>,
 ) {
     collector.record_callable_assignment(
         update.argument.as_assignment_target(),

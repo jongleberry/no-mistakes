@@ -22,7 +22,7 @@ impl OriginVisitor<'_> {
         }
     }
 
-    pub(super) fn walk_csp_value_expr<'a>(&mut self, expr: &Expression<'a>) {
+    pub(super) fn walk_csp_value_expr(&mut self, expr: &Expression<'_>) {
         let (s0, u0) = self.counts();
         self.visit_expression(expr);
         if self.counts() == (s0, u0) && is_dynamic_policy_candidate(expr, &self.resolved_bindings) {
@@ -32,7 +32,7 @@ impl OriginVisitor<'_> {
         }
     }
 
-    pub(super) fn walk_csp_arrow<'a>(&mut self, arrow: &ArrowFunctionExpression<'a>) {
+    pub(super) fn walk_csp_arrow(&mut self, arrow: &ArrowFunctionExpression<'_>) {
         if let Some(expr) = arrow.body.as_expression() {
             let prev = std::mem::replace(&mut self.in_csp_fn, false);
             self.walk_csp_value_expr(expr);

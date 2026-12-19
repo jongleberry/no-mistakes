@@ -2,7 +2,7 @@ use super::{helper_recovery, span, walk, CallExpression, GetSpan, ScopeFlags, Sy
 use oxc_ast::ast::Function;
 
 impl Syntax<'_> {
-    pub(super) fn template_literal<'a>(&mut self, value: &oxc_ast::ast::TemplateLiteral<'a>) {
+    pub(super) fn template_literal(&mut self, value: &oxc_ast::ast::TemplateLiteral<'_>) {
         for quasi in &value.quasis {
             self.visit_template_element(quasi);
         }

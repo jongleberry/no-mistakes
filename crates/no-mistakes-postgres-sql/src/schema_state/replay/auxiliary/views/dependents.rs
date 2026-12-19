@@ -122,7 +122,7 @@ pub(in crate::schema_state::replay::auxiliary) fn invalidate_possible_removals_i
     visited: &mut super::named::CascadeVisited,
 ) {
     let all = &[Cat::Columns, Cat::Indexes, Cat::Triggers];
-    invalidate_categories(state, roots, cascade, reason, at, visited, all)
+    invalidate_categories(state, roots, cascade, reason, at, visited, all);
 }
 
 pub(in crate::schema_state::replay::auxiliary) fn invalidate_categories(

@@ -59,7 +59,7 @@ fn alternative_projection_keeps_trusted_provenance_and_physical_offsets() {
             ));
             let mut matched = Vec::new();
             visit_effect_matches(&selection, &site, &crate::fx::fx_map(), &mut |candidate| {
-                matched.push(candidate)
+                matched.push(candidate);
             });
             matched.sort();
             matched.dedup();
@@ -82,7 +82,7 @@ fn alternative_projection_keeps_trusted_provenance_and_physical_offsets() {
                     selection_from_config(&config, "database", &[category.into()]).unwrap();
                 let mut selected = Vec::new();
                 visit_effect_matches(&filtered, &site, &crate::fx::fx_map(), &mut |candidate| {
-                    selected.push(candidate)
+                    selected.push(candidate);
                 });
                 assert!(selected
                     .iter()
@@ -134,7 +134,7 @@ fn degenerate_target_sets_preserve_singleton_precedence_without_inventing_unknow
         ));
         let mut matched = Vec::new();
         visit_effect_matches(&selection, &site, &crate::fx::fx_map(), &mut |candidate| {
-            matched.push(candidate)
+            matched.push(candidate);
         });
         matched.sort();
         matched.dedup();

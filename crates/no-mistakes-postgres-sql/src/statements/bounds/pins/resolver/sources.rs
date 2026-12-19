@@ -48,7 +48,7 @@ impl Resolver {
                 if is_row_variant(&function.name)
                     || matches!(function.args, FunctionArguments::Subquery(_)) =>
             {
-                found.unknown = true
+                found.unknown = true;
             }
             // A bind, whether `$1` or an interpolation recovered from a template literal.
             Expr::Identifier(ident)

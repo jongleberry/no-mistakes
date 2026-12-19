@@ -7,8 +7,8 @@ use super::guard::{flag, nounset};
 use super::state::{ArrayState, State};
 use std::iter::Peekable;
 
-pub(super) fn remember_command<'a>(
-    words: &[Word<'a>],
+pub(super) fn remember_command(
+    words: &[Word<'_>],
     in_function: bool,
     callback_known: bool,
     arithmetic: &condition::ArithmeticValues,

@@ -20,7 +20,7 @@ pub(super) struct SummaryIndex<'a> {
 mod continuation;
 use continuation::Window;
 
-impl<'a> SummaryIndex<'a> {
+impl SummaryIndex<'_> {
     pub(super) fn summarize_inner(
         &mut self,
         key: CallableKey,

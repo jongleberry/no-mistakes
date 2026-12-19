@@ -105,7 +105,7 @@ impl<'a> Visit<'a> for ArrayUses {
     fn visit_arrow_function_expression(&mut self, arrow: &ArrowFunctionExpression<'a>) {
         if self.local_callback {
             self.nested_scope(&arrow.params, false, None, |uses| {
-                walk::walk_arrow_function_expression(uses, arrow)
+                walk::walk_arrow_function_expression(uses, arrow);
             });
         } else {
             walk::walk_arrow_function_expression(self, arrow);

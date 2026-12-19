@@ -51,7 +51,10 @@ pub fn join_reads(table: &TableWithJoins, columns: &mut BTreeSet<String>) {
 }
 
 pub(crate) fn join_constraint(operator: &JoinOperator) -> Option<&JoinConstraint> {
-    use JoinOperator::*;
+    use JoinOperator::{
+        Anti, AsOf, CrossJoin, FullOuter, Inner, Join, Left, LeftAnti, LeftOuter, LeftSemi, Right,
+        RightAnti, RightOuter, RightSemi, Semi, StraightJoin,
+    };
     Some(match operator {
         Join(value)
         | Inner(value)

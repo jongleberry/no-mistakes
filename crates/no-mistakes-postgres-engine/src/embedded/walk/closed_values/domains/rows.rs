@@ -44,7 +44,7 @@ pub(super) fn rows(
             let source = domains.arrays.get(id.name.as_str())?;
             rows.count = rows.count.saturating_add(source.count);
             if rows.count <= 64 {
-                rows.items.extend_from_slice(&source.items)
+                rows.items.extend_from_slice(&source.items);
             }
             continue;
         }
@@ -81,7 +81,7 @@ pub(super) fn rows(
         };
         rows.count = rows.count.saturating_add(1);
         if rows.count <= 64 {
-            rows.items.push(row)
+            rows.items.push(row);
         }
     }
     (rows.count > 0).then_some((rows, exact_elements.then_some(widened)))

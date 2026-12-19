@@ -53,13 +53,13 @@ fn resolve_star_export(
             ) {
                 ExportedCallableResolution::Absent => {}
                 ExportedCallableResolution::Callable(path, scope, callable_id) => {
-                    candidates.push((path, scope, callable_id))
+                    candidates.push((path, scope, callable_id));
                 }
                 ExportedCallableResolution::Value(path, local) => values.push((path, local)),
                 ExportedCallableResolution::Namespace(path) => namespaces.push(path),
                 ExportedCallableResolution::ExternalNamespace(module) => external_namespaces.push(module),
                 ExportedCallableResolution::ExternalModuleExport(module, name) => {
-                    external.push((module, name))
+                    external.push((module, name));
                 }
                 ExportedCallableResolution::Unknown => has_unknown_candidate = true,
             }

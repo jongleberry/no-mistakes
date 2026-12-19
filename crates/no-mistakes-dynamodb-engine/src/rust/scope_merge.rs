@@ -133,7 +133,7 @@ pub(super) fn merge_local_builder(
     Some((fact, *ex_pag || *new_pag, accum))
 }
 
-impl<'a> RustCollector<'a> {
+impl RustCollector<'_> {
     pub(super) fn assign_client_var(&mut self, name: &str, is_client: bool) {
         let last = self.client_var_scopes.len().saturating_sub(1);
         for (idx, scope) in self.client_var_scopes.iter_mut().enumerate().rev() {

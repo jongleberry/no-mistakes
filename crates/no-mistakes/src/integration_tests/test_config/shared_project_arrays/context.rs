@@ -40,7 +40,7 @@ pub(in crate::integration_tests::test_config) struct Context<'a, 'r> {
     pub(in crate::integration_tests::test_config) reassigned: BTreeSet<String>,
 }
 
-impl<'a, 'r> Context<'a, 'r> {
+impl<'a> Context<'a, '_> {
     pub(in crate::integration_tests::test_config) fn with_binding_scope<T>(
         &mut self,
         name: &str,

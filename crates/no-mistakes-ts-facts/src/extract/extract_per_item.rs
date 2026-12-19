@@ -161,7 +161,7 @@ impl ImportCollector {
     }
 }
 
-fn visit_call_expression_per_item<'a>(collector: &mut ImportCollector, call: &CallExpression<'a>) {
+fn visit_call_expression_per_item(collector: &mut ImportCollector, call: &CallExpression<'_>) {
     collector.note_array_receiver(call);
     collector.record_value_call(call);
     // A callback may mutate its source, but the method was already selected.

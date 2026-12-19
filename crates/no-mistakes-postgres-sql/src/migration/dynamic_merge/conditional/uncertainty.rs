@@ -101,7 +101,7 @@ pub(in crate::migration) fn record_uncertainty(events: &mut [SqlSchemaEvent]) {
                 ..
             } => {
                 event.kind =
-                    conditional_add_column(table, *table_if_exists, *only, column, constraints)
+                    conditional_add_column(table, *table_if_exists, *only, column, constraints);
             }
             Kind::AddConstraint {
                 table,

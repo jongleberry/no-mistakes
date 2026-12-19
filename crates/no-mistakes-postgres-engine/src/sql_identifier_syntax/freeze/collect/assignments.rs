@@ -15,10 +15,10 @@ pub(super) fn record(
             }
         }
         AssignmentTarget::StaticMemberExpression(member) => {
-            store(tracker, &member.object, source, ids)
+            store(tracker, &member.object, source, ids);
         }
         AssignmentTarget::ComputedMemberExpression(member) => {
-            store(tracker, &member.object, source, ids)
+            store(tracker, &member.object, source, ids);
         }
         _ => tracker.barriers.push(source),
     }

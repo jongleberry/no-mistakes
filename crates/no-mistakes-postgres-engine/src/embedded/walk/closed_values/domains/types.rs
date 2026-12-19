@@ -12,7 +12,7 @@ impl ScopeVisitor<'_> {
             return;
         }
         if let Some(ty) = &p.type_annotation {
-            self.bind_typed(id, &ty.type_annotation)
+            self.bind_typed(id, &ty.type_annotation);
         }
     }
     fn identifier_strings(&self, ty: &TSType<'_>) -> Option<Vec<String>> {
@@ -22,7 +22,7 @@ impl ScopeVisitor<'_> {
             for part in &union.types {
                 for value in super::super::types::strings(self, part, 8, true)? {
                     if unique.insert(value.clone()) {
-                        values.push(value)
+                        values.push(value);
                     }
                 }
             }
@@ -62,7 +62,7 @@ impl ScopeVisitor<'_> {
                 typed: true,
                 after: 0,
             },
-        )
+        );
     }
     pub(in crate::embedded::walk::closed_values) fn indexed_primitive(
         &self,

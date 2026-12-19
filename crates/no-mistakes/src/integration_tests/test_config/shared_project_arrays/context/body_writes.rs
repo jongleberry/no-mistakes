@@ -55,7 +55,7 @@ impl BodyWrites {
         written
     }
 
-    fn record_call_args<'a>(&mut self, args: &[oxc_ast::ast::Argument<'a>]) {
+    fn record_call_args(&mut self, args: &[oxc_ast::ast::Argument<'_>]) {
         for arg in args {
             if let Some(expr) = arg.as_expression() {
                 if let Expression::Identifier(id) = unwrap_ts_wrappers(expr) {

@@ -77,7 +77,7 @@ pub(crate) fn merge_selected_by_test_file(
             Path::new(&candidate.test_file),
         ))
         .and_modify(|existing| {
-            crate::tests::configured_plan_candidates::merge_selected(existing, candidate)
+            crate::tests::configured_plan_candidates::merge_selected(existing, candidate);
         })
         .or_insert_with(|| candidate.clone());
 }

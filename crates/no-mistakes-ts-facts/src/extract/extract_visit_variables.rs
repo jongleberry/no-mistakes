@@ -1,6 +1,6 @@
-fn visit_variable_declarator_with_scope<'a>(
+fn visit_variable_declarator_with_scope(
     collector: &mut ImportCollector,
-    declarator: &VariableDeclarator<'a>,
+    declarator: &VariableDeclarator<'_>,
 ) {
     let name = binding_identifier_name(&declarator.id).map(str::to_string);
     match declarator.init.as_ref() {
@@ -119,9 +119,9 @@ fn visit_variable_declarator_with_scope<'a>(
     }
 }
 
-fn visit_variable_declaration_with_bindings<'a>(
+fn visit_variable_declaration_with_bindings(
     collector: &mut ImportCollector,
-    declaration: &VariableDeclaration<'a>,
+    declaration: &VariableDeclaration<'_>,
 ) {
     for declarator in &declaration.declarations {
         if declaration.kind == VariableDeclarationKind::Var {
@@ -131,9 +131,9 @@ fn visit_variable_declaration_with_bindings<'a>(
         }
     }
 }
-fn visit_variable_declaration_with_values<'a>(
+fn visit_variable_declaration_with_values(
     collector: &mut ImportCollector,
-    declaration: &VariableDeclaration<'a>,
+    declaration: &VariableDeclaration<'_>,
 ) {
     visit_variable_declaration_with_bindings(collector, declaration);
     // Receiver identity is shared by all call-graph consumers.

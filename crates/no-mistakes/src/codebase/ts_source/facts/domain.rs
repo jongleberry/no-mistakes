@@ -48,8 +48,8 @@ pub(crate) struct DomainFacts {
     pub call_owners: Vec<CallOwnerFact>,
 }
 
-pub(crate) fn collect_domain_facts<'a>(
-    program: &Program<'a>,
+pub(crate) fn collect_domain_facts(
+    program: &Program<'_>,
     path: &Path,
     source: &str,
     plan: TsFactPlan,

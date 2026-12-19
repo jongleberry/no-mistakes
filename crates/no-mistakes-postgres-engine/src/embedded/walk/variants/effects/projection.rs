@@ -109,7 +109,7 @@ impl Effects<'_, '_> {
                         pending.extend(array.elements.iter().filter_map(|element| match element {
                             ArrayExpressionElement::SpreadElement(spread) => Some(&spread.argument),
                             element => element.as_expression(),
-                        }))
+                        }));
                     }
                     Expression::ObjectExpression(object) => {
                         pending.extend(object.properties.iter().filter_map(
@@ -122,7 +122,7 @@ impl Effects<'_, '_> {
                                     Some(&spread.argument)
                                 }
                             },
-                        ))
+                        ));
                     }
                     _ => {
                         if let Some(targets) = identities.value(self.visitor, expression) {

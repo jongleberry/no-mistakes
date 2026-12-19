@@ -150,9 +150,9 @@ fn static_process_cwd_arg(callee: &str, args: &[Argument<'_>]) -> Option<String>
     crate::syntax_helpers::extract_cwd_from_opts(args, opts_index)
 }
 
-fn visit_jsx_opening_element_with_value_reference<'a>(
+fn visit_jsx_opening_element_with_value_reference(
     collector: &mut ImportCollector,
-    opening: &JSXOpeningElement<'a>,
+    opening: &JSXOpeningElement<'_>,
 ) {
     if let Some(name) = jsx_element_reference_name(&opening.name) {
         if name.chars().next().is_some_and(char::is_uppercase) {

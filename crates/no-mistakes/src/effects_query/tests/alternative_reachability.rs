@@ -59,7 +59,7 @@ fn direct_transaction_and_helper_query_keep_separate_physical_evidence() {
         ));
         let mut direct = Vec::new();
         visit_effect_matches(&selection, &site, &crate::fx::fx_map(), &mut |candidate| {
-            direct.push(candidate)
+            direct.push(candidate);
         });
         assert_eq!(
             direct,
@@ -67,7 +67,7 @@ fn direct_transaction_and_helper_query_keep_separate_physical_evidence() {
         );
         let mut reached = Vec::new();
         visit_effect_matches(&selection, query, &crate::fx::fx_map(), &mut |candidate| {
-            reached.push(candidate)
+            reached.push(candidate);
         });
         assert_eq!(
             reached

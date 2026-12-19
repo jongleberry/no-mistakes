@@ -37,7 +37,7 @@ impl WholeRowUses {
 }
 
 fn is_natural(op: &JoinOperator) -> bool {
-    use JoinOperator::*;
+    use JoinOperator::{FullOuter, Inner, Join, Left, LeftOuter, Right, RightOuter};
     matches!(
         op,
         Join(JoinConstraint::Natural)

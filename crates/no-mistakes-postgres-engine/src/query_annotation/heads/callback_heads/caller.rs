@@ -23,12 +23,12 @@ pub(super) fn project(
     visit(program, module, executors, local, Some((syntax, bindings)))
 }
 
-fn visit<'a, 'm, 'b>(
-    program: &'m Program<'a>,
+fn visit<'m>(
+    program: &'m Program<'_>,
     module: &'m TypeScriptModuleFacts,
     executors: &'m FxHashSet<Span>,
     local: &'m FxHashMap<Span, Summary>,
-    source: Option<(&'m syntax::Syntax, &'m Bindings<'b>)>,
+    source: Option<(&'m syntax::Syntax, &'m Bindings<'_>)>,
 ) -> (Vec<Pending>, Vec<Span>) {
     let mut visitor = Caller {
         program,
@@ -155,7 +155,7 @@ impl Caller<'_, '_, '_> {
     }
 }
 
-impl<'a, 'm, 'b> Visit<'a> for Caller<'a, 'm, 'b> {
+impl<'a> Visit<'a> for Caller<'a, '_, '_> {
     fn visit_call_expression(&mut self, call: &ast::CallExpression<'a>) {
         self.candidate(call);
         walk::walk_call_expression(self, call);

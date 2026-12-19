@@ -20,7 +20,7 @@ mod step;
 use outputs::merge_reusable_outputs;
 pub(super) use scanner::{JobScanner, WorkflowRuntime};
 
-impl<'a, 'workflow> JobScanner<'a, 'workflow> {
+impl JobScanner<'_, '_> {
     fn scan_job(
         &mut self,
         job_id: &str,

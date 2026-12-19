@@ -29,7 +29,7 @@ impl<'a> Visit<'a> for FlowIndex {
 
     fn visit_arrow_function_expression(&mut self, arrow: &ArrowFunctionExpression<'a>) {
         self.response_scope(&arrow.params, |flow| {
-            walk::walk_arrow_function_expression(flow, arrow)
+            walk::walk_arrow_function_expression(flow, arrow);
         });
     }
 

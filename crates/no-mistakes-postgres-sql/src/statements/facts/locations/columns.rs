@@ -99,7 +99,7 @@ fn walk(expr: &Expr, clause: SqlColumnClause, out: &mut Vec<Column>) {
                 clause,
                 at(crate::idents::unwrap_expr(expr).span()),
                 out,
-            )
+            );
         }
         _ => {}
     }

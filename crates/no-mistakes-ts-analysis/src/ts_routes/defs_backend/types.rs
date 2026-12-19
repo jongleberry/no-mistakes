@@ -14,8 +14,8 @@ pub fn extract_backend_routes(source: &str, register_object: &str) -> Vec<(Strin
     extract_backend_routes_from_program(&ret.program, source, register_object)
 }
 
-pub fn extract_backend_routes_from_program<'a>(
-    program: &Program<'a>,
+pub fn extract_backend_routes_from_program(
+    program: &Program<'_>,
     source: &str,
     register_object: &str,
 ) -> Vec<(String, u32)> {

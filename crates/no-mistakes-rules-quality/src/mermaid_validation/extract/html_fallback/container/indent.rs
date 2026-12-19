@@ -15,11 +15,11 @@ pub(super) fn indentation_prefix(line: &[u8], expected: usize) -> Option<(usize,
     None
 }
 
-pub(super) fn strip_prefix<'line>(
-    line: Cow<'line, [u8]>,
+pub(super) fn strip_prefix(
+    line: Cow<'_, [u8]>,
     consumed: usize,
     residual_spaces: usize,
-) -> Cow<'line, [u8]> {
+) -> Cow<'_, [u8]> {
     if residual_spaces == 0 {
         return match line {
             Cow::Borrowed(line) => Cow::Borrowed(&line[consumed..]),

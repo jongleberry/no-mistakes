@@ -12,7 +12,7 @@ use crate::playwright_urls::literals::{
     extract_href_from_selector,
 };
 
-impl<'a, 'h> UrlVisitor<'a, 'h> {
+impl<'a> UrlVisitor<'a, '_> {
     pub(super) fn collect_call_urls(&mut self, call: &CallExpression<'a>) {
         let callee = ast::expression_path(&call.callee);
 

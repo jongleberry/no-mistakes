@@ -95,7 +95,7 @@ pub(super) fn collect_with_placeholder_positions(
             }
         }
         Statement::CreateView(view) => {
-            collect_query_at(sql, &view.query, &[], false, false, positions, out)
+            collect_query_at(sql, &view.query, &[], false, false, positions, out);
         }
         Statement::CreateTable(table) => {
             if let Some(query) = table.query.as_deref() {
@@ -107,7 +107,7 @@ pub(super) fn collect_with_placeholder_positions(
             ..
         } => collect_query_at(sql, query, &[], false, false, positions, out),
         Statement::Explain { statement, .. } => {
-            collect_with_placeholder_positions(sql, statement, positions, out)
+            collect_with_placeholder_positions(sql, statement, positions, out);
         }
         _ => {}
     }

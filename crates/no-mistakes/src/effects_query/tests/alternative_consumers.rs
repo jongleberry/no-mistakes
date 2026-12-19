@@ -101,7 +101,7 @@ fn configured_repository_alternatives_use_the_canonical_export_node() {
             ));
             let mut matched = Vec::new();
             visit_effect_matches(&selection, &site, &target_nodes, &mut |value| {
-                matched.push(value)
+                matched.push(value);
             });
             matched.sort();
             assert_eq!(
@@ -128,7 +128,7 @@ fn configured_repository_alternatives_use_the_canonical_export_node() {
     ));
     let mut matched = Vec::new();
     visit_effect_matches(&selection, &site, &target_nodes, &mut |value| {
-        matched.push(value)
+        matched.push(value);
     });
     assert_eq!(
         matched,
@@ -180,7 +180,7 @@ fn global_alternatives_match_configured_names_without_inventing_effects() {
         ));
         let mut matched = Vec::new();
         visit_effect_matches(&selection, &site, &crate::fx::fx_map(), &mut |value| {
-            matched.push(value)
+            matched.push(value);
         });
         matched.sort();
         assert!(matched.iter().all(|value| value.callee == "write"));
@@ -279,7 +279,7 @@ fn plain_alternative_fallback_preserves_explicit_module_categories() {
         ));
         let mut matched = Vec::new();
         visit_effect_matches(&selection, &site, &crate::fx::fx_map(), &mut |value| {
-            matched.push(value)
+            matched.push(value);
         });
         assert_eq!(
             matched

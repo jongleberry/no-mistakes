@@ -6,8 +6,8 @@ use super::{
 };
 use no_mistakes_ts_facts::ast::js_literal;
 type FindShape<'a> = ((u32, u32), &'a str, &'a str, Option<String>);
-pub(super) fn shape<'a, 'b>(
-    c: &'a CallExpression<'b>,
+pub(super) fn shape<'a>(
+    c: &'a CallExpression<'_>,
     resolve: impl FnOnce(&str) -> Option<String>,
 ) -> Option<FindShape<'a>> {
     let Expression::StaticMemberExpression(m) = unwrap_ts_wrappers(&c.callee) else {

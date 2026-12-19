@@ -221,7 +221,7 @@ fn runner_config_request_cache_reuses_program_for_graph_facts() {
     let source = std::fs::read_to_string(&path).unwrap();
 
     let (_, helper_facts) = prepared.with_request_cache(Some(fact_plan), || {
-        with_program(&path, &source, |_, _| ()).unwrap()
+        with_program(&path, &source, |_, _| ()).unwrap();
     });
 
     let facts = helper_facts

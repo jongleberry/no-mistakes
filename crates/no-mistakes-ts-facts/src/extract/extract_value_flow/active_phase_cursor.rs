@@ -1,6 +1,6 @@
 use super::{identity_metadata, nested, ActiveReferencePhases, CallableId, PhaseCursor};
 
-impl<'a> PhaseCursor<'a> {
+impl PhaseCursor<'_> {
     pub(in super::super) fn allowed(&self) -> bool {
         self.trusted && self.phases.inert_rhs
     }

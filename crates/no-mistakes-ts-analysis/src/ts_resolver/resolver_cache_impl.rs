@@ -1,4 +1,4 @@
-impl<'a> ImportResolver<'a> {
+impl ImportResolver<'_> {
     pub fn classify_import(
         &self,
         specifier: &str,

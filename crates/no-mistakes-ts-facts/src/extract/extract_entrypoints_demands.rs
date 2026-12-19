@@ -11,16 +11,16 @@ pub struct ExtractDemands {
     pub held_client_facts: bool,
 }
 
-pub fn extract_imports_from_program<'a>(program: &Program<'a>) -> Vec<ExtractedImport> {
+pub fn extract_imports_from_program(program: &Program<'_>) -> Vec<ExtractedImport> {
     extract_import_facts_from_program(program).imports
 }
 
-pub fn extract_import_facts_from_program<'a>(program: &Program<'a>) -> ImportFacts {
+pub fn extract_import_facts_from_program(program: &Program<'_>) -> ImportFacts {
     extract_import_facts_from_program_with_source(program, "")
 }
 
-pub fn extract_import_facts_from_program_with_source<'a>(
-    program: &Program<'a>,
+pub fn extract_import_facts_from_program_with_source(
+    program: &Program<'_>,
     source: &str,
 ) -> ImportFacts {
     extract_import_facts_from_program_with_source_and_resource_roots(program, source, true)

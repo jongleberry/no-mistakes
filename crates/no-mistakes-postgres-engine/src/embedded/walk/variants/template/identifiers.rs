@@ -153,7 +153,7 @@ pub(in crate::embedded::walk) fn expand(
             if let Some((name, member_value)) = keyed {
                 let label = format!("{name} = '{member_value}'");
                 if !labels.contains(&label) {
-                    labels.push(label)
+                    labels.push(label);
                 }
             }
             let mut fragment = Recovered::empty(sql.line);

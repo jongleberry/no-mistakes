@@ -5,7 +5,7 @@ use super::VariantFindingDedup;
 use crate::codebase::postgres::SqlStatementFileFacts;
 use crate::codebase::rules::RuleFinding;
 
-impl<'a> VariantFindingDedup<'a> {
+impl VariantFindingDedup<'_> {
     pub(crate) fn push_attributed(
         &mut self,
         output: &mut super::PostgresFindings,

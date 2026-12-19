@@ -42,7 +42,7 @@ fn collect_steps_with_shadowed<'a>(
             | Step::Append(_, expr)
             | Step::Effect(expr)
             | Step::Return(expr) => {
-                collect_expr_with_shadowed(expr, imports, shadowed, descend_functions, names)
+                collect_expr_with_shadowed(expr, imports, shadowed, descend_functions, names);
             }
             Step::Branch(test, left, right) => {
                 collect_expr_with_shadowed(test, imports, shadowed, descend_functions, names);
@@ -100,7 +100,7 @@ fn collect_expr_with_shadowed<'a>(
         | Expr::Member(inner, _)
         | Expr::OpaqueCallback(inner)
         | Expr::Discard(inner) => {
-            collect_expr_with_shadowed(inner, imports, shadowed, descend_functions, names)
+            collect_expr_with_shadowed(inner, imports, shadowed, descend_functions, names);
         }
         Expr::ComputedMember(a, b) | Expr::Append(a, b) | Expr::Binary(_, a, b) => {
             collect_expr_with_shadowed(a, imports, shadowed, descend_functions, names);
@@ -153,7 +153,7 @@ fn collect_expr_with_shadowed<'a>(
             collect_expr_with_shadowed(value, imports, shadowed, descend_functions, names);
         }
         Expr::Flow(steps) => {
-            collect_steps_with_shadowed(steps, imports, shadowed, descend_functions, names)
+            collect_steps_with_shadowed(steps, imports, shadowed, descend_functions, names);
         }
         Expr::Function(function) if descend_functions => {
             let mut inner = shadowed.clone();

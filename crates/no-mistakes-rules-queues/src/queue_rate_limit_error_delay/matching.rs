@@ -6,11 +6,11 @@ pub struct SiteTargetClassification<'a> {
     pub has_unconfigured: bool,
 }
 
-pub fn classify<'a, C: Copy>(
-    targets: &'a [Target],
+pub fn classify<C: Copy>(
+    targets: &[Target],
     candidates: impl Iterator<Item = C>,
     matches: impl Fn(&Target, C) -> bool,
-) -> SiteTargetClassification<'a> {
+) -> SiteTargetClassification<'_> {
     let mut matched_flags = vec![false; targets.len()];
     let mut has_unconfigured = false;
     for candidate in candidates {

@@ -23,7 +23,7 @@ struct Writes {
 }
 
 impl Writes {
-    fn visit_consumed_expression<'a>(&mut self, expression: &Expression<'a>) {
+    fn visit_consumed_expression(&mut self, expression: &Expression<'_>) {
         let previous = self.consume_generators;
         self.consume_generators = true;
         self.visit_expression(expression);

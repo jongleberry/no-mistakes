@@ -411,3 +411,38 @@ for (const row of [{ table: 'a_votes' }]) {
   relay`${row}`
   query(`SELECT 1 FROM ${row.table}`)
 }
+
+const DESTRUCTURED_TAG_ROWS = [{ table: 'a_votes', column: 'a_id' }, { table: 'b_votes', column: 'b_id' }] as const
+for (const { table, column } of DESTRUCTURED_TAG_ROWS) {
+  relay`${column}`
+  query(`SELECT ${column} FROM ${table}`)
+}
+
+const DERIVED_TAG_STRINGS = [...DESTRUCTURED_TAG_ROWS.map(r => r.table)]
+for (const table of DERIVED_TAG_STRINGS) {
+  relay`${table}`
+  query(`SELECT 1 FROM ${table}`)
+}
+
+const NESTED_TAG_ROOT = [{ key: 'x', cfg: { table: 'a_votes' } }]
+for (const { cfg } of NESTED_TAG_ROOT) relay`${cfg}`
+const NESTED_TAG_COPY = [...NESTED_TAG_ROOT.map(r => r.cfg.table)]
+for (const name of NESTED_TAG_COPY) query(`SELECT 1 FROM ${name}`)
+
+const NESTED_MEMBER_TAG_ROOT = [{ key: 'x', cfg: { table: 'a_votes' } }]
+for (const row of NESTED_MEMBER_TAG_ROOT) relay`${row.cfg}`
+const NESTED_MEMBER_TAG_COPY = [...NESTED_MEMBER_TAG_ROOT.map(r => r.cfg.table)]
+for (const name of NESTED_MEMBER_TAG_COPY) query(`SELECT 1 FROM ${name}`)
+
+const FIND_TAG_ROWS = [{ table: 'a_votes', column: 'a_id' }] as const
+export async function findTagField(name: string) {
+  const hit = FIND_TAG_ROWS.find(c => c.table === name)
+  if (!hit) return
+  const { table, column } = hit
+  relay`${column}`
+  await query(`SELECT ${column} FROM ${table}`)
+}
+
+for (const table of ['a_votes', 'b_votes']) {
+  query(`SELECT 1 FROM ${table}`)
+}

@@ -741,6 +741,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "edges.ts",
+          "line": 418,
+          "message": "edges.ts:418: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (column = 'a_id', table = 'a_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT ${column} FROM ${table}`)",
+          "target": "table:a_votes"
+        },
+        {
+          "file": "edges.ts",
+          "line": 418,
+          "message": "edges.ts:418: SELECT can return every row of b_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (column = 'b_id', table = 'b_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT ${column} FROM ${table}`)",
+          "target": "table:b_votes"
+        },
+        {
+          "file": "edges.ts",
           "line": 42,
           "message": "edges.ts:42: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (row.table = 'a_votes')",
           "rule": "postgres-bounded-statements",
@@ -757,11 +773,67 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "edges.ts",
+          "line": 424,
+          "message": "edges.ts:424: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (table = 'a_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${table}`)",
+          "target": "table:a_votes"
+        },
+        {
+          "file": "edges.ts",
+          "line": 424,
+          "message": "edges.ts:424: SELECT can return every row of b_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (table = 'b_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${table}`)",
+          "target": "table:b_votes"
+        },
+        {
+          "file": "edges.ts",
+          "line": 430,
+          "message": "edges.ts:430: NESTED_TAG_COPY is not a closed set: NESTED_TAG_ROOT is not a closed const array, so map callback `r => r.cfg.table` cannot run",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const name of NESTED_TAG_COPY) query(`SELECT 1 FROM ${name}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "edges.ts",
+          "line": 435,
+          "message": "edges.ts:435: NESTED_MEMBER_TAG_COPY is not a closed set: NESTED_MEMBER_TAG_ROOT is not a closed const array, so map callback `r => r.cfg.table` cannot run",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const name of NESTED_MEMBER_TAG_COPY) query(`SELECT 1 FROM ${name}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "edges.ts",
           "line": 44,
           "message": "edges.ts:44: TWO_PARAMS is not a closed set: callback `(c, i) => c` is not pure: it does not take exactly one element parameter",
           "rule": "postgres-bounded-statements",
           "sourceLine": "for (const row of TWO_PARAMS) await query(`SELECT 1 FROM ${row.table}`)",
           "target": "unanalyzable"
+        },
+        {
+          "file": "edges.ts",
+          "line": 443,
+          "message": "edges.ts:443: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (column = 'a_id', table = 'a_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await query(`SELECT ${column} FROM ${table}`)",
+          "target": "table:a_votes"
+        },
+        {
+          "file": "edges.ts",
+          "line": 447,
+          "message": "edges.ts:447: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (table = 'a_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${table}`)",
+          "target": "table:a_votes"
+        },
+        {
+          "file": "edges.ts",
+          "line": 447,
+          "message": "edges.ts:447: SELECT can return every row of b_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (table = 'b_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${table}`)",
+          "target": "table:b_votes"
         },
         {
           "file": "edges.ts",

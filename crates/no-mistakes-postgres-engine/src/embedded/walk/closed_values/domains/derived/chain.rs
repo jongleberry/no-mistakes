@@ -113,7 +113,7 @@ pub(in super::super) struct Shared {
 }
 
 /// A root that holds only strings has no object to share or to write through.
-fn only_strings(all: &Vals, root: &str) -> bool {
+pub(in super::super) fn only_strings(all: &Vals, root: &str) -> bool {
     all.get(root)
         .is_some_and(|values| values.iter().all(|value| matches!(value, Val::Str(_))))
 }

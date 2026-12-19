@@ -120,3 +120,36 @@ fn typed_locals_require_representable_runtime_strings() {
     assert_eq!(facts.calls[2].variants.len(), 1);
     assert!(facts.calls[3].variants.is_empty());
 }
+
+#[test]
+fn cooked_keys_select_the_runtime_tables() {
+    let name = "guard-keys.ts";
+    let options = EmbeddedSqlOptions::configured("@example/db", &[]);
+    let facts = extract_embedded_sql_from_source(&fixture(name), &read_fixture(name), &options);
+    let tables: Vec<Vec<_>> = facts
+        .calls
+        .iter()
+        .map(|call| {
+            let mut names: Vec<_> = call
+                .variants
+                .iter()
+                .map(|variant| variant.sql_text.strip_prefix("SELECT id FROM ").unwrap())
+                .collect();
+            names.sort_unstable();
+            names
+        })
+        .collect();
+    assert_eq!(
+        tables,
+        [
+            vec!["posts", "users"],
+            vec!["users"],
+            vec!["users"],
+            vec!["users"],
+            vec!["users"],
+            vec!["posts", "users"],
+            vec![],
+            vec![],
+        ]
+    );
+}

@@ -1,5 +1,5 @@
 use super::{
-    static_property_key_name, unwrap_ts_wrappers, ArrayExpression, ArrayExpressionElement, Domains,
+    cooked_property_key_name, unwrap_ts_wrappers, ArrayExpression, ArrayExpressionElement, Domains,
     Expression, FxHashSet, ObjectPropertyKind, Row, Rows,
 };
 
@@ -65,7 +65,7 @@ pub(super) fn rows(
                     else {
                         return None;
                     };
-                    let key = static_property_key_name(&p.key)?;
+                    let key = cooked_property_key_name(&p.key)?;
                     if p.key.is_computed() || key == "__proto__" || key.is_empty() {
                         return None;
                     }

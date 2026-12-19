@@ -1,5 +1,5 @@
 use super::{
-    static_property_key_name, unwrap_ts_wrappers, BindingPattern, Domain, Expression, ScopeVisitor,
+    cooked_property_key_name, unwrap_ts_wrappers, BindingPattern, Domain, Expression, ScopeVisitor,
     VariableDeclarator,
 };
 use oxc_ast::ast::ObjectPattern;
@@ -21,7 +21,7 @@ impl ScopeVisitor<'_> {
                 continue;
             }
             if let (Some(field), BindingPattern::BindingIdentifier(binding)) =
-                (static_property_key_name(&prop.key), &prop.value)
+                (cooked_property_key_name(&prop.key), &prop.value)
             {
                 self.domain_bind(
                     binding.name.as_str(),

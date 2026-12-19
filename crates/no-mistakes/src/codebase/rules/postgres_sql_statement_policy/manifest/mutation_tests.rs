@@ -4,7 +4,7 @@ use oxc_semantic::SemanticBuilder;
 use oxc_span::SourceType;
 use std::path::Path;
 
-fn mutated(source: &str) -> Vec<String> {
+pub(super) fn mutated(source: &str) -> Vec<String> {
     let allocator = Allocator::default();
     let parsed = crate::ast::parse(
         Path::new("manifest.mts"),
@@ -22,7 +22,7 @@ fn mutated(source: &str) -> Vec<String> {
     names
 }
 
-fn shared(source: &str) -> Vec<String> {
+pub(super) fn shared(source: &str) -> Vec<String> {
     let allocator = Allocator::default();
     let parsed = crate::ast::parse(
         Path::new("manifest.mts"),
@@ -150,3 +150,4 @@ fn nested_delete_counts_as_mutation() {
         ["SOURCES"]
     );
 }
+

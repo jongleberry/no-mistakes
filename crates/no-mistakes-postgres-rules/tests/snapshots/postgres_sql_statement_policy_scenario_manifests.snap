@@ -1,5 +1,6 @@
 ---
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+assertion_line: 152
 ---
 {
   "bad-id": {
@@ -86,6 +87,36 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "derived": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "derived-callback-mutated": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-sql-statement-policy",
+          "message": "postgres-sql-statement-policy option planEvidence.scenarioManifests: binding SOURCES in derived-callback-mutated-ids.mts is not a static array of string literals: it is changed after its declaration (reached from binding EXPLAIN_SCENARIO_IDS in derived-callback-mutated-ids.mts)"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "derived-callback-read": {
     "exitCode": 0,
     "report": {
       "advisories": [],

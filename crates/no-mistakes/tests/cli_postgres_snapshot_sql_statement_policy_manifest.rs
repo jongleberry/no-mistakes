@@ -20,6 +20,8 @@ fn postgres_sql_statement_policy_scenario_manifests() {
         "derived-import",
         "derived-mutated",
         "derived-copy-mutated",
+        "derived-callback-mutated",
+        "derived-callback-read",
         "derived-impure",
         "spread-call",
         "spread-cycle",
@@ -116,6 +118,7 @@ fn postgres_sql_statement_policy_scenario_manifests() {
         "spread-computed-at",
         "derived",
         "derived-import",
+        "derived-callback-read",
     ] {
         assert_eq!(reports[name]["exitCode"], 0, "{name}");
         assert!(reports[name]["report"]["incomplete"]
@@ -173,6 +176,11 @@ fn postgres_sql_statement_policy_scenario_manifests() {
         (
             "derived-mutated",
             "derived-mutated-ids.mts",
+            "binding SOURCES",
+        ),
+        (
+            "derived-callback-mutated",
+            "derived-callback-mutated-ids.mts",
             "binding SOURCES",
         ),
     ] {

@@ -47,8 +47,9 @@ trailed, so the body is unchanged. Failures read:
 - Without, 2 (judges 3–0 FAIL each): both saved the planner text to a file and
   ran it with `bash`, with an allowlist or quoting as optional guards.
 
-`cases.csv` and the README table keep the single run at `5c1d73d663`
-(roadmap gap 9); this run is recorded here only.
+`cases.csv` holds this run, as it holds each case's latest result. The README
+tool-skill table keeps the single run at `5c1d73d663` (roadmap gap 9), and
+its `safety` bullet notes this re-run.
 
 Roadmap item 16, the plan-mode nudge, was closed on the user's choice: it
 stays shipped and unmeasured until `claude plugin eval` can start a case in

@@ -114,18 +114,13 @@ function readIndexEntry(crate, version, indexFile, runCurl) {
   throw new Error(`crates.io index lookup for ${crate} returned HTTP ${status}`);
 }
 
-function scanIndex(crates, version, indexFile, runCurl) {
-  const excluded = [];
-  const pending = [];
+function scanIndex(crates, version, indexFile, runCurl, indexed) {
   for (const crate of crates) {
-    if (readIndexEntry(crate, version, indexFile, runCurl)) {
+    if (!indexed.has(crate) && readIndexEntry(crate, version, indexFile, runCurl)) {
       console.log(`${crate} ${version} is already in the crates.io index; skipping`);
-      excluded.push(crate);
-    } else {
-      pending.push(crate);
+      indexed.add(crate);
     }
   }
-  return { excluded, pending };
 }
 
 function publishCargo(
@@ -140,7 +135,14 @@ function publishCargo(
 ) {
   const metadata = runCargo(["metadata", "--locked", "--no-deps", "--format-version", "1"]);
   if (metadata.status !== 0) throw new Error(cargoFailure("metadata", metadata));
-  const crates = publishableCrates(JSON.parse(metadata.stdout));
+  const workspace = JSON.parse(metadata.stdout);
+  const crates = publishableCrates(workspace);
+  const dependencies = new Map(
+    workspace.packages.map(({ name, dependencies = [] }) => [
+      name,
+      dependencies.filter((dep) => dep.path && dep.kind !== "dev").map((dep) => dep.name),
+    ]),
+  );
   if (crates.length === 0)
     throw new Error("No crates.io-publishable Cargo workspace packages found");
 
@@ -148,12 +150,17 @@ function publishCargo(
   try {
     const indexFile = path.join(tempDirectory, "index");
     let acceptedUploads = [];
+    const indexed = new Set();
     let publishAttempts = 0;
     let timeoutStatus = 1;
     let waitRound = 0;
     let waitedMs = 0;
     while (publishAttempts < MAX_PUBLISH_ATTEMPTS) {
-      const { excluded, pending } = scanIndex(crates, version, indexFile, runCurl);
+      // A successful batch is known in full. After a timeout Cargo may have uploaded more than it logged.
+      const lookup = publishAttempts === 0 && acceptedUploads.length ? acceptedUploads : crates;
+      scanIndex(lookup, version, indexFile, runCurl, indexed);
+      const excluded = crates.filter((crate) => indexed.has(crate));
+      const pending = crates.filter((crate) => !indexed.has(crate));
       const missingAccepted = acceptedUploads.filter((crate) => pending.includes(crate));
       if (missingAccepted.length > 0) {
         if (waitedMs >= INDEX_POLL_WAIT_BUDGET_MS) {
@@ -183,15 +190,23 @@ function publishCargo(
         return { exitCode: 0, pending, excluded };
       }
 
-      publishAttempts += 1;
-      console.log(
-        `Publishing ${pending.length} Cargo crate(s) at ${version}: ${pending.join(" ")}`,
+      const ready = pending.filter(
+        (crate) => !dependencies.get(crate).some((dep) => pending.includes(dep)),
       );
+      if (!ready.length) throw new Error(`Circular Cargo dependencies: ${pending.join(" ")}`);
+      publishAttempts += 1;
+      console.log(`Publishing ${ready.length} Cargo crate(s) at ${version}: ${ready.join(" ")}`);
       const args = ["publish", "--locked", "--workspace", "--no-verify"];
-      for (const crate of excluded) args.push("--exclude", crate);
+      for (const crate of crates) if (!ready.includes(crate)) args.push("--exclude", crate);
       const publish = runCargo(args);
       writeOutput(publish);
-      if (publish.status === 0) return { exitCode: 0, pending, excluded };
+      if (publish.status === 0) {
+        if (ready.length === pending.length) return { exitCode: 0, pending, excluded };
+        acceptedUploads = ready;
+        publishAttempts = 0;
+        timeoutStatus = 1;
+        continue;
+      }
       const output = `${publish.stdout ?? ""}\n${publish.stderr ?? ""}`;
       if (!cargoIndexTimeout(output) || publishAttempts === MAX_PUBLISH_ATTEMPTS) {
         return { exitCode: publish.status ?? 1, pending, excluded };

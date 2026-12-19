@@ -266,7 +266,7 @@ test("waits for every uploaded crate from the timed-out attempt", () => {
   ]);
   assert.deepEqual(outcome.result.pending, ["gamma", "restricted"]);
   assert.deepEqual(delays, [1000]);
-  assert.equal(outcome.urls.length, 12);
+  assert.equal(outcome.urls.length, 11);
 });
 
 test("fails instead of reuploading an accepted crate that stays unindexed", () => {
@@ -333,7 +333,7 @@ test("bounds crates.io index-wait timeout retries", () => {
 
   assert.equal(result.exitCode, 1);
   assert.equal(cargo.filter((args) => args[0] === "publish").length, 5);
-  assert.equal(urls.length, 20);
+  assert.equal(urls.length, 17);
 });
 
 test("process wrappers use bounded UTF-8 output and propagate spawn errors", () => {
@@ -486,4 +486,54 @@ test("a workflow guard fix applies even when the prepared guard rejects the pack
 test("only a resumed release may lack the prepared archive policy", () => {
   assert.equal(validate(".", "1.2.3").status, 0);
   assert.notEqual(validate(".", "").status, 0);
+});
+
+const chain = readFileSync(
+  path.join(import.meta.dirname, "fixtures/publish-cargo/metadata-chain.json"),
+  "utf8",
+);
+
+test("resumed chain waits for the build output to be indexed before publishing app", () => {
+  const delays = [];
+  let reads = 0;
+  const mocks = harness(chain, {
+    versions: (_, url) => {
+      if (url.endsWith("/lib")) reads++;
+      return { base: ["1.2.3"], lib: reads >= 3 ? ["1.2.3"] : ["1.2.2"] };
+    },
+  });
+  const result = publishCargo("1.2.3", { ...mocks, sleep: (ms) => delays.push(ms) });
+  assert.equal(result.exitCode, 0);
+  assert.deepEqual(delays, [1000]);
+  assert.deepEqual(
+    mocks.cargo.slice(1).map((args) => args.slice(4)),
+    [
+      ["--exclude", "app", "--exclude", "base"],
+      ["--exclude", "lib", "--exclude", "base"],
+    ],
+  );
+});
+
+test("a successful upload that stays invisible blocks the next batch", () => {
+  const mocks = harness(chain, {});
+  const delays = [];
+  assert.equal(publishCargo("1.2.3", { ...mocks, sleep: (ms) => delays.push(ms) }).exitCode, 1);
+  assert.deepEqual(
+    mocks.cargo.slice(1).map((args) => args.slice(4)),
+    [["--exclude", "app", "--exclude", "lib"]],
+  );
+  assert.equal(
+    delays.reduce((a, b) => a + b, 0),
+    300000,
+  );
+});
+
+test("cyclic metadata stops before any upload", () => {
+  const cycle = readFileSync(
+    path.join(import.meta.dirname, "fixtures/publish-cargo/metadata-cycle.json"),
+    "utf8",
+  );
+  const mocks = harness(cycle, {});
+  assert.throws(() => publishCargo("1.2.3", mocks), /Circular Cargo dependencies/);
+  assert.equal(mocks.cargo.length, 1);
 });

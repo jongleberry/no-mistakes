@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-max_attempts=3
+max_attempts=2
 base_temp=${RUNNER_TEMP:-}
 if [[ -z $base_temp ]]; then
   base_temp=${TMPDIR:-/tmp}
@@ -33,7 +33,13 @@ verify_checksum() {
   if ! command -v sha256sum > /dev/null 2>&1; then
     fail "sha256sum is required to verify downloaded cargo tools"
   fi
-  sha256sum -c - <<< "$expected  $archive"
+  if sha256sum -c - <<< "$expected  $archive"; then
+    return 0
+  fi
+  local actual
+  actual=$(sha256sum < "$archive") || return 1
+  echo "SHA-256 mismatch: expected $expected, actual ${actual%% *}" >&2
+  return 1
 }
 
 retryable_download_failure() {
@@ -41,7 +47,7 @@ retryable_download_failure() {
   case $curl_status in
     6 | 7 | 18 | 28 | 35 | 52 | 55 | 56 | 92) return 0 ;;
     22)
-      if [[ $http_code == 408 || $http_code == 429 || $http_code == 500 || $http_code == 502 || $http_code == 503 || $http_code == 504 ]]; then
+      if [[ $http_code == 408 || $http_code == 429 || $http_code == 5[0-9][0-9] ]]; then
         return 0
       fi
       ;;

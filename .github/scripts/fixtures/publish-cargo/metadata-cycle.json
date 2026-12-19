@@ -1,0 +1,6 @@
+{
+  "packages": [
+    { "name": "one", "dependencies": [{ "name": "two", "path": "/two" }] },
+    { "name": "two", "dependencies": [{ "name": "one", "path": "/one" }] }
+  ]
+}

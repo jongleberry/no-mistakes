@@ -1,0 +1,13 @@
+{
+  "packages": [
+    { "name": "app", "dependencies": [{ "name": "lib", "kind": null, "path": "/lib" }] },
+    {
+      "name": "lib",
+      "dependencies": [
+        { "name": "base", "kind": "build", "path": "/base" },
+        { "name": "app", "kind": "dev", "path": "/app" }
+      ]
+    },
+    { "name": "base", "dependencies": [] }
+  ]
+}

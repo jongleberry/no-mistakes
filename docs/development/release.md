@@ -25,24 +25,19 @@ published version exits without an upload. The sparse index, rather than the
 crates.io version API, is the state Cargo needs when resolving dependencies
 between workspace crates.
 
-Stable Cargo waits 60 seconds for a just-published crate to reach the index.
-Cargo's `publish.timeout` setting is documented only behind the nightly-only
-`-Zpublish-timeout` flag, so the release keeps publishing with stable Cargo.
-When Cargo exits because that wait timed out before dependent crates could
-publish, the helper reads Cargo's upload confirmations and timeout warning to
-identify the uploads Cargo had already accepted. It re-reads the sparse index
-with bounded backoff until those uploads appear, using at most five minutes
-of polling delays per timed-out attempt, then retries the same publish command
-while excluding every crate the index now confirms. If an accepted upload
-still does not appear, the helper stops instead of uploading it again and
-hitting crates.io's duplicate-version rejection. It makes at most five publish
-attempts and logs each wait and retry. The attempt count and per-attempt waits
-are not a guaranteed total: one publish attempt can complete several
-60-second dependency waits before a later dependency times out, and
-sparse-index lookups, packaging, and uploads also consume time. The publish
-step's enforced ten-minute deadline is the outer bound, inside the job's
-fifteen-minute deadline. Upload conflicts and other publish errors are not
-retried.
+The helper uses Cargo metadata to group crates whose normal and build
+dependencies are already indexed. Development dependencies can point back
+to a dependent, so they do not determine upload order. After each successful
+batch with more work pending, the helper polls the sparse index for the
+accepted versions before releasing the next batch. A slow index costs time
+without forcing a manual rerun or a duplicate upload.
+
+If Cargo itself times out waiting for the index, the helper also checks its
+upload confirmations and timeout warning and rescans missing versions. Each
+wait allows five minutes of backoff. Five consecutive publish attempts that
+time out stop the release. A successful batch resets that counter. The
+ten-minute publish step bounds all lookups, uploads and waits within the
+fifteen-minute job. Upload conflicts and other publish errors stop immediately.
 
 The root npm package waits until all four platform packages have been installed
 and have loaded their addons. That keeps `latest` off a version whose platform

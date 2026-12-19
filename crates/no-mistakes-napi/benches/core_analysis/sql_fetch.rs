@@ -7,6 +7,6 @@ pub(super) fn bench_sql_fetch_fast_path(c: &mut Criterion) {
             black_box(no_mistakes::codebase::postgres::parse_postgres_sql(
                 black_box(sql),
             ))
-        })
+        });
     });
 }

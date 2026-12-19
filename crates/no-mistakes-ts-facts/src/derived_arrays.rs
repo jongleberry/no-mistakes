@@ -9,6 +9,7 @@ use derive_call::spread_values;
 use eval::{child_env, eval, root_env, Env};
 use oxc_ast::ast::{ArrayExpression, ArrayExpressionElement, ArrowFunctionExpression, Expression};
 use std::cell::Cell;
+use std::rc::Rc;
 mod bind;
 mod derive_call;
 mod eval;
@@ -56,7 +57,7 @@ impl<'a> Ctx<'a> {
 
 /// The elements of a const array, with each spread resolved.
 pub fn array_values(array: &ArrayExpression<'_>, ctx: &Ctx<'_>) -> Result<Vec<Val>, String> {
-    array_values_by_element(array, ctx, &mut Vec::new())
+    array_values_in(array, ctx, None, &mut Vec::new())
 }
 
 /// The elements of any closed array expression, with each spread resolved.
@@ -75,10 +76,30 @@ pub fn array_values_by_element(
     ctx: &Ctx<'_>,
     shares: &mut Vec<bool>,
 ) -> Result<Vec<Val>, String> {
+    array_values_in(array, ctx, None, shares)
+}
+
+fn array_values_with_parent(
+    array: &ArrayExpression<'_>,
+    ctx: &Ctx<'_>,
+    parent: Option<&Env<'_, '_>>,
+) -> Result<Vec<Val>, String> {
+    let before = ctx.shared.get();
+    let values = array_values_in(array, ctx, parent, &mut Vec::new());
+    ctx.shared.set(before);
+    values
+}
+
+fn array_values_in(
+    array: &ArrayExpression<'_>,
+    ctx: &Ctx<'_>,
+    parent: Option<&Env<'_, '_>>,
+    shares: &mut Vec<bool>,
+) -> Result<Vec<Val>, String> {
     let mut out = Vec::new();
     for element in &array.elements {
         let before = ctx.shared.replace(false);
-        let values = element_values(element, ctx);
+        let values = element_values(element, ctx, parent);
         let shared = ctx.shared.get();
         ctx.shared.set(before || shared);
         shares.push(shared || values.is_err());
@@ -90,12 +111,23 @@ pub fn array_values_by_element(
     Ok(out)
 }
 
-fn element_values(element: &ArrayExpressionElement<'_>, ctx: &Ctx<'_>) -> Result<Vec<Val>, String> {
+fn element_values(
+    element: &ArrayExpressionElement<'_>,
+    ctx: &Ctx<'_>,
+    parent: Option<&Env<'_, '_>>,
+) -> Result<Vec<Val>, String> {
     if let ArrayExpressionElement::SpreadElement(spread) = element {
-        return spread_values(&spread.argument, ctx, None);
+        return spread_values(&spread.argument, ctx, parent);
     }
     let expression = element.as_expression().ok_or("holes are not closed")?;
-    Ok(vec![closed_output(eval(expression, &root_env(ctx))?)?])
+    let env = parent.map_or_else(
+        || root_env(ctx),
+        |parent| Env {
+            elems: Rc::clone(&parent.elems),
+            ctx,
+        },
+    );
+    Ok(vec![closed_output(eval(expression, &env)?)?])
 }
 
 fn snippet(source: &str, start: u32, end: u32) -> String {

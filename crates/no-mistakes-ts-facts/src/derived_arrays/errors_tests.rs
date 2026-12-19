@@ -106,3 +106,83 @@ fn the_invocation_budget_preserves_small_nested_projections() {
     let source = "const OUT = ROWS.flatMap((a) => ROWS.flatMap((b) => ROWS.flatMap((c) => a.live ? [`${a.table}${b.table}${c.kind}`] : [])));";
     assert_eq!(evaluate(source, &vals).map(|values| values.len()), Ok(512));
 }
+
+#[test]
+fn impure_inline_receiver_callbacks_name_the_callback() {
+    let vals = deps(&[]);
+    let cases = [
+        (
+            "const OUT = ['p'].map((p) => suffix(p));",
+            "it calls a function",
+        ),
+        (
+            "const OUT = [{ name: 'feed' }].map((row) => row.name = 'archive');",
+            "it uses syntax that is not a closed value",
+        ),
+    ];
+    for (source, expected) in cases {
+        let message = error(source, &vals);
+        assert!(message.contains("callback `"), "{message}");
+        assert!(message.contains(expected), "{message}: expected {expected}");
+    }
+}
+
+#[test]
+fn receiver_errors_name_the_receiver_instead_of_a_spread() {
+    let vals = deps(&[]);
+    let cases = [
+        (
+            "const OUT = 'letters'.map((letter) => letter);",
+            "string literal receiver `'letters'`",
+        ),
+        (
+            "const OUT = { rows: [] }.map((row) => row);",
+            "object literal receiver `{ rows: [] }`",
+        ),
+        (
+            "const OUT = make().map((row) => row);",
+            "call expression receiver `make()`",
+        ),
+        (
+            "const OUT = (1).map((row) => row);",
+            "numeric literal receiver `(1)`",
+        ),
+        (
+            "const OUT = (true).map((row) => row);",
+            "boolean literal receiver `(true)`",
+        ),
+        (
+            "const OUT = (null).map((row) => row);",
+            "null literal receiver `(null)`",
+        ),
+        (
+            "const OUT = `letters`.map((letter) => letter);",
+            "template literal receiver ``letters``",
+        ),
+        (
+            "const OUT = (false ? [] : []).map((row) => row);",
+            "conditional expression receiver `(false ? [] : [])`",
+        ),
+        (
+            "const OUT = (ROWS?.rows).map((row) => row);",
+            "optional chain receiver `(ROWS?.rows)`",
+        ),
+        (
+            "const OUT = ROWS.rows.map((row) => row);",
+            "member expression receiver `ROWS.rows`",
+        ),
+        (
+            "const OUT = new Rows().map((row) => row);",
+            "new expression receiver `new Rows()`",
+        ),
+        (
+            "const OUT = (rows = []).map((row) => row);",
+            "expression receiver `(rows = [])`",
+        ),
+    ];
+    for (source, expected) in cases {
+        let message = error(source, &vals);
+        assert!(message.contains(expected), "{message}: expected {expected}");
+        assert!(!message.contains("spread"), "{message}");
+    }
+}

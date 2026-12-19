@@ -188,7 +188,9 @@ combinations make the statement unanalyzable.
 
 A table list built from other lists counts too. Spreads of `.map`, `.flatMap`
 and `.filter` over closed lists are evaluated statically, including pure
-nested chains, so generated table sets are checked member by member. A callback
+nested chains, so generated table sets are checked member by member. The
+receiver of one of those methods may also be an inline array literal,
+parenthesized or not and with or without `as const` or `satisfies`. A callback
 that calls a function, reads state outside the elements it closes over or has a
 block body leaves the set open, and the finding names that callback. `&&` and
 `||` read their right side only when the left does not decide, as in JavaScript.

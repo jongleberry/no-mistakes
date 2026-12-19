@@ -37,6 +37,8 @@ MUST NOT is a defect. SHOULD NOT needs a stated, measured reason.
 - SHOULD NOT add `MATERIALIZED` CTEs, `LATERAL`, `UNION`, `DISTINCT`, or candidate pools unless `EXPLAIN ANALYZE` at realistic size beats the plain query.
 - SHOULD NOT upsert by overwriting every column; it resets an existing row to the inserter's values. Use `DO UPDATE SET` on the columns you own, or `DO NOTHING` then read the row.
 - SHOULD NOT upsert with `DO UPDATE SET k = EXCLUDED.k` on the conflict key only to get `RETURNING`; it writes a row version on every call. Use `DO NOTHING`, then read the row.
+- SHOULD NOT let a constraint violation caused by request input (`23514`, `22001`) reach the response as a 500 or with the driver's message; map it to a client error.
+- SHOULD NOT write a request value into a length-bounded column without enforcing the same bound on input.
 
 ## Locks, transactions, connections
 

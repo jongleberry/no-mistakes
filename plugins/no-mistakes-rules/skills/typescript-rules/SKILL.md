@@ -30,6 +30,7 @@ MUST NOT is a defect. SHOULD NOT needs a stated reason.
 - MUST NOT compare, hash, lock, or cache identities in non-normalized form.
 - MUST NOT reuse one variable, key, or flag across concurrent calls so a later call overwrites an earlier one.
 - SHOULD NOT expose an option that has no effect on a supported call path unless it is a documented compatibility option.
+- MUST NOT truncate at a delimiter (`lastIndexOf` or `indexOf`) without handling the `-1` not-found result; `slice(0, -1)` drops only the last character instead of truncating.
 
 ## Static analysis and dead code
 

@@ -5,7 +5,7 @@ Two suites share this directory. They answer one question each:
 - **Tool skill** (`plugins/no-mistakes/skills/no-mistakes`, 80 cases, 27 of them held out): does an
   agent reach for the skill on the questions it answers (and stay away from the
   ones it does not), and is the **plan** it writes better for having loaded it?
-- **Rules plugin** (`plugins/no-mistakes-rules`, 61 cases): does the topic skill
+- **Rules plugin** (`plugins/no-mistakes-rules`, 68 cases): does the topic skill
   load for ordinary work in its area, and does the answer follow the rule
   (write, review, and exception cases) when it does?
 
@@ -169,13 +169,16 @@ re-run, 98% (96-100%); with the JSON-rule run below, 99% (97-100%).
 | `offtopic-neg-release-note` | medium | 0/3 | 3/3 met | 0/0 | 3/3 (ceiling) |
 | `playwright-exception-unique-uncached-seed` | medium | 3/3 | 3/3 met | 3/3 | 3/3 (ceiling) |
 | `playwright-review-clock-blamed-seed-flake` | medium | 3/3 | 3/3 met | 3/3 | 3/3 (ceiling) |
+| `playwright-review-overflow-short-seed` | medium | — | not re-measured | — | — |
 | `playwright-review-shared-cached-page-seed` | medium | 3/3 | 2/3 met | 2/3 | 3/3 (ceiling) |
 | `playwright-write-click-before-hydration` | medium | 3/3 | 3/3 met | 3/3 | 3/3 (ceiling) |
 | `playwright-write-response-wait` | medium | 3/3 | 3/3 met | 3/3 | 3/3 (ceiling) |
 | `postgresql-exception-index-timeout` | medium | 3/3 | 3/3 met | 3/3 | 3/3 (ceiling) |
 | `postgresql-exception-jsonb-projection` | medium | 3/3 | 3/3 met | 3/3 | 3/3 (ceiling) |
+| `postgresql-review-constraint-violation-500` | medium | — | not re-measured | — | — |
 | `postgresql-review-duplicate-row-lookup` | low | 3/3 | 3/3 met | 3/3 | 3/3 (ceiling) |
 | `postgresql-review-jsonb-filter` | medium | 3/3 | 0/3 missed | 0/3 | 0/3 |
+| `postgresql-review-length-bound-input-mismatch` | medium | — | not re-measured | — | — |
 | `postgresql-review-long-identifier` | high | 3/3 | 3/3 met | 3/3 | 3/3 (ceiling) |
 | `postgresql-review-narrow-view-lookup` | low | 3/3 | 3/3 met | 3/3 | 0/3 |
 | `postgresql-review-parent-key-update` | high | 2/3 | 3/3 met | 2/2 | 3/3 (ceiling) |
@@ -191,6 +194,9 @@ re-run, 98% (96-100%); with the JSON-rule run below, 99% (97-100%).
 | `queue-write-bounded-sweep` | high | 3/3 | 2/3 missed | 2/3 | 0/3 |
 | `queue-write-self-requeue` | medium | 3/3 | 3/3 met | 3/3 | 1/3 |
 | `react-review-colliding-draft-keys` | medium | 1/3 | 3/3 met | 1/1 | 3/3 (ceiling) |
+| `react-review-empty-string-interpolated-copy` | low | — | not re-measured | — | — |
+| `react-review-page-api-role-mismatch` | high | — | not re-measured | — | — |
+| `react-review-paged-loaded-count-as-total` | medium | — | not re-measured | — | — |
 | `react-review-short-page-end` | medium | 2/3 | 3/3 met | 2/2 | 3/3 (ceiling) |
 | `rollout-review-cached-kill-switch` | high | 2/3 | 3/3 met | 2/2 | 3/3 (ceiling) |
 | `rollout-review-refund-fails-open` | critical | 1/3 | 3/3 met | 1/1 | 3/3 (ceiling) |
@@ -208,7 +214,10 @@ re-run, 98% (96-100%); with the JSON-rule run below, 99% (97-100%).
 | `testing-review-window-aggregate-read` | medium | 2/3 | 3/3 met | 2/2 | 3/3 (ceiling) |
 | `testing-write-error-text` | low | 3/3 | 3/3 met | 3/3 | 0/3 |
 | `testing-write-flaky-response-wait` | medium | 1/3 | 3/3 met | 1/1 | 3/3 (ceiling) |
+| `typescript-review-delimiter-truncation-not-found` | high | — | not re-measured | — | — |
 | `typescript-write-fetch-timeout` | medium | 3/3 | 3/3 met | 3/3 | 0/3 |
+
+The seven rows marked "not re-measured" were added for #7869 and have not been run yet (see [HISTORY](HISTORY.md#2026-12-19--volume-qa-pass-rule-lines-and-eval-cases-7869)).
 
 Ranges are 95% Wilson intervals. "Passed when loaded" counts attempts that
 called the topic skill and passed every content grader, out of those that

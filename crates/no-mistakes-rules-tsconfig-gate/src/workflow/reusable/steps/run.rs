@@ -140,11 +140,12 @@ pub(super) fn run_step_stops_job(
     let pipefail_enforced = shell_pipefail_enforced(shell.as_deref());
     let reachable_run =
         command_scan::shell_body_before_static_failure(&run, failure_enforced, pipefail_enforced);
-    let scanned = if failure_enforced {
-        command_scan::scan_shell_for_typechecked_projects(&reachable_run, &cwd)
-    } else {
-        command_scan::scan_workflow_shell_for_typechecked_projects(&reachable_run, &cwd, false)
-    };
+    let scanned = command_scan::scan_workflow_shell_for_typechecked_projects(
+        &reachable_run,
+        &cwd,
+        failure_enforced,
+        configuration.context.references,
+    );
     if !configuration.continue_on_error {
         for project in scanned {
             let project =

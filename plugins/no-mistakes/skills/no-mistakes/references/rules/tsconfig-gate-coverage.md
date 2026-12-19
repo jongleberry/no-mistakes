@@ -4,6 +4,9 @@ Requires every tracked `tsconfig.json` or `tsconfig.*.json` outside
 `node_modules` to be registered in both a configured GitHub Actions workflow
 and a local whole-project typecheck command.
 
+Use `bun check -p <path>` or `bun check --project=<path>` for a whole project.
+Positional file and directory filters do not establish project coverage.
+
 ```yaml
 checks:
   commands:

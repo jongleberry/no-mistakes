@@ -4,7 +4,11 @@ Requires every tracked `tsconfig.json` or `tsconfig.*.json` outside
 `node_modules` to be registered in both a configured GitHub Actions workflow
 and a local whole-project typecheck command.
 
-The rule recognizes static `tsc --noEmit` commands in workflow `run:` steps
+A bare `bun check` selects the nearest tracked tsconfig above or in the working
+directory. Build mode also covers referenced projects whose source changes
+trigger the workflow. Passing individual source files leaves the project uncovered.
+
+The rule recognizes static `tsc --noEmit` and `bun check` commands in workflow `run:` steps
 and `checks.commands`. It supports `--project <path>` and `-p <path>`, a
 default `tsconfig.json` relative to the effective
 working directory, sequential `cd` commands, and

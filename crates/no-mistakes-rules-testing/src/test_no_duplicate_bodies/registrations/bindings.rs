@@ -23,13 +23,7 @@ pub(super) fn binding_name<'a>(
     if import.import_kind.is_type() {
         return None;
     }
-    let runner = match js_literal(&import.source).as_ref() {
-        "vitest" => Runner::Vitest,
-        "@jest/globals" => Runner::Jest,
-        "@playwright/test" => Runner::Playwright,
-        "node:test" => Runner::Node,
-        _ => return None,
-    };
+    let runner = Runner::from_module(&js_literal(&import.source))?;
     match nodes.kind(declaration) {
         AstKind::ImportSpecifier(specifier) if !specifier.import_kind.is_type() => {
             Some((module_export_name(&specifier.imported), runner))

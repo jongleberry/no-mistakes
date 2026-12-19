@@ -6,7 +6,7 @@ use super::derived::{self, Ctx, Vals};
 use super::{unwrap_ts_wrappers, BindingPattern, Expression, Program, Statement};
 use crate::embedded::walk::closed_values::ClosedValues;
 use no_mistakes_ts_facts::derived_arrays::{expression_values, Val};
-use oxc_ast::ast::VariableDeclarator;
+use oxc_ast::ast::{CallExpression, VariableDeclarator};
 
 /// Unexported, unannotated top-level consts, the only ones considered.
 fn consts<'p, 'a>(program: &'p Program<'a>) -> impl Iterator<Item = &'p VariableDeclarator<'a>> {
@@ -23,6 +23,17 @@ fn consts<'p, 'a>(program: &'p Program<'a>) -> impl Iterator<Item = &'p Variable
         .filter(|item| item.type_annotation.is_none())
 }
 
+/// A callback that takes more than the element can reach the list and write it.
+fn sees_only_elements(call: &CallExpression<'_>) -> bool {
+    let [argument] = call.arguments.as_slice() else {
+        return false;
+    };
+    let Some(Expression::ArrowFunctionExpression(arrow)) = argument.as_expression() else {
+        return false;
+    };
+    arrow.params.items.len() == 1 && arrow.params.rest.is_none()
+}
+
 /// The list a chain of only `.filter` calls starts from.
 fn root<'p, 'a>(mut expr: &'p Expression<'a>) -> Option<&'p str> {
     let mut filtered = false;
@@ -30,7 +41,7 @@ fn root<'p, 'a>(mut expr: &'p Expression<'a>) -> Option<&'p str> {
         let Expression::StaticMemberExpression(member) = unwrap_ts_wrappers(&call.callee) else {
             return None;
         };
-        if member.property.name != "filter" {
+        if member.property.name != "filter" || !sees_only_elements(call) {
             return None;
         }
         expr = &member.object;

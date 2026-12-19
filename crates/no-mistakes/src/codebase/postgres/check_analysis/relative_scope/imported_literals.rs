@@ -19,6 +19,9 @@ const DEPTH: u8 = 8;
 /// The module that declares an imported name, and its members.
 type Found = (PathBuf, String, Vec<String>);
 
+/// What each module exports, so a run parses it once per name and use.
+type Exports = BTreeMap<(PathBuf, String, ImportKind), Option<ExportedLiterals>>;
+
 pub(super) fn has_candidates(files: &FileIdMap<CheckFileFacts>) -> bool {
     files.into_iter().any(|(_, file)| {
         file.postgres()
@@ -34,6 +37,7 @@ pub(super) fn project(
     resolve: impl Fn(&str, &Path) -> Option<PathBuf>,
 ) {
     let mut pending = Vec::new();
+    let mut exports = Exports::new();
     for (path, file) in &*files {
         for (profile, (_, embedded)) in file.postgres().embedded_sql.iter().enumerate() {
             if let Some(demand) = &embedded.pending_relative.imports {
@@ -41,7 +45,7 @@ pub(super) fn project(
                     .requests
                     .iter()
                     .filter_map(|request| {
-                        let found = follow(sources, path, request, &resolve)?;
+                        let found = follow(sources, &mut exports, path, request, &resolve)?;
                         Some((request.clone(), found))
                     })
                     .collect();
@@ -82,6 +86,7 @@ pub(super) fn project(
 
 fn follow(
     sources: &SourceStore,
+    exports: &mut Exports,
     from: &Path,
     request: &ImportRequest,
     resolve: &impl Fn(&str, &Path) -> Option<PathBuf>,
@@ -89,16 +94,13 @@ fn follow(
     let mut path = resolve(&request.specifier, from)?;
     let mut name = request.imported.clone();
     for _ in 0..DEPTH {
-        let source = sources.read_source_path(&path).ok()?;
-        let exported = crate::ast::with_program(&path, &source, |program, _| {
-            exported_literals(program, &source, &name, request.kind)
-        })
-        .ok()??;
+        let exported = exports
+            .entry((path.clone(), name.clone(), request.kind))
+            .or_insert_with(|| read_export(sources, &path, &name, request.kind))
+            .clone()?;
         match exported {
             ExportedLiterals::Values(values) => {
-                let written = request.kind == ImportKind::Filter
-                    && importer::writes_own(&path, &source, &name);
-                return (!written).then_some((path, name, values));
+                return Some((path, name, values));
             }
             ExportedLiterals::Follow {
                 specifier,
@@ -110,6 +112,24 @@ fn follow(
         }
     }
     None
+}
+
+fn read_export(
+    sources: &SourceStore,
+    path: &Path,
+    name: &str,
+    kind: ImportKind,
+) -> Option<ExportedLiterals> {
+    let source = sources.read_source_path(path).ok()?;
+    let exported = crate::ast::with_program(path, &source, |program, _| {
+        exported_literals(program, &source, name, kind)
+    })
+    .ok()??;
+    // A filtered list is a runtime value, which its own module may write.
+    let written = kind == ImportKind::Filter
+        && matches!(exported, ExportedLiterals::Values(_))
+        && importer::writes_own(path, &source, name);
+    (!written).then_some(exported)
 }
 
 fn rewalk(

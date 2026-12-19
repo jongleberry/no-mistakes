@@ -16,11 +16,7 @@ use oxc_ast::ast::{
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ExportedLiterals {
     Values(Vec<String>),
-    /// Another module declares it.
-    Follow {
-        specifier: String,
-        name: String,
-    },
+    Follow { specifier: String, name: String },
 }
 
 #[derive(Default)]
@@ -28,7 +24,6 @@ struct Module<'p, 'a> {
     aliases: FxHashMap<&'p str, &'p TSTypeAliasDeclaration<'a>>,
     consts: FxHashMap<&'p str, &'p VariableDeclarator<'a>>,
     imports: FxHashMap<&'p str, (String, String)>,
-    /// Exported name to local name.
     exports: FxHashMap<String, String>,
     forwards: FxHashMap<String, (String, String)>,
 }
@@ -189,6 +184,9 @@ pub fn exported_literals(
         }
         // Only a declared tuple: a runtime filter here is not a type fact.
         ImportKind::Query | ImportKind::Filter => {
+            if local != name {
+                return None;
+            }
             if !literal_as_const(module.consts.get(local.as_str())?) {
                 return None;
             }

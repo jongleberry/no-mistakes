@@ -1,6 +1,6 @@
 import { read } from '@example/db'
-import type { Provider } from './providers.mts'
+import type { Kind } from './kinds.mts'
 
-export function upper(provider: Provider) {
-  return read(`SELECT id FROM ${provider}_accounts ORDER BY id DESC LIMIT 1`)
+export function newest(kind: Kind) {
+  return read(`SELECT id FROM ${kind}_records ORDER BY id DESC LIMIT 1`)
 }

@@ -1,10 +1,10 @@
 import { write } from '@example/db'
 import { TABLES } from './written.mjs'
 
-const batchTables = TABLES.filter(table => table !== 'skipped_rows')
-type BatchTable = (typeof batchTables)[number]
+const keptTables = TABLES.filter(table => table !== 'skipped_rows')
+type KeptTable = (typeof keptTables)[number]
 
-export function update(table: BatchTable, ids: readonly string[]) {
+export function update(table: KeptTable, ids: readonly string[]) {
   return write(`UPDATE ${table} AS entity SET updated_at = NOW()
     WHERE entity.id = ANY($1::uuid[])
     ${table === 'alpha_rows' ? 'AND entity.deleted_at IS NULL' : ''}

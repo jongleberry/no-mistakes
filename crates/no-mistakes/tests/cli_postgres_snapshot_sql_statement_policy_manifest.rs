@@ -19,6 +19,7 @@ fn postgres_sql_statement_policy_scenario_manifests() {
         "derived",
         "derived-import",
         "derived-mutated",
+        "derived-copy-mutated",
         "derived-impure",
         "spread-call",
         "spread-cycle",

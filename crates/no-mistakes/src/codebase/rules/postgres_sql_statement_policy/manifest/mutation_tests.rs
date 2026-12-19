@@ -15,10 +15,52 @@ fn mutated(source: &str) -> Vec<String> {
     assert!(parsed.diagnostics.is_empty(), "{:?}", parsed.diagnostics);
     let semantic = SemanticBuilder::new().build(&parsed.program).semantic;
     let mut names = mutated_names(&parsed.program, semantic.scoping())
+        .mutated
         .into_iter()
         .collect::<Vec<_>>();
     names.sort();
     names
+}
+
+fn shared(source: &str) -> Vec<String> {
+    let allocator = Allocator::default();
+    let parsed = crate::ast::parse(
+        Path::new("manifest.mts"),
+        &allocator,
+        source,
+        SourceType::ts(),
+    );
+    assert!(parsed.diagnostics.is_empty(), "{:?}", parsed.diagnostics);
+    let semantic = SemanticBuilder::new().build(&parsed.program).semantic;
+    let mut names = mutated_names(&parsed.program, semantic.scoping())
+        .shared
+        .into_iter()
+        .collect::<Vec<_>>();
+    names.sort();
+    names
+}
+
+#[test]
+fn copy_slot_writes_do_not_share_rows() {
+    let source = r#"
+        const SOURCES = [{ name: 'feed' }];
+        const copy = [...SOURCES];
+        copy[0] = { name: 'archive' };
+        copy.push({ name: 'other' });
+    "#;
+    assert_eq!(mutated(source), ["copy"]);
+    assert!(shared(source).is_empty());
+}
+
+#[test]
+fn writes_through_copy_rows_are_shared() {
+    let source = r#"
+        const SOURCES = [{ name: 'feed' }];
+        const copy = SOURCES.filter((row) => row.name);
+        copy[0]!.name = 'archive';
+    "#;
+    assert_eq!(mutated(source), ["copy"]);
+    assert_eq!(shared(source), ["copy"]);
 }
 
 #[test]
@@ -52,6 +94,39 @@ fn handing_part_of_a_module_array_to_a_call_counts_as_mutation() {
         ),
         ["SOURCES"]
     );
+}
+
+#[test]
+fn direct_writes_and_array_calls_mutate_without_sharing_rows() {
+    let source = r#"
+        const SOURCES = [{ name: 'feed' }];
+        let copy = [...SOURCES];
+        copy = [];
+        copy.push({ name: 'archive' });
+    "#;
+    assert_eq!(mutated(source), ["copy"]);
+    assert!(shared(source).is_empty());
+}
+
+#[test]
+fn nested_updates_count_as_mutation() {
+    let source = r#"
+        const SOURCES = [{ count: 0 }];
+        SOURCES[0].count++;
+    "#;
+    assert_eq!(mutated(source), ["SOURCES"]);
+    assert_eq!(shared(source), ["SOURCES"]);
+}
+
+#[test]
+fn copy_slot_deletes_do_not_share_rows() {
+    let source = r#"
+        const SOURCES = [{ name: 'feed' }];
+        const copy = [...SOURCES];
+        delete copy[0];
+    "#;
+    assert_eq!(mutated(source), ["copy"]);
+    assert!(shared(source).is_empty());
 }
 
 #[test]

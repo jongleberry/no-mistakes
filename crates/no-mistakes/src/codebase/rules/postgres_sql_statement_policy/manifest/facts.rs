@@ -32,8 +32,9 @@ pub(super) struct Facts {
 pub(super) fn extract(program: &Program<'_>) -> Facts {
     let semantic = SemanticBuilder::new().build(program).semantic;
     let scoping = semantic.scoping();
+    let mutations = mutated_names(program, scoping);
     let mut facts = Facts {
-        mutated: mutated_names(program, scoping),
+        mutated: mutations.mutated,
         ..Facts::default()
     };
     for statement in &program.body {
@@ -76,7 +77,33 @@ pub(super) fn extract(program: &Program<'_>) -> Facts {
             _ => {}
         }
     }
+    propagate_shared_mutations(&mut facts, mutations.shared);
     facts
+}
+
+/// A shallow copy or supported derivation can carry the same row objects as
+/// the arrays it reads. A deep write through the copy therefore changes those
+/// arrays too, even when the final manifest never loads the copy itself.
+fn propagate_shared_mutations(facts: &mut Facts, shared: HashSet<String>) {
+    let mut stack = shared.into_iter().collect::<Vec<_>>();
+    while let Some(name) = stack.pop() {
+        let dependencies = match facts.consts.get(&name) {
+            Some(ConstInit::Items(items)) => items
+                .iter()
+                .filter_map(|item| match item {
+                    Item::Spread(target) => Some(target.clone()),
+                    Item::Literal(_) => None,
+                })
+                .collect(),
+            Some(ConstInit::Derived { dependencies, .. }) => dependencies.clone(),
+            Some(ConstInit::Invalid) | None => Vec::new(),
+        };
+        for dependency in dependencies {
+            if facts.mutated.insert(dependency.clone()) {
+                stack.push(dependency);
+            }
+        }
+    }
 }
 
 fn note_declaration(

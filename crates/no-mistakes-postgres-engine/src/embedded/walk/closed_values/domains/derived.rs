@@ -3,7 +3,7 @@ use super::{Row, Rows};
 pub(super) use chain::{has_call_spread, join_root_start, note_spread, shared_roots, Chains};
 pub(in crate::embedded::walk) use join::join_text;
 use no_mistakes_ts_facts::derived_arrays::Val;
-pub(super) use no_mistakes_ts_facts::derived_arrays::{array_values, Ctx, Vals};
+pub(super) use no_mistakes_ts_facts::derived_arrays::{expression_values, Ctx, Vals};
 mod chain;
 mod effects;
 mod join;

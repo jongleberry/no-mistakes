@@ -94,3 +94,22 @@ impl Uses {
         }
     }
 }
+// Exclude defaults, computed keys and rest patterns from plain field reads.
+pub(in super::super) fn destructured_row<'a>(
+    d: &'a oxc_ast::ast::VariableDeclarator<'a>,
+) -> Option<&'a oxc_ast::ast::IdentifierReference<'a>> {
+    let BindingPattern::ObjectPattern(pattern) = &d.id else {
+        return None;
+    };
+    if pattern.rest.is_some()
+        || pattern.properties.iter().any(|p| {
+            p.key.is_computed() || !matches!(p.value, BindingPattern::BindingIdentifier(_))
+        })
+    {
+        return None;
+    }
+    match unwrap_ts_wrappers(d.init.as_ref()?) {
+        Expression::Identifier(id) => Some(id),
+        _ => None,
+    }
+}

@@ -7,6 +7,40 @@ fn postgres_sql_statement_policy_scenario_manifests() {
     assert_eq!(RULE, "postgres-sql-statement-policy");
     let root = rules_path(RULE, "fixture", "scenario-manifest");
     let cases = [
+        "scan-nested",
+        "scan-reduce-row",
+        "scan-alias-push",
+        "scan-slot",
+        "scan-reattach",
+        "scan-nested-spread",
+        "scan-return-assignment",
+        "scan-includes",
+        "scan-field",
+        "scan-callback-field",
+        "scan-scalar-elements",
+        "scan-scalar-reads",
+        "scan-length",
+        "scan-element",
+        "scan-fresh",
+        "scan-identity",
+        "scan-alias-read",
+        "scan-alias",
+        "scan-row",
+        "scan-let",
+        "scan-var",
+        "scan-destructure",
+        "scan-member",
+        "scan-primitive",
+        "scan-slice",
+        "scan-rebound",
+        "scan-reduce",
+        "scan-deep",
+        "scan-new",
+        "scan-spread",
+        "scan-pattern",
+        "scan-default",
+        "scan-rest",
+        "scan-scalar",
         "known",
         "unknown",
         "missing",
@@ -60,6 +94,40 @@ fn postgres_sql_statement_policy_scenario_manifests() {
         &[],
         &[],
     );
+    assert_eq!(reports["scan-nested"]["exitCode"], 1);
+    assert_eq!(reports["scan-reduce-row"]["exitCode"], 1);
+    assert_eq!(reports["scan-alias-push"]["exitCode"], 1);
+    assert_eq!(reports["scan-slot"]["exitCode"], 0);
+    assert_eq!(reports["scan-reattach"]["exitCode"], 1);
+    assert_eq!(reports["scan-nested-spread"]["exitCode"], 1);
+    assert_eq!(reports["scan-return-assignment"]["exitCode"], 1);
+    assert_eq!(reports["scan-includes"]["exitCode"], 0);
+    assert_eq!(reports["scan-field"]["exitCode"], 0);
+    assert_eq!(reports["scan-callback-field"]["exitCode"], 0);
+    assert_eq!(reports["scan-scalar-elements"]["exitCode"], 0);
+    assert_eq!(reports["scan-scalar-reads"]["exitCode"], 0);
+    assert_eq!(reports["scan-length"]["exitCode"], 0);
+    assert_eq!(reports["scan-element"]["exitCode"], 1);
+    assert_eq!(reports["scan-fresh"]["exitCode"], 0);
+    assert_eq!(reports["scan-identity"]["exitCode"], 1);
+    assert_eq!(reports["scan-alias-read"]["exitCode"], 0);
+    assert_eq!(reports["scan-alias"]["exitCode"], 1);
+    assert_eq!(reports["scan-row"]["exitCode"], 1);
+    assert_eq!(reports["scan-let"]["exitCode"], 1);
+    assert_eq!(reports["scan-var"]["exitCode"], 1);
+    assert_eq!(reports["scan-destructure"]["exitCode"], 1);
+    assert_eq!(reports["scan-member"]["exitCode"], 1);
+    assert_eq!(reports["scan-primitive"]["exitCode"], 0);
+    assert_eq!(reports["scan-slice"]["exitCode"], 0);
+    assert_eq!(reports["scan-rebound"]["exitCode"], 0);
+    assert_eq!(reports["scan-reduce"]["exitCode"], 0);
+    assert_eq!(reports["scan-deep"]["exitCode"], 1);
+    assert_eq!(reports["scan-new"]["exitCode"], 1);
+    assert_eq!(reports["scan-spread"]["exitCode"], 1);
+    assert_eq!(reports["scan-pattern"]["exitCode"], 1);
+    assert_eq!(reports["scan-default"]["exitCode"], 1);
+    assert_eq!(reports["scan-rest"]["exitCode"], 1);
+    assert_eq!(reports["scan-scalar"]["exitCode"], 0);
     assert_eq!(reports["known"]["exitCode"], 0);
     assert!(reports["known"]["report"]["rules"]
         .as_array()

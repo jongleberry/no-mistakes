@@ -48,10 +48,12 @@ pub(super) fn indexed_array_strings(
     let TSTypeQueryExprName::IdentifierReference(name) = &query.expr_name else {
         return None;
     };
+    // An import binds no value scope; its members sit in the module frame.
     let i = visitor
         .scopes
         .iter()
-        .rposition(|scope| scope.contains_key(name.name.as_str()))?;
+        .rposition(|scope| scope.contains_key(name.name.as_str()))
+        .unwrap_or(0);
     visitor
         .literal_objects
         .closed

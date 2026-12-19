@@ -1,7 +1,7 @@
 //! One importer of exported literal lists. The manifest mutation scan reports
 //! writes and escapes; the read check refuses whatever that scan cannot follow.
 
-use super::reads::only_reads;
+use super::reads::{only_reads, only_reads_symbol};
 use crate::ast::js_literal;
 use crate::codebase::rules::postgres_sql_statement_policy::manifest::mutated_bindings;
 use oxc_ast::ast::{
@@ -22,6 +22,7 @@ pub(super) fn written_by(
     path: &Path,
     source: &str,
     targets: &[Exporter<'_>],
+    strings: bool,
     resolve: &impl Fn(&str, &Path) -> Option<PathBuf>,
 ) -> Vec<PathBuf> {
     crate::ast::with_program(path, source, |program, _| {
@@ -36,7 +37,7 @@ pub(super) fn written_by(
             .iter()
             .filter(|(target, names)| {
                 let reaches = |specifier: &str| resolve(specifier, path).as_ref() == Some(*target);
-                !static_edges(program, &semantic, &mutated, names, &reaches)
+                !static_edges(program, &semantic, &mutated, names, strings, &reaches)
                     || loads(program, &reaches)
             })
             .map(|(target, _)| (*target).clone())
@@ -55,6 +56,7 @@ fn static_edges(
     semantic: &Semantic<'_>,
     mutated: &HashSet<String>,
     names: &BTreeSet<String>,
+    strings: bool,
     reaches: &impl Fn(&str) -> bool,
 ) -> bool {
     program.body.iter().all(|statement| match statement {
@@ -72,7 +74,7 @@ fn static_edges(
                         named.import_kind.is_type()
                             || !names.contains(imported.as_ref())
                             || (!mutated.contains(named.local.name.as_str())
-                                && only_reads(semantic, &named.local))
+                                && only_reads(semantic, &named.local, strings))
                     }
                     // A default or namespace object is not followed.
                     _ => false,
@@ -131,4 +133,22 @@ fn loads(program: &Program<'_>, reaches: &impl Fn(&str) -> bool) -> bool {
     };
     loads.visit_program(program);
     loads.found
+}
+
+/// Whether the exporting module itself may write one of its lists.
+pub(in super::super) fn writes_own(path: &Path, source: &str, name: &str) -> bool {
+    crate::ast::with_program(path, source, |program, _| {
+        let mutated = mutated_bindings(program);
+        let semantic = SemanticBuilder::new()
+            .with_build_nodes(true)
+            .build(program)
+            .semantic;
+        semantic
+            .scoping()
+            .get_root_binding(name.into())
+            .is_none_or(|symbol| {
+                mutated.contains(name) || !only_reads_symbol(&semantic, symbol, true)
+            })
+    })
+    .unwrap_or(true)
 }

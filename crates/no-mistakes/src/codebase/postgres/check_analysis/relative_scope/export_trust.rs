@@ -6,7 +6,7 @@ use crate::codebase::ts_source::{FileIdMap, SourceStore};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-mod importer;
+pub(super) mod importer;
 mod reads;
 
 pub(super) fn has_candidates(files: &FileIdMap<CheckFileFacts>) -> bool {
@@ -32,7 +32,10 @@ pub(super) fn project(
             }
         }
     }
-    let written = written_exporters(files, sources, &exporters, &resolve);
+    if exporters.is_empty() {
+        return;
+    }
+    let written = written_exporters(files, sources, &exporters, false, &resolve);
     for path in exporters.keys() {
         let Some(postgres) = files
             .get_mut(path)
@@ -51,10 +54,11 @@ pub(super) fn project(
 }
 
 /// Exporters with at least one importer not proven to leave the lists alone.
-fn written_exporters(
+pub(super) fn written_exporters(
     files: &FileIdMap<CheckFileFacts>,
     sources: &SourceStore,
     exporters: &BTreeMap<PathBuf, BTreeSet<String>>,
+    strings: bool,
     resolve: &impl Fn(&str, &Path) -> Option<PathBuf>,
 ) -> BTreeSet<PathBuf> {
     let mut written = BTreeSet::new();
@@ -91,7 +95,9 @@ fn written_exporters(
             .filter(|(target, _)| found.as_ref().is_none_or(|found| found.contains(*target)))
             .collect();
         if !targets.is_empty() {
-            written.extend(importer::written_by(path, &source, &targets, resolve));
+            written.extend(importer::written_by(
+                path, &source, &targets, strings, resolve,
+            ));
         }
     }
     written

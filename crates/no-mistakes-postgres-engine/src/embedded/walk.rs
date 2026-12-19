@@ -34,7 +34,10 @@ mod undeclared_receivers;
 mod variants;
 mod visitor;
 mod visitor_hooks;
-pub(super) use closed_values::eligible_exports;
+pub use closed_values::domains::imported::{
+    exported_literals, ExportedLiterals, ImportKind, ImportRequest, ImportedLiterals,
+};
+pub(super) use closed_values::{domains::imported::import_requests, eligible_exports};
 pub(super) use state::{collect_calls, BindingState, CollectedCalls, ScopeVisitor};
 mod discarded_queries;
 mod stable_binds;

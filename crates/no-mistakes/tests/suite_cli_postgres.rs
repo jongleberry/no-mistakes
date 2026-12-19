@@ -197,3 +197,15 @@ fn exported_paired_find_check_json_snapshot() {
         &["--include-sql-verdicts"],
     );
 }
+
+#[test]
+fn imported_element_type_check_json_snapshot() {
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres/imported-element-type");
+    check_json_snapshot::assert_saved_fixture_with_env_and_args(
+        "imported_element_type",
+        &[("imports", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &["--include-sql-verdicts"],
+    );
+}

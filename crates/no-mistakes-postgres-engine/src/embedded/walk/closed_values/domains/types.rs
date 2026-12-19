@@ -105,6 +105,11 @@ impl ScopeVisitor<'_> {
         let TSTypeQueryExprName::IdentifierReference(name) = &query.expr_name else {
             return None;
         };
+        if field.is_none() {
+            if let Some(rows) = self.member_rows(name.name.as_str()) {
+                return Some((rows, None));
+            }
+        }
         let widened = self.domains().widened_fields.get(name.name.as_str())?;
         if field
             .as_ref()

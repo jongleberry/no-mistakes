@@ -20,6 +20,7 @@ mod destructure;
 mod export_trust;
 mod filtered;
 mod find;
+pub mod imported;
 mod key_guards;
 mod refine;
 mod rows;
@@ -54,6 +55,7 @@ pub(in crate::embedded::walk) struct Domains {
     trust_exports: bool,
     stable_locals: FxHashSet<u32>,
     filtered: FxHashMap<String, Vec<String>>,
+    pub(super) imported: imported::ImportedLiterals,
     arrays: FxHashMap<String, Arc<Rows>>,
     frames: Vec<FxHashMap<String, Domain>>,
     // Narrowed key domains apply only after the guard that proves them. The

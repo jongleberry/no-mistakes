@@ -10,3 +10,8 @@ rules:
     severity: error
     options:
       importSpecifier: '@example/db'
+  - rule: postgres-no-offset
+    scope: repository
+    severity: error
+    options:
+      importSpecifier: '@example/db'

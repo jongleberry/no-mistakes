@@ -42,13 +42,34 @@ fn root<'p, 'a>(mut expr: &'p Expression<'a>) -> Option<&'p str> {
     }
 }
 
-/// Reading a root to filter it cannot change its strings.
-pub(super) fn note_reads(program: &Program<'_>, safe: &mut crate::fx::FxHashSet<u32>) {
+/// The list each filtered const starts from.
+pub(super) fn roots<'p>(program: &'p Program<'_>) -> impl Iterator<Item = &'p str> {
+    consts(program).filter_map(|item| root(item.init.as_ref()?))
+}
+
+/// Reading a list of strings to filter it cannot change it. A list of objects
+/// shares them with the result, so it keeps the ordinary rule.
+pub(super) fn note_reads(
+    program: &Program<'_>,
+    strings: &crate::fx::FxHashSet<String>,
+    safe: &mut crate::fx::FxHashSet<u32>,
+) {
     for init in consts(program).filter_map(|item| item.init.as_ref()) {
-        if root(init).is_some() {
+        if root(init).is_some_and(|name| strings.contains(name)) {
             derived::note_spread(init, 0, safe, &mut Default::default());
         }
     }
+}
+
+/// The members, when every one is a string.
+pub(super) fn strings(values: &[Val]) -> Option<Vec<String>> {
+    values
+        .iter()
+        .map(|value| match value {
+            Val::Str(text) => Some(text.clone()),
+            _ => None,
+        })
+        .collect()
 }
 
 /// Each filtered list whose members are all known, by name.
@@ -65,15 +86,6 @@ pub(super) fn values(
             };
             let init = item.init.as_ref()?;
             let list = root(init)?;
-            let strings = |values: &[Val]| {
-                values
-                    .iter()
-                    .map(|value| match value {
-                        Val::Str(text) => Some(text.clone()),
-                        _ => None,
-                    })
-                    .collect::<Option<Vec<_>>>()
-            };
             strings(closed.get(list)?)?;
             if unsafe_names.contains(name.name.as_str()) {
                 return None;

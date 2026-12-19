@@ -4,6 +4,7 @@
 use super::super::super::const_literals::LiteralObjects;
 use super::super::relation::unwrap_const_preserving;
 use super::unwrap_ts_wrappers;
+use crate::embedded::SqlProjectionDemand;
 use oxc_ast::ast::{
     ArrayExpressionElement, BindingPattern, Declaration, Expression, ObjectPropertyKind, Program,
     Statement, VariableDeclarator,
@@ -53,10 +54,11 @@ pub(in crate::embedded) fn eligible_exports(program: &Program<'_>) -> Vec<String
 }
 
 impl LiteralObjects {
-    /// The projection that treats eligible exports as unwritten.
-    pub(in crate::embedded::walk) fn trusting(trust_exports: bool) -> Self {
-        let mut objects = Self::default();
-        objects.closed.domains.trust_exports = trust_exports;
-        objects
+    pub(in crate::embedded::walk) fn for_demand(demand: &SqlProjectionDemand<'_>) -> Self {
+        let mut literal_objects = Self::default();
+        let domains = &mut literal_objects.closed.domains;
+        domains.trust_exports = demand.trust_exported_literals;
+        domains.imported = demand.imported.cloned().unwrap_or_default();
+        literal_objects
     }
 }

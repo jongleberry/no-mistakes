@@ -106,14 +106,14 @@ impl ScopeVisitor<'_> {
         // Key narrowing and find-key aliasing need every write even when no
         // array closes: collect before the empty-candidates early return.
         domains.reassigned = super::assigned::Assigned::collect(program);
-        if candidates.is_empty() {
+        if candidates.is_empty() && !domains.imported.has_lists() {
             return;
         }
         uses.strings = strings;
-        filtered::note_reads(program, &mut uses.safe);
+        filtered::note_reads(program, &uses.strings, &mut uses.safe);
         uses.visit_program(program);
         let unsafe_names = uses.finish(domains, spreads);
-        let mut vals = Vals::default();
+        let mut vals = domains.imported.list_values();
         let mut derived_sets = FxHashSet::default();
         for candidate in candidates {
             if !unsafe_names.contains(&candidate.0) {

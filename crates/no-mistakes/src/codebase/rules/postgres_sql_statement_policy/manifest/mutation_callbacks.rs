@@ -1,13 +1,13 @@
 use oxc_ast::ast::{
     ArrowFunctionExpression, BindingPattern, Expression, FormalParameters, Function, FunctionBody,
-    IdentifierReference, ReturnStatement,
+    ReturnStatement,
 };
 use oxc_ast_visit::Visit;
 use oxc_semantic::{Scoping, SymbolId};
 use oxc_syntax::scope::ScopeFlags;
 
-/// The symbol each formal parameter binds, in position order. Destructured
-/// parameters bind no single row or array symbol and are attributed nowhere.
+/// A bare reducer element can flow directly into its accumulator. Destructured
+/// bindings are tracked separately for writes through their members.
 pub(super) fn param_symbols(params: &FormalParameters<'_>) -> Vec<Option<SymbolId>> {
     params
         .items
@@ -48,8 +48,7 @@ pub(super) fn array_parameter(method: &str, index: usize) -> bool {
 /// Whether a seeded reducer's accumulator can become one of the array's rows
 /// because the callback returns its element. The expression form is the return
 /// value itself; in a block body only the reducer's own return statements
-/// count, since a nested function returns for itself. Scanning the expression
-/// conservatively counts any element reference, even inside a nested closure.
+/// count, since a nested function returns for itself. Only values that can be the element itself count.
 pub(super) fn seeded_accumulator_is_row(
     expression: Option<&Expression<'_>>,
     body: Option<&FunctionBody<'_>>,
@@ -85,24 +84,14 @@ pub(super) fn seeded_accumulator_is_row(
 }
 
 fn references(expression: &Expression<'_>, scoping: &Scoping, symbol: SymbolId) -> bool {
-    struct Scan<'s> {
-        scoping: &'s Scoping,
-        symbol: SymbolId,
-        found: bool,
-    }
-    impl<'a> Visit<'a> for Scan<'_> {
-        fn visit_identifier_reference(&mut self, identifier: &IdentifierReference<'a>) {
-            if self.scoping.get_reference(identifier.reference_id()).symbol_id() == Some(self.symbol)
-            {
-                self.found = true;
-            }
+    let returns = |value| references(value, scoping, symbol);
+    match no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(expression) {
+        Expression::Identifier(id) => {
+            scoping.get_reference(id.reference_id()).symbol_id() == Some(symbol)
         }
+        Expression::ConditionalExpression(c) => returns(&c.consequent) || returns(&c.alternate),
+        Expression::LogicalExpression(l) => returns(&l.left) || returns(&l.right),
+        Expression::SequenceExpression(s) => s.expressions.last().is_some_and(returns),
+        _ => false,
     }
-    let mut scan = Scan {
-        scoping,
-        symbol,
-        found: false,
-    };
-    scan.visit_expression(expression);
-    scan.found
 }

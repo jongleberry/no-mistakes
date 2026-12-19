@@ -91,6 +91,25 @@ fn sibling_project_overlay_reads_package_type_inside_sibling_root() {
 }
 
 #[test]
+fn manifest_inputs_skips_ancestor_lookup_without_scenario_manifests() {
+    let fixture = crate::test_support::rule_fixture_root("postgres-sql-statement-policy")
+        .join("scenario-manifest-request-ancestor");
+    let app = fixture.join("app");
+    let snapshot = VisiblePathSnapshot::new(&app);
+    let sources = snapshot.source_store_for(&app);
+    let workspace = Arc::new(crate::codebase::workspaces::IndexedWorkspaceMap::default());
+    let config = crate::config::v2::NoMistakesConfig::default();
+    let reads_before = sources.physical_read_count();
+
+    let (_, result) = manifest_inputs(&app, &config, Arc::clone(&workspace), &sources, |path| {
+        snapshot.paths_for(path)
+    });
+
+    assert_eq!(sources.physical_read_count(), reads_before);
+    assert!(Arc::ptr_eq(&result, &workspace));
+}
+
+#[test]
 fn ancestor_lookup_stops_at_node_modules_boundary() {
     let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&[])));
 

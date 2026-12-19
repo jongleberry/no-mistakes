@@ -29,6 +29,9 @@ pub fn manifest_inputs(
     sources: &SourceStore,
     paths: impl Fn(&Path) -> Arc<Vec<PathBuf>>,
 ) -> (Arc<Vec<PathBuf>>, Arc<IndexedWorkspaceMap>) {
+    if !super::super::postgres_sql_statement_policy::needs_manifest_imports(config) {
+        return (paths(root), workspace);
+    }
     let projects = external_manifest_projects(root, config);
     let visible = visible_paths_for_projects(root, &projects, &paths);
     let overlay = package_type_overlay(root, &projects, sources, &visible);

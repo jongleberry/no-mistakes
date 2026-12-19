@@ -11,6 +11,9 @@ fn postgres_sql_statement_policy_scenario_manifests() {
         "scan-reduce-row",
         "scan-alias-push",
         "scan-slot",
+        "scan-reattach",
+        "scan-nested-spread",
+        "scan-return-assignment",
         "scan-length",
         "scan-element",
         "scan-fresh",
@@ -90,6 +93,9 @@ fn postgres_sql_statement_policy_scenario_manifests() {
     assert_eq!(reports["scan-reduce-row"]["exitCode"], 1);
     assert_eq!(reports["scan-alias-push"]["exitCode"], 1);
     assert_eq!(reports["scan-slot"]["exitCode"], 0);
+    assert_eq!(reports["scan-reattach"]["exitCode"], 1);
+    assert_eq!(reports["scan-nested-spread"]["exitCode"], 1);
+    assert_eq!(reports["scan-return-assignment"]["exitCode"], 1);
     assert_eq!(reports["scan-length"]["exitCode"], 0);
     assert_eq!(reports["scan-element"]["exitCode"], 1);
     assert_eq!(reports["scan-fresh"]["exitCode"], 0);

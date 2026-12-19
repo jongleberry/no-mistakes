@@ -83,6 +83,16 @@ impl Scan<'_> {
         let Some(symbol) = reference.symbol_id() else {
             return;
         };
+        // A subsequent assignment may reattach the original receiver.
+        if depth == 0
+            && !shared
+            && self
+                .copied
+                .get(&symbol)
+                .is_some_and(|end| identifier.span.start >= *end)
+        {
+            self.copied.remove(&symbol);
+        }
         if depth > 0 || shared {
             self.links.writes.push((symbol, shared));
         }

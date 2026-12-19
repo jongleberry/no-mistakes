@@ -91,6 +91,11 @@ fn references(expression: &Expression<'_>, scoping: &Scoping, symbol: SymbolId) 
         }
         Expression::ConditionalExpression(c) => returns(&c.consequent) || returns(&c.alternate),
         Expression::LogicalExpression(l) => returns(&l.left) || returns(&l.right),
+        Expression::AssignmentExpression(a)
+            if a.operator == oxc_ast::ast::AssignmentOperator::Assign =>
+        {
+            returns(&a.right)
+        }
         Expression::SequenceExpression(s) => s.expressions.last().is_some_and(returns),
         _ => false,
     }

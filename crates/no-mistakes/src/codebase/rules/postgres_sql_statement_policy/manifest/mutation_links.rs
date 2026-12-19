@@ -43,21 +43,8 @@ impl Links {
         let init = unwrap_ts_wrappers(expr);
         if let Expression::ArrayExpression(a) = init {
             self.arrays.insert(dest, projection::shape(a));
-            for element in &a.elements {
-                match element {
-                    ArrayExpressionElement::SpreadElement(spread) => {
-                        self.connect(dest, &spread.argument, Link::Copy, scope)
-                    }
-                    _ => {
-                        if let Some(value) = element.as_expression() {
-                            self.connect(dest, value, Link::Copy, scope);
-                        }
-                    }
-                }
-            }
-        } else {
-            self.connect(dest, init, Link::Alias, scope);
         }
+        self.connect(dest, init, Link::Alias, scope);
     }
 
     fn connect(&mut self, dest: SymbolId, expr: &Expression<'_>, mut kind: Link, scope: &Scoping) {
@@ -73,6 +60,21 @@ impl Links {
                 kind = Link::Copy;
             }
             value = unwrap_ts_wrappers(&m.object);
+        }
+        if let Expression::ArrayExpression(a) = value {
+            for element in &a.elements {
+                match element {
+                    ArrayExpressionElement::SpreadElement(spread) => {
+                        self.connect(dest, &spread.argument, Link::Copy, scope)
+                    }
+                    _ => {
+                        if let Some(value) = element.as_expression() {
+                            self.connect(dest, value, Link::Copy, scope);
+                        }
+                    }
+                }
+            }
+            return;
         }
         let Some((root, depth)) = target_identifier(value, 0) else {
             return;

@@ -2,6 +2,279 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "demo": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "members.mts",
+          "line": 8,
+          "message": "members.mts:8: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (table = 'alpha_rows')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return query(`SELECT id FROM ${table} OFFSET 1`)",
+          "target": "offset"
+        },
+        {
+          "file": "members.mts",
+          "line": 8,
+          "message": "members.mts:8: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (table = 'beta_rows')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return query(`SELECT id FROM ${table} OFFSET 1`)",
+          "target": "offset"
+        },
+        {
+          "file": "members.mts",
+          "line": 8,
+          "message": "members.mts:8: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (table = 'gamma_rows')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return query(`SELECT id FROM ${table} OFFSET 1`)",
+          "target": "offset"
+        },
+        {
+          "file": "written-filter.mts",
+          "line": 8,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return write(`UPDATE ${table} AS entity SET updated_at = NOW()",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-inventory",
+            "postgres-no-offset"
+          ]
+        }
+      ],
+      "sqlSkippedStatements": {
+        "postgres-no-offset": 1
+      },
+      "sqlVerdicts": [
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "imported-filter.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            265,
+            460
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "imported-filter.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-offset",
+          "span": [
+            265,
+            460
+          ],
+          "status": "proven-clear",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "imported-type.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            122,
+            185
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "imported-type.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-offset",
+          "span": [
+            122,
+            185
+          ],
+          "status": "proven-clear",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "members.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            239,
+            280
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "members.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-offset",
+          "span": [
+            239,
+            280
+          ],
+          "status": "violation",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "written-filter.mts",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n    WHERE entity.id = ANY($1::uuid[])\n    sql_placeholder_2\n    RETURNING entity.id",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            266,
+            461
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "written-filter.mts",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n    WHERE entity.id = ANY($1::uuid[])\n    sql_placeholder_2\n    RETURNING entity.id",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            266,
+            461
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "imports": {
     "exitCode": 1,
     "report": {

@@ -2,7 +2,7 @@
 //! file again with their members. Type annotations are static facts. A list
 //! filtered at runtime also needs every importer to leave it unwritten.
 
-use super::export_trust::{importer, written_exporters};
+use super::export_trust::{self, importer, written_exporters};
 use super::CheckFileFacts;
 use crate::codebase::postgres::embedded::{
     exported_literals, extract_with_scope_demand, retain_unproven_spans, scoped_bindings,
@@ -82,6 +82,8 @@ pub(super) fn project(
             rewalk(files, sources, &path, profile, &demand, &literals);
         }
     }
+    // After the second walk, which may offer a new trusted projection.
+    export_trust::project(files, sources, resolve);
 }
 
 fn follow(

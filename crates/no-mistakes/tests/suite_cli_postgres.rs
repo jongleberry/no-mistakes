@@ -202,9 +202,13 @@ fn exported_paired_find_check_json_snapshot() {
 fn imported_element_type_check_json_snapshot() {
     let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/postgres/imported-element-type");
+    let demo = root.with_file_name("imported-element-type-demo");
     check_json_snapshot::assert_saved_fixture_with_env_and_args(
         "imported_element_type",
-        &[("imports", root.clone(), root.join(".no-mistakes.yml"))],
+        &[
+            ("demo", demo.clone(), demo.join(".no-mistakes.yml")),
+            ("imports", root.clone(), root.join(".no-mistakes.yml")),
+        ],
         &[],
         &["--include-sql-verdicts"],
     );

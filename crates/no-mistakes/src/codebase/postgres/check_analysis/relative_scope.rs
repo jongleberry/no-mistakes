@@ -43,8 +43,7 @@ pub(crate) fn project_relative_executor_scopes(
         .into_iter()
         .any(|(_, file)| !file.postgres().query_annotation.is_empty());
     let head_helpers = head_helpers::has_candidates(files);
-    let imports = imported_literals::has_candidates(files);
-    let exports = imports || export_trust::has_candidates(files);
+    let exports = imported_literals::has_candidates(files) || export_trust::has_candidates(files);
     if !typed
         && !exports
         && !low_helpers
@@ -92,15 +91,8 @@ pub(crate) fn project_relative_executor_scopes(
     };
     if let Some(scoped) = &scoped {
         // Before the other projections read this file's pending work.
-        if imports {
-            imported_literals::project(files, sources, |specifier, from| {
-                scoped.resolve(specifier, from).or_else(|| {
-                    workspace.resolve_specifier_from_file_visible(specifier, from, &visible)
-                })
-            });
-        }
         if exports {
-            export_trust::project(files, sources, |specifier, from| {
+            imported_literals::project(files, sources, |specifier, from| {
                 scoped.resolve(specifier, from).or_else(|| {
                     workspace.resolve_specifier_from_file_visible(specifier, from, &visible)
                 })

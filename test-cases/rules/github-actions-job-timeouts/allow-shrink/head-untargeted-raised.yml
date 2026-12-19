@@ -1,0 +1,9 @@
+# The ceiling increases on a row without an effective target.
+rules:
+  - rule: github-actions-job-timeouts
+    options:
+      maxMinutes: 10
+      allowOnlyShrinks: true
+      allow:
+        - job: a.yml#x
+          maxMinutes: 25

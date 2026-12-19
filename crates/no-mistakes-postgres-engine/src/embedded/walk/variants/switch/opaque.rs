@@ -14,9 +14,7 @@ pub(super) fn visit_cases<'a>(visitor: &mut ScopeVisitor<'a>, statement: &Switch
                 visitor.visit_expression(test);
             }
             visitor.with_control_flow(|visitor| {
-                for statement in &case.consequent {
-                    visitor.visit_statement(statement);
-                }
+                visitor.walk_guarded_statements(&case.consequent);
             });
             fold_changes(&mut entry, &visitor.scopes);
         }

@@ -374,3 +374,20 @@ fn scenario_manifests_respect_broken_child_config() {
     );
     assert!(message.contains("@plans/local"), "{message}");
 }
+
+#[test]
+fn linked_projects_manifest_check_json_snapshot() {
+    let root = rules_path(RULE, "fixture", "scenario-manifest").join("linked");
+    let reports = assert_saved_fixture_report(
+        "postgres_linked_projects_manifest",
+        &[("linked", root.clone(), root.join("case.yml"))],
+        &[],
+        &[],
+    );
+    let findings = reports["linked"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(findings.len(), 1);
+    assert!(findings[0]["message"]
+        .as_str()
+        .unwrap()
+        .contains("plan scenario `shared-id`"));
+}

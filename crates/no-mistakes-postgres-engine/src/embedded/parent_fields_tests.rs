@@ -58,3 +58,25 @@ fn exported_flat_maps_retain_unknown_residuals_in_engine_facts() {
     assert!(facts.calls[2].is_unanalyzable());
     assert!(facts.calls[2].variants_truncated());
 }
+
+#[test]
+fn runtime_key_guards_clear_only_checked_union_annotations() {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
+        "../../test-cases/rules/postgres-no-unbounded-sql-identifier/fixture/runtime-union/src/query.ts",
+    );
+    let source = std::fs::read_to_string(&path).expect("runtime union fixture");
+    let options = EmbeddedSqlOptions::configured("@example/db", &[]);
+    let facts = extract_embedded_sql_from_source(&path, &source, &options);
+    assert_eq!(facts.calls.len(), 5);
+    for (call, (count, typed)) in
+        facts
+            .calls
+            .iter()
+            .zip([(2, false), (1, false), (2, false), (2, true)])
+    {
+        assert_eq!(call.variants.len(), count, "{call:#?}");
+        for variant in &call.variants {
+            assert_eq!(variant.type_annotation, typed, "{variant:#?}");
+        }
+    }
+}

@@ -4,30 +4,36 @@ use oxc_ast_visit::{walk, Visit};
 use std::collections::BTreeSet;
 
 pub(super) fn switch_narrowing(statement: &SwitchStatement<'_>) -> Option<(String, Vec<String>)> {
-    let default_exits = statement
-        .cases
-        .iter()
-        .any(|case| case.test.is_none() && statements_exit_without_break(&case.consequent));
-    if !default_exits {
-        return None;
-    }
     let Expression::Identifier(key) = unwrap_ts_wrappers(&statement.discriminant) else {
         return None;
     };
-    let mut literals = Vec::new();
-    let mut unique = BTreeSet::new();
-    for case in &statement.cases {
+    // Work backwards so a fallthrough inherits the next body's outcome.
+    let mut exits = false;
+    let mut default_exits = false;
+    let mut reachable = Vec::new();
+    for case in statement.cases.iter().rev() {
+        exits = statements_exit_without_break(&case.consequent, exits);
         if let Some(test) = &case.test {
-            let literal = string(test)?;
-            if unique.insert(literal.clone()) {
-                literals.push(literal);
-            }
+            reachable.push((string(test)?, exits));
+        } else {
+            default_exits = exits;
+        }
+    }
+    if !default_exits {
+        return None;
+    }
+    // Duplicate labels enter at the first matching case only.
+    let mut unique = BTreeSet::new();
+    let mut literals = Vec::new();
+    for (literal, exits) in reachable.into_iter().rev() {
+        if unique.insert(literal.clone()) && !exits {
+            literals.push(literal);
         }
     }
     Some((key.name.to_string(), literals))
 }
 
-fn statements_exit_without_break(statements: &[Statement<'_>]) -> bool {
+fn statements_exit_without_break(statements: &[Statement<'_>], fallthrough_exits: bool) -> bool {
     for statement in statements {
         if may_break(statement) {
             return false;
@@ -36,7 +42,7 @@ fn statements_exit_without_break(statements: &[Statement<'_>]) -> bool {
             return true;
         }
     }
-    false
+    fallthrough_exits
 }
 
 fn statement_exits_without_break(statement: &Statement<'_>) -> bool {
@@ -44,7 +50,7 @@ fn statement_exits_without_break(statement: &Statement<'_>) -> bool {
         Statement::ReturnStatement(_)
         | Statement::ThrowStatement(_)
         | Statement::ContinueStatement(_) => true,
-        Statement::BlockStatement(block) => statements_exit_without_break(&block.body),
+        Statement::BlockStatement(block) => statements_exit_without_break(&block.body, false),
         Statement::IfStatement(if_statement) => {
             statement_exits_without_break(&if_statement.consequent)
                 && if_statement

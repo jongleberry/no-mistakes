@@ -158,3 +158,26 @@ fn equality_guards_check_json_snapshot() {
         &[("members", root.clone(), root.join(".no-mistakes.yml"))],
     );
 }
+
+#[test]
+fn narrowing_exits_check_json_snapshot() {
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres/narrowing-exits");
+    check_json_snapshot::assert_saved_fixture(
+        "narrowing_exits",
+        &[("members", root.clone(), root.join(".no-mistakes.yml"))],
+    );
+}
+
+#[test]
+fn narrowing_runtime_union_check_json_snapshot() {
+    let root = check_json_snapshot::rules_path(
+        "postgres-no-unbounded-sql-identifier",
+        "fixture",
+        "runtime-union",
+    );
+    check_json_snapshot::assert_saved_fixture(
+        "narrowing_runtime_union",
+        &[("guards", root.clone(), root.join(".no-mistakes.yml"))],
+    );
+}

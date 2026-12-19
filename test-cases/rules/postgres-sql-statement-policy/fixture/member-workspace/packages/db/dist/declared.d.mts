@@ -19,3 +19,6 @@ export interface Split { connect(): Promise<PoolClient> }
 export interface Split { connect(done: () => void): void }
 export type Twice = Base & { connect(done: () => void): void }
 export interface Factory { make<PoolClient>(): PoolClient }
+export type Callable = { client: PoolClient } & (() => void)
+export type LooseBase = Base & any
+export type Outer = LooseBase & { client: PoolClient }

@@ -114,7 +114,10 @@ impl<'a> CatalogBuilder<'a> {
                     continue;
                 }
             };
-            if !seen.insert(identity) {
+            // Each explicit root owns its lexical aliases. Non-seeded
+            // references still collapse by real path to bound cycles.
+            let key = if seeded_configs.contains(&path) { path.clone() } else { identity };
+            if !seen.insert(key) {
                 continue;
             }
             let dir = match path.parent() {

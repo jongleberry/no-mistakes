@@ -48,7 +48,8 @@ fn check_human_with_args(root: PathBuf, extra: &[&str]) -> Output {
 
 #[test]
 fn check_human_groups_repeated_advisories_after_blocking_findings() {
-    let output = check_human(fixture("grouped-human-output"));
+    let root = fixture("grouped-human-output");
+    let output = check_human(root.clone());
     assert_eq!(output.status.code(), Some(1));
     let stdout = stdout(&output);
     assert!(stdout.starts_with("blocking findings (2):\n"));
@@ -70,6 +71,11 @@ fn check_human_groups_repeated_advisories_after_blocking_findings() {
         stdout.ends_with("check failed: 2 blocking findings, 12 advisories\n"),
         "summary must be last: {stdout}"
     );
+    assert!(stdout.contains(&format!(
+        "see all with no-mistakes --jobs 1 check --root {} --config config.yml --format json",
+        root.display()
+    )));
+    let stdout = stdout.replace(root.to_str().unwrap(), "<ROOT>");
     insta::with_settings!({
         snapshot_path => "common/snapshots",
         prepend_module_to_snapshot => false,
@@ -226,7 +232,7 @@ fn queues_check_human_groups_repeated_advisories() {
         .join("../../test-cases/queue-ast-hop/job-state-as-record/fixture");
     let output = bin()
         .args(["--jobs", "1", "queues", "--root"])
-        .arg(root)
+        .arg(&root)
         .args(["--format", "human", "check"])
         .output()
         .unwrap();
@@ -243,6 +249,11 @@ fn queues_check_human_groups_repeated_advisories() {
         stdout.ends_with("queues check passed: 0 blocking findings, 23 advisories\n"),
         "summary must be last: {stdout}"
     );
+    assert!(stdout.contains(&format!(
+        "see all with no-mistakes --jobs 1 queues --root {} check --format json",
+        root.display()
+    )));
+    let stdout = stdout.replace(root.to_str().unwrap(), "<ROOT>");
     insta::with_settings!({
         snapshot_path => "common/snapshots",
         prepend_module_to_snapshot => false,

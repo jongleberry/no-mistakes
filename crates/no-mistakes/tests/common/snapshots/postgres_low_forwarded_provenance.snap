@@ -8,6 +8,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "advisories": [
         {
           "file": "annotation.mts",
+          "line": 101,
+          "message": "annotation.mts:101: postgres-require-query-annotation application #0 has unresolved SQL for leading-annotation: leading annotation is not visible at effort low; use a leading literal at the executor call, query(\"/* name */ \" + sql), or one local const initialized with that leading literal and passed directly: const statement = \"/* name */ \" + sql; query(statement); any tagged template with that literal head also qualifies in either position",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "prefix(...[read, ...[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]]);",
+          "target": "leading-annotation"
+        },
+        {
+          "file": "annotation.mts",
+          "line": 102,
+          "message": "annotation.mts:102: postgres-require-query-annotation application #0 has unresolved SQL for leading-annotation: leading annotation is not visible at effort low; use a leading literal at the executor call, query(\"/* name */ \" + sql), or one local const initialized with that leading literal and passed directly: const statement = \"/* name */ \" + sql; query(statement); any tagged template with that literal head also qualifies in either position",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "prefix(...[], read, \"SELECT 6\");",
+          "target": "leading-annotation"
+        },
+        {
+          "file": "annotation.mts",
           "line": 26,
           "message": "annotation.mts:26: postgres-require-query-annotation application #0 has unresolved SQL for leading-annotation: leading annotation is not visible at effort low; use a leading literal at the executor call, query(\"/* name */ \" + sql), or one local const initialized with that leading literal and passed directly: const statement = \"/* name */ \" + sql; query(statement); any tagged template with that literal head also qualifies in either position",
           "rule": "postgres-require-query-annotation",
@@ -44,6 +60,46 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "annotation.mts:90: postgres-require-query-annotation application #0 has unresolved SQL for leading-annotation: leading annotation is not visible at effort low; use a leading literal at the executor call, query(\"/* name */ \" + sql), or one local const initialized with that leading literal and passed directly: const statement = \"/* name */ \" + sql; query(statement); any tagged template with that literal head also qualifies in either position",
           "rule": "postgres-require-query-annotation",
           "sourceLine": "forwardSpread(read, sql`/* forwardedSpreadRejectedShape */ SELECT TRUE`, ...[]);",
+          "target": "leading-annotation"
+        },
+        {
+          "file": "annotation.mts",
+          "line": 94,
+          "message": "annotation.mts:94: postgres-require-query-annotation application #0 has unresolved SQL for leading-annotation: leading annotation is not visible at effort low; use a leading literal at the executor call, query(\"/* name */ \" + sql), or one local const initialized with that leading literal and passed directly: const statement = \"/* name */ \" + sql; query(statement); any tagged template with that literal head also qualifies in either position",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "prefix(...[read, \"SELECT 1\", ...extra]);",
+          "target": "leading-annotation"
+        },
+        {
+          "file": "annotation.mts",
+          "line": 95,
+          "message": "annotation.mts:95: postgres-require-query-annotation application #0 has unresolved SQL for leading-annotation: leading annotation is not visible at effort low; use a leading literal at the executor call, query(\"/* name */ \" + sql), or one local const initialized with that leading literal and passed directly: const statement = \"/* name */ \" + sql; query(statement); any tagged template with that literal head also qualifies in either position",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "prefix(...[read, \"SELECT 2\", ...[...extra]]);",
+          "target": "leading-annotation"
+        },
+        {
+          "file": "annotation.mts",
+          "line": 96,
+          "message": "annotation.mts:96: postgres-require-query-annotation application #0 has unresolved SQL for leading-annotation: leading annotation is not visible at effort low; use a leading literal at the executor call, query(\"/* name */ \" + sql), or one local const initialized with that leading literal and passed directly: const statement = \"/* name */ \" + sql; query(statement); any tagged template with that literal head also qualifies in either position",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "prefix(...[read, ...extra, \"SELECT 3\"]);",
+          "target": "leading-annotation"
+        },
+        {
+          "file": "annotation.mts",
+          "line": 97,
+          "message": "annotation.mts:97: postgres-require-query-annotation application #0 has unresolved SQL for leading-annotation: leading annotation is not visible at effort low; use a leading literal at the executor call, query(\"/* name */ \" + sql), or one local const initialized with that leading literal and passed directly: const statement = \"/* name */ \" + sql; query(statement); any tagged template with that literal head also qualifies in either position",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "prefix(...[read, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);",
+          "target": "leading-annotation"
+        },
+        {
+          "file": "annotation.mts",
+          "line": 98,
+          "message": "annotation.mts:98: postgres-require-query-annotation application #0 has unresolved SQL for leading-annotation: leading annotation is not visible at effort low; use a leading literal at the executor call, query(\"/* name */ \" + sql), or one local const initialized with that leading literal and passed directly: const statement = \"/* name */ \" + sql; query(statement); any tagged template with that literal head also qualifies in either position",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "prefix(...[read, ...[...[...[...[...[...[...[...[...[...[...[...[...[...[...[...[...[0]]]]]]]]]]]]]]]]]]);",
           "target": "leading-annotation"
         }
       ],

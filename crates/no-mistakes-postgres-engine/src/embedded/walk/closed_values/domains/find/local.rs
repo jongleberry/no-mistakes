@@ -2,7 +2,6 @@ use super::super::{
     unwrap_ts_wrappers, uses::destructured_row, Arc, Domain, Expression, Row, Rows, ScopeVisitor,
 };
 use super::shape;
-use no_mistakes_ts_facts::ast::js_literal;
 use oxc_ast::ast::{BindingPattern, VariableDeclarator};
 
 impl ScopeVisitor<'_> {
@@ -31,7 +30,10 @@ impl ScopeVisitor<'_> {
         if let Some(ty) = &d.type_annotation {
             if let Some(Expression::StringLiteral(value)) = d.init.as_ref().map(unwrap_ts_wrappers)
             {
-                let row = Row::from_iter([(String::new(), js_literal(value).into_owned())]);
+                let Some(text) = value.value.as_str() else {
+                    return;
+                };
+                let row = Row::from_iter([(String::new(), text.to_owned())]);
                 let rows = Arc::new(Rows {
                     items: vec![row],
                     count: 1,

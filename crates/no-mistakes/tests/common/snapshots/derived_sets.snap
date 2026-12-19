@@ -790,7 +790,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "edges.ts",
           "line": 74,
-          "message": "edges.ts:74: CONDITIONAL_ROOT is not a closed set: spread is not a name or an array method call, so map callback `c => c` cannot run",
+          "message": "edges.ts:74: CONDITIONAL_ROOT is not a closed set: conditional expression receiver `(true ? SECOND : SECOND)` is not a name, an array literal, or an array method call, so map callback `c => c` cannot run",
           "rule": "postgres-bounded-statements",
           "sourceLine": "for (const row of CONDITIONAL_ROOT) await query(`SELECT 1 FROM ${row.table}`)",
           "target": "unanalyzable"

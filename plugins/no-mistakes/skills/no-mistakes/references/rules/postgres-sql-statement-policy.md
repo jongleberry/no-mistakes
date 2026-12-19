@@ -637,7 +637,9 @@ binding must be a closed array in that module whose final elements are strings:
 elements may be string literals or spreads of bindings that are themselves
 closed, in the same file or imported through a relative path, tsconfig alias
 or workspace package. A binding may also be a pure derivation over closed
-arrays with `.map`, `.flatMap` and `.filter`, including nesting. Each callback
+arrays with `.map`, `.flatMap` and `.filter`, including nesting. Each method
+receiver may be a closed named array or an inline array literal, parenthesized
+or not and with or without `as const` or `satisfies`. Each callback
 is an arrow expression over its element and the elements it closes over, using
 only literals, template literals of literals and closed fields, conditionals,
 `===`/`!==`, `!`, `&&` and `||`. Intermediate arrays may hold object rows

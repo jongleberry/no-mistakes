@@ -115,3 +115,50 @@ fn flat_map_concatenates_scalar_results() {
         Ok(vec![text("users")])
     );
 }
+
+#[test]
+fn inline_array_literals_are_method_receivers() {
+    let vals = deps(&[]);
+    assert_eq!(
+        evaluate("const OUT = ['p', 'q'].map((p) => p);", &vals),
+        Ok(vec![text("p"), text("q")])
+    );
+    assert_eq!(
+        evaluate("const OUT = (['p', 'q'] as const).map((p) => p);", &vals),
+        Ok(vec![text("p"), text("q")])
+    );
+    assert_eq!(
+        evaluate(
+            "const OUT = (['p', 'q'] satisfies readonly string[]).filter((p) => p === 'p');",
+            &vals,
+        ),
+        Ok(vec![text("p")])
+    );
+}
+
+#[test]
+fn inline_array_literals_may_spread_named_arrays() {
+    let vals = deps(&[("BASE", vec![text("p")])]);
+    assert_eq!(
+        evaluate("const OUT = [...BASE, 'q'].map((p) => p);", &vals),
+        Ok(vec![text("p"), text("q")])
+    );
+}
+
+#[test]
+fn nested_derivations_may_map_over_inline_array_literals() {
+    let vals = deps(&[]);
+    let source =
+        "const OUT = ['x', 'y'].flatMap((a) => (['p', 'q'] as const).map((p) => `${a}-${p}`));";
+    assert_eq!(
+        evaluate(source, &vals),
+        Ok(vec![text("x-p"), text("x-q"), text("y-p"), text("y-q")])
+    );
+}
+
+#[test]
+fn inline_array_literal_elements_may_close_over_outer_elements() {
+    let vals = deps(&[]);
+    let source = "const OUT = ['x'].flatMap((a) => [a, 'q'].map((p) => `${a}-${p}`));";
+    assert_eq!(evaluate(source, &vals), Ok(vec![text("x-x"), text("x-q")]));
+}

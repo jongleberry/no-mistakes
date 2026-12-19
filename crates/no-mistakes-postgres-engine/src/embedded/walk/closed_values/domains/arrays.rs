@@ -1,5 +1,6 @@
 use super::derived::{self, Ctx, Vals};
 use super::export_trust;
+use super::filtered;
 use super::rows::rows;
 use super::uses::Uses;
 use super::{
@@ -109,6 +110,7 @@ impl ScopeVisitor<'_> {
             return;
         }
         uses.strings = strings;
+        filtered::note_reads(program, &mut uses.safe);
         uses.visit_program(program);
         let unsafe_names = uses.finish(domains, spreads);
         let mut vals = Vals::default();
@@ -118,6 +120,9 @@ impl ScopeVisitor<'_> {
                 close(candidate, &mut vals, &mut derived_sets, source, domains);
             }
         }
+        domains.filtered = filtered::values(program, &vals, &unsafe_names, source)
+            .into_iter()
+            .collect();
         domains.values = vals;
     }
 }

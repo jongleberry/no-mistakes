@@ -1,0 +1,12 @@
+rules:
+  - rule: postgres-lock-inventory
+    scope: repository
+    severity: error
+    include: ['**/*.mts']
+    options:
+      importSpecifier: '@example/db'
+  - rule: postgres-lock-ordering
+    scope: repository
+    severity: error
+    options:
+      importSpecifier: '@example/db'

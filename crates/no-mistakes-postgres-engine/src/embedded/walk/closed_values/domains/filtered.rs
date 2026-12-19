@@ -1,0 +1,101 @@
+//! The members a `const` `.filter` of a closed string list keeps.
+//!
+//! `(typeof KEPT)[number]` still names every member of the unfiltered list, so
+//! an identifier typed with it expands from the values the filter computes.
+use super::derived::{self, Ctx, Vals};
+use super::{unwrap_ts_wrappers, BindingPattern, Expression, Program, Statement};
+use crate::embedded::walk::closed_values::ClosedValues;
+use no_mistakes_ts_facts::derived_arrays::{expression_values, Val};
+use oxc_ast::ast::VariableDeclarator;
+
+/// Unexported, unannotated top-level consts, the only ones considered.
+fn consts<'p, 'a>(program: &'p Program<'a>) -> impl Iterator<Item = &'p VariableDeclarator<'a>> {
+    program
+        .body
+        .iter()
+        .filter_map(|statement| match statement {
+            Statement::VariableDeclaration(declaration) if declaration.kind.is_const() => {
+                Some(&declaration.declarations)
+            }
+            _ => None,
+        })
+        .flatten()
+        .filter(|item| item.type_annotation.is_none())
+}
+
+/// The list a chain of only `.filter` calls starts from.
+fn root<'p, 'a>(mut expr: &'p Expression<'a>) -> Option<&'p str> {
+    let mut filtered = false;
+    while let Expression::CallExpression(call) = unwrap_ts_wrappers(expr) {
+        let Expression::StaticMemberExpression(member) = unwrap_ts_wrappers(&call.callee) else {
+            return None;
+        };
+        if member.property.name != "filter" {
+            return None;
+        }
+        expr = &member.object;
+        filtered = true;
+    }
+    match unwrap_ts_wrappers(expr) {
+        Expression::Identifier(id) if filtered => Some(id.name.as_str()),
+        _ => None,
+    }
+}
+
+/// Reading a root to filter it cannot change its strings.
+pub(super) fn note_reads(program: &Program<'_>, safe: &mut crate::fx::FxHashSet<u32>) {
+    for init in consts(program).filter_map(|item| item.init.as_ref()) {
+        if root(init).is_some() {
+            derived::note_spread(init, 0, safe, &mut Default::default());
+        }
+    }
+}
+
+/// Each filtered list whose members are all known, by name.
+pub(super) fn values(
+    program: &Program<'_>,
+    closed: &Vals,
+    unsafe_names: &crate::fx::FxHashSet<String>,
+    source: &str,
+) -> Vec<(String, Vec<String>)> {
+    consts(program)
+        .filter_map(|item| {
+            let BindingPattern::BindingIdentifier(name) = &item.id else {
+                return None;
+            };
+            let init = item.init.as_ref()?;
+            let list = root(init)?;
+            let strings = |values: &[Val]| {
+                values
+                    .iter()
+                    .map(|value| match value {
+                        Val::Str(text) => Some(text.clone()),
+                        _ => None,
+                    })
+                    .collect::<Option<Vec<_>>>()
+            };
+            strings(closed.get(list)?)?;
+            if unsafe_names.contains(name.name.as_str()) {
+                return None;
+            }
+            let values = strings(&expression_values(init, &Ctx::new(closed, source)).ok()?)?;
+            Some((name.name.to_string(), values))
+        })
+        .collect()
+}
+
+impl ClosedValues {
+    /// The strings a type query on the array `name`, declared in `scope`, names.
+    /// A filtered list is module-level only.
+    pub(in crate::embedded::walk::closed_values) fn members(
+        &self,
+        scope: usize,
+        name: &str,
+    ) -> Option<Vec<String>> {
+        let declared = self.const_literal_arrays.get(scope)?.get(name);
+        declared
+            .or_else(|| self.domains.filtered.get(name).filter(|_| scope == 0))
+            .filter(|values| !values.is_empty())
+            .cloned()
+    }
+}

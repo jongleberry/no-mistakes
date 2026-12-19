@@ -55,13 +55,8 @@ pub(super) fn indexed_array_strings(
     visitor
         .literal_objects
         .closed
-        .const_literal_arrays
-        .get(i)?
-        .get(name.name.as_str())
-        .filter(|values| !values.is_empty())
-        .cloned()
+        .members(i, name.name.as_str())
 }
-
 pub(super) fn note_const_relation_and_array(
     visitor: &mut ScopeVisitor<'_>,
     type_annotation: Option<&TSTypeAnnotation<'_>>,

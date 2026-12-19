@@ -110,8 +110,31 @@ intersections (a property on any member counts; an `any` member abstains), and
 a workspace package's declared `types`/`exports` entry, such as `dist/*.d.mts`.
 For `input.query(sql)` with `input: { query: QueryExecutor }`, declare a call
 signature on the configured executor type. For an arrow callback, declare
-its parameter type in the helper signature. For `await using tx = await begin()`,
-declare the factory return type, for example `() => Promise<{ client: Client }>`.
+its parameter type in the helper signature. For a transaction handle from a
+factory, bind the factory's result in the file and declare the factory's return
+type, including the async disposal method `await using` needs:
+
+```ts
+// @scope/psql declares:
+export interface Transaction {
+  client: Client
+  [Symbol.asyncDispose](): Promise<void>
+}
+export declare function makeBegin(options: object): () => Promise<Transaction>
+
+// caller.ts
+import { makeBegin } from '@scope/psql'
+const begin = makeBegin({})
+await using tx = await begin()
+await tx.client.query(sql) // proven: Client is in executorTypeNames
+```
+
+The proof reads `begin`'s type from the `makeBegin(...)` call it is bound to. A
+`begin` imported directly (`import { begin } from '@scope/psql'`) is not proven,
+even when its declaration returns the same `Transaction`. Its query is listed in
+`unprovenMemberQuerySites`, and adding `begin` to `executorFactoryNames` or
+`Transaction` to `executorTypeNames` does not change that. Bind the handle from
+the factory, as above.
 An inline `(await pool.connect()).query(sql)` or a `const client = await pool.connect()` takes the declared return type of
 `connect` on the type of `pool`, read from the package's declaration (for
 example `@types/pg`). It abstains on an overloaded or undeclared method, an

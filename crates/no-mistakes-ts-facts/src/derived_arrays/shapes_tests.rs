@@ -159,3 +159,19 @@ fn callback_shapes_are_validated_before_evaluation() {
         );
     }
 }
+
+#[test]
+fn inline_receiver_inputs_do_not_share_rows_unless_output_contains_them() {
+    let vals = deps(&[("ROWS", vec![row("users")])]);
+    let (_, shares) = element_shares(
+        "const OUT = [...ROWS.flatMap((row) => [row].map((item) => item.table))];",
+        &vals,
+    );
+    assert_eq!(shares, [false]);
+
+    let (_, shares) = element_shares(
+        "const OUT = [...ROWS.flatMap((row) => [row].map((item) => item))];",
+        &vals,
+    );
+    assert_eq!(shares, [true]);
+}

@@ -23,6 +23,10 @@ fn postgres_sql_statement_policy_scenario_manifests() {
         "derived-callback-mutated",
         "derived-callback-read",
         "derived-impure",
+        "inline-wrapped",
+        "inline-bare",
+        "inline-nested",
+        "inline-impure",
         "spread-call",
         "spread-cycle",
         "spread-unresolved",
@@ -119,6 +123,9 @@ fn postgres_sql_statement_policy_scenario_manifests() {
         "derived",
         "derived-import",
         "derived-callback-read",
+        "inline-wrapped",
+        "inline-bare",
+        "inline-nested",
     ] {
         assert_eq!(reports[name]["exitCode"], 0, "{name}");
         assert!(reports[name]["report"]["incomplete"]
@@ -129,6 +136,15 @@ fn postgres_sql_statement_policy_scenario_manifests() {
     assert!(impure.contains("callback `(scale) =>"), "{impure}");
     assert!(impure.contains("suffix()"), "{impure}");
     assert!(impure.contains("it calls a function"), "{impure}");
+    let inline_impure = incomplete_message(&reports["inline-impure"]);
+    assert!(
+        inline_impure.contains("callback `(name) => `${name}-${suffix()}``"),
+        "{inline_impure}"
+    );
+    assert!(
+        inline_impure.contains("it calls a function"),
+        "{inline_impure}"
+    );
     let unknown_spread = reports["spread-chain-unknown"]["report"]["rules"]
         .as_array()
         .unwrap();

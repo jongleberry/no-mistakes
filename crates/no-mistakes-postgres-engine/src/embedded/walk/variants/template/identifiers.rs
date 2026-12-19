@@ -1,12 +1,13 @@
 //! Count independent decisions before materializing any SQL. A projection
 //! and a conditional over the same row both use the same mixed-radix digit.
-use super::{piece, unwrap_ts_wrappers, Expression, GetSpan, Recovered, ScopeVisitor};
+use super::{piece, unwrap_ts_wrappers, Expression, GetSpan, ScopeVisitor};
 use crate::embedded::{EmbeddedSqlCall, EmbeddedSqlKind};
 use oxc_ast::ast::BinaryOperator;
 
 const LIMIT: usize = 64;
 
 struct Hole {
+    arms: Vec<oxc_span::Span>,
     stride: usize,
     count: usize,
     values: Vec<String>,
@@ -65,6 +66,7 @@ pub(in crate::embedded::walk) fn expand(
         }) {
             return false;
         }
+        let mut arms = Vec::new();
         let mut keys = None;
         let label = if let Some(c) = conditional {
             let Expression::BinaryExpression(b) = unwrap_ts_wrappers(&c.test) else {
@@ -106,6 +108,7 @@ pub(in crate::embedded::walk) fn expand(
                 let Some(text) = branch.value.as_str() else {
                     return false;
                 };
+                arms.push(branch.span);
                 *value = text.to_owned();
             }
             None
@@ -114,6 +117,7 @@ pub(in crate::embedded::walk) fn expand(
             Some(visitor.source[span.start as usize..span.end as usize].to_owned())
         };
         holes.push(Hole {
+            arms,
             stride,
             count: column.count,
             values,
@@ -159,8 +163,12 @@ pub(in crate::embedded::walk) fn expand(
                     labels.push(label)
                 }
             }
-            let mut fragment = Recovered::empty(sql.line);
-            fragment.origins = vec![t.expressions[i].span().start; value.len()];
+            let mut fragment = piece::member(
+                visitor,
+                hole.arms.get(member),
+                t.expressions[i].span().start,
+                value,
+            );
             fragment.sql = value.clone();
             sql.append_sql(&fragment);
             sql.append_sql(&pieces[i + 1]);

@@ -48,7 +48,9 @@ lists module paths and exported bindings. Each binding must be a closed array
 whose final elements are strings. Elements may be string literals or spreads
 of bindings that are themselves closed. A binding may also be a pure
 derivation over closed arrays with `.map`, `.flatMap` and `.filter`, including
-nesting: each callback is an arrow expression over its element and the
+nesting: the receiver of each method may be a closed named array or an inline
+array literal, parenthesized or not and with or without `as const` or
+`satisfies`. Each callback is an arrow expression over its element and the
 elements it closes over, using literals, template literals of literals and
 closed fields, conditionals, `===`/`!==`, `!`, `&&` and `||`. Intermediate
 arrays may hold object rows whose fields feed the projection. Relative

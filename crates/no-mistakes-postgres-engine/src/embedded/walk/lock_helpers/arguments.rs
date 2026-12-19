@@ -26,6 +26,19 @@ impl<'a> ScopeVisitor<'a> {
         binds: ProjectedBinds,
         imported: Range<usize>,
     ) {
+        // An immediate function executes only after its arguments. Keep its
+        // marker out of nested calls while evaluating those arguments.
+        if let Some(start) = self
+            .member_query_proof
+            .immediate
+            .take()
+            .filter(|start| *start == unwrap_ts_wrappers(&call.callee).span().start)
+        {
+            self.visit_arguments(&call.arguments);
+            self.member_query_proof.immediate = Some(start);
+            self.visit_expression(&call.callee);
+            return;
+        }
         if binds.confirmed.is_empty() && binds.pending.is_empty() && imported.is_empty() {
             walk::walk_call_expression(self, call);
             return;

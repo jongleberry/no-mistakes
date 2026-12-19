@@ -19,6 +19,139 @@ person to rediscover it.
 | #1024 | all eleven flows re-baselined; #986's price claim retracted | [The full re-baseline](#the-full-re-baseline), [the variance finding](#the-gate-cannot-resolve-the-difference-it-was-built-on) |
 | #1033 | gate resolution measured; `power.py` added | [METHODOLOGY.md](METHODOLOGY.md#how-large-an-effect-can-a-gate-here-actually-resolve-1025) |
 
+## 2026-12-18 — backlog runs: held-out regression, old-text controls, all tool-skill flows
+
+The user chose three backlog runs on 2026-12-18: the held-out regression
+check (roadmap item 1), old-text controls for #4045 and #3963 (gap 5), and
+all tool-skill flows after main's reference changes (item 9). Claude CLI
+2.1.353, agent `claude-sonnet-5-5`, judge `claude-opus-5-5`, main
+`5c1d73d663`, `-j 2 --no-publish --no-scaffold --trust-plugin --keep-temp`,
+one invocation at a time. 366 attempts, zero errored, `partial: false`,
+`$37.94` (`$27.18` agent, `$10.76` judge).
+
+**Held-out 22–27, `--ablation none --runs 3`.** 18 attempts, `$1.70`
+(`$1.28` agent, `$0.42` judge). Reports at
+`~/.cache/no-mistakes/evals/2026-12-18-heldout-regression/`.
+
+| case | loaded |
+| --- | --- |
+| `heldout-22-can-it-go` | 3/3 |
+| `heldout-23-schema-change-tests` | 3/3 |
+| `heldout-24-who-renders-it` | 1/3 |
+| `heldout-25-what-serves-it` | 1/3 |
+| `heldout-26-neg-invite-schema` (should not load) | 0/3 |
+| `heldout-27-neg-memo-vs-usememo` (should not load) | 0/3 |
+
+Should-fire 8/12, negatives 0/6. 24 and 25 are the two shapes the
+description does not name (ROADMAP item 2); each of their four non-loading
+attempts called no tool at all, the pattern behind ROADMAP item 14. All six
+cases are now spent.
+
+**Gap 5, shipped against old rule text.** 30 attempts, `$3.95`; the table is
+in the [README](README.md#targeted-rule-text-comparison). Shipped 14/15,
+old 15/15: the cases cannot tell the texts apart. Both arms ran from one
+`control` variant copy, the second after restoring the #4045 and #3963 lines
+to their old text in that copy.
+
+**All eleven tool-skill flows, with-without.** 318 attempts, `$32.29`
+(`$23.15` agent, `$9.14` judge); the table is in the
+[README](README.md#tool-skill-no-mistakes). Loading 95/117. The README's
+previous tool-skill section, which this run replaces, follows verbatim.
+
+**Re-measured 2026-12-17** after the 2026-12-12 to 12-17 body changes:
+reference routing lines and PostgreSQL catalog text in `SKILL.md`, and #6830
+moving rule, CLI, configuration and Node usage into bundled references. The
+description (B2, shipped 2026-12-10) did not change. Main `ad54cbaf9d` plus this change's cases (local commit
+`489af48860`, rewritten by the rebase before merge), the
+skill from `plugins/`, Claude CLI 2.1.352, agent `claude-sonnet-5-5`, judge
+`claude-opus-5-5`, all eleven routine flows (`heldout` excluded),
+`runs: 3` per arm, `--ablation with-without -j 2 --no-publish --no-scaffold
+--trust-plugin --max-cost-usd 15`, one invocation per flow, run one after
+another. 318 attempts, zero errored, `partial: false` on every flow,
+`$32.67` (`$23.41` agent, `$9.26` judge). Reports at
+`~/.cache/no-mistakes/evals/2026-12-17-toolskill/`. Built with
+`python3 evals/readme_table.py skill`.
+
+**Re-measured 2026-12-17, second run:** `after-edit`, `before-edit`, `napi`
+and `usage`, the flows whose cases route to the bundled references that
+changed on main after `ad54cbaf9d` (`references/docs/cli/tests-plan.md`,
+`references/rules/coverage-patch.md`, `references/tests.md`, and the added
+`references/docs/postgres-query-annotation/low-effort.md` and
+`references/rules/postgres-sql-statement-policy.md`). Commit `994f49a6a3`,
+same CLI, models and flags, `--keep-temp --max-cost-usd 6`. 132 attempts,
+zero errored, `partial: false`, `$16.14` (`$11.14` agent, `$5.00` judge).
+Reports at `~/.cache/no-mistakes/evals/2026-12-17-toolskill2/`. Their four
+rows below come from this run; the other seven come from the first run.
+
+**Re-measured 2026-12-18, third run:** `ci`, `duplication`, `lang-graph`,
+`neg-hard`, `queues`, `safety` and `signature`, the seven flows not
+re-measured after `ad54cbaf9d`. Commit `ad0b99525a` on main `12eccb90ed`,
+same CLI, models and flags, `--keep-temp --max-cost-usd 15`. 186 attempts,
+zero errored, `partial: false`, `$16.31` (`$12.07` agent, `$4.24` judge).
+Reports at `~/.cache/no-mistakes/evals/2026-12-18-toolskill/`. Their seven
+rows below come from this run. **Not re-measured:** `after-edit`,
+`before-edit`, `napi` and `usage` (second run, `994f49a6a3`) after main's
+tool-skill reference changes between `0c81310299` and `12eccb90ed`; and
+no flow after main's reference changes between `12eccb90ed` and `91d6a9c24c`
+(`check`, `diagnostics`, `queues-check`, check verdicts, two rules pages).
+
+| flow | trigger (with-arm) | should-fire Δ | content-only Δ | negatives Δ |
+| --- | --- | --- | --- | --- |
+| `after-edit` (second run) | 12/12 (76-100%) | +0.25 | +0.00 | +0.00 |
+| `before-edit` (second run) | 18/18 (82-100%) | +0.32 | +0.15 | +0.00 |
+| `ci` | 9/12 (47-91%) | +0.25 | +0.00 | +0.00 |
+| `duplication` | 6/9 (35-88%) | +0.37 | +0.22 | +0.00 |
+| `lang-graph` | 12/12 (76-100%) | +0.36 | +0.17 | +0.00 |
+| `napi` (second run) | 9/12 (47-91%) | +0.25 | +0.00 | +0.00 |
+| `neg-hard` (guard) | 0/12 | n/a | n/a | +0.00 |
+| `queues` | 7/12 (32-81%) | +0.31 | +0.17 | +0.00 |
+| `safety` | 3/6 (19-81%) | +0.17 | +0.17 | +0.00 |
+| `signature` | 8/12 (39-86%) | +0.22 | +0.00 | +0.00 |
+| `usage` (second run) | 9/12 (47-91%) | +0.39 | +0.33 | — |
+
+Trigger rates count should-fire cases only. Ranges are 95% Wilson intervals.
+Δ is the mean weighted grader score per run, with-skill minus without-skill,
+`skill-fired` excluded; "content-only Δ" also leaves out the
+`names-graph-command` regex, which records that the skill was used, not that
+the plan was better.
+
+- Summed should-fire loading over the rows above is 93/117 (79%), against
+  98/117 with the first run's seven rows and 99/117 for all eleven flows in
+  the first run. The drop is `ci` (12/12 to 9/12) and `queues` (9/12 to
+  7/12); at three attempts per case a gap of 2–5 counts is within the noise
+  ([METHODOLOGY](METHODOLOGY.md#gating-a-description-change)), and no control
+  with an older body ran. The 2026-12-10 run of the same description loaded
+  98/117.
+- Third run: every with-arm failure is an attempt that did not load the
+  skill, failing `names-graph-command`; every loaded attempt passed. The
+  three `ci-03-topology` and `queues-04-architecture` misses read called no
+  tool at all, as the earlier non-loading traces did.
+- First run, two with-arm content failures, both read. One loaded
+  `03-full-suite` answer named `tests plan` only to diagnose why the full
+  suite runs and never gave the step that yields the narrowed list. One
+  `queues-01-where-enqueued` answer that did not load the skill searched for
+  the producer and never linked it to the consumer; that was the first run's `queues`
+  content-only −0.08. Every other with-arm failure is the
+  `names-graph-command` regex, mostly in attempts that did not load the skill.
+- Second run, two with-arm content failures, both loaded and read. One
+  `03-full-suite` answer repeated the diagnose-only plan above. One
+  `usage-01-json-for-scripting` answer used `--format json` throughout but
+  never warned against parsing the human-readable output. `usage-04-paths-in-ci`
+  loaded 3/3 and passed its content grader 3/3; it fails only the
+  `names-graph-command` regex, because no answer wrote a `--format json`
+  command line.
+- Cases that loaded 0/3 and score the same in both arms:
+  `duplication-03-parallel-implementations`, `napi-04-shape`,
+  `safety-02-paths-into-rewriter` and `signature-04-public-api` (the first,
+  third and fourth again 0/3 in the third run), and in the second run
+  `usage-02-monorepo-tsconfig` (3/3 in both arms).
+- `cases.csv` holds every measured tool-skill case from these runs, with
+  the commit each row ran at. A case passes there only when every scored
+  grader passes, `names-graph-command` included, so `usage-04-paths-in-ci`
+  reads "missed" although its content grader passed 3/3.
+- `usage-03-dynamic-import-missing` and `usage-04-paths-in-ci` pass with the
+  skill and 0/3 without it on their content graders.
+
 ## 2026-12-18 — JSON rule: no JSON-path index to merge now
 
 **Change.** `postgresql-review-jsonb-filter` had failed one review in three

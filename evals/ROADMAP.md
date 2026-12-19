@@ -11,7 +11,7 @@ built. Each new flow starts with a `--runs 1` rubric pilot and is not quoted
 until it has a `runs: 3` measurement
 ([Writing new cases](AGENTS.md#writing-new-cases)).
 
-### 1. Fresh held-out cases — 20–27 written 2026-12-11
+### 1. Fresh held-out cases — 20–27 written 2026-12-11, all spent 2026-12-18
 
 `heldout-10` to `heldout-17` were spent on candidate B1 on 2026-12-10, under
 a variant skill name ([entry](HISTORY.md#2026-12-10--variant-directory-name-inflated-loading-new-description-re-screened)). The shipped description, B2, has no
@@ -32,8 +32,14 @@ it does not (to check generalization). Commit them before the screen runs — a
 case read while tuning is no longer held out.
 
 On 2026-12-18 the user ruled out rewording skill descriptions to raise
-loading (item 14), so no candidate is planned. `heldout-22` to `-27` stay
-unseen for a regression check of the shipped description.
+loading (item 14), so no candidate is planned. `heldout-22` to `-27` were
+spent on 2026-12-18 on a regression check of the shipped description, on the
+user's choice: 22 and 23 loaded 3/3 each, 24 (who renders a component) and
+25 (what serves a route) 1/3 each, and both negatives 0/3; every
+non-loading attempt called no tool
+([entry](HISTORY.md#2026-12-18--backlog-runs-held-out-regression-old-text-controls-all-tool-skill-flows)).
+No unseen held-out case is left. Write a new batch before any later
+description candidate.
 
 ### 2. Skill surface no case exercises — no typed demand found 2026-12-17, not built
 
@@ -121,7 +127,7 @@ With-without under the shipped sentence on 2026-12-17:
 ([entry](HISTORY.md#2026-12-17--four-changed-rules-topics-re-measured-seven-cases-added)).
 Nothing left to do.
 
-### 9. Tool-skill flows after the 2026-12-12 to 12-17 body changes — done 2026-12-17
+### 9. Tool-skill flows after the 2026-12-12 to 12-17 body changes — done 2026-12-18
 
 Re-measured on 2026-12-17: 318 attempts, `$32.67`, loading 99/117, and a
 positive should-fire Δ on every flow but `safety` (+0.00). No old-body
@@ -133,10 +139,11 @@ at `994f49a6a3` the same night, each within one attempt of the first run
 at `ad0b99525a` on 2026-12-18: summed loading 93/117 across all eleven rows,
 `ci` 9/12 and `queues` 7/12 two and three loads below their first run; every
 with-arm failure was an attempt that called no tool ([entry](HISTORY.md#2026-12-18--postgresql-re-run-temp-table-grader-split-seven-tool-skill-flows)).
-Left: `after-edit`, `before-edit`, `napi` and `usage` after main's reference
-changes between `0c81310299` and `12eccb90ed`, and every flow after the
-`check`, `diagnostics`, `queues-check` and check-verdict reference changes
-between `12eccb90ed` and `91d6a9c24c`.
+All eleven flows re-measured at main `5c1d73d663` on 2026-12-18, after
+every reference change listed here: loading 95/117, a positive should-fire
+Δ on every flow but `safety` (−0.17, one attempt apart on
+`safety-01-no-blind-exec`) ([entry](HISTORY.md#2026-12-18--backlog-runs-held-out-regression-old-text-controls-all-tool-skill-flows)).
+Nothing left.
 
 ### 10. New rules at the ceiling — found 2026-12-17, closed 2026-12-18
 
@@ -305,7 +312,9 @@ counts.
 5. **A baseline arm and an old-rule control for every quoted delta.** Single-arm
    runs (the trigger variants, the Codex runner) have no without-plugin arm,
    and nothing compares a changed rule's old text with its new text for the
-   queue and testing rules (#4187 and #4623 ask for it).
+   queue and testing rules. Done 2026-12-18 for the #4045 and #3963 lines:
+   every case passed under both texts, so these cases cannot tell them apart
+   ([README](README.md#targeted-rule-text-comparison)).
 6. **Early stopping.** Not possible with this runner: `claude plugin eval`
    runs a case's attempts together, not in rounds. Every row is a full run.
 7. **A tracking CSV.** Done 2026-12-17: `evals/cases.csv`, written by
@@ -314,10 +323,8 @@ counts.
 8. **Rules-plugin loading gaps.** Several cases load the skill in at most one of
    three attempts. Description variants are ruled out (2026-12-18); the CLI
    pointers in item 14 are the chosen route.
-9. **Rows without a current run.** The README marks `after-edit`,
-   `before-edit`, `napi` and `usage` "not re-measured" after main's
-   reference changes between `0c81310299` and `12eccb90ed`. Re-run them with
-   the next change to their references.
+9. **Rows without a current run.** Done 2026-12-18: every tool-skill row
+   comes from one run at main `5c1d73d663` (item 9).
 10. **Record abandoned and failed pilots** in HISTORY.md so the next person does
     not repeat them.
 

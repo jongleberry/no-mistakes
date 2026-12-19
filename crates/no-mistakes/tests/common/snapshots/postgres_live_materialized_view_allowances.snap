@@ -28,6 +28,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "materialized-view:visible_totals"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-materialized-view-shape"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -46,6 +54,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "<postgres-schema>: materialized-view:visible_totals: missing a usable, nonpartial unique index on plain columns; add one to support REFRESH MATERIALIZED VIEW CONCURRENTLY",
           "rule": "postgres-materialized-view-shape",
           "target": "materialized-view:visible_totals"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-materialized-view-shape"
+          ]
         }
       ],
       "warnings": []

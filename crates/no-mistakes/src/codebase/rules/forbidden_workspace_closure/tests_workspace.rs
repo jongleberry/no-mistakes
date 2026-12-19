@@ -1,10 +1,8 @@
+use super::test_support::{config, fixture_root, package_files};
 use super::*;
 #[path = "tests_selection.rs"]
 mod tests_selection;
-use crate::config::v2::{
-    schema::{Project, RuleDef, RuleScope},
-    NoMistakesConfig,
-};
+use crate::config::v2::schema::Project;
 
 fn load_workspace(
     root: &Path,
@@ -13,29 +11,6 @@ fn load_workspace(
 ) -> anyhow::Result<crate::codebase::workspaces::WorkspaceMap> {
     let sources = crate::codebase::rules::source_store_for_files(files);
     workspace::load_workspace_with_sources(root, target_roots, files, &sources)
-}
-
-fn fixture_root(name: &str) -> PathBuf {
-    crate::codebase::ts_resolver::normalize_path(
-        &Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../../test-cases/rules/forbidden-workspace-closure")
-            .join(name),
-    )
-}
-
-fn config(yaml: &str) -> NoMistakesConfig {
-    let mut config = NoMistakesConfig::default();
-    config.rules.push(RuleDef {
-        rule: RULE_ID.to_string(),
-        scope: Some(RuleScope::Repository),
-        options: serde_yaml::from_str(yaml).unwrap(),
-        ..Default::default()
-    });
-    config
-}
-
-fn package_files(root: &Path, files: &[&str]) -> Vec<PathBuf> {
-    files.iter().map(|file| root.join(file)).collect()
 }
 
 #[test]

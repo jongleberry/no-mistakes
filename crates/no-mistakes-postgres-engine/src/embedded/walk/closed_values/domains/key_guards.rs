@@ -81,10 +81,7 @@ impl ScopeVisitor<'_> {
         }
         // Constrain the shared decision so every projection sees the same rows.
         if let Some(domain) = self
-            .domains()
-            .frames
-            .get(scope)
-            .and_then(|frame| frame.get(&key))
+            .active_domain(scope, &key, statement.span().start)
             .filter(|domain| domain.rows.count == domain.rows.items.len())
         {
             let guard = super::DomainGuard {

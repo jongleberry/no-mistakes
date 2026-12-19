@@ -84,28 +84,32 @@ impl ScopeVisitor<'_> {
         };
         let name = id.name.as_str();
         let scope = self.domain_scope(name)?;
-        let base = self.domains().frames.get(scope)?.get(name);
-        let refinement = self
-            .domains()
-            .refinements
-            .get(&scope)
-            .and_then(|frame| frame.get(name))
-            .filter(|refinement| {
-                id.span.start >= refinement.domain.after
-                    && refinement.function_depth == self.function_scopes.len()
-            });
-        let domain = match (refinement, base) {
-            (Some(refinement), _) => &refinement.domain,
-            (None, Some(domain)) => domain,
-            (None, None) => return None,
-        };
-        if refinement.is_none() && id.span.start < domain.after {
-            return None;
-        }
+        let domain = self.active_domain(scope, name, id.span.start)?;
         if field.is_some() && domain.field.is_some() {
             return None;
         }
         let key = field.or(domain.field.as_deref()).unwrap_or("");
         Some((domain, key.to_owned()))
+    }
+
+    /// Guards, find predicates and reads must agree on the decision in force
+    /// at this position. A nested function cannot inherit a positional proof.
+    pub(super) fn active_domain(&self, scope: usize, name: &str, position: u32) -> Option<&Domain> {
+        let domains = self.domains();
+        domains
+            .refinements
+            .get(&scope)
+            .and_then(|frame| frame.get(name))
+            .filter(|entry| {
+                entry.function_depth == self.function_scopes.len() && position >= entry.domain.after
+            })
+            .map(|entry| &entry.domain)
+            .or_else(|| {
+                domains
+                    .frames
+                    .get(scope)?
+                    .get(name)
+                    .filter(|base| position >= base.after)
+            })
     }
 }

@@ -1,0 +1,9 @@
+- rule: github-actions-job-timeouts
+  name: dup
+  scope: repository
+  options:
+    maxMinutes: 10
+    allowOnlyShrinks: true
+    allow:
+      - job: a.yml#x
+        maxMinutes: 7

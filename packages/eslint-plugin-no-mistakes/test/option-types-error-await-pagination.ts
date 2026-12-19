@@ -23,7 +23,15 @@ export const invalidAwaitThreshold: NoSequentialIndependentAwaitsOptions = { min
 export const memberPolicy: pluginRequire.RestrictedMemberReadsOptions = {
   members: ["unseal"],
   allowCalls: [
-    { file: "bench.ts", member: "unseal", source: "ceramics", imported: "Kiln", value: 0 },
+    {
+      file: "bench.ts",
+      member: "unseal",
+      source: "ceramics",
+      imported: "Kiln",
+      local: "Kiln",
+      constant: "MODE",
+      value: 0,
+    },
   ],
 };
 export const ownerPolicy: pluginRequire.RestrictedFactoryUsageOptions = {

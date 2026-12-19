@@ -1,4 +1,87 @@
 {
+  "bolt.ts": [
+    [
+      2,
+      1,
+      "Invoke or export this factory only from its owner."
+    ]
+  ],
+  "shuttle.ts": [
+    [
+      3,
+      1,
+      "Invoke or export this factory only from its owner."
+    ]
+  ],
+  "thread.ts": [
+    [
+      4,
+      10,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      5,
+      14,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      6,
+      14,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      9,
+      1,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      12,
+      1,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      17,
+      1,
+      "Invoke or export this factory only from its owner."
+    ]
+  ],
+  "firing.ts": [
+    [
+      5,
+      1,
+      "Replace the member without reading its live value."
+    ],
+    [
+      6,
+      1,
+      "Replace the member without reading its live value."
+    ],
+    [
+      7,
+      1,
+      "Replace the member without reading its live value."
+    ],
+    [
+      11,
+      1,
+      "Replace the member without reading its live value."
+    ],
+    [
+      13,
+      1,
+      "Replace the member without reading its live value."
+    ],
+    [
+      16,
+      3,
+      "Replace the member without reading its live value."
+    ],
+    [
+      19,
+      3,
+      "Replace the member without reading its live value."
+    ]
+  ],
   "member-guards.ts": [
     [
       26,

@@ -5,8 +5,8 @@ the rule and affected source. Advisory findings and incomplete analysis remain
 distinguishable from confirmed violations. Non-empty human output leads with
 blocking findings, groups repeated advisory explanations with their locations,
 and ends with a count summary. A capped location group names the structured
-check report as the complete list of the same findings. When exactly one
-PostgreSQL lock inventory application is enabled, PostgreSQL lock groups also
+report for the same invocation as the complete list of the same findings. When
+exactly one PostgreSQL lock inventory application is enabled, PostgreSQL lock groups also
 point to that inventory for lock sites in its configured scope, including
 baselined entries. Structured output keeps every finding and advisory as a
 separate entry.

@@ -109,3 +109,14 @@ fn guard_projections_compare_cooked_strings() {
 fn guard_projections_leave_siblings_unproved() {
     assert_eq!(guard_calls()[2..], [(1, false), (1, true)]);
 }
+
+#[test]
+fn typed_locals_require_representable_runtime_strings() {
+    let name = "guard-locals.ts";
+    let options = EmbeddedSqlOptions::configured("@example/db", &[]);
+    let facts = extract_embedded_sql_from_source(&fixture(name), &read_fixture(name), &options);
+    assert_eq!(facts.calls.len(), 4);
+    assert_eq!(facts.calls[0].variants.len(), 2);
+    assert_eq!(facts.calls[2].variants.len(), 1);
+    assert!(facts.calls[3].variants.is_empty());
+}

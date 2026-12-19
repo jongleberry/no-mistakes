@@ -15,7 +15,7 @@ impl FullListPointer {
             Self::CheckJson => "see all with `no-mistakes check --format json`",
             Self::QueuesCheckJson => "see all with `no-mistakes queues check --format json`",
             Self::PostgresLockInventory => {
-                "see all, including baselined entries, with `no-mistakes postgres lock-inventory`"
+                "see all with `no-mistakes check --format json`; for all lock sites including baselined entries, use `no-mistakes postgres lock-inventory`"
             }
         }
     }

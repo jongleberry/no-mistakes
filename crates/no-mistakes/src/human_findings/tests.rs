@@ -66,7 +66,7 @@ fn location_preview_points_lock_sites_at_the_inventory() {
             |line| line.to_string(),
             super::check_full_list_pointer("postgres-lock-written-rows-only")
         ),
-        "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, and 1 more; see all, including baselined entries, with `no-mistakes postgres lock-inventory`"
+        "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, and 1 more; see all with `no-mistakes check --format json`; for all lock sites including baselined entries, use `no-mistakes postgres lock-inventory`"
     );
     assert!(matches!(
         super::check_full_list_pointer("postgres-no-offset"),

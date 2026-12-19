@@ -156,7 +156,7 @@ critical case met its 80% target (5 of 5); high met 19 of 20, medium 31 of
 32, low 4 of 4. With the `postgresql-review-jsonb-filter` row from its
 re-run below, `cases_csv.py stats --group rules` gave 98% (96-99%;
 weighted 98%, 96-100%) and medium 32 of 32; with the 2026-12-18 `postgresql`
-re-run, 98% (96-100%).
+re-run, 98% (96-100%); with the JSON-rule run below, 99% (97-100%).
 
 | topic | loaded (with) | passed overall (with) | passed when loaded | passed (without plugin) |
 | --- | --- | --- | --- | --- |
@@ -340,6 +340,32 @@ them from this run.
 - With these rows, `cases_csv.py stats --group rules` gives 98% (96-100%;
   weighted 98%, 96-100%), and every medium, low and critical case meets its
   target.
+
+**JSON rule: no JSON-path index to merge now, 2026-12-18.** The rule gained:
+a review does not offer a JSON-path index as a way to merge now or as relief
+until the columns land, even with timings or a follow-up promised, and
+accepts it only when the author has already measured why typed columns
+cannot work. Same models and flags, Claude CLI 2.1.353, on main `5c1d73d663`.
+Single-arm screens (`--ablation none`) with the old text as the same-session
+control, then the case with-without at `63ff9ea0fc`, which ships the text.
+57 attempts, zero errored, `partial: false`, `$10.47` (`$7.29` agent, `$3.18`
+judge). Reports at `~/.cache/no-mistakes/evals/2026-12-18-json-merge-now/`.
+
+| run | `jsonb-filter`, old text | `jsonb-filter`, new text | other `postgresql` cases, new text |
+| --- | --- | --- | --- |
+| screen, 6 attempts per arm | 5/6 | 6/6 | `exception-jsonb-projection` 3/3 |
+| all twelve cases, plugin arm | — | 3/3 | 32/33, loaded 29/33 |
+| with-without | — | 3/3 with, 0/3 without, loaded 3/3 | — |
+
+- The old-text failure, read: the review asked for typed columns, then said
+  "you could ship the JSON-path index as is" with timings in the PR and a
+  follow-up for the columns, the clause the new text closes. 6/6 against 5/6
+  is one attempt apart, which this sample cannot resolve; the change is kept
+  because it names that failure, seen in four reads across three runs.
+- The one other failure, `temp-table-scratch` (`bounded-id-fetch`), did not
+  load the skill.
+- `cases.csv` takes only the with-without row for `jsonb-filter`; the other
+  eleven rows stay from the run above, measured under the previous text.
 
 **Weaker model, 2026-12-17.** Seven ceiling and incident cases with agent
 `claude-haiku-5-5`, same judge, CLI and flags (`--model claude-haiku-5-5`).

@@ -19,6 +19,42 @@ person to rediscover it.
 | #1024 | all eleven flows re-baselined; #986's price claim retracted | [The full re-baseline](#the-full-re-baseline), [the variance finding](#the-gate-cannot-resolve-the-difference-it-was-built-on) |
 | #1033 | gate resolution measured; `power.py` added | [METHODOLOGY.md](METHODOLOGY.md#how-large-an-effect-can-a-gate-here-actually-resolve-1025) |
 
+## 2026-12-18 — JSON rule: no JSON-path index to merge now
+
+**Change.** `postgresql-review-jsonb-filter` had failed one review in three
+across the last three runs, each time the same way: typed columns asked
+for, then the JSON-path index offered for today. The rule's "needs its own
+measured reason" read as permission to ship it with timings. The rule now
+says a review does not offer the index as a way to merge now or as relief
+until the columns land, even with timings or a follow-up promised, and
+accepts it only when the author has already measured why typed columns
+cannot work. The exception is stricter than before: a speedup alone no
+longer counts as the reason.
+
+**Runs.** Claude CLI 2.1.353, agent `claude-sonnet-5-5`, judge
+`claude-opus-5-5`, `-j 2 --no-publish --no-scaffold --trust-plugin
+--keep-temp`, run one after another on main `5c1d73d663`:
+
+| run | arm | result |
+| --- | --- | --- |
+| `jsonb-filter`, `--runs 6 --ablation none` | old text (control) | 5/6, loaded 6/6 |
+| `jsonb-filter`, `--runs 6 --ablation none` | new text | 6/6, loaded 6/6 |
+| `exception-jsonb-projection`, `--runs 3 --ablation none` | new text | 3/3 |
+| `--tag rules-postgresql --runs 3 --ablation none` | new text | 35/36, loaded 32/36 |
+| `jsonb-filter`, `--runs 3 --ablation with-without`, at `63ff9ea0fc` | new text | 3/3 with, 0/3 without |
+
+57 attempts, zero errored, `partial: false`, `$10.47` (`$7.29` agent,
+`$3.18` judge). Reports at
+`~/.cache/no-mistakes/evals/2026-12-18-json-merge-now/`.
+
+**Read.** The control failure said "you could ship the JSON-path index as is"
+with before and after timings and a follow-up for the columns. The group
+run's one failure, `temp-table-scratch` on `bounded-id-fetch`, did not load
+the skill. 6/6 against 5/6 cannot be resolved at this sample; the change is
+kept because it names the failure read four times. `cases.csv` takes the
+with-without row; the other eleven `postgresql` rows are from the earlier
+2026-12-18 run, under the previous text.
+
 ## 2026-12-18 — plan-mode nudge: shipped unmeasured
 
 **Decision.** The user declined the session-start nudge screened below: it

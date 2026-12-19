@@ -138,7 +138,7 @@ changes between `0c81310299` and `12eccb90ed`, and every flow after the
 `check`, `diagnostics`, `queues-check` and check-verdict reference changes
 between `12eccb90ed` and `91d6a9c24c`.
 
-### 10. New rules at the ceiling — found 2026-12-17, still open
+### 10. New rules at the ceiling — found 2026-12-17, closed 2026-12-18
 
 On 2026-12-17 the without arm passed 3/3 on every new Playwright and testing
 case (`playwright-review-shared-cached-page-seed`,
@@ -162,10 +162,11 @@ model (gap 4) rather than harder prompts.
 case apart by more than one attempt, loading 12/21
 ([entry](HISTORY.md#2026-12-17--full-rules-run-json-rule-reworded-haiku-run-four-tool-skill-flows)). A weaker model did not take them off the ceiling
 either, except `playwright-review-clock-blamed-seed-flake` (1/3 in both arms,
-loaded 1/3). Next: raise Haiku loading on that case, then measure it at six
-attempts per arm; otherwise leave these cases as regression checks.
+loaded 1/3). The next step, raising Haiku loading on that case, needed a
+description change, which the user ruled out on 2026-12-18 (item 14). Closed:
+these cases stay as regression checks.
 
-### 11. `postgresql-rules` JSON rule is quoted and not followed — reworded 2026-12-17, re-measured 2026-12-18, still open
+### 11. `postgresql-rules` JSON rule is quoted and not followed — done 2026-12-18
 
 The fixture's index gained `received_at`; the full run still scored
 `postgresql-review-jsonb-filter` 0/3 in both arms. The rule gained a sentence
@@ -178,8 +179,10 @@ against 23/36 without, `jsonb-filter` 2/3 (one review still offered the
 JSON-path index for today), every case at its target ([entry](HISTORY.md#2026-12-18--postgresql-re-run-temp-table-grader-split-seven-tool-skill-flows)). In the nudge screen the
 same day it scored 3/3 in the control and 1/3 under the nudge, every failure
 the same offer of the JSON-path index for today ([entry](HISTORY.md#2026-12-18--nudge-on-every-rules-topic-n2-passed-every-gate)).
-Next: make the rule say a review must not offer the JSON-path index as a
-merge-now option, then re-measure `jsonb-filter` at six attempts per arm.
+Done 2026-12-18: the rule now says a review does not offer the index to merge
+now, even with timings or a follow-up promised. `jsonb-filter` 6/6 against an
+old-text control of 5/6, then 3/3 with against 0/3 without
+([entry](HISTORY.md#2026-12-18--json-rule-no-json-path-index-to-merge-now)).
 
 ### 12. Flake-review prompts do not load `testing-rules` or `playwright-rules` — shipped 2026-12-17
 
@@ -217,8 +220,16 @@ The 2026-12-18 control loaded them 24/48 and the nudge 48/48
 The nudge was declined (item 13), and on 2026-12-18 the user ruled out
 rewording skill descriptions to raise loading. The plan-mode nudge (item 16)
 does not reach review prompts. In the user's words: "If not that, we can use
-Impact and other CLIs for test planning." Next: find which `no-mistakes`
-commands would bring these rules into a review, before writing any case.
+Impact and other CLIs for test planning."
+
+**Chosen 2026-12-18: point the CLI at the skills, as `herdr --skill` does.**
+No `no-mistakes` command names a rules skill today. The user chose a
+`no-mistakes skill <name>` subcommand that prints a skill, pointed to from
+`--help`, from `check` findings and from `impacted-checks` and `tests plan`,
+in stacked pull requests. A pointer reaches only an agent that runs a
+command: every miss read above called no tool, and these cases have no
+repository or binary, so the suite cannot measure it. It ships unmeasured,
+like item 16.
 
 ### 15. `postgresql-write-temp-table-scratch` grades two rules — split 2026-12-18
 
@@ -232,7 +243,7 @@ says, so the prompt stays and the grader is split into
 plugin, 0/3 without, every without-plugin answer failing `bounded-id-fetch`
 ([entry](HISTORY.md#2026-12-18--postgresql-re-run-temp-table-grader-split-seven-tool-skill-flows)).
 
-### 16. Plan-mode nudge — shipped unmeasured 2026-12-18
+### 16. Plan-mode nudge — shipped unmeasured 2026-12-18, parked
 
 `plugins/no-mistakes-rules/hooks/` adds one paragraph, once per session, when
 a prompt is sent in plan mode or the agent calls `EnterPlanMode`: load the
@@ -242,9 +253,9 @@ against them. `claude plugin eval` cannot measure it: every case runs in
 ([entry](HISTORY.md#2026-12-18--plan-mode-nudge-shipped-unmeasured)). The user chose to ship it unmeasured. In one
 `claude -p --permission-mode plan` attempt on Haiku, the hook fired and the
 agent loaded `postgresql-rules`; that is a check that it runs, not a score.
-The `EnterPlanMode` path cannot be reached headlessly and is untested. Next:
-measure loading with and without it once the runner can start a case in plan
-mode.
+The `EnterPlanMode` path cannot be reached headlessly and is untested.
+Parked on 2026-12-18 until `claude plugin eval` can start a case in plan
+mode; then measure loading with and without it.
 
 ## Learnings from the 2026-11-26 pass
 
@@ -301,8 +312,8 @@ counts.
    `cases_csv.py update`, with every measured rules and tool-skill case; the
    27 held-out cases have no row results until a candidate spends them.
 8. **Rules-plugin loading gaps.** Several cases load the skill in at most one of
-   three attempts. Try `describe` variants for those topics at six attempts or
-   more per case.
+   three attempts. Description variants are ruled out (2026-12-18); the CLI
+   pointers in item 14 are the chosen route.
 9. **Rows without a current run.** The README marks `after-edit`,
    `before-edit`, `napi` and `usage` "not re-measured" after main's
    reference changes between `0c81310299` and `12eccb90ed`. Re-run them with

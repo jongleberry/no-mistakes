@@ -10,7 +10,7 @@ short reason comment beside each lock forces the author to state both
 the race outcome the lock prevents and the competing writer it serializes
 against, so reviewers can judge whether the lock is necessary or replaceable
 with a guarded write, a constraint, or a `SERIALIZABLE` transaction that
-returns SQLSTATE `40001` as a conflict (HTTP 409) on request paths.
+returns PostgreSQL error `40001` as a conflict (HTTP 409) on request paths.
 
 The rule is off by default and defaults to `severity: advisory`, so enabling it
 reports missing or incomplete reasons without failing `check`. Set

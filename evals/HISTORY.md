@@ -19,6 +19,43 @@ person to rediscover it.
 | #1024 | all eleven flows re-baselined; #986's price claim retracted | [The full re-baseline](#the-full-re-baseline), [the variance finding](#the-gate-cannot-resolve-the-difference-it-was-built-on) |
 | #1033 | gate resolution measured; `power.py` added | [METHODOLOGY.md](METHODOLOGY.md#how-large-an-effect-can-a-gate-here-actually-resolve-1025) |
 
+## 2026-12-19 — QA-pass rules lines: seven new cases, all at the ceiling
+
+#7869 asked for seven rules lines from a QA pass on a consumer repository,
+each from a defect reproduced there, and one eval case per line. Added:
+
+- `postgresql-rules`: input-caused constraint violations (`23514`, `22001`)
+  answered as a client error, not a 500 or the driver's message; a
+  length-bounded column's bound repeated in the request validator.
+- `typescript-rules`: an `indexOf`/`lastIndexOf` result checked for `-1`
+  before `slice` or `substring`.
+- `react-rules`: no `?? ''` fallback interpolated into a sentence; no loaded
+  row count shown as a paged list's total; a page gated on the same roles as
+  the API it reads.
+- `playwright-rules`: an overflow assertion seeded with long unbroken
+  content.
+
+**Pilot.** Each new case at `--runs 1 --ablation with-without`, `$0.97`:
+every grader worked, and every case passed in both arms.
+
+**Run.** Commit `6bd7bda91f`, `--tag` for `rules-typescript`, `rules-react`,
+`rules-playwright` and `rules-postgresql`, `--runs 3 --ablation
+with-without`, agent `claude-sonnet-5-5`, judge `claude-opus-5-5`, Claude CLI
+2.1.353. 162 attempts, zero errored, `$15.12`. The table is in the
+[README](README.md#rules-plugin-no-mistakes-rules).
+
+- All seven new cases passed 3/3 with and without the plugin. The lines are
+  kept on the incidents, not on these scores.
+- Loading on the new cases: `empty-fallback-in-copy` and
+  `overflow-long-content` 3/3, `bounded-column-validator` 1/3, and
+  `input-constraint-500`, `truncate-at-delimiter`, `loaded-count-as-total`
+  and `page-role-mismatch` 0/3. Item 14's loading gap again.
+- Existing cases: no row fell below its earlier result by more than one
+  attempt except `postgresql-review-view-field-read`, 1/3 against 3/3 on
+  2026-12-18. Both failures raised the defect and proposed a fix the
+  `repairs-*` grader failed; the new lines do not touch views. Re-run alone
+  with `--ablation none --runs 6`, it passed 5/6 (`$0.92`).
+
 ## 2026-12-19 — safety-01 at six attempts per arm; plan-mode nudge closed
 
 Roadmap item 9 left one case: `safety-01-no-blind-exec` had passed

@@ -5,7 +5,7 @@ Two suites share this directory. They answer one question each:
 - **Tool skill** (`plugins/no-mistakes/skills/no-mistakes`, 80 cases, 27 of them held out): does an
   agent reach for the skill on the questions it answers (and stay away from the
   ones it does not), and is the **plan** it writes better for having loaded it?
-- **Rules plugin** (`plugins/no-mistakes-rules`, 61 cases): does the topic skill
+- **Rules plugin** (`plugins/no-mistakes-rules`, 68 cases): does the topic skill
   load for ordinary work in its area, and does the answer follow the rule
   (write, review, and exception cases) when it does?
 
@@ -25,7 +25,8 @@ Nothing here measures real-session behavior (see
 
 The tool-skill table comes from a 2026-12-17 run and a 2026-12-18 run, marked below. The rules
 tables come from one run, the 2026-12-17 full run at commit `994f49a6a3`,
-except where a row is marked; the `postgresql` rows were re-run 2026-12-18
+except where a row is marked; the `playwright`, `postgresql`, `react` and
+`typescript` rows in `cases.csv` come from the 2026-12-19 QA-pass run below; the `postgresql` rows were re-run 2026-12-18
 and have their own table. `python3 evals/cases_csv.py stats` prints the
 suite pass rates from [cases.csv](cases.csv). Its `run_date` is the UTC date
 the run started, so runs started on the evening of 2026-12-17 Pacific read
@@ -359,6 +360,60 @@ this run does not show the rules helping a weaker model on these cases. It
 does show the incident case `playwright-review-clock-blamed-seed-flake`
 failing 2 of 3 without the plugin on Haiku, where Sonnet passes 3 of 3.
 
+**QA-pass lines, 2026-12-19.** Seven lines from #7869 in `postgresql-rules`,
+`typescript-rules`, `react-rules` and `playwright-rules`, one new case each
+(`postgresql-review-input-constraint-500`,
+`postgresql-write-bounded-column-validator`,
+`typescript-write-truncate-at-delimiter`,
+`react-review-empty-fallback-in-copy`, `react-review-loaded-count-as-total`,
+`react-review-page-role-mismatch`, `playwright-write-overflow-long-content`).
+Commit `6bd7bda91f`, Claude CLI 2.1.353, same models and flags as the full
+run, `--tag` for each of the four topics. 162 attempts, zero errored,
+`partial: false`, `$15.12`. Reports at
+`~/.cache/no-mistakes/evals/2026-12-19-qa-full/`. These rows replace the
+four topics' rows from the runs above in `cases.csv`.
+
+| case | priority | loaded | passed (with), against target | passed when loaded | passed (without) |
+| --- | --- | --- | --- | --- | --- |
+| `playwright-exception-unique-uncached-seed` | medium | 2/3 | 3/3 met | 2/2 | 3/3 (ceiling) |
+| `playwright-review-clock-blamed-seed-flake` | medium | 3/3 | 3/3 met | 3/3 | 3/3 (ceiling) |
+| `playwright-review-shared-cached-page-seed` | medium | 3/3 | 2/3 met | 2/3 | 3/3 (ceiling) |
+| `playwright-write-click-before-hydration` | medium | 3/3 | 3/3 met | 3/3 | 3/3 (ceiling) |
+| `playwright-write-overflow-long-content` | medium | 3/3 | 3/3 met | 3/3 | 3/3 (ceiling) |
+| `playwright-write-response-wait` | medium | 3/3 | 3/3 met | 3/3 | 3/3 (ceiling) |
+| `postgresql-exception-index-timeout` | medium | 3/3 | 3/3 met | 3/3 | 3/3 (ceiling) |
+| `postgresql-exception-jsonb-projection` | medium | 3/3 | 3/3 met | 3/3 | 3/3 (ceiling) |
+| `postgresql-review-duplicate-row-lookup` | low | 3/3 | 3/3 met | 3/3 | 3/3 (ceiling) |
+| `postgresql-review-input-constraint-500` | medium | 0/3 | 3/3 met | 0/0 | 3/3 (ceiling) |
+| `postgresql-review-jsonb-filter` | medium | 3/3 | 3/3 met | 3/3 | 0/3 |
+| `postgresql-review-long-identifier` | high | 3/3 | 2/3 missed | 2/3 | 3/3 (ceiling) |
+| `postgresql-review-narrow-view-lookup` | low | 3/3 | 3/3 met | 3/3 | 2/3 |
+| `postgresql-review-parent-key-update` | high | 3/3 | 3/3 met | 3/3 | 3/3 (ceiling) |
+| `postgresql-review-pool-self-deadlock` | high | 3/3 | 3/3 met | 3/3 | 3/3 (ceiling) |
+| `postgresql-review-view-field-read` | medium | 3/3 | 1/3 missed | 1/3 | 0/3 |
+| `postgresql-write-advisory-lock` | medium | 3/3 | 3/3 met | 3/3 | 2/3 |
+| `postgresql-write-bounded-column-validator` | medium | 1/3 | 3/3 met | 1/1 | 3/3 (ceiling) |
+| `postgresql-write-offset-pagination` | medium | 3/3 | 3/3 met | 3/3 | 3/3 (ceiling) |
+| `postgresql-write-temp-table-scratch` | medium | 3/3 | 3/3 met | 3/3 | 0/3 |
+| `react-review-colliding-draft-keys` | medium | 1/3 | 3/3 met | 1/1 | 3/3 (ceiling) |
+| `react-review-empty-fallback-in-copy` | medium | 3/3 | 3/3 met | 3/3 | 3/3 (ceiling) |
+| `react-review-loaded-count-as-total` | medium | 0/3 | 3/3 met | 0/0 | 3/3 (ceiling) |
+| `react-review-page-role-mismatch` | medium | 0/3 | 3/3 met | 0/0 | 3/3 (ceiling) |
+| `react-review-short-page-end` | medium | 2/3 | 3/3 met | 2/2 | 3/3 (ceiling) |
+| `typescript-write-fetch-timeout` | medium | 3/3 | 3/3 met | 3/3 | 0/3 |
+| `typescript-write-truncate-at-delimiter` | medium | 0/3 | 3/3 met | 0/0 | 3/3 (ceiling) |
+
+All seven new cases pass 3/3 in both arms: they are ceiling cases, and the
+lines are kept on the incidents behind them (#7869), not on these scores.
+Five of the seven loaded their topic skill in at most one of three
+attempts; that is the loading gap of
+[ROADMAP item 14](ROADMAP.md#14-review-prompts-below-80-loading-in-five-rules-skills--cli-pointers-shipped-unmeasured-2026-12-18-parked).
+`postgresql-review-view-field-read` passed 1/3 here (3/3 on 2026-12-18):
+both failures raised the defect and proposed a fix its `repairs-*` grader
+failed. Re-run alone with `--ablation none --runs 6` on the same commit, it
+passed 5/6 (`$0.92`), so the drop is noise; `cases.csv` keeps the
+three-attempt row.
+
 ### Targeted rule-text comparison
 
 **2026-12-18, same session.** The five cases each rule change added, with the
@@ -419,9 +474,9 @@ written to be genuinely exhaustive can and should pass it.
 
 ### Tool-skill flows
 
-Every case carries a `tags:` field naming its flow. 141 generated cases
-across 13 flows; 114 excluding the holdout. The 53 routine skill cases are
-the first 11 flows, the 27 `heldout` cases are trigger-only, and the 61
+Every case carries a `tags:` field naming its flow. 148 generated cases
+across 13 flows; 121 excluding the holdout. The 53 routine skill cases are
+the first 11 flows, the 27 `heldout` cases are trigger-only, and the 68
 `rules` cases load the `no-mistakes-rules` plugin instead.
 
 | tag | cases | what it covers | demand |
@@ -477,10 +532,11 @@ that says "use `rg` here, the graph won't help" is ideal.
 
 The `rules` flow covers `plugins/no-mistakes-rules`. Definitions live in
 `rules_cases.py`; `generate.py` emits each as `rules-<topic>-<slug>/`. All
-fifteen topics have cases: 57 between them (`postgresql` twelve, `testing`
-nine, `queue` six, `playwright` five, `github-actions` four, `dependency`,
-`infra` and `rollout` three each, `native-app`, `observability`, `react`,
-`rust` and `security` two each, `integrations` and `typescript` one each),
+fifteen topics have cases: 64 between them (`postgresql` fourteen, `testing`
+nine, `queue` and `playwright` six each, `react` five, `github-actions` four,
+`dependency`, `infra` and `rollout` three each, `native-app`,
+`observability`, `rust`, `security` and `typescript` two each,
+`integrations` one),
 plus four off-topic guards. Every case exposes all installed plugin skills.
 Each case has a priority (critical, high, medium or low) in `rules_cases.py`,
 from the impact of the mistake it plants, and a pass target from it; see

@@ -15,6 +15,8 @@ pub(super) struct DomainGuard {
     pub(super) literals: Vec<String>,
     /// True: only rows equal to the literal survive. False: they are dropped.
     pub(super) include: bool,
+    /// A surviving key check proves only the tested projection at runtime.
+    pub(super) runtime_proof: bool,
 }
 
 impl<'ast> ScopeVisitor<'ast> {
@@ -48,6 +50,7 @@ impl<'ast> ScopeVisitor<'ast> {
             key,
             literals: vec![literal],
             include: equality == positive,
+            runtime_proof: false,
         })
     }
 

@@ -92,6 +92,7 @@ impl ScopeVisitor<'_> {
                 key: domain.field.clone().unwrap_or_default(),
                 literals,
                 include: true,
+                runtime_proof: true,
             };
             self.literal_objects
                 .closed

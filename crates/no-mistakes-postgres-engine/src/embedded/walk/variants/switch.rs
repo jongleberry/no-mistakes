@@ -158,6 +158,7 @@ fn case_guards(
         key: key.clone(),
         literals: vec![literal],
         include,
+        runtime_proof: false,
     };
     match test {
         Some(test) => string(test).map(|literal| vec![guard(literal, true)]),

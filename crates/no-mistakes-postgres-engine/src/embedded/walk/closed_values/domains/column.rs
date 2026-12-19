@@ -30,7 +30,10 @@ impl ScopeVisitor<'_> {
                 .into_iter()
                 .map(|row| row.get(key.as_str()).cloned())
                 .collect::<Option<_>>()?,
-            typed: domain.typed,
+            typed: domain.typed
+                && !self.domains().domain_guards.iter().any(|guard| {
+                    guard.runtime_proof && guard.domain == domain.id && guard.key == key
+                }),
         })
     }
 

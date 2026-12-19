@@ -33,7 +33,7 @@ accepted versions before releasing the next batch. A slow index costs time
 without forcing a manual rerun or a duplicate upload.
 
 If Cargo itself times out waiting for the index, the helper also checks its
-upload confirmations and timeout warning and rescans missing versions. Each
+upload confirmations and timeout warning and checks missing versions again. Each
 wait allows five minutes of backoff. Five consecutive publish attempts that
 time out stop the release. A successful batch resets that counter. The
 ten-minute publish step bounds all lookups, uploads and waits within the

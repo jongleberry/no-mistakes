@@ -209,6 +209,7 @@ Read it before configuring the rule.
 - [`playwright-test-flow`](references/rules/playwright-test-flow.md)
 - [`playwright-unique-html-ids`](references/rules/playwright-unique-html-ids.md)
 - [`nextjs-no-caching`](references/rules/nextjs-no-caching.md)
+- [`nextjs-no-interrupt-below-loading`](references/rules/nextjs-no-interrupt-below-loading.md)
 - [`require-storybook-stories`](references/rules/require-storybook-stories.md)
 - [`postgres-no-offset`](references/rules/postgres-no-offset.md)
 - [`postgres-no-test-state-mutation`](references/rules/postgres-no-test-state-mutation.md)

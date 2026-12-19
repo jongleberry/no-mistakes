@@ -1,7 +1,5 @@
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{
-    AssignmentTarget, CallExpression, Expression, IdentifierReference, SimpleAssignmentTarget,
-};
+use oxc_ast::ast::{AssignmentTarget, CallExpression, Expression, IdentifierReference, SimpleAssignmentTarget};
 
 pub(super) fn target<'a, 'b>(
     target: &'b AssignmentTarget<'a>,
@@ -70,5 +68,22 @@ pub(super) fn target_identifier<'a, 'b>(
             target_identifier(&member.object, depth + 1)
         }
         _ => None,
+    }
+}
+
+/// The root binding of a static member-call chain, if it starts from one.
+/// Copying and in-place array methods both carry the root's row objects into
+/// their result, so the chain is walked through any static member call, and a
+/// nested array reached by member reads still belongs to its root binding.
+pub(super) fn chain_root<'a, 'b>(expr: &'b Expression<'a>) -> Option<&'b IdentifierReference<'a>> {
+    match unwrap_ts_wrappers(expr) {
+        Expression::Identifier(identifier) => Some(identifier),
+        Expression::CallExpression(call) => {
+            let Expression::StaticMemberExpression(member) = unwrap_ts_wrappers(&call.callee) else {
+                return None;
+            };
+            chain_root(&member.object)
+        }
+        _ => target_identifier(expr, 0).map(|(root, _)| root),
     }
 }

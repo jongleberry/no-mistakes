@@ -1,4 +1,4 @@
-use super::tests::{mutated, shared};
+use super::{mutated, shared};
 #[test]
 fn callback_row_writes_mutate_the_iterated_array() {
     let source = r#"
@@ -138,3 +138,4 @@ fn callback_row_writes_reach_the_root_through_method_chains() {
     assert_eq!(mutated(source), ["SOURCES"]);
     assert_eq!(shared(source), ["SOURCES"]);
 }
+

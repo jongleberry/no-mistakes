@@ -1,13 +1,16 @@
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
-    AssignmentExpression, BindingPattern, CallExpression, Expression, IdentifierReference, Program,
-    UnaryExpression, UnaryOperator, UpdateExpression,
+    AssignmentExpression, CallExpression, Expression, IdentifierReference, Program, UnaryExpression,
+    UnaryOperator, UpdateExpression,
 };
 use oxc_ast_visit::Visit;
 use oxc_semantic::{Scoping, SymbolId};
 use std::collections::{HashMap, HashSet};
-use targets::{call_receiver, simple_target, target, target_identifier};
+use callbacks::{array_parameter, param_symbols, row_parameter, seeded_accumulator_is_row};
+use targets::{call_receiver, chain_root, simple_target, target, target_identifier};
 
+#[path = "mutation_callbacks.rs"]
+mod callbacks;
 #[path = "mutation_targets.rs"]
 mod targets;
 
@@ -31,6 +34,7 @@ pub(super) fn mutated_names(program: &Program<'_>, scoping: &Scoping) -> Mutatio
         scoping,
         mutations: Mutations::default(),
         row_params: HashMap::new(),
+        array_params: HashMap::new(),
     };
     scan.visit_program(program);
     scan.mutations
@@ -44,6 +48,9 @@ struct Scan<'s> {
     /// parameter's members writes a row the receiver binding shares, whichever
     /// method invoked the callback.
     row_params: HashMap<SymbolId, String>,
+    /// The module binding behind each callback array parameter, which is the
+    /// receiver array itself, so writes use the receiver's own depth rule.
+    array_params: HashMap<SymbolId, String>,
 }
 
 impl Scan<'_> {
@@ -62,11 +69,18 @@ impl Scan<'_> {
                 self.mutations.shared.insert(name);
             }
         } else if depth > 0 || shared {
-            // Reassigning the parameter itself writes nothing the array holds;
-            // a member write or an escape does, and the row is shared.
+            // Reassigning the parameter itself writes nothing the array holds.
+            // A row parameter shares its row object, so any member write is
+            // shared; an array parameter is the receiver array itself and uses
+            // the receiver's own depth rule.
             if let Some(name) = self.row_params.get(&symbol).cloned() {
                 self.mutations.mutated.insert(name.clone());
                 self.mutations.shared.insert(name);
+            } else if let Some(name) = self.array_params.get(&symbol).cloned() {
+                self.mutations.mutated.insert(name.clone());
+                if shared {
+                    self.mutations.shared.insert(name);
+                }
             }
         }
     }
@@ -96,54 +110,45 @@ impl Scan<'_> {
             return;
         };
         for argument in &call.arguments {
-            let params = match argument.as_expression().map(unwrap_ts_wrappers) {
-                Some(Expression::ArrowFunctionExpression(arrow)) => &arrow.params,
-                Some(Expression::FunctionExpression(function)) => &function.params,
+            let (params, expression, body) = match argument.as_expression().map(unwrap_ts_wrappers)
+            {
+                Some(Expression::ArrowFunctionExpression(arrow)) => (
+                    &arrow.params,
+                    arrow.get_expression(),
+                    arrow.get_function_body(),
+                ),
+                Some(Expression::FunctionExpression(function)) => {
+                    (&function.params, None, function.body.as_deref())
+                }
                 _ => continue,
             };
-            for (index, param) in params.items.iter().enumerate() {
-                if !row_parameter(method, index, call.arguments.len() > 1) {
+            let symbols = param_symbols(params);
+            let seeded = call.arguments.len() > 1;
+            for (index, symbol) in symbols.iter().copied().enumerate() {
+                let Some(symbol) = symbol else { continue };
+                if array_parameter(method, index) {
+                    self.array_params.insert(symbol, name.clone());
                     continue;
                 }
-                if let BindingPattern::BindingIdentifier(id) = &param.pattern {
-                    if let Some(symbol) = id.symbol_id.get() {
-                        self.row_params.insert(symbol, name.clone());
+                let row = match method {
+                    "reduce" | "reduceRight" if index == 0 && seeded => {
+                        seeded_accumulator_is_row(
+                            expression,
+                            body,
+                            self.scoping,
+                            symbols.get(1).copied().flatten(),
+                        )
                     }
+                    _ => row_parameter(method, index, seeded),
+                };
+                if row {
+                    self.row_params.insert(symbol, name.clone());
                 }
             }
         }
     }
 }
 
-/// The root binding of a static member-call chain, if it starts from one.
-fn chain_root<'a, 'b>(expr: &'b Expression<'a>) -> Option<&'b IdentifierReference<'a>> {
-    match unwrap_ts_wrappers(expr) {
-        Expression::Identifier(identifier) => Some(identifier),
-        Expression::CallExpression(call) => {
-            let Expression::StaticMemberExpression(member) = unwrap_ts_wrappers(&call.callee) else {
-                return None;
-            };
-            chain_root(&member.object)
-        }
-        _ => None,
-    }
-}
-
-/// Whether a callback parameter at `index` can be one of the array's rows.
-/// Iteration methods hand the element as the first parameter. A reducer hands
-/// it as the second; its accumulator starts as the first row only when the
-/// reduce is unseeded, and a seeded accumulator that stays independent of the
-/// rows is not one of them. A sort comparator is handed two rows. An unknown
-/// method's parameters may all carry rows.
-fn row_parameter(method: &str, index: usize, seeded: bool) -> bool {
-    match method {
-        "reduce" | "reduceRight" => index == 1 || (index == 0 && !seeded),
-        "sort" => index <= 1,
-        "every" | "filter" | "find" | "findIndex" | "findLast" | "findLastIndex" | "flatMap"
-        | "forEach" | "map" | "some" => index == 0,
-        _ => true,
-    }
-}
 
 impl<'a> Visit<'a> for Scan<'_> {
     fn visit_assignment_expression(&mut self, expr: &AssignmentExpression<'a>) {
@@ -192,6 +197,3 @@ impl<'a> Visit<'a> for Scan<'_> {
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 #[path = "mutation_tests.rs"]
 mod tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
-#[path = "mutation_callback_tests.rs"]
-mod callback_tests;

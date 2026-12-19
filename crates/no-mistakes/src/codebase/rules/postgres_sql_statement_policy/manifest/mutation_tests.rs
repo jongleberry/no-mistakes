@@ -151,3 +151,9 @@ fn nested_delete_counts_as_mutation() {
     );
 }
 
+#[path = "mutation_tests/array_param.rs"]
+mod array_param;
+#[path = "mutation_tests/callback.rs"]
+mod callback;
+#[path = "mutation_tests/reduce.rs"]
+mod reduce;

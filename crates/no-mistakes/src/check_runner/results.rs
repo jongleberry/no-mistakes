@@ -52,6 +52,11 @@ pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> 
         mut filesystem_rules,
     } = completed;
     let react_suppression_targets = react.react_suppression_targets.as_slice();
+    if session.check_failures().is_empty() {
+        rules.findings.extend(
+            no_mistakes::codebase::rules::allow_audit::unused_exclusions(root, config, sources)?,
+        );
+    }
     let rule_suppression_sources = rules.suppression_sources.as_slice();
     let audit_directives = config.audits_disable_directives();
     let retain_suppression =

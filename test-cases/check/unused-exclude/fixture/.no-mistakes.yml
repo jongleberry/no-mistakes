@@ -1,0 +1,9 @@
+reportUnusedAllowEntries: report
+rules:
+  - rule: file-extension-policy
+    scope: repository
+    exclude:
+      - src/*.js
+      - gone/*.js
+    options:
+      scopes: [{path: src, bannedExtensions: [.jsx]}]

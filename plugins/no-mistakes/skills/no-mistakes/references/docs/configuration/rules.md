@@ -69,6 +69,12 @@ to override the repository default for its own `unused-allow-entry` diagnostics
 independently of other applications or `severity: advisory`; see
 [allow-entry hygiene](suppressions.md#allow-entry-hygiene).
 
+The same policy audits each application’s `exclude` globs against the visible
+inventory. For example, with only `src/live.js`, `src/*.js` stays silent and
+`gone/*.js` produces `unused-allow-entry`. Remove the stale glob or update its
+path. An incomplete inventory cannot establish that a glob is unused.
+
+
 The repository setting `reportUnusedDisableDirectives: advise | report | ignore`
 audits disable comments independently of rule applications. Its default is
 non-failing advice; unused comments and unknown or disabled rule names are

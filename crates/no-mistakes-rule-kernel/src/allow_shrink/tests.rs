@@ -182,3 +182,46 @@ fn json_documents_keep_enabled_applications() {
     let options = enabled_rule_options(document, Path::new(".no-mistakes.json"), RULE).unwrap();
     assert_eq!(options.len(), 1);
 }
+
+#[test]
+fn follows_only_in_tree_config_links_at_the_base() {
+    use super::git::git;
+    let repo = allow_shrink_repo::committed_configs(&["base-shrink.yml"]);
+    let root = repo.path();
+    let run = |args: &[&str]| git(root, args).unwrap();
+    run(&["mv", ".no-mistakes.yml", "config.yml"]);
+    let link = |name: &str, path: &str| {
+        let fixture = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/rules/github-actions-job-timeouts/allow-shrink")
+            .join(name);
+        let oid = run(&["hash-object", "-w", fixture.to_str().unwrap()]);
+        run(&[
+            "update-index",
+            "--add",
+            "--cacheinfo",
+            "120000",
+            oid.trim(),
+            path,
+        ]);
+    };
+    let commit = || {
+        run(&[
+            "-c",
+            "user.name=test",
+            "-c",
+            "user.email=test@example.invalid",
+            "commit",
+            "-qm",
+            "links",
+        ])
+    };
+    link("root.link", ".no-mistakes.yml");
+    link("fragment.link", ".no-mistakes/rules/app.yml");
+    commit();
+    let files = super::read_base_files(root, "HEAD", None).unwrap();
+    assert_eq!(files.len(), 2);
+    assert!(files.iter().all(|file| file.source.contains(RULE)));
+    link("outside.link", ".no-mistakes.yml");
+    commit();
+    assert!(super::read_base_files(root, "HEAD", None).is_err());
+}

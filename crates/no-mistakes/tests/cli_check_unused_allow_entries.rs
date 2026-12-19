@@ -9,6 +9,11 @@ fn unused_allow_entries_check_json_snapshot() {
     let mut cases = vec![
         ("query", root, PathBuf::new()),
         (
+            "exclude",
+            repository.join("test-cases/check/unused-exclude/fixture"),
+            PathBuf::new(),
+        ),
+        (
             "other_lists",
             repository.join("fixtures/rules/unused-allow-other"),
             PathBuf::new(),

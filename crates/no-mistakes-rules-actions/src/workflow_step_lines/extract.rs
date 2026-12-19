@@ -136,7 +136,8 @@ fn push_field(
     block_key: bool,
     fields: &mut Vec<Field>,
 ) {
-    if let Some((value_line, value)) = extract_value(doc, key_line, val_id, block_key) {
+    let skip_alias = block_key && !matches!(name, "key" | "restore-keys");
+    if let Some((value_line, value)) = extract_value(doc, key_line, val_id, skip_alias) {
         fields.push(Field {
             name: name.to_string(),
             line: key_line,
@@ -159,9 +160,9 @@ fn extract_value(
     doc: &Document,
     key_line: usize,
     val_id: usize,
-    block_key: bool,
+    skip_alias: bool,
 ) -> Option<(usize, String)> {
-    if block_key && doc.is_alias(val_id) {
+    if skip_alias && doc.is_alias(val_id) {
         return None;
     }
     if let Some(text) = doc.scalar_or_primitive(val_id) {

@@ -9,6 +9,8 @@ use std::path::Path;
 mod baseline_scope;
 pub(crate) use baseline_scope::baseline_profiles;
 mod exceptions;
+mod exclusions;
+pub use exclusions::findings as unused_exclusions;
 mod finding;
 pub(crate) use finding::stale_finding;
 mod missing;

@@ -2,6 +2,34 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "aliases": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/cache.yml",
+          "line": 12,
+          "message": "Cache for `.cache/widgets` sets restore-keys. Remove restore-keys so a partial prefix cannot restore another platform or lockfile, or set rejectRestoreKeys to false.",
+          "rule": "github-actions-cache-key-policy",
+          "sourceLine": "restore-keys: *prefix"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-cache-key-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "escaped-hash-path": {
     "exitCode": 1,
     "report": {

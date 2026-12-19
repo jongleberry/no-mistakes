@@ -6,50 +6,24 @@ mod catalog;
 pub use catalog::{catalog_checks_requested, run_domain_checks_with_catalogs};
 mod inputs;
 mod react_dispatch;
+mod rust_live_scan;
 pub use inputs::{DomainCheckInputs, DomainResults};
 
 fn run_selected_domains(inputs: DomainCheckInputs<'_>, audit_queues: bool) -> DomainResults {
     let observer = no_mistakes::diagnostics::current();
-    let manifest_inputs = inputs.clone();
     let manifests = inputs.manifest_catalog();
-    let session = inputs.session;
-    let config_path = inputs.config_path;
-    let tsconfig_path = inputs.tsconfig_path;
-    let root = inputs.root;
-    let react_enabled = inputs.react_enabled;
-    let queues_enabled = inputs.queues_enabled;
-    let integration_enabled = inputs.integration_enabled;
-    let unique_exports_enabled = inputs.unique_exports_enabled;
-    let filesystem_rules_enabled = inputs.filesystem_rules_enabled;
-    let discovered_files = inputs.discovered_files;
-    let facts = inputs.facts;
-    let prepared_playwright = inputs.prepared_playwright;
-    let prepared_react = inputs.prepared_react;
-    let prepared_graph = inputs.prepared_graph;
-    let dependency_graph = inputs.dependency_graph;
-    let prepared_tsconfig = inputs.prepared_tsconfig;
-    let prepared_tsconfig_catalog = inputs.prepared_tsconfig_catalog;
-    let visible_paths = inputs.visible_paths;
-    let sources = inputs.sources;
-    let inferred_roots = inputs.inferred_roots;
-    let config = inputs.config;
-    let (codebase_config, vitest_projects, playwright_projects) = (
-        inputs.codebase_config,
-        inputs.vitest_projects,
-        inputs.playwright_projects,
-    );
-    let workflow_documents = inputs.workflow_documents;
-    let tsconfig_gate_project_inputs = inputs.tsconfig_gate_project_inputs;
-    let defer_suppression = inputs.defer_suppression;
+    let i = &inputs;
     use no_mistakes::codebase::rules::nextjs_redirect_destinations::PreparedConfigResolver;
     let next_config_resolver = PreparedConfigResolver::for_request(
         manifests.as_ref(),
-        prepared_tsconfig_catalog,
-        discovered_files,
-        &session,
-        config,
-        || manifest_inputs.manifest_inputs(),
+        i.prepared_tsconfig_catalog,
+        i.discovered_files,
+        &i.session,
+        i.config,
+        || i.manifest_inputs(),
     );
+    let (fs_config, defer_rust_live_scan) =
+        rust_live_scan::split_config(i.config, i.filesystem_rules_enabled, &i.sources);
 
     let ((react, queues), (mut rules, (integration, (codebase, filesystem_rules)))) = rayon::join(
         || {
@@ -57,26 +31,26 @@ fn run_selected_domains(inputs: DomainCheckInputs<'_>, audit_queues: bool) -> Do
                 || {
                     no_mistakes::diagnostics::with_observer(observer.clone(), || {
                         react_dispatch::run(react_dispatch::Inputs {
-                            session: &session,
-                            root,
-                            enabled: react_enabled,
-                            facts,
-                            prepared: prepared_react,
-                            sources: sources.as_ref(),
-                            defer_suppression,
+                            session: &i.session,
+                            root: i.root,
+                            enabled: i.react_enabled,
+                            facts: i.facts,
+                            prepared: i.prepared_react,
+                            sources: i.sources.as_ref(),
+                            defer_suppression: i.defer_suppression,
                         })
                     })
                 },
                 || {
                     no_mistakes::diagnostics::with_observer(observer.clone(), || {
                         run_queue_check(
-                            root,
-                            prepared_tsconfig_catalog,
-                            queues_enabled,
-                            config,
-                            facts,
-                            &session,
-                            sources.as_ref(),
+                            i.root,
+                            i.prepared_tsconfig_catalog,
+                            i.queues_enabled,
+                            i.config,
+                            i.facts,
+                            &i.session,
+                            i.sources.as_ref(),
                         )
                     })
                 },
@@ -88,24 +62,24 @@ fn run_selected_domains(inputs: DomainCheckInputs<'_>, audit_queues: bool) -> Do
                     no_mistakes::diagnostics::with_observer(observer.clone(), || {
                         run_rules_check(
                             no_mistakes::codebase::rules::PreparedRulesCheck {
-                                session: session.clone(),
-                                root,
-                                config_path: config_path.as_deref(),
-                                tsconfig_path: tsconfig_path.as_deref(),
-                                shared: facts,
-                                prepared_playwright,
-                                config,
-                                prepared_graph,
-                                prepared_tsconfig,
-                                prepared_tsconfig_catalog,
-                                prepared_vitest_projects: vitest_projects,
-                                prepared_playwright_projects: playwright_projects,
-                                inferred_roots: Some(inferred_roots),
-                                sources: Some(sources.as_ref()),
+                                session: i.session.clone(),
+                                root: i.root,
+                                config_path: i.config_path.as_deref(),
+                                tsconfig_path: i.tsconfig_path.as_deref(),
+                                shared: i.facts,
+                                prepared_playwright: i.prepared_playwright,
+                                config: i.config,
+                                prepared_graph: i.prepared_graph,
+                                prepared_tsconfig: i.prepared_tsconfig,
+                                prepared_tsconfig_catalog: i.prepared_tsconfig_catalog,
+                                prepared_vitest_projects: i.vitest_projects,
+                                prepared_playwright_projects: i.playwright_projects,
+                                inferred_roots: Some(i.inferred_roots),
+                                sources: Some(i.sources.as_ref()),
                             },
-                            dependency_graph.as_deref(),
-                            sources.as_ref(),
-                            defer_suppression,
+                            i.dependency_graph.as_deref(),
+                            i.sources.as_ref(),
+                            i.defer_suppression,
                         )
                     })
                 },
@@ -114,13 +88,13 @@ fn run_selected_domains(inputs: DomainCheckInputs<'_>, audit_queues: bool) -> Do
                         || {
                             no_mistakes::diagnostics::with_observer(observer.clone(), || {
                                 run_integration_check(
-                                    &session,
-                                    root,
-                                    integration_enabled,
-                                    config,
-                                    facts,
-                                    prepared_tsconfig_catalog,
-                                    visible_paths,
+                                    &i.session,
+                                    i.root,
+                                    i.integration_enabled,
+                                    i.config,
+                                    i.facts,
+                                    i.prepared_tsconfig_catalog,
+                                    i.visible_paths,
                                 )
                             })
                         },
@@ -131,14 +105,15 @@ fn run_selected_domains(inputs: DomainCheckInputs<'_>, audit_queues: bool) -> Do
                                         observer.clone(),
                                         || {
                                             run_codebase_check_with_catalog(CodebaseCheckInputs {
-                                                session: &session,
-                                                root,
-                                                config: codebase_config,
-                                                prepared_tsconfig_catalog,
-                                                enabled: unique_exports_enabled,
-                                                facts,
-                                                inferred_roots,
-                                                defer_suppression,
+                                                session: &i.session,
+                                                root: i.root,
+                                                config: i.codebase_config,
+                                                prepared_tsconfig_catalog: i
+                                                    .prepared_tsconfig_catalog,
+                                                enabled: i.unique_exports_enabled,
+                                                facts: i.facts,
+                                                inferred_roots: i.inferred_roots,
+                                                defer_suppression: i.defer_suppression,
                                             })
                                         },
                                     )
@@ -148,22 +123,22 @@ fn run_selected_domains(inputs: DomainCheckInputs<'_>, audit_queues: bool) -> Do
                                         observer.clone(),
                                         || {
                                             run_filesystem_rules_check_with_facts(
-                                                root,
-                                                config,
-                                                filesystem_rules_enabled,
-                                                discovered_files,
+                                                i.root,
+                                                fs_config.as_ref(),
+                                                i.filesystem_rules_enabled,
+                                                i.discovered_files,
                                                 no_mistakes::codebase::rules::filesystem_dispatch::PreparedFilesystemRuleInputs {
-            session: Some(&session),
-                                                    snapshot: visible_paths,
+                                                    session: Some(&i.session),
+                                                    snapshot: i.visible_paths,
                                                     next_config_resolver: next_config_resolver.as_ref(),
-                                                    sources: std::sync::Arc::clone(&sources),
-                                                    vitest_catalog: vitest_projects,
-                                                    workflow_documents,
-                                                    tsconfig_gate_project_inputs,
-                                                    config_path: config_path.as_deref(),
+                                                    sources: std::sync::Arc::clone(&i.sources),
+                                                    vitest_catalog: i.vitest_projects,
+                                                    workflow_documents: i.workflow_documents,
+                                                    tsconfig_gate_project_inputs: i.tsconfig_gate_project_inputs,
+                                                    config_path: i.config_path.as_deref(),
                                                 },
-                                                Some(facts),
-                                                defer_suppression,
+                                                Some(i.facts),
+                                                i.defer_suppression,
                                             )
                                         },
                                     )
@@ -175,10 +150,22 @@ fn run_selected_domains(inputs: DomainCheckInputs<'_>, audit_queues: bool) -> Do
             )
         },
     );
+    let filesystem_rules = if defer_rust_live_scan {
+        rust_live_scan::append_deferred(
+            filesystem_rules,
+            i.root,
+            i.config,
+            i.discovered_files,
+            &i.sources,
+            i.defer_suppression,
+        )
+    } else {
+        filesystem_rules
+    };
     let queues = queues.map(|(task, audit)| {
-        if audit_queues && session.check_failures().is_empty() {
+        if audit_queues && i.session.check_failures().is_empty() {
             if let Ok(output) = &mut rules {
-                let audit = audit.complete(config);
+                let audit = audit.complete(i.config);
                 output
                     .suppression_sources
                     .extend(std::iter::repeat_n(None, audit.len()));

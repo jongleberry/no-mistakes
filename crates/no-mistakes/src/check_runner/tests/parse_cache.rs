@@ -390,3 +390,53 @@ fn advisory_coverage_patch_reuses_single_ts_parse_for_declaration_baselines() {
         "advisory coverage declaration lookup must not trigger a second TS parse: {work:#?}"
     );
 }
+
+#[test]
+fn check_runner_reuses_shared_rust_parses_for_live_repository_scan() {
+    let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/test-no-live-repository-scan/rust/shared");
+    let fixture = crate::test_support::materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+    let observer = no_mistakes::diagnostics::InvocationObserver::new(true);
+    let session =
+        no_mistakes::codebase::analysis_session::AnalysisSession::new(Some(Arc::clone(&observer)));
+    let results = {
+        let _guard = no_mistakes::diagnostics::InvocationGuard::install(Arc::clone(&observer));
+        super::super::run_all::run_all_with_session_options(
+            &session,
+            root.clone(),
+            None,
+            None,
+            false,
+            false,
+            super::super::run_all::AnalysisOptions::default(),
+        )
+        .unwrap()
+    };
+    let live_scan: Vec<_> = results
+        .rules
+        .iter()
+        .filter(|finding| finding.rule == "test-no-live-repository-scan")
+        .collect();
+    let correspondence: Vec<_> = results
+        .rules
+        .iter()
+        .filter(|finding| finding.rule == "test-correspondence")
+        .collect();
+    assert_eq!(live_scan.len(), 2, "{:#?}", results.rules);
+    assert!(live_scan.iter().all(|f| f.file != "src/excluded.rs"));
+    assert_eq!(correspondence.len(), 3, "{:#?}", results.rules);
+    let work = observer.snapshot().work;
+    assert_eq!(
+        work.get("rust.syn_parses"),
+        Some(&3),
+        "live-repository scan must reuse the shared Rust syntax parse: {work:#?}"
+    );
+    assert_eq!(
+        session
+            .visible_paths(&root)
+            .source_store_for(&root)
+            .rust_parse_count(),
+        3
+    );
+}

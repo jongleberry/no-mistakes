@@ -11,7 +11,10 @@ The command emits a structured report containing category counts, stable site
 keys, baseline additions and stale entries, unmarked lock sites (`unmarked`
 when `requireReasonComment` is configured), unresolved SQL inputs, and
 unresolved summaries grouped by reason (`unanalyzedByReason`) and root-relative
-directory (`unanalyzedByDirectory`). By default (`baselineUnanalyzed: false`),
+directory (`unanalyzedByDirectory`). The `sites` array is the complete current
+inventory for successfully scanned files, including sites already present in
+the baseline; `added` and `removed` are the baseline comparison. By default
+(`baselineUnanalyzed: false`),
 an unresolved input is not lock-free and prevents baseline creation or pruning,
 and the exit status is 0 for a clean report or a successful baseline rewrite and
 1 when additions, stale entries, unmarked sites, or unresolved inputs remain.

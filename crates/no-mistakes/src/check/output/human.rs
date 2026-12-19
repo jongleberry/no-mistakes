@@ -2,7 +2,7 @@ use super::text::{diagnostic_line, print_baseline, print_skipped_rules_human};
 use super::SafeText;
 use crate::check_runner::CheckResults;
 use crate::human_findings::{
-    group_by, locations_preview, outcome_summary, without_location_prefix,
+    check_full_list_pointer, group_by, locations_preview, outcome_summary, without_location_prefix,
 };
 use no_mistakes::codebase::rules::RuleFinding;
 use no_mistakes::codebase::unique_exports::UniqueExportFinding;
@@ -159,12 +159,13 @@ fn print_advisory_group(group: &[&RuleFinding]) {
         group.len(),
         SafeText(advisory_message(first))
     );
-    let locations = locations_preview(group, |finding| {
+    let location = |finding: &RuleFinding| {
         let message = without_location_prefix(&finding.file, finding.line, &finding.message);
         match message.column {
             Some(column) => format!("{}:{}:{}", SafeText(&finding.file), finding.line, column),
             None => format!("{}:{}", SafeText(&finding.file), finding.line),
         }
-    });
+    };
+    let locations = locations_preview(group, location, check_full_list_pointer(&first.rule));
     diagnostic_line!("  locations: {locations}");
 }

@@ -12,9 +12,10 @@ JSON and YAML print a findings array by default. With
 Markdown adds a `## diagnostics` section when the flag is set and diagnostics
 exist. Non-empty human stdout prints blocking findings first, then advisories;
 repeated advisories with the same kind, job, and message collapse into one
-occurrence group with a bounded location list. A final count summary says
-whether the check passed. Paths stdout contains findings only. Structured
-output keeps one entry per finding.
+occurrence group with a bounded location list. An `and N more` remainder names
+`no-mistakes queues check --format json` as the complete listing. A final count
+summary says whether the check passed. Paths stdout contains findings only.
+Structured output keeps one entry per finding.
 
 Both `queues check` and aggregate `check` print unresolved worker
 `.rateLimit()` receiver warnings, untraceable `RateLimitError` abstentions, and

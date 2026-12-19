@@ -234,10 +234,12 @@ is accepted by async `check()` and `analyzeProject()` check reports.
 Non-empty `check --format human` output prints blocking findings first, then
 advisories. Repeated advisories with the same rule and message collapse into one
 occurrence group: the advisory detail prints once, followed by a bounded list
-of locations and an `and N more` remainder when needed. Every blocking finding remains an
-individual line. A final `check passed` or `check failed` line summarizes the
-blocking and advisory counts. Structured output keeps one entry per finding or
-advisory.
+of locations and an `and N more` remainder when needed. That remainder names the
+complete listing: `no-mistakes postgres lock-inventory` for PostgreSQL lock
+sites (including entries hidden because they are already baselined), otherwise
+`no-mistakes check --format json`. Every blocking finding remains an individual
+line. A final `check passed` or `check failed` line summarizes the blocking and
+advisory counts. Structured output keeps one entry per finding or advisory.
 
 ### GitHub annotations
 

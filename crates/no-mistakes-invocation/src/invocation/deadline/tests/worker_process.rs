@@ -2,7 +2,6 @@ use std::io::Read;
 use std::process::{Command, Stdio};
 use std::thread::JoinHandle;
 use std::time::Duration;
-use wait_timeout::ChildExt;
 
 pub(super) fn run_isolated(module: &str, test: &str, guard: &str, body: impl FnOnce()) {
     if std::env::var_os(guard).is_some() {
@@ -23,21 +22,27 @@ pub(super) fn run_isolated(module: &str, test: &str, guard: &str, body: impl FnO
     // it printed, and so a chatty child cannot block on a full pipe.
     let stdout = drain(child.stdout.take().expect("piped stdout"));
     let stderr = drain(child.stderr.take().expect("piped stderr"));
-    let status = child
-        .wait_timeout(Duration::from_secs(10))
-        .expect("wait for isolated test process");
+    // wait_timeout on Unix depends on SIGCHLD delivery after its initial
+    // status check. Observe this child directly even if no signal arrives.
+    let started = super::clock::now();
+    let bound = Duration::from_secs(10);
+    let status = loop {
+        let remaining = bound.saturating_sub(started.elapsed());
+        if remaining.is_zero() {
+            break None;
+        }
+        if let Some(status) = child.try_wait().expect("poll isolated test process") {
+            break Some(status);
+        }
+        std::thread::sleep(remaining.min(Duration::from_millis(10)));
+    };
     let Some(status) = status else {
-        // A child that already exited means the parent lost its SIGCHLD wakeup;
-        // a child still running means the test body is stuck.
-        let child_state = match child.try_wait() {
-            Ok(Some(status)) => format!("had already exited with {status}"),
-            Ok(None) => "was still running".to_string(),
-            Err(error) => format!("could not be polled: {error}"),
-        };
+        let child_state = child.try_wait();
+        let elapsed = started.elapsed();
         let _ = child.kill();
         let _ = child.wait();
         panic!(
-            "isolated test process exceeded its 10 second bound: {test_name}; the child {child_state}\nstdout:\n{}\nstderr:\n{}",
+            "isolated test process exceeded its 10 second bound: {test_name}; child status at {elapsed:?}: {child_state:?}\nstdout:\n{}\nstderr:\n{}",
             collected(stdout),
             collected(stderr)
         );
@@ -71,4 +76,30 @@ fn exact_test_name(module: &str, test: &str) -> String {
     let crate_prefix = format!("{}::", env!("CARGO_CRATE_NAME"));
     let module = module.strip_prefix(&crate_prefix).unwrap_or(module);
     format!("{module}::{test}")
+}
+
+#[cfg(unix)]
+#[test]
+fn isolated_acquisition_observes_exit_with_sigchld_blocked() {
+    use nix::sys::signal::{SigSet, Signal};
+
+    // Only the new test process should inherit the mask. Other libtest
+    // threads may be waiting for their own children via SIGCHLD.
+    let test = "invocation::tests::acquisition_error_boundaries::cli_and_napi_acquisition_release_locks_and_each_deadline_policy";
+    let output = std::thread::spawn(move || {
+        let mut mask = SigSet::empty();
+        mask.add(Signal::SIGCHLD);
+        mask.thread_block().unwrap();
+        Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", test, "--nocapture"])
+            .output()
+            .unwrap()
+    })
+    .join()
+    .unwrap();
+    // An obsolete filter would also exit successfully with zero tests.
+    assert!(
+        output.status.success() && String::from_utf8_lossy(&output.stdout).contains(test),
+        "{output:?}"
+    );
 }

@@ -121,7 +121,7 @@ pub(crate) fn findings(
                         .entry(key)
                         .and_modify(|prev: &mut &ProducerSite| {
                             if (&site.file, site.line) < (&prev.file, prev.line) {
-                                *prev = site
+                                *prev = site;
                             }
                         })
                         .or_insert(site);

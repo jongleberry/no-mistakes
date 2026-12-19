@@ -24,34 +24,58 @@ pub(super) fn unresolved_transactions(
     calls: &[EmbeddedSqlCall],
     grouped: &BTreeMap<usize, Vec<&SqlStatementFileFacts>>,
 ) -> BTreeSet<u32> {
-    calls
-        .iter()
-        .enumerate()
-        .filter(|(index, call)| {
-            ((!call.executor_transaction_known && call.caller_transaction_id.is_none())
-                || call.is_unanalyzable())
-                || grouped.get(index).is_none_or(|versions| {
+    let mut unresolved = BTreeSet::new();
+    for (index, call) in calls.iter().enumerate() {
+        // Resolve executor alternatives only once the SQL effects are available.
+        if !call.candidate_transactions.is_empty()
+            && (call.is_unanalyzable()
+                || grouped.get(&index).is_none_or(|versions| {
                     versions.len() != 1
                         || versions.iter().any(|version| {
-                            (version.parse_failed && !version.lock_writes.ddl_recovery_complete)
-                                || version
-                                    .lock_writes
-                                    .writes
-                                    .iter()
-                                    .any(|write| write.relation.is_none())
-                                || version.lock_writes.transaction_boundary
-                                || version.lock_writes.relation_identity_changed
-                                || version
-                                    .setting_uses
-                                    .iter()
-                                    .any(|setting| setting.name == "search_path")
-                                || (!call.execution_unconditional
-                                    && !version.lock_writes.writes.is_empty())
+                            let facts = &version.lock_writes;
+                            version.parse_failed
+                                || !facts.writes.is_empty()
+                                || facts.transaction_boundary
+                                || facts.relation_identity_changed
+                                || facts.dynamic_setting_name
+                                || !version.setting_uses.is_empty()
+                                || !facts.ddl_events.is_empty()
                         })
-                })
-        })
-        .filter_map(|(_, call)| call.transaction_id.or(call.caller_transaction_id))
-        .collect()
+                }))
+        {
+            unresolved.extend(&call.candidate_transactions);
+        }
+    }
+    unresolved.extend(
+        calls
+            .iter()
+            .enumerate()
+            .filter(|(index, call)| {
+                ((!call.executor_transaction_known && call.caller_transaction_id.is_none())
+                    || call.is_unanalyzable())
+                    || grouped.get(index).is_none_or(|versions| {
+                        versions.len() != 1
+                            || versions.iter().any(|version| {
+                                (version.parse_failed && !version.lock_writes.ddl_recovery_complete)
+                                    || version
+                                        .lock_writes
+                                        .writes
+                                        .iter()
+                                        .any(|write| write.relation.is_none())
+                                    || version.lock_writes.transaction_boundary
+                                    || version.lock_writes.relation_identity_changed
+                                    || version
+                                        .setting_uses
+                                        .iter()
+                                        .any(|setting| setting.name == "search_path")
+                                    || (!call.execution_unconditional
+                                        && !version.lock_writes.writes.is_empty())
+                            })
+                    })
+            })
+            .filter_map(|(_, call)| call.transaction_id.or(call.caller_transaction_id)),
+    );
+    unresolved
 }
 
 pub(super) struct CatalogInvalidations<'a> {

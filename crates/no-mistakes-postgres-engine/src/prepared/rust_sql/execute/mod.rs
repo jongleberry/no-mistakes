@@ -8,6 +8,7 @@ mod origin;
 mod place;
 mod prove;
 mod scope;
+mod targets;
 #[cfg(test)]
 mod tests;
 mod visit;

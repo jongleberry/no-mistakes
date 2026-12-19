@@ -1,3 +1,4 @@
+use super::prove::origin_base as peel;
 use super::scope::Handle;
 use super::Flow;
 use syn::visit::Visit;
@@ -68,6 +69,9 @@ impl<'ast> Visit<'ast> for Flow<'_> {
     }
 
     fn visit_expr_await(&mut self, expr: &'ast ExprAwait) {
+        if let Expr::Async(future) = peel(&expr.base) {
+            return super::control::run_body(self, |flow| flow.visit_block(&future.block));
+        }
         if let Expr::MethodCall(call) = peel(&expr.base) {
             if matches!(call.method.to_string().as_str(), "commit" | "rollback") {
                 if let Some(Handle::Transaction { id, .. }) =
@@ -115,6 +119,14 @@ impl<'ast> Visit<'ast> for Flow<'_> {
     }
 
     fn visit_expr_call(&mut self, call: &'ast ExprCall) {
+        if let Expr::Closure(closure) = super::place::peel_paren(&call.func) {
+            if closure.asyncness.is_none() {
+                for arg in &call.args {
+                    self.visit_expr(arg);
+                }
+                return super::control::invoked(self, closure);
+            }
+        }
         if self.in_fn && !self.dead && is_drop(self, call) {
             if let Some(arg) = call.args.first().and_then(super::scope::moved_name) {
                 if let Some(Handle::Transaction { id, .. }) =
@@ -150,12 +162,12 @@ impl<'ast> Visit<'ast> for Flow<'_> {
     fn visit_expr_closure(&mut self, expr: &'ast ExprClosure) {
         self.locals
             .push(crate::prepared::rust_sql::bindings::Bindings::closure(expr));
-        super::control::isolate(self, |flow| syn::visit::visit_expr_closure(flow, expr));
+        super::control::deferred(self, |flow| syn::visit::visit_expr_closure(flow, expr));
         self.locals.pop();
     }
 
     fn visit_expr_async(&mut self, expr: &'ast ExprAsync) {
-        super::control::isolate(self, |flow| syn::visit::visit_expr_async(flow, expr));
+        super::control::deferred(self, |flow| syn::visit::visit_expr_async(flow, expr));
     }
 
     fn visit_expr_binary(&mut self, expr: &'ast ExprBinary) {
@@ -168,14 +180,6 @@ impl<'ast> Visit<'ast> for Flow<'_> {
         }
         syn::visit::visit_expr_binary(self, expr);
         super::control::compound_assign(self, expr);
-    }
-}
-
-fn peel(expr: &Expr) -> &Expr {
-    match expr {
-        Expr::Try(inner) => peel(&inner.expr),
-        Expr::Paren(inner) => peel(&inner.expr),
-        other => other,
     }
 }
 

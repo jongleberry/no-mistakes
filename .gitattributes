@@ -115,3 +115,4 @@ test-cases/rules/test-no-duplicate-bodies/review/include-scope/spec/lf.test.js t
 
 # The embedded skill copies are parsed at runtime; CRLF would break their frontmatter.
 crates/no-mistakes/skills/**/SKILL.md text eol=lf
+plugins/*/skills/*/SKILL.md text eol=lf

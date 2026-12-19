@@ -7,9 +7,9 @@ test(
   "queueCheck and aggregate check agree on single-flight ordering",
   { skip: !addon?.endsWith(".node") },
   async () => {
-    const api = require("../index.js");
+    const api = require("../../index.js");
     for (const scenario of ["different", "shared"]) {
-      const root = join(__dirname, "../../../test-cases/rules/queue-single-flight", scenario);
+      const root = join(__dirname, "../../../../test-cases/rules/queue-single-flight", scenario);
       const options = { root, config: ".no-mistakes.yml" };
       const findings = await api.queueCheck(options);
       assert.deepEqual(findings, (await api.check(options)).queues);

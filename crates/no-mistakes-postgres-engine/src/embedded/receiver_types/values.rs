@@ -53,7 +53,7 @@ impl Module {
 
     /// Other workspace declarations retain the identity of the local type.
     /// A public alias cannot turn a foreign re-export into a local declaration.
-    pub(super) fn configure_declarations(&mut self, options: &super::EmbeddedSqlOptions) {
+    pub fn configure_declarations(&mut self, options: &super::EmbeddedSqlOptions) {
         for local in self.exports.values() {
             if options.executor_type_names.contains(local)
                 && self

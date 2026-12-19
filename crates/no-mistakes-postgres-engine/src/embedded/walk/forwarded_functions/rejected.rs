@@ -73,44 +73,47 @@ fn positional_argument<'a>(
         let Argument::SpreadElement(spread) = argument else {
             return None;
         };
-        let expressions = fixed_spread_elements(&spread.argument, 0)?;
+        let mut expressions = Vec::new();
+        let complete = spread_prefix(&spread.argument, 0, &mut expressions);
         if let Some(expression) = position
             .checked_sub(runtime_position)
             .and_then(|index| expressions.get(index))
         {
             return *expression;
         }
+        if !complete {
+            return None;
+        }
         runtime_position += expressions.len();
     }
     None
 }
 
-fn fixed_spread_elements<'a>(
+// A partial prefix proves positions it contains, never the offset of a later argument.
+fn spread_prefix<'a>(
     expression: &'a Expression<'a>,
     depth: usize,
-) -> Option<Vec<Option<&'a Expression<'a>>>> {
+    prefix: &mut Vec<Option<&'a Expression<'a>>>,
+) -> bool {
     const MAX_DEPTH: usize = 16;
     const MAX_ELEMENTS: usize = 32;
     if depth >= MAX_DEPTH {
-        return None;
+        return false;
     }
     let Expression::ArrayExpression(array) = unwrap_ts_wrappers(expression) else {
-        return None;
+        return false;
     };
-    if array.elements.len() > MAX_ELEMENTS {
-        return None;
-    }
-    let mut expressions = Vec::new();
-    for element in &array.elements {
-        match element {
-            ArrayExpressionElement::SpreadElement(spread) => {
-                expressions.extend(fixed_spread_elements(&spread.argument, depth + 1)?)
+    for element in array.elements.iter().take(MAX_ELEMENTS) {
+        if prefix.len() == MAX_ELEMENTS {
+            return false;
+        }
+        if let ArrayExpressionElement::SpreadElement(spread) = element {
+            if !spread_prefix(&spread.argument, depth + 1, prefix) {
+                return false;
             }
-            _ => expressions.push(element.as_expression()),
-        }
-        if expressions.len() > MAX_ELEMENTS {
-            return None;
+        } else {
+            prefix.push(element.as_expression());
         }
     }
-    Some(expressions)
+    array.elements.len() <= MAX_ELEMENTS
 }

@@ -130,6 +130,9 @@ pub(super) fn opaque(env: &Env<'_>, ty: &Type, file: &Path, module: &Module) -> 
     }
     match ty {
         Type::Gap(reason) | Type::Generic(reason) => Some(reason.to_string()),
+        Type::Intersection(parts) => parts
+            .iter()
+            .find_map(|part| opaque(env, part, file, module)),
         Type::Name(name) => opaque(env, module.names.get(name)?, file, module),
         Type::Import(source, name) => {
             let (target, _) = (env.resolve)(source, name, file)?;

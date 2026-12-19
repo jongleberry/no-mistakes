@@ -22,12 +22,24 @@ fn analyze(config: std::path::PathBuf, request: serde_json::Value) -> napi::Resu
 
 #[test]
 fn analyze_project_compares_allow_lists_with_the_merge_base_of_a_report_base() {
-    let repo = allow_shrink_repo::committed_config();
-    let config = repo.path().join(".no-mistakes.yml");
-    std::fs::copy(shrink_dir().join("head-shrink.yml"), &config).unwrap();
-    let report = json!({"type": "check", "base": "HEAD"});
-    let batch: serde_json::Value = serde_json::from_str(&analyze(config, report).unwrap()).unwrap();
-    assert_eq!(batch["reports"][0]["result"]["rules"], json!([]), "{batch}");
+    let repo = allow_shrink_repo::committed_configs(&["base-raised.yml", "head-raised.yml"]);
+    let root = repo.path().canonicalize().unwrap();
+    let config = root.join(".no-mistakes.yml");
+    let report = json!({"type": "check", "base": "HEAD~1"});
+    let batch: serde_json::Value =
+        serde_json::from_str(&analyze(config.clone(), report).unwrap()).unwrap();
+    let options = json!({"root": root, "config": config, "base": "HEAD~1"});
+    let standalone: serde_json::Value = serde_json::from_str(
+        &crate::check_json_impl(crate::options::test_json_arg(options.to_string())).unwrap(),
+    )
+    .unwrap();
+    let result = &batch["reports"][0]["result"];
+    assert_eq!(result["rules"][0]["target"], "a.yml#x");
+    assert!(result["rules"][0]["message"]
+        .as_str()
+        .unwrap()
+        .contains("raised maxMinutes from 20 to 25"));
+    assert_eq!(result, &standalone);
 }
 
 #[test]

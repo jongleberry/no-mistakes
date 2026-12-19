@@ -84,18 +84,20 @@ pub(super) fn project(
                             .find(|(options, _)| options == profile)?;
                         facts.pending_relative.typed.module.clone()
                     } else {
-                        let owned = owns_declaration(
-                            declarations,
-                            workspace,
-                            profile,
-                            &resolve,
-                            path,
-                            target,
-                        );
-                        declaration_module(declarations, &declared_modules, target, profile, owned)?
+                        declaration_module(declarations, &declared_modules, target, profile)?
                     };
+                    // Configure a clone: the importing file determines which driver is visible.
                     if entry.as_deref() == Some(target) {
                         module.configure_exports(profile);
+                    } else if owns_declaration(
+                        declarations,
+                        workspace,
+                        profile,
+                        &resolve,
+                        path,
+                        target,
+                    ) {
+                        module.configure_declarations(profile);
                     }
                     Some(module)
                 });

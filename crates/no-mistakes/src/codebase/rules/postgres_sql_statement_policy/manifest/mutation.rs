@@ -130,6 +130,11 @@ impl Scan<'_> {
 
     fn escape(&mut self, argument: &Argument<'_>) {
         let expr = match argument {
+            Argument::SpreadElement(spread)
+                if self.links.scalar_array(&spread.argument, self.scoping) =>
+            {
+                return
+            }
             Argument::SpreadElement(spread) => &spread.argument,
             _ => argument.to_expression(),
         };

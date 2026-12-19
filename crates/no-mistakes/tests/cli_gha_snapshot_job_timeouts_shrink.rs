@@ -127,3 +127,35 @@ fn github_actions_job_timeouts_allow_shrink_matches_snapshot() {
         &["--only", RULE],
     );
 }
+
+#[test]
+fn github_actions_job_timeouts_allow_shrink_locations() {
+    let cases = [
+        (
+            "untargeted",
+            "base-untargeted.yml",
+            "head-untargeted-raised.yml",
+        ),
+        ("comment", "base-raised.yml", "head-comment-key.yml"),
+        (
+            "second_application",
+            "base-duplicate-key.yml",
+            "head-duplicate-key.yml",
+        ),
+    ];
+    let repos = cases.map(|(name, base, head)| {
+        (
+            name,
+            repo(&[(base, ".no-mistakes.yml"), (head, ".no-mistakes.yml")]),
+        )
+    });
+    let inputs = repos
+        .each_ref()
+        .map(|(name, dir)| (*name, dir.path().to_path_buf(), config(dir)));
+    assert_saved_fixture_with_env_and_args(
+        "github_actions_job_timeouts_allow_shrink_locations",
+        &inputs,
+        &[],
+        &["--base", "HEAD~1", "--only", RULE],
+    );
+}

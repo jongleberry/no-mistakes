@@ -36,8 +36,7 @@ pub(super) fn findings(host: &impl ActionsRuleHost) -> Result<Vec<RuleFinding>> 
     let origins = host.rule_application_origins(RULE_ID);
     let mut matcher = Matcher::default();
     let mut findings = Vec::new();
-    let mut sources: BTreeMap<std::path::PathBuf, std::sync::Arc<str>> = BTreeMap::new();
-    let mut targeted = options.into_iter();
+    let mut targeted = applications.into_iter().zip(options);
     for origin in origins {
         let file = relative_slash_path(host.root(), &origin.file);
         // Every enabled head row claims its base counterpart, opted in, targeted or
@@ -53,7 +52,7 @@ pub(super) fn findings(host: &impl ActionsRuleHost) -> Result<Vec<RuleFinding>> 
         if !origin.targeted {
             continue;
         }
-        let Some(options) = targeted.next().flatten() else {
+        let Some((rule, Some(options))) = targeted.next() else {
             continue;
         };
         let default_max = options
@@ -69,13 +68,13 @@ pub(super) fn findings(host: &impl ActionsRuleHost) -> Result<Vec<RuleFinding>> 
             ),
             BaseMatch::New { reason } => (vec![BTreeMap::new()], Some(reason)),
         };
-        if !sources.contains_key(&origin.file) {
-            let source = host
-                .read_path(&origin.file)
-                .with_context(|| format!("{RULE_ID}: cannot read {file}"))?;
-            sources.insert(origin.file.clone(), source);
-        }
-        let source = &sources[&origin.file];
+        // Match compile_options: the last occurrence of a job wins.
+        let indices: BTreeMap<_, _> = options
+            .allow
+            .iter()
+            .enumerate()
+            .map(|(index, entry)| (entry.job.clone(), index))
+            .collect();
         let head = compile_options(options, None).allow;
         let mut violations = Vec::new();
         for base_entries in &candidates {
@@ -86,7 +85,12 @@ pub(super) fn findings(host: &impl ActionsRuleHost) -> Result<Vec<RuleFinding>> 
             }
         }
         for violation in &violations {
-            findings.push(finding(&file, source, violation, unmatched.as_deref()));
+            findings.push(finding(
+                &file,
+                |key| host.allow_item_line(rule, indices[key]),
+                violation,
+                unmatched.as_deref(),
+            ));
         }
     }
     Ok(findings)
@@ -103,7 +107,7 @@ fn base_map(options: Option<&serde_yaml::Value>) -> Result<BTreeMap<String, Opti
 
 fn finding(
     file: &str,
-    source: &str,
+    line: impl FnOnce(&str) -> usize,
     violation: &AllowShrinkViolation,
     unmatched: Option<&str>,
 ) -> RuleFinding {
@@ -116,7 +120,7 @@ fn finding(
         uncovered_lines: Vec::new(),
         rule: RULE_ID.to_string(),
         file: file.to_string(),
-        line: line_of(source, key),
+        line: line(key),
         message: message(violation, unmatched),
         import: None,
         target: Some(key.clone()),
@@ -156,14 +160,6 @@ fn ceiling(value: Option<u64>) -> String {
         Some(minutes) => minutes.to_string(),
         None => "an exemption".to_string(),
     }
-}
-
-fn line_of(source: &str, job: &str) -> usize {
-    source
-        .lines()
-        .position(|line| line.contains(job))
-        .map(|index| index + 1)
-        .unwrap_or(1)
 }
 
 fn missing_base() -> String {

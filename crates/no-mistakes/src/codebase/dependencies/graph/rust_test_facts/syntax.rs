@@ -78,17 +78,16 @@ pub(super) struct Inline {
     pub(super) paths: Vec<ScopedPath>,
 }
 
-pub(super) fn parse(source: &str) -> syn::Result<Parsed> {
-    let syntax = syn::parse_file(source)?;
+pub(super) fn project(syntax: &syn::File) -> Parsed {
     let mut parsed = Parsed {
         test_only: syntax.attrs.iter().any(cfg_test),
         glob: imports::globs(syntax.items.iter()),
         ..Parsed::default()
     };
-    parsed.visit_file(&syntax);
-    libtest::record_names(&mut parsed, &syntax);
+    parsed.visit_file(syntax);
+    libtest::record_names(&mut parsed, syntax);
     macros::check_shadowing(&mut parsed);
-    Ok(parsed)
+    parsed
 }
 
 impl<'ast> Visit<'ast> for Parsed {

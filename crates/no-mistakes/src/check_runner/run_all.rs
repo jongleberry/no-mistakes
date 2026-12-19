@@ -138,6 +138,12 @@ fn run(
             sources: Arc::clone(&sources),
         });
     disable_directives.complete_duplicate_body_audit(&sources, &session)?;
+    let graph = check_plan.canonical_graph_plan.as_ref();
+    if graph.is_some_and(|p| p.rust_test_facts) && check_plan.filesystem_rules_enabled {
+        no_mistakes::codebase::rules::test_no_live_repository_scan::prepare_rust_scans(
+            &root, config, &fs_files, &sources,
+        )?;
+    }
     let dependency_graph = baseline::prepare_after_collect(
         &root,
         &prepared,

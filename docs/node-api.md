@@ -4,6 +4,11 @@ The Node package exposes the same Rust analysis as the CLI. Applications
 receive structured reports directly, without subprocess startup or output
 parsing. Async calls keep CPU-intensive analysis off the JavaScript event loop.
 
+`postgresLockInventory()` returns the same report as `postgres lock-inventory`.
+With reason tracking enabled, optional `reasonCounts` summarizes declared
+categories. Site fields `reasonCategory` and `other` expose the category and
+upstream lock independently of the SQL lock type.
+
 A shared project analysis can answer several questions about the same source
 snapshot. For example, an editor can show the consumers of a changed file
 alongside the tests affected by that change. Each result retains the scope

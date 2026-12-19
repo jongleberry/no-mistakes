@@ -67,6 +67,13 @@ The current validation graph is organized as follows:
   JavaScript formatting, lint,
   duplication, and spelling checks run sequentially in one `ubuntu-latest` job
   so they share one checkout and `pnpm install`.
+- Cargo release tools install through the shared local
+  [`install-cargo-tools`](../../.github/actions/install-cargo-tools/action.yml)
+  action. It downloads the exact release asset directly, verifies its pinned
+  SHA-256, and retries only transient transfer failures inside the caller's
+  existing step deadline. Direct download was chosen over an actions/cache
+  restore because the successful path is already one small release download;
+  a cache probe would add network work without shortening CI's critical path.
 - JavaScript test shards use `ubuntu-latest`: the Oxlint plugin allocator
   aborts on `ubuntu-slim` in this suite, matching the
   [upstream allocator issue](https://github.com/oxc-project/oxc/issues/20331).

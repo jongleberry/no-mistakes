@@ -18,6 +18,7 @@
     {"file":".github/scripts/frontend-lifecycle.test.mts","check":"test-location","target":null},
     {"file":".github/scripts/frontend-memory-accounting-workflow.test.mts","check":"test-location","target":null},
     {"file":".github/scripts/frontend-memory-accounting/install-wheels.test.mts","check":"test-location","target":null},
+    {"file":".github/scripts/install-cargo-tools.test.mts","check":"test-location","target":null},
     {"file":".github/scripts/javascript-coverage-gate.test.mts","check":"test-location","target":null},
     {"file":".github/scripts/libtest-argv-runner.test.mts","check":"test-location","target":null},
     {"file":".github/scripts/linux-api-shards-workflow.test.mts","check":"test-location","target":null},

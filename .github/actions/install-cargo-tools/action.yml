@@ -1,0 +1,13 @@
+name: Install cargo tools
+description: Install pinned cargo tool binaries with checksum verification and bounded download retries
+inputs:
+  tool:
+    description: Comma-separated cargo tool specs, such as cargo-nextest@0.9.151
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        TOOLS: ${{ inputs.tool }}
+      run: bash "$GITHUB_ACTION_PATH/install.sh"

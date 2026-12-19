@@ -269,7 +269,7 @@ jobs:
           save-if: "false"
       - name: Install nextest
         timeout-minutes: 3
-        uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
+        uses: ./.github/actions/install-cargo-tools
         with:
           tool: cargo-nextest@0.9.151
       - name: Check formatting

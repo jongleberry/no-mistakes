@@ -46,3 +46,8 @@ The [Node API reference](../plugins/no-mistakes/skills/no-mistakes/references/do
 contains the CLI mapping, runtime exports, call examples and report fields.
 
 The DynamoDB report from `analyzeDynamodb` (CLI `dynamodb analyze`) lists unverified sends in each file’s optional `unresolvedSendLines` array. These lines do not contribute to `operationsCount`.
+
+The asynchronous `queueCheck` API reports the same `single-flight-ordering`
+findings as `queues check`. Each `QueueCheckFinding` identifies one enqueue
+and names both sites and keys in its message. The aggregate check includes
+these findings in `queues`.

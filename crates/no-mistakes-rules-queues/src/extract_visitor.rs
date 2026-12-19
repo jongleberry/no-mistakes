@@ -89,6 +89,7 @@ impl<'a> Visit<'a> for QueueVisitor<'a> {
     }
 
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
+        super::single_flight::note(self, call);
         super::job_options::note_call(self, call);
         self.note_wait_call(call);
         super::extract_worker_rate_limit::note_call(self, call);

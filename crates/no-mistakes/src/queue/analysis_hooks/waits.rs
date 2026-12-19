@@ -17,7 +17,8 @@ pub(super) fn semantic_demand(
         &context.queue_factory_roles.wait_scopes,
     );
     let build_semantic = needs_semantic
-        && (needs_job_id_scoping(source)
+        && (!context.queue_factory_roles.single_flight.is_empty()
+            || needs_job_id_scoping(source)
             || needs_enqueue_scoping(source, &context.queue_factory_roles)
             || needs_rate_limit_scoping(source)
             || needs_scheduler_scoping(source, &context.queue_factory_roles)

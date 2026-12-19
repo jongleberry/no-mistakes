@@ -16,6 +16,7 @@ fn worker(queue_name: Option<&str>) -> WorkerSite {
         jobs: Vec::new(),
         processor_specifier: None,
         processor_file: None,
+        sweep_calls: Vec::new(),
         wildcard: true,
     }
 }
@@ -29,6 +30,7 @@ fn producer(job: Option<&str>) -> ProducerSite {
         job_import: None,
         raw_job: None,
         worker_index: None,
+        ordering_key: None,
         self_dedup: false,
         priority: crate::extract_model::EnqueuePriority::Unprioritized,
     }

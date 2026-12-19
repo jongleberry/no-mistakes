@@ -34,6 +34,7 @@ pub use wait::ProjectWaitScopes;
 /// for queue, enqueue, worker, and job-scheduler wrappers separately.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct QueueFactoryRoles {
+    pub single_flight: std::collections::BTreeMap<String, Vec<String>>,
     pub queue: Vec<QueueNameFactory>,
     pub enqueue: Vec<EnqueueFactory>,
     pub worker: Vec<WorkerFactory>,

@@ -16,6 +16,7 @@ mod extract_priority;
 mod extract_processor;
 mod extract_record;
 mod extract_visitor;
+mod single_flight;
 mod extract_worker_rate_limit;
 mod factory_resolve;
 pub mod facts;

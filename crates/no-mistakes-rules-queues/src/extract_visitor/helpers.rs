@@ -104,6 +104,7 @@ impl QueueVisitor<'_> {
             line: line_number(self.source, new_expr.span.start),
             queue_name,
             queue_name_import,
+            sweep_calls: Vec::new(),
             wildcard: true,
             jobs: Vec::new(),
             processor_specifier,

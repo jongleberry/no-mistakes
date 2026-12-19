@@ -34,6 +34,3 @@ json_binding!(
     pure
 );
 json_binding!(get_skill_json, "getSkillJson", skill_get_json_impl, pure);
-
-#[cfg(test)]
-mod skills_tests;

@@ -153,6 +153,9 @@ include!("skills_bindings.rs");
 mod dynamodb_bindings_tests;
 
 #[cfg(test)]
+mod skills_bindings_tests;
+
+#[cfg(test)]
 #[path = "suppression_index_tests.rs"]
 mod suppression_index_tests;
 

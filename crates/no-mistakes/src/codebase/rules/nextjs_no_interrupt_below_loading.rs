@@ -83,7 +83,12 @@ pub(crate) fn check(
         )?;
         let apps: Vec<_> = super::target_roots_with_inferred(root, config, rule, &mut inferred)
             .into_iter()
-            .flat_map(|dir| [dir.join("app"), dir.join("src/app")])
+            .flat_map(|dir| {
+                [
+                    dir.join("app"),
+                    no_mistakes_invocation::RepoPath::resolve_os_path(&dir, "src/app"),
+                ]
+            })
             .collect();
         // Propagate once through callable identities. Merely importing a helper
         // from the same module as a redirect must not taint a route.

@@ -1,0 +1,12 @@
+const ROWS = [{ name: "example", meta: { x: 0 } }] as const;
+const size = ROWS.length;
+publish(size, ROWS[0].name);
+ROWS.forEach(row => publish(row.name));
+ROWS.forEach(({ name: label }) => publish(label));
+const any = ROWS.some(Boolean);
+const all = ROWS.every(Boolean);
+const index = ROWS.indexOf(x);
+const found = ROWS.findIndex(Boolean);
+const joined = ROWS.join();
+publish(any, all, index, found, joined);
+export const EXPLAIN_SCENARIO_IDS = ROWS.map(row => row.name);

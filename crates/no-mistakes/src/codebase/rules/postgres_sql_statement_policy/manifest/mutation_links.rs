@@ -1,6 +1,7 @@
 use super::{projection, targets::target_identifier, unwrap_ts_wrappers, Mutations};
 use oxc_ast::ast::{
-    ArrayExpressionElement, BindingPattern, Expression, IdentifierReference, VariableDeclarator,
+    ArrayExpressionElement, BindingPattern, Expression, IdentifierReference, PropertyKey,
+    VariableDeclarator,
 };
 use oxc_semantic::{Scoping, SymbolId};
 use std::collections::{HashMap, HashSet};
@@ -26,11 +27,61 @@ impl Links {
             if projection::fresh(call, scope, &self.arrays))
     }
 
-    pub fn array(&self, id: &IdentifierReference<'_>, scope: &Scoping) -> bool {
+    fn shape(&self, id: &IdentifierReference<'_>, scope: &Scoping) -> Option<&projection::Shape> {
         scope
             .get_reference(id.reference_id())
             .symbol_id()
-            .is_some_and(|s| self.arrays.contains_key(&s))
+            .and_then(|s| self.arrays.get(&s))
+    }
+
+    pub fn scalar_param(
+        &self,
+        receiver: SymbolId,
+        pattern: &BindingPattern<'_>,
+        symbol: SymbolId,
+    ) -> bool {
+        match (self.arrays.get(&receiver), pattern) {
+            (Some(projection::Shape::Scalars), BindingPattern::BindingIdentifier(_)) => true,
+            (Some(projection::Shape::Fields(fields)), BindingPattern::ObjectPattern(obj)) =>
+                obj.properties.iter().any(|p| matches!(&p.key, PropertyKey::StaticIdentifier(key) if fields.contains(key.name.as_str()))
+                    && matches!(&p.value, BindingPattern::BindingIdentifier(id) if id.symbol_id.get() == Some(symbol))
+                ),
+            _ => false,
+        }
+    }
+
+    pub fn scalar_read(
+        &self,
+        expr: &Expression<'_>,
+        scope: &Scoping,
+        rows: &HashMap<SymbolId, SymbolId>,
+    ) -> bool {
+        let Some((root, depth)) = target_identifier(expr, 0) else {
+            return false;
+        };
+        let shape = self.shape(root, scope);
+        match unwrap_ts_wrappers(expr) {
+            Expression::ComputedMemberExpression(_) => {
+                depth == 1 && matches!(shape, Some(projection::Shape::Scalars))
+            }
+            Expression::StaticMemberExpression(m) => {
+                let key = m.property.name.as_str();
+                if depth == 1 && shape.is_some() {
+                    return key == "length";
+                }
+                let row = match unwrap_ts_wrappers(&m.object) {
+                    Expression::ComputedMemberExpression(_) if depth == 2 => shape,
+                    Expression::Identifier(id) => scope
+                        .get_reference(id.reference_id())
+                        .symbol_id()
+                        .and_then(|s| rows.get(&s))
+                        .and_then(|s| self.arrays.get(s)),
+                    _ => None,
+                };
+                matches!(row, Some(projection::Shape::Fields(fields)) if fields.contains(key))
+            }
+            _ => false,
+        }
     }
 
     pub fn record(&mut self, decl: &VariableDeclarator<'_>, scope: &Scoping) {
@@ -53,7 +104,12 @@ impl Links {
             let Expression::StaticMemberExpression(m) = unwrap_ts_wrappers(&call.callee) else {
                 return;
             };
-            if projection::fresh(call, scope, &self.arrays) {
+            if matches!(
+                m.property.name.as_str(),
+                "includes" | "some" | "every" | "indexOf" | "findIndex" | "join"
+            ) && matches!(unwrap_ts_wrappers(&m.object), Expression::Identifier(id) if self.shape(id, scope).is_some())
+                || projection::fresh(call, scope, &self.arrays)
+            {
                 return;
             }
             if projection::copy_receiver(value) {
@@ -74,6 +130,9 @@ impl Links {
                     }
                 }
             }
+            return;
+        }
+        if self.scalar_read(value, scope, &HashMap::new()) {
             return;
         }
         let Some((root, depth)) = target_identifier(value, 0) else {

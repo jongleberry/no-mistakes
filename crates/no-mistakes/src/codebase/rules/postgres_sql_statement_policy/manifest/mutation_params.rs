@@ -94,7 +94,12 @@ impl Scan<'_> {
                         }
                         _ => row_parameter(method, index, seeded),
                     };
-                    if row {
+                    if row
+                        && !(matches!(
+                            unwrap_ts_wrappers(&member.object),
+                            Expression::Identifier(_)
+                        ) && self.links.scalar_param(receiver, &param.pattern, symbol))
+                    {
                         self.row_params.insert(symbol, receiver);
                     }
                 }

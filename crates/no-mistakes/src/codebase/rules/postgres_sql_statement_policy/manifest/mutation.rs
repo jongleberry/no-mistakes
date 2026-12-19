@@ -133,13 +133,9 @@ impl Scan<'_> {
             Argument::SpreadElement(spread) => &spread.argument,
             _ => argument.to_expression(),
         };
-        let root = target_identifier(expr, 0);
-        if matches!(unwrap_ts_wrappers(expr), Expression::StaticMemberExpression(m) if m.property.name == "length")
-            && root.is_some_and(|(id, d)| d == 1 && self.links.array(id, self.scoping))
-        {
-            return;
+        if !self.links.scalar_read(expr, self.scoping, &self.row_params) {
+            self.note(target_identifier(expr, 0), true);
         }
-        self.note(root, true);
     }
 }
 

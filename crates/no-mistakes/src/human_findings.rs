@@ -2,6 +2,33 @@ use std::hash::Hash;
 
 pub(crate) const SHOWN_LOCATIONS: usize = 10;
 
+#[derive(Clone, Copy)]
+pub(crate) enum FullListPointer {
+    CheckJson,
+    QueuesCheckJson,
+    PostgresLockInventory,
+}
+
+impl FullListPointer {
+    fn text(self) -> &'static str {
+        match self {
+            Self::CheckJson => "see all with `no-mistakes check --format json`",
+            Self::QueuesCheckJson => "see all with `no-mistakes queues check --format json`",
+            Self::PostgresLockInventory => {
+                "see all with `no-mistakes check --format json`; for all lock sites including baselined entries, use `no-mistakes postgres lock-inventory`"
+            }
+        }
+    }
+}
+
+pub(crate) fn check_full_list_pointer(rule: &str) -> FullListPointer {
+    if rule.starts_with("postgres-lock-") {
+        FullListPointer::PostgresLockInventory
+    } else {
+        FullListPointer::CheckJson
+    }
+}
+
 pub(crate) fn group_by<'a, T, K>(findings: &'a [T], key: impl Fn(&'a T) -> K) -> Vec<Vec<&'a T>>
 where
     K: Eq + Hash,
@@ -62,7 +89,11 @@ fn column_prefix(rest: &str) -> Option<(usize, &str)> {
     Some((column, text.strip_prefix(' ').unwrap_or(text)))
 }
 
-pub(crate) fn locations_preview<T>(findings: &[&T], location: impl Fn(&T) -> String) -> String {
+pub(crate) fn locations_preview<T>(
+    findings: &[&T],
+    location: impl Fn(&T) -> String,
+    full_list: FullListPointer,
+) -> String {
     let shown = findings
         .iter()
         .take(SHOWN_LOCATIONS)
@@ -73,7 +104,7 @@ pub(crate) fn locations_preview<T>(findings: &[&T], location: impl Fn(&T) -> Str
     if hidden == 0 {
         shown
     } else {
-        format!("{shown}, and {hidden} more")
+        format!("{shown}, and {hidden} more; {}", full_list.text())
     }
 }
 

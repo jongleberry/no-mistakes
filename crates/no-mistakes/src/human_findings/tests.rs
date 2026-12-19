@@ -39,12 +39,46 @@ fn location_preview_hides_locations_after_ten() {
     let locations = (1..=12).collect::<Vec<_>>();
     let refs = locations.iter().collect::<Vec<_>>();
     assert_eq!(
-        super::locations_preview(&refs[..10], |line| line.to_string()),
+        super::locations_preview(
+            &refs[..10],
+            |line| line.to_string(),
+            super::FullListPointer::CheckJson
+        ),
         "1, 2, 3, 4, 5, 6, 7, 8, 9, 10"
     );
     assert_eq!(
-        super::locations_preview(&refs, |line| line.to_string()),
-        "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, and 2 more"
+        super::locations_preview(
+            &refs,
+            |line| line.to_string(),
+            super::FullListPointer::CheckJson
+        ),
+        "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, and 2 more; see all with `no-mistakes check --format json`"
+    );
+}
+
+#[test]
+fn location_preview_points_lock_sites_at_the_inventory() {
+    let locations = (1..=11).collect::<Vec<_>>();
+    let refs = locations.iter().collect::<Vec<_>>();
+    assert_eq!(
+        super::locations_preview(
+            &refs,
+            |line| line.to_string(),
+            super::check_full_list_pointer("postgres-lock-written-rows-only")
+        ),
+        "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, and 1 more; see all with `no-mistakes check --format json`; for all lock sites including baselined entries, use `no-mistakes postgres lock-inventory`"
+    );
+    assert!(matches!(
+        super::check_full_list_pointer("postgres-no-offset"),
+        super::FullListPointer::CheckJson
+    ));
+    assert_eq!(
+        super::locations_preview(
+            &refs,
+            |line| line.to_string(),
+            super::FullListPointer::QueuesCheckJson
+        ),
+        "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, and 1 more; see all with `no-mistakes queues check --format json`"
     );
 }
 

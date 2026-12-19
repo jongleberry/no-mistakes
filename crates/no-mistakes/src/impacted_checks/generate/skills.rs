@@ -6,6 +6,7 @@
 //! a generic check named after a `check` rule. There is no table from file extension to topic.
 //! Frameworks, languages and topics with no signal here get no pointer.
 use super::super::{CheckCommand, CheckKind, ImpactedChecksSkill};
+use crate::codebase::dependencies::graph::prefix_project_globs;
 use crate::codebase::lockfile::detect_planning_manager;
 use crate::codebase::rules::rule_skills::rule_skill;
 use crate::config::v2::postgres_project_pattern;
@@ -71,18 +72,24 @@ pub(super) fn impacted_skills(signals: &SkillSignals<'_>) -> Vec<ImpactedChecksS
         "dependency-rules",
         &mut changed().filter(|file| is_dependency_file(file)),
     );
-    let postgres = project_matcher(signals.config, |project, root| {
+    let postgres = project_matcher(signals.config, |project| {
         let postgres = project.postgres.as_ref()?;
-        Some(prefixed(root, &postgres.sql_include))
+        Some(
+            postgres
+                .sql_include
+                .iter()
+                .map(|pattern| postgres_project_pattern(project.root.as_deref(), pattern))
+                .collect(),
+        )
     });
     add(
         "postgresql-rules",
         &mut changed().filter(|file| postgres(file)),
     );
-    let queues = project_matcher(signals.config, |project, root| {
+    let queues = project_matcher(signals.config, |project| {
         let queues = &project.queues;
-        Some(prefixed(
-            root,
+        Some(prefix_project_globs(
+            project.root.as_deref(),
             &[queues.enqueues.clone(), queues.workers.clone()].concat(),
         ))
     });
@@ -98,17 +105,30 @@ pub(super) fn impacted_skills(signals: &SkillSignals<'_>) -> Vec<ImpactedChecksS
 }
 
 /// A workflow or composite action the `ci` configuration or the GitHub Actions rules scope.
+///
+/// Like `ci_graph`, a workflow directory holds YAML files directly (`.` is the repository root)
+/// and an action directory holds anything beneath it.
 fn is_actions_file(config: &NoMistakesConfig, file: &str) -> bool {
-    let under = |dirs: &[String], yaml_only: bool| {
-        dirs.iter().any(|dir| {
-            let dir = dir.trim_start_matches("./").trim_end_matches('/');
-            file.strip_prefix(dir)
-                .is_some_and(|rest| rest.starts_with('/'))
-                && (!yaml_only || file.ends_with(".yml") || file.ends_with(".yaml"))
-        })
+    let dir_of = |dir: &str| {
+        let dir = dir.trim_start_matches("./").trim_end_matches('/');
+        if dir == "." { "" } else { dir }.to_owned()
     };
-    under(&config.ci.workflow_dirs, true)
-        || under(&config.ci.action_dirs, false)
+    let parent = file.rsplit_once('/').map_or("", |(parent, _)| parent);
+    let lower = file.to_ascii_lowercase();
+    let yaml = lower.ends_with(".yml") || lower.ends_with(".yaml");
+    (yaml
+        && config
+            .ci
+            .workflow_dirs
+            .iter()
+            .any(|dir| dir_of(dir) == parent))
+        || config.ci.action_dirs.iter().any(|dir| {
+            let dir = dir_of(dir);
+            dir.is_empty()
+                || file
+                    .strip_prefix(&dir)
+                    .is_some_and(|rest| rest.starts_with('/'))
+        })
         || is_workflow_or_action_path(file, Path::new(file))
 }
 
@@ -118,22 +138,15 @@ fn is_dependency_file(file: &str) -> bool {
     name == "package.json" || detect_planning_manager(name).is_some()
 }
 
-fn prefixed(root: Option<&str>, patterns: &[String]) -> Vec<String> {
-    patterns
-        .iter()
-        .map(|pattern| postgres_project_pattern(root, pattern))
-        .collect()
-}
-
-/// Matches a file against the globs `select` reads from each project, under that project's root.
+/// Matches a file against the repository-relative globs `select` resolves for each project.
 fn project_matcher(
     config: &NoMistakesConfig,
-    select: impl Fn(&Project, Option<&str>) -> Option<Vec<String>>,
+    select: impl Fn(&Project) -> Option<Vec<String>>,
 ) -> impl Fn(&str) -> bool {
     let patterns: Vec<String> = config
         .projects
         .values()
-        .filter_map(|project| select(project, project.root.as_deref()))
+        .filter_map(select)
         .flatten()
         .collect();
     let set = super::generic::build_globset(&patterns).ok().flatten();

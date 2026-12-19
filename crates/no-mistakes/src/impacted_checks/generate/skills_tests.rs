@@ -26,9 +26,13 @@ fn manifest_path(relative: &str) -> PathBuf {
 }
 
 fn report(files: &[&str]) -> ImpactedChecksReport {
+    report_in("skills", files)
+}
+
+fn report_in(fixture: &str, files: &[&str]) -> ImpactedChecksReport {
     let args = ImpactedChecksArgs {
         files: files.iter().map(PathBuf::from).collect(),
-        root: manifest_path("test-cases/impacted-checks/skills"),
+        root: manifest_path(&format!("test-cases/impacted-checks/{fixture}")),
         config: None,
         tsconfig: None,
         base: None,
@@ -190,4 +194,33 @@ fn every_framework_skill_is_bundled() {
             assert!(bundled.contains(skill), "`{skill}` is not a bundled skill");
         }
     }
+}
+
+fn rooted(files: &[&str]) -> Vec<(String, Vec<String>)> {
+    report_in("skills-rooted", files)
+        .skills
+        .into_iter()
+        .map(|skill| (skill.name, skill.files))
+        .collect()
+}
+
+#[test]
+fn a_queue_glob_that_already_carries_the_project_root_still_matches() {
+    let file = "services/api/src/jobs/run.ts";
+    assert_eq!(
+        rooted(&[file]),
+        vec![("queue-rules".to_string(), vec![file.to_string()])]
+    );
+}
+
+#[test]
+fn a_root_workflow_dir_matches_direct_yaml_children_only() {
+    assert_eq!(
+        rooted(&["ci.yml"]),
+        vec![(
+            "github-actions-rules".to_string(),
+            vec!["ci.yml".to_string()]
+        )]
+    );
+    assert!(rooted(&["sub/ci.yml"]).is_empty());
 }

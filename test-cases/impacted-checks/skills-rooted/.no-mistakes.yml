@@ -1,0 +1,9 @@
+ci:
+  workflowDirs: ["."]
+projects:
+  api:
+    type: server
+    root: services/api
+    include: ["**/*.ts"]
+    queues:
+      enqueues: ["services/api/src/jobs/**/*.ts"]

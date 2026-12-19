@@ -37,7 +37,7 @@ fn flatten_trpc_routers(v2_config: &crate::config::v2::NoMistakesConfig) -> Vec<
         .collect()
 }
 
-fn prefix_project_globs(root: Option<&str>, globs: &[String]) -> Vec<String> {
+pub(crate) fn prefix_project_globs(root: Option<&str>, globs: &[String]) -> Vec<String> {
     let prefix = root
         .map(str::trim)
         .map(|root| root.trim_start_matches("./").trim_end_matches('/'))

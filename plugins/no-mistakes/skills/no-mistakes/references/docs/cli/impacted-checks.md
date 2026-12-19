@@ -191,7 +191,8 @@ done
     { "name": "vitest", "kind": "test", "command": ["vitest", "--project", "unit", "src/foo.test.ts"], "files": ["src/foo.test.ts"] }
   ],
   "warnings": [],
-  "fallback_triggered": false
+  "fallback_triggered": false,
+  "skills": [{ "name": "testing-rules", "files": ["src/foo.test.ts"] }]
 }
 ```
 
@@ -222,8 +223,8 @@ extension to topic:
 |-------|--------|
 | `testing-rules` | A Vitest, Jest, Swift, or .NET plan selected tests. |
 | `playwright-rules` | A Playwright plan selected specs (`testing-rules` as well). |
-| `github-actions-rules` | A changed file under `ci.workflowDirs` (YAML) or `ci.actionDirs`, or a workflow or composite action the GitHub Actions rules scope (`.github/workflows/*.yml`, `.github/actions/*/action.yml`). |
-| `dependency-rules` | A changed `package.json`, or an npm, pnpm, Yarn, or Bun lockfile. |
+| `github-actions-rules` | A changed YAML file directly inside a `ci.workflowDirs` directory (`.` is the repository root; subdirectories do not count), a changed file anywhere under `ci.actionDirs`, or a workflow or composite action the GitHub Actions rules scope (`.github/workflows/*.yml`, `.github/actions/*/action.yml`). |
+| `dependency-rules` | A changed `package.json`, or `package-lock.json`, `npm-shrinkwrap.json`, `pnpm-lock.yaml`, `yarn.lock`, or `bun.lock`. The binary `bun.lockb` does not count. |
 | `postgresql-rules` | A changed file matching a project's `postgres.sqlInclude`, under that project's `root`. |
 | `queue-rules` | A changed file matching a project's `queues.enqueues` or `queues.workers`, under that project's `root`. |
 | any `check` rule's skill | A generic check whose `name` is a `check` rule ID, such as `lockfile-allowlist`; the skill is the one `check` names for that rule. |

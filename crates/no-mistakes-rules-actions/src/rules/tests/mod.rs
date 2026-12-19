@@ -158,6 +158,10 @@ impl ActionsRuleHost for TestActionsHost<'_> {
             .collect()
     }
 
+    fn allow_item_line(&self, _rule: &RuleDef, _index: usize) -> usize {
+        1
+    }
+
     fn effective_rule_analysis(&self, rule: &RuleDef) -> Result<EffectiveRuleAnalysis> {
         if let Some(resolved) = rule.resolved_analysis {
             let mut policy = resolved;

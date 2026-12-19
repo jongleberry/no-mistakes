@@ -73,6 +73,7 @@ pub trait ActionsRuleHost: RuleSources + SuppressionSources + Sync {
     fn root(&self) -> &Path;
     fn resolve_path(&self, path: &Path) -> PathBuf;
     fn rule_applications(&self, rule_id: &str) -> Vec<&RuleDef>;
+    fn allow_item_line(&self, rule: &RuleDef, index: usize) -> usize;
     fn effective_rule_analysis(&self, rule: &RuleDef) -> Result<EffectiveRuleAnalysis>;
     fn unanalyzable_override(&self) -> Option<Unanalyzable>;
     fn rule_path_filter(&self, rule: &RuleDef) -> Result<RulePathFilter>;

@@ -1,0 +1,84 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "comment": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": ".no-mistakes.yml",
+          "line": 1,
+          "message": "directive for `github-actions-job-timeouts` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "# no-mistakes-disable-next-line github-actions-job-timeouts -- earlier mention",
+          "target": "github-actions-job-timeouts"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".no-mistakes.yml",
+          "line": 10,
+          "message": "allow entry `a.yml#x` raised maxMinutes from 20 to 25; lower the limit, or justify the increase in a reviewed change",
+          "rule": "github-actions-job-timeouts",
+          "sourceLine": "- job: a.yml#x",
+          "target": "a.yml#x"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-job-timeouts"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "second_application": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".no-mistakes.yml",
+          "line": 15,
+          "message": "allow entry `a.yml#x` raised maxMinutes from 20 to 25; lower the limit, or justify the increase in a reviewed change",
+          "rule": "github-actions-job-timeouts",
+          "sourceLine": "- job: a.yml#x",
+          "target": "a.yml#x"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-job-timeouts"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "untargeted": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

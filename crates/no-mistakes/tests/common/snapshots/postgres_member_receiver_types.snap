@@ -879,6 +879,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "app/declared.mts",
+          "line": 55,
+          "message": "app/declared.mts:55: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "export function callable(c: Callable) { c.client.query('TRUNCATE callable_client') }",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "app/declared.mts",
           "line": 7,
           "message": "app/declared.mts:7: executed SQL must not use TRUNCATE",
           "rule": "postgres-sql-statement-policy",
@@ -908,6 +916,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "await client.query('TRUNCATE pooled_table')",
           "target": "TRUNCATE"
+        },
+        {
+          "file": "app/source.mts",
+          "line": 2,
+          "message": "app/source.mts:2: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "export function source(x: QueryExecutor) { x.query('TRUNCATE source_executor') }",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "packages/db/src/pooled.mts",
+          "line": 4,
+          "message": "packages/db/src/pooled.mts:4: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "await client.query('TRUNCATE local_driver')",
+          "target": "TRUNCATE"
         }
       ],
       "skills": [
@@ -932,6 +956,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "reason": "object is not a configured executor",
           "receiver": "logger",
           "sourceLine": "export function fake(logger: Fake) { logger.query('TRUNCATE renamed_fake') }"
+        },
+        {
+          "file": "app/barrel.mts",
+          "line": 7,
+          "reason": "object is not a configured executor",
+          "receiver": "x",
+          "sourceLine": "export function imported(x: Foreign) { x.query('TRUNCATE imported_foreign') }"
         },
         {
           "file": "app/chains.mts",
@@ -1036,6 +1067,20 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "client.query('TRUNCATE declared_generic_method')"
         },
         {
+          "file": "app/declared.mts",
+          "line": 57,
+          "reason": "intersection member: any",
+          "receiver": "outer.client",
+          "sourceLine": "outer.client.query('TRUNCATE loose_client')"
+        },
+        {
+          "file": "app/declared.mts",
+          "line": 59,
+          "reason": "intersection member: any",
+          "receiver": "client",
+          "sourceLine": "client.query('TRUNCATE loose_method')"
+        },
+        {
           "file": "app/gaps.mts",
           "line": 10,
           "reason": "object is not a configured executor",
@@ -1111,7 +1156,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "export function vendored(dependency: QueryExecutor) { dependency.query('TRUNCATE vendor_in_member_node_modules') }"
         }
       ],
-      "unprovenMemberQuerySql": 28,
+      "unprovenMemberQuerySql": 31,
       "warnings": []
     }
   }

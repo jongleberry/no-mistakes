@@ -73,8 +73,42 @@ pub(crate) fn locations_preview<T>(findings: &[&T], location: impl Fn(&T) -> Str
     if hidden == 0 {
         shown
     } else {
-        format!("{shown}, and {hidden} more")
+        let command = json_command(std::env::args_os().skip(1));
+        format!("{shown}, and {hidden} more (see all with {command})")
     }
+}
+
+// Replay selection flags in their original subcommand positions. Only the
+// output format changes, including when human was explicitly requested.
+fn json_command(args: impl Iterator<Item = std::ffi::OsString>) -> String {
+    let mut command = String::from("no-mistakes");
+    let mut args = args;
+    while let Some(arg) = args.next() {
+        let Some(value) = arg.to_str().filter(|s| !s.contains(char::is_control)) else {
+            return "the same invocation with --format json".into();
+        };
+        if value == "--format" {
+            args.next();
+            continue;
+        }
+        if value.starts_with("--format=") {
+            continue;
+        }
+        command.push(' ');
+        if !value.is_empty()
+            && value
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b"-_./=,:@".contains(&b))
+        {
+            command.push_str(value);
+        } else {
+            command.push('\'');
+            command.push_str(&value.replace('\'', "'\\''"));
+            command.push('\'');
+        }
+    }
+    command.push_str(" --format json");
+    command
 }
 
 pub(crate) fn outcome_summary(

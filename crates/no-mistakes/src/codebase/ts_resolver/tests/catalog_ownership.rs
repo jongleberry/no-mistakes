@@ -360,3 +360,29 @@ fn reference_outside_the_visible_snapshot_is_not_loaded() {
     );
     assert_eq!(resolver.resolve("@hidden/value", &entry), None);
 }
+
+#[test]
+fn linked_projects_resolve_the_same_alias_from_each_visible_root() {
+    let root = normalize_path(&PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
+        "../../test-cases/rules/postgres-sql-statement-policy/fixture/scenario-manifest/linked",
+    ));
+    let roots = [root.join("app"), root.join("shared")];
+    let visible = roots
+        .iter()
+        .flat_map(|dir| ["tsconfig.json", "scenarios.mts", "ids.mts"].map(|name| dir.join(name)))
+        .collect::<Vec<_>>();
+    let catalog = TsConfigCatalog::from_visible(&root, &roots, &visible);
+    let visible = visible.into_iter().collect::<crate::fx::PathSet>();
+    let resolver = ScopedImportResolver::new(&catalog, &visible);
+    for dir in roots {
+        let entry = dir.join("scenarios.mts");
+        assert_eq!(
+            catalog.provenance_for(&entry).config,
+            Some(dir.join("tsconfig.json"))
+        );
+        assert_eq!(
+            resolver.resolve("@local/ids", &entry),
+            Some(dir.join("ids.mts"))
+        );
+    }
+}

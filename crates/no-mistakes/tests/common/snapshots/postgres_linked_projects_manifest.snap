@@ -1,0 +1,34 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "linked": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "app/query.mts",
+          "line": 3,
+          "message": "plan scenario `shared-id` for distinct is not exported by planEvidence.scenarioManifests",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "query(\"/* plan-scenario: shared-id */ SELECT DISTINCT id FROM items\")",
+          "target": "plan-evidence"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

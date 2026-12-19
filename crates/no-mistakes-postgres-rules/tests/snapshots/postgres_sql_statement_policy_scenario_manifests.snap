@@ -352,6 +352,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "scan-callback-field": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "scan-deep": {
     "exitCode": 1,
     "report": {
@@ -424,6 +436,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "scan-field": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "scan-fresh": {
     "exitCode": 0,
     "report": {
@@ -447,6 +471,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "postgres-sql-statement-policy option planEvidence.scenarioManifests: binding ROWS in scan-identity.mts is not a static array of string literals: it is changed after its declaration (reached from binding EXPLAIN_SCENARIO_IDS in scan-identity.mts)"
         }
       ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "scan-includes": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
@@ -701,6 +737,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "scan-scalar": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "scan-scalar-elements": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "scan-scalar-reads": {
     "exitCode": 0,
     "report": {
       "advisories": [],

@@ -14,6 +14,11 @@ fn postgres_sql_statement_policy_scenario_manifests() {
         "scan-reattach",
         "scan-nested-spread",
         "scan-return-assignment",
+        "scan-includes",
+        "scan-field",
+        "scan-callback-field",
+        "scan-scalar-elements",
+        "scan-scalar-reads",
         "scan-length",
         "scan-element",
         "scan-fresh",
@@ -96,6 +101,11 @@ fn postgres_sql_statement_policy_scenario_manifests() {
     assert_eq!(reports["scan-reattach"]["exitCode"], 1);
     assert_eq!(reports["scan-nested-spread"]["exitCode"], 1);
     assert_eq!(reports["scan-return-assignment"]["exitCode"], 1);
+    assert_eq!(reports["scan-includes"]["exitCode"], 0);
+    assert_eq!(reports["scan-field"]["exitCode"], 0);
+    assert_eq!(reports["scan-callback-field"]["exitCode"], 0);
+    assert_eq!(reports["scan-scalar-elements"]["exitCode"], 0);
+    assert_eq!(reports["scan-scalar-reads"]["exitCode"], 0);
     assert_eq!(reports["scan-length"]["exitCode"], 0);
     assert_eq!(reports["scan-element"]["exitCode"], 1);
     assert_eq!(reports["scan-fresh"]["exitCode"], 0);

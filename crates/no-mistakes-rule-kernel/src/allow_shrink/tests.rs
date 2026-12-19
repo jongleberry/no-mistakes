@@ -107,7 +107,7 @@ fn replacing_an_exemption_with_a_ceiling_is_a_shrink() {
 const RULE: &str = "github-actions-job-timeouts";
 
 fn read_error(config: &Path, base: &str) -> String {
-    let repo = allow_shrink_repo::committed_config();
+    let repo = allow_shrink_repo::committed_configs(&["base-shrink.yml"]);
     format!(
         "{:#}",
         read_config_at_merge_base(repo.path(), config, base).unwrap_err()
@@ -116,7 +116,7 @@ fn read_error(config: &Path, base: &str) -> String {
 
 #[test]
 fn a_base_that_is_empty_or_not_a_revision_is_rejected() {
-    let repo = allow_shrink_repo::committed_config();
+    let repo = allow_shrink_repo::committed_configs(&["base-shrink.yml"]);
     for base in ["", "  ", "--upload-pack=x", "main branch"] {
         let error = read_config_at_merge_base(repo.path(), Path::new(".no-mistakes.yml"), base)
             .unwrap_err();
@@ -154,7 +154,7 @@ fn a_missing_config_is_an_error() {
 
 #[test]
 fn a_committed_config_is_read_at_the_merge_base() {
-    let repo = allow_shrink_repo::committed_config();
+    let repo = allow_shrink_repo::committed_configs(&["base-shrink.yml"]);
     let document =
         read_config_at_merge_base(repo.path(), Path::new(".no-mistakes.yml"), "HEAD").unwrap();
     assert!(document.contains(RULE), "{document}");

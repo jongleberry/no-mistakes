@@ -178,6 +178,16 @@ impl ActionsRuleHost for NoMistakesActionsHost<'_> {
             .then_some(self.config.loaded_config_path.0.as_deref())
             .flatten()
     }
+    fn allow_item_line(&self, rule: &RuleDef, index: usize) -> usize {
+        super::config_diagnostic::ConfigAnchor::resolve(
+            self.root,
+            self.config,
+            Some(self.sources),
+            rule,
+        )
+        .option_item_line("allow", index)
+    }
+
     fn rule_application_origins(&self, rule_id: &str) -> Vec<ApplicationOrigin> {
         self.config.rule_application_origins(rule_id)
     }

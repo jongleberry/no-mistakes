@@ -19,7 +19,7 @@ fn config(name: &str) -> TestConfig {
 
 fn failure(base: Option<&str>) -> String {
     let config = config("head-shrink.yml");
-    let repo = allow_shrink_repo::committed_config();
+    let repo = allow_shrink_repo::committed_configs(&["base-shrink.yml"]);
     let mut host = TestActionsHost::new(repo.path(), &config);
     host.loaded_config_path = Some(repo.path().join(".no-mistakes.yml"));
     host.allow_shrink_base = base.map(str::to_string);

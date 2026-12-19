@@ -43,7 +43,10 @@ fn location_preview_hides_locations_after_ten() {
         "1, 2, 3, 4, 5, 6, 7, 8, 9, 10"
     );
     assert_eq!(
-        super::locations_preview(&refs, |line| line.to_string()),
+        super::locations_preview(&refs, |line| line.to_string())
+            .split(" (see all with ")
+            .next()
+            .unwrap(),
         "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, and 2 more"
     );
 }
@@ -61,5 +64,26 @@ fn summary_pluralizes_counts() {
     assert_eq!(
         super::outcome_summary("check", false, 0, 1),
         "check passed: 0 blocking findings, 1 advisory"
+    );
+}
+
+#[test]
+fn json_command_quotes_scope_and_replaces_format() {
+    let args = [
+        "check",
+        "--root",
+        "a b's",
+        "--config=x",
+        "--only",
+        "rule",
+        "--format=human",
+    ];
+    assert_eq!(
+        super::json_command(args.into_iter().map(Into::into)),
+        r"no-mistakes check --root 'a b'\''s' --config=x --only rule --format json"
+    );
+    assert_eq!(
+        super::json_command(["check", "a\nb"].into_iter().map(Into::into)),
+        "the same invocation with --format json"
     );
 }

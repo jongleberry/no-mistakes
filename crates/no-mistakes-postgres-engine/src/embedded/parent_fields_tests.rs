@@ -80,3 +80,32 @@ fn runtime_key_guards_clear_only_checked_union_annotations() {
         }
     }
 }
+
+fn guard_calls() -> Vec<(usize, bool)> {
+    let name = "guard-projections.ts";
+    let options = EmbeddedSqlOptions::configured("@example/db", &[]);
+    let facts = extract_embedded_sql_from_source(&fixture(name), &read_fixture(name), &options);
+    facts
+        .calls
+        .iter()
+        .map(|call| {
+            assert!(!call.variants.is_empty(), "{call:#?}");
+            let typed = call.variants[0].type_annotation;
+            assert!(call
+                .variants
+                .iter()
+                .all(|variant| variant.type_annotation == typed));
+            (call.variants.len(), typed)
+        })
+        .collect()
+}
+
+#[test]
+fn guard_projections_compare_cooked_strings() {
+    assert_eq!(guard_calls()[..2], [(2, false), (2, false)]);
+}
+
+#[test]
+fn guard_projections_leave_siblings_unproved() {
+    assert_eq!(guard_calls()[2..], [(1, false), (1, true)]);
+}

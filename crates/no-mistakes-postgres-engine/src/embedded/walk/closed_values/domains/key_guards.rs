@@ -3,7 +3,6 @@ use super::{
     unwrap_ts_wrappers, Arc, Domain, FxHashMap, FxHashSet, RefinedDomain, Row, Rows, ScopeVisitor,
 };
 use crate::embedded::walk::domain_guards::arm_exits;
-use no_mistakes_ts_facts::ast::js_literal;
 use oxc_ast::ast::{BinaryOperator, Expression, IfStatement, LogicalOperator, Statement};
 use oxc_span::GetSpan;
 mod switch;
@@ -177,7 +176,7 @@ fn literal_comparison<'a>(
 
 fn string(expression: &Expression<'_>) -> Option<String> {
     if let Expression::StringLiteral(value) = unwrap_ts_wrappers(expression) {
-        Some(js_literal(value).into_owned())
+        Some(value.value.as_str()?.to_owned())
     } else {
         None
     }

@@ -2402,6 +2402,7 @@ jobs:
           fi
           printf 'Instrumented RUSTFLAGS=%s\n' "$RUSTFLAGS"
           bash .github/scripts/with-resource-samples.sh node .github/scripts/rust-coverage-shards.mts archive target/coverage-bundle
+          if [[ -f "$RUNNER_TEMP/nm-coverage-units" ]]; then cat "$RUNNER_TEMP/nm-coverage-units"; fi
           if [[ "$GITHUB_EVENT_NAME" != pull_request && "$CACHE_HIT" != true ]]; then
             node .github/scripts/cargo-cache-inputs.mts capture "$GITHUB_WORKSPACE" "$RUNNER_TEMP/nm-coverage-cargo-inputs"
           fi
@@ -2551,6 +2552,7 @@ jobs:
           source <(cargo llvm-cov show-env --sh)
           printf 'Instrumented RUSTFLAGS=%s\n' "$RUSTFLAGS"
           bash .github/scripts/with-resource-samples.sh node .github/scripts/rust-coverage-shards.mts archive target/coverage-bundle
+          if [[ -f "$RUNNER_TEMP/nm-coverage-units" ]]; then cat "$RUNNER_TEMP/nm-coverage-units"; fi
       - name: Upload instrumented Rust tests
         id: upload
         if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
@@ -2883,6 +2885,15 @@ jobs:
             node .github/scripts/export-tests-dir-lcov.mts --scoped \
               "$CARGO_LLVM_COV_TARGET_DIR" "$GITHUB_WORKSPACE" \
               target/llvm-cov/nextest-objects.json target/llvm-cov/lcov.info
+          fi
+
+          # Keep raw bytes and the normalized line-hit inventory independently comparable.
+          if [[ "$COVERAGE_SPLIT" == true ]]; then
+            for report in target/llvm-cov/{lcov.info,tests-dir.lcov}; do
+              sha256sum "$report"
+              awk -F '[:,]' '/^SF:/ {file=substr($0,4)} /^DA:/ {print file, $2, ($3 > 0)}' "$report" |
+                LC_ALL=C sort | sha256sum | sed "s|  -$|  $report line hits|"
+            done
           fi
 
       - name: Require Rust tests-command patch coverage

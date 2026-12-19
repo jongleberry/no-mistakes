@@ -30,6 +30,7 @@ fn testing_rules_adapter_and_cli_preserve_contracts() {
                 "message": "backend/modules/format/index.test.mts: no corresponding source file found",
                 "rule": RULE_ID,
             }],
+            "skills": [{ "name": "testing-rules", "rules": [RULE_ID] }],
             "warnings": [],
         })
     );

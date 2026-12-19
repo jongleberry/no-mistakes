@@ -1,0 +1,145 @@
+//! Which bundled rules skills cover what an `impacted-checks` run found.
+//!
+//! Every signal is a fact the run already has: a framework whose plan selected tests, a changed
+//! file inside a configured scope (`ci` directories, project `postgres.sqlInclude`, project
+//! `queues` globs), a changed file the lockfile classifier or the dependency rules recognize, or
+//! a generic check named after a `check` rule. There is no table from file extension to topic.
+//! Frameworks, languages and topics with no signal here get no pointer.
+use super::super::{CheckCommand, CheckKind, ImpactedChecksSkill};
+use crate::codebase::lockfile::detect_planning_manager;
+use crate::codebase::rules::rule_skills::rule_skill;
+use crate::config::v2::postgres_project_pattern;
+use crate::config::v2::schema::{NoMistakesConfig, Project};
+use crate::tests::TestFramework;
+use no_mistakes_rules_actions::consistent_action_pins::is_workflow_or_action_path;
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
+
+/// Skills for the tests a framework's plan selected. Frameworks absent here have no bundled
+/// skill that covers their tests.
+pub(super) const FRAMEWORK_SKILLS: &[(TestFramework, &[&str])] = &[
+    (TestFramework::Vitest, &["testing-rules"]),
+    (TestFramework::Jest, &["testing-rules"]),
+    (
+        TestFramework::Playwright,
+        &["playwright-rules", "testing-rules"],
+    ),
+    (TestFramework::Swift, &["testing-rules"]),
+    (TestFramework::Dotnet, &["testing-rules"]),
+];
+
+pub(super) struct SkillSignals<'a> {
+    pub config: &'a NoMistakesConfig,
+    pub changed_files: &'a [String],
+    /// Selected test files per framework whose plan produced commands.
+    pub framework_files: &'a [(TestFramework, Vec<String>)],
+    pub checks: &'a [CheckCommand],
+}
+
+/// One entry per skill, sorted by name; each lists the report files that triggered it.
+pub(super) fn impacted_skills(signals: &SkillSignals<'_>) -> Vec<ImpactedChecksSkill> {
+    let mut found: BTreeMap<&str, BTreeSet<String>> = BTreeMap::new();
+    let mut add = |skill: &'static str, files: &mut dyn Iterator<Item = &str>| {
+        found
+            .entry(skill)
+            .or_default()
+            .extend(files.map(str::to_owned));
+    };
+    for (framework, files) in signals.framework_files {
+        let skills = FRAMEWORK_SKILLS
+            .iter()
+            .find(|(known, _)| known == framework);
+        for skill in skills.map_or(&[][..], |(_, skills)| *skills) {
+            add(skill, &mut files.iter().map(String::as_str));
+        }
+    }
+    for check in signals
+        .checks
+        .iter()
+        .filter(|c| c.kind == CheckKind::Generic)
+    {
+        if let Some(skill) = rule_skill(&check.name) {
+            add(skill, &mut check.files.iter().map(String::as_str));
+        }
+    }
+    let changed = || signals.changed_files.iter().map(String::as_str);
+    add(
+        "github-actions-rules",
+        &mut changed().filter(|file| is_actions_file(signals.config, file)),
+    );
+    add(
+        "dependency-rules",
+        &mut changed().filter(|file| is_dependency_file(file)),
+    );
+    let postgres = project_matcher(signals.config, |project, root| {
+        let postgres = project.postgres.as_ref()?;
+        Some(prefixed(root, &postgres.sql_include))
+    });
+    add(
+        "postgresql-rules",
+        &mut changed().filter(|file| postgres(file)),
+    );
+    let queues = project_matcher(signals.config, |project, root| {
+        let queues = &project.queues;
+        Some(prefixed(
+            root,
+            &[queues.enqueues.clone(), queues.workers.clone()].concat(),
+        ))
+    });
+    add("queue-rules", &mut changed().filter(|file| queues(file)));
+    found
+        .into_iter()
+        .filter(|(_, files)| !files.is_empty())
+        .map(|(name, files)| ImpactedChecksSkill {
+            name: name.to_owned(),
+            files: files.into_iter().collect(),
+        })
+        .collect()
+}
+
+/// A workflow or composite action the `ci` configuration or the GitHub Actions rules scope.
+fn is_actions_file(config: &NoMistakesConfig, file: &str) -> bool {
+    let under = |dirs: &[String], yaml_only: bool| {
+        dirs.iter().any(|dir| {
+            let dir = dir.trim_start_matches("./").trim_end_matches('/');
+            file.strip_prefix(dir)
+                .is_some_and(|rest| rest.starts_with('/'))
+                && (!yaml_only || file.ends_with(".yml") || file.ends_with(".yaml"))
+        })
+    };
+    under(&config.ci.workflow_dirs, true)
+        || under(&config.ci.action_dirs, false)
+        || is_workflow_or_action_path(file, Path::new(file))
+}
+
+/// A package manifest or a lockfile of a package manager the planner understands.
+fn is_dependency_file(file: &str) -> bool {
+    let name = file.rsplit('/').next().unwrap_or(file);
+    name == "package.json" || detect_planning_manager(name).is_some()
+}
+
+fn prefixed(root: Option<&str>, patterns: &[String]) -> Vec<String> {
+    patterns
+        .iter()
+        .map(|pattern| postgres_project_pattern(root, pattern))
+        .collect()
+}
+
+/// Matches a file against the globs `select` reads from each project, under that project's root.
+fn project_matcher(
+    config: &NoMistakesConfig,
+    select: impl Fn(&Project, Option<&str>) -> Option<Vec<String>>,
+) -> impl Fn(&str) -> bool {
+    let patterns: Vec<String> = config
+        .projects
+        .values()
+        .filter_map(|project| select(project, project.root.as_deref()))
+        .flatten()
+        .collect();
+    let set = super::generic::build_globset(&patterns).ok().flatten();
+    move |file| set.as_ref().is_some_and(|set| set.is_match(file))
+}
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+#[path = "skills_tests.rs"]
+mod tests;

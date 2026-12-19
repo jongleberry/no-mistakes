@@ -3,4 +3,9 @@
 A changed file can require several kinds of validation. The report collects
 applicable checks and explains when a broader fallback was necessary.
 
+When what changed matches a topic a bundled rules skill covers, such as a
+workflow, a lockfile, or selected tests, the report names that skill, so an
+agent that did not load it can read the guidance before it edits. A topic with
+no signal in the run names none.
+
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/impacted-checks.md)

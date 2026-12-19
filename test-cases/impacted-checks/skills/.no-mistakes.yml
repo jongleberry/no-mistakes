@@ -1,0 +1,33 @@
+projects:
+  api:
+    type: server
+    root: services/api
+    include: ["**/*.ts"]
+    queues:
+      enqueues: ["producers/**/*.ts"]
+    postgres:
+      sqlInclude: ["db/**/*.sql"]
+      executors:
+        importSpecifier: "@db"
+tests:
+  vitest:
+    projects:
+      unit:
+        include: ["src/**/*.test.ts"]
+checks:
+  commands:
+    - name: eslint
+      include: ["src/**/*.ts"]
+      exclude: ["src/**/*.test.ts"]
+      command: ["pnpm", "exec", "eslint"]
+      fileArgs: append
+    - name: lockfile-allowlist
+      include: ["**/*.lock", "**/*.yaml"]
+      command: ["no-mistakes", "check", "--only", "lockfile-allowlist"]
+      fileArgs: none
+test_plan:
+  vitest:
+    environments:
+      pre-push:
+        groups:
+          - type: direct

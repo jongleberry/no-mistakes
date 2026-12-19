@@ -1,0 +1,5 @@
+no-mistakes check --only lockfile-allowlist
+pnpm exec eslint src/value.ts
+vitest --project unit src/value.test.ts
+warning: package.json: Could not determine old content of `package.json`. Provide `--base` to enable targeted package dependency analysis; full-suite selection requires global fallback opt-in.
+warning: pnpm-lock.yaml: Could not determine old content of `pnpm-lock.yaml`. Provide `--base` to enable targeted lockfile analysis; full-suite selection requires global fallback opt-in.

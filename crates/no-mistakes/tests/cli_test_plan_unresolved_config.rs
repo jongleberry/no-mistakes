@@ -378,8 +378,13 @@ fn impacted_checks_describes_scoped_fallback_in_text_formats() {
             String::from_utf8_lossy(&output.stderr)
         );
         let text = stdout(&output);
+        let (_, after_note) = text
+            .split_once("note: test selection fallback triggered\n")
+            .unwrap_or_else(|| panic!("{text}"));
         assert!(
-            text.ends_with("note: test selection fallback triggered\n"),
+            after_note
+                .lines()
+                .all(|line| line.contains("Rules skill for these changes: ")),
             "{text}"
         );
         insta::assert_snapshot!(snapshot, text);

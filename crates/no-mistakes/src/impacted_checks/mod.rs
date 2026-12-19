@@ -24,7 +24,8 @@ pub use generate::generate_impacted_checks;
 pub use generate::generate_impacted_checks_with_timing;
 use render::render;
 pub use types::{
-    CheckCommand, CheckKind, ImpactedChecksEmptyResult, ImpactedChecksReport, ImpactedChecksTiming,
+    CheckCommand, CheckKind, ImpactedChecksEmptyResult, ImpactedChecksReport, ImpactedChecksSkill,
+    ImpactedChecksTiming,
 };
 
 #[derive(Args)]

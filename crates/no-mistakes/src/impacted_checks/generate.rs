@@ -9,11 +9,13 @@ mod args;
 mod entrypoints;
 pub(super) mod generic;
 mod prepare;
+mod skills;
 mod test_checks;
 pub(super) use args::plan_args_for;
 use args::{discover_phase, select_phase};
 pub(super) use generic::{dedupe_warnings, generic_checks, merge_generic_checks};
 use prepare::prepare_impacted_checks;
+use skills::{impacted_skills, SkillSignals};
 
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct PlanStats {
@@ -52,6 +54,7 @@ fn generate_impacted_checks_with_timing_and_cache(
     let mut checks: Vec<CheckCommand> = Vec::new();
     let mut warnings: Vec<Warning> = Vec::new();
     let mut fallback_triggered = false;
+    let mut framework_files: Vec<(crate::tests::TestFramework, Vec<String>)> = Vec::new();
 
     if let Some(request) = prepared.prepared_request() {
         if !frameworks.is_empty() {
@@ -73,7 +76,14 @@ fn generate_impacted_checks_with_timing_and_cache(
                 let plan = timing.finish_phase_result(phase, started, plan_result)?;
                 fallback_triggered |= plan.fallback_triggered;
                 warnings.extend(plan.warnings.iter().cloned());
+                let selected_from = checks.len();
                 test_checks::append_test_checks(&mut checks, &plan);
+                if checks.len() > selected_from {
+                    let files = checks[selected_from..]
+                        .iter()
+                        .flat_map(|check| check.files.iter().cloned());
+                    framework_files.push((*framework, files.collect()));
+                }
             }
         }
     }
@@ -91,6 +101,12 @@ fn generate_impacted_checks_with_timing_and_cache(
         .prepared_request()
         .map_or(0, |request| usize::from(request.graph_is_initialized()));
     let checks = merge_generic_checks(prepared.config(), checks, generic);
+    let skills = impacted_skills(&SkillSignals {
+        config: prepared.config(),
+        changed_files: &prepared.changed_files,
+        framework_files: &framework_files,
+        checks: &checks,
+    });
 
     let stats = prepared.stats();
     debug_assert_eq!(stats.graph_builds, graph_builds);
@@ -100,6 +116,7 @@ fn generate_impacted_checks_with_timing_and_cache(
         warnings: dedupe_warnings(warnings),
         fallback_triggered,
         empty_result: None,
+        skills,
     };
     report.empty_result = no_mistakes_impacted_checks::empty_result(&report);
     Ok((report, stats))

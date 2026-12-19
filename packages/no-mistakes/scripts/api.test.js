@@ -1257,6 +1257,15 @@ test("ImpactedChecksOptions publicly exports environment and skipAlways", () => 
   );
 });
 
+test("ImpactedChecksReport publicly exports the skills field and its type", () => {
+  const declarations = readFileSync(join(packageRoot, "ci-types.d.ts"), "utf8");
+  assert.match(
+    declarations,
+    /export interface ImpactedChecksSkill \{[\s\S]*?name: string;[\s\S]*?files\?: string\[\];/,
+  );
+  assert.match(declarations, /skills\?: ImpactedChecksSkill\[\];/);
+});
+
 test("coverage-patch options expose aggregation, Git range and LCOV path controls", () => {
   const declaration = readFileSync(join(packageRoot, "coverage-patch-types.d.ts"), "utf8");
   assert.match(declaration, /export interface CoveragePatchRuleOptions \{/);

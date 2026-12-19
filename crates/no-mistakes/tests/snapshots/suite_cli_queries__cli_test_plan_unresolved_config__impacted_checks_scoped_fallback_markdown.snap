@@ -6,3 +6,5 @@ expression: text
 warning: playwright.config.ts: Test plan fell back because a runner config could not be read statically. Playwright `testMatch` expression `readMatchers()` could not be resolved statically. Use literal string globs or supported regular expression literals.
 warning: vitest.config.ts: Vitest `setupFiles` for project `unit` in `vitest.config.ts` at line 14 is dynamic.
 note: test selection fallback triggered
+- Rules skill for these changes: playwright-rules — load it if you have it; otherwise run: no-mistakes skill playwright-rules
+- Rules skill for these changes: testing-rules — load it if you have it; otherwise run: no-mistakes skill testing-rules

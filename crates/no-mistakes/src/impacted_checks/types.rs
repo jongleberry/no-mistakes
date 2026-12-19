@@ -1,5 +1,6 @@
 pub use no_mistakes_impacted_checks::{
-    CheckCommand, CheckKind, ImpactedChecksEmptyResult, ImpactedChecksTiming, WarningRecord,
+    CheckCommand, CheckKind, ImpactedChecksEmptyResult, ImpactedChecksSkill, ImpactedChecksTiming,
+    WarningRecord,
 };
 
 /// The result of an impacted-checks query.

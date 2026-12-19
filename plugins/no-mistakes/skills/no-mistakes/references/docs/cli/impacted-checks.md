@@ -195,6 +195,41 @@ done
 }
 ```
 
+### Rules skill pointers
+
+When what changed matches a topic a bundled rules skill covers, the report names
+that skill once, so an agent that did not load it can read the guidance before
+it edits or fixes the failure. `--format human` and `md` print one line per
+skill, after the commands, warnings, and fallback note:
+
+```text
+Rules skill for these changes: github-actions-rules — load it if you have it; otherwise run: no-mistakes skill github-actions-rules
+```
+
+`--format json`, `yml`, and the async `impactedChecks()` report add a top-level
+`skills` array, sorted by name, such as
+`[{ "name": "testing-rules", "files": ["src/foo.test.ts"] }]`. `files` lists the
+report files that triggered the skill: changed files for a path signal, the
+selected test files for a test framework. The field is omitted when no signal
+applies, and every other field and line keeps its shape. `--format paths` prints
+nothing new, and a report with no checks still prints a skill line when a
+signal applies. Run `no-mistakes skill <name>` to read a skill.
+
+A skill appears only from facts the run already has; there is no table from file
+extension to topic:
+
+| Skill | Signal |
+|-------|--------|
+| `testing-rules` | A Vitest, Jest, Swift, or .NET plan selected tests. |
+| `playwright-rules` | A Playwright plan selected specs (`testing-rules` as well). |
+| `github-actions-rules` | A changed file under `ci.workflowDirs` (YAML) or `ci.actionDirs`, or a workflow or composite action the GitHub Actions rules scope (`.github/workflows/*.yml`, `.github/actions/*/action.yml`). |
+| `dependency-rules` | A changed `package.json`, or an npm, pnpm, Yarn, or Bun lockfile. |
+| `postgresql-rules` | A changed file matching a project's `postgres.sqlInclude`, under that project's `root`. |
+| `queue-rules` | A changed file matching a project's `queues.enqueues` or `queues.workers`, under that project's `root`. |
+| any `check` rule's skill | A generic check whose `name` is a `check` rule ID, such as `lockfile-allowlist`; the skill is the one `check` names for that rule. |
+
+Other frameworks, languages, and topics have no signal and name no skill.
+
 Execute a trusted JSON report as argument vectors, without invoking a shell:
 
 ```js

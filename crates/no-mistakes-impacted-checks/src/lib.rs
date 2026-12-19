@@ -18,5 +18,5 @@ pub use test_checks::{
 };
 pub use types::{
     empty_result, CheckCommand, CheckKind, ImpactedChecksEmptyResult, ImpactedChecksReport,
-    ImpactedChecksTiming, SelectedTestTarget, TestTarget, WarningRecord,
+    ImpactedChecksSkill, ImpactedChecksTiming, SelectedTestTarget, TestTarget, WarningRecord,
 };

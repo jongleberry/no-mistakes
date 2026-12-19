@@ -72,6 +72,12 @@ fn render_text<W: WarningRecord>(report: &ImpactedChecksReport<W>, bullet: &str)
     if report.fallback_triggered {
         out.push_str("note: test selection fallback triggered\n");
     }
+    for skill in &report.skills {
+        let name = &skill.name;
+        out.push_str(&format!(
+            "{bullet}Rules skill for these changes: {name} — load it if you have it; otherwise run: no-mistakes skill {name}\n"
+        ));
+    }
     out
 }
 

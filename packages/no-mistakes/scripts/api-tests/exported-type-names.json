@@ -245,6 +245,7 @@
   "ImpactedChecksEmptyResult",
   "ImpactedChecksOptions",
   "ImpactedChecksReport",
+  "ImpactedChecksSkill",
   "ImpactedChecksTiming",
   "ImpactedJob",
   "ImpactedWorkflow",

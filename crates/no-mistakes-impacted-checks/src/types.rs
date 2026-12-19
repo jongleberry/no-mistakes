@@ -42,6 +42,17 @@ pub enum CheckKind {
     Generic,
 }
 
+/// A bundled rules skill that covers part of an impacted-checks report.
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+pub struct ImpactedChecksSkill {
+    /// Skill name; `no-mistakes skill <name>` prints its text.
+    pub name: String,
+    /// Report files the skill covers, sorted: changed files for a path signal, selected test
+    /// files for a test-framework signal. Omitted when the signal names no file.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub files: Vec<String>,
+}
+
 /// Minimal warning interface needed for deduplication and text rendering.
 pub trait WarningRecord {
     fn warning_type(&self) -> &str;
@@ -63,6 +74,9 @@ pub struct ImpactedChecksReport<W> {
     /// Present only when the successful report has no changed files or checks.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub empty_result: Option<ImpactedChecksEmptyResult>,
+    /// Rules skills covering what changed, sorted by name; omitted when none applies.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub skills: Vec<ImpactedChecksSkill>,
 }
 
 /// Classify a report that produced no commands.

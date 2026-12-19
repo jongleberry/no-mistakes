@@ -131,6 +131,17 @@ export interface ImpactedChecksEmptyResult {
   message: string;
 }
 
+/** A bundled rules skill that covers part of an impacted-checks report. */
+export interface ImpactedChecksSkill {
+  /** Skill name; `no-mistakes skill <name>` prints its text. */
+  name: string;
+  /**
+   * Report files the skill covers, sorted: changed files for a path signal, selected test files
+   * for a test-framework signal. Omitted when the signal names no file.
+   */
+  files?: string[];
+}
+
 export interface ImpactedChecksReport {
   changed_files: string[];
   checks: CheckCommand[];
@@ -138,6 +149,8 @@ export interface ImpactedChecksReport {
   fallback_triggered: boolean;
   /** Present only when no changed files or impacted checks were found. */
   empty_result?: ImpactedChecksEmptyResult;
+  /** Rules skills covering what changed, sorted by name. Omitted when none applies. */
+  skills?: ImpactedChecksSkill[];
   /** Present only when `timings: true` was requested. */
   timings?: ImpactedChecksTiming[];
 }

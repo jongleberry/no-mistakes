@@ -96,6 +96,7 @@ fn repository_report(files: &[&str]) -> ImpactedChecksReport<()> {
         warnings: Vec::new(),
         fallback_triggered: false,
         empty_result: None,
+        skills: Vec::new(),
     }
 }
 

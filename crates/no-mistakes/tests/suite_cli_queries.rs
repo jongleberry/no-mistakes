@@ -66,6 +66,8 @@ mod cli_react_usages;
 mod cli_server;
 #[path = "cli_server_lang.rs"]
 mod cli_server_lang;
+#[path = "cli_skill.rs"]
+mod cli_skill;
 #[path = "cli_typescript_paths_precedence.rs"]
 mod cli_typescript_paths_precedence;
 #[path = "cli_unique_exports.rs"]

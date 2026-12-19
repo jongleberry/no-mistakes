@@ -112,3 +112,6 @@ test-cases/rules/github-actions-cache-setup-policy/fixture/unavailable/.github/w
 fixtures/coverage/** -text -whitespace
 test-cases/rules/test-no-duplicate-bodies/review/include-scope/spec/crlf.test.js -text whitespace=cr-at-eol
 test-cases/rules/test-no-duplicate-bodies/review/include-scope/spec/lf.test.js text eol=lf
+
+# The embedded skill copies are parsed at runtime; CRLF would break their frontmatter.
+crates/no-mistakes/skills/**/SKILL.md text eol=lf

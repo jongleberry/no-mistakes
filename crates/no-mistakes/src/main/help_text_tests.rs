@@ -86,3 +86,23 @@ fn omitted_tsconfig_help_uses_the_owning_config() {
         "{resolve_check}"
     );
 }
+
+#[test]
+fn top_level_help_points_agents_at_the_skills() {
+    let help = help_text(&["--help"]);
+    assert!(
+        help.contains(
+            "Are you an AI? Use these resources ONLY IF your task specifically asks you to:"
+        ),
+        "{help}"
+    );
+    assert!(
+        help.contains(
+            "SKIP if the no-mistakes skill is already in your context. Otherwise run: no-mistakes skill no-mistakes"
+        ),
+        "{help}"
+    );
+    assert!(help.contains("List them with: no-mistakes skill"), "{help}");
+    let subcommand = help_text(&["skill", "--help"]);
+    assert!(!subcommand.contains("Are you an AI?"), "{subcommand}");
+}

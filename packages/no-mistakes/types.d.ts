@@ -1,6 +1,7 @@
 export * from "./diagnostics-collector";
 export * from "./diagnostics-types";
 export * from "./invocation-types";
+export * from "./skill-types";
 export * from "./traversal-types";
 export * from "./analyze-project-types";
 export * from "./flow-types";

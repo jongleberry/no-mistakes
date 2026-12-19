@@ -136,6 +136,13 @@ export function analyzeTypeScriptModules(
 /** Read-only report of the machine-wide invocation lock; never waits and takes no lock. */
 export function lockStatus(): Promise<import("./invocation-types").LockStatus>;
 
+/** The bundled agent skills with their descriptions; reads no repository and takes no lock. */
+export function listSkills(): Promise<import("./skill-types").SkillList>;
+/** One bundled skill's full SKILL.md text; rejects with the valid names for an unknown name. */
+export function getSkill(
+  options: import("./skill-types").GetSkillOptions,
+): Promise<import("./skill-types").SkillDocument>;
+
 export function resolveConfig(
   options: WithInvocationOptions<ConfigResolveOptions & { view: "declared" }>,
 ): Promise<WithInvocationResult<DeclaredConfig>>;

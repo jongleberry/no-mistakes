@@ -147,6 +147,8 @@ include!("postgres_bindings.rs");
 
 include!("dynamodb_bindings.rs");
 
+include!("skills_bindings.rs");
+
 #[cfg(test)]
 mod dynamodb_bindings_tests;
 

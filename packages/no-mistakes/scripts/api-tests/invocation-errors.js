@@ -56,3 +56,27 @@ test("lockStatus and structured invocation errors have public declarations", () 
     /export function lockStatus\(\): Promise<import\("\.\/invocation-types"\)\.LockStatus>;/,
   );
 });
+
+test("skill APIs have public declarations and take no invocation options", () => {
+  const types = readFileSync(join(packageRoot, "skill-types.d.ts"), "utf8");
+  assert.match(types, /export interface SkillSummary \{\n  name: string;\n  description: string;/);
+  assert.match(types, /export interface SkillList \{\n  skills: SkillSummary\[\];/);
+  assert.match(types, /export interface GetSkillOptions \{[\s\S]*?name: string;/);
+  assert.match(
+    types,
+    /export interface SkillDocument extends SkillSummary \{[\s\S]*?text: string;/,
+  );
+  assert.match(
+    readFileSync(join(packageRoot, "types.d.ts"), "utf8"),
+    /export \* from "\.\/skill-types"/,
+  );
+  const api = readFileSync(join(packageRoot, "index-ci-infra.d.ts"), "utf8");
+  assert.match(
+    api,
+    /export function listSkills\(\): Promise<import\("\.\/skill-types"\)\.SkillList>;/,
+  );
+  assert.match(
+    api,
+    /export function getSkill\(\n  options: import\("\.\/skill-types"\)\.GetSkillOptions,\n\): Promise<import\("\.\/skill-types"\)\.SkillDocument>;/,
+  );
+});

@@ -102,7 +102,9 @@ test("declarations expose invocation controls on every analysis", () => {
       name === "version" ||
       name === "parsePostgresSql" ||
       name === "diagnosticsSnapshot" ||
-      name === "lockStatus"
+      name === "lockStatus" ||
+      name === "listSkills" ||
+      name === "getSkill"
     ) {
       assert.doesNotMatch(declaration, /WithInvocationOptions/);
     } else {

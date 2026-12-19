@@ -56,6 +56,7 @@ pub mod registry_extension_query;
 pub mod routes;
 pub mod rsc_callers_query;
 pub mod server_routes;
+pub mod skills;
 pub mod swift_api;
 pub mod terraform_api;
 #[cfg(any(test, feature = "test-support"))]

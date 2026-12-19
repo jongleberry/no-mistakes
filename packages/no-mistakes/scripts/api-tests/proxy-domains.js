@@ -23,6 +23,11 @@ async function assertProxyDomains(api) {
     view: "declared",
   });
   assert.equal((await api.lockStatus()).command, "lockStatus");
+  assert.equal((await api.listSkills()).command, "listSkills");
+  assert.deepEqual(await api.getSkill({ name: "queue-rules" }), {
+    command: "getSkill",
+    options: { name: "queue-rules" },
+  });
   assert.deepEqual(
     await api.validateMermaidMarkdown({ content: "diagram source", file: "docs/design.md" }),
     {

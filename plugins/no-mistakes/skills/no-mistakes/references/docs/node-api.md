@@ -722,6 +722,8 @@ and `importers` stay TypeScript.
 | `check --write-baseline [--allow-growth]` | `writeCheckBaseline(options)` (`WriteCheckBaselineOptions`) uses `writeCheckBaselineJson` and returns `CheckReport` (with `baselineRatchet.growth` when `allowGrowth: true` accepts growth). A `.jsonl` path selects JSON Lines v2. |
 | `config resolve [--view declared]`           | `resolveConfig(options)`                                                                                                                                                                                                                                                   |
 | `lock status` | `lockStatus()` (shared-lock probe of the selected location without waiting) |
+| `skill [--format json]` | `listSkills()` returns `{ skills: [{ name, description }] }` through `listSkillsJson`; takes no options and no lock |
+| `skill <name> [--format json]` | `getSkill({ name })` returns `{ name, description, text }` through `getSkillJson`; an unknown name rejects with the valid names |
 | `data-pw`                                  | `dataPw(options)`                                                                                                                                                                                                                                                          |
 | `effects`                                  | `effects(options)`                                                                                                                                                                                                                                                         |
 | `rsc-callers`                              | `rscCallers(options)`                                                                                                                                                                                                                                                      |
@@ -875,6 +877,8 @@ TypeScript `@deprecated` annotation.
 | `resolveCheck` | `resolveCheck(options)` |
 | `resolveConfig` | `resolveConfig(options)` returns a resolved report with optional `playwright.httpClientHelpers` (`HttpClientHelper[]`); `resolveConfig({ view: "declared" })` returns `DeclaredConfig` through the same async `resolveConfigJson` binding. |
 | `lockStatus` | `lockStatus()` |
+| `listSkills` | `listSkills()` |
+| `getSkill` | `getSkill({ name })` |
 | `rscCallers` | `rscCallers(options)` |
 | `swiftImporters` | `swiftImporters(options)` |
 | `swiftTestTargets` | `swiftTestTargets(options)` |

@@ -78,6 +78,35 @@ test(
   },
 );
 
+test(
+  "compiled async N-API lists and reads the bundled agent skills",
+  { skip: !compiledAddonPath, timeout: 20_000 },
+  async () => {
+    const api = require("../index.js");
+    const pendingList = api.listSkills();
+    assert.equal(typeof pendingList.then, "function");
+    const { skills } = await pendingList;
+    const names = skills.map((skill) => skill.name);
+    assert.ok(names.includes("no-mistakes") && names.includes("postgresql-rules"), `${names}`);
+    assert.deepEqual(names, [...names].sort());
+    assert.ok(skills.every((skill) => skill.description.length > 0 && !("text" in skill)));
+
+    const document = await api.getSkill({ name: "postgresql-rules" });
+    assert.equal(document.name, "postgresql-rules");
+    assert.ok(document.text.startsWith("---\nname: postgresql-rules\n"));
+    assert.equal(
+      document.description,
+      skills.find((skill) => skill.name === "postgresql-rules").description,
+    );
+
+    await assert.rejects(api.getSkill({ name: "postgres-no-offset" }), (error) => {
+      assert.match(error.message, /unknown skill `postgres-no-offset`/);
+      assert.match(error.message, /Valid skills: .*queue-rules/);
+      return true;
+    });
+  },
+);
+
 function workflowPaths(topology) {
   return topology.workflows.map((workflow) => workflow.path).sort();
 }

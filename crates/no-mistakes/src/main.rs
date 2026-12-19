@@ -28,6 +28,8 @@ mod react;
 mod registry_extension;
 mod rsc_callers;
 mod server;
+#[path = "main/skill_cmd.rs"]
+mod skill_cmd;
 mod swift;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 #[path = "main/test_support.rs"]
@@ -46,8 +48,15 @@ use no_mistakes::playwright;
 use no_mistakes::{ci_run, impacted_checks_run, tests_run, CiArgs, ImpactedChecksArgs, TestsArgs};
 use std::process::ExitCode;
 
+/// Points an agent at the skills that bundle this tool's usage and the rules for writing code.
+const AGENT_FOOTER: &str = "Are you an AI? Use these resources ONLY IF your task specifically asks you to:
+  Find how code connects (dependents, dead code, impacted tests and checks):
+    SKIP if the no-mistakes skill is already in your context. Otherwise run: no-mistakes skill no-mistakes
+  Write or review code against rules (PostgreSQL, queues, React, Rust, ...):
+    SKIP if a matching *-rules skill is already in your context. List them with: no-mistakes skill";
+
 #[derive(Parser)]
-#[command(author, version, about)]
+#[command(author, version, about, after_help = AGENT_FOOTER)]
 struct Cli {
     #[command(flatten)]
     invocation: InvocationArgs,
@@ -110,6 +119,8 @@ enum Command {
     Tests(TestsArgs),
     /// Inspect the machine-wide invocation lock.
     Lock(lock_cmd::LockArgs),
+    /// Print an agent skill's SKILL.md, or list the skills.
+    Skill(skill_cmd::SkillArgs),
     /// Compare categorized changes in local directories.
     Changes(changes_cmd::ChangesArgs),
     /// Analyze lockfile changes (diff packages).

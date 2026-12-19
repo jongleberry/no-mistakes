@@ -190,3 +190,14 @@ fn literal_output_flags_as_paths_do_not_change_text_lock_errors() {
         assert!(output.stdout.is_empty(), "{output:?}");
     }
 }
+
+#[test]
+fn skill_prints_while_the_user_lock_is_held() {
+    let home = tempfile::tempdir().unwrap();
+    let _held = hold_lock(home.path(), "lock-holder");
+    let output = command(home.path(), &["skill", "queue-rules", "--fail-on-lock"]);
+    assert!(output.status.success(), "{output:?}");
+    assert!(String::from_utf8(output.stdout)
+        .unwrap()
+        .starts_with("---\nname: queue-rules\n"));
+}

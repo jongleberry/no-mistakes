@@ -2,8 +2,8 @@
 use super::{
     changes_cmd, check, ci_run, config_cmd, data_pw, dependencies, dynamodb, effects, fetches,
     flow, impacted_checks_run, import_usages, infra, lock_cmd, lockfile, playwright, postgres,
-    queries, queues, react, registry_extension, rsc_callers, server, swift, symbols, tests_run,
-    Command, Direction, ExitCode, Result,
+    queries, queues, react, registry_extension, rsc_callers, server, skill_cmd, swift, symbols,
+    tests_run, Command, Direction, ExitCode, Result,
 };
 use std::io::{self, Write};
 
@@ -13,6 +13,10 @@ enum CommandDispatch {
 }
 
 pub(super) fn run_command(command: Command) -> Result<ExitCode> {
+    // Handled here, not in `run_domain_command`, to keep that match under the complexity cap.
+    if let Command::Skill(args) = command {
+        return skill_cmd::run(args);
+    }
     match run_codebase_command(command)? {
         CommandDispatch::Handled(code) => Ok(code),
         CommandDispatch::Unhandled(command) => match run_domain_command(*command)? {

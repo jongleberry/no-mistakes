@@ -38,6 +38,8 @@ export const {
   infraResourceRefs,
   infraTestFor,
   lockStatus,
+  listSkills,
+  getSkill,
   lockfileDiff,
   playwrightCheck,
   playwrightEdges,

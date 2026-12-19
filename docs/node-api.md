@@ -39,6 +39,9 @@ For Playwright, `testsPlan()` rejects its promise if a project uses a
 does not establish a usable directory. Projects with explicit directories
 can still run when the root directory is unreadable.
 
+`listSkills()` and `getSkill({ name })` return the same bundled agent skills as
+the `skill` command, without a repository or the invocation lock.
+
 The [Node API reference](../plugins/no-mistakes/skills/no-mistakes/references/docs/node-api.md)
 contains the CLI mapping, runtime exports, call examples and report fields.
 

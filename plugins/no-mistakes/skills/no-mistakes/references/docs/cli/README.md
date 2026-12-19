@@ -138,6 +138,7 @@ after the command name. See [Performance diagnostics](diagnostics.md).
 | [`check`](check.md) | Configured project-wide checks. |
 | [`config`](config.md) | Dump the effective resolved configuration ([`config resolve`](config-resolve.md)). |
 | [`lock`](lock.md) | Status of the per-user invocation lock and its holder, without waiting ([`lock status`](lock-status.md)). |
+| [`skill`](skill.md) | Print a bundled agent skill's SKILL.md by name, or list the skills (`*-rules` and `no-mistakes`). |
 | [`lockfile`](lockfile.md) | Show which packages changed between two lockfile versions. |
 | [`tests`](tests.md) | Test plan, impact, explanation, comments, and graphs. |
 | [`playwright`](playwright.md) | Playwright route, selector, and assertion coverage. |

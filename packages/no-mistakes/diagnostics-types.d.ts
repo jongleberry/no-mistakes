@@ -71,12 +71,14 @@ export interface DiagnosticOperations {
   fetches: typeof Api.fetches;
   flow: typeof Api.flow;
   generatePostgresCatalog: typeof Api.generatePostgresCatalog;
+  getSkill: typeof Api.getSkill;
   impactedChecks: typeof Api.impactedChecks;
   importUsages: typeof Api.importUsages;
   importers: typeof Api.importers;
   infraOutputs: typeof Api.infraOutputs;
   infraResourceRefs: typeof Api.infraResourceRefs;
   infraTestFor: typeof Api.infraTestFor;
+  listSkills: typeof Api.listSkills;
   lockStatus: typeof Api.lockStatus;
   lockfileDiff: typeof Api.lockfileDiff;
   changesDiff: typeof Api.changesDiff;

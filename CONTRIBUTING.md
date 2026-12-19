@@ -488,6 +488,16 @@ cannot land untested code. When a Rust test starts reading a new repository
 path, add it to `.github/scripts/rust-input-scope.mts` and to the
 `no-unscoped-repository-input-read` AST rule; `AST analysis` fails until both agree.
 
+## Embedded skills
+
+`no-mistakes skill <name>` prints a skill's `SKILL.md` from text compiled into the
+binary. Published crates cannot read files outside the crate, so
+`crates/no-mistakes/skills/<name>/SKILL.md` holds a byte-for-byte copy of every
+`plugins/*/skills/<name>/SKILL.md`. After editing a skill, or adding or removing
+one, run `node scripts/skill-bundles.cjs --write` and commit the copies;
+`packages/no-mistakes/scripts/skill-bundles.test.js` fails until they match.
+`build.rs` lists the directory, so a new skill needs no Rust change.
+
 ## Shared machines and memory
 
 Release builds, full-workspace tests, `cargo llvm-cov`, and Criterion each use a

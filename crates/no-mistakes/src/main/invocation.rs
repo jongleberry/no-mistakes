@@ -64,8 +64,9 @@ pub(super) fn run_with_output(cli: Cli, output: CliErrorOutput) -> Result<ExitCo
         let prepare = || {
             ExecutionGuard::acquire_for_cli_with_output(cli.invocation.options(), output.clone())
         };
-        // `lock status` must stay answerable while another invocation holds the lock.
-        if !matches!(cli.command, Command::Lock(_)) {
+        // `lock status` must stay answerable while another invocation holds the lock, and
+        // `skill` only prints text compiled into the binary, so it never waits for the lock.
+        if !matches!(cli.command, Command::Lock(_) | Command::Skill(_)) {
             execution_guard = Some(match &observer {
                 Some(observer) => observer.trace("invocation.prepare", TimingKind::Serial, prepare),
                 None => prepare(),

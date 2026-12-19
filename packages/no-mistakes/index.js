@@ -53,6 +53,8 @@ const jsonApis = createJsonApis({
   infraResourceRefs: "infraResourceRefsJson",
   infraTestFor: "infraTestForJson",
   lockStatus: "lockStatusJson",
+  listSkills: "listSkillsJson",
+  getSkill: "getSkillJson",
   lockfileDiff: "lockfileDiffJson",
   validateMermaidMarkdown: "validateMermaidMarkdownJson",
   playwrightCheck: "playwrightCheckJson",
@@ -135,6 +137,8 @@ module.exports.writeCheckBaseline = jsonApis.writeCheckBaseline;
 module.exports.complexity = jsonApis.complexity;
 module.exports.resolveConfig = jsonApis.resolveConfig;
 module.exports.lockStatus = jsonApis.lockStatus;
+module.exports.listSkills = jsonApis.listSkills;
+module.exports.getSkill = jsonApis.getSkill;
 module.exports.ciEnv = jsonApis.ciEnv;
 module.exports.ciImpact = jsonApis.ciImpact;
 module.exports.ciTopology = ciTopology;

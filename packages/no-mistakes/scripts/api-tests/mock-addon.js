@@ -57,6 +57,10 @@ function createMockAddon(collectionGap) {
     },
     lockStatusJson: async (json) =>
       JSON.stringify({ command: "lockStatus", options: JSON.parse(json) }),
+    listSkillsJson: async (json) =>
+      JSON.stringify({ command: "listSkills", options: JSON.parse(json) }),
+    getSkillJson: async (json) =>
+      JSON.stringify({ command: "getSkill", options: JSON.parse(json) }),
     resolveConfigJson: async (json) =>
       JSON.stringify({ command: "resolveConfig", options: JSON.parse(json) }),
     validateMermaidMarkdownJson: async (json) =>

@@ -33,6 +33,7 @@ const RUST_NAPI_BINDING_FILES = [
   "crates/no-mistakes-napi/src/queries.rs",
   "crates/no-mistakes-napi/src/infra_swift.rs",
   "crates/no-mistakes-napi/src/dynamodb_bindings.rs",
+  "crates/no-mistakes-napi/src/skills_bindings.rs",
 ];
 
 const RAW_NATIVE_EXPORTS = {

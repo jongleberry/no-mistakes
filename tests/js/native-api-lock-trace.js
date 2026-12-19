@@ -7,6 +7,8 @@ const path = require("node:path");
 const LOCK_FREE_METHODS = new Set([
   "version",
   "lockStatusJson",
+  "listSkillsJson",
+  "getSkillJson",
   "diagnosticsSnapshotJson",
   "renameNoReplace",
   "acquirePlanningArtifactLock",

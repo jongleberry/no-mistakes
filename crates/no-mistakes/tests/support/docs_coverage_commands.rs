@@ -165,3 +165,29 @@ fn assert_cli_group_has_one_leaf(
         "{group_file} has linked leaf pages; missing {prefix}-<command>.md must be fixed explicitly"
     );
 }
+
+#[test]
+fn skill_command_has_docs_for_cli_and_node() {
+    let root = repo_root();
+    let purpose = read(&root.join("docs/cli/skill.md"));
+    assert!(purpose.contains("[Usage reference]"), "docs/cli/skill.md");
+    let usage =
+        read(&root.join("plugins/no-mistakes/skills/no-mistakes/references/docs/cli/skill.md"));
+    for needle in [
+        "no-mistakes skill",
+        "--format json",
+        "check",
+        "listSkills",
+        "getSkill",
+    ] {
+        assert!(
+            usage.contains(needle),
+            "skill usage reference lacks {needle}"
+        );
+    }
+    let node =
+        read(&root.join("plugins/no-mistakes/skills/no-mistakes/references/docs/node-api.md"));
+    assert!(node.contains("listSkillsJson") && node.contains("getSkillJson"));
+    let skill = read(&root.join("plugins/no-mistakes/skills/no-mistakes/SKILL.md"));
+    assert!(skill.contains("no-mistakes skill <name>"));
+}

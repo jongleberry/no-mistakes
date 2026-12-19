@@ -73,7 +73,8 @@ pub fn extract_with_scope_demand(
     let collected = collect(scoped, demand);
     // The same parse, walked again, for the request-wide importer check to
     // accept or drop. Only files that execute SQL and export such a list pay.
-    let names = if demand.head_calls_only || collected.calls.is_empty() {
+    let executes = !collected.calls.is_empty() || !collected.pending_calls.is_empty();
+    let names = if demand.head_calls_only || !executes {
         Vec::new()
     } else {
         walk::eligible_exports(program)
@@ -105,7 +106,9 @@ pub fn extract_with_scope_demand(
         let mut alternative = finish(trusted);
         alternative.pending_relative.candidates = candidates.clone();
         alternative.pending_relative.spans = spans.clone();
-        if alternative.calls != facts.calls {
+        if alternative.calls != facts.calls
+            || alternative.pending_relative.calls != facts.pending_relative.calls
+        {
             facts.pending_relative.export_trust = Some(Box::new(ExportTrust {
                 names,
                 facts: alternative,

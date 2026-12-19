@@ -66,31 +66,32 @@ fn written_exporters(
             written.extend(exporters.keys().cloned());
             continue;
         };
-        // Parsed files list their specifiers. Others, and `require` forms the
-        // list can omit, are parsed to find out.
-        let targets: Vec<&PathBuf> = match files.get(path) {
-            Some(file) if !source.contains("require") => {
-                let found: BTreeSet<PathBuf> = file
-                    .ts
-                    .imports
-                    .iter()
-                    .filter_map(|import| resolve(&import.specifier, path))
-                    .collect();
-                exporters
-                    .keys()
-                    .filter(|key| found.contains(*key))
-                    .collect()
-            }
-            _ => exporters.keys().collect(),
-        };
-        for target in targets {
-            if target == path {
-                continue;
-            }
-            let reaches = |specifier: &str| resolve(specifier, path).as_ref() == Some(target);
-            if !importer::leaves_unwritten(path, &source, &exporters[target], &reaches) {
-                written.insert(target.clone());
-            }
+        // Every edge spells one of these words.
+        if !["import", "export", "require("]
+            .iter()
+            .any(|word| source.contains(word))
+        {
+            continue;
+        }
+        // The parsed specifier list narrows the files to parse again. An empty
+        // list can mean the facts failed, and it can omit `require` forms.
+        let listed = files
+            .get(path)
+            .map(|file| &file.ts.imports)
+            .filter(|imports| !imports.is_empty() && !source.contains("require("));
+        let found: Option<BTreeSet<PathBuf>> = listed.map(|imports| {
+            imports
+                .iter()
+                .filter_map(|import| resolve(&import.specifier, path))
+                .collect()
+        });
+        let targets: Vec<importer::Exporter<'_>> = exporters
+            .iter()
+            .filter(|(target, _)| *target != path)
+            .filter(|(target, _)| found.as_ref().is_none_or(|found| found.contains(*target)))
+            .collect();
+        if !targets.is_empty() {
+            written.extend(importer::written_by(path, &source, &targets, resolve));
         }
     }
     written

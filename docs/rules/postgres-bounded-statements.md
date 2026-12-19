@@ -210,6 +210,14 @@ When an arrow callback cannot run because its receiver is open, the finding
 names that callback; a callback that is not an arrow function (`map(toTable)`)
 gets the non-arrow reason without a name.
 
+An exported list is another module's to write, so inside a function it stays
+open unless it is a literal `as const` list and every importer in the checked
+tree only reads it. `as const` alone is a type: a cast, or a row handed to a
+function that takes a mutable type, writes it anyway, so the importers are read
+too. Any use the check cannot follow keeps the list open. This trades some
+recall for not proving a statement safe against names that can change. It
+cannot see code outside the checked tree, or an import it cannot resolve.
+
 Guards narrow the members a call can receive. Inside `if (table === 'a_votes')`,
 after `if (table === 'a_votes') return` or `continue`, and inside a switch
 case label, only the rows the comparison admits reach the call, so no finding

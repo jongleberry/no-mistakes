@@ -2,6 +2,359 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "demo": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "cast-written.mts",
+          "line": 14,
+          "message": "cast-written.mts:14: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await write(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "cast-written.mts",
+          "line": 14,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await write(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "independent.mts",
+          "line": 16,
+          "message": "independent.mts:16: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (other.column = 'alpha_id', target.table = 'alpha_rows')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await query(`SELECT ${other.column} FROM ${target.table} LIMIT 1 OFFSET 1`)",
+          "target": "offset"
+        },
+        {
+          "file": "independent.mts",
+          "line": 16,
+          "message": "independent.mts:16: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (other.column = 'alpha_id', target.table = 'beta_rows')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await query(`SELECT ${other.column} FROM ${target.table} LIMIT 1 OFFSET 1`)",
+          "target": "offset"
+        },
+        {
+          "file": "independent.mts",
+          "line": 16,
+          "message": "independent.mts:16: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (other.column = 'alpha_id', target.table = 'gamma_rows')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await query(`SELECT ${other.column} FROM ${target.table} LIMIT 1 OFFSET 1`)",
+          "target": "offset"
+        },
+        {
+          "file": "independent.mts",
+          "line": 16,
+          "message": "independent.mts:16: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (other.column = 'beta_id', target.table = 'alpha_rows')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await query(`SELECT ${other.column} FROM ${target.table} LIMIT 1 OFFSET 1`)",
+          "target": "offset"
+        },
+        {
+          "file": "independent.mts",
+          "line": 16,
+          "message": "independent.mts:16: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (other.column = 'beta_id', target.table = 'beta_rows')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await query(`SELECT ${other.column} FROM ${target.table} LIMIT 1 OFFSET 1`)",
+          "target": "offset"
+        },
+        {
+          "file": "independent.mts",
+          "line": 16,
+          "message": "independent.mts:16: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (other.column = 'beta_id', target.table = 'gamma_rows')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await query(`SELECT ${other.column} FROM ${target.table} LIMIT 1 OFFSET 1`)",
+          "target": "offset"
+        },
+        {
+          "file": "independent.mts",
+          "line": 16,
+          "message": "independent.mts:16: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (other.column = 'gamma_id', target.table = 'alpha_rows')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await query(`SELECT ${other.column} FROM ${target.table} LIMIT 1 OFFSET 1`)",
+          "target": "offset"
+        },
+        {
+          "file": "independent.mts",
+          "line": 16,
+          "message": "independent.mts:16: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (other.column = 'gamma_id', target.table = 'beta_rows')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await query(`SELECT ${other.column} FROM ${target.table} LIMIT 1 OFFSET 1`)",
+          "target": "offset"
+        },
+        {
+          "file": "independent.mts",
+          "line": 16,
+          "message": "independent.mts:16: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (other.column = 'gamma_id', target.table = 'gamma_rows')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await query(`SELECT ${other.column} FROM ${target.table} LIMIT 1 OFFSET 1`)",
+          "target": "offset"
+        },
+        {
+          "file": "pairs.mts",
+          "line": 14,
+          "message": "pairs.mts:14: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (target.column = 'alpha_id', target.table = 'alpha_rows')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await query(`SELECT ${target.column} FROM ${target.table} LIMIT 1 OFFSET 1`)",
+          "target": "offset"
+        },
+        {
+          "file": "pairs.mts",
+          "line": 14,
+          "message": "pairs.mts:14: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (target.column = 'beta_id', target.table = 'beta_rows')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await query(`SELECT ${target.column} FROM ${target.table} LIMIT 1 OFFSET 1`)",
+          "target": "offset"
+        },
+        {
+          "file": "pairs.mts",
+          "line": 14,
+          "message": "pairs.mts:14: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (target.column = 'gamma_id', target.table = 'gamma_rows')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await query(`SELECT ${target.column} FROM ${target.table} LIMIT 1 OFFSET 1`)",
+          "target": "offset"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-inventory",
+            "postgres-no-offset"
+          ]
+        }
+      ],
+      "sqlSkippedStatements": {
+        "postgres-no-offset": 1
+      },
+      "sqlVerdicts": [
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "clean.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            465,
+            672
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "clean.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-offset",
+          "span": [
+            465,
+            672
+          ],
+          "status": "proven-clear",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "independent.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            568,
+            637
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "independent.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-offset",
+          "span": [
+            568,
+            637
+          ],
+          "status": "violation",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "pairs.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            440,
+            510
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "pairs.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-offset",
+          "span": [
+            440,
+            510
+          ],
+          "status": "violation",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "cast-written.mts",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            465,
+            672
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "cast-written.mts",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            465,
+            672
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "importers": {
     "exitCode": 1,
     "report": {
@@ -76,6 +429,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "destructured-param.mts",
+          "line": 14,
+          "message": "destructured-param.mts:14: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await write(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "destructured-param.mts",
+          "line": 14,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await write(",
+          "target": "unanalyzable"
+        },
+        {
           "file": "equals.mts",
           "line": 14,
           "message": "equals.mts:14: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
@@ -85,6 +454,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "equals.mts",
+          "line": 14,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await write(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "excluded.mts",
+          "line": 14,
+          "message": "excluded.mts:14: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await write(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "excluded.mts",
           "line": 14,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
@@ -110,73 +495,73 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "independent.mts",
           "line": 16,
-          "message": "independent.mts:16: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (other.membership = 'alpha_id', target.table = 'alpha_rows')",
+          "message": "independent.mts:16: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (other.column = 'alpha_id', target.table = 'alpha_rows')",
           "rule": "postgres-no-offset",
-          "sourceLine": "await query(`SELECT ${other.membership} FROM ${target.table} LIMIT 1 OFFSET 1`)",
+          "sourceLine": "await query(`SELECT ${other.column} FROM ${target.table} LIMIT 1 OFFSET 1`)",
           "target": "offset"
         },
         {
           "file": "independent.mts",
           "line": 16,
-          "message": "independent.mts:16: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (other.membership = 'alpha_id', target.table = 'beta_rows')",
+          "message": "independent.mts:16: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (other.column = 'alpha_id', target.table = 'beta_rows')",
           "rule": "postgres-no-offset",
-          "sourceLine": "await query(`SELECT ${other.membership} FROM ${target.table} LIMIT 1 OFFSET 1`)",
+          "sourceLine": "await query(`SELECT ${other.column} FROM ${target.table} LIMIT 1 OFFSET 1`)",
           "target": "offset"
         },
         {
           "file": "independent.mts",
           "line": 16,
-          "message": "independent.mts:16: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (other.membership = 'alpha_id', target.table = 'gamma_rows')",
+          "message": "independent.mts:16: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (other.column = 'alpha_id', target.table = 'gamma_rows')",
           "rule": "postgres-no-offset",
-          "sourceLine": "await query(`SELECT ${other.membership} FROM ${target.table} LIMIT 1 OFFSET 1`)",
+          "sourceLine": "await query(`SELECT ${other.column} FROM ${target.table} LIMIT 1 OFFSET 1`)",
           "target": "offset"
         },
         {
           "file": "independent.mts",
           "line": 16,
-          "message": "independent.mts:16: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (other.membership = 'beta_id', target.table = 'alpha_rows')",
+          "message": "independent.mts:16: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (other.column = 'beta_id', target.table = 'alpha_rows')",
           "rule": "postgres-no-offset",
-          "sourceLine": "await query(`SELECT ${other.membership} FROM ${target.table} LIMIT 1 OFFSET 1`)",
+          "sourceLine": "await query(`SELECT ${other.column} FROM ${target.table} LIMIT 1 OFFSET 1`)",
           "target": "offset"
         },
         {
           "file": "independent.mts",
           "line": 16,
-          "message": "independent.mts:16: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (other.membership = 'beta_id', target.table = 'beta_rows')",
+          "message": "independent.mts:16: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (other.column = 'beta_id', target.table = 'beta_rows')",
           "rule": "postgres-no-offset",
-          "sourceLine": "await query(`SELECT ${other.membership} FROM ${target.table} LIMIT 1 OFFSET 1`)",
+          "sourceLine": "await query(`SELECT ${other.column} FROM ${target.table} LIMIT 1 OFFSET 1`)",
           "target": "offset"
         },
         {
           "file": "independent.mts",
           "line": 16,
-          "message": "independent.mts:16: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (other.membership = 'beta_id', target.table = 'gamma_rows')",
+          "message": "independent.mts:16: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (other.column = 'beta_id', target.table = 'gamma_rows')",
           "rule": "postgres-no-offset",
-          "sourceLine": "await query(`SELECT ${other.membership} FROM ${target.table} LIMIT 1 OFFSET 1`)",
+          "sourceLine": "await query(`SELECT ${other.column} FROM ${target.table} LIMIT 1 OFFSET 1`)",
           "target": "offset"
         },
         {
           "file": "independent.mts",
           "line": 16,
-          "message": "independent.mts:16: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (other.membership = 'gamma_id', target.table = 'alpha_rows')",
+          "message": "independent.mts:16: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (other.column = 'gamma_id', target.table = 'alpha_rows')",
           "rule": "postgres-no-offset",
-          "sourceLine": "await query(`SELECT ${other.membership} FROM ${target.table} LIMIT 1 OFFSET 1`)",
+          "sourceLine": "await query(`SELECT ${other.column} FROM ${target.table} LIMIT 1 OFFSET 1`)",
           "target": "offset"
         },
         {
           "file": "independent.mts",
           "line": 16,
-          "message": "independent.mts:16: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (other.membership = 'gamma_id', target.table = 'beta_rows')",
+          "message": "independent.mts:16: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (other.column = 'gamma_id', target.table = 'beta_rows')",
           "rule": "postgres-no-offset",
-          "sourceLine": "await query(`SELECT ${other.membership} FROM ${target.table} LIMIT 1 OFFSET 1`)",
+          "sourceLine": "await query(`SELECT ${other.column} FROM ${target.table} LIMIT 1 OFFSET 1`)",
           "target": "offset"
         },
         {
           "file": "independent.mts",
           "line": 16,
-          "message": "independent.mts:16: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (other.membership = 'gamma_id', target.table = 'gamma_rows')",
+          "message": "independent.mts:16: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (other.column = 'gamma_id', target.table = 'gamma_rows')",
           "rule": "postgres-no-offset",
-          "sourceLine": "await query(`SELECT ${other.membership} FROM ${target.table} LIMIT 1 OFFSET 1`)",
+          "sourceLine": "await query(`SELECT ${other.column} FROM ${target.table} LIMIT 1 OFFSET 1`)",
           "target": "offset"
         },
         {
@@ -260,27 +645,43 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "paired-param.mts",
+          "line": 14,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await write(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "paired-param.mts",
+          "line": 14,
+          "message": "paired-param.mts:14: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await write(",
+          "target": "unanalyzable"
+        },
+        {
           "file": "pairs.mts",
           "line": 14,
-          "message": "pairs.mts:14: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (target.membership = 'alpha_id', target.table = 'alpha_rows')",
+          "message": "pairs.mts:14: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (target.column = 'alpha_id', target.table = 'alpha_rows')",
           "rule": "postgres-no-offset",
-          "sourceLine": "await query(`SELECT ${target.membership} FROM ${target.table} LIMIT 1 OFFSET 1`)",
+          "sourceLine": "await query(`SELECT ${target.column} FROM ${target.table} LIMIT 1 OFFSET 1`)",
           "target": "offset"
         },
         {
           "file": "pairs.mts",
           "line": 14,
-          "message": "pairs.mts:14: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (target.membership = 'beta_id', target.table = 'beta_rows')",
+          "message": "pairs.mts:14: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (target.column = 'beta_id', target.table = 'beta_rows')",
           "rule": "postgres-no-offset",
-          "sourceLine": "await query(`SELECT ${target.membership} FROM ${target.table} LIMIT 1 OFFSET 1`)",
+          "sourceLine": "await query(`SELECT ${target.column} FROM ${target.table} LIMIT 1 OFFSET 1`)",
           "target": "offset"
         },
         {
           "file": "pairs.mts",
           "line": 14,
-          "message": "pairs.mts:14: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (target.membership = 'gamma_id', target.table = 'gamma_rows')",
+          "message": "pairs.mts:14: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (target.column = 'gamma_id', target.table = 'gamma_rows')",
           "rule": "postgres-no-offset",
-          "sourceLine": "await query(`SELECT ${target.membership} FROM ${target.table} LIMIT 1 OFFSET 1`)",
+          "sourceLine": "await query(`SELECT ${target.column} FROM ${target.table} LIMIT 1 OFFSET 1`)",
           "target": "offset"
         },
         {
@@ -311,6 +712,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "reexported.mts",
           "line": 14,
           "message": "reexported.mts:14: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await write(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "referenced.mts",
+          "line": 14,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await write(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "referenced.mts",
+          "line": 14,
+          "message": "referenced.mts:14: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-no-offset",
           "sourceLine": "await write(",
           "target": "unanalyzable"
@@ -390,7 +807,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "sqlSkippedStatements": {
-        "postgres-no-offset": 17
+        "postgres-no-offset": 21
       },
       "sqlVerdicts": [
         {
@@ -413,8 +830,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           "rule": "postgres-lock-ordering",
           "span": [
-            477,
-            694
+            465,
+            672
           ],
           "status": "proven-clear",
           "subcheck": "row-lock-order"
@@ -439,8 +856,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           "rule": "postgres-no-offset",
           "span": [
-            477,
-            694
+            465,
+            672
           ],
           "status": "proven-clear",
           "subcheck": "offset"
@@ -465,8 +882,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           "rule": "postgres-lock-ordering",
           "span": [
-            580,
-            653
+            568,
+            637
           ],
           "status": "proven-clear",
           "subcheck": "row-lock-order"
@@ -491,8 +908,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           "rule": "postgres-no-offset",
           "span": [
-            580,
-            653
+            568,
+            637
           ],
           "status": "violation",
           "subcheck": "offset"
@@ -517,8 +934,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           "rule": "postgres-lock-ordering",
           "span": [
-            452,
-            526
+            440,
+            510
           ],
           "status": "proven-clear",
           "subcheck": "row-lock-order"
@@ -543,8 +960,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           "rule": "postgres-no-offset",
           "span": [
-            452,
-            526
+            440,
+            510
           ],
           "status": "violation",
           "subcheck": "offset"
@@ -569,8 +986,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           "rule": "postgres-lock-ordering",
           "span": [
-            477,
-            694
+            465,
+            672
           ],
           "status": "proven-clear",
           "subcheck": "row-lock-order"
@@ -595,8 +1012,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           "rule": "postgres-no-offset",
           "span": [
-            477,
-            694
+            465,
+            672
           ],
           "status": "proven-clear",
           "subcheck": "offset"
@@ -607,7 +1024,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "index": 0
           },
           "file": "annotated.mts",
-          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM memberships m WHERE m.sql_placeholder_2 = entity.id)",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
           "profile": {
             "executorFactoryNames": [],
             "executorNames": [
@@ -624,8 +1041,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-lock-ordering",
           "span": [
-            518,
-            735
+            502,
+            709
           ],
           "status": "abstain",
           "subcheck": "row-lock-order"
@@ -636,7 +1053,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "index": 0
           },
           "file": "annotated.mts",
-          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM memberships m WHERE m.sql_placeholder_2 = entity.id)",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
           "profile": {
             "executorFactoryNames": [],
             "executorNames": [
@@ -653,8 +1070,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-no-offset",
           "span": [
-            518,
-            735
+            502,
+            709
           ],
           "status": "abstain",
           "subcheck": "offset"
@@ -665,7 +1082,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "index": 0
           },
           "file": "cast-written.mts",
-          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM memberships m WHERE m.sql_placeholder_2 = entity.id)",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
           "profile": {
             "executorFactoryNames": [],
             "executorNames": [
@@ -682,8 +1099,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-lock-ordering",
           "span": [
-            477,
-            694
+            465,
+            672
           ],
           "status": "abstain",
           "subcheck": "row-lock-order"
@@ -694,7 +1111,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "index": 0
           },
           "file": "cast-written.mts",
-          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM memberships m WHERE m.sql_placeholder_2 = entity.id)",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
           "profile": {
             "executorFactoryNames": [],
             "executorNames": [
@@ -711,8 +1128,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-no-offset",
           "span": [
-            477,
-            694
+            465,
+            672
           ],
           "status": "abstain",
           "subcheck": "offset"
@@ -723,7 +1140,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "index": 0
           },
           "file": "computed.mts",
-          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM memberships m WHERE m.sql_placeholder_2 = entity.id)",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
           "profile": {
             "executorFactoryNames": [],
             "executorNames": [
@@ -740,8 +1157,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-lock-ordering",
           "span": [
-            477,
-            694
+            465,
+            672
           ],
           "status": "abstain",
           "subcheck": "row-lock-order"
@@ -752,7 +1169,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "index": 0
           },
           "file": "computed.mts",
-          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM memberships m WHERE m.sql_placeholder_2 = entity.id)",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
           "profile": {
             "executorFactoryNames": [],
             "executorNames": [
@@ -769,8 +1186,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-no-offset",
           "span": [
-            477,
-            694
+            465,
+            672
           ],
           "status": "abstain",
           "subcheck": "offset"
@@ -781,7 +1198,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "index": 0
           },
           "file": "defaulted.mts",
-          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM memberships m WHERE m.sql_placeholder_2 = entity.id)",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
           "profile": {
             "executorFactoryNames": [],
             "executorNames": [
@@ -798,8 +1215,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-lock-ordering",
           "span": [
-            477,
-            694
+            465,
+            672
           ],
           "status": "abstain",
           "subcheck": "row-lock-order"
@@ -810,7 +1227,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "index": 0
           },
           "file": "defaulted.mts",
-          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM memberships m WHERE m.sql_placeholder_2 = entity.id)",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
           "profile": {
             "executorFactoryNames": [],
             "executorNames": [
@@ -827,8 +1244,66 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-no-offset",
           "span": [
-            477,
-            694
+            465,
+            672
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "destructured-param.mts",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            465,
+            672
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "destructured-param.mts",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            465,
+            672
           ],
           "status": "abstain",
           "subcheck": "offset"
@@ -839,7 +1314,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "index": 0
           },
           "file": "equals.mts",
-          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM memberships m WHERE m.sql_placeholder_2 = entity.id)",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
           "profile": {
             "executorFactoryNames": [],
             "executorNames": [
@@ -856,8 +1331,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-lock-ordering",
           "span": [
-            477,
-            694
+            465,
+            672
           ],
           "status": "abstain",
           "subcheck": "row-lock-order"
@@ -868,7 +1343,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "index": 0
           },
           "file": "equals.mts",
-          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM memberships m WHERE m.sql_placeholder_2 = entity.id)",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
           "profile": {
             "executorFactoryNames": [],
             "executorNames": [
@@ -885,8 +1360,66 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-no-offset",
           "span": [
-            477,
-            694
+            465,
+            672
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "excluded.mts",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            465,
+            672
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "excluded.mts",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            465,
+            672
           ],
           "status": "abstain",
           "subcheck": "offset"
@@ -897,7 +1430,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "index": 0
           },
           "file": "filtered.mts",
-          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM memberships m WHERE m.sql_placeholder_2 = entity.id)",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
           "profile": {
             "executorFactoryNames": [],
             "executorNames": [
@@ -914,8 +1447,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-lock-ordering",
           "span": [
-            477,
-            694
+            465,
+            672
           ],
           "status": "abstain",
           "subcheck": "row-lock-order"
@@ -926,7 +1459,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "index": 0
           },
           "file": "filtered.mts",
-          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM memberships m WHERE m.sql_placeholder_2 = entity.id)",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
           "profile": {
             "executorFactoryNames": [],
             "executorNames": [
@@ -943,8 +1476,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-no-offset",
           "span": [
-            477,
-            694
+            465,
+            672
           ],
           "status": "abstain",
           "subcheck": "offset"
@@ -955,7 +1488,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "index": 0
           },
           "file": "loaded.mts",
-          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM memberships m WHERE m.sql_placeholder_2 = entity.id)",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
           "profile": {
             "executorFactoryNames": [],
             "executorNames": [
@@ -972,8 +1505,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-lock-ordering",
           "span": [
-            477,
-            694
+            465,
+            672
           ],
           "status": "abstain",
           "subcheck": "row-lock-order"
@@ -984,7 +1517,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "index": 0
           },
           "file": "loaded.mts",
-          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM memberships m WHERE m.sql_placeholder_2 = entity.id)",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
           "profile": {
             "executorFactoryNames": [],
             "executorNames": [
@@ -1001,8 +1534,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-no-offset",
           "span": [
-            477,
-            694
+            465,
+            672
           ],
           "status": "abstain",
           "subcheck": "offset"
@@ -1013,7 +1546,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "index": 0
           },
           "file": "looped.mts",
-          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM memberships m WHERE m.sql_placeholder_2 = entity.id)",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
           "profile": {
             "executorFactoryNames": [],
             "executorNames": [
@@ -1030,8 +1563,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-lock-ordering",
           "span": [
-            477,
-            694
+            465,
+            672
           ],
           "status": "abstain",
           "subcheck": "row-lock-order"
@@ -1042,7 +1575,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "index": 0
           },
           "file": "looped.mts",
-          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM memberships m WHERE m.sql_placeholder_2 = entity.id)",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
           "profile": {
             "executorFactoryNames": [],
             "executorNames": [
@@ -1059,8 +1592,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-no-offset",
           "span": [
-            477,
-            694
+            465,
+            672
           ],
           "status": "abstain",
           "subcheck": "offset"
@@ -1071,7 +1604,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "index": 0
           },
           "file": "mutable.mts",
-          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM memberships m WHERE m.sql_placeholder_2 = entity.id)",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
           "profile": {
             "executorFactoryNames": [],
             "executorNames": [
@@ -1088,8 +1621,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-lock-ordering",
           "span": [
-            468,
-            685
+            456,
+            663
           ],
           "status": "abstain",
           "subcheck": "row-lock-order"
@@ -1100,7 +1633,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "index": 0
           },
           "file": "mutable.mts",
-          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM memberships m WHERE m.sql_placeholder_2 = entity.id)",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
           "profile": {
             "executorFactoryNames": [],
             "executorNames": [
@@ -1117,8 +1650,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-no-offset",
           "span": [
-            468,
-            685
+            456,
+            663
           ],
           "status": "abstain",
           "subcheck": "offset"
@@ -1129,7 +1662,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "index": 0
           },
           "file": "namespaced.mts",
-          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM memberships m WHERE m.sql_placeholder_2 = entity.id)",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
           "profile": {
             "executorFactoryNames": [],
             "executorNames": [
@@ -1146,8 +1679,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-lock-ordering",
           "span": [
-            477,
-            694
+            465,
+            672
           ],
           "status": "abstain",
           "subcheck": "row-lock-order"
@@ -1158,7 +1691,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "index": 0
           },
           "file": "namespaced.mts",
-          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM memberships m WHERE m.sql_placeholder_2 = entity.id)",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
           "profile": {
             "executorFactoryNames": [],
             "executorNames": [
@@ -1175,8 +1708,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-no-offset",
           "span": [
-            477,
-            694
+            465,
+            672
           ],
           "status": "abstain",
           "subcheck": "offset"
@@ -1187,7 +1720,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "index": 0
           },
           "file": "own-write.mts",
-          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM memberships m WHERE m.sql_placeholder_2 = entity.id)",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
           "profile": {
             "executorFactoryNames": [],
             "executorNames": [
@@ -1204,8 +1737,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-lock-ordering",
           "span": [
-            559,
-            776
+            547,
+            754
           ],
           "status": "abstain",
           "subcheck": "row-lock-order"
@@ -1216,7 +1749,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "index": 0
           },
           "file": "own-write.mts",
-          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM memberships m WHERE m.sql_placeholder_2 = entity.id)",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
           "profile": {
             "executorFactoryNames": [],
             "executorNames": [
@@ -1233,8 +1766,66 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-no-offset",
           "span": [
-            559,
-            776
+            547,
+            754
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "paired-param.mts",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            465,
+            672
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "paired-param.mts",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            465,
+            672
           ],
           "status": "abstain",
           "subcheck": "offset"
@@ -1245,7 +1836,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "index": 0
           },
           "file": "passed.mts",
-          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM memberships m WHERE m.sql_placeholder_2 = entity.id)",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
           "profile": {
             "executorFactoryNames": [],
             "executorNames": [
@@ -1262,8 +1853,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-lock-ordering",
           "span": [
-            477,
-            694
+            465,
+            672
           ],
           "status": "abstain",
           "subcheck": "row-lock-order"
@@ -1274,7 +1865,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "index": 0
           },
           "file": "passed.mts",
-          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM memberships m WHERE m.sql_placeholder_2 = entity.id)",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
           "profile": {
             "executorFactoryNames": [],
             "executorNames": [
@@ -1291,8 +1882,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-no-offset",
           "span": [
-            477,
-            694
+            465,
+            672
           ],
           "status": "abstain",
           "subcheck": "offset"
@@ -1303,7 +1894,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "index": 0
           },
           "file": "reexported.mts",
-          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM memberships m WHERE m.sql_placeholder_2 = entity.id)",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
           "profile": {
             "executorFactoryNames": [],
             "executorNames": [
@@ -1320,8 +1911,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-lock-ordering",
           "span": [
-            477,
-            694
+            465,
+            672
           ],
           "status": "abstain",
           "subcheck": "row-lock-order"
@@ -1332,7 +1923,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "index": 0
           },
           "file": "reexported.mts",
-          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM memberships m WHERE m.sql_placeholder_2 = entity.id)",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
           "profile": {
             "executorFactoryNames": [],
             "executorNames": [
@@ -1349,8 +1940,66 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-no-offset",
           "span": [
-            477,
-            694
+            465,
+            672
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "referenced.mts",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            465,
+            672
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "referenced.mts",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            465,
+            672
           ],
           "status": "abstain",
           "subcheck": "offset"
@@ -1361,7 +2010,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "index": 0
           },
           "file": "required.mts",
-          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM memberships m WHERE m.sql_placeholder_2 = entity.id)",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
           "profile": {
             "executorFactoryNames": [],
             "executorNames": [
@@ -1378,8 +2027,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-lock-ordering",
           "span": [
-            477,
-            694
+            465,
+            672
           ],
           "status": "abstain",
           "subcheck": "row-lock-order"
@@ -1390,7 +2039,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "index": 0
           },
           "file": "required.mts",
-          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM memberships m WHERE m.sql_placeholder_2 = entity.id)",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
           "profile": {
             "executorFactoryNames": [],
             "executorNames": [
@@ -1407,8 +2056,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-no-offset",
           "span": [
-            477,
-            694
+            465,
+            672
           ],
           "status": "abstain",
           "subcheck": "offset"
@@ -1419,7 +2068,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "index": 0
           },
           "file": "returned.mts",
-          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM memberships m WHERE m.sql_placeholder_2 = entity.id)",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
           "profile": {
             "executorFactoryNames": [],
             "executorNames": [
@@ -1436,8 +2085,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-lock-ordering",
           "span": [
-            477,
-            694
+            465,
+            672
           ],
           "status": "abstain",
           "subcheck": "row-lock-order"
@@ -1448,7 +2097,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "index": 0
           },
           "file": "returned.mts",
-          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM memberships m WHERE m.sql_placeholder_2 = entity.id)",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
           "profile": {
             "executorFactoryNames": [],
             "executorNames": [
@@ -1465,8 +2114,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-no-offset",
           "span": [
-            477,
-            694
+            465,
+            672
           ],
           "status": "abstain",
           "subcheck": "offset"
@@ -1477,7 +2126,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "index": 0
           },
           "file": "spread.mts",
-          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM memberships m WHERE m.sql_placeholder_2 = entity.id)",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
           "profile": {
             "executorFactoryNames": [],
             "executorNames": [
@@ -1494,8 +2143,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-lock-ordering",
           "span": [
-            554,
-            771
+            538,
+            745
           ],
           "status": "abstain",
           "subcheck": "row-lock-order"
@@ -1506,7 +2155,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "index": 0
           },
           "file": "spread.mts",
-          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM memberships m WHERE m.sql_placeholder_2 = entity.id)",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
           "profile": {
             "executorFactoryNames": [],
             "executorNames": [
@@ -1523,8 +2172,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-no-offset",
           "span": [
-            554,
-            771
+            538,
+            745
           ],
           "status": "abstain",
           "subcheck": "offset"
@@ -1535,7 +2184,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "index": 0
           },
           "file": "starred.mts",
-          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM memberships m WHERE m.sql_placeholder_2 = entity.id)",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
           "profile": {
             "executorFactoryNames": [],
             "executorNames": [
@@ -1552,8 +2201,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-lock-ordering",
           "span": [
-            477,
-            694
+            465,
+            672
           ],
           "status": "abstain",
           "subcheck": "row-lock-order"
@@ -1564,7 +2213,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "index": 0
           },
           "file": "starred.mts",
-          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM memberships m WHERE m.sql_placeholder_2 = entity.id)",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
           "profile": {
             "executorFactoryNames": [],
             "executorNames": [
@@ -1581,8 +2230,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-no-offset",
           "span": [
-            477,
-            694
+            465,
+            672
           ],
           "status": "abstain",
           "subcheck": "offset"

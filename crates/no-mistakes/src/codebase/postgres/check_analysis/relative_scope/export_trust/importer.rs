@@ -11,14 +11,19 @@ use oxc_ast::ast::{
 use oxc_ast_visit::{walk, Visit};
 use oxc_semantic::{Semantic, SemanticBuilder};
 use std::collections::{BTreeSet, HashSet};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
-pub(super) fn leaves_unwritten(
+/// An exporting file and the names it exports as literal lists.
+pub(super) type Exporter<'a> = (&'a PathBuf, &'a BTreeSet<String>);
+
+/// The exporters this file may write, from one parse of it. A file that does
+/// not parse refuses every one.
+pub(super) fn written_by(
     path: &Path,
     source: &str,
-    names: &BTreeSet<String>,
-    reaches: &impl Fn(&str) -> bool,
-) -> bool {
+    targets: &[Exporter<'_>],
+    resolve: &impl Fn(&str, &Path) -> Option<PathBuf>,
+) -> Vec<PathBuf> {
     crate::ast::with_program(path, source, |program, _| {
         // The scan builds its own semantic; ours is built last, so the ids on
         // the tree are the ones the read check looks up.
@@ -27,9 +32,22 @@ pub(super) fn leaves_unwritten(
             .with_build_nodes(true)
             .build(program)
             .semantic;
-        static_edges(program, &semantic, &mutated, names, reaches) && !loads(program, reaches)
+        targets
+            .iter()
+            .filter(|(target, names)| {
+                let reaches = |specifier: &str| resolve(specifier, path).as_ref() == Some(*target);
+                !static_edges(program, &semantic, &mutated, names, &reaches)
+                    || loads(program, &reaches)
+            })
+            .map(|(target, _)| (*target).clone())
+            .collect()
     })
-    .unwrap_or(false)
+    .unwrap_or_else(|_| {
+        targets
+            .iter()
+            .map(|(target, _)| (*target).clone())
+            .collect()
+    })
 }
 
 fn static_edges(

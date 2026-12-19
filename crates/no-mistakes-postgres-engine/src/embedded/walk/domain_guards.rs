@@ -12,7 +12,7 @@ use oxc_ast_visit::Visit;
 pub(super) struct DomainGuard {
     pub(super) domain: u32,
     pub(super) key: String,
-    pub(super) literal: String,
+    pub(super) literals: Vec<String>,
     /// True: only rows equal to the literal survive. False: they are dropped.
     pub(super) include: bool,
 }
@@ -46,7 +46,7 @@ impl<'ast> ScopeVisitor<'ast> {
         Some(DomainGuard {
             domain,
             key,
-            literal,
+            literals: vec![literal],
             include: equality == positive,
         })
     }

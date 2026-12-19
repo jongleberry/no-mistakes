@@ -1,5 +1,4 @@
 use super::facts::Item;
-use crate::ast::js_literal;
 use no_mistakes_ts_facts::derived_arrays::{expression_values, Ctx, Val, Vals};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
@@ -55,7 +54,9 @@ fn literal_items(expr: &Expression<'_>) -> Option<Vec<Item>> {
                 }
             }
             other => match other.as_expression().map(unwrap_ts_wrappers) {
-                Some(Expression::StringLiteral(lit)) => Some(Item::Literal(js_literal(lit).into_owned())),
+                Some(Expression::StringLiteral(lit)) => {
+                    Some(Item::Literal(lit.value.as_str()?.to_owned()))
+                }
                 _ => None,
             },
         })
@@ -155,11 +156,7 @@ pub(super) fn evaluate(
     }
 }
 
-fn initializer<'a>(
-    program: &'a Program<'a>,
-    name: &str,
-    span: Span,
-) -> Option<&'a Expression<'a>> {
+fn initializer<'a>(program: &'a Program<'a>, name: &str, span: Span) -> Option<&'a Expression<'a>> {
     for statement in &program.body {
         let declaration = match statement {
             Statement::VariableDeclaration(declaration) => Some(declaration),

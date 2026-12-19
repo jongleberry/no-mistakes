@@ -32,3 +32,22 @@ pub(super) fn quasi(visitor: &ScopeVisitor<'_>, quasi: &TemplateElement<'_>) -> 
         type_annotation: false,
     }
 }
+
+pub(super) fn member(
+    visitor: &ScopeVisitor<'_>,
+    arm: Option<&oxc_span::Span>,
+    start: u32,
+    value: &str,
+) -> Recovered {
+    let at = arm.map_or(start, |span| span.start + 1);
+    let line = byte_offset_to_line(visitor.source, at as usize);
+    let mut fragment = Recovered::empty(line);
+    if let Some(span) = arm {
+        let raw = &visitor.source[at as usize..span.end as usize - 1];
+        fragment.origins = source_positions::origins::piece(raw, value, at, false);
+        fragment.positions = source_positions::piece(raw, value, line, false);
+    } else {
+        fragment.origins = vec![at; value.len()];
+    }
+    fragment
+}

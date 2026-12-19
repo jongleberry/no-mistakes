@@ -57,7 +57,11 @@ impl<'a> ScopeVisitor<'a> {
         {
             self.allow_builder_value(&assign.right);
         }
-        if let Some(member) = assign.left.as_member_expression() {
+        if let Some(member) = assign
+            .left
+            .as_simple_assignment_target()
+            .and_then(Self::write_member)
+        {
             // Evaluate the reference once. The old value is still visible to
             // calls in the RHS until the assignment actually stores its result.
             self.walk_write_reference(member);

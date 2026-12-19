@@ -158,3 +158,15 @@ fn equality_guards_check_json_snapshot() {
         &[("members", root.clone(), root.join(".no-mistakes.yml"))],
     );
 }
+
+#[test]
+fn exported_paired_find_check_json_snapshot() {
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres/exported-paired-find");
+    check_json_snapshot::assert_saved_fixture_with_env_and_args(
+        "exported_paired_find",
+        &[("importers", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &["--include-sql-verdicts"],
+    );
+}

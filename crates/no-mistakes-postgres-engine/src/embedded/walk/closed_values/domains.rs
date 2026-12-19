@@ -17,12 +17,14 @@ mod assigned;
 mod column;
 mod derived;
 mod destructure;
+mod export_trust;
 mod find;
 mod key_guards;
 mod refine;
 mod rows;
 mod types;
 mod uses;
+pub(in crate::embedded) use export_trust::eligible_exports;
 
 type Row = FxHashMap<String, String>;
 #[derive(Clone)]
@@ -48,6 +50,7 @@ pub(in crate::embedded::walk) struct Domains {
     // An entry proves the tuple shape. Its set lists fields widened by assertions.
     widened_fields: FxHashMap<String, FxHashSet<String>>,
     exported: FxHashSet<String>,
+    trust_exports: bool,
     stable_locals: FxHashSet<u32>,
     arrays: FxHashMap<String, Arc<Rows>>,
     frames: Vec<FxHashMap<String, Domain>>,

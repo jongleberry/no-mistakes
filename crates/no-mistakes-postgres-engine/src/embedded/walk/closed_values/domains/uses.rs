@@ -20,6 +20,12 @@ pub(super) struct Uses {
     pub(super) guards: FxHashMap<u32, u32>,
 }
 impl Uses {
+    fn allow_guard(&mut self, e: &Expression<'_>) {
+        match unwrap_ts_wrappers(e) {
+            Expression::StaticMemberExpression(m) if !m.optional => self.allow_field(&m.object),
+            other => self.allow_field(other),
+        }
+    }
     fn allow_field(&mut self, e: &Expression<'_>) {
         if let Expression::Identifier(id) = unwrap_ts_wrappers(e) {
             self.field_reads.insert(id.span.start);
@@ -32,22 +38,14 @@ impl Uses {
     }
 }
 impl<'a> Visit<'a> for Uses {
-    /// Both operands of a strict equality are pure reads: neither a variable
-    /// read nor a property read can mutate the rows, so a literal comparison
-    /// guard is always a safe use.
+    // Strict comparisons read their operands without passing them to user code.
     fn visit_binary_expression(&mut self, expression: &BinaryExpression<'a>) {
         if matches!(
             expression.operator,
             BinaryOperator::StrictEquality | BinaryOperator::StrictInequality
         ) {
             for operand in [&expression.left, &expression.right] {
-                match unwrap_ts_wrappers(operand) {
-                    Expression::StaticMemberExpression(member) if !member.optional => {
-                        self.allow_field(&member.object);
-                    }
-                    Expression::Identifier(_) => self.allow_field(operand),
-                    _ => {}
-                }
+                self.allow_guard(operand);
             }
         }
         walk::walk_binary_expression(self, expression);
@@ -92,6 +90,20 @@ impl<'a> Visit<'a> for Uses {
             }
         }
         walk::walk_for_of_statement(self, s);
+    }
+    fn visit_switch_statement(&mut self, s: &oxc_ast::ast::SwitchStatement<'a>) {
+        self.allow_guard(&s.discriminant);
+        walk::walk_switch_statement(self, s);
+    }
+    fn visit_tagged_template_expression(&mut self, t: &oxc_ast::ast::TaggedTemplateExpression<'a>) {
+        // Tags receive raw values. Skip the untagged template's coercion allowance.
+        self.visit_expression(&t.tag);
+        for expr in &t.quasi.expressions {
+            if let Expression::StaticMemberExpression(m) = unwrap_ts_wrappers(expr) {
+                self.allow_field(&m.object);
+            }
+        }
+        walk::walk_template_literal(self, &t.quasi);
     }
     fn visit_template_literal(&mut self, t: &TemplateLiteral<'a>) {
         for expr in &t.expressions {

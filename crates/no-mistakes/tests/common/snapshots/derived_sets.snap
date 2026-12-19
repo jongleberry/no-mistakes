@@ -637,6 +637,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "edges.ts",
+          "line": 369,
+          "message": "edges.ts:369: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (row.column = 'a_id', row.table = 'a_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT ${row.column} FROM ${row.table}`)",
+          "target": "table:a_votes"
+        },
+        {
+          "file": "edges.ts",
+          "line": 379,
+          "message": "edges.ts:379: ESCAPING_ROWS is not a resolved, unchanged module-level const array of literals",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${row.table}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "edges.ts",
           "line": 38,
           "message": "edges.ts:38: TWO_ARGS is not a closed set: map needs exactly one callback",
           "rule": "postgres-bounded-statements",
@@ -645,10 +661,82 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "edges.ts",
+          "line": 387,
+          "message": "edges.ts:387: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (table = 'a_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": ";(() => query(`SELECT 1 FROM ${table}`))()",
+          "target": "table:a_votes"
+        },
+        {
+          "file": "edges.ts",
+          "line": 388,
+          "message": "edges.ts:388: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (table = 'a_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": ";(function () { query(`SELECT 1 FROM ${table}`) })()",
+          "target": "table:a_votes"
+        },
+        {
+          "file": "edges.ts",
+          "line": 389,
+          "message": "edges.ts:389: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (table = 'a_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "const deferred = () => query(`SELECT 1 FROM ${table}`)",
+          "target": "table:a_votes"
+        },
+        {
+          "file": "edges.ts",
+          "line": 389,
+          "message": "edges.ts:389: SELECT can return every row of b_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (table = 'b_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "const deferred = () => query(`SELECT 1 FROM ${table}`)",
+          "target": "table:b_votes"
+        },
+        {
+          "file": "edges.ts",
+          "line": 397,
+          "message": "edges.ts:397: TAGGED_ROOT is not a resolved, unchanged module-level const array of literals",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const r of TAGGED_ROOT) query(`SELECT 1 FROM ${r.table}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "edges.ts",
+          "line": 399,
+          "message": "edges.ts:399: TAGGED_COPY is not a closed set: TAGGED_ROOT is not a closed const array, so map callback `c => ({ table: c.table })` cannot run",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const r of TAGGED_COPY) query(`SELECT 1 FROM ${r.table}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "edges.ts",
           "line": 40,
           "message": "edges.ts:40: NO_ARGS is not a closed set: map needs exactly one callback",
           "rule": "postgres-bounded-statements",
           "sourceLine": "for (const row of NO_ARGS) await query(`SELECT 1 FROM ${row.table}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "edges.ts",
+          "line": 403,
+          "message": "edges.ts:403: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (r.table = 'a_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const r of FIELD_ROOT) query(`SELECT 1 FROM ${r.table}`)",
+          "target": "table:a_votes"
+        },
+        {
+          "file": "edges.ts",
+          "line": 407,
+          "message": "edges.ts:407: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (table = 'a_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": ";(() => query(`SELECT 1 FROM ${table}`))()",
+          "target": "table:a_votes"
+        },
+        {
+          "file": "edges.ts",
+          "line": 412,
+          "message": "edges.ts:412: cannot prove a closed identifier set for row.table",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${row.table}`)",
           "target": "unanalyzable"
         },
         {

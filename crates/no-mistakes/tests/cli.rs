@@ -417,6 +417,8 @@ fn dependents_selects_conditions_per_importing_project() {
     let root = fixture("conditional-runtime");
     for (target, importer) in [
         ("kit/source.ts", "configured/main.ts"),
+        ("kit/tools.ts", "configured/main.ts"),
+        ("configured/local.ts", "configured/main.ts"),
         ("kit/standard.ts", "plain/main.ts"),
     ] {
         let output = run(&[

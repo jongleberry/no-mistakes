@@ -1,1 +1,7 @@
-{"name":"@sample/kit","exports":{".":{"bun":"./source.ts","default":"./standard.ts"}}}
+{
+  "name": "@sample/kit",
+  "exports": {
+    ".": { "bun": "./source.ts", "default": "./standard.ts" },
+    "./tools": { "bun": "./tools.ts", "default": "./unused.ts" }
+  }
+}

@@ -1,5 +1,6 @@
 ci:
   workflowDirs: ["."]
+  actionDirs: ["local-actions"]
 projects:
   api:
     type: server

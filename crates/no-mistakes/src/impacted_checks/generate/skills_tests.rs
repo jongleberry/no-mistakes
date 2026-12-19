@@ -224,3 +224,13 @@ fn a_root_workflow_dir_matches_direct_yaml_children_only() {
     );
     assert!(rooted(&["sub/ci.yml"]).is_empty());
 }
+
+#[test]
+fn an_action_dir_covers_everything_beneath_it() {
+    let file = "local-actions/setup/action.yml";
+    assert_eq!(
+        rooted(&[file]),
+        vec![("github-actions-rules".to_string(), vec![file.to_string()])]
+    );
+    assert!(rooted(&["services/api/README.md"]).is_empty());
+}

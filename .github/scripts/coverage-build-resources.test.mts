@@ -102,6 +102,11 @@ test("both coverage producers reuse only compatible dependency builds", () => {
     assert.equal(cache.key, `${sourceFallback}${sourceHash}`);
     assert.match(sourceFallback, /steps\.coverage-compiler\.outputs\.digest/);
     assert.match(sourceFallback, /env\.RUSTFLAGS/);
+    const steps = jobs[name].steps;
+    const compiler = steps.find((step) => step.id === "coverage-compiler");
+    const tools = steps.find((step) => step.name === "Install Rust coverage tools");
+    assert.equal(compiler.env.COVERAGE_TOOLS, tools.with.tool);
+    assert.match(compiler.run, /rustc -vV.*COVERAGE_TOOLS.*CARGO_INCREMENTAL.*sha256sum/);
     const integration = jobs["rust-coverage-build-integration"].steps;
     const seed = integration.find((step) => step.id === "seed-coverage-dependencies");
     assert.equal(seed.with.path, cache.path);

@@ -2306,11 +2306,13 @@ jobs:
       - &coverage-compiler
         name: Identify coverage compiler
         id: coverage-compiler
+        env:
+          COVERAGE_TOOLS: &coverage-tool-versions cargo-llvm-cov@0.9.0,cargo-nextest@0.9.151
         timeout-minutes: 1
         shell: bash
         run: |
           set -euo pipefail
-          digest=$(rustc -vV | sha256sum | cut -d' ' -f1)
+          digest=$({ rustc -vV && printf '%s\n' "$COVERAGE_TOOLS" "$CARGO_INCREMENTAL"; } | sha256sum | cut -d' ' -f1)
           echo "digest=$digest" >> "$GITHUB_OUTPUT"
       - name: Cache coverage workspace artifacts by source
         id: coverage-workspace-cache
@@ -2353,7 +2355,7 @@ jobs:
         timeout-minutes: 5
         uses: ./.github/actions/install-cargo-tools
         with: &coverage-tools
-          tool: cargo-llvm-cov@0.9.0,cargo-nextest@0.9.151
+          tool: *coverage-tool-versions
       - name: Identify restored coverage input manifest
         id: coverage-library-key
         if: >-
@@ -2814,7 +2816,7 @@ jobs:
         timeout-minutes: 5
         uses: ./.github/actions/install-cargo-tools
         with:
-          tool: cargo-llvm-cov@0.9.0,cargo-nextest@0.9.151
+          tool: *coverage-tool-versions
       - name: Download instrumented Rust tests
         if: ${{ needs.changes.outputs.rust == 'true' && env.COVERAGE_SPLIT != 'true' }}
         timeout-minutes: 5

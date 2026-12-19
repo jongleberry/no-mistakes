@@ -91,14 +91,16 @@ fn visit_type_alias_declaration_with_scope_name(
     name: String,
     suppress_imports: bool,
 ) {
-    collector.push_function_scope(Some(name), CallableId(declaration.span.start));
-    collector.add_type_parameter_names(declaration.type_parameters.as_deref());
-    visit_type_parameter_constraints(collector, declaration.type_parameters.as_deref());
-    let saved_suppress_imports = collector.suppress_imports;
-    collector.suppress_imports = suppress_imports;
-    collector.visit_ts_type(&declaration.type_annotation);
-    collector.suppress_imports = saved_suppress_imports;
-    collector.pop_function_scope(true);
+    visit_named_type_scope(
+        collector,
+        name,
+        CallableId(declaration.span.start),
+        declaration.type_parameters.as_deref(),
+        suppress_imports,
+        |collector| {
+            collector.visit_ts_type(&declaration.type_annotation);
+        },
+    );
 }
 
 fn visit_type_alias_declaration_file_fallback(
@@ -128,15 +130,17 @@ fn visit_interface_declaration_with_scope_name(
     name: String,
     suppress_imports: bool,
 ) {
-    collector.push_function_scope(Some(name), CallableId(declaration.span.start));
-    collector.add_type_parameter_names(declaration.type_parameters.as_deref());
-    visit_type_parameter_constraints(collector, declaration.type_parameters.as_deref());
-    let saved_suppress_imports = collector.suppress_imports;
-    collector.suppress_imports = suppress_imports;
-    collector.visit_ts_interface_heritages(&declaration.extends);
-    collector.visit_ts_interface_body(&declaration.body);
-    collector.suppress_imports = saved_suppress_imports;
-    collector.pop_function_scope(true);
+    visit_named_type_scope(
+        collector,
+        name,
+        CallableId(declaration.span.start),
+        declaration.type_parameters.as_deref(),
+        suppress_imports,
+        |collector| {
+            collector.visit_ts_interface_heritages(&declaration.extends);
+            collector.visit_ts_interface_body(&declaration.body);
+        },
+    );
 }
 
 fn visit_interface_declaration_file_fallback(
@@ -170,4 +174,22 @@ fn push_top_level_type_scope(collector: &mut ImportCollector) {
 fn pop_top_level_type_scope(collector: &mut ImportCollector) {
     collector.type_local_stack.pop();
     collector.type_parameter_stack.pop();
+}
+
+fn visit_named_type_scope(
+    collector: &mut ImportCollector,
+    name: String,
+    id: CallableId,
+    params: Option<&TSTypeParameterDeclaration<'_>>,
+    suppress_imports: bool,
+    visit: impl FnOnce(&mut ImportCollector),
+) {
+    collector.push_function_scope(Some(name), id);
+    collector.add_type_parameter_names(params);
+    visit_type_parameter_constraints(collector, params);
+    let saved_suppress_imports = collector.suppress_imports;
+    collector.suppress_imports = suppress_imports;
+    visit(collector);
+    collector.suppress_imports = saved_suppress_imports;
+    collector.pop_function_scope(true);
 }

@@ -69,6 +69,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-action-timeout-pair"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -138,6 +146,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-action-timeout-pair"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -185,6 +201,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-action-timeout-pair",
           "sourceLine": "timeout-seconds: 150",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-action-timeout-pair"
+          ]
         }
       ],
       "warnings": []
@@ -254,6 +278,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-action-timeout-pair",
           "sourceLine": "timeout-seconds: 150",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-action-timeout-pair"
+          ]
         }
       ],
       "warnings": []
@@ -398,6 +430,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-action-timeout-pair"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -505,6 +545,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-action-timeout-pair",
           "sourceLine": "timeout-seconds: 150",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-action-timeout-pair"
+          ]
         }
       ],
       "warnings": []
@@ -646,6 +694,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-action-timeout-pair",
           "sourceLine": "timeout-seconds: 150",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-action-timeout-pair"
+          ]
         }
       ],
       "warnings": []

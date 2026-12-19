@@ -93,6 +93,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "pg_sleep"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-test-state-mutation"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -177,6 +185,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "export function sleepSql() { return 'SELECT pg_sleep(1)'; } // helper sleep origin",
           "target": "pg_sleep"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-test-state-mutation"
+          ]
         }
       ],
       "warnings": []

@@ -189,6 +189,19 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "verify"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-action-timeout-pair",
+            "github-actions-docker-host-ports",
+            "github-actions-download-integrity",
+            "github-actions-no-poll-wait-job",
+            "github-actions-pr-diff-range",
+            "github-actions-vitest-project-selection"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -273,6 +286,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-download-integrity",
           "sourceLine": "- run: curl -fsSL https://example.invalid/tool -o example.sh",
           "target": "verify"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-download-integrity"
+          ]
         }
       ],
       "warnings": []
@@ -383,6 +404,19 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-action-timeout-pair",
           "sourceLine": "- uses: example/setup@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
           "target": "verify"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-action-timeout-pair",
+            "github-actions-docker-host-ports",
+            "github-actions-download-integrity",
+            "github-actions-no-poll-wait-job",
+            "github-actions-pr-diff-range",
+            "github-actions-vitest-project-selection"
+          ]
         }
       ],
       "warnings": []
@@ -572,6 +606,19 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-pr-diff-range",
           "sourceLine": "jobs: [}",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-action-timeout-pair",
+            "github-actions-docker-host-ports",
+            "github-actions-download-integrity",
+            "github-actions-no-poll-wait-job",
+            "github-actions-pr-diff-range",
+            "github-actions-vitest-project-selection"
+          ]
         }
       ],
       "warnings": []

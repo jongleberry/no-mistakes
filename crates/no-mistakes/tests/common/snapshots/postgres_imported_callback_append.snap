@@ -261,6 +261,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "annotation"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-require-query-annotation"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -296,6 +304,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-require-query-annotation",
           "sourceLine": "export const nativeMissing = () => nativePage(sql`SELECT id FROM widgets`, undefined, statement => read(statement));",
           "target": "annotation"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-require-query-annotation"
+          ]
         }
       ],
       "warnings": []
@@ -533,6 +549,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-require-query-annotation",
           "sourceLine": "export const nativeOpaque = (value: SqlStatement) => nativePage(value, undefined, statement => read(statement));",
           "target": "annotation"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-require-query-annotation"
+          ]
         }
       ],
       "warnings": []

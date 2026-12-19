@@ -20,6 +20,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:readers"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": [
         "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped public.pending (review-conditional-omission.sql:4) because migrations were uncertain"
       ]
@@ -43,6 +51,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:readers"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -62,6 +78,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT id FROM public.readers;",
           "target": "table:readers"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": [
@@ -87,6 +111,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:readers"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": [
         "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped public.entries (review-omitted-bounds.sql:9) because migrations were uncertain"
       ]
@@ -108,6 +140,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT id FROM public.readers;",
           "target": "table:readers"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": [
@@ -147,6 +187,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "SELECT id FROM public.accounts WHERE id::text = $1;",
           "target": "accounts.id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements",
+            "postgres-no-transformed-uuid-predicates"
+          ]
         }
       ],
       "warnings": [
@@ -213,6 +262,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:parent"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": [
         "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped public.child (review-savepoint-create.sql:11) because migrations were uncertain"
       ]
@@ -250,6 +307,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-explicit-columns",
           "sourceLine": "SELECT * FROM public.events_template LIMIT 1;",
           "target": "public.events_template"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements",
+            "postgres-explicit-columns"
+          ]
         }
       ],
       "warnings": [

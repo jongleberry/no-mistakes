@@ -20,6 +20,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:order_line_items"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-object-naming"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -137,6 +145,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:amazon_ses_ses_events"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-object-naming"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -186,6 +202,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:ses_amazon_sesx"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-object-naming"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -217,6 +241,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-object-naming",
           "sourceLine": "CREATE TABLE invoice_line (",
           "target": "table:invoice_line"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-object-naming"
+          ]
         }
       ],
       "warnings": []

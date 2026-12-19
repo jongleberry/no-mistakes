@@ -91,6 +91,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "annotation"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset",
+            "postgres-require-query-annotation"
+          ]
+        }
+      ],
       "unprovenMemberQuerySites": [
         {
           "file": "src/member-constant.ts",

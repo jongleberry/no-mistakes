@@ -37,6 +37,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "widgetColumns"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-fragment-escape"
+          ]
+        }
+      ],
       "warnings": []
     }
   }

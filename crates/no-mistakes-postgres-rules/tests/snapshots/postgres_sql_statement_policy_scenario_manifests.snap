@@ -46,6 +46,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "plan-evidence"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -121,6 +129,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "query(\"SELECT DISTINCT /* plan-scenario: example */ id FROM items\");",
           "target": "plan-evidence"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
         }
       ],
       "warnings": []
@@ -204,6 +220,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "`${flag ? \"/* plan-scenario: alpha */\" : \"/* plan-scenario: beta */\"} SELECT DISTINCT id FROM items`,",
           "target": "plan-evidence"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
         }
       ],
       "warnings": []
@@ -321,6 +345,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "query(\"/* plan-scenario: leaf-c */ SELECT DISTINCT id FROM items\");",
           "target": "plan-evidence"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
         }
       ],
       "warnings": []
@@ -670,6 +702,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "plan-evidence"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -691,6 +731,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "plan-evidence"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -710,6 +758,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "\"/* plan-scenario: example */ SELECT DISTINCT id FROM items GROUP BY DISTINCT ROLLUP (id)\",",
           "target": "plan-evidence"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
         }
       ],
       "warnings": []

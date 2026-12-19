@@ -44,6 +44,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-job-permissions"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -137,6 +145,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unspecified"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-job-permissions"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -191,6 +207,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "plain-shard"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-job-permissions"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -219,6 +243,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-job-permissions",
           "sourceLine": "build:",
           "target": "build"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-job-permissions"
+          ]
         }
       ],
       "warnings": []
@@ -338,6 +370,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "explicit"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-job-permissions"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -383,6 +423,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "call"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-job-permissions"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -420,6 +468,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "merged"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-job-permissions"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -447,6 +503,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-job-permissions",
           "sourceLine": "build:",
           "target": "build"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-job-permissions"
+          ]
         }
       ],
       "warnings": []
@@ -479,6 +543,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "build"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-job-permissions"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -498,6 +570,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-job-permissions",
           "sourceLine": "build:",
           "target": "build"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-job-permissions"
+          ]
         }
       ],
       "warnings": []
@@ -533,6 +613,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "visible"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-job-permissions"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -552,6 +640,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-job-permissions",
           "sourceLine": "selected:",
           "target": "selected"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-job-permissions"
+          ]
         }
       ],
       "warnings": []
@@ -583,6 +679,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "build"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-job-permissions"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -610,6 +714,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-job-permissions",
           "sourceLine": "build:",
           "target": "build"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-job-permissions"
+          ]
         }
       ],
       "warnings": []
@@ -641,6 +753,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "build"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-job-permissions"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -662,6 +782,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "visible"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-job-permissions"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -680,6 +808,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": ".github/workflows/invalid.yml:2: cannot determine job permissions (cannot read workflow source as UTF-8 (invalid utf-8 sequence of 1 bytes from index 9)). Use literal permission values and a mapping of jobs so inherited write access can be checked.",
           "rule": "github-actions-job-permissions",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-job-permissions"
+          ]
         }
       ],
       "warnings": []
@@ -831,6 +967,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "null-permissions"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-job-permissions"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -980,6 +1124,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-job-permissions"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1040,6 +1192,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-job-permissions",
           "sourceLine": "jobs:",
           "target": "workflow"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-job-permissions"
+          ]
         }
       ],
       "warnings": []

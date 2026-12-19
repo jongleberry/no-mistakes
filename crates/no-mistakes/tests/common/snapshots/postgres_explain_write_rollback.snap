@@ -20,6 +20,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "UPDATE"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explain-write-rollback"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -347,6 +355,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "DELETE"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explain-write-rollback"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -558,6 +574,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-explain-write-rollback",
           "sourceLine": "EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = 42; EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = 43;",
           "target": "DELETE"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explain-write-rollback"
+          ]
         }
       ],
       "warnings": []
@@ -837,6 +861,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explain-write-rollback"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -881,6 +913,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-explain-write-rollback",
           "sourceLine": "EXPLAIN ANALYZE UPDATE accounts SET active = false;",
           "target": "UPDATE"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explain-write-rollback"
+          ]
         }
       ],
       "warnings": []

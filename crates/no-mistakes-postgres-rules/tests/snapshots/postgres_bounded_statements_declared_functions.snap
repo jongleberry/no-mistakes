@@ -32,6 +32,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:states"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -51,6 +59,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-bounded-statements",
           "sourceLine": "UPDATE states st SET effective_at = now() FROM cand INNER JOIN act ON act.grant_id = cand.id",
           "target": "table:states"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -74,6 +90,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:states"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -95,6 +119,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:states"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -114,6 +146,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-bounded-statements",
           "sourceLine": "UPDATE states st SET effective_at = now() FROM cand INNER JOIN act ON act.grant_id = cand.id",
           "target": "table:states"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -161,6 +201,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:states"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -180,6 +228,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-bounded-statements",
           "sourceLine": "UPDATE states st SET effective_at = now() FROM cand INNER JOIN act ON act.grant_id = cand.id",
           "target": "table:states"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -203,6 +259,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:states"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -222,6 +286,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-bounded-statements",
           "sourceLine": "UPDATE states st SET effective_at = now() FROM cand INNER JOIN act ON act.grant_id = cand.id",
           "target": "table:states"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -245,6 +317,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:states"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -264,6 +344,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-bounded-statements",
           "sourceLine": "UPDATE states st SET effective_at = now() FROM cand INNER JOIN act ON act.grant_id = cand.id",
           "target": "table:states"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -299,6 +387,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:grants"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -318,6 +414,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-bounded-statements",
           "sourceLine": "FROM grants g",
           "target": "table:grants"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -341,6 +445,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:grants"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -362,6 +474,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:grants"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -381,6 +501,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-bounded-statements",
           "sourceLine": "FROM grants g",
           "target": "table:grants"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -428,6 +556,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:grants"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -447,6 +583,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-bounded-statements",
           "sourceLine": "FROM grants g",
           "target": "table:grants"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -470,6 +614,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:grants"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -489,6 +641,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-bounded-statements",
           "sourceLine": "FROM grants g",
           "target": "table:grants"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -512,6 +672,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:grants"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -533,6 +701,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:grants"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -552,6 +728,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-bounded-statements",
           "sourceLine": "FROM grants g",
           "target": "table:grants"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []

@@ -20,6 +20,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -90,6 +98,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "repeated-migration-definition"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -135,6 +151,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "repeated-migration-definition"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -162,6 +186,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-redundant-index",
           "sourceLine": "CREATE INDEX diamond_leaf_idx ON public.diamond_leaf (shared_id);",
           "target": "repeated-migration-definition"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
         }
       ],
       "warnings": []

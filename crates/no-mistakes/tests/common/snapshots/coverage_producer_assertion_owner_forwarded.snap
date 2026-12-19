@@ -335,6 +335,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "staticFieldOnly"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "coverage-producer-assertion-owner"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -354,6 +362,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "coverage-producer-assertion-owner",
           "sourceLine": "export function assertedMixedTable(key: keyof typeof mixed) {",
           "target": "assertedMixedTable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "coverage-producer-assertion-owner"
+          ]
         }
       ],
       "warnings": []
@@ -384,6 +400,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "coverage-producer-assertion-owner"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -658,6 +682,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "benignInitializer"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "coverage-producer-assertion-owner"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -704,6 +736,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "coverage-producer-assertion-owner",
           "sourceLine": "export async function mixedTable(name: keyof typeof mixed) {",
           "target": "mixedTable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "coverage-producer-assertion-owner"
+          ]
         }
       ],
       "warnings": []
@@ -841,6 +881,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "indirectDefaultUndefined"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "coverage-producer-assertion-owner"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -879,6 +927,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "coverage-producer-assertion-owner",
           "sourceLine": "export function incompleteTable(key: keyof typeof incomplete) {",
           "target": "incompleteTable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "coverage-producer-assertion-owner"
+          ]
         }
       ],
       "warnings": []
@@ -996,6 +1052,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "coverage-producer-assertion-owner",
           "sourceLine": "export function shorterPathNestedTableProducer() {",
           "target": "shorterPathNestedTableProducer"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "coverage-producer-assertion-owner"
+          ]
         }
       ],
       "warnings": []

@@ -60,6 +60,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable-sql"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements",
+            "postgres-no-test-state-mutation"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -154,6 +163,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "DROP TABLE"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements",
+            "postgres-no-test-state-mutation"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -229,6 +247,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "return query(sql`/* typedDrop */ DROP TABLE `.append(table));",
           "target": "DROP TABLE"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements",
+            "postgres-no-test-state-mutation"
+          ]
         }
       ],
       "warnings": []
@@ -314,6 +341,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "return query(sql`/* typedDrop */ DROP TABLE `.append(table));",
           "target": "DROP TABLE"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements",
+            "postgres-no-test-state-mutation"
+          ]
         }
       ],
       "warnings": []
@@ -857,6 +893,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable-sql"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements",
+            "postgres-no-test-state-mutation"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -912,6 +957,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "return query(",
           "target": "unanalyzable-sql"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements",
+            "postgres-no-test-state-mutation"
+          ]
         }
       ],
       "warnings": []

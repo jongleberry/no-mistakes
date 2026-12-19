@@ -19,6 +19,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "axios.get(route);"
         }
       ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "server-route-client-boundary"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -39,6 +47,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "axios.get(route);"
         }
       ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "server-route-client-boundary"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -57,6 +73,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
           "rule": "server-route-client-boundary",
           "sourceLine": "axios.get(route);"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "server-route-client-boundary"
+          ]
         }
       ],
       "warnings": []
@@ -94,6 +118,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "axios.get(route);"
         }
       ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "server-route-client-boundary"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -119,6 +151,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
           "rule": "server-route-client-boundary",
           "sourceLine": "axios.get(route);"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "server-route-client-boundary"
+          ]
         }
       ],
       "warnings": []
@@ -155,6 +195,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "axios.get(route);"
         }
       ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "server-route-client-boundary"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -173,6 +221,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
           "rule": "server-route-client-boundary",
           "sourceLine": "axios.get(route);"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "server-route-client-boundary"
+          ]
         }
       ],
       "warnings": []
@@ -207,6 +263,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "axios.get(route);"
         }
       ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "server-route-client-boundary"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -225,6 +289,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
           "rule": "server-route-client-boundary",
           "sourceLine": "axios.get(route);"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "server-route-client-boundary"
+          ]
         }
       ],
       "warnings": []

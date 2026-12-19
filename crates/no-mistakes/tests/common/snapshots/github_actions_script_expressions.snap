@@ -20,6 +20,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "github.sha"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-script-expressions"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -145,6 +153,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "github.event.head_commit.message"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-script-expressions"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -178,6 +194,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "github.event.head_commit.message"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-script-expressions"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -203,6 +227,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": ".github/workflows/flow.yml: script expressions could not be aligned to source locations. Rewrite anchors, aliases, and flow-style steps into ordinary block-style `run` or `with.script` bodies so this rule can judge them.",
           "rule": "github-actions-script-expressions",
           "sourceLine": "# Flow-style steps must be rewritten as block-style run bodies."
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-script-expressions"
+          ]
         }
       ],
       "warnings": []

@@ -157,6 +157,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "scripts/from-shallower-leaf.sh"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-workflow-script-paths"
+          ]
+        }
+      ],
       "warnings": []
     }
   }

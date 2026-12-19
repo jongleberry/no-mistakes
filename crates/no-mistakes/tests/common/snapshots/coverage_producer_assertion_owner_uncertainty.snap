@@ -30,6 +30,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "coverage-producer-assertion-owner"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -63,6 +71,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "bounded"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "coverage-producer-assertion-owner"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -94,6 +110,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "dynamic"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "coverage-producer-assertion-owner"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -120,6 +144,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "coverage-producer-assertion-owner",
           "sourceLine": "export function bounded() { helper(); }",
           "target": "bounded"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "coverage-producer-assertion-owner"
+          ]
         }
       ],
       "warnings": []
@@ -165,6 +197,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "dynamic"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "coverage-producer-assertion-owner"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -201,6 +241,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "mixed"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "coverage-producer-assertion-owner"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -227,6 +275,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "coverage-producer-assertion-owner",
           "sourceLine": "export function bounded() { helper(); }",
           "target": "bounded"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "coverage-producer-assertion-owner"
+          ]
         }
       ],
       "warnings": []

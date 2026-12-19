@@ -76,6 +76,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "keyset-only-sweep"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -103,6 +111,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "quiet = (SELECT COUNT(*) FROM orders) = 0;",
           "target": "count-for-existence"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
         }
       ],
       "warnings": []
@@ -134,6 +150,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "count-for-existence"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -153,6 +177,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT id FROM accounts a WHERE (SELECT COUNT(*) FROM orders o WHERE o.account_id = a.id) > 0;",
           "target": "count-for-existence"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
         }
       ],
       "warnings": []
@@ -272,6 +304,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "keyset-only-sweep"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -317,6 +357,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "count-for-existence"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -344,6 +392,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "AND (SELECT COUNT(*) FROM orders) = 0`;",
           "target": "count-for-existence"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
         }
       ],
       "warnings": []
@@ -391,6 +447,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "count-for-existence"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -410,6 +474,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "EXISTS (",
           "target": "correlated-exists-set-operation"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
         }
       ],
       "warnings": []
@@ -445,6 +517,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "not-in-subquery"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -478,6 +558,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "count-for-existence"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -505,6 +593,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "UPDATE SET blocked = source.id NOT IN (SELECT id FROM bans)",
           "target": "not-in-subquery"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
         }
       ],
       "warnings": []
@@ -568,6 +664,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "not-in-subquery"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -597,6 +701,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "count-for-existence"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -624,6 +736,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "WHEN MATCHED AND target.id NOT IN (SELECT id FROM bans) THEN DELETE;",
           "target": "not-in-subquery"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
         }
       ],
       "warnings": []
@@ -669,6 +789,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT 1 FROM orders HAVING COUNT(*) > 0;",
           "target": "count-for-existence"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
         }
       ],
       "warnings": []
@@ -724,6 +852,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "keyset-only-sweep"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -769,6 +905,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "keyset-only-sweep"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -788,6 +932,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT id FROM accounts WHERE id NOT IN (SELECT account_id FROM bans);",
           "target": "not-in-subquery"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
         }
       ],
       "warnings": []
@@ -869,6 +1021,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "FETCH FIRST ROW ONLY;",
           "target": "literal-limit"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
         }
       ],
       "warnings": []
@@ -976,6 +1136,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "keyset-only-sweep"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1029,6 +1197,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "keyset-only-sweep"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1066,6 +1242,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "count-for-existence"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1095,6 +1279,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "count-for-existence"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1114,6 +1306,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "WHERE id NOT /* audited */ IN (SELECT account_id FROM bans);",
           "target": "not-in-subquery"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
         }
       ],
       "warnings": []
@@ -1145,6 +1345,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "correlated-exists-set-operation"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1174,6 +1382,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "not-in-subquery"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1193,6 +1409,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "WHERE account_id NOT IN (SELECT account_id FROM bans)) FROM orders;",
           "target": "not-in-subquery"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
         }
       ],
       "warnings": []
@@ -1224,6 +1448,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "count-for-existence"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1251,6 +1483,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "WHERE (SELECT COUNT(*) FROM orders) = 0;",
           "target": "count-for-existence"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
         }
       ],
       "warnings": []
@@ -1292,6 +1532,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "WHERE (SELECT COUNT(*) FROM orders) <> 0;",
           "target": "count-for-existence"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
         }
       ],
       "warnings": []
@@ -1355,6 +1603,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "count-for-existence"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1382,6 +1638,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "WHERE id NOT IN (SELECT account_id FROM bans);",
           "target": "not-in-subquery"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
         }
       ],
       "warnings": []
@@ -1423,6 +1687,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "AND (SELECT COUNT(*) FROM orders) != 0;",
           "target": "count-for-existence"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
         }
       ],
       "warnings": []
@@ -1468,6 +1740,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT ALL account_id AS id FROM orders ORDER BY id LIMIT $1;",
           "target": "keyset-only-sweep"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
         }
       ],
       "warnings": []
@@ -1539,6 +1819,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "literal-limit"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1582,6 +1870,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "query(\"SELECT id FROM orders\\nWHERE (SELECT COUNT(*) FROM events) = 0\");",
           "target": "count-for-existence"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
         }
       ],
       "warnings": []
@@ -1653,6 +1949,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "count-for-existence"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1672,6 +1976,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "return query(`SELECT 1 FROM ${table}`);",
           "target": "not-in-subquery"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
         }
       ],
       "warnings": []

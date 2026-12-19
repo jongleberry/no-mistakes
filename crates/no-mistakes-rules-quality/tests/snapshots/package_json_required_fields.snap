@@ -77,6 +77,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "name"
         }
       ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "package-json-required-fields"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -96,6 +104,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "package-json-required-fields",
           "sourceLine": "{",
           "target": "main"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "package-json-required-fields"
+          ]
         }
       ],
       "warnings": []
@@ -119,6 +135,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "package-json-required-fields"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -138,6 +162,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "package-json-required-fields",
           "sourceLine": "{\"name\":\"@scope/foo\"}",
           "target": "main"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "package-json-required-fields"
+          ]
         }
       ],
       "warnings": []
@@ -223,6 +255,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "package-json-required-fields",
           "sourceLine": "{",
           "target": "name"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "package-json-required-fields"
+          ]
         }
       ],
       "warnings": []

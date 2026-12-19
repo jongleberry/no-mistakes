@@ -20,6 +20,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "missing-canonical-order"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-conflict-ordering"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -73,6 +81,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-grouping-not-aggregation"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -94,6 +110,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-json-relation-ids"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -113,6 +137,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-lock-ordering",
           "sourceLine": "return query(",
           "target": "lock-ordering"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-ordering"
+          ]
         }
       ],
       "warnings": []
@@ -172,6 +204,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-written-rows-only"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -215,6 +255,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:mv_parent_window_range"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-materialized-view-shape"
+          ]
         }
       ],
       "warnings": []

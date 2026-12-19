@@ -20,6 +20,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "acme-cli-macos"
         }
       ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "pnpm-release-age-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -39,6 +47,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "pnpm-release-age-policy",
           "sourceLine": "lockfileVersion: '9.0'",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "pnpm-release-age-policy"
+          ]
         }
       ],
       "warnings": []
@@ -114,6 +130,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "acme-cli-*"
         }
       ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "pnpm-release-age-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -153,6 +177,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "pnpm-release-age-policy",
           "sourceLine": "minimumReleaseAgeExclude:",
           "target": "*"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "pnpm-release-age-policy"
+          ]
         }
       ],
       "warnings": []
@@ -218,6 +250,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "pnpm-release-age-policy",
           "sourceLine": "minimumReleaseAgeExclude:",
           "target": "acme-cli-{linux,macos}*"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "pnpm-release-age-policy"
+          ]
         }
       ],
       "warnings": []

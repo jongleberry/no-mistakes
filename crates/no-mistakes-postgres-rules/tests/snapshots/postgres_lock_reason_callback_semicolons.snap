@@ -28,6 +28,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "helper"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-reason"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -47,6 +55,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-lock-reason",
           "sourceLine": "takeLock(() => { work(); }, id); takeLock(/* lock-reason: prevents: duplicate claims; writer: worker retry */ id);",
           "target": "helper"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-reason"
+          ]
         }
       ],
       "warnings": []
@@ -76,6 +92,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-lock-reason",
           "sourceLine": "takeLock(",
           "target": "helper"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-reason"
+          ]
         }
       ],
       "warnings": []
@@ -115,6 +139,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "helper"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-reason"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -134,6 +166,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-lock-reason",
           "sourceLine": "export const deferred = () => takeLock(1), immediate = takeLock(2); // lock-reason: prevents: duplicate claims; writer: worker retry",
           "target": "helper"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-reason"
+          ]
         }
       ],
       "warnings": []
@@ -173,6 +213,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "helper"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-reason"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -192,6 +240,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-lock-reason",
           "sourceLine": "(id: number) => /* lock-reason: prevents: duplicate claims; writer: worker retry */ takeLock(id), (id: number) => takeLock(id),",
           "target": "helper"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-reason"
+          ]
         }
       ],
       "warnings": []

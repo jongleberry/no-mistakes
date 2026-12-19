@@ -20,6 +20,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:accounts.sqlName"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
+        }
+      ],
       "warnings": [
         "PostgreSQL catalog conflict column:public.accounts.\"dbName\" (presence), 01_accounts.sql:1: migration value false, catalog value true (allowed: The database team manages this column.)",
         "PostgreSQL catalog conflict column:public.accounts.\"sqlName\" (presence), 01_accounts.sql:3: migration value true, catalog value false (allowed: A separately managed column is intentionally absent.)",
@@ -45,6 +53,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:public.accounts.sqlName"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
+        }
+      ],
       "warnings": [
         "postgres-column-naming skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
       ]
@@ -66,6 +82,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-column-naming",
           "sourceLine": "\"sqlName\" text",
           "target": "column:public.accounts.sqlName"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
         }
       ],
       "warnings": [
@@ -98,6 +122,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-column-naming",
           "sourceLine": "CREATE TABLE account_archive (LIKE missing_accounts INCLUDING ALL);",
           "target": "column:account_archive.archiveName"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
         }
       ],
       "warnings": [
@@ -144,6 +176,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-column-naming",
           "sourceLine": "\"archiveName\": { \"dataType\": \"text\", \"nullable\": true, \"ordinalPosition\": 2 }",
           "target": "column:account_archive.archiveName"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
         }
       ],
       "warnings": [

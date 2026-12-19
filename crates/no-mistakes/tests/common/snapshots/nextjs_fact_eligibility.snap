@@ -19,6 +19,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "export default function handler() {}"
         }
       ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "nextjs-no-api-routes"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -37,6 +45,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Next.js API/server routes are disabled; move server endpoints out of the Next.js app",
           "rule": "nextjs-no-api-routes",
           "sourceLine": "export default function handler() {}"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "nextjs-no-api-routes"
+          ]
         }
       ],
       "warnings": []
@@ -114,6 +130,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "export default function handler() {}"
         }
       ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "nextjs-no-api-routes",
+            "nextjs-no-caching"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -141,6 +166,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "export default function handler() {}"
         }
       ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "nextjs-no-api-routes",
+            "nextjs-no-caching"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -166,6 +200,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Next.js API/server routes are disabled; move server endpoints out of the Next.js app",
           "rule": "nextjs-no-api-routes",
           "sourceLine": "export default function handler() {}"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "nextjs-no-api-routes",
+            "nextjs-no-caching"
+          ]
         }
       ],
       "warnings": []

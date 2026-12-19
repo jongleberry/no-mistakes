@@ -116,6 +116,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "row-lock-outside-transaction"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-written-rows-only"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -177,6 +185,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-written-rows-only"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -204,6 +220,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await templateLock(id, { query: tx });",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-written-rows-only"
+          ]
         }
       ],
       "warnings": []
@@ -275,6 +299,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "row-lock-outside-transaction"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-written-rows-only"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -294,6 +326,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await lock(id, { query: tx });",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-written-rows-only"
+          ]
         }
       ],
       "warnings": []

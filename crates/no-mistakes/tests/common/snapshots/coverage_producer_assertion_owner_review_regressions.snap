@@ -59,6 +59,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "undefinedDefault"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "coverage-producer-assertion-owner"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -90,6 +98,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "coverage-producer-assertion-owner"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -214,6 +230,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "coverage-producer-assertion-owner"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -371,6 +395,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "coverage-producer-assertion-owner"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -934,6 +966,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "nestedSpreadDataOverridesGetter"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "coverage-producer-assertion-owner"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1077,6 +1117,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "recursiveTable"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "coverage-producer-assertion-owner"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1172,6 +1220,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "coverage-producer-assertion-owner",
           "sourceLine": "export function tableOmitted(key: keyof typeof table) {",
           "target": "tableOmitted"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "coverage-producer-assertion-owner"
+          ]
         }
       ],
       "warnings": []
@@ -1344,6 +1400,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "coverage-producer-assertion-owner",
           "sourceLine": "export function spreadComputedProtoOverwritesSetter() {",
           "target": "spreadComputedProtoOverwritesSetter"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "coverage-producer-assertion-owner"
+          ]
         }
       ],
       "warnings": []

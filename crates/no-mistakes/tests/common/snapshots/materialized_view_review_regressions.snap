@@ -28,6 +28,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "materialized-view:current_totals"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-materialized-view-shape"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -47,6 +55,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:visible_totals"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-materialized-view-shape"
+          ]
         }
       ],
       "warnings": []

@@ -20,6 +20,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:parcels.removed"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-comments"
+          ]
+        }
+      ],
       "warnings": [
         "PostgreSQL catalog conflict column:public.parcels.added (comment), inventory.sql:8: migration value [redacted], catalog value null",
         "PostgreSQL catalog conflict column:public.parcels.changed (comment), inventory.sql:10: migration value [redacted], catalog value [redacted]",
@@ -51,6 +59,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-required-comments",
           "sourceLine": "CREATE TABLE public.parcels (added text, removed text, changed text, observed text, inherited integer);",
           "target": "column:parcels.inherited"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-comments"
+          ]
         }
       ],
       "warnings": [

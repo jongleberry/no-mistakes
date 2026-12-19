@@ -34,6 +34,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:events.payload"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-table-shape"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -52,6 +60,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "<postgres-schema>: view:\"retained##[literal]::name\": write-only columns cannot be checked because replay could not prove this view definition",
           "rule": "postgres-table-shape"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-table-shape"
+          ]
         }
       ],
       "warnings": [
@@ -75,6 +91,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "views.sql: view:event_magnitudes: write-only columns cannot be checked because replay could not prove this view definition",
           "rule": "postgres-table-shape",
           "sourceLine": "CREATE VIEW public.event_magnitudes AS SELECT abs(id) AS magnitude FROM public.events;"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-table-shape"
+          ]
         }
       ],
       "warnings": []

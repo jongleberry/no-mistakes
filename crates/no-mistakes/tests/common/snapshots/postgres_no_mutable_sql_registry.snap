@@ -21,6 +21,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "src/tables.ts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-mutable-sql-registry"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -41,6 +49,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-mutable-sql-registry",
           "sourceLine": "return query(`SELECT id FROM ${tables.users}`);",
           "target": "src/tables.ts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-mutable-sql-registry"
+          ]
         }
       ],
       "warnings": []
@@ -65,6 +81,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "src/tables.ts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-mutable-sql-registry"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -85,6 +109,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-mutable-sql-registry",
           "sourceLine": "return query(`SELECT id FROM ${tables.users}`);",
           "target": "src/tables.ts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-mutable-sql-registry"
+          ]
         }
       ],
       "warnings": []
@@ -109,6 +141,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "src/tables.ts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-mutable-sql-registry"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -129,6 +169,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-mutable-sql-registry",
           "sourceLine": "query(`SELECT id FROM ${tables.users}`);",
           "target": "src/tables.ts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-mutable-sql-registry"
+          ]
         }
       ],
       "warnings": []
@@ -153,6 +201,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "src/tables.ts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-mutable-sql-registry"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -173,6 +229,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-mutable-sql-registry",
           "sourceLine": "query(`SELECT id FROM ${tables.users}`);",
           "target": "src/tables.ts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-mutable-sql-registry"
+          ]
         }
       ],
       "warnings": []
@@ -197,6 +261,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "src/tables.ts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-mutable-sql-registry"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -217,6 +289,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-mutable-sql-registry",
           "sourceLine": "return query(`SELECT id FROM ${tables.users}`);",
           "target": "src/tables.ts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-mutable-sql-registry"
+          ]
         }
       ],
       "warnings": []
@@ -241,6 +321,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "src/tables.ts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-mutable-sql-registry"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -261,6 +349,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-mutable-sql-registry",
           "sourceLine": "query(`SELECT id FROM ${ns.tables.users}`);",
           "target": "src/tables.ts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-mutable-sql-registry"
+          ]
         }
       ],
       "warnings": []
@@ -285,6 +381,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "src/tables.ts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-mutable-sql-registry"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -305,6 +409,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-mutable-sql-registry",
           "sourceLine": "return query(`SELECT id FROM ${registry.users}`);",
           "target": "src/tables.ts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-mutable-sql-registry"
+          ]
         }
       ],
       "warnings": []
@@ -329,6 +441,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "src/tables.ts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-mutable-sql-registry"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -349,6 +469,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-mutable-sql-registry",
           "sourceLine": "query(`SELECT id FROM ${tables.users}`);",
           "target": "src/tables.ts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-mutable-sql-registry"
+          ]
         }
       ],
       "warnings": []

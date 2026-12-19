@@ -94,6 +94,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "secrets: inherit"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "workflow-topology-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -226,6 +234,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "secrets: inherit"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "workflow-topology-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -295,6 +311,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "forbidden secrets: inherit; map each secret explicitly on the reusable workflow call",
           "rule": "workflow-topology-policy",
           "sourceLine": "secrets: inherit"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "workflow-topology-policy"
+          ]
         }
       ],
       "warnings": []
@@ -389,6 +413,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "forbidden secrets: inherit; map each secret explicitly on the reusable workflow call",
           "rule": "workflow-topology-policy",
           "sourceLine": "secrets: inherit"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "workflow-topology-policy"
+          ]
         }
       ],
       "warnings": []

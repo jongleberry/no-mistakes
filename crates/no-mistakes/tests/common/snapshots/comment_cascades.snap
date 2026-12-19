@@ -20,6 +20,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-array-columns"
+          ]
+        }
+      ],
       "warnings": [
         "postgres-array-columns skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
       ]
@@ -41,6 +49,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-array-columns",
           "sourceLine": "DROP TABLE IF EXISTS items CASCADE;",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-array-columns"
+          ]
         }
       ],
       "warnings": [
@@ -102,6 +118,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-array-columns"
+          ]
+        }
+      ],
       "warnings": [
         "postgres-array-columns skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
       ]
@@ -135,6 +159,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-array-columns",
           "sourceLine": "DROP TABLE IF EXISTS public.items CASCADE;",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-array-columns"
+          ]
         }
       ],
       "warnings": [
@@ -196,6 +228,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-array-columns"
+          ]
+        }
+      ],
       "warnings": [
         "postgres-array-columns skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
       ]
@@ -231,6 +271,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-array-columns"
+          ]
+        }
+      ],
       "warnings": [
         "postgres-array-columns skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
       ]
@@ -252,6 +300,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-array-columns",
           "sourceLine": "DROP TABLE IF EXISTS public.items CASCADE;",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-array-columns"
+          ]
         }
       ],
       "warnings": [
@@ -287,6 +343,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-array-columns",
           "sourceLine": "DROP TABLE IF EXISTS public.items CASCADE;",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-array-columns"
+          ]
         }
       ],
       "warnings": [
@@ -372,6 +436,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-array-columns"
+          ]
+        }
+      ],
       "warnings": [
         "postgres-array-columns skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
       ]
@@ -393,6 +465,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-array-columns",
           "sourceLine": "DROP TABLE IF EXISTS public.items CASCADE;",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-array-columns"
+          ]
         }
       ],
       "warnings": [
@@ -428,6 +508,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-array-columns",
           "sourceLine": "DROP TABLE IF EXISTS public.items CASCADE;",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-array-columns"
+          ]
         }
       ],
       "warnings": [

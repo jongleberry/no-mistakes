@@ -20,6 +20,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "events.idx_events__topic_id"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
+        }
+      ],
       "skippedRules": [
         {
           "applicationIndex": 2,

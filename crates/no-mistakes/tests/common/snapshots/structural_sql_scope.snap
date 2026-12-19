@@ -29,6 +29,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "offset"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -56,6 +64,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-offset",
           "sourceLine": "export function direct() { return read('SELECT id FROM accounts OFFSET 20'); }",
           "target": "offset"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
         }
       ],
       "warnings": []
@@ -94,6 +110,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "offset"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -127,6 +151,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -156,6 +188,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "offset"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -177,6 +217,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "offset"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -196,6 +244,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-offset",
           "sourceLine": "return `LIMIT ${pageSize()} OFFSET 40`;",
           "target": "offset"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
         }
       ],
       "warnings": []

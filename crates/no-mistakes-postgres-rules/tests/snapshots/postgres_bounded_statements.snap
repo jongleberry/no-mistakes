@@ -21,6 +21,14 @@ assertion_line: 108
           "target": "table:accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -40,6 +48,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "DELETE FROM accounts WHERE id = ANY (SELECT id FROM currencies LIMIT 1);",
           "target": "table:accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -63,6 +79,14 @@ assertion_line: 108
           "target": "table:accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -82,6 +106,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "UPDATE accounts SET name = $1 WHERE id IN ($2, (SELECT id FROM currencies LIMIT 1));",
           "target": "table:accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -105,6 +137,14 @@ assertion_line: 108
           "target": "table:accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -124,6 +164,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT 1 FROM accounts a JOIN orders o ON o.account_id = a.id WHERE a.id = $1;",
           "target": "table:orders"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -147,6 +195,14 @@ assertion_line: 108
           "target": "table:order_lines, table:orders"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -166,6 +222,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT * FROM orders LIMIT (SELECT count(*) FROM orders);",
           "target": "table:orders"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -189,6 +253,14 @@ assertion_line: 108
           "target": "table:orders"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -208,6 +280,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT * FROM orders LIMIT NULL::bigint;",
           "target": "table:orders"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -231,6 +311,14 @@ assertion_line: 108
           "target": "table:orders"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -250,6 +338,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT * FROM (SELECT id FROM orders) d;",
           "target": "table:orders"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -273,6 +369,14 @@ assertion_line: 108
           "target": "table:accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -292,6 +396,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "WITH orders AS (SELECT 1 AS id) UPDATE orders SET status = 'x';",
           "target": "table:orders"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -327,6 +439,14 @@ assertion_line: 108
           "target": "table:accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -346,6 +466,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "DELETE FROM accounts WHERE id = gen_random_uuid();",
           "target": "table:accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -369,6 +497,14 @@ assertion_line: 108
           "target": "table:accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -388,6 +524,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "DELETE FROM accounts WHERE id = ANY(ARRAY[gen_random_uuid()]);",
           "target": "table:accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -628,6 +772,14 @@ assertion_line: 108
           "target": "table:accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -647,6 +799,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT 1 FROM labels WHERE name = $1;",
           "target": "table:labels"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -903,6 +1063,14 @@ assertion_line: 108
           "target": "table:accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -922,6 +1090,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT * FROM accounts a JOIN LATERAL (SELECT a.id AS id) d ON a.id = d.id;",
           "target": "table:accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -945,6 +1121,14 @@ assertion_line: 108
           "target": "table:orders"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -966,6 +1150,14 @@ assertion_line: 108
           "target": "table:orders"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -985,6 +1177,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "DELETE FROM contacts WHERE email IS NOT DISTINCT FROM $1;",
           "target": "table:contacts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -1229,6 +1429,14 @@ assertion_line: 108
           "target": "table:orders"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1262,6 +1470,14 @@ assertion_line: 108
           "target": "table:invoices"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1281,6 +1497,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "WITH RECURSIVE r AS (SELECT id FROM accounts WHERE id = $1 UNION ALL SELECT a.id FROM accounts a JOIN r ON a.id = r.id) SELECT 1 FROM r;",
           "target": "table:accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -1304,6 +1528,14 @@ assertion_line: 108
           "target": "table:accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1323,6 +1555,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT * FROM accounts;",
           "target": "table:accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -1346,6 +1586,14 @@ assertion_line: 108
           "target": "table:accounts, table:orders"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1367,6 +1615,14 @@ assertion_line: 108
           "target": "table:orders"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1386,6 +1642,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT 1 FROM \"orders\" AS o WHERE o.status = $1;",
           "target": "table:orders"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -1630,6 +1894,14 @@ assertion_line: 108
           "target": "table:accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1649,6 +1921,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "DELETE FROM accounts WHERE id IN (SELECT id);",
           "target": "table:accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -1672,6 +1952,14 @@ assertion_line: 108
           "target": "table:accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1691,6 +1979,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "DELETE FROM accounts a WHERE a.id = ANY (SELECT a.id);",
           "target": "table:accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -1714,6 +2010,14 @@ assertion_line: 108
           "target": "table:accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1733,6 +2037,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "WITH c AS (SELECT * FROM orders) SELECT 1 UNION ALL TABLE c;",
           "target": "table:orders"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -1756,6 +2068,14 @@ assertion_line: 108
           "target": "table:orders"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1775,6 +2095,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT * FROM accounts a JOIN unnest(ARRAY[a.id]) u(id) ON a.id = u.id;",
           "target": "table:accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -1798,6 +2126,14 @@ assertion_line: 108
           "target": "table:accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1817,6 +2153,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT 1 FROM accounts WHERE name = $1;",
           "target": "table:accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -1840,6 +2184,14 @@ assertion_line: 108
           "target": "table:accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1861,6 +2213,14 @@ assertion_line: 108
           "target": "table:order_lines"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1880,6 +2240,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT generate_series(1, count(*)) FROM orders;",
           "target": "table:orders"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -2120,6 +2488,14 @@ assertion_line: 108
           "target": "table:orders"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -2350,6 +2726,14 @@ assertion_line: 108
           "target": "table:orders"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -2369,6 +2753,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT 1 FROM accounts WHERE email = $1 COLLATE \"C\";",
           "target": "table:accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -2601,6 +2993,14 @@ assertion_line: 108
           "target": "table:accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -2831,6 +3231,14 @@ assertion_line: 108
           "target": "table:accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -2852,6 +3260,14 @@ assertion_line: 108
           "target": "table:accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -2871,6 +3287,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "DELETE FROM accounts WHERE id = ANY(ARRAY(SELECT id FROM accounts));",
           "target": "table:accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -3127,6 +3551,14 @@ assertion_line: 108
           "target": "table:accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -3146,6 +3578,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "UPDATE accounts a SET name = 'x' FROM external_events e WHERE e.ctid = $1 AND a.id = e.account_id;",
           "target": "table:accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -3169,6 +3609,14 @@ assertion_line: 108
           "target": "table:accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -3190,6 +3638,14 @@ assertion_line: 108
           "target": "table:accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -3209,6 +3665,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "DELETE FROM accounts WHERE id IN (SELECT account_id FROM external_accounts);",
           "target": "table:accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -3457,6 +3921,14 @@ assertion_line: 108
           "target": "table:orders"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -3687,6 +4159,14 @@ assertion_line: 108
           "target": "table:accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -3720,6 +4200,14 @@ assertion_line: 108
           "target": "table:accounts, table:orders"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -3739,6 +4227,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "WITH c AS (SELECT id FROM orders) SELECT 1 FROM c JOIN accounts a ON a.id = c.id;",
           "target": "table:accounts, table:orders"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -3987,6 +4483,14 @@ assertion_line: 108
           "target": "table:orders"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -4022,6 +4526,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT 1 FROM accounts a, LATERAL (SELECT {column} FROM currencies LIMIT 1) c, orders o WHERE a.id = $1 AND o.id = c.id;",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -4066,6 +4578,14 @@ assertion_line: 108
           "target": "view:archive.active_accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -4094,6 +4614,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT 1 FROM public.customer_accounts c JOIN public.owner_jobs j ON j.id = $1 WHERE enabled;",
           "target": "table:public.customer_accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -4132,6 +4660,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT 1 FROM public.customer_accounts AS c JOIN public.owner_jobs AS j ON j.customer_id = c.id WHERE email_intake_id = customer_id;",
           "target": "table:public.customer_accounts, table:public.owner_jobs"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -4196,6 +4732,14 @@ assertion_line: 108
           "target": "table:public.customer_accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -4247,6 +4791,14 @@ assertion_line: 108
           "target": "view:public.unbounded_archive"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -4289,6 +4841,14 @@ assertion_line: 108
           "target": "view:public.unconfigured_view"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -4319,6 +4879,14 @@ assertion_line: 108
           "target": "view:public.unconfigured_view"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -4347,6 +4915,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "return query(\"SELECT 1 FROM public.unconfigured_view\");",
           "target": "view:public.unconfigured_view"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -4577,6 +5153,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "DELETE FROM accounts;",
           "target": "table:accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -4841,6 +5425,14 @@ assertion_line: 108
           "target": "table:accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -5069,6 +5661,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "WITH q0 AS (SELECT id FROM accounts WHERE id = $1 EXCEPT SELECT account_id FROM orders),",
           "target": "table:orders"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -5301,6 +5901,14 @@ assertion_line: 108
           "target": "table:accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -5322,6 +5930,14 @@ assertion_line: 108
           "target": "table:events"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -5341,6 +5957,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "UPDATE events SET id = id WHERE ctid IN (SELECT ctid FROM events ORDER BY id LIMIT 5);",
           "target": "table:events"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -5452,6 +6076,14 @@ assertion_line: 108
           "target": "table:accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -5511,6 +6143,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT * FROM accounts;",
           "target": "table:accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -5622,6 +6262,14 @@ assertion_line: 108
           "target": "table:accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -5649,6 +6297,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT * FROM accounts;",
           "target": "table:accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -5702,6 +6358,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT * FROM accounts;",
           "target": "table:accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -5765,6 +6429,14 @@ assertion_line: 108
           "target": "table:orders"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -5826,6 +6498,14 @@ assertion_line: 108
           "target": "table:orders"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -5853,6 +6533,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT * FROM accounts;",
           "target": "table:accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -5898,6 +6586,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT * FROM accounts;",
           "target": "table:accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -5951,6 +6647,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT * FROM orders;",
           "target": "table:orders"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -6028,6 +6732,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT * FROM orders;",
           "target": "table:orders"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -6113,6 +6825,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT * FROM orders;",
           "target": "table:orders"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -6383,6 +7103,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "UPDATE accounts a SET name = 'x' FROM (SELECT app.unnest($1::uuid[]) AS id) ids WHERE a.id = ids.id;",
           "target": "table:accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -6836,6 +7564,14 @@ assertion_line: 108
           "target": "table:accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -7106,6 +7842,14 @@ assertion_line: 108
           "target": "table:orders"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -7342,6 +8086,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT * FROM orders;",
           "target": "table:orders"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -7582,6 +8334,14 @@ assertion_line: 108
           "target": "table:orders"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -7820,6 +8580,14 @@ assertion_line: 108
           "target": "table:accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -7839,6 +8607,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT 1 FROM normalized_emails AS e WHERE lower(e.email || '') = $1;",
           "target": "table:normalized_emails"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -7862,6 +8638,14 @@ assertion_line: 108
           "target": "table:normalized_emails"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -7881,6 +8665,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT 1 FROM normalized_emails AS e WHERE \"LOWER\"(e.email) = $1;",
           "target": "table:normalized_emails"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -8149,6 +8941,14 @@ assertion_line: 108
           "target": "table:accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -8170,6 +8970,14 @@ assertion_line: 108
           "target": "table:orders"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -8189,6 +8997,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT app.count(id) FROM orders;",
           "target": "table:orders"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -8453,6 +9269,14 @@ assertion_line: 108
           "target": "table:accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -8474,6 +9298,14 @@ assertion_line: 108
           "target": "table:broken_predicate"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -8493,6 +9325,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT 1 FROM broken_expression b WHERE lower(b.email) = $1;",
           "target": "table:broken_expression"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -8773,6 +9613,14 @@ assertion_line: 108
           "target": "table:accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -9001,6 +9849,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "FROM (SELECT NULL UNION TABLE Accounts LIMIT 1) d;",
           "target": "table:accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -9233,6 +10089,14 @@ assertion_line: 108
           "target": "table:accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -9461,6 +10325,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT (SELECT NULL::uuid UNION ALL TABLE \"Accounts\" LIMIT 1) UNION ALL TABLE Accounts;",
           "target": "table:accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -9705,6 +10577,14 @@ assertion_line: 108
           "target": "table:nd_contacts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -9726,6 +10606,14 @@ assertion_line: 108
           "target": "table:normalized_emails"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -9745,6 +10633,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT 1 FROM partial_expr_nullguard e WHERE e.email = $1;",
           "target": "table:partial_expr_nullguard"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -10005,6 +10901,14 @@ assertion_line: 108
           "target": "table:sessions"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -10024,6 +10928,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "DELETE FROM accounts AS j WHERE id IN (SELECT k.account_id FROM (accounts a INNER JOIN orders o ON j.id = o.account_id JOIN (SELECT 1 AS marker) j ON true) AS k LIMIT 1);",
           "target": "table:accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -10047,6 +10959,14 @@ assertion_line: 108
           "target": "table:accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -10066,6 +10986,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "DELETE FROM accounts AS j WHERE id IN (SELECT k.account_id FROM (accounts a LEFT OUTER JOIN orders o ON j.id = o.account_id JOIN (SELECT 1 AS marker) j ON true) AS k LIMIT 1);",
           "target": "table:accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -10089,6 +11017,14 @@ assertion_line: 108
           "target": "table:accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -10108,6 +11044,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "DELETE FROM accounts AS j WHERE id IN (SELECT k.account_id FROM (accounts a RIGHT OUTER JOIN orders o ON j.id = o.account_id JOIN (SELECT 1 AS marker) j ON true) AS k LIMIT 1);",
           "target": "table:accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -10131,6 +11075,14 @@ assertion_line: 108
           "target": "table:accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -10150,6 +11102,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "DELETE FROM accounts AS j WHERE id IN (SELECT j2.child_id FROM (accounts a JOIN orders o ON true CROSS JOIN LATERAL unnest(ARRAY[j.id]) u(child_id)) AS j2 LIMIT 1);",
           "target": "table:accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -10185,6 +11145,14 @@ assertion_line: 108
           "target": "table:accounts, table:orders"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -10204,6 +11172,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT 1 FROM accounts a JOIN profiles p ON p.account_id = a.id JOIN orders o USING (id) WHERE a.id = $1;",
           "target": "table:orders"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -10227,6 +11203,14 @@ assertion_line: 108
           "target": "table:accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -10246,6 +11230,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "DELETE FROM accounts AS j WHERE id IN (SELECT j.child_id FROM (accounts a JOIN LATERAL (SELECT j.id AS child_id) b ON true) AS j LIMIT 1);",
           "target": "table:accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -10269,6 +11261,14 @@ assertion_line: 108
           "target": "table:accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -10288,6 +11288,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "DELETE FROM accounts AS j WHERE id IN (SELECT k.child_id FROM (orders o JOIN LATERAL (SELECT j.id AS child_id) b ON true JOIN accounts j ON true) AS k LIMIT 1);",
           "target": "table:accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -10311,6 +11319,14 @@ assertion_line: 108
           "target": "table:accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -10330,6 +11346,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "DELETE FROM accounts AS j WHERE id IN (SELECT j.account_id FROM (accounts a JOIN orders o ON (SELECT j.id) = o.account_id) AS j LIMIT 1);",
           "target": "table:accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -10405,6 +11429,14 @@ assertion_line: 108
           "target": "table:community_members"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -10424,6 +11456,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT jsonb_path_query(jsonb_agg(to_jsonb(o)), '$[*]') FROM orders o;",
           "target": "table:orders"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -10496,6 +11536,14 @@ assertion_line: 108
           "target": "table:public.customer_accounts, table:public.owner_jobs"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -10556,6 +11604,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT 1 FROM public.customer_accounts AS c JOIN get_email_intake_ids() AS e(email_intake_id) ON true WHERE email_intake_id = $1;",
           "target": "table:public.customer_accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -10836,6 +11892,14 @@ assertion_line: 108
           "target": "table:orders"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -11072,6 +12136,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "TABLE Accounts;",
           "target": "table:accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -11312,6 +12384,14 @@ assertion_line: 108
           "target": "table:order_lines"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -11353,6 +12433,14 @@ assertion_line: 108
           "target": "table:planned_accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -11374,6 +12462,14 @@ assertion_line: 108
           "target": "table:accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -11393,6 +12489,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "DELETE FROM accounts WHERE accounts.id IN (SELECT accounts.id FROM orders WHERE orders.id IN (SELECT id FROM accounts));",
           "target": "table:accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -11633,6 +12737,14 @@ assertion_line: 108
           "target": "table:accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -11871,6 +12983,14 @@ assertion_line: 108
           "target": "table:orders"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -12101,6 +13221,14 @@ assertion_line: 108
           "target": "table:accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -12120,6 +13248,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT 1 FROM plain_contacts AS p WHERE p.email IS NOT DISTINCT FROM $1;",
           "target": "table:plain_contacts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -12155,6 +13291,14 @@ assertion_line: 108
           "target": "table:normalized_emails"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -12188,6 +13332,14 @@ assertion_line: 108
           "target": "table:accounts, table:orders"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -12207,6 +13359,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT * FROM orders LIMIT NULLIF(1, 1);",
           "target": "table:orders"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -12503,6 +13663,14 @@ assertion_line: 108
           "target": "table:orders"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -12524,6 +13692,14 @@ assertion_line: 108
           "target": "table:accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -12543,6 +13719,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT 1 FROM accounts a LEFT JOIN profiles p ON p.account_id = a.id WHERE p.account_id = $1;",
           "target": "table:accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -12799,6 +13983,14 @@ assertion_line: 108
           "target": "table:orders"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -13029,6 +14221,14 @@ assertion_line: 108
           "target": "table:orders"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -13048,6 +14248,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT 1 FROM partial_logins AS p WHERE p.email IS NOT DISTINCT FROM $1;",
           "target": "table:partial_logins"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -13290,6 +14498,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "DELETE FROM accounts a",
           "target": "table:accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -13546,6 +14762,14 @@ assertion_line: 108
           "target": "table:partial_emails"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -13567,6 +14791,14 @@ assertion_line: 108
           "target": "table:partial_emails"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -13586,6 +14818,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT 1 FROM partial_emails AS e WHERE e.email IS NOT NULL AND lower(e.email || '') = $1;",
           "target": "table:partial_emails"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -13854,6 +15094,14 @@ assertion_line: 108
           "target": "table:accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -13873,6 +15121,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT 1 FROM partial_docs AS pd WHERE pd.slug = $1;",
           "target": "table:partial_docs"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -13896,6 +15152,14 @@ assertion_line: 108
           "target": "table:partial_docs"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -13915,6 +15179,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT 1 FROM partial_docs AS pd WHERE pd.slug = $1 AND pd.archived = true;",
           "target": "table:partial_docs"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -13938,6 +15210,14 @@ assertion_line: 108
           "target": "table:partial_docs"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -13957,6 +15237,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT 1 FROM partial_docs AS pd WHERE pd.slug = $1 AND pd.active::text = 'true';",
           "target": "table:partial_docs"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -14430,6 +15718,14 @@ assertion_line: 108
           "target": "table:orders"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -14658,6 +15954,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT * FROM orders;",
           "target": "table:orders"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -14896,6 +16200,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT * FROM orders;",
           "target": "table:orders"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -15150,6 +16462,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT * FROM orders;",
           "target": "table:orders"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -15422,6 +16742,14 @@ assertion_line: 108
           "target": "table:orders"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -15690,6 +17018,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT * FROM orders;",
           "target": "table:orders"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -15986,6 +17322,14 @@ assertion_line: 108
           "target": "table:order_lines"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -16214,6 +17558,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT * FROM orders;",
           "target": "table:orders"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -16460,6 +17812,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "WITH c0 AS (SELECT a.id FROM accounts a WHERE a.id IN (SELECT o.id FROM orders o WHERE o.account_id = a.id)),",
           "target": "table:accounts, table:orders"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -16724,6 +18084,14 @@ assertion_line: 108
           "target": "table:orders"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -16986,6 +18354,14 @@ assertion_line: 108
           "target": "table:accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -17238,6 +18614,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT * FROM accounts;",
           "target": "table:accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -17707,6 +19091,14 @@ assertion_line: 108
           "target": "table:orders"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -17943,6 +19335,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "DELETE FROM public.accounts a WHERE a.id IN (SELECT a.id FROM audit.accounts b LIMIT 1);",
           "target": "table:accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -18191,6 +19591,14 @@ assertion_line: 108
           "target": "table:accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -18222,6 +19630,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT 1 FROM mixed WHERE order_id = $1;",
           "target": "table:mixed"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -18683,6 +20099,14 @@ assertion_line: 108
           "target": "table:accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -18911,6 +20335,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT 1 FROM accounts a JOIN orders o ON o.id = a.id WHERE a.id = $1;",
           "target": "table:accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -19143,6 +20575,14 @@ assertion_line: 108
           "target": "table:orders"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -19371,6 +20811,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT 1 FROM orders o JOIN accounts a ON a.id = o.id WHERE a.id = $1;",
           "target": "table:orders"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -19611,6 +21059,14 @@ assertion_line: 108
           "target": "table:accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -19839,6 +21295,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "accounts AS (SELECT * FROM public.accounts)",
           "target": "table:accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -20071,6 +21535,14 @@ assertion_line: 108
           "target": "table:accounts, table:billing.accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -20301,6 +21773,14 @@ assertion_line: 108
           "target": "table:\"billing.accounts\", table:accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -20529,6 +22009,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "DELETE FROM accounts;",
           "target": "table:accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -20783,6 +22271,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT * FROM accounts;",
           "target": "table:accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -21047,6 +22543,14 @@ assertion_line: 108
           "target": "table:accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -21275,6 +22779,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT NULL::uuid UNION ALL TABLE Accounts;",
           "target": "table:accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -21537,6 +23049,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "DELETE FROM accounts a WHERE a.id = ANY(a.account_ids);",
           "target": "table:accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -21990,6 +23510,14 @@ assertion_line: 108
           "target": "table:accounts, table:orders"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -22218,6 +23746,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "UPDATE accounts SET name = 'changed'",
           "target": "table:accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -23113,6 +24649,14 @@ assertion_line: 108
           "target": "table:accounts, table:orders"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -23564,6 +25108,14 @@ assertion_line: 108
           "target": "table:accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -23792,6 +25344,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "UPDATE accounts SET name = 'updated' FROM updated WHERE accounts.id = updated.batch_id;",
           "target": "table:accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -24245,6 +25805,14 @@ assertion_line: 108
           "target": "table:accounts, table:orders"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -24696,6 +26264,14 @@ assertion_line: 108
           "target": "table:accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -24948,6 +26524,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT 1 FROM orders JOIN (SELECT app.wrapper(CASE WHEN $1 THEN app.scalar($2) ELSE $3 END) AS id) d ON orders.id = d.id;",
           "target": "table:orders"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -25260,6 +26844,14 @@ assertion_line: 108
           "target": "table:accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -25488,6 +27080,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT * FROM orders;",
           "target": "table:orders"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -25744,6 +27344,14 @@ assertion_line: 108
           "target": "table:accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -25763,6 +27371,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT id FROM accounts WHERE id = $1 UNION ALL SELECT id FROM orders;",
           "target": "table:orders"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -25786,6 +27402,14 @@ assertion_line: 108
           "target": "table:orders"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -25805,6 +27429,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT id FROM accounts WHERE id = $1 INTERSECT SELECT account_id FROM orders;",
           "target": "table:orders"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -26035,6 +27667,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT NULL::uuid UNION ALL TABLE Accounts;",
           "target": "table:accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -26299,6 +27939,14 @@ assertion_line: 108
           "target": "table:unkeyed_token"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -26537,6 +28185,14 @@ assertion_line: 108
           "target": "table:accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -26693,6 +28349,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT id FROM invoices;",
           "target": "table:invoices"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -27154,6 +28818,14 @@ assertion_line: 108
           "target": "table:accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -27392,6 +29064,14 @@ assertion_line: 108
           "target": "table:accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -27413,6 +29093,14 @@ assertion_line: 108
           "target": "table:orders"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -27432,6 +29120,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT id FROM accounts WHERE id = $1 UNION TABLE public.accounts;",
           "target": "table:accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -27672,6 +29368,14 @@ assertion_line: 108
           "target": "table:orders"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -27908,6 +29612,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT * FROM orders o CROSS JOIN LATERAL (SELECT id FROM accounts LIMIT 1) a WHERE o.id = a.id;",
           "target": "table:orders"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -28212,6 +29924,14 @@ assertion_line: 108
           "target": "table:orders"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -28440,6 +30160,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "TABLE \"Accounts\" UNION ALL TABLE \"Accounts\" UNION ALL SELECT id FROM accounts;",
           "target": "table:accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -28680,6 +30408,14 @@ assertion_line: 108
           "target": "table:accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -28916,6 +30652,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "return query(`SELECT id FROM ${table}`);",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -29377,6 +31121,14 @@ assertion_line: 108
           "target": "table:accounts, table:orders"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -29396,6 +31148,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT * FROM widgets;",
           "target": "table:public.widgets"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -29644,6 +31404,14 @@ assertion_line: 108
           "target": "table:accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -29882,6 +31650,14 @@ assertion_line: 108
           "target": "table:accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -29915,6 +31691,14 @@ assertion_line: 108
           "target": "table:orders"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -29934,6 +31718,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "DELETE FROM orders WHERE id IN (SELECT id FROM orders);",
           "target": "table:orders"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -30156,6 +31948,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "UPDATE accounts SET email = $1`);",
           "target": "table:accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -30428,6 +32228,14 @@ assertion_line: 108
           "target": "table:accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -30632,6 +32440,14 @@ assertion_line: 108
           "rule": "postgres-bounded-statements",
           "sourceLine": "UPDATE accounts",
           "target": "table:accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []

@@ -52,6 +52,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
+        }
+      ],
       "warnings": [
         "postgres-redundant-index checked the available indexes and skipped indexes without observed PostgreSQL state; regenerate the schema catalog or supply --connection-env"
       ]
@@ -83,6 +91,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "CREATE INDEX"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -102,6 +118,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-redundant-index",
           "sourceLine": "CREATE INDEX idx_events__topic_id ON events (topic_id);",
           "target": "events.idx_events__topic_id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
         }
       ],
       "warnings": []

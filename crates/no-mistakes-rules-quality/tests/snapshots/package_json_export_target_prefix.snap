@@ -61,6 +61,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "/exports/./import"
         }
       ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "package-json-export-target-prefix"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -122,6 +130,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "package-json-export-target-prefix"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -157,6 +173,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "package-json-export-target-prefix",
           "sourceLine": "{\"name\": }",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "package-json-export-target-prefix"
+          ]
         }
       ],
       "warnings": []

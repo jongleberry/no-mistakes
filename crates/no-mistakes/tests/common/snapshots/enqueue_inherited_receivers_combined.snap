@@ -39,6 +39,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "repository function `queues.ts#deliver`"
         }
       ],
+      "skills": [
+        {
+          "name": "queue-rules",
+          "rules": [
+            "no-single-enqueue-in-loop"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -86,6 +94,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "forbidden-calls",
           "sourceLine": "return deliver(this.pack(group));",
           "target": "repository function `queues.ts#deliver`"
+        }
+      ],
+      "skills": [
+        {
+          "name": "queue-rules",
+          "rules": [
+            "no-single-enqueue-in-loop"
+          ]
         }
       ],
       "warnings": []

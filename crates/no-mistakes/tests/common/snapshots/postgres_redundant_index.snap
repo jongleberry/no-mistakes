@@ -51,6 +51,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "\"Events\".idx_a"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -82,6 +90,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-redundant-index",
           "sourceLine": "CREATE INDEX idx_events__topic_id ON events (topic_id); -- redundant-index-allow: kept for a narrow covering query",
           "target": "events.idx_events__topic_id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
         }
       ],
       "warnings": []
@@ -117,6 +133,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "control_case.idx_control_case__topic_id"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -136,6 +160,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-redundant-index",
           "sourceLine": "CREATE INDEX idx_events__topic_id ON public.events (topic_id);",
           "target": "public.events.idx_events__topic_id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
         }
       ],
       "warnings": []
@@ -178,6 +210,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "\"Events\".idx_a"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -197,6 +237,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-redundant-index",
           "sourceLine": "CREATE INDEX idx_events__topic_id ON events (topic_id);",
           "target": "events.idx_events__topic_id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
         }
       ],
       "warnings": []
@@ -244,6 +292,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "events.\"Idx_Events_Uncovered\""
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -263,6 +319,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-redundant-index",
           "sourceLine": "CREATE INDEX \"Idx_Events_Uncovered\" ON events (owner_id);",
           "target": "events.\"Idx_Events_Uncovered\""
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
         }
       ],
       "warnings": []
@@ -329,6 +393,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "\"Events\".idx_a"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -357,6 +429,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "\"Events\".idx_a"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -376,6 +456,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-redundant-index",
           "sourceLine": "CREATE INDEX events_topic_desc ON events (topic_id DESC);",
           "target": "events.events_topic_desc"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
         }
       ],
       "warnings": []
@@ -422,6 +510,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "events.idx_never_matched"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -441,6 +537,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-redundant-index",
           "sourceLine": "CREATE INDEX idx_events__topic_id ON events (topic_id);",
           "target": "events.idx_events__topic_id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
         }
       ],
       "warnings": []

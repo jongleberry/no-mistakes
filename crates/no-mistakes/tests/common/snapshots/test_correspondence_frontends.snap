@@ -27,6 +27,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "csharp/src/Library/ImportOnly.cs"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-correspondence"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -48,6 +56,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "csharp/src/Library/ImportOnly.cs"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-correspondence"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -67,6 +83,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "test-correspondence",
           "sourceLine": "using Example;",
           "target": "csharp/src/Library/ImportOnly.cs"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-correspondence"
+          ]
         }
       ],
       "warnings": []
@@ -135,6 +159,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "def run_scenario():"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-correspondence"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -193,6 +225,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "test-correspondence",
           "sourceLine": "package widget",
           "target": "go/shadowed.go"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-correspondence"
+          ]
         }
       ],
       "warnings": []
@@ -286,6 +326,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "test-correspondence",
           "sourceLine": "package example",
           "target": "kotlin/src/main/kotlin/example/WidgetReceiver.kt"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-correspondence"
+          ]
         }
       ],
       "warnings": []

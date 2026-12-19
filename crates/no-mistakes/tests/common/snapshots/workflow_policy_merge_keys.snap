@@ -48,6 +48,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "name: Reusable with nested merge"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "workflow-topology-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   }

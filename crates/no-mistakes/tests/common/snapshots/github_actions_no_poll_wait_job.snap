@@ -32,6 +32,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "retry"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-no-poll-wait-job"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -83,6 +91,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-no-poll-wait-job",
           "sourceLine": "while true; do until gh run view 123; do",
           "target": "nested"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-no-poll-wait-job"
+          ]
         }
       ],
       "warnings": []
@@ -141,6 +157,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "wait-until"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-no-poll-wait-job"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -160,6 +184,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-no-poll-wait-job",
           "sourceLine": "- run: until gh run view 123; do sleep 30; done",
           "target": "reported"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-no-poll-wait-job"
+          ]
         }
       ],
       "warnings": []

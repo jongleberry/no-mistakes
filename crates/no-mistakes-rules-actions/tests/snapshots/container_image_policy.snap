@@ -101,6 +101,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "alpine:3.20"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "container-image-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -163,6 +171,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "docker/dockerfile:1"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "container-image-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -200,6 +216,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "container-image-policy",
           "sourceLine": "FROM registry.example/tool:1",
           "target": "registry.example/tool:1"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "container-image-policy"
+          ]
         }
       ],
       "warnings": []
@@ -301,6 +325,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "container-image-policy",
           "sourceLine": "COPY --from=alpine:3.20 /bin/busybox /bin/busybox",
           "target": "alpine:3.20"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "container-image-policy"
+          ]
         }
       ],
       "warnings": []
@@ -483,6 +515,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "container-image-policy",
           "sourceLine": "- uses: docker://registry.example/root-step:1",
           "target": "registry.example/root-step:1"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "container-image-policy"
+          ]
         }
       ],
       "warnings": []

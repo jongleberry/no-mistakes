@@ -108,6 +108,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:public.glyph_drafts.converted_ids"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-array-columns"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -167,6 +175,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-array-columns",
           "sourceLine": "converted integer[],",
           "target": "column:public.samples.converted"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-array-columns"
+          ]
         }
       ],
       "warnings": []
@@ -230,6 +246,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:public.samples.converted"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-array-columns"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -249,6 +273,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-array-columns",
           "sourceLine": "CREATE TABLE public.length_parent (labels varchar(4)[]);",
           "target": "column:public.length_parent.labels"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-array-columns"
+          ]
         }
       ],
       "warnings": [
@@ -354,6 +386,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:public.glyph_other_keys"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming",
+            "postgres-finite-text-columns",
+            "postgres-key-column-types",
+            "postgres-table-shape"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -429,6 +472,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-array-columns",
           "sourceLine": "any_span pg_catalog._interval",
           "target": "column:public.glyph_widths.any_span"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-array-columns"
+          ]
         }
       ],
       "warnings": []

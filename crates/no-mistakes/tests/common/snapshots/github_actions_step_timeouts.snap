@@ -37,6 +37,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": ".github/workflows/ci.yml#build#pnpm"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -81,6 +89,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-step-timeouts",
           "sourceLine": "- id: pnpm",
           "target": ".github/workflows/ci.yml#build#pnpm"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
         }
       ],
       "warnings": []
@@ -129,6 +145,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": ".github/workflows/ci.yml#build#dynamic-slow"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -148,6 +172,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-step-timeouts",
           "sourceLine": "- run: echo missing",
           "target": ".github/workflows/ci.yml#build#1/1"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
         }
       ],
       "warnings": []
@@ -183,6 +215,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": ".github/workflows/ci.yml#alt-test#1"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -214,6 +254,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-step-timeouts",
           "sourceLine": "- *group",
           "target": ".github/workflows/ci.yml#build#2/1"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
         }
       ],
       "warnings": []
@@ -305,6 +353,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": ".github/workflows/ci.yml#build#zero"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -324,6 +380,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-step-timeouts",
           "sourceLine": "steps: &shared [{ run: echo missing }]",
           "target": ".github/workflows/ci.yml#build#1"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
         }
       ],
       "warnings": []
@@ -359,6 +423,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": ".github/workflows/ci.yml#build#1"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -390,6 +462,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-step-timeouts",
           "sourceLine": "- run: echo missing",
           "target": ".github/workflows/ci.yml#build#1/1"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
         }
       ],
       "warnings": []
@@ -425,6 +505,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": ".github/workflows/ci.yml#build#2"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -458,6 +546,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": ".github/workflows/ci.yml#build#2"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -476,6 +572,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": ".github/workflows/ci.yml: invalid YAML (did not find expected node content at line 4 column 1, while parsing a flow node)",
           "rule": "github-actions-step-timeouts",
           "sourceLine": ""
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
         }
       ],
       "warnings": []
@@ -504,6 +608,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": ".github/workflows/ci.yml: invalid YAML (did not find expected node content at line 4 column 1, while parsing a flow node)",
           "rule": "github-actions-step-timeouts",
           "sourceLine": ""
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
         }
       ],
       "warnings": []
@@ -535,6 +647,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": ".github/workflows/ci.yml#build#dynamic"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -554,6 +674,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-step-timeouts",
           "sourceLine": "- run: echo missing",
           "target": ".github/workflows/ci.yml#build#2"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
         }
       ],
       "warnings": []
@@ -589,6 +717,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": ".github/workflows/ci.yml#build#1"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -620,6 +756,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-step-timeouts",
           "sourceLine": "{run: echo missing}",
           "target": ".github/workflows/ci.yml#build#2"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
         }
       ],
       "warnings": []
@@ -655,6 +799,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": ".github/workflows/ci.yml#build#1"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -686,6 +838,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-step-timeouts",
           "sourceLine": "\"steps\": *shared_steps",
           "target": ".github/workflows/ci.yml#alt#1/1"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
         }
       ],
       "warnings": []
@@ -739,6 +899,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": ".github/workflows/deleted.yml#build#checkout"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -784,6 +952,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": ".github/workflows/ci.yml#build#2"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -815,6 +991,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-step-timeouts",
           "sourceLine": "- run: echo missing",
           "target": ".github/workflows/ci.yml#build#1"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
         }
       ],
       "warnings": []
@@ -850,6 +1034,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": ".github/workflows/ci.yml#build#dynamic"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -868,6 +1060,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": ".github/workflows/ci.yml#build: malformed github-actions-step-timeouts allow selector; expected file#job#step",
           "rule": "github-actions-step-timeouts",
           "target": ".github/workflows/ci.yml#build"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
         }
       ],
       "warnings": []
@@ -893,6 +1093,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-step-timeouts",
           "sourceLine": ": [{run: echo missing}]",
           "target": ".github/workflows/ci.yml#build#1/1"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
         }
       ],
       "warnings": []
@@ -928,6 +1136,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": ".github/workflows/ci.yml#build#1"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -959,6 +1175,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-step-timeouts",
           "sourceLine": "- run: echo missing",
           "target": ".github/workflows/ci.yml#build#1/2"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
         }
       ],
       "warnings": []
@@ -994,6 +1218,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": ".github/workflows/ci.yml#build#1"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1025,6 +1257,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-step-timeouts",
           "sourceLine": "\"jobs\": {build: {runs-on: ubuntu-latest, steps: [{name: group, parallel: [{run: echo missing}]}]}}",
           "target": ".github/workflows/ci.yml#build#1/1"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
         }
       ],
       "warnings": []
@@ -1060,6 +1300,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": ".github/workflows/ci.yml#build#1"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1093,6 +1341,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": ".github/workflows/ci.yml#build#1/1"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1122,6 +1378,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": ".github/workflows/ci.yml#build#2/1"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1141,6 +1405,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-step-timeouts",
           "sourceLine": "- run: echo missing",
           "target": ".github/workflows/ci.yml#build#1/1"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
         }
       ],
       "warnings": []
@@ -1176,6 +1448,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": ".github/workflows/ci.yml#build#1/1"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1207,6 +1487,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-step-timeouts",
           "sourceLine": "steps: [{ run: echo missing }]",
           "target": ".github/workflows/ci.yml#build#1"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
         }
       ],
       "warnings": []
@@ -1274,6 +1562,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": ".github/workflows/ci.yml#build#zero"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1318,6 +1614,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": ".github/workflows/ci.yml#build"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1337,6 +1641,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-step-timeouts",
           "sourceLine": "- run: echo missing",
           "target": ".github/workflows/ci.yml#build#1"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
         }
       ],
       "warnings": []
@@ -1372,6 +1684,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": ".github/workflows/ci.yml#build#2"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1405,6 +1725,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": ".github/workflows/ci.yml#build#slow"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1424,6 +1752,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-step-timeouts",
           "sourceLine": "- run: echo missing",
           "target": ".github/workflows/ci.yml#build#1"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
         }
       ],
       "warnings": []
@@ -1467,6 +1803,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": ".github/workflows/ci.yml#build#2"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1486,6 +1830,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-step-timeouts",
           "sourceLine": "- run: echo missing",
           "target": ".github/workflows/ci.yml#build#2"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
         }
       ],
       "warnings": []
@@ -1525,6 +1877,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": ".github/workflows/ci.yml#alpha#1"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1546,6 +1906,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": ".github/workflows/ci.yml#build#dynamic"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1565,6 +1933,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-step-timeouts",
           "sourceLine": "{run: echo missing}",
           "target": ".github/workflows/ci.yml#build#2"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
         }
       ],
       "warnings": []
@@ -1600,6 +1976,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": ".github/workflows/ci.yml#build#1/2"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1633,6 +2017,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": ".github/workflows/ci.yml#build#2"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1661,6 +2053,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-step-timeouts",
           "sourceLine": "{run: echo missing},",
           "target": ".github/workflows/ci.yml#build#2"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
         }
       ],
       "warnings": []
@@ -1696,6 +2096,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": ".github/workflows/ci.yml#build#2"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1727,6 +2135,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-step-timeouts",
           "sourceLine": "- run: echo missing",
           "target": ".github/workflows/ci.yml#build#1/1"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
         }
       ],
       "warnings": []
@@ -1762,6 +2178,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": ".github/workflows/ci.yml#build#2"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1793,6 +2217,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-step-timeouts",
           "sourceLine": "parallel: [{run: echo missing}]",
           "target": ".github/workflows/ci.yml#build#1/1"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
         }
       ],
       "warnings": []
@@ -1828,6 +2260,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": ".github/workflows/ci.yml#build#2"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1847,6 +2287,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-step-timeouts",
           "sourceLine": "{run: echo missing}",
           "target": ".github/workflows/ci.yml#build#1/2"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
         }
       ],
       "warnings": []
@@ -1880,6 +2328,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-step-timeouts",
           "sourceLine": "{run: echo missing}",
           "target": ".github/workflows/ci.yml#build#1/2"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
         }
       ],
       "warnings": []
@@ -1927,6 +2383,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": ".github/workflows/ci.yml#alt#1"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1958,6 +2422,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-step-timeouts",
           "sourceLine": "steps:",
           "target": ".github/workflows/ci.yml#build#1"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
         }
       ],
       "warnings": []
@@ -1993,6 +2465,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": ".github/workflows/ci.yml#build#1"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -2024,6 +2504,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-step-timeouts",
           "sourceLine": "- parallel:",
           "target": ".github/workflows/ci.yml#build#1/1"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
         }
       ],
       "warnings": []
@@ -2059,6 +2547,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": ".github/workflows/ci.yml#build#1"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -2090,6 +2586,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-step-timeouts",
           "sourceLine": "- run: echo missing",
           "target": ".github/workflows/ci.yml#build#1"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
         }
       ],
       "warnings": []
@@ -2145,6 +2649,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": ".github/workflows/ci.yml#removed#checkout"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -2198,6 +2710,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": ".github/workflows/ci.yml#build#zero"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -2217,6 +2737,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-step-timeouts",
           "sourceLine": "- id: frontend",
           "target": ".github/workflows/ci.yml#build#1/frontend"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
         }
       ],
       "warnings": []
@@ -2357,6 +2885,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": ".github/workflows/ci.yml#build#invalid"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -2378,6 +2914,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": ".github/workflows/ci.yml#build#2"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -2397,6 +2941,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-step-timeouts",
           "sourceLine": "build: *base_job,",
           "target": ".github/workflows/ci.yml#build#1"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
         }
       ],
       "warnings": []
@@ -2432,6 +2984,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": ".github/workflows/ci.yml#build#1"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -2463,6 +3023,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-step-timeouts",
           "sourceLine": "build:",
           "target": ".github/workflows/ci.yml#build#1"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
         }
       ],
       "warnings": []
@@ -2498,6 +3066,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": ".github/workflows/ci.yml#build#1"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -2531,6 +3107,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": ".github/workflows/ci.yml#build#2"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -2562,6 +3146,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-step-timeouts",
           "sourceLine": "build: {runs-on: ubuntu-latest, steps: *shared}",
           "target": ".github/workflows/ci.yml#build#1"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
         }
       ],
       "warnings": []
@@ -2609,6 +3201,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": ".github/workflows/ci.yml#build#2"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -2640,6 +3240,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-step-timeouts",
           "sourceLine": "{run: echo missing}",
           "target": ".github/workflows/ci.yml#build#2"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
         }
       ],
       "warnings": []
@@ -2675,6 +3283,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": ".github/workflows/ci.yml#build#1/2"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -2708,6 +3324,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": ".github/workflows/ci.yml#build#checkout"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -2727,6 +3351,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-step-timeouts",
           "sourceLine": "{run: echo missing}",
           "target": ".github/workflows/ci.yml#build#2"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
         }
       ],
       "warnings": []
@@ -2770,6 +3402,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": ".github/workflows/ci.yml#build#3"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -2797,6 +3437,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-step-timeouts",
           "sourceLine": "- wait-all:",
           "target": ".github/workflows/ci.yml#build#3"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
         }
       ],
       "warnings": []
@@ -2842,6 +3490,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-step-timeouts",
           "sourceLine": "{run: echo missing}",
           "target": ".github/workflows/ci.yml#build#2"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
         }
       ],
       "warnings": []

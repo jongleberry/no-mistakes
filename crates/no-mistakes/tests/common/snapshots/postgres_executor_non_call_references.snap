@@ -84,6 +84,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "annotation"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-require-query-annotation"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -249,6 +257,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-test-state-mutation"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -413,6 +429,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "run('DROP TABLE alias_control');",
           "target": "DROP TABLE"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-test-state-mutation"
+          ]
         }
       ],
       "unprovenMemberQuerySites": [

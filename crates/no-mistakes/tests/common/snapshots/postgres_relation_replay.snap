@@ -32,6 +32,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -61,6 +69,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "count-boolean-expression"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -80,6 +96,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT COUNT(active) FROM public.child;",
           "target": "count-boolean-expression"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
         }
       ],
       "warnings": []
@@ -103,6 +127,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "count-boolean-expression"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -122,6 +154,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT COUNT(active) FROM items;",
           "target": "count-boolean-expression"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
         }
       ],
       "warnings": []
@@ -167,6 +207,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT COUNT(active) FROM public.child;",
           "target": "count-boolean-expression"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
         }
       ],
       "warnings": []

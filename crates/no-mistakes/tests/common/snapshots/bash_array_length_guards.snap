@@ -486,6 +486,14 @@ assertion_line: 189
           "target": "unknown"
         }
       ],
+      "skills": [
+        {
+          "name": "infra-rules",
+          "rules": [
+            "bash-empty-array-nounset"
+          ]
+        }
+      ],
       "warnings": []
     }
   },

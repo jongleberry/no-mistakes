@@ -26,6 +26,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "key: ${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('widgets') }}"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-cache-key-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -44,6 +52,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Cache key for `.cache/widgets` calls hashFiles for `widgets.lock`, but allowHashFiles is false. Set allowHashFiles to true or add a preceding run step that writes a hash of `widgets.lock` to the GITHUB_OUTPUT name referenced by the key.",
           "rule": "github-actions-cache-key-policy",
           "sourceLine": "key: widgets-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('widgets.lock') }}"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-cache-key-policy"
+          ]
         }
       ],
       "warnings": []
@@ -78,6 +94,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Cache step for `build #1` has no key. Set key to include the configured platform fragments and a digest of the configured lockfile.",
           "rule": "github-actions-cache-key-policy",
           "sourceLine": "- uses: actions/cache@v4"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-cache-key-policy"
+          ]
         }
       ],
       "warnings": []
@@ -513,6 +537,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "key: widgets-${{ runner.os }}-${{ runner.arch }}-${{ steps.lock.outputs.digest }}"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-cache-key-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -554,6 +586,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 2,
           "message": "Cannot read GitHub Actions YAML as UTF-8 (invalid utf-8 sequence of 1 bytes from index 13); restore a readable file so cache keys can be checked.",
           "rule": "github-actions-cache-key-policy"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-cache-key-policy"
+          ]
         }
       ],
       "warnings": []

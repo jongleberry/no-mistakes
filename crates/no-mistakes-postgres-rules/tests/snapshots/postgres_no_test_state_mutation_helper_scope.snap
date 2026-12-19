@@ -29,6 +29,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "DROP TABLE"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-test-state-mutation"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -57,6 +65,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "return 'DROP TABLE app.inside_helper';",
           "target": "DROP TABLE"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-test-state-mutation"
+          ]
         }
       ],
       "warnings": []

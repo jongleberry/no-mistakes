@@ -19,6 +19,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "- uses: actions/checkout@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa # v4"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-consistent-action-pins"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -58,6 +66,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "- uses: actions/checkout@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb # v4"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-consistent-action-pins"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -88,6 +104,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "`actions/setup-node` is pinned to 2 different SHAs; standardize on `2222222222222222222222222222222222222222` (highest version comment `# v4`). Pins: .github/actions/setup-env/action.yml:5 (`1111111111111111111111111111111111111111`, # v3); .github/workflows/ci.yml:7 (`2222222222222222222222222222222222222222`, # v4)",
           "rule": "github-actions-consistent-action-pins",
           "sourceLine": "- uses: actions/setup-node@1111111111111111111111111111111111111111 # v3"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-consistent-action-pins"
+          ]
         }
       ],
       "warnings": []
@@ -123,6 +147,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-consistent-action-pins"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -154,6 +186,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-consistent-action-pins",
           "sourceLine": "jobs: [unclosed",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-consistent-action-pins"
+          ]
         }
       ],
       "warnings": []

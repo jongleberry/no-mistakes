@@ -32,6 +32,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "control_case.control_case_body_check"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-constraint-validate"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -51,6 +59,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-constraint-validate",
           "sourceLine": "ALTER TABLE comments ADD CONSTRAINT comments_body_check CHECK (body <> '') NOT VALID;",
           "target": "comments.comments_body_check"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-constraint-validate"
+          ]
         }
       ],
       "warnings": []
@@ -74,6 +90,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "nv_child_2011.nv_child_2011_d_check"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-constraint-validate"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -93,6 +117,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-constraint-validate",
           "sourceLine": "ALTER TABLE comments ADD CONSTRAINT comments_body_check CHECK (body <> '') NOT VALID;",
           "target": "comments.comments_body_check"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-constraint-validate"
+          ]
         }
       ],
       "warnings": []
@@ -196,6 +228,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "child.child_other_fk"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-constraint-validate"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -215,6 +255,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-constraint-validate",
           "sourceLine": "ALTER TABLE comments VALIDATE CONSTRAINT comments_body_check;",
           "target": "comments.comments_body_check"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-constraint-validate"
+          ]
         }
       ],
       "warnings": []

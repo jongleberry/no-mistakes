@@ -20,6 +20,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "accounts.id, accounts.token"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-transformed-uuid-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -39,6 +47,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "return 'SELECT ' + column + ' FROM accounts WHERE fn(id, ' + column + ') = $1';",
           "target": "accounts.id, accounts.token"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-transformed-uuid-predicates"
+          ]
         }
       ],
       "warnings": []
@@ -62,6 +78,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "accounts.id, accounts.token"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-transformed-uuid-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -81,6 +105,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "query('SELECT 1 FROM accounts WHERE fn(id, token) = $1');",
           "target": "accounts.id, accounts.token"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-transformed-uuid-predicates"
+          ]
         }
       ],
       "warnings": []

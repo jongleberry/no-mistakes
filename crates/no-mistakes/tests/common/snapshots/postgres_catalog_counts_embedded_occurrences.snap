@@ -28,6 +28,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-catalog-counts"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -73,6 +81,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "local"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-catalog-counts"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -100,6 +116,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-catalog-counts",
           "sourceLine": "query(`SELECT DISTINCT id FROM ${table(family)} WHERE id =`);",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-catalog-counts"
+          ]
         }
       ],
       "warnings": []
@@ -145,6 +169,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-catalog-counts",
           "sourceLine": "const fragment = sql`; SELECT DISTINCT id FROM orders`;",
           "target": "distinct"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-catalog-counts"
+          ]
         }
       ],
       "warnings": []

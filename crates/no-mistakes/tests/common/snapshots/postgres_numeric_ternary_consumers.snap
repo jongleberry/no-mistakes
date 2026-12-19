@@ -373,6 +373,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "annotation"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements",
+            "postgres-conflict-ordering",
+            "postgres-explicit-columns",
+            "postgres-generated-column-predicates",
+            "postgres-idempotent-insert",
+            "postgres-json-relation-ids",
+            "postgres-lock-ordering",
+            "postgres-no-generated-column-writes",
+            "postgres-no-mutable-sql-registry",
+            "postgres-no-offset",
+            "postgres-no-test-state-mutation",
+            "postgres-no-transformed-uuid-predicates",
+            "postgres-no-unbounded-sql-identifier",
+            "postgres-require-query-annotation",
+            "postgres-required-predicates",
+            "postgres-sql-shape-policy",
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -681,6 +705,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-require-query-annotation",
           "sourceLine": "await query(`INSERT INTO accounts (id) VALUES ('00000000-0000-0000-0000-000000000001') RETURNING ${condition ? 1 : 2}`);",
           "target": "annotation"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements",
+            "postgres-conflict-ordering",
+            "postgres-explicit-columns",
+            "postgres-generated-column-predicates",
+            "postgres-idempotent-insert",
+            "postgres-json-relation-ids",
+            "postgres-lock-ordering",
+            "postgres-no-generated-column-writes",
+            "postgres-no-mutable-sql-registry",
+            "postgres-no-offset",
+            "postgres-no-test-state-mutation",
+            "postgres-no-transformed-uuid-predicates",
+            "postgres-no-unbounded-sql-identifier",
+            "postgres-require-query-annotation",
+            "postgres-required-predicates",
+            "postgres-sql-shape-policy",
+            "postgres-sql-statement-policy"
+          ]
         }
       ],
       "warnings": []
@@ -1057,6 +1105,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "annotation"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements",
+            "postgres-conflict-ordering",
+            "postgres-explicit-columns",
+            "postgres-generated-column-predicates",
+            "postgres-idempotent-insert",
+            "postgres-json-relation-ids",
+            "postgres-lock-ordering",
+            "postgres-no-generated-column-writes",
+            "postgres-no-mutable-sql-registry",
+            "postgres-no-offset",
+            "postgres-no-test-state-mutation",
+            "postgres-no-transformed-uuid-predicates",
+            "postgres-no-unbounded-sql-identifier",
+            "postgres-require-query-annotation",
+            "postgres-required-predicates",
+            "postgres-sql-shape-policy",
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1365,6 +1437,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-require-query-annotation",
           "sourceLine": "await query(`INSERT INTO accounts (id) VALUES ('00000000-0000-0000-0000-000000000001') RETURNING ${condition ? \"1\" : \"2\"}`);",
           "target": "annotation"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements",
+            "postgres-conflict-ordering",
+            "postgres-explicit-columns",
+            "postgres-generated-column-predicates",
+            "postgres-idempotent-insert",
+            "postgres-json-relation-ids",
+            "postgres-lock-ordering",
+            "postgres-no-generated-column-writes",
+            "postgres-no-mutable-sql-registry",
+            "postgres-no-offset",
+            "postgres-no-test-state-mutation",
+            "postgres-no-transformed-uuid-predicates",
+            "postgres-no-unbounded-sql-identifier",
+            "postgres-require-query-annotation",
+            "postgres-required-predicates",
+            "postgres-sql-shape-policy",
+            "postgres-sql-statement-policy"
+          ]
         }
       ],
       "warnings": []

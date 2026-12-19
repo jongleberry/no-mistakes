@@ -19,6 +19,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:payments.missing"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-finite-text-columns"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -46,6 +54,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-finite-text-columns",
           "sourceLine": "\"link_kind\": {",
           "target": "column:order_links.link_kind"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-finite-text-columns"
+          ]
         }
       ],
       "warnings": []
@@ -101,6 +117,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:accounts.quoted_kind"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-finite-text-columns"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -144,6 +168,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-finite-text-columns",
           "sourceLine": "status text GENERATED ALWAYS AS (NULL) STORED",
           "target": "column:entities.status"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-finite-text-columns"
+          ]
         }
       ],
       "warnings": []
@@ -191,6 +223,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:jobs.scope"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-finite-text-columns"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -210,6 +250,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-finite-text-columns",
           "sourceLine": "\"Kind\" text",
           "target": "column:labels.Kind"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-finite-text-columns"
+          ]
         }
       ],
       "warnings": []
@@ -233,6 +281,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:labels.kind"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-finite-text-columns"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -252,6 +308,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-finite-text-columns",
           "sourceLine": "state text CHECK (state = 'paid')",
           "target": "column:invoices.state"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-finite-text-columns"
+          ]
         }
       ],
       "warnings": []
@@ -323,6 +387,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:t1.status"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-finite-text-columns"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -344,6 +416,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:invoices.status"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-finite-text-columns"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -363,6 +443,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-finite-text-columns",
           "sourceLine": "state text CHECK (state = 'paid')",
           "target": "column:invoices.state"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-finite-text-columns"
+          ]
         }
       ],
       "warnings": []
@@ -398,6 +486,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:accounts.kind"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-finite-text-columns"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -417,6 +513,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-finite-text-columns",
           "sourceLine": "kind text",
           "target": "column:orders.kind"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-finite-text-columns"
+          ]
         }
       ],
       "warnings": []
@@ -440,6 +544,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:parts.status"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-finite-text-columns"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -459,6 +571,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-finite-text-columns",
           "sourceLine": "currency text",
           "target": "column:payments.currency"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-finite-text-columns"
+          ]
         }
       ],
       "warnings": []
@@ -506,6 +626,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:b.status"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-finite-text-columns"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -535,6 +663,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:invoices.status"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-finite-text-columns"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -554,6 +690,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-finite-text-columns",
           "sourceLine": "status text",
           "target": "column:accounts.status"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-finite-text-columns"
+          ]
         }
       ],
       "warnings": []
@@ -613,6 +757,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:accounts.quoted_kind"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-finite-text-columns"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -650,6 +802,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:bills.state"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-finite-text-columns"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -669,6 +829,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-finite-text-columns",
           "sourceLine": "state text,",
           "target": "column:shipments.state"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-finite-text-columns"
+          ]
         }
       ],
       "warnings": []
@@ -711,6 +879,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:payments.status"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-finite-text-columns"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -730,6 +906,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-finite-text-columns",
           "sourceLine": "status text",
           "target": "column:invoices.status"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-finite-text-columns"
+          ]
         }
       ],
       "warnings": []

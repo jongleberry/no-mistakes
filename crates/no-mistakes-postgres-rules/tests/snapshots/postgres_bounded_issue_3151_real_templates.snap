@@ -84,6 +84,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:notice_targets, table:placement_activations"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -170,6 +178,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:notice_targets, table:placement_activations"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -213,6 +229,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-bounded-statements",
           "sourceLine": "FROM placement_activations recorded)",
           "target": "table:notice_targets, table:placement_activations"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -352,6 +376,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:group_members"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -475,6 +507,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-bounded-statements",
           "sourceLine": "return query(SQL`SELECT COALESCE((SELECT m.role IN ('owner','moderator') FROM group_members m",
           "target": "table:group_members"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -614,6 +654,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:group_members"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -633,6 +681,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-bounded-statements",
           "sourceLine": "FROM notice_targets target",
           "target": "table:notice_targets"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []

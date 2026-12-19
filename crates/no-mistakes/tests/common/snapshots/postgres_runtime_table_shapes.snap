@@ -60,6 +60,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explicit-columns"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -106,6 +114,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "public.events_202601"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explicit-columns"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -133,6 +149,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-explicit-columns",
           "sourceLine": "return query(\"SELECT * FROM public.events_202601\");",
           "target": "public.events_202601"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explicit-columns"
+          ]
         }
       ],
       "warnings": []
@@ -223,6 +247,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-explicit-columns",
           "sourceLine": "return query(\"SELECT * FROM public.events_202601\");",
           "target": "public.events_202601"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explicit-columns"
+          ]
         }
       ],
       "warnings": []

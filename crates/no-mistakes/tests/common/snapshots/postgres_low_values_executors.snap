@@ -245,6 +245,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "offset"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-mutable-sql-registry",
+            "postgres-no-offset",
+            "postgres-no-unbounded-sql-identifier"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -377,6 +387,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-offset",
           "sourceLine": "await using query = await beginTransaction(await read(sql`SELECT 1 OFFSET 8`));",
           "target": "offset"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
         }
       ],
       "warnings": []

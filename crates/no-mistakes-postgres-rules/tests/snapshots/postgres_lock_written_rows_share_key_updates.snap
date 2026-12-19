@@ -44,6 +44,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-written-rows-only"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -89,6 +97,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-written-rows-only"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -110,6 +126,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-written-rows-only"
+          ]
+        }
+      ],
       "warnings": []
     }
   }

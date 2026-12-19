@@ -92,6 +92,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "repeated_table"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-identifier-length"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -281,6 +289,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "do_indexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-identifier-length"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -300,6 +316,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-identifier-length",
           "sourceLine": "CREATE INDEX do_indexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx ON accounts (id);",
           "target": "do_indexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-identifier-length"
+          ]
         }
       ],
       "warnings": []
@@ -329,6 +353,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-identifier-length",
           "sourceLine": "CREATE INDEX duplicate_namexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx ON accounts (id);",
           "target": "duplicate_namexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-identifier-length"
+          ]
         }
       ],
       "warnings": []
@@ -362,6 +394,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-identifier-length",
           "sourceLine": "CREATE INDEX abcdefghijk ON accounts (id);",
           "target": "abcdefghijk"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-identifier-length"
+          ]
         }
       ],
       "warnings": []
@@ -403,6 +443,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-identifier-length",
           "sourceLine": "CREATE TABLE bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbé (id int);",
           "target": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbé"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-identifier-length"
+          ]
         }
       ],
       "warnings": []
@@ -478,6 +526,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "dynamic_procedure"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-identifier-length"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -497,6 +553,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-identifier-length",
           "sourceLine": "CREATE INDEX \"order\"\"qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq\" ON accounts (id);",
           "target": "order\"qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-identifier-length"
+          ]
         }
       ],
       "warnings": []
@@ -520,6 +584,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "ALTER PROCEDURE referenced_onlyxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx() OWNER TO app"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-identifier-length"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -539,6 +611,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-identifier-length",
           "sourceLine": "CREATE INDEX app.qualified_indexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx ON accounts (id);",
           "target": "qualified_indexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-identifier-length"
+          ]
         }
       ],
       "warnings": []

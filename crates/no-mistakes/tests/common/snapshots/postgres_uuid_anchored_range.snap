@@ -76,6 +76,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "accounts.id"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-transformed-uuid-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -151,6 +159,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "SELECT * FROM accounts a WHERE NOT (a.id = $1) AND fn(a.id) = $2;",
           "target": "accounts.id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-transformed-uuid-predicates"
+          ]
         }
       ],
       "warnings": []

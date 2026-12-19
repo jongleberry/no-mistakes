@@ -36,6 +36,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "keyset-only-sweep"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -63,6 +71,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT id FROM orders WHERE ($1::guard_options).enabled IS TRUE AND id > $2 ORDER BY id LIMIT $3; -- The dotted field name is a label; this is a bind-only guard.",
           "target": "keyset-only-sweep"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
         }
       ],
       "warnings": []
@@ -116,6 +132,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "return sql`SELECT sql_placeholder_1 FROM orders WHERE id > ${after} ORDER BY id LIMIT 10`",
           "target": "keyset-only-sweep"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
         }
       ],
       "warnings": []
@@ -187,6 +211,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "keyset-only-sweep"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -216,6 +248,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "keyset-only-sweep"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -235,6 +275,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "WHERE EXISTS (",
           "target": "correlated-exists-set-operation"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
         }
       ],
       "warnings": []
@@ -298,6 +346,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "literal-limit"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -329,6 +385,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "return query(`SELECT 1 FROM ${table}`);",
           "target": "correlated-exists-set-operation"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
         }
       ],
       "warnings": []
@@ -378,6 +442,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "return sql`EXISTS (SELECT 1 FROM `",
           "target": "correlated-exists-set-operation"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
         }
       ],
       "warnings": []
@@ -441,6 +513,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "keyset-only-sweep"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -460,6 +540,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "return sql`EXISTS (",
           "target": "correlated-exists-set-operation"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
         }
       ],
       "warnings": []
@@ -489,6 +577,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "`SELECT id FROM orders WHERE id > $1 ORDER BY id LIMIT 500`,",
           "target": "keyset-only-sweep"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
         }
       ],
       "warnings": []
@@ -528,6 +624,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "keyset-only-sweep"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -547,6 +651,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "return query.append(sql`EXISTS (",
           "target": "correlated-exists-set-operation"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
         }
       ],
       "warnings": []
@@ -576,6 +688,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "(SELECT id FROM orders ORDER BY id) LIMIT $1;",
           "target": "keyset-only-sweep"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
         }
       ],
       "warnings": []
@@ -615,6 +735,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "keyset-only-sweep"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -652,6 +780,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "keyset-only-sweep"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -673,6 +809,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "literal-limit"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -692,6 +836,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "query.append(sql`AND EXISTS (",
           "target": "correlated-exists-set-operation"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
         }
       ],
       "warnings": []
@@ -731,6 +883,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "keyset-only-sweep"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -766,6 +926,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT id FROM events WHERE (created_at, id) > ($1, $2) ORDER BY created_at, id FETCH FIRST 50 ROWS ONLY;",
           "target": "literal-limit"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
         }
       ],
       "warnings": []
@@ -829,6 +997,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "keyset-only-sweep"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -848,6 +1024,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "return query",
           "target": "correlated-exists-set-operation"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
         }
       ],
       "warnings": []
@@ -943,6 +1127,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "keyset-only-sweep"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -972,6 +1164,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "literal-limit"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -991,6 +1191,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "sql`AND true`.append(...runtimeFragments)",
           "target": "correlated-exists-set-operation"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
         }
       ],
       "warnings": []
@@ -1038,6 +1246,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "correlated-exists-set-operation"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1057,6 +1273,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT id FROM jobs WHERE STATUS = 'idle' AND id > $1 ORDER BY id LIMIT $2;",
           "target": "keyset-only-sweep"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
         }
       ],
       "warnings": []
@@ -1108,6 +1332,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "keyset-only-sweep"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1143,6 +1375,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT 1 LIMIT 0o_7_0;",
           "target": "literal-limit"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
         }
       ],
       "warnings": []
@@ -1186,6 +1426,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "keyset-only-sweep"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1205,6 +1453,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "WHERE EXISTS (",
           "target": "correlated-exists-set-operation"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
         }
       ],
       "warnings": []
@@ -1256,6 +1512,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "correlated-exists-set-operation"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1293,6 +1557,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "keyset-only-sweep"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1312,6 +1584,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "return sql`SELECT 1 FROM posts WHERE EXISTS (",
           "target": "correlated-exists-set-operation"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
         }
       ],
       "warnings": []
@@ -1335,6 +1615,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "correlated-exists-set-operation"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1354,6 +1642,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "return query(sql`SELECT id FROM orders WHERE id > ${after} ORDER BY id LIMIT ${size}`)",
           "target": "keyset-only-sweep"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
         }
       ],
       "warnings": []
@@ -1401,6 +1697,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "correlated-exists-set-operation"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1432,6 +1736,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT EXISTS (SELECT 1 UNION SELECT 2",
           "target": "correlated-exists-set-operation"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
         }
       ],
       "warnings": []

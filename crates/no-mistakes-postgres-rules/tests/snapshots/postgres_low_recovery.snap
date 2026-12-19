@@ -317,6 +317,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "users.id"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-transformed-uuid-predicates",
+            "postgres-no-unbounded-sql-identifier"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -369,6 +378,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "read('SELECT id FROM users WHERE lower(id::text) = $1');",
           "target": "users.id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-transformed-uuid-predicates"
+          ]
         }
       ],
       "unprovenMemberQuerySites": [

@@ -71,6 +71,20 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "Playwright retries"
         }
       ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-no-serial"
+          ]
+        },
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-retries"
+          ]
+        }
+      ],
       "warnings": []
     }
   }

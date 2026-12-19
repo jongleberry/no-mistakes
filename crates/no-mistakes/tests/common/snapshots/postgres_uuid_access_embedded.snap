@@ -117,6 +117,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "a.id"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-transformed-uuid-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -193,6 +201,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "query(`SELECT * FROM a LEFT JOIN b ON b.link = a.id LEFT JOIN c ON c.link = a.id WHERE a.id::text = $1 AND num_nonnulls(COALESCE(a.id, b.id), c.id) = 1;`);",
           "target": "a.id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-transformed-uuid-predicates"
+          ]
         }
       ],
       "warnings": []

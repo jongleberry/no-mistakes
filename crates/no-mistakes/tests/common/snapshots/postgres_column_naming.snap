@@ -78,6 +78,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:snapshot_notes.snapshot_id"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -111,6 +119,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:accounts.loud"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -138,6 +154,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-column-naming",
           "sourceLine": "created_at date GENERATED ALWAYS AS (NULL) STORED",
           "target": "column:entities.created_at"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
         }
       ],
       "warnings": []
@@ -173,6 +197,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:invoices.due_at"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -192,6 +224,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-column-naming",
           "sourceLine": "github_user_id text",
           "target": "column:linked_accounts.github_user_id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
         }
       ],
       "warnings": []
@@ -223,6 +263,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:sync.cursor_order_id"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -250,6 +298,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-column-naming",
           "sourceLine": "flag boolean",
           "target": "column:accounts.flag"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
         }
       ],
       "warnings": []
@@ -285,6 +341,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:payments.external_id"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -318,6 +382,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:comments.target_table"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -337,6 +409,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-column-naming",
           "sourceLine": "\"table_name\": {",
           "target": "column:comments.table_name"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
         }
       ],
       "warnings": []
@@ -360,6 +440,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:comments.target_table"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -379,6 +467,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-column-naming",
           "sourceLine": "target_table text",
           "target": "column:comments.target_table"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
         }
       ],
       "warnings": []
@@ -426,6 +522,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:import_rows.batch_id"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -457,6 +561,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-column-naming",
           "sourceLine": "item_id uuid",
           "target": "column:bookmarks.item_id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
         }
       ],
       "warnings": []
@@ -516,6 +628,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:products.title_label"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -549,6 +669,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:bookmarks.item_id"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -568,6 +696,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-column-naming",
           "sourceLine": "_id uuid",
           "target": "column:odd._id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
         }
       ],
       "warnings": []
@@ -591,6 +727,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:invoices.expires"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -610,6 +754,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-column-naming",
           "sourceLine": "due timestamp with time zone",
           "target": "column:invoices.due"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
         }
       ],
       "warnings": []
@@ -633,6 +785,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:invoices.paid_at"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -652,6 +812,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-column-naming",
           "sourceLine": "expires timestamptz",
           "target": "column:invoices.expires"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
         }
       ],
       "warnings": []
@@ -735,6 +903,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:invoices.due"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -798,6 +974,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "^cursor_"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -817,6 +1001,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-column-naming",
           "sourceLine": "external_id uuid",
           "target": "column:payments.external_id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
         }
       ],
       "warnings": []
@@ -900,6 +1092,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:lines.user_id"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -919,6 +1119,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-column-naming",
           "sourceLine": "user_id uuid",
           "target": "column:lines.user_id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
         }
       ],
       "warnings": []
@@ -966,6 +1174,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:categories.parent_id"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -999,6 +1215,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:friends.friend_id"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1020,6 +1244,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:members.member_id"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1039,6 +1271,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-column-naming",
           "sourceLine": "row_id uuid",
           "target": "column:rows.row_id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
         }
       ],
       "warnings": []
@@ -1098,6 +1338,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:projects.owner_id"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1143,6 +1391,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:orders.currency"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1162,6 +1418,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-column-naming",
           "sourceLine": "order_currency text",
           "target": "column:orders.order_currency"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
         }
       ],
       "warnings": []
@@ -1185,6 +1449,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:notes.snapshot_id"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1206,6 +1478,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:notes.note_id"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1225,6 +1505,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-column-naming",
           "sourceLine": "note_id uuid",
           "target": "column:notes.note_id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
         }
       ],
       "warnings": []
@@ -1296,6 +1584,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:accounts.active"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1315,6 +1611,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-column-naming",
           "sourceLine": "cursor_order_id text",
           "target": "column:sync_jobs.cursor_order_id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
         }
       ],
       "warnings": []
@@ -1338,6 +1642,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:invoices.due"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1357,6 +1669,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-column-naming",
           "sourceLine": "paid_at timestamp without time zone",
           "target": "column:invoices.paid_at"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
         }
       ],
       "warnings": []
@@ -1388,6 +1708,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:orders.shipped_at"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1409,6 +1737,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:subscriptions.since"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1428,6 +1764,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-column-naming",
           "sourceLine": "title character varying(2048)",
           "target": "column:products.title"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
         }
       ],
       "warnings": []

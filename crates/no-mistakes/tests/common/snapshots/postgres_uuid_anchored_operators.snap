@@ -76,6 +76,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "pattern_unique.id"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-transformed-uuid-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -151,6 +159,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "SELECT * FROM pattern_unique WHERE key = $1 AND fn(id) = $2;",
           "target": "pattern_unique.id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-transformed-uuid-predicates"
+          ]
         }
       ],
       "warnings": []

@@ -164,6 +164,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-reason"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -218,6 +226,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "for-update"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-inventory",
+            "postgres-lock-reason"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -253,6 +270,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-lock-inventory",
           "sourceLine": "await query(\"SELECT id FROM accounts WHERE id = $1 FOR UPDATE\", [id]);",
           "target": "for-update"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-inventory"
+          ]
         }
       ],
       "warnings": []
@@ -306,6 +331,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-lock-reason",
           "sourceLine": "await query(\"SELECT id FROM refunds WHERE id = $1 FOR UPDATE\", [id]);",
           "target": "for-update"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-reason"
+          ]
         }
       ],
       "warnings": []
@@ -624,6 +657,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-lock-reason",
           "sourceLine": "SELECT pg_advisory_xact_lock(55)",
           "target": "advisory-lock"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-reason"
+          ]
         }
       ],
       "warnings": []
@@ -1328,6 +1369,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "advisory-lock"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-reason"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1410,6 +1459,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "advisory-lock"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-reason"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1463,6 +1520,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "helper"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-reason"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1500,6 +1565,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-reason"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1547,6 +1620,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-lock-reason",
           "sourceLine": "return query(sql);",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-reason"
+          ]
         }
       ],
       "warnings": []

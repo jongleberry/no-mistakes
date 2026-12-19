@@ -44,6 +44,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "const control = await import(\"msw/node\");"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "integration-test-no-mocks"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -79,6 +87,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "tests/e2e/users.spec.ts: integration tests must not use mocking libraries (`msw`); use real dependencies and test helpers instead",
           "rule": "integration-test-no-mocks",
           "sourceLine": "import { http } from 'msw';"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "integration-test-no-mocks"
+          ]
         }
       ],
       "warnings": []
@@ -118,6 +134,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "import { http } from 'msw';"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "integration-test-no-mocks"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -155,6 +179,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "import { http } from 'msw';"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "integration-test-no-mocks"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -176,6 +208,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "const server = await import('msw/node')"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "integration-test-no-mocks"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -195,6 +235,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "tests/e2e/users.spec.e2e.ts: integration tests must not use mocking libraries (`msw`); use real dependencies and test helpers instead",
           "rule": "integration-test-no-mocks",
           "sourceLine": "import { http } from 'msw';"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "integration-test-no-mocks"
+          ]
         }
       ],
       "warnings": []
@@ -240,6 +288,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "tests/e2e/users.spec.e2e.ts: integration tests must not use mocking libraries (`msw`); use real dependencies and test helpers instead",
           "rule": "integration-test-no-mocks",
           "sourceLine": "import { http } from 'msw';"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "integration-test-no-mocks"
+          ]
         }
       ],
       "warnings": []

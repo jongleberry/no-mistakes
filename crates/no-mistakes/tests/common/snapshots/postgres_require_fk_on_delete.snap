@@ -20,6 +20,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "children.parent_id"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-require-fk-on-delete"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -51,6 +59,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-require-fk-on-delete",
           "sourceLine": "parent_id uuid REFERENCES parents(id)",
           "target": "control_case.parent_id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-require-fk-on-delete"
+          ]
         }
       ],
       "warnings": []
@@ -86,6 +102,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "children.parent_id"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-require-fk-on-delete"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -119,6 +143,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "children.parent_id"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-require-fk-on-delete"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -140,6 +172,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "children.parent_id"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-require-fk-on-delete"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -159,6 +199,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-require-fk-on-delete",
           "sourceLine": "CREATE TABLE FKTABLE_FAIL1 (ftest1 int REFERENCES PKTABLE);",
           "target": "FKTABLE_FAIL1.ftest1"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-require-fk-on-delete"
+          ]
         }
       ],
       "warnings": []

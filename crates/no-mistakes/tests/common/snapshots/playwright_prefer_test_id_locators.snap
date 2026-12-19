@@ -52,6 +52,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "data-pw=email-input"
         }
       ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-prefer-test-id-locators"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -71,6 +79,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "playwright-prefer-test-id-locators",
           "sourceLine": "await page.getByText('Save').click();",
           "target": "data-pw=save"
+        }
+      ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-prefer-test-id-locators"
+          ]
         }
       ],
       "warnings": []

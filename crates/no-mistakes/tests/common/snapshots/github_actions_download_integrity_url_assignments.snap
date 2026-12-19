@@ -124,6 +124,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "build"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-download-integrity"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -183,6 +191,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-download-integrity",
           "sourceLine": "curl \"${BASE_URL}/tool\" -o tool",
           "target": "build"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-download-integrity"
+          ]
         }
       ],
       "warnings": []
@@ -252,6 +268,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-download-integrity",
           "sourceLine": "curl \"${BASE_URL}/tool\" -o tool",
           "target": "build"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-download-integrity"
+          ]
         }
       ],
       "warnings": []

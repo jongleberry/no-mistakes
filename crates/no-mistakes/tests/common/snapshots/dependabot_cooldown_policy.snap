@@ -60,6 +60,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "open-pull-requests-limit"
         }
       ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "dependabot-cooldown-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -192,6 +200,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "cooldown.default-days"
         }
       ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "dependabot-cooldown-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -302,6 +318,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "dependabot-cooldown-policy",
           "sourceLine": "semver-major-days: 6",
           "target": "cooldown.semver-major-days"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "dependabot-cooldown-policy"
+          ]
         }
       ],
       "warnings": []

@@ -19,6 +19,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "export const settings = { maxWorkers: 2 };"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-project-policy"
+          ]
+        }
+      ],
       "suppressed": [
         {
           "directive": {

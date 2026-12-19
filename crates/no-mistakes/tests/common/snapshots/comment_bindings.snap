@@ -84,6 +84,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:inherited.label"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-comments"
+          ]
+        }
+      ],
       "warnings": [
         "postgres-required-comments skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
       ]
@@ -139,6 +147,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-comments"
+          ]
+        }
+      ],
       "warnings": [
         "postgres-required-comments skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
       ]
@@ -180,6 +196,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-required-comments",
           "sourceLine": "COMMENT ON COLUMN items.id IS 'identifier';",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-comments"
+          ]
         }
       ],
       "warnings": [
@@ -225,6 +249,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-comments"
+          ]
+        }
+      ],
       "warnings": [
         "postgres-required-comments skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
       ]
@@ -268,6 +300,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-comments"
+          ]
+        }
+      ],
       "warnings": [
         "postgres-required-comments skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
       ]
@@ -289,6 +329,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-required-comments",
           "sourceLine": "COMMENT ON COLUMN items.label IS 'description';",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-comments"
+          ]
         }
       ],
       "warnings": [
@@ -320,6 +368,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-required-comments",
           "sourceLine": "CREATE TABLE tenant.items (id integer);",
           "target": "table:items"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-comments"
+          ]
         }
       ],
       "warnings": []
@@ -363,6 +419,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:items"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-comments"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -390,6 +454,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-required-comments",
           "sourceLine": "COMMENT ON COLUMN items.id IS 'identifier';",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-comments"
+          ]
         }
       ],
       "warnings": [
@@ -421,6 +493,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-required-comments",
           "sourceLine": "COMMENT ON COLUMN items.id IS 'identifier';",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-comments"
+          ]
         }
       ],
       "warnings": [
@@ -470,6 +550,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-comments"
+          ]
+        }
+      ],
       "warnings": [
         "postgres-required-comments skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
       ]
@@ -515,6 +603,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-required-comments",
           "sourceLine": "COMMENT ON COLUMN orders.id IS NULL;",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-comments"
+          ]
         }
       ],
       "warnings": [

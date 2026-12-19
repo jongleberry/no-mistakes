@@ -50,6 +50,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:public.account_history.states"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-array-columns"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -83,6 +91,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-array-columns",
           "sourceLine": "states account_state[],",
           "target": "column:accounts.states"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-array-columns"
+          ]
         }
       ],
       "warnings": []
@@ -122,6 +138,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:public.array_keys"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-table-shape"
+          ]
+        }
+      ],
       "warnings": [
         "postgres-table-shape skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
       ]
@@ -143,6 +167,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-table-shape",
           "sourceLine": "CREATE TABLE public.unrelated (id uuid);",
           "target": "table:public.unrelated"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-table-shape"
+          ]
         }
       ],
       "warnings": [

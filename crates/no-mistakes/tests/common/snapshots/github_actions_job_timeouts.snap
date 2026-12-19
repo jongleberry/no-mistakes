@@ -20,6 +20,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "visible"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-job-timeouts"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -41,6 +49,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "visible"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-job-timeouts"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -60,6 +76,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-job-timeouts",
           "sourceLine": "coverage:",
           "target": "coverage"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-job-timeouts"
+          ]
         }
       ],
       "warnings": []
@@ -215,6 +239,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "float-step-timeout"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-job-timeouts"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -356,6 +388,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "float-step-timeout"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-job-timeouts"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -401,6 +441,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "test"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-job-timeouts"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -436,6 +484,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-job-timeouts",
           "sourceLine": "following:",
           "target": "following"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-job-timeouts"
+          ]
         }
       ],
       "warnings": []
@@ -475,6 +531,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "following"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-job-timeouts"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -494,6 +558,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-job-timeouts",
           "sourceLine": "\"real#job\":",
           "target": "real#job"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-job-timeouts"
+          ]
         }
       ],
       "warnings": []
@@ -573,6 +645,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "anchored"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-job-timeouts"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -594,6 +674,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "inline"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-job-timeouts"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -612,6 +700,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": ".github/workflows/ci.yml: invalid YAML (did not find expected node content at line 2 column 1, while parsing a flow node)",
           "rule": "github-actions-job-timeouts",
           "sourceLine": ""
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-job-timeouts"
+          ]
         }
       ],
       "warnings": []
@@ -635,6 +731,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "mapped"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-job-timeouts"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -654,6 +758,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-job-timeouts",
           "sourceLine": "mapped:",
           "target": "mapped"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-job-timeouts"
+          ]
         }
       ],
       "warnings": []
@@ -677,6 +789,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "test"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-job-timeouts"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -698,6 +818,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "multi line"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-job-timeouts"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -717,6 +845,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-job-timeouts",
           "sourceLine": "? \"multi",
           "target": "multi line"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-job-timeouts"
+          ]
         }
       ],
       "warnings": []
@@ -752,6 +888,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "test"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-job-timeouts"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -781,6 +925,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "anchored"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-job-timeouts"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -808,6 +960,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-job-timeouts",
           "sourceLine": "anchored: &defaults",
           "target": "anchored"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-job-timeouts"
+          ]
         }
       ],
       "warnings": []
@@ -843,6 +1003,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "root-alias"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-job-timeouts"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -862,6 +1030,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-job-timeouts",
           "sourceLine": "root-alias:",
           "target": "root-alias"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-job-timeouts"
+          ]
         }
       ],
       "warnings": []
@@ -885,6 +1061,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": ".github/workflows/ci.yml#missing"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-job-timeouts"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -904,6 +1088,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-job-timeouts",
           "sourceLine": "timeout-minutes: 10",
           "target": "test"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-job-timeouts"
+          ]
         }
       ],
       "warnings": []
@@ -941,6 +1133,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-job-timeouts",
           "sourceLine": "equal:",
           "target": "equal"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-job-timeouts"
+          ]
         }
       ],
       "warnings": []
@@ -1018,6 +1218,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-job-timeouts",
           "sourceLine": "timeout-minutes: 10",
           "target": "string-step-timeout"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-job-timeouts"
+          ]
         }
       ],
       "warnings": []
@@ -1129,6 +1337,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "seq"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-job-timeouts"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1188,6 +1404,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-job-timeouts",
           "sourceLine": "!!seq seq:",
           "target": "seq"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-job-timeouts"
+          ]
         }
       ],
       "warnings": []

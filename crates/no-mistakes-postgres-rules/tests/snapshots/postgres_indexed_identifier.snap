@@ -246,6 +246,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "kind"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-unbounded-sql-identifier"
+          ]
+        }
+      ],
       "warnings": []
     }
   }

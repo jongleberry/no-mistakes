@@ -156,6 +156,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "row-lock-unwritten-relation"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-written-rows-only"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -185,6 +193,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-written-rows-only"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -261,6 +277,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "ON CONFLICT (id) DO UPDATE SET state = EXCLUDED.state, touched_at = EXCLUDED.touched_at",
           "target": "touched_at"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-written-rows-only",
+            "postgres-no-generated-column-writes"
+          ]
         }
       ],
       "warnings": []

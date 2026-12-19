@@ -309,6 +309,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "widgets"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explicit-columns"
+          ]
+        }
+      ],
       "warnings": []
     }
   }

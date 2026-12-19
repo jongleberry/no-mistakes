@@ -41,6 +41,14 @@ assertion_line: 189
           "target": "live repository scan"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-live-repository-scan"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -116,6 +124,14 @@ assertion_line: 189
           "rule": "test-no-live-repository-scan",
           "sourceLine": "readdirSync(join(fileURLToPath(import.meta.url), \"..\", \"assets/migrations\"));",
           "target": "live repository scan"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-live-repository-scan"
+          ]
         }
       ],
       "warnings": []
@@ -906,6 +922,14 @@ assertion_line: 189
           "target": "live repository scan"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-live-repository-scan"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1235,6 +1259,14 @@ assertion_line: 189
           "target": "live repository scan"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-live-repository-scan"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1284,6 +1316,14 @@ assertion_line: 189
           "target": "live repository scan"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-live-repository-scan"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1323,6 +1363,14 @@ assertion_line: 189
           "rule": "test-no-live-repository-scan",
           "sourceLine": "test(\"reads a repository directory\", () => readdir(new URL(\"../src/\", import.meta.url)));",
           "target": "live repository scan"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-live-repository-scan"
+          ]
         }
       ],
       "warnings": []
@@ -1402,6 +1450,14 @@ assertion_line: 189
           "target": "live repository scan"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-live-repository-scan"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1460,6 +1516,14 @@ assertion_line: 189
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-live-repository-scan"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1501,6 +1565,14 @@ assertion_line: 189
           "rule": "test-no-live-repository-scan",
           "sourceLine": "import.meta.glob(\"../assets/*.txt\");",
           "target": "live repository scan"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-live-repository-scan"
+          ]
         }
       ],
       "warnings": []

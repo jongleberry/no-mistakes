@@ -27,6 +27,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "src/lib.rs"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-correspondence"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -60,6 +68,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "src/shade.rs"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-correspondence"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -85,6 +101,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "src/tests/mod.rs: source has no corresponding test",
           "rule": "test-correspondence",
           "sourceLine": "pub mod brightness;"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-correspondence"
+          ]
         }
       ],
       "warnings": []

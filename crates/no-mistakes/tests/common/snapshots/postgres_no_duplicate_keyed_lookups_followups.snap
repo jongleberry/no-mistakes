@@ -116,6 +116,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-duplicate-keyed-lookups"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -159,6 +167,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "SELECT v.display_name FROM (VALUES (1)) n(id) JOIN app.other_plain v ON v.id = n.id;",
           "target": "app.other_plain"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-duplicate-keyed-lookups"
+          ]
         }
       ],
       "warnings": []
@@ -206,6 +222,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "public.listed_plain"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-duplicate-keyed-lookups"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -243,6 +267,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "app.listed_plain"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-duplicate-keyed-lookups"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -270,6 +302,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "SELECT (SELECT to_jsonb(view_people.*) FROM view_people",
           "target": "view_people"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-duplicate-keyed-lookups"
+          ]
         }
       ],
       "warnings": []
@@ -315,6 +355,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "SELECT v.display_name FROM (VALUES (1)) n(id) JOIN public.\"Quoted.View\" v ON v.id = n.id;",
           "target": "public.\"Quoted.View\""
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-duplicate-keyed-lookups"
+          ]
         }
       ],
       "warnings": []
@@ -2569,6 +2617,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "FROM view_people v",
           "target": "view_people"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-duplicate-keyed-lookups"
+          ]
         }
       ],
       "warnings": []

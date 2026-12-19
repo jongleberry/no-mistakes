@@ -36,6 +36,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "before-unclosed.test.ts"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-vitest-project-selection"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -217,6 +225,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "src/flow.test.ts"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-vitest-project-selection"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -236,6 +252,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-vitest-project-selection",
           "sourceLine": "- run: pnpm exec vitest run --project widgets sibling.test.ts",
           "target": "sibling.test.ts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-vitest-project-selection"
+          ]
         }
       ],
       "warnings": []

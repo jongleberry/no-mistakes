@@ -28,6 +28,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "visible.reported"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-add-column",
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -95,6 +104,20 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-identifier-length",
           "sourceLine": "CREATE TABLE this_table_name_is_longer_than_the_postgres_identifier_limit_of_sixty_three_bytes (id int);",
           "target": "this_table_name_is_longer_than_the_postgres_identifier_limit_of_sixty_three_bytes"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-constraint-validate",
+            "postgres-fk-index",
+            "postgres-identifier-length",
+            "postgres-no-add-column",
+            "postgres-redundant-index",
+            "postgres-require-fk-on-delete",
+            "postgres-require-named-constraints"
+          ]
         }
       ],
       "warnings": []
@@ -166,6 +189,20 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "children.extra"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-constraint-validate",
+            "postgres-fk-index",
+            "postgres-identifier-length",
+            "postgres-no-add-column",
+            "postgres-redundant-index",
+            "postgres-require-fk-on-delete",
+            "postgres-require-named-constraints"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -235,6 +272,20 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "children.extra"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-constraint-validate",
+            "postgres-fk-index",
+            "postgres-identifier-length",
+            "postgres-no-add-column",
+            "postgres-redundant-index",
+            "postgres-require-fk-on-delete",
+            "postgres-require-named-constraints"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -262,6 +313,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-add-column",
           "sourceLine": "ALTER TABLE visible ADD COLUMN reported text;",
           "target": "visible.reported"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-identifier-length",
+            "postgres-no-add-column"
+          ]
         }
       ],
       "warnings": []
@@ -451,6 +511,20 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-add-column",
           "sourceLine": "ALTER TABLE visible ADD COLUMN reported text;",
           "target": "visible.reported"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-constraint-validate",
+            "postgres-fk-index",
+            "postgres-identifier-length",
+            "postgres-no-add-column",
+            "postgres-redundant-index",
+            "postgres-require-fk-on-delete",
+            "postgres-require-named-constraints"
+          ]
         }
       ],
       "warnings": []

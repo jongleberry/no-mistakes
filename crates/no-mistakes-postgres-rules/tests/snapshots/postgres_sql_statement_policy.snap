@@ -485,6 +485,14 @@ assertion_line: 108
           "target": "DROP SCHEMA"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -523,6 +531,14 @@ assertion_line: 108
           "target": "CREATE TABLE"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -542,6 +558,14 @@ assertion_line: 108
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "CREATE TABLE foo (id uuid PRIMARY KEY);",
           "target": "CREATE TABLE"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
         }
       ],
       "warnings": []
@@ -565,6 +589,14 @@ assertion_line: 108
           "target": "CREATE TABLE"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -584,6 +616,14 @@ assertion_line: 108
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "TRUNCATE foo;",
           "target": "TRUNCATE"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
         }
       ],
       "warnings": []
@@ -655,6 +695,14 @@ assertion_line: 108
           "target": "DROP VIEW"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -674,6 +722,14 @@ assertion_line: 108
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "ALTER TABLE orders DISABLE TRIGGER ALL;",
           "target": "ALTER TABLE"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
         }
       ],
       "warnings": []
@@ -729,6 +785,14 @@ assertion_line: 108
           "target": "unanalyzable-sql"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -760,6 +824,14 @@ assertion_line: 108
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "execute(sql`TRUNCATE orders`);",
           "target": "TRUNCATE"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
         }
       ],
       "warnings": []
@@ -797,6 +869,14 @@ assertion_line: 108
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "execute(sql`TRUNCATE orders`);",
           "target": "TRUNCATE"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
         }
       ],
       "warnings": []
@@ -844,6 +924,14 @@ assertion_line: 108
           "target": "unanalyzable-sql"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -871,6 +959,14 @@ assertion_line: 108
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "EXECUTE 'ALTER TABLE orders ADD COLUMN routine_column text';",
           "target": "ALTER TABLE"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
         }
       ],
       "warnings": []
@@ -936,6 +1032,14 @@ assertion_line: 108
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "query('CREATE OR REPLACE PROCEDURE reset_orders() LANGUAGE plpgsql AS $$ BEGIN NULL; END $$');",
           "target": "CREATE PROCEDURE"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
         }
       ],
       "warnings": []
@@ -1128,6 +1232,14 @@ assertion_line: 108
           "target": "DROP TRIGGER"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1221,6 +1333,14 @@ assertion_line: 108
           "target": "setting:session_replication_role"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1264,6 +1384,14 @@ assertion_line: 108
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "SELECT 1 FROM orders WHERE id::text COLLATE \"C\" =;",
           "target": "SELECT 1 FROM orders WHERE id::text"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
         }
       ],
       "warnings": []
@@ -1367,6 +1495,14 @@ assertion_line: 108
           "target": "setting:session_replication_role"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1468,6 +1604,14 @@ assertion_line: 108
           "target": "setting:app.guard"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1513,6 +1657,14 @@ assertion_line: 108
           "target": "setting:session_replication_role"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1540,6 +1692,14 @@ assertion_line: 108
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "SELECT \"pg_catalog\".\"set_config\"($name$session_replication_role$name$, 'replica', true);",
           "target": "setting:session_replication_role"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
         }
       ],
       "warnings": []
@@ -1585,6 +1745,14 @@ assertion_line: 108
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "SET timezone = 'UTC';",
           "target": "setting:timezone"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
         }
       ],
       "warnings": []

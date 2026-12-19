@@ -39,6 +39,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "computed"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -59,6 +67,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "INSERT INTO orders VALUES (1, DEFAULT, 2);",
           "target": "new_gen"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
         }
       ],
       "warnings": []
@@ -92,6 +108,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "updated_at"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -120,6 +144,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "INSERT INTO external_orders VALUES (1);",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
         }
       ],
       "warnings": []
@@ -171,6 +203,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "updated_at"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -191,6 +231,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "UPDATE items SET other = 2;",
           "target": "other"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
         }
       ],
       "warnings": []
@@ -250,6 +298,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "derived"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -270,6 +326,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "`chr(85)||chr(80)||chr(68)||chr(65)||chr(84)||chr(69)||' items SET created_at = now()'`,",
           "target": "created_at"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
         }
       ],
       "warnings": []
@@ -302,6 +366,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -324,6 +396,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "computed"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -343,6 +423,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "UPDATE items SET g = 1;",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
         }
       ],
       "warnings": []
@@ -439,6 +527,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "computed"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -459,6 +555,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "UPDATE orders SET total = 1;",
           "target": "total"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
         }
       ],
       "warnings": []
@@ -482,6 +586,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -502,6 +614,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "return run(`UPDATE items SET created_at = now()`)",
           "target": "created_at"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
         }
       ],
       "warnings": []
@@ -533,6 +653,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "UPDATE orders SET computed = 4;",
           "target": "computed"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
         }
       ],
       "warnings": []
@@ -592,6 +720,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "SELECT café$tag$bar, foo$$bar, $1$not_a_quote FROM other_table"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -621,6 +757,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "UPDATE orders SET computed = 1;",
           "target": "computed"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
         }
       ],
       "warnings": []
@@ -676,6 +820,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "UPDATE other_orders SET updated_at = now();",
           "target": "updated_at"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
         }
       ],
       "warnings": []
@@ -736,6 +888,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "created_at"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -770,6 +930,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "computed"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -792,6 +960,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "created_at"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -812,6 +988,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "- table: items",
           "target": "derived"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
         }
       ],
       "warnings": []
@@ -934,6 +1118,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1054,6 +1246,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1118,6 +1318,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1176,6 +1384,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "generated"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1198,6 +1414,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "g"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1218,6 +1442,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "UPDATE reverse_orders SET computed = 1;",
           "target": "computed"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
         }
       ],
       "warnings": []
@@ -1281,6 +1513,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1318,6 +1558,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1337,6 +1585,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "UPDATE public.items SET h = 1;",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
         }
       ],
       "warnings": []
@@ -1397,6 +1653,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "generated"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1426,6 +1690,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1445,6 +1717,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "CREATE TABLE broken (",
           "target": "CREATE TABLE broken ("
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
         }
       ],
       "warnings": []
@@ -1469,6 +1749,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "total"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1489,6 +1777,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "MERGE INTO items t",
           "target": "created_at"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
         }
       ],
       "warnings": []
@@ -1513,6 +1809,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "generated"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1533,6 +1837,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "INSERT INTO t (g) VALUES (1);",
           "target": "g"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
         }
       ],
       "warnings": []
@@ -1589,6 +1901,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1621,6 +1941,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "UPDATE public.reborn SET g = 1;",
           "target": "g"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
         }
       ],
       "warnings": []
@@ -1819,6 +2147,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "UPDATE before_change SET g = 1;",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
         }
       ],
       "warnings": []
@@ -2050,6 +2386,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "g"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -2070,6 +2414,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "return write(`UPDATE items SET created_at = now()`)",
           "target": "created_at"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
         }
       ],
       "warnings": []
@@ -2094,6 +2446,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "total"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -2114,6 +2474,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "return write(`UPDATE items SET created_at = now()`)",
           "target": "created_at"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
         }
       ],
       "warnings": []
@@ -2185,6 +2553,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -2204,6 +2580,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "UPDATE archive.items SET g = 1;",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
         }
       ],
       "warnings": []
@@ -2227,6 +2611,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -2246,6 +2638,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "UPDATE app.items SET h = 1;",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
         }
       ],
       "warnings": []
@@ -2291,6 +2691,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "generated"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -2311,6 +2719,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "UPDATE items SET \"Foo\" = 1;",
           "target": "Foo"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
         }
       ],
       "warnings": []
@@ -2354,6 +2770,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "write(`UPDATE \"Orders\" SET computed = 1; UPDATE \"ORDERS\" SET computed = 1`);",
           "target": "computed"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
         }
       ],
       "warnings": []
@@ -2405,6 +2829,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "computed"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -2425,6 +2857,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "UPDATE orders SET total = 1;",
           "target": "total"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
         }
       ],
       "warnings": []
@@ -2449,6 +2889,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "g"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -2471,6 +2919,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "g"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -2491,6 +2947,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "UPDATE orders SET updated_at = now();",
           "target": "updated_at"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
         }
       ],
       "warnings": []
@@ -2524,6 +2988,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "updated_at"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -2543,6 +3015,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "UPDATE archive.events SET g = 1;",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
         }
       ],
       "warnings": []
@@ -2630,6 +3110,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "updated_at"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -2650,6 +3138,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "UPDATE archive.items SET g = 'x';",
           "target": "g"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
         }
       ],
       "warnings": []
@@ -2681,6 +3177,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "g"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -2701,6 +3205,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "CREATE TABLE t (id int, g int GENERATED ALWAYS AS (id) STORED); INSERT INTO t (g) VALUES (1);",
           "target": "g"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
         }
       ],
       "warnings": []
@@ -2725,6 +3237,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "g"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -2747,6 +3267,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "g"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -2767,6 +3295,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "UPDATE pg_temp.item SET g = 1;",
           "target": "g"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
         }
       ],
       "warnings": []
@@ -2860,6 +3396,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "created_at"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -2912,6 +3456,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "computed"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -2952,6 +3504,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "computed"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -2983,6 +3543,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "computed"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -3012,6 +3580,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "return write(`UPDATE orders SET updated_at = now(), modified_at = now()`)",
           "target": "updated_at"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
         }
       ],
       "warnings": []
@@ -3046,6 +3622,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "return write(`UPDATE items SET created_at = now()`)",
           "target": "created_at"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
         }
       ],
       "warnings": []
@@ -3115,6 +3699,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "updated_at"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -3147,6 +3739,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "triggerMaintainedColumns: [touched_at]",
           "target": "touched_at"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
         }
       ],
       "warnings": []
@@ -3183,6 +3783,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "updated_at"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -3205,6 +3813,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "updated_at"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -3225,6 +3841,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "UPDATE orders SET UPDATED_AT = now() WHERE id = $1;",
           "target": "UPDATED_AT"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
         }
       ],
       "warnings": []
@@ -3286,6 +3910,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "return write(sql)",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
         }
       ],
       "warnings": []
@@ -3390,6 +4022,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -3428,6 +4068,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "INSERT INTO votes (created_at) VALUES (now());",
           "target": "created_at"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
         }
       ],
       "warnings": []
@@ -3471,6 +4119,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "INSERT INTO votes (created_at) VALUES (now());",
           "target": "created_at"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
         }
       ],
       "warnings": []
@@ -3522,6 +4178,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "retained"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -3561,6 +4225,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "derived"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -3581,6 +4253,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "UPDATE b.orders SET derived = 2 WHERE id = 1;",
           "target": "derived"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
         }
       ],
       "warnings": []
@@ -3621,6 +4301,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -3641,6 +4329,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "UPDATE ORDERS SET CREATED_AT = now();",
           "target": "CREATED_AT"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
         }
       ],
       "warnings": []
@@ -3672,6 +4368,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "UPDATE orders SET updated_at = now();",
           "target": "updated_at"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
         }
       ],
       "warnings": []

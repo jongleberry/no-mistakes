@@ -33,6 +33,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "statement"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-unbounded-sql-identifier"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -53,6 +61,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-unbounded-sql-identifier",
           "sourceLine": "export const read = (execute: QueryExecutor) => execute(`SELECT ${statement.text}`, statement.values)",
           "target": "statement"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-unbounded-sql-identifier"
+          ]
         }
       ],
       "warnings": []

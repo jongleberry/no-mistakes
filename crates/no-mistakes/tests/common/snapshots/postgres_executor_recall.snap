@@ -44,6 +44,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "lock-ordering"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-ordering"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -63,6 +71,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-lock-ordering",
           "sourceLine": "query(\"SELECT E'ends\\\\'/* deadlock-safe: stored text */' FROM items WHERE id=ANY($1) FOR UPDATE\");",
           "target": "lock-ordering"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-ordering"
+          ]
         }
       ],
       "warnings": []
@@ -110,6 +126,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "lock-ordering"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-ordering"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -143,6 +167,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "lock-ordering"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-ordering"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -162,6 +194,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-lock-ordering",
           "sourceLine": "query(`SELECT $not_a_tag FROM items WHERE id=ANY($1) FOR UPDATE`);",
           "target": "lock-ordering"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-ordering"
+          ]
         }
       ],
       "warnings": []
@@ -197,6 +237,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "lock-ordering"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-ordering"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -217,6 +265,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-mutable-sql-registry",
           "sourceLine": "query(`SELECT id FROM ${registry.tables.users}`);",
           "target": "src/tables.ts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-mutable-sql-registry"
+          ]
         }
       ],
       "warnings": []
@@ -241,6 +297,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "src/tables.ts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-mutable-sql-registry"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -261,6 +325,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-mutable-sql-registry",
           "sourceLine": "query(`SELECT id FROM ${tables.users}`);",
           "target": "src/tables.ts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-mutable-sql-registry"
+          ]
         }
       ],
       "warnings": []
@@ -285,6 +357,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "src/tables.ts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-mutable-sql-registry"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -307,6 +387,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "src/tables.ts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-mutable-sql-registry"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -327,6 +415,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-mutable-sql-registry",
           "sourceLine": "return query(`SELECT id FROM ${tables.users}`);",
           "target": "src/tables.ts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-mutable-sql-registry"
+          ]
         }
       ],
       "warnings": []
@@ -362,6 +458,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "lock-ordering"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-ordering"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -395,6 +499,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "lock-ordering"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-ordering"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -414,6 +526,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-lock-ordering",
           "sourceLine": "query(`SELECT $note$ /* deadlock-safe: stored text */ $note$ AS note FROM items WHERE id=ANY($1) FOR UPDATE`);",
           "target": "lock-ordering"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-ordering"
+          ]
         }
       ],
       "warnings": []
@@ -447,6 +567,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-lock-ordering",
           "sourceLine": "query(\"SELECT $\\u03c3$ /* deadlock-safe: data */ $\\u03c3$ FROM items WHERE id=ANY($1) FOR UPDATE\");",
           "target": "lock-ordering"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-ordering"
+          ]
         }
       ],
       "warnings": []

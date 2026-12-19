@@ -52,6 +52,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "count-boolean-expression"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -71,6 +79,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT COUNT(flag) FROM items;",
           "target": "count-boolean-expression"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
         }
       ],
       "warnings": []
@@ -142,6 +158,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "count-boolean-expression"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -195,6 +219,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "count-boolean-expression"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -224,6 +256,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "count-boolean-expression"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -251,6 +291,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-required-comments",
           "sourceLine": "COMMENT ON COLUMN history.id IS 'identifier';",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-comments"
+          ]
         }
       ],
       "warnings": [
@@ -298,6 +346,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT COUNT(active) FROM public.copied_flags;",
           "target": "count-boolean-expression"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
         }
       ],
       "warnings": []
@@ -505,6 +561,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "count-boolean-expression"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -574,6 +638,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "count-boolean-expression"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -593,6 +665,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT COUNT(active) FROM items;",
           "target": "count-boolean-expression"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
         }
       ],
       "warnings": []
@@ -696,6 +776,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "count-boolean-expression"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -723,6 +811,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT COUNT(active) FROM public.orders;",
           "target": "count-boolean-expression"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
         }
       ],
       "warnings": []
@@ -778,6 +874,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "count-boolean-expression"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -829,6 +933,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT COUNT(active) FROM orders;",
           "target": "count-boolean-expression"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
         }
       ],
       "warnings": []
@@ -884,6 +996,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "count-boolean-expression"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -913,6 +1033,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:items"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming",
+            "postgres-required-comments"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -940,6 +1069,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT COUNT(active) FROM items;",
           "target": "count-boolean-expression"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
         }
       ],
       "warnings": []
@@ -1027,6 +1164,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "count-boolean-expression"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1096,6 +1241,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "count-boolean-expression"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1155,6 +1308,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT COUNT(active) FROM public.items;",
           "target": "count-boolean-expression"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
         }
       ],
       "warnings": []
@@ -1418,6 +1579,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "count-boolean-expression"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1437,6 +1606,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-column-naming",
           "sourceLine": "CREATE TABLE public.items (active boolean);",
           "target": "column:items.active"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
         }
       ],
       "warnings": []
@@ -1522,6 +1699,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT COUNT(flag) FROM public.items;",
           "target": "count-boolean-expression"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
         }
       ],
       "warnings": []
@@ -1721,6 +1906,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "count-boolean-expression"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1748,6 +1941,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT COUNT(other) FROM base;",
           "target": "count-boolean-expression"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
         }
       ],
       "warnings": []
@@ -1819,6 +2020,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "count-boolean-expression"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1838,6 +2047,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT COUNT(active) FROM public.items;",
           "target": "count-boolean-expression"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
         }
       ],
       "warnings": []
@@ -1899,6 +2116,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT COUNT(flag) FROM public.items;",
           "target": "count-boolean-expression"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
         }
       ],
       "warnings": []
@@ -1970,6 +2195,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "count-boolean-expression"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -2011,6 +2244,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "count-boolean-expression"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -2030,6 +2271,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT COUNT(active) FROM items;",
           "target": "count-boolean-expression"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
         }
       ],
       "warnings": []
@@ -2165,6 +2414,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "count-boolean-expression"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -2184,6 +2441,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT COUNT(enabled) FROM analyst.flags;",
           "target": "count-boolean-expression"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
         }
       ],
       "warnings": []
@@ -2213,6 +2478,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-required-comments",
           "sourceLine": "COMMENT ON TABLE items IS 'possible';",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming",
+            "postgres-required-comments"
+          ]
         }
       ],
       "warnings": [
@@ -2388,6 +2662,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT COUNT(total) FROM public.reused;",
           "target": "count-boolean-expression"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
         }
       ],
       "warnings": []

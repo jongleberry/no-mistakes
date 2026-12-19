@@ -19,6 +19,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "test(\"left\", null, () => turn());"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-duplicate-bodies"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -37,6 +45,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Identical test bodies: \"east\" at references.test.js:13, \"west\" at references.test.js:14. Merge these cases into one test or make each assert something different.",
           "rule": "test-no-duplicate-bodies",
           "sourceLine": "nodeTest(\"east\", options, () => shared());"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-duplicate-bodies"
+          ]
         }
       ],
       "warnings": []
@@ -78,6 +94,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Identical test bodies: \"one\" at suites.test.js:6, \"two\" at suites.test.js:7, \"three\" at suites.test.js:14, \"five\" at suites.test.js:36, \"six\" at suites.test.js:40, \"seven\" at suites.test.js:44. Merge these cases into one test or make each assert something different.",
           "rule": "test-no-duplicate-bodies",
           "sourceLine": "test(\"one\", () => count());"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-duplicate-bodies"
+          ]
         }
       ],
       "warnings": []

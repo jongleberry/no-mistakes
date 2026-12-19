@@ -80,6 +80,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "comments.post_id"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -101,6 +109,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "comments.post_id"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -120,6 +136,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-fk-index",
           "sourceLine": "post_id uuid REFERENCES posts",
           "target": "comments.post_id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
         }
       ],
       "warnings": []
@@ -155,6 +179,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "comments.post_id"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -174,6 +206,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-fk-index",
           "sourceLine": "post_id uuid REFERENCES posts",
           "target": "comments.post_id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
         }
       ],
       "warnings": []
@@ -209,6 +249,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "comments.post_id"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -228,6 +276,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-fk-index",
           "sourceLine": "REFERENCES posts(id)",
           "target": "first_comments.post_id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
         }
       ],
       "warnings": []
@@ -274,6 +330,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "comments.missing_id"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -292,6 +356,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "stale postgres-fk-index allowedTables entry: missing",
           "rule": "postgres-fk-index",
           "target": "missing"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
         }
       ],
       "warnings": []

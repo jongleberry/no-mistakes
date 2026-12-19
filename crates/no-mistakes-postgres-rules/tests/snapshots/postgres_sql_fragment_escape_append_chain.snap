@@ -406,6 +406,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "VALUE_OTHER"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-fragment-escape"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -705,6 +713,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-fragment-escape",
           "sourceLine": "widgetItems.append(extra);",
           "target": "widgetItems"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-fragment-escape"
+          ]
         }
       ],
       "warnings": []

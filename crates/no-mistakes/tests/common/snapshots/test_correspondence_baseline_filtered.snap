@@ -193,6 +193,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-correspondence"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -222,6 +230,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "test-correspondence",
           "sourceLine": "const unfinished =",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-correspondence"
+          ]
         }
       ],
       "warnings": []

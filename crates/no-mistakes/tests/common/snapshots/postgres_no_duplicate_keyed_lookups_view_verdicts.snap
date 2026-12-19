@@ -29,6 +29,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "view_people"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-duplicate-keyed-lookups"
+          ]
+        }
+      ],
       "sqlVerdicts": [
         {
           "advisory": false,

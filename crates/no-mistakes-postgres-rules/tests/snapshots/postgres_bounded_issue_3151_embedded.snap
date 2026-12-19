@@ -60,6 +60,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:members"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -119,6 +127,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-bounded-statements",
           "sourceLine": "return query(sql`SELECT COALESCE((SELECT m.role IN ('owner','moderator') FROM members m",
           "target": "table:members"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -192,6 +208,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-bounded-statements",
           "sourceLine": "return query(sql`SELECT COALESCE((SELECT m.role IN ('owner','moderator') FROM members m",
           "target": "table:members"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []

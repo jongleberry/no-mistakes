@@ -64,6 +64,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:widgets"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-table-shape"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -83,6 +91,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-table-shape",
           "sourceLine": "CREATE TABLE public.widgets (id integer, payload text);",
           "target": "column:widgets.payload"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-table-shape"
+          ]
         }
       ],
       "warnings": []
@@ -130,6 +146,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-table-shape"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -235,6 +259,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-table-shape"
+          ]
+        }
+      ],
       "warnings": []
     }
   },

@@ -52,6 +52,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "compare"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pr-diff-range"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -265,6 +273,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "compare"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pr-diff-range"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -338,6 +354,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "read-through-env"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pr-diff-range"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -395,6 +419,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "compare"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pr-diff-range"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -432,6 +464,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "compare"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pr-diff-range"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -459,6 +499,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-pr-diff-range",
           "sourceLine": "PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}",
           "target": "compare"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pr-diff-range"
+          ]
         }
       ],
       "warnings": []
@@ -562,6 +610,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "compare"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pr-diff-range"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -599,6 +655,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "compare"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pr-diff-range"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -618,6 +682,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-pr-diff-range",
           "sourceLine": "- run: git diff --name-only ${{ github.event.pull_request.base.sha }} ${{ github.event.pull_request.head.sha }}",
           "target": "reported"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pr-diff-range"
+          ]
         }
       ],
       "warnings": []

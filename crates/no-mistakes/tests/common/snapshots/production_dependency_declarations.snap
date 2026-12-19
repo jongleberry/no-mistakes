@@ -33,6 +33,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "chalk"
         }
       ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "production-dependency-declarations"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -55,6 +63,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "@acme/tool"
         }
       ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "production-dependency-declarations"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -75,6 +91,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "production-dependency-declarations",
           "sourceLine": "import { doThing } from \"@acme/tool\";",
           "target": "@acme/tool"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "production-dependency-declarations"
+          ]
         }
       ],
       "warnings": []
@@ -109,6 +133,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "production-dependency-declarations",
           "sourceLine": "import chalk from \"chalk\";",
           "target": "chalk"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "production-dependency-declarations"
+          ]
         }
       ],
       "warnings": []
@@ -155,6 +187,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "production-dependency-declarations",
           "sourceLine": "import leftPad from \"left-pad\";",
           "target": "left-pad"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "production-dependency-declarations"
+          ]
         }
       ],
       "warnings": []

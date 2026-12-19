@@ -77,6 +77,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "data-testid=save"
         }
       ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-unique-test-ids"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -129,6 +137,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "playwright-unique-test-ids",
           "sourceLine": "<button data-testid={TEST_ID} /> {/* EXPECT_TEST */}",
           "target": "data-testid={TEST_ID}"
+        }
+      ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-unique-test-ids"
+          ]
         }
       ],
       "warnings": []
@@ -233,6 +249,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "data-testid=derived-test-id"
         }
       ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-unique-test-ids"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -277,6 +301,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "playwright-unique-test-ids",
           "sourceLine": "<button data-testid={TEST_ID} /> {/* EXPECT_TEST */}",
           "target": "data-testid=derived-test-id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-unique-test-ids"
+          ]
         }
       ],
       "warnings": []
@@ -356,6 +388,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "data-testid={TEST_ID}"
         }
       ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-unique-html-ids",
+            "playwright-unique-test-ids"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -392,6 +433,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "playwright-unique-test-ids",
           "sourceLine": "<button data-testid=\"save\">Save</button>",
           "target": "data-testid=save"
+        }
+      ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-unique-test-ids"
+          ]
         }
       ],
       "warnings": []
@@ -431,6 +480,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "data-testid=control"
         }
       ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-unique-test-ids"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -467,6 +524,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "playwright-unique-test-ids",
           "sourceLine": "<button data-testid=\"save\">Save</button>",
           "target": "data-testid=save"
+        }
+      ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-unique-test-ids"
+          ]
         }
       ],
       "warnings": []
@@ -544,6 +609,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "playwright-unique-test-ids",
           "sourceLine": "<button data-testid={makeId()}>Helper</button> {/* EXPECT_SHAPE */}",
           "target": "data-testid={makeId()}"
+        }
+      ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-unique-test-ids"
+          ]
         }
       ],
       "warnings": []

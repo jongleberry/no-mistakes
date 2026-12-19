@@ -20,6 +20,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:readers"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": [
         "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped public.optional_view (review-conditional-view-create.sql:5) because migrations were uncertain"
       ]
@@ -43,6 +51,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:readers"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": [
         "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped public.optional_view (review-conditional-view-drop.sql:5, review-conditional-view-drop.sql:8), public.reader_view (review-conditional-view-drop.sql:5) because migrations were uncertain"
       ]
@@ -64,6 +80,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT id FROM public.readers;",
           "target": "table:readers"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": [
@@ -95,6 +119,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT id FROM public.cleaned_items;",
           "target": "table:cleaned_items"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": [
@@ -134,6 +166,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT id FROM public.replacement_readers;",
           "target": "table:replacement_readers"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": [

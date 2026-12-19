@@ -414,6 +414,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "accounts.id"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-transformed-uuid-predicates",
+            "postgres-no-unbounded-sql-identifier"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -467,6 +476,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "run('SELECT * FROM accounts WHERE id::text = $1'); // UUID_CALLEE",
           "target": "accounts.id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-transformed-uuid-predicates",
+            "postgres-no-unbounded-sql-identifier"
+          ]
         }
       ],
       "warnings": []

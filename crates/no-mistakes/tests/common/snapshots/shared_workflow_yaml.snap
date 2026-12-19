@@ -72,6 +72,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-download-integrity",
+            "github-actions-job-timeouts",
+            "github-actions-max-inline-script-lines",
+            "github-actions-step-timeouts"
+          ]
+        }
+      ],
       "warnings": []
     }
   }

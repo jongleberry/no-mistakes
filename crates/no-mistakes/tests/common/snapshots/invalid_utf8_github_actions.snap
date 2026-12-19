@@ -19,6 +19,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "publish"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-action-input-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -37,6 +45,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": ".github/workflows/ci.yml: job \"deploy\" step \"Configure credentials\" uses a configured action and must set timeout-minutes: 2; got null",
           "rule": "github-actions-action-timeout-pair",
           "target": "deploy"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-action-timeout-pair"
+          ]
         }
       ],
       "warnings": []
@@ -59,6 +75,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "timeout-minutes"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-composite-step-schema"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -77,6 +101,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": ".github/workflows/compact.yml:8: job `a` step 1 pins host port `5432` in `5432:5432`. Hosted and shared runners collide when a publish mapping fixes the host port. Publish a Docker-allocated port (`127.0.0.1::5432`, `::5432`, `0:5432`, or the container port only). A variable host port is not judged.",
           "rule": "github-actions-docker-host-ports",
           "target": "a"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-docker-host-ports"
+          ]
         }
       ],
       "warnings": []
@@ -99,6 +131,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "a"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-download-integrity"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -117,6 +157,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": ".github/workflows/ci.yml: job \"test\" has no timeout-minutes (defaults to GitHub's 6-hour ceiling); add a literal number",
           "rule": "github-actions-job-timeouts",
           "target": "test"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-job-timeouts"
+          ]
         }
       ],
       "warnings": []
@@ -139,6 +187,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unit"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-no-poll-wait-job"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -157,6 +213,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": ".github/workflows/compact.yml:8: job `unit` step 1 diffs the pull request base SHA against the head SHA with a two-dot or two-argument range, which also lists base-branch changes made after the branch point, so path filters and changed-file checks run on the wrong set. Use a three-dot diff (`git diff <base>...<head>`) after fetching enough history, or `git diff HEAD^1 HEAD` on the merge commit.",
           "rule": "github-actions-pr-diff-range",
           "target": "unit"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pr-diff-range"
+          ]
         }
       ],
       "warnings": []
@@ -179,6 +243,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": ".github/workflows/ci.yml#build#1"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-step-timeouts"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -199,6 +271,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "expect(workflowSource).toContain('timeout-minutes: 15')"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-test-timeout-literals"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -217,6 +297,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": ".github/workflows/compact.yml:8: job `unit` step 1 narrows Vitest project `widgets` with positional test file `src/widgets.test.ts`. Whole-project selection is required for this project. Run the configured project without a positional file argument.",
           "rule": "github-actions-vitest-project-selection",
           "target": "src/widgets.test.ts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-vitest-project-selection"
+          ]
         }
       ],
       "warnings": []

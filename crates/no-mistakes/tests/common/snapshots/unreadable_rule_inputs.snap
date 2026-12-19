@@ -43,6 +43,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "exact action ref"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-dependency-pins"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -70,6 +78,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "test-no-dependency-pins",
           "sourceLine": "expect(workflow).toContain('uses: example/setup@v1.2.3');",
           "target": "exact action ref"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-dependency-pins"
+          ]
         }
       ],
       "warnings": []
@@ -113,6 +129,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "cannot verify test-no-dependency-pins: cannot read source: <io-error>; restore read access and save valid UTF-8 source so this check can verify the file",
           "rule": "test-no-dependency-pins",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-dependency-pins"
+          ]
         }
       ],
       "warnings": []

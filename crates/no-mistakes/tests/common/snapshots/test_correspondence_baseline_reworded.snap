@@ -65,6 +65,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "export {};"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-correspondence"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -126,6 +134,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "reworded test correspondence message",
           "rule": "test-correspondence",
           "sourceLine": "export {};"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-correspondence"
+          ]
         }
       ],
       "warnings": []

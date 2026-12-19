@@ -365,6 +365,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "items"
         }
       ],
+      "skills": [
+        {
+          "name": "infra-rules",
+          "rules": [
+            "bash-empty-array-nounset"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -730,6 +738,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "items"
         }
       ],
+      "skills": [
+        {
+          "name": "infra-rules",
+          "rules": [
+            "bash-empty-array-nounset"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -936,6 +952,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "called_items"
         }
       ],
+      "skills": [
+        {
+          "name": "infra-rules",
+          "rules": [
+            "bash-empty-array-nounset"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -982,6 +1006,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "alpha"
         }
       ],
+      "skills": [
+        {
+          "name": "infra-rules",
+          "rules": [
+            "bash-empty-array-nounset"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1025,6 +1057,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "bash-empty-array-nounset",
           "sourceLine": "printf '%s\\n' \"${kept_suffix[@]}\"",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "infra-rules",
+          "rules": [
+            "bash-empty-array-nounset"
+          ]
         }
       ],
       "warnings": []
@@ -1128,6 +1168,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "infra-rules",
+          "rules": [
+            "bash-empty-array-nounset"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1204,6 +1252,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "bash-empty-array-nounset",
           "sourceLine": "printf '%s\\n' \"${tasks[@]}\"",
           "target": "tasks"
+        }
+      ],
+      "skills": [
+        {
+          "name": "infra-rules",
+          "rules": [
+            "bash-empty-array-nounset"
+          ]
         }
       ],
       "warnings": []
@@ -1283,6 +1339,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "infra-rules",
+          "rules": [
+            "bash-empty-array-nounset"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1310,6 +1374,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "bash-empty-array-nounset",
           "sourceLine": "printf '%s\\n' \"${items[@]}\"",
           "target": "items"
+        }
+      ],
+      "skills": [
+        {
+          "name": "infra-rules",
+          "rules": [
+            "bash-empty-array-nounset"
+          ]
         }
       ],
       "warnings": []
@@ -1341,6 +1413,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "items"
         }
       ],
+      "skills": [
+        {
+          "name": "infra-rules",
+          "rules": [
+            "bash-empty-array-nounset"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1360,6 +1440,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "bash-empty-array-nounset",
           "sourceLine": "printf '%s\\n' \"${items[@]}\"",
           "target": "items"
+        }
+      ],
+      "skills": [
+        {
+          "name": "infra-rules",
+          "rules": [
+            "bash-empty-array-nounset"
+          ]
         }
       ],
       "warnings": []
@@ -1430,6 +1518,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "bash-empty-array-nounset",
           "sourceLine": "use \"${x[@]}\"",
           "target": "x"
+        }
+      ],
+      "skills": [
+        {
+          "name": "infra-rules",
+          "rules": [
+            "bash-empty-array-nounset"
+          ]
         }
       ],
       "warnings": []

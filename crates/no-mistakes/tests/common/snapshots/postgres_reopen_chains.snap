@@ -20,6 +20,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "lock-ordering"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-ordering"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -41,6 +49,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "targetless-arbiter"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-conflict-ordering"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -60,6 +76,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-lock-ordering",
           "sourceLine": "const text = `SELECT id FROM jobs WHERE id = ANY($${1}::uuid[]) FOR UPDATE`;",
           "target": "lock-ordering"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-ordering"
+          ]
         }
       ],
       "warnings": []

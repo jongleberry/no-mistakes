@@ -32,6 +32,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "constraint:external_enum_keys.external_enum_keys_pkey"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-key-column-types"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -101,6 +109,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "constraint:orders.orders_currency_code_fkey"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-key-column-types"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -136,6 +152,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-key-column-types",
           "sourceLine": "{",
           "target": "constraint:unterminated_type.unterminated_type_pkey"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-key-column-types"
+          ]
         }
       ],
       "warnings": []
@@ -207,6 +231,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "constraint:orders.orders_currency_code_fkey"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-key-column-types"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -268,6 +300,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "constraint:orders.orders_currency_code_fkey"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-key-column-types"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -287,6 +327,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-key-column-types",
           "sourceLine": "{",
           "target": "constraint:domain_priority_keys.domain_priority_keys_pkey"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-key-column-types"
+          ]
         }
       ],
       "warnings": []
@@ -350,6 +398,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "constraint:partitioned_orders.partitioned_orders_pkey"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-key-column-types"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -411,6 +467,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "constraint:partitioned_orders.partitioned_orders_pkey"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-key-column-types"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -444,6 +508,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "constraint:partitioned_leaf.partitioned_leaf_external_fkey"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-key-column-types"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -463,6 +535,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-key-column-types",
           "sourceLine": "ALTER TABLE orders ADD CONSTRAINT orders_currency_code_fkey FOREIGN KEY (currency_code) REFERENCES currencies (code);",
           "target": "constraint:orders.orders_currency_code_fkey"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-key-column-types"
+          ]
         }
       ],
       "warnings": []
@@ -536,6 +616,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-key-column-types",
           "sourceLine": "ALTER TABLE orders ADD CONSTRAINT orders_currency_code_fkey FOREIGN KEY (currency_code) REFERENCES currencies (code);",
           "target": "constraint:orders.orders_currency_code_fkey"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-key-column-types"
+          ]
         }
       ],
       "warnings": []

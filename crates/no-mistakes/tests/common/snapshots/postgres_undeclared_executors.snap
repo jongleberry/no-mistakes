@@ -164,6 +164,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "annotation"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-require-query-annotation"
+          ]
+        }
+      ],
       "unprovenMemberQuerySites": [
         {
           "file": "3304-helper-executor-choices.mts",
@@ -201,6 +209,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-require-query-annotation",
           "sourceLine": "connection.query(\"SELECT 1\"); // diagnostic",
           "target": "undeclared-executor-type"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-require-query-annotation"
+          ]
         }
       ],
       "unprovenMemberQuerySites": [
@@ -1518,6 +1534,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "annotation"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-require-query-annotation"
+          ]
+        }
+      ],
       "unprovenMemberQuerySites": [
         {
           "file": "3304-helper-executor-choices.mts",
@@ -1758,6 +1782,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-require-query-annotation",
           "sourceLine": "declared.query('SELECT 1');",
           "target": "annotation"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-require-query-annotation"
+          ]
         }
       ],
       "unprovenMemberQuerySites": [
@@ -2916,6 +2948,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-require-query-annotation",
           "sourceLine": "declared.query('SELECT 1');",
           "target": "annotation"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-require-query-annotation"
+          ]
         }
       ],
       "unprovenMemberQuerySites": [
@@ -4155,6 +4195,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-require-query-annotation",
           "sourceLine": "declared.query('SELECT 1');",
           "target": "annotation"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-require-query-annotation"
+          ]
         }
       ],
       "unprovenMemberQuerySites": [

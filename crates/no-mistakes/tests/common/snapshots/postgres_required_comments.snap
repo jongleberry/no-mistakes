@@ -108,6 +108,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:orders.title"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-comments"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -192,6 +200,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:orders.title"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-comments"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -227,6 +243,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-required-comments",
           "sourceLine": "title text",
           "target": "column:orders.title"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-comments"
+          ]
         }
       ],
       "warnings": []
@@ -266,6 +290,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:schema_migrations"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-comments"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -301,6 +333,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-required-comments",
           "sourceLine": "title text",
           "target": "column:orders.title"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-comments"
+          ]
         }
       ],
       "warnings": []
@@ -360,6 +400,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "materialized-view:paid_orders"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-comments"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -403,6 +451,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-required-comments",
           "sourceLine": "CREATE TABLE schema_migrations (",
           "target": "table:schema_migrations"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-comments"
+          ]
         }
       ],
       "warnings": []
@@ -501,6 +557,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:orders.title"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-comments"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -520,6 +584,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-required-comments",
           "sourceLine": "\"log\"\".id\" integer",
           "target": "column:\"\"\"audit\".log\".id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-comments"
+          ]
         }
       ],
       "warnings": []
@@ -548,6 +620,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-required-comments",
           "sourceLine": "\"log\"\".id\" integer",
           "target": "column:\"\"\"audit\".log\".id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-comments"
+          ]
         }
       ],
       "warnings": []
@@ -583,6 +663,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:orders"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-comments"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -610,6 +698,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-required-comments",
           "sourceLine": "CREATE VIEW blank_view AS select 1;",
           "target": "view:blank_view"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-comments"
+          ]
         }
       ],
       "warnings": []

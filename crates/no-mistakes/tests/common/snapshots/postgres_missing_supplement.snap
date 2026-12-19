@@ -132,6 +132,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "count-boolean-expression"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": [
         "PostgreSQL schemaCatalogPath absent.json was not found. Using migration SQL only. Generate the catalog or remove schemaCatalogPath."
       ]
@@ -267,6 +275,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "count-boolean-expression"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -300,6 +316,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "CREATE TABLE measures AS SELECT 1 AS id;",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
         }
       ],
       "warnings": [
@@ -341,6 +365,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "count-boolean-expression"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": [
         "PostgreSQL schemaCatalogPath absent.json was not found. Using migration SQL only. Generate the catalog or remove schemaCatalogPath."
       ]
@@ -378,6 +410,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT COUNT(p.active) FROM parcels AS p;",
           "target": "count-boolean-expression"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
         }
       ],
       "warnings": []
@@ -447,6 +487,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT COUNT(active) FROM public.markers;",
           "target": "count-boolean-expression"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
         }
       ],
       "warnings": [
@@ -520,6 +568,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "count-boolean-expression"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -547,6 +603,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT COUNT(active) FROM public.signals;",
           "target": "count-boolean-expression"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
         }
       ],
       "warnings": [
@@ -580,6 +644,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "count-boolean-expression"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -605,6 +677,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
       "warnings": [
         "PostgreSQL schemaCatalogPath absent.json was not found. Using migration SQL only. Generate the catalog or remove schemaCatalogPath."
       ]
@@ -626,6 +706,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT id FROM parcels WHERE label = $1;",
           "target": "table:public.parcels"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": [
@@ -659,6 +747,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:public.parcels.label"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements",
+            "postgres-column-naming"
+          ]
+        }
+      ],
       "warnings": [
         "PostgreSQL schemaCatalogPath absent.json was not found. Using migration SQL only. Generate the catalog or remove schemaCatalogPath.",
         "Skipped postgres-conflict-ordering: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
@@ -689,6 +786,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-column-naming",
           "sourceLine": "CREATE TABLE parcels (id bigint PRIMARY KEY, label text NOT NULL);",
           "target": "column:public.parcels.label"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements",
+            "postgres-column-naming"
+          ]
         }
       ],
       "warnings": [
@@ -750,6 +856,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:public.parcels"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": [
         "PostgreSQL schemaCatalogPath absent.json was not found. Using migration SQL only. Generate the catalog or remove schemaCatalogPath."
       ]
@@ -771,6 +885,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT id FROM parcels WHERE label = $1;",
           "target": "table:public.parcels"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -852,6 +974,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "count-boolean-expression"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": [
         "PostgreSQL schemaCatalogPath absent.json was not found. Using migration SQL only. Generate the catalog or remove schemaCatalogPath."
       ]
@@ -907,6 +1037,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "count-boolean-expression"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -926,6 +1064,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT id FROM parcels WHERE label = $1;",
           "target": "table:public.parcels"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -959,6 +1105,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "doubled"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
       "warnings": [
         "PostgreSQL schemaCatalogPath absent.json was not found. Using migration SQL only. Generate the catalog or remove schemaCatalogPath."
       ]
@@ -982,6 +1136,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
       "warnings": [
         "PostgreSQL schemaCatalogPath absent.json was not found. Using migration SQL only. Generate the catalog or remove schemaCatalogPath."
       ]
@@ -1003,6 +1165,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "CREATE TRIGGER touch BEFORE UPDATE ON measures",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
         }
       ],
       "warnings": []
@@ -1048,6 +1218,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "literal-limit"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes",
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": [
         "PostgreSQL schemaCatalogPath absent.json was not found. Using migration SQL only. Generate the catalog or remove schemaCatalogPath."
       ]
@@ -1087,6 +1266,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT id FROM measures LIMIT 7;",
           "target": "literal-limit"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes",
+            "postgres-sql-shape-policy"
+          ]
         }
       ],
       "warnings": []

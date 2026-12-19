@@ -52,6 +52,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "exclude: ['**/node_modules/**', '**/.git/**'],"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-default-excludes"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -70,6 +78,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Add **/node_modules/**, **/.git/** to test.exclude. Setting test.exclude replaces Vitest's default exclusions.",
           "rule": "vitest-default-excludes",
           "sourceLine": "exclude: ['custom/**'],"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-default-excludes"
+          ]
         }
       ],
       "warnings": []
@@ -154,6 +170,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "{ test: { exclude: [`**/node_mod\\u0075les/**`] } },"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-default-excludes"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -195,6 +219,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "exclude: [\"**/dist/**\"],"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-default-excludes"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -220,6 +252,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Add **/.git/** to test.exclude. Setting test.exclude replaces Vitest's default exclusions.",
           "rule": "vitest-default-excludes",
           "sourceLine": "{ test: { name: 'unit', exclude: ['**/node_modules/**'] } },"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-default-excludes"
+          ]
         }
       ],
       "warnings": []

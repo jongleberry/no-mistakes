@@ -172,6 +172,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "wrapped_functions.id"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-transformed-uuid-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -343,6 +351,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "SELECT * FROM wrapped_functions WHERE lower(id::text || (label || 'x')) = $1;",
           "target": "wrapped_functions.id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-transformed-uuid-predicates"
+          ]
         }
       ],
       "warnings": []

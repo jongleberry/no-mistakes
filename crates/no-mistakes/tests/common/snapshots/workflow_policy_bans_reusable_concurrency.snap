@@ -61,6 +61,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "concurrency:"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "workflow-topology-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -121,6 +129,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Declare concurrency on the caller or on individual jobs.",
           "rule": "workflow-topology-policy",
           "sourceLine": "concurrency:"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "workflow-topology-policy"
+          ]
         }
       ],
       "warnings": []

@@ -45,6 +45,14 @@ assertion_line: 189
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "security-rules",
+          "rules": [
+            "csp-allowed-origins"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -63,6 +71,14 @@ assertion_line: 189
           "message": "Origin 'https://unlisted.example.net' used for connect-src is not allowed by CSP in src/policy.ts. Add 'https://unlisted.example.net' to connect-src in src/policy.ts or remove the third-party origin.",
           "rule": "csp-allowed-origins",
           "sourceLine": "void fetch(\"https://unlisted.example.net/v1/items\");"
+        }
+      ],
+      "skills": [
+        {
+          "name": "security-rules",
+          "rules": [
+            "csp-allowed-origins"
+          ]
         }
       ],
       "warnings": []
@@ -85,6 +101,14 @@ assertion_line: 189
           "sourceLine": "void fetch(\"https://unlisted.example.net/v1/items\");"
         }
       ],
+      "skills": [
+        {
+          "name": "security-rules",
+          "rules": [
+            "csp-allowed-origins"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -104,6 +128,14 @@ assertion_line: 189
           "rule": "csp-allowed-origins",
           "sourceLine": "export const extra = `connect-src 'self' ${EXTRA_ORIGINS.join(\" \")}`;",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "security-rules",
+          "rules": [
+            "csp-allowed-origins"
+          ]
         }
       ],
       "warnings": []
@@ -135,6 +167,14 @@ assertion_line: 189
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "security-rules",
+          "rules": [
+            "csp-allowed-origins"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -156,6 +196,14 @@ assertion_line: 189
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "security-rules",
+          "rules": [
+            "csp-allowed-origins"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -174,6 +222,14 @@ assertion_line: 189
           "message": "Origin 'https://unlisted.example.net' used for connect-src is not allowed by CSP in src/same-module.ts. Add 'https://unlisted.example.net' to connect-src in src/same-module.ts or remove the third-party origin.",
           "rule": "csp-allowed-origins",
           "sourceLine": "void fetch(\"https://unlisted.example.net/v1/items\");"
+        }
+      ],
+      "skills": [
+        {
+          "name": "security-rules",
+          "rules": [
+            "csp-allowed-origins"
+          ]
         }
       ],
       "warnings": []
@@ -229,6 +285,14 @@ assertion_line: 189
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "security-rules",
+          "rules": [
+            "csp-allowed-origins"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -268,6 +332,14 @@ assertion_line: 189
           "sourceLine": "<script src=\"https://dev-only.example.com/dev.js\" />"
         }
       ],
+      "skills": [
+        {
+          "name": "security-rules",
+          "rules": [
+            "csp-allowed-origins"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -289,6 +361,14 @@ assertion_line: 189
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "security-rules",
+          "rules": [
+            "csp-allowed-origins"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -308,6 +388,14 @@ assertion_line: 189
           "rule": "csp-allowed-origins",
           "sourceLine": "return [",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "security-rules",
+          "rules": [
+            "csp-allowed-origins"
+          ]
         }
       ],
       "warnings": []
@@ -337,6 +425,14 @@ assertion_line: 189
           "sourceLine": "<script src=\"https://unlisted-script.example.net/c.js\" />"
         }
       ],
+      "skills": [
+        {
+          "name": "security-rules",
+          "rules": [
+            "csp-allowed-origins"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -356,6 +452,14 @@ assertion_line: 189
           "rule": "csp-allowed-origins",
           "sourceLine": "return isDev",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "security-rules",
+          "rules": [
+            "csp-allowed-origins"
+          ]
         }
       ],
       "warnings": []
@@ -378,6 +482,14 @@ assertion_line: 189
           "sourceLine": "<img src=\"https://unlisted.example.net/bad.png\" alt=\"\" />"
         }
       ],
+      "skills": [
+        {
+          "name": "security-rules",
+          "rules": [
+            "csp-allowed-origins"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -396,6 +508,14 @@ assertion_line: 189
           "message": "Origin 'https://unlisted.example.net' used for img-src is not allowed by CSP in public/_headers. Add 'https://unlisted.example.net' to img-src in public/_headers or remove the third-party origin.",
           "rule": "csp-allowed-origins",
           "sourceLine": "<img src=\"https://unlisted.example.net/bad.png\" alt=\"\" />"
+        }
+      ],
+      "skills": [
+        {
+          "name": "security-rules",
+          "rules": [
+            "csp-allowed-origins"
+          ]
         }
       ],
       "warnings": []
@@ -419,6 +539,14 @@ assertion_line: 189
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "security-rules",
+          "rules": [
+            "csp-allowed-origins"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -452,6 +580,14 @@ assertion_line: 189
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "security-rules",
+          "rules": [
+            "csp-allowed-origins"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -477,6 +613,14 @@ assertion_line: 189
           "message": "Origin 'https://dev-only.example.com' used for script-src is not allowed by CSP in src/policy-a.headers, src/policy-b.headers. Add 'https://dev-only.example.com' to script-src in src/policy-a.headers, src/policy-b.headers or remove the third-party origin.",
           "rule": "csp-allowed-origins",
           "sourceLine": "<script src=\"https://dev-only.example.com/dev.js\" />"
+        }
+      ],
+      "skills": [
+        {
+          "name": "security-rules",
+          "rules": [
+            "csp-allowed-origins"
+          ]
         }
       ],
       "warnings": []
@@ -506,6 +650,14 @@ assertion_line: 189
           "sourceLine": "<script src=\"https://dev-only.example.com/dev.js\" />"
         }
       ],
+      "skills": [
+        {
+          "name": "security-rules",
+          "rules": [
+            "csp-allowed-origins"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -527,6 +679,14 @@ assertion_line: 189
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "security-rules",
+          "rules": [
+            "csp-allowed-origins"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -558,6 +718,14 @@ assertion_line: 189
           "rule": "csp-allowed-origins",
           "sourceLine": "export const broken = ;",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "security-rules",
+          "rules": [
+            "csp-allowed-origins"
+          ]
         }
       ],
       "warnings": []
@@ -620,6 +788,14 @@ assertion_line: 189
           "message": "Origin 'https://unlisted-widget.example.net' used for frame-src is not allowed by CSP in src/csp.ts. Add 'https://unlisted-widget.example.net' to frame-src in src/csp.ts or remove the third-party origin.",
           "rule": "csp-allowed-origins",
           "sourceLine": "<iframe src=\"https://unlisted-widget.example.net/embed\" title=\"widget\" />"
+        }
+      ],
+      "skills": [
+        {
+          "name": "security-rules",
+          "rules": [
+            "csp-allowed-origins"
+          ]
         }
       ],
       "warnings": []
@@ -722,6 +898,14 @@ assertion_line: 189
           "sourceLine": "void fetch(\"https://[2001:db8::2]:8443/api\");"
         }
       ],
+      "skills": [
+        {
+          "name": "security-rules",
+          "rules": [
+            "csp-allowed-origins"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -747,6 +931,14 @@ assertion_line: 189
           "message": "Origin 'https://[2001:db8::2]:8443' used for connect-src is not allowed by CSP in src/csp.ts. Add 'https://[2001:db8::2]:8443' to connect-src in src/csp.ts or remove the third-party origin.",
           "rule": "csp-allowed-origins",
           "sourceLine": "void fetch(\"https://[2001:db8::2]:8443/api\");"
+        }
+      ],
+      "skills": [
+        {
+          "name": "security-rules",
+          "rules": [
+            "csp-allowed-origins"
+          ]
         }
       ],
       "warnings": []
@@ -848,6 +1040,14 @@ assertion_line: 189
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "security-rules",
+          "rules": [
+            "csp-allowed-origins"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -866,6 +1066,14 @@ assertion_line: 189
           "message": "Origin 'https://unlisted-yaml.example.net' used for img-src is not allowed by CSP in config/csp.yml. Add 'https://unlisted-yaml.example.net' to img-src in config/csp.yml or remove the third-party origin.",
           "rule": "csp-allowed-origins",
           "sourceLine": "<img src=\"https://unlisted-yaml.example.net/bad.png\" alt=\"\" />"
+        }
+      ],
+      "skills": [
+        {
+          "name": "security-rules",
+          "rules": [
+            "csp-allowed-origins"
+          ]
         }
       ],
       "warnings": []

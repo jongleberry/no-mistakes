@@ -216,6 +216,8 @@ fn sibling_report(report: &serde_json::Value) -> serde_json::Value {
     if let Some(rows) = copy["incomplete"].as_array_mut() {
         rows.retain(|row| row["consumer"] != "postgres-sql-fragment-escape");
     }
+    // `skills` summarizes the findings removed above, so it differs by design.
+    copy.as_object_mut().expect("report object").remove("skills");
     copy
 }
 

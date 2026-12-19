@@ -37,6 +37,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "documents"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -78,6 +86,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:events"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -107,6 +123,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-required-predicates",
           "sourceLine": "SELECT e.id FROM events e JOIN orders o ON o.id = e.owner_id WHERE account_id = $1;",
           "target": "orders"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
         }
       ],
       "warnings": []
@@ -179,6 +203,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "orders"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -199,6 +231,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-required-predicates",
           "sourceLine": "WITH \"Orders\" AS (SELECT 1) SELECT id FROM orders;",
           "target": "orders"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
         }
       ],
       "warnings": []
@@ -234,6 +274,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -253,6 +301,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-required-predicates",
           "sourceLine": "OPEN sample_cursor FOR SELECT sample_id FROM sample_records;",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
         }
       ],
       "warnings": []
@@ -288,6 +344,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -307,6 +371,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-required-predicates",
           "sourceLine": "return query(`SELECT id FROM topics WHERE id = $1`);",
           "target": "topics"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
         }
       ],
       "warnings": []
@@ -351,6 +423,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "documents"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -370,6 +450,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-required-predicates",
           "sourceLine": "SELECT id FROM documents WHERE owner_id = $1 AND deleted_at IS NULL;",
           "target": "documents"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
         }
       ],
       "warnings": []
@@ -426,6 +514,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:events"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -446,6 +542,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-required-predicates",
           "sourceLine": "DELETE FROM orders WHERE id = $1;",
           "target": "orders"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
         }
       ],
       "warnings": []
@@ -470,6 +574,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "events"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -490,6 +602,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-required-predicates",
           "sourceLine": "SELECT e.id FROM events e JOIN accounts a ON a.id = e.owner_id;",
           "target": "events"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
         }
       ],
       "warnings": []
@@ -514,6 +634,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "events"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -534,6 +662,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-required-predicates",
           "sourceLine": "SELECT id FROM events WHERE account_id IS NULL;",
           "target": "events"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
         }
       ],
       "warnings": []
@@ -558,6 +694,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "events"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -578,6 +722,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-required-predicates",
           "sourceLine": "SELECT o.id FROM orders o JOIN orders p ON p.account_id = $1 WHERE o.id = p.id;",
           "target": "orders"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
         }
       ],
       "warnings": []
@@ -616,6 +768,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-required-predicates",
           "sourceLine": "FROM documents",
           "target": "documents"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
         }
       ],
       "warnings": []
@@ -664,6 +824,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -692,6 +860,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-required-predicates",
           "sourceLine": "SELECT id FROM topics WHERE id = $1;",
           "target": "topics"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
         }
       ],
       "warnings": []
@@ -744,6 +920,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "documents"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -772,6 +956,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-required-predicates",
           "sourceLine": "FROM posts",
           "target": "topics"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
         }
       ],
       "warnings": []
@@ -816,6 +1008,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "topics"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -844,6 +1044,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-required-predicates",
           "sourceLine": "SELECT id FROM mixed;",
           "target": "mixed"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
         }
       ],
       "warnings": []
@@ -882,6 +1090,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-required-predicates",
           "sourceLine": "SELECT id FROM mixed;",
           "target": "mixed"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
         }
       ],
       "warnings": []
@@ -938,6 +1154,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "mixed"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -984,6 +1208,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1006,6 +1238,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "orders"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1026,6 +1266,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-required-predicates",
           "sourceLine": "SELECT e.id FROM accounts a RIGHT JOIN orders e ON e.account_id = $1;",
           "target": "orders"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
         }
       ],
       "warnings": []
@@ -1233,6 +1481,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "events"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1311,6 +1567,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1330,6 +1594,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-required-predicates",
           "sourceLine": "DO $$ BEGIN PERFORM 1 FROM topics; END $$;",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
         }
       ],
       "warnings": []
@@ -1377,6 +1649,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1406,6 +1686,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-required-predicates",
           "sourceLine": "SELECT id FROM public.events;",
           "target": "public.events"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
         }
       ],
       "warnings": []
@@ -1457,6 +1745,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "orders"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1477,6 +1773,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-required-predicates",
           "sourceLine": "SELECT id FROM quoted WHERE tenantid = $1;",
           "target": "quoted"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
         }
       ],
       "warnings": []
@@ -1519,6 +1823,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "orders"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1539,6 +1851,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-required-predicates",
           "sourceLine": "SELECT id FROM orders;",
           "target": "orders"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
         }
       ],
       "warnings": []
@@ -1584,6 +1904,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "orders"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1604,6 +1932,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-required-predicates",
           "sourceLine": "SELECT id FROM orders WHERE account_id IN (account_id);",
           "target": "orders"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
         }
       ],
       "warnings": []
@@ -1637,6 +1973,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-required-predicates",
           "sourceLine": "{",
           "target": "table:topics"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
         }
       ],
       "warnings": []
@@ -1675,6 +2019,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-required-predicates",
           "sourceLine": "TABLE topics;",
           "target": "topics"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
         }
       ],
       "warnings": []
@@ -1802,6 +2154,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "topics"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1848,6 +2208,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1892,6 +2260,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-required-predicates",
           "sourceLine": "FROM topics",
           "target": "topics"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
         }
       ],
       "warnings": []
@@ -1970,6 +2346,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "topics"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -2007,6 +2391,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-required-predicates",
           "sourceLine": "SELECT id FROM topics WHERE id = $1;",
           "target": "topics"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
         }
       ],
       "warnings": []
@@ -2053,6 +2445,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-required-predicates",
           "sourceLine": "FROM topics",
           "target": "topics"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
         }
       ],
       "warnings": []
@@ -2122,6 +2522,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "documents"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -2142,6 +2550,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-required-predicates",
           "sourceLine": "SELECT e.id FROM events e JOIN topics t ON t.id = e.id WHERE account_id = $1;",
           "target": "events"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
         }
       ],
       "warnings": []
@@ -2172,6 +2588,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-required-predicates",
           "sourceLine": "SELECT id FROM topics WHERE",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
         }
       ],
       "warnings": []
@@ -2209,6 +2633,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-required-predicates",
           "sourceLine": "topic_id := (SELECT id FROM topics LIMIT 1);",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
         }
       ],
       "warnings": []
@@ -2257,6 +2689,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -2303,6 +2743,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -2340,6 +2788,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-required-predicates",
           "sourceLine": "return \"SELECT id FROM accounts\";",
           "target": "accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
         }
       ],
       "warnings": []

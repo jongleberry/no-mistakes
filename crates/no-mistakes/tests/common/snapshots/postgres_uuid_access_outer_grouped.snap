@@ -173,6 +173,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "a.id, b.id"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-transformed-uuid-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -345,6 +353,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "SELECT * FROM (a JOIN b ON b.link = a.id) WHERE num_nonnulls(a.id, b.id) = 1;",
           "target": "a.id, b.id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-transformed-uuid-predicates"
+          ]
         }
       ],
       "warnings": []

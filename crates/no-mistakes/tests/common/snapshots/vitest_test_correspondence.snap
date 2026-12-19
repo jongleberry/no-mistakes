@@ -31,6 +31,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "import { expect, test } from 'vitest';"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-test-correspondence"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -49,6 +57,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "backend/modules/format/index.test.mts: no corresponding source file found",
           "rule": "vitest-test-correspondence",
           "sourceLine": "import { expect, test } from 'vitest';"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-test-correspondence"
+          ]
         }
       ],
       "warnings": []
@@ -81,6 +97,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "backend/modules/untested/index.mts: no corresponding test file found",
           "rule": "vitest-test-correspondence",
           "sourceLine": "export {};"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-test-correspondence"
+          ]
         }
       ],
       "warnings": []
@@ -129,6 +153,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "export {};"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-test-correspondence"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -147,6 +179,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "backend/modules/orphan/index.test.mts: no corresponding source file found",
           "rule": "vitest-test-correspondence",
           "sourceLine": "import \"./index.mts\";"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-test-correspondence"
+          ]
         }
       ],
       "warnings": []
@@ -179,6 +219,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "backend/components/widget.tsx: no corresponding test file found",
           "rule": "vitest-test-correspondence",
           "sourceLine": "export function Widget() {"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-test-correspondence"
+          ]
         }
       ],
       "warnings": []

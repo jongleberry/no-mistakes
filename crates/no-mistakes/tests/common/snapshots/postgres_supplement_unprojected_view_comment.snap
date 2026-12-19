@@ -20,6 +20,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "view:account_ids"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-comments"
+          ]
+        }
+      ],
       "warnings": [
         "PostgreSQL catalog conflict view:public.account_ids (comment), unprojected-view-comment.sql:3: migration value null, catalog value [redacted]"
       ]

@@ -20,6 +20,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "created_at"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -39,6 +47,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-generated-column-predicates",
           "sourceLine": "SELECT id FROM orders WHERE alt_at > $1;",
           "target": "alt_at"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
         }
       ],
       "warnings": []
@@ -70,6 +86,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "derived"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -99,6 +123,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "created_at"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -118,6 +150,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-generated-column-predicates",
           "sourceLine": "CREATE TABLE archived_events (LIKE events INCLUDING ALL);",
           "target": "CREATE TABLE LIKE"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
         }
       ],
       "warnings": []
@@ -213,6 +253,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "derived"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -232,6 +280,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-generated-column-predicates",
           "sourceLine": "export function read(text: string) { return query(text); }",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
         }
       ],
       "warnings": []
@@ -262,6 +318,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "created_at"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -290,6 +354,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "created_at"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -309,6 +381,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-generated-column-predicates",
           "sourceLine": "query(`SELECT id FROM orders WHERE created_at > $1`);",
           "target": "created_at"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
         }
       ],
       "warnings": []
@@ -332,6 +412,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "created_at"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -351,6 +439,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-generated-column-predicates",
           "sourceLine": "query(`SELECT id FROM orders WHERE created_at > $1`);",
           "target": "created_at"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
         }
       ],
       "warnings": []
@@ -374,6 +470,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "created_at"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -393,6 +497,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-generated-column-predicates",
           "sourceLine": "query(`SELECT id FROM orders WHERE created_at > $1`);",
           "target": "created_at"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
         }
       ],
       "warnings": []
@@ -416,6 +528,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "created_at"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -435,6 +555,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-generated-column-predicates",
           "sourceLine": "query(`SELECT id FROM orders WHERE created_at > $1`);",
           "target": "created_at"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
         }
       ],
       "warnings": []
@@ -458,6 +586,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "created_at"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -477,6 +613,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-generated-column-predicates",
           "sourceLine": "SELECT id FROM invoices ORDER BY created_at;",
           "target": "created_at"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
         }
       ],
       "warnings": []
@@ -500,6 +644,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "created_at"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -519,6 +671,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-generated-column-predicates",
           "sourceLine": "UPDATE orders SET id = id WHERE created_at > now();",
           "target": "created_at"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
         }
       ],
       "warnings": []
@@ -550,6 +710,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "created_at"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -577,6 +745,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-generated-column-predicates",
           "sourceLine": "SELECT id FROM orders WHERE created_at > $1 OR alt_at > $2;",
           "target": "created_at"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
         }
       ],
       "warnings": []
@@ -636,6 +812,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "created_at"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -655,6 +839,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-generated-column-predicates",
           "sourceLine": "SELECT id FROM orders WHERE created_at != $1;",
           "target": "created_at"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
         }
       ],
       "warnings": []
@@ -694,6 +886,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "created_at"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -715,6 +915,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "created_at"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -734,6 +942,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-generated-column-predicates",
           "sourceLine": "JOIN tags ON created_at > $1",
           "target": "created_at"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
         }
       ],
       "warnings": []
@@ -763,6 +979,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-generated-column-predicates",
           "sourceLine": "ORDER BY created_at;",
           "target": "created_at"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
         }
       ],
       "warnings": []
@@ -800,6 +1024,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-generated-column-predicates",
           "sourceLine": "WITH changed AS (DELETE FROM orders WHERE created_at > $1 RETURNING id) SELECT * FROM changed;",
           "target": "created_at"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
         }
       ],
       "warnings": []
@@ -867,6 +1099,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "virtual_at"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -886,6 +1126,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-generated-column-predicates",
           "sourceLine": "SELECT id FROM orders ORDER BY created_at DESC LIMIT 20;",
           "target": "created_at"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
         }
       ],
       "warnings": []
@@ -909,6 +1157,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -930,6 +1186,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "created_at"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -949,6 +1213,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-generated-column-predicates",
           "sourceLine": "SELECT id FROM public.history WHERE created_at > $1;",
           "target": "created_at"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
         }
       ],
       "warnings": []
@@ -988,6 +1260,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "CreatedAt"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1015,6 +1295,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-generated-column-predicates",
           "sourceLine": "ORDER BY created_at; -- postgres-generated-column-predicates",
           "target": "created_at"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
         }
       ],
       "warnings": []
@@ -1050,6 +1338,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1083,6 +1379,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "created_at"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1102,6 +1406,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-generated-column-predicates",
           "sourceLine": "SELECT id FROM archive.archived WHERE created_at > now();",
           "target": "created_at"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
         }
       ],
       "warnings": []
@@ -1141,6 +1453,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "created_at"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1160,6 +1480,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-generated-column-predicates",
           "sourceLine": "SELECT id FROM orders WHERE created_at > now();",
           "target": "created_at"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
         }
       ],
       "warnings": []
@@ -1189,6 +1517,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-generated-column-predicates",
           "sourceLine": "SELECT id FROM public.events WHERE created_at > now();",
           "target": "created_at"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
         }
       ],
       "warnings": []
@@ -1237,6 +1573,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "created_at"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1256,6 +1600,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-generated-column-predicates",
           "sourceLine": "TABLE orders ORDER BY created_at;",
           "target": "created_at"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
         }
       ],
       "warnings": []
@@ -1301,6 +1653,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-generated-column-predicates",
           "sourceLine": "SELECT id FROM orders WHERE virtual_at > $1;",
           "target": "virtual_at"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
         }
       ],
       "warnings": []
@@ -1364,6 +1724,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "created_at"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1403,6 +1771,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-generated-column-predicates",
           "sourceLine": "SELECT id FROM orders WHERE created_at > $1;",
           "target": "created_at"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
         }
       ],
       "warnings": []

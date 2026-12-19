@@ -44,6 +44,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:bookmarks"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-polymorphic-target"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -109,6 +117,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:bookmarks"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-polymorphic-target"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -128,6 +144,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-polymorphic-target",
           "sourceLine": "CREATE TABLE custom_links (",
           "target": "table:custom_links"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-polymorphic-target"
+          ]
         }
       ],
       "warnings": []
@@ -215,6 +239,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:bookmarks"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-polymorphic-target"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -250,6 +282,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-polymorphic-target",
           "sourceLine": "CREATE TABLE bookmarks (",
           "target": "table:bookmarks"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-polymorphic-target"
+          ]
         }
       ],
       "warnings": []
@@ -311,6 +351,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:\"Order Items\""
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-polymorphic-target"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -339,6 +387,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:plain"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-polymorphic-target"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -358,6 +414,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-polymorphic-target",
           "sourceLine": "CREATE TABLE bookmarks (",
           "target": "table:bookmarks"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-polymorphic-target"
+          ]
         }
       ],
       "warnings": []
@@ -445,6 +509,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:events_parent"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-polymorphic-target"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -488,6 +560,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-polymorphic-target",
           "sourceLine": "CREATE TABLE bookmarks (",
           "target": "table:bookmarks"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-polymorphic-target"
+          ]
         }
       ],
       "warnings": []
@@ -555,6 +635,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-polymorphic-target"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -622,6 +710,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-polymorphic-target",
           "sourceLine": "CREATE TABLE bookmarks (",
           "target": "table:bookmarks"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-polymorphic-target"
+          ]
         }
       ],
       "warnings": []

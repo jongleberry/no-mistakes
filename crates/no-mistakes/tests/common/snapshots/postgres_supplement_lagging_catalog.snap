@@ -28,6 +28,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-comments",
+            "postgres-table-shape"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -73,6 +82,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:opaque_notes"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-comments",
+            "postgres-table-shape"
+          ]
+        }
+      ],
       "warnings": [
         "PostgreSQL catalog conflict table:public.invoices (relationKind), lagging-02-uncatalogued.sql:1: migration value \"table\", catalog value null",
         "PostgreSQL catalog conflict table:public.opaque_notes (relationKind), lagging-03-opaque.sql:1: migration value \"table\", catalog value null",
@@ -112,6 +130,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-required-comments",
           "sourceLine": "CREATE TABLE public.invoices (id integer NOT NULL);",
           "target": "table:invoices"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-comments",
+            "postgres-table-shape"
+          ]
         }
       ],
       "warnings": [

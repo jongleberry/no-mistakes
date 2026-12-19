@@ -28,6 +28,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:orders"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-check-constraints",
+            "postgres-table-shape"
+          ]
+        }
+      ],
       "warnings": [
         "PostgreSQL catalog conflict column:public.accounts.id (dataType), skip-scoped.sql:2: migration value [redacted], catalog value [redacted]"
       ]

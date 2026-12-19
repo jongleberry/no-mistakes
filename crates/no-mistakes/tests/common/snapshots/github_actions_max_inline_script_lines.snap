@@ -47,6 +47,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "script: |"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-max-inline-script-lines"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -79,6 +87,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Inline script has 4 non-blank lines, exceeding maxLines 3; move it into a file and call that file so it can be linted and tested independently. The moved script must come from the trusted ref, never the PR head.",
           "rule": "github-actions-max-inline-script-lines",
           "sourceLine": "run: |"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-max-inline-script-lines"
+          ]
         }
       ],
       "warnings": []
@@ -129,6 +145,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "run: |2-"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-max-inline-script-lines"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -147,6 +171,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Inline script has 11 non-blank lines, exceeding maxLines 10; move it into a file and call that file so it can be linted and tested independently.",
           "rule": "github-actions-max-inline-script-lines",
           "sourceLine": "- run: |"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-max-inline-script-lines"
+          ]
         }
       ],
       "warnings": []
@@ -192,6 +224,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-max-inline-script-lines"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-max-inline-script-lines"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -224,6 +264,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Invalid YAML (did not find expected node content at line 2 column 1, while parsing a flow node); fix the YAML so inline script length can be checked.",
           "rule": "github-actions-max-inline-script-lines",
           "sourceLine": ""
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-max-inline-script-lines"
+          ]
         }
       ],
       "warnings": []

@@ -48,6 +48,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-duplicate-function-body"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -126,6 +134,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table-lock"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-requires-trigger",
+            "postgres-duplicate-function-body",
+            "postgres-lock-written-rows-only",
+            "postgres-materialized-view-shape"
+          ]
+        }
+      ],
       "warnings": [
         "postgres-lock-written-rows-only skipped enabled rewrite checks because PostgreSQL row-security evidence is unavailable; supply --connection-env or schemaCatalogPath",
         "postgres-materialized-view-shape: materialized-view:public.report_clock at migrations/01_accounts.sql:31 has no proven definition (unbound function call now); supply a complete schema catalog or a live database to check it"
@@ -156,6 +175,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-duplicate-function-body",
           "sourceLine": "CREATE FUNCTION subscription_label() RETURNS integer LANGUAGE sql AS $$ SELECT 2 $$;",
           "target": "function:public.subscription_label()"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-duplicate-function-body"
+          ]
         }
       ],
       "warnings": [
@@ -240,6 +267,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-duplicate-function-body",
           "sourceLine": "CREATE FUNCTION public.other_label() RETURNS integer LANGUAGE sql RETURN 2;",
           "target": "function:other_label()"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-duplicate-function-body"
+          ]
         }
       ],
       "warnings": []

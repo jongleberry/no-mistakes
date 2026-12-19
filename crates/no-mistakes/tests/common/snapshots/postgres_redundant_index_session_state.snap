@@ -32,6 +32,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "repeated-migration-definition"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -61,6 +69,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "repeated-migration-definition"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -88,6 +104,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-redundant-index",
           "sourceLine": "CREATE INDEX IF NOT EXISTS gone_idx ON public.gone (id);",
           "target": "repeated-migration-definition"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
         }
       ],
       "warnings": []
@@ -127,6 +151,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "repeated-migration-definition"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -156,6 +188,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "repeated-migration-definition"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -183,6 +223,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-redundant-index",
           "sourceLine": "CREATE INDEX IF NOT EXISTS resets_idx ON public.resets (id);",
           "target": "repeated-migration-definition"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
         }
       ],
       "warnings": []
@@ -222,6 +270,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "repeated-migration-definition"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -249,6 +305,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-redundant-index",
           "sourceLine": "CREATE INDEX IF NOT EXISTS audit_tracked_idx ON audit (id);",
           "target": "repeated-migration-definition"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
         }
       ],
       "warnings": []
@@ -288,6 +352,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "repeated-migration-definition"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -307,6 +379,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-redundant-index",
           "sourceLine": "CREATE INDEX IF NOT EXISTS scratch_idx ON public.scratch (id);",
           "target": "repeated-migration-definition"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
         }
       ],
       "warnings": []
@@ -336,6 +416,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-redundant-index",
           "sourceLine": "CREATE INDEX IF NOT EXISTS scratch_idx ON public.scratch (id);",
           "target": "repeated-migration-definition"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
         }
       ],
       "warnings": []
@@ -373,6 +461,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-redundant-index",
           "sourceLine": "CREATE INDEX IF NOT EXISTS other_idx ON public.other (id);",
           "target": "repeated-migration-definition"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
         }
       ],
       "warnings": []

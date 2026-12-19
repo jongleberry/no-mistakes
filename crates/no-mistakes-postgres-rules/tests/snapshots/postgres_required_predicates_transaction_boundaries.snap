@@ -57,6 +57,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "loop_parent"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
+        }
+      ],
       "warnings": [
         "postgres-required-predicates checked known partition keys. Migration replay could not prove the full partition layout. Only a proven sole DEFAULT leaf exempts a range table. Supply a complete catalog to resolve the uncertainty."
       ]

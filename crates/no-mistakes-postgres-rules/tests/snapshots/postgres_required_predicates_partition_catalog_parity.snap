@@ -57,6 +57,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "events"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -122,6 +130,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-required-predicates",
           "sourceLine": "const base = \"SELECT id FROM events WHERE owner_id = $1\";",
           "target": "events"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
         }
       ],
       "warnings": []

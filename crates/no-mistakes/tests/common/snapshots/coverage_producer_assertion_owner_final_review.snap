@@ -35,6 +35,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "distinctCallbackBindings"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "coverage-producer-assertion-owner"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -164,6 +172,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "coverage-producer-assertion-owner",
           "sourceLine": "export function namespaceTable(key: keyof typeof runners) {",
           "target": "namespaceTable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "coverage-producer-assertion-owner"
+          ]
         }
       ],
       "warnings": []
@@ -420,6 +436,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "spreadOverwritesSetter"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "coverage-producer-assertion-owner"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -495,6 +519,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "assertedContractForward"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "coverage-producer-assertion-owner"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -514,6 +546,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "coverage-producer-assertion-owner",
           "sourceLine": "export async function unownedArgument() {",
           "target": "unownedArgument"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "coverage-producer-assertion-owner"
+          ]
         }
       ],
       "warnings": []

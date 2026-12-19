@@ -36,6 +36,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unknown"
         }
       ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "pnpm-release-age-policy"
+          ]
+        }
+      ],
       "suppressed": [
         {
           "directive": {
@@ -100,6 +108,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unknown"
         }
       ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "pnpm-release-age-policy"
+          ]
+        }
+      ],
       "suppressed": [],
       "warnings": []
     }
@@ -135,6 +151,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "pnpm-release-age-policy",
           "sourceLine": "minimumReleaseAgeExclude: [acme, unknown]",
           "target": "unknown"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "pnpm-release-age-policy"
+          ]
         }
       ],
       "suppressed": [

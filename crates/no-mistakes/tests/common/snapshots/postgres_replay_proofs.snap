@@ -20,6 +20,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:control"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": [
         "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped public.items (proof-cascade.sql:6), public.v (proof-cascade.sql:6) because migrations were uncertain"
       ]
@@ -71,6 +79,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:control"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": [
         "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped public.old (proof-guard.sql:6) because migrations were uncertain"
       ]
@@ -110,6 +126,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-json-relation-ids"
+          ]
+        }
+      ],
       "warnings": [
         "postgres-json-relation-ids checked PostgreSQL relations with proven schema and skipped public.orders (proof-json.sql:8) because migrations were uncertain"
       ]
@@ -133,6 +157,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:control"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -152,6 +184,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT id FROM public.control;",
           "target": "table:control"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -175,6 +215,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:control"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": [
         "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped public.inner_v (proof-replace.sql:6) because migrations were uncertain"
       ]
@@ -196,6 +244,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT id FROM public.control;",
           "target": "table:control"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -273,6 +329,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "materialized-view:report"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-array-columns",
+            "postgres-bounded-statements",
+            "postgres-materialized-view-shape"
+          ]
+        }
+      ],
       "warnings": [
         "Error: PostgreSQL schema evidence unavailable at proof-sequence.sql:10: guarded index name may be occupied by a sequence or another index\nError: PostgreSQL schema evidence unavailable at proof-sequence.sql:22: guarded index name may be occupied by a sequence or another index\nError: PostgreSQL schema evidence unavailable at proof-sequence.sql:55: guarded index name may be occupied by a sequence or another index\nError: PostgreSQL schema evidence unavailable at proof-sequence.sql:78: guarded index name may be occupied by a sequence or another index\nError: PostgreSQL schema evidence unavailable at proof-sequence.sql:79: guarded index name may be occupied by a sequence or another index\nError: PostgreSQL schema evidence unavailable at proof-sequence.sql:81: guarded index name may be occupied by a sequence or another index\nError: PostgreSQL schema evidence unavailable at proof-sequence.sql:85: guarded index name may be occupied by a sequence or another index\nError: PostgreSQL schema evidence unavailable at proof-sequence.sql:91: guarded index name may be occupied by a sequence or another index",
         "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped public.competing (proof-sequence.sql:55), public.holder (proof-sequence.sql:78, proof-sequence.sql:79), public.report (proof-sequence.sql:10, proof-sequence.sql:22), public.survivor (proof-sequence.sql:81) because migrations were uncertain"
@@ -295,6 +361,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "CREATE MATERIALIZED VIEW public.report AS SELECT NULL::_state_code AS states;",
           "target": "materialized-view:report"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-materialized-view-shape"
+          ]
         }
       ],
       "warnings": [
@@ -335,6 +409,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-status-with-lifecycle-timestamps",
           "sourceLine": "CREATE TABLE public.tasks (status text, started_at timestamptz, completed_at public.finish);",
           "target": "table:tasks"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements",
+            "postgres-key-column-types",
+            "postgres-status-with-lifecycle-timestamps"
+          ]
         }
       ],
       "warnings": [

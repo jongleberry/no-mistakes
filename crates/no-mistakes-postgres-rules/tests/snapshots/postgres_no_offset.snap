@@ -52,6 +52,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "offset#2"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -71,6 +79,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-offset",
           "sourceLine": "OFFSET 2;",
           "target": "offset"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
         }
       ],
       "warnings": []
@@ -108,6 +124,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-offset",
           "sourceLine": "COPY (SELECT id FROM stdin OFFSET 1) TO STDOUT;",
           "target": "offset"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
         }
       ],
       "warnings": []
@@ -168,6 +192,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "offset#2"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -220,6 +252,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-offset",
           "sourceLine": "OFFSET 0`;",
           "target": "offset#2"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
         }
       ],
       "warnings": []
@@ -276,6 +316,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "offset#2"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -303,6 +351,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-offset",
           "sourceLine": "last(`SELECT id FROM orders OFFSET 0`);",
           "target": "offset#2"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
         }
       ],
       "warnings": []
@@ -510,6 +566,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "offset#7"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -561,6 +625,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-offset",
           "sourceLine": "return query(sql);",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
         }
       ],
       "warnings": []
@@ -616,6 +688,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -669,6 +749,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -697,6 +785,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-offset",
           "sourceLine": "return query(`SELECT id FROM posts ORDER BY id OFFSET ${offset}`);",
           "target": "offset"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
         }
       ],
       "warnings": []
@@ -742,6 +838,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-offset",
           "sourceLine": "SELECT * FROM (SELECT id FROM orders OFFSET 0) o OFFSET 40;",
           "target": "offset#4"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
         }
       ],
       "warnings": []
@@ -821,6 +925,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "offset#5"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -898,6 +1010,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "offset#5"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -957,6 +1077,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-offset",
           "sourceLine": "function build() { return 'SELECT 1 OFFSET 8'; }",
           "target": "offset#5"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
         }
       ],
       "warnings": []
@@ -1036,6 +1164,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "offset#5"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1055,6 +1191,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-offset",
           "sourceLine": "OFFSET 0`);",
           "target": "offset"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
         }
       ],
       "warnings": []
@@ -1098,6 +1242,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "offset"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1126,6 +1278,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-offset",
           "sourceLine": "connection.query('SELECT id FROM users OFFSET 1')",
           "target": "offset"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
         }
       ],
       "warnings": []
@@ -1173,6 +1333,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "offset#4"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1192,6 +1360,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-offset",
           "sourceLine": "return query(`SELECT id FROM posts ORDER BY id DESC OFFSET 10`);",
           "target": "offset"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
         }
       ],
       "warnings": []
@@ -1253,6 +1429,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-offset",
           "sourceLine": "query.append(sql` OFFSET 9`)",
           "target": "offset"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
         }
       ],
       "unprovenMemberQuerySites": [
@@ -2438,6 +2622,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "offset"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -2457,6 +2649,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-offset",
           "sourceLine": "return query(`SELECT id FROM posts ORDER BY id DESC OFFSET ${offset}`);",
           "target": "offset"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
         }
       ],
       "warnings": []
@@ -2513,6 +2713,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "offset"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -2542,6 +2750,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "offset#2"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -2569,6 +2785,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-offset",
           "sourceLine": "OFFSET 10;",
           "target": "offset#2"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
         }
       ],
       "warnings": []
@@ -2604,6 +2828,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "offset"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -2623,6 +2855,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-offset",
           "sourceLine": "query('SELECT 1 OFFSET 1');",
           "target": "offset"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
         }
       ],
       "warnings": []
@@ -2751,6 +2991,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "offset#2"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -2824,6 +3072,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "offset#3"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -2877,6 +3133,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "offset#2"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -2896,6 +3160,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-offset",
           "sourceLine": "TABLE posts OFFSET 10;",
           "target": "offset"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
         }
       ],
       "warnings": []
@@ -2919,6 +3191,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "offset"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -2938,6 +3218,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-offset",
           "sourceLine": "export function read(text: string) { return query(text); }",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
         }
       ],
       "warnings": []

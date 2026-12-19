@@ -56,6 +56,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "uses: example/build@v1"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-job-permissions",
+            "github-actions-job-timeouts",
+            "github-actions-pinned-hash",
+            "workflow-topology-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   }

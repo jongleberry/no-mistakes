@@ -20,6 +20,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:sample_view"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": [
         "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped public.recreated_view (follow-up-view-cascade.sql:25, follow-up-view-cascade.sql:26, follow-up-view-cascade.sql:30), public.uncertain_view (follow-up-view-cascade.sql:15, follow-up-view-cascade.sql:18, follow-up-view-cascade.sql:19, follow-up-view-cascade.sql:29) because migrations were uncertain"
       ]
@@ -63,6 +71,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:confirmed_moved"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": [
         "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped public.archived_parent (follow-up-view-cascade-root.sql:10), public.archived_table (follow-up-view-cascade-root.sql:13), public.child_view (follow-up-view-cascade-root.sql:9, follow-up-view-cascade-root.sql:16), public.moved_child (follow-up-view-cascade-root.sql:9, follow-up-view-cascade-root.sql:19), public.table_child (follow-up-view-cascade-root.sql:12), public.table_moved (follow-up-view-cascade-root.sql:12, follow-up-view-cascade-root.sql:21) because migrations were uncertain"
       ]
@@ -100,6 +116,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:earlier"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -119,6 +143,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT id FROM public.samples;",
           "target": "table:samples"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": [
@@ -192,6 +224,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:sample_view"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": [
         "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped public.moved (follow-up-view-qualified.sql:4, follow-up-view-qualified.sql:10) because migrations were uncertain"
       ]
@@ -229,6 +269,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:moved"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": [
         "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped public.moved_alternate (follow-up-view-rename-cascade.sql:20, follow-up-view-rename-cascade.sql:21, follow-up-view-rename-cascade.sql:25), public.moved_other (follow-up-view-rename-cascade.sql:19, follow-up-view-rename-cascade.sql:24), public.other_view (follow-up-view-rename-cascade.sql:19) because migrations were uncertain"
       ]
@@ -250,6 +298,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT id FROM public.control;",
           "target": "table:control"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": [
@@ -275,6 +331,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:moved"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -294,6 +358,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT id FROM public.control;",
           "target": "table:control"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": [
@@ -317,6 +389,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT id FROM public.control;",
           "target": "table:control"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []
@@ -348,6 +428,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:control"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -369,6 +457,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:child_view"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -388,6 +484,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT id FROM public.control;",
           "target": "table:control"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": [

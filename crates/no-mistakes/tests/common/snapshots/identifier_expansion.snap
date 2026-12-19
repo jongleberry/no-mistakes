@@ -636,6 +636,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:b_votes"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -655,6 +663,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-bounded-statements",
           "sourceLine": "query(`SELECT ${column} FROM ${table} ${table === 'a_votes' ? 'LIMIT 1' : ''}`)",
           "target": "table:b_votes"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": []

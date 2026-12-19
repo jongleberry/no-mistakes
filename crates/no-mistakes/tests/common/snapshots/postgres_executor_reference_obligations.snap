@@ -205,6 +205,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "DROP TABLE"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-test-state-mutation"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -273,6 +281,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "execute('DROP TABLE execute_table');",
           "target": "DROP TABLE"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-test-state-mutation"
+          ]
         }
       ],
       "warnings": []
@@ -480,6 +496,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable-sql"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-test-state-mutation"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -646,6 +670,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "DROP TABLE"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-test-state-mutation"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -730,6 +762,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "execute('DROP TABLE execute_table');",
           "target": "DROP TABLE"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-test-state-mutation"
+          ]
         }
       ],
       "warnings": []
@@ -895,6 +935,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "Reflect.apply(pool.query, pool, [sql]);",
           "target": "unanalyzable-sql"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-test-state-mutation"
+          ]
         }
       ],
       "warnings": []

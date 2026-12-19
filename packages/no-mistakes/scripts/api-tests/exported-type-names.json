@@ -619,6 +619,7 @@
   "SignatureImpactWarning",
   "SkillDocument",
   "SkillList",
+  "SkillPointer",
   "SkillSummary",
   "SkippedRule",
   "SkippedRuleReason",

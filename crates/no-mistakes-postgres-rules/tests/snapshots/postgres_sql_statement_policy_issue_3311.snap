@@ -56,6 +56,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "setting:statement_timeout"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -115,6 +123,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "query('CREATE VIEW embedded_view AS SELECT id FROM embedded_table');",
           "target": "CREATE VIEW"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
         }
       ],
       "warnings": []
@@ -272,6 +288,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "query('DROP VIEW embedded_view');",
           "target": "DROP VIEW"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
         }
       ],
       "warnings": []

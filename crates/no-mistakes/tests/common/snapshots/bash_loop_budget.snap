@@ -245,6 +245,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "empty"
         }
       ],
+      "skills": [
+        {
+          "name": "infra-rules",
+          "rules": [
+            "bash-empty-array-nounset"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -898,6 +906,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "items"
         }
       ],
+      "skills": [
+        {
+          "name": "infra-rules",
+          "rules": [
+            "bash-empty-array-nounset"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1141,6 +1157,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "bash-empty-array-nounset",
           "sourceLine": "collect \"${empty[@]}\"",
           "target": "empty"
+        }
+      ],
+      "skills": [
+        {
+          "name": "infra-rules",
+          "rules": [
+            "bash-empty-array-nounset"
+          ]
         }
       ],
       "warnings": []

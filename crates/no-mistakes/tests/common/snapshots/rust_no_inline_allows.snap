@@ -32,6 +32,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-no-inline-allows"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -62,6 +70,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "inline #[allow(dead_code)] attribute - fix the warning or move test-only code to a sibling test module",
           "rule": "rust-no-inline-allows",
           "sourceLine": "#[allow(dead_code)]"
+        }
+      ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-no-inline-allows"
+          ]
         }
       ],
       "warnings": []
@@ -108,6 +124,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "#[allow(unused_imports)]"
         }
       ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-no-inline-allows"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -126,6 +150,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "inline #[allow(dead_code)] attribute - fix the warning or move test-only code to a sibling test module",
           "rule": "rust-no-inline-allows",
           "sourceLine": "#[allow(dead_code)]"
+        }
+      ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-no-inline-allows"
+          ]
         }
       ],
       "warnings": []
@@ -149,6 +181,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-no-inline-allows"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -167,6 +207,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "inline #[allow(clippy::all,unused_imports)] attribute - fix the warning or move test-only code to a sibling test module",
           "rule": "rust-no-inline-allows",
           "sourceLine": "#[allow(clippy::all, unused_imports)]"
+        }
+      ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-no-inline-allows"
+          ]
         }
       ],
       "warnings": []
@@ -189,6 +237,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "#[allow]"
         }
       ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-no-inline-allows"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -207,6 +263,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "inline #[allow(dead_code)] attribute - fix the warning or move test-only code to a sibling test module",
           "rule": "rust-no-inline-allows",
           "sourceLine": "#[allow(dead_code)]"
+        }
+      ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-no-inline-allows"
+          ]
         }
       ],
       "warnings": []
@@ -236,6 +300,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "#[allow(dead_code)]"
         }
       ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-no-inline-allows"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -254,6 +326,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "inline #[allow(unused_imports)] attribute - fix the warning or move test-only code to a sibling test module",
           "rule": "rust-no-inline-allows",
           "sourceLine": "#[allow(unused_imports)]"
+        }
+      ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-no-inline-allows"
+          ]
         }
       ],
       "warnings": []
@@ -285,6 +365,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "#[allow(dead_code)]"
         }
       ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-no-inline-allows"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -303,6 +391,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "inline #[allow(dead_code)] attribute - fix the warning or move test-only code to a sibling test module",
           "rule": "rust-no-inline-allows",
           "sourceLine": "#[allow(dead_code)]"
+        }
+      ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-no-inline-allows"
+          ]
         }
       ],
       "warnings": []
@@ -331,6 +427,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "rust-no-inline-allows",
           "sourceLine": "#[allow(dead_code)]",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-no-inline-allows"
+          ]
         }
       ],
       "warnings": []

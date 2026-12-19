@@ -125,6 +125,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "TRUNCATE"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-test-state-mutation"
+          ]
+        }
+      ],
       "unprovenMemberQuerySites": [
         {
           "file": "packages/other/relative.test.ts",

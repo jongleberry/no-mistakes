@@ -93,6 +93,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "explicit-replacement"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-reusable-workflow-permissions"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -184,6 +192,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-reusable-workflow-permissions",
           "sourceLine": "explicit-replacement:",
           "target": "explicit-replacement"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-reusable-workflow-permissions"
+          ]
         }
       ],
       "warnings": []

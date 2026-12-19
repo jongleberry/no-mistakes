@@ -28,6 +28,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:invoice_line.active"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming",
+            "postgres-object-naming"
+          ]
+        }
+      ],
       "skippedRules": [
         {
           "reason": "excluded-by-only",

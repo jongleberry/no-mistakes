@@ -28,6 +28,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "example-tool"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-run-command-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -47,6 +55,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-run-command-policy",
           "sourceLine": "- run: example-tool",
           "target": "example-tool"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-run-command-policy"
+          ]
         }
       ],
       "warnings": []
@@ -75,6 +91,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "cannot verify github-actions-run-command-policy: cannot read source: <io-error>; restore read access and save valid UTF-8 source so this check can verify the file",
           "rule": "github-actions-run-command-policy",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-run-command-policy"
+          ]
         }
       ],
       "warnings": []

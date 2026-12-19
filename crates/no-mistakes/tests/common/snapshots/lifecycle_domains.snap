@@ -20,6 +20,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:notices"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-status-with-lifecycle-timestamps"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -53,6 +61,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-status-with-lifecycle-timestamps",
           "sourceLine": "CREATE TABLE archived (status text, sent_at timestamptz, failed_at timestamp, retry_sent_at public.event_time);",
           "target": "table:public.archived"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-status-with-lifecycle-timestamps"
+          ]
         }
       ],
       "warnings": []
@@ -102,6 +118,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:public.letters"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-status-with-lifecycle-timestamps"
+          ]
+        }
+      ],
       "warnings": [
         "postgres-status-with-lifecycle-timestamps could not determine lifecycle timestamp storage for 02-tables.sql:1. Include the CREATE DOMAIN declaration in postgresCatalog.sqlInclude. For an enum, include its CREATE TYPE declaration or supply a catalog with enum definitions"
       ]
@@ -130,6 +154,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "pub fn independent() -> bool {"
         }
       ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-max-lines-per-file"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -149,6 +181,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-status-with-lifecycle-timestamps",
           "sourceLine": "CREATE TABLE qualified_events (status text, sent_at pg_catalog.timestamptz, failed_at timestamp);",
           "target": "table:public.qualified_events"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-status-with-lifecycle-timestamps"
+          ]
         }
       ],
       "warnings": []
@@ -184,6 +224,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-status-with-lifecycle-timestamps",
           "sourceLine": "CREATE TABLE arrivals (status text, sent_at public.clock_tick, failed_at timestamp);",
           "target": "table:public.arrivals"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-status-with-lifecycle-timestamps"
+          ]
         }
       ],
       "warnings": []
@@ -235,6 +283,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-status-with-lifecycle-timestamps",
           "sourceLine": "CREATE TABLE dispatches (status text, sent_at public.dispatch_time, failed_at timestamp);",
           "target": "table:public.dispatches"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-status-with-lifecycle-timestamps"
+          ]
         }
       ],
       "warnings": []

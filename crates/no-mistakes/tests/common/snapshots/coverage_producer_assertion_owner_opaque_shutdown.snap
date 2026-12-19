@@ -66,6 +66,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "runUnresolvedThen"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "coverage-producer-assertion-owner"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -185,6 +193,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "coverage-producer-assertion-owner",
           "sourceLine": "export function unownedThen() { return opaqueThenShutdown(); }",
           "target": "unownedThen"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "coverage-producer-assertion-owner"
+          ]
         }
       ],
       "warnings": []

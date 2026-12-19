@@ -162,6 +162,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "example.com"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-email-domain-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -182,6 +190,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "test-email-domain-policy",
           "sourceLine": "person&#64;example.com",
           "target": "example.com"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-email-domain-policy"
+          ]
         }
       ],
       "warnings": []
@@ -278,6 +294,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "example.com"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-email-domain-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -300,6 +324,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "example.com"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-email-domain-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -320,6 +352,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "test-email-domain-policy",
           "sourceLine": "person%40example.com",
           "target": "example.com"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-email-domain-policy"
+          ]
         }
       ],
       "warnings": []
@@ -425,6 +465,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "package-json-required-fields"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -446,6 +494,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "package-json-required-fields"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -467,6 +523,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "private"
         }
       ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "package-json-required-fields"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -486,6 +550,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "package-json-required-fields",
           "sourceLine": "{broken",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "package-json-required-fields"
+          ]
         }
       ],
       "warnings": []
@@ -596,6 +668,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": ".github/workflows/ci.test.mts#absent"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-test-timeout-literals"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -639,6 +719,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-vitest-project-selection",
           "sourceLine": "- run: pnpm exec vitest run --project widgets src/widgets.test.ts",
           "target": "src/widgets.test.ts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-vitest-project-selection"
+          ]
         }
       ],
       "warnings": []

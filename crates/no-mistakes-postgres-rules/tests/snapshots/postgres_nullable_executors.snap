@@ -386,6 +386,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "items"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
+        }
+      ],
       "sqlVerdicts": [
         {
           "advisory": false,
@@ -2338,6 +2346,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-required-predicates",
           "sourceLine": "await client.query('UPDATE items SET a=2 WHERE id=$1', [id]);",
           "target": "items"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
         }
       ],
       "sqlVerdicts": [

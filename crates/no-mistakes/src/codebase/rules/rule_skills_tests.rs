@@ -34,8 +34,14 @@ fn a_group_maps_to_one_skill() {
 
 #[test]
 fn rule_ids_win_over_their_group() {
-    assert_eq!(rule_skill("dependabot-cooldown-policy"), Some("dependency-rules"));
-    assert_eq!(rule_skill("github-actions-pinned-hash"), Some("github-actions-rules"));
+    assert_eq!(
+        rule_skill("dependabot-cooldown-policy"),
+        Some("dependency-rules")
+    );
+    assert_eq!(
+        rule_skill("github-actions-pinned-hash"),
+        Some("github-actions-rules")
+    );
     assert_eq!(rule_skill("postgres-no-offset"), Some("postgresql-rules"));
     assert_eq!(rule_skill("unique-exports"), None);
     assert_eq!(rule_skill("not-a-rule"), None);

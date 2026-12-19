@@ -28,6 +28,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "base"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-action-input-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -121,6 +129,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "build"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-action-input-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -170,6 +186,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "build"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-action-input-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -189,6 +213,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-action-input-policy",
           "sourceLine": "keep-days: 30",
           "target": "publish widgets"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-action-input-policy"
+          ]
         }
       ],
       "warnings": []
@@ -224,6 +256,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "build"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-action-input-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -243,6 +283,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-action-input-policy",
           "sourceLine": "<<: [{ keep-days: 1 }]",
           "target": "build"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-action-input-policy"
+          ]
         }
       ],
       "warnings": []
@@ -342,6 +390,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "build"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-action-input-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -381,6 +437,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-action-input-policy",
           "sourceLine": "keep-days: 30",
           "target": "publish"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-action-input-policy"
+          ]
         }
       ],
       "warnings": []
@@ -458,6 +522,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-action-input-policy",
           "sourceLine": "overwrite: true",
           "target": "build"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-action-input-policy"
+          ]
         }
       ],
       "warnings": []

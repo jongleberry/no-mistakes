@@ -189,6 +189,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "<button type=\"button\" disabled>Save</button>"
         }
       ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "react-no-nested-buttons-and-links"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -226,6 +234,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "<a> is nested inside <button>. Move the inner control outside the outer control and render them as sibling elements.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "export const action = <button type=\"button\"><a href=\"/items\">Items</a></button>;"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "react-no-nested-buttons-and-links"
+          ]
         }
       ],
       "warnings": []
@@ -418,6 +434,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "<button type=\"button\" disabled>Save</button>"
         }
       ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "react-no-nested-buttons-and-links"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -485,6 +509,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "<button> is nested inside <button>. Move the inner control outside the outer control and render them as sibling elements.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "<button type=\"button\" disabled>Save</button>"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "react-no-nested-buttons-and-links"
+          ]
         }
       ],
       "warnings": []
@@ -674,6 +706,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "<button> is nested inside <button>. Move the inner control outside the outer control and render them as sibling elements.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "<button type=\"button\" disabled>Save</button>"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "react-no-nested-buttons-and-links"
+          ]
         }
       ],
       "warnings": []

@@ -165,6 +165,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "postgres: resize → readRows"
         }
       ],
+      "skills": [
+        {
+          "name": "queue-rules",
+          "rules": [
+            "no-single-enqueue-in-loop"
+          ]
+        }
+      ],
       "warnings": []
     }
   }

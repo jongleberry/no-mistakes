@@ -333,6 +333,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explicit-columns",
+            "postgres-grouping-not-aggregation"
+          ]
+        }
+      ],
       "warnings": []
     }
   }

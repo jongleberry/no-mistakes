@@ -44,6 +44,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "view:legacy_view"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming",
+            "postgres-object-naming"
+          ]
+        }
+      ],
       "warnings": [
         "postgres-array-columns skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts",
         "postgres-array-columns skipped checks with unresolved PostgreSQL column types (first at schema.sql:1); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath",
@@ -105,6 +114,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-object-naming",
           "sourceLine": "CREATE VIEW legacy_view AS SELECT labels FROM orders;",
           "target": "view:legacy_view"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming",
+            "postgres-object-naming",
+            "postgres-table-shape"
+          ]
         }
       ],
       "warnings": [

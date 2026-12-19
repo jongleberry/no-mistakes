@@ -37,6 +37,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -90,6 +98,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements",
+            "postgres-conflict-ordering",
+            "postgres-explicit-columns",
+            "postgres-required-predicates",
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -141,6 +161,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "query(\"INSERT INTO items (id) VALUES ( ON CONFLICT (id) DO NOTHING;\");",
           "target": "not-in-subquery"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements",
+            "postgres-conflict-ordering",
+            "postgres-explicit-columns",
+            "postgres-required-predicates",
+            "postgres-sql-shape-policy"
+          ]
         }
       ],
       "warnings": []
@@ -925,6 +957,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "targetless-arbiter"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements",
+            "postgres-conflict-ordering",
+            "postgres-explicit-columns",
+            "postgres-required-predicates",
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1019,6 +1063,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "targetless-arbiter"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements",
+            "postgres-conflict-ordering",
+            "postgres-explicit-columns",
+            "postgres-required-predicates",
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1071,6 +1127,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-conflict-ordering",
           "sourceLine": "INSERT INTO items(id) VALUES (1),(2) ON CONFLICT DO NOTHING;",
           "target": "targetless-arbiter"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements",
+            "postgres-conflict-ordering",
+            "postgres-explicit-columns",
+            "postgres-required-predicates",
+            "postgres-sql-shape-policy"
+          ]
         }
       ],
       "warnings": []
@@ -1206,6 +1274,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements",
+            "postgres-conflict-ordering",
+            "postgres-explicit-columns",
+            "postgres-required-predicates",
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1339,6 +1419,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "not-in-subquery"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements",
+            "postgres-conflict-ordering",
+            "postgres-explicit-columns",
+            "postgres-required-predicates",
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1404,6 +1496,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements",
+            "postgres-conflict-ordering",
+            "postgres-explicit-columns",
+            "postgres-required-predicates",
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1455,6 +1559,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-conflict-ordering",
           "sourceLine": "INSERT INTO items (id) VALUES ( ON CONFLICT (id) DO NOTHING;",
           "target": "unanalyzable-sql"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements",
+            "postgres-conflict-ordering",
+            "postgres-explicit-columns",
+            "postgres-required-predicates",
+            "postgres-sql-shape-policy"
+          ]
         }
       ],
       "warnings": []
@@ -1522,6 +1638,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements",
+            "postgres-conflict-ordering",
+            "postgres-explicit-columns",
+            "postgres-required-predicates",
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1573,6 +1701,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-conflict-ordering",
           "sourceLine": "INSERT INTO items (id) VALUES ( ON CONFLICT (id) DO NOTHING;",
           "target": "unanalyzable-sql"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements",
+            "postgres-conflict-ordering",
+            "postgres-explicit-columns",
+            "postgres-required-predicates",
+            "postgres-sql-shape-policy"
+          ]
         }
       ],
       "warnings": []
@@ -1640,6 +1780,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements",
+            "postgres-conflict-ordering",
+            "postgres-explicit-columns",
+            "postgres-required-predicates",
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1691,6 +1843,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-conflict-ordering",
           "sourceLine": "INSERT INTO items (id) VALUES ( ON CONFLICT (id) DO NOTHING; INSERT INTO items (id) VALUES ( ON CONFLICT (id) DO NOTHING;",
           "target": "unanalyzable-sql"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements",
+            "postgres-conflict-ordering",
+            "postgres-explicit-columns",
+            "postgres-required-predicates",
+            "postgres-sql-shape-policy"
+          ]
         }
       ],
       "warnings": []
@@ -1759,6 +1923,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "targetless-arbiter"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements",
+            "postgres-conflict-ordering",
+            "postgres-explicit-columns",
+            "postgres-required-predicates",
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1813,6 +1989,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "targetless-arbiter"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements",
+            "postgres-conflict-ordering",
+            "postgres-explicit-columns",
+            "postgres-required-predicates",
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1865,6 +2053,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-conflict-ordering",
           "sourceLine": "INSERT INTO items(id) VALUES (1),(2) ON CONFLICT DO NOTHING;",
           "target": "targetless-arbiter"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements",
+            "postgres-conflict-ordering",
+            "postgres-explicit-columns",
+            "postgres-required-predicates",
+            "postgres-sql-shape-policy"
+          ]
         }
       ],
       "warnings": []

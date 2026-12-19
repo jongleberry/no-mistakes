@@ -109,6 +109,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "base_sha_with_github_sha"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pr-diff-range"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -185,6 +193,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-pr-diff-range",
           "sourceLine": "- run: git diff --name-only ${{ github.event.pull_request.base.sha }}...${{ github.sha }}",
           "target": "base_sha_with_github_sha"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pr-diff-range"
+          ]
         }
       ],
       "warnings": []
@@ -294,6 +310,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-pr-diff-range",
           "sourceLine": "with: ${{ inputs.with }}",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pr-diff-range"
+          ]
         }
       ],
       "warnings": []

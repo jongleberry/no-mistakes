@@ -20,6 +20,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "lock-ordering"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-ordering"
+          ]
+        }
+      ],
       "sqlVerdicts": [
         {
           "advisory": false,
@@ -181,6 +189,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "targetless-arbiter"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-conflict-ordering"
+          ]
+        }
+      ],
       "sqlVerdicts": [
         {
           "advisory": false,
@@ -329,6 +345,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "candidates"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
+        }
+      ],
       "sqlVerdicts": [
         {
           "advisory": false,
@@ -418,6 +442,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-lock-ordering",
           "sourceLine": "return db.query(SQL`SELECT placement.id FROM placements placement WHERE placement.id = ANY(${ids}::uuid[]) ORDER BY placement.surface_id FOR UPDATE OF placement`);",
           "target": "lock-ordering"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-ordering"
+          ]
         }
       ],
       "sqlVerdicts": [

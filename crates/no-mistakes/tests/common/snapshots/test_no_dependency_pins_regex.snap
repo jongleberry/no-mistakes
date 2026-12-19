@@ -21,6 +21,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "exact action ref"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-dependency-pins"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -122,6 +130,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "test-no-dependency-pins",
           "sourceLine": "expect(ref).toMatch(/uses: vendor\\/sample@v4/)",
           "target": "exact action ref"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-dependency-pins"
+          ]
         }
       ],
       "warnings": []

@@ -26,6 +26,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "test(\"one\", () => verify());"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-duplicate-bodies"
+          ]
+        }
+      ],
       "suppressed": [
         {
           "directive": {
@@ -59,6 +67,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Identical test bodies: \"one\" at component/sample.test.js:2, \"two\" at component/sample.test.js:3. Merge these cases into one test or make each assert something different.",
           "rule": "test-no-duplicate-bodies",
           "sourceLine": "test(\"one\", () => verify());"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-duplicate-bodies"
+          ]
         }
       ],
       "suppressed": [

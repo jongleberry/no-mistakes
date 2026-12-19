@@ -36,6 +36,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:lineages, table:memberships, table:operations, table:sources"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": []
     }
   }

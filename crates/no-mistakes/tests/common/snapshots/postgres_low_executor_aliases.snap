@@ -165,6 +165,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "users.id"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-transformed-uuid-predicates",
+            "postgres-no-unbounded-sql-identifier"
+          ]
+        }
+      ],
       "warnings": []
     }
   },

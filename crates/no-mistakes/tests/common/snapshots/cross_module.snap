@@ -52,6 +52,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-consistent-component-attribute"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -88,6 +96,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "playwright-consistent-component-attribute",
           "sourceLine": "<Action {...renamed} />",
           "target": "data-qa"
+        }
+      ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-consistent-component-attribute"
+          ]
         }
       ],
       "warnings": []
@@ -143,6 +159,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-consistent-component-attribute"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -212,6 +236,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "Relayed"
         }
       ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-consistent-component-attribute"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -248,6 +280,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "no-placeholder-never-type-reexports",
           "sourceLine": "export type { Relayed } from \"./type-diamond\";",
           "target": "Relayed"
+        }
+      ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-consistent-component-attribute"
+          ]
         }
       ],
       "warnings": []
@@ -520,6 +560,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "Parenthesized"
         }
       ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-consistent-component-attribute"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -614,6 +662,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-consistent-component-attribute"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -641,6 +697,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "playwright-consistent-component-attribute",
           "sourceLine": "export const OutsideSymbolsScope = () => <Button {...{ \"data-testid\": \"save\" }} />;",
           "target": "data-testid"
+        }
+      ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-consistent-component-attribute"
+          ]
         }
       ],
       "warnings": []

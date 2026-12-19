@@ -20,6 +20,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "constraint:fabric.fabric_palette_fk"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-key-column-types"
+          ]
+        }
+      ],
       "warnings": [
         "postgres-key-column-types skipped checks with unresolved PostgreSQL column types (first at composite.sql:10); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath"
       ]
@@ -61,6 +69,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-table-shape",
           "sourceLine": "CREATE TABLE firing.kilns (id bigint PRIMARY KEY, temperature integer NOT NULL);",
           "target": "table:kilns"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-table-shape"
+          ]
         }
       ],
       "warnings": [
@@ -110,6 +126,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "constraint:wefts_mint.wefts_mint_dye_fk"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-key-column-types"
+          ]
+        }
+      ],
       "warnings": [
         "postgres-key-column-types skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
       ]
@@ -133,6 +157,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-json-relation-ids"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -168,6 +200,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-key-column-types",
           "sourceLine": "ALTER TABLE loom.cloth ATTACH PARTITION loom.rolls FOR VALUES FROM (0) TO (10);",
           "target": "constraint:rolls.cloth_base_fk"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-key-column-types"
+          ]
         }
       ],
       "warnings": [
@@ -223,6 +263,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "constraint:cloth.cloth_dye_fk"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-key-column-types"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -242,6 +290,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-key-column-types",
           "sourceLine": "CREATE TABLE loom.strips PARTITION OF storage.cloth FOR VALUES FROM (0) TO (5);",
           "target": "constraint:strips.cloth_dye_fk"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-key-column-types"
+          ]
         }
       ],
       "warnings": []
@@ -305,6 +361,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-key-column-types",
           "sourceLine": "CONSTRAINT strips_base_fk FOREIGN KEY (base_id) REFERENCES loom.dyes (id)",
           "target": "constraint:strips.strips_base_fk"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-key-column-types"
+          ]
         }
       ],
       "warnings": [

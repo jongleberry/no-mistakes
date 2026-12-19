@@ -41,6 +41,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "{ source: '/old', destination: '/gone', permanent: true },"
         }
       ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "nextjs-redirect-destinations"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -92,6 +100,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "const rewrites = () => ["
         }
       ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "nextjs-redirect-destinations"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -111,6 +127,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "nextjs-redirect-destinations"
         }
       ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "nextjs-redirect-destinations"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -128,6 +152,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 5,
           "message": "next.config.ts: redirect destination '/missing' has no matching App Router page (expected app/**/page.tsx for route /missing); remove the redirect or restore the page so users are not sent to a 404.",
           "rule": "nextjs-redirect-destinations"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "nextjs-redirect-destinations"
+          ]
         }
       ],
       "warnings": []
@@ -150,6 +182,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "destination: '/gone',"
         }
       ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "nextjs-redirect-destinations"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -168,6 +208,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "next.config.ts: redirect destination '/gone' has no matching App Router page (expected app/**/page.tsx for route /gone); remove the redirect or restore the page so users are not sent to a 404.",
           "rule": "nextjs-redirect-destinations",
           "sourceLine": "destination: '/gone',"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "nextjs-redirect-destinations"
+          ]
         }
       ],
       "warnings": []
@@ -239,6 +287,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "destination: \"/missing-literal\","
         }
       ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "nextjs-redirect-destinations"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -294,6 +350,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "destination: \"/missing-literal\","
         }
       ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "nextjs-redirect-destinations"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -326,6 +390,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "nextjs-redirect-destinations"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -377,6 +449,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "return [{ source: \"/alias\", destination: \"/missing\" }];"
         }
       ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "nextjs-redirect-destinations"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -411,6 +491,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "destination: \"/missing-fallback\","
         }
       ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "nextjs-redirect-destinations"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -431,6 +519,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "destination: '/secret',"
         }
       ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "nextjs-redirect-destinations"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -449,6 +545,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "web/next.config.ts: redirect destination '/missing-route' has no matching App Router page (expected web/app/**/page.tsx for route /missing-route); remove the redirect or restore the page so users are not sent to a 404.",
           "rule": "nextjs-redirect-destinations",
           "sourceLine": "destination: `/${dst}`,"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "nextjs-redirect-destinations"
+          ]
         }
       ],
       "warnings": []

@@ -56,6 +56,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "nested"
         }
       ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "dependency-license-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -77,6 +85,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "dependency-license-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -95,6 +111,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "missing-licenses.json:1: could not read license report (<io-error>); generate it with `pnpm licenses list --json > missing-licenses.json` before running check.",
           "rule": "dependency-license-policy",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "dependency-license-policy"
+          ]
         }
       ],
       "warnings": []
@@ -166,6 +190,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unknown-denied"
         }
       ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "dependency-license-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -187,6 +219,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "dependency-license-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -264,6 +304,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "SSPL-1.0"
         }
       ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "dependency-license-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -323,6 +371,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "dependency-license-policy",
           "sourceLine": "{",
           "target": "MPL-2.0"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "dependency-license-policy"
+          ]
         }
       ],
       "warnings": []

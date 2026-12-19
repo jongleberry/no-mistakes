@@ -70,6 +70,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "export default defineConfig({ test: { exclude: [\"**/node_modules/**\", ...extra] } });"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-default-excludes"
+          ]
+        }
+      ],
       "warnings": []
     }
   }

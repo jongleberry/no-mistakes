@@ -32,6 +32,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "minimumReleaseAgeExclude"
         }
       ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "pnpm-release-age-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -77,6 +85,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "demo-temporary-package@9.9.9"
         }
       ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "pnpm-release-age-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -108,6 +124,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "pnpm-release-age-policy",
           "sourceLine": "updates:",
           "target": "@acme/core"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "pnpm-release-age-policy"
+          ]
         }
       ],
       "warnings": []
@@ -147,6 +171,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unknown-package"
         }
       ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "pnpm-release-age-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -176,6 +208,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "@acme/new-tool"
         }
       ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "pnpm-release-age-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -195,6 +235,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "pnpm-release-age-policy",
           "sourceLine": "lockfileVersion: '9.0'",
           "target": "demo-temporary-package@9.9.9"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "pnpm-release-age-policy"
+          ]
         }
       ],
       "warnings": []
@@ -298,6 +346,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "temporaryGroups"
         }
       ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "pnpm-release-age-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -317,6 +373,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "pnpm-release-age-policy",
           "sourceLine": "minimumReleaseAgeExclude: [ok, {nested: 1}]",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "pnpm-release-age-policy"
+          ]
         }
       ],
       "warnings": []
@@ -340,6 +404,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "pnpm-release-age-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -358,6 +430,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "missing-lock.yaml: cannot verify dependency policy because this manifest could not be read or parsed: pnpm lockfile could not be read: <io-error>. Repair the manifest or restore read access.",
           "rule": "pnpm-release-age-policy",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "pnpm-release-age-policy"
+          ]
         }
       ],
       "warnings": []
@@ -379,6 +459,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "pnpm-release-age-policy",
           "sourceLine": "---",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "pnpm-release-age-policy"
+          ]
         }
       ],
       "warnings": []
@@ -424,6 +512,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "pnpm-release-age-policy",
           "sourceLine": "{ invalid yaml: }}}",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "pnpm-release-age-policy"
+          ]
         }
       ],
       "warnings": []
@@ -502,6 +598,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "demo-temporary-package@9.9.9"
         }
       ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "pnpm-release-age-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -522,6 +626,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "pnpm-release-age-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -540,6 +652,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": ".github/dependabot.yml: cannot verify dependency policy because this manifest could not be read or parsed: <io-error>. Repair the manifest or restore read access.",
           "rule": "pnpm-release-age-policy",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "pnpm-release-age-policy"
+          ]
         }
       ],
       "warnings": []
@@ -585,6 +705,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "pnpm-release-age-policy",
           "sourceLine": "include:",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "pnpm-release-age-policy"
+          ]
         }
       ],
       "warnings": []

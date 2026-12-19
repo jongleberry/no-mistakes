@@ -19,6 +19,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "nextjs-no-caching"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -186,6 +194,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "cacheHandlers: {"
         }
       ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "nextjs-no-caching"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -216,6 +232,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Next.js caching configuration is unanalyzable at effort low; write literal fetch options, literal route segment exports, or a literal next.config object directly at the use site",
           "rule": "nextjs-no-caching",
           "sourceLine": "await fetch(\"/widgets\", { cache: cacheMode });"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "nextjs-no-caching"
+          ]
         }
       ],
       "warnings": []

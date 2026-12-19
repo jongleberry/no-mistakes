@@ -151,6 +151,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "src/do-target.mts"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -194,6 +202,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "src/sibling.mts"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -214,6 +230,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "test-no-unmocked-dynamic-imports",
           "sourceLine": "await import(\"./sibling.mts\");",
           "target": "src/sibling.mts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
         }
       ],
       "warnings": []
@@ -254,6 +278,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "test-no-unmocked-dynamic-imports",
           "sourceLine": "await import('./do-target.mts') // EXPECT_UNMOCKED",
           "target": "src/do-target.mts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
         }
       ],
       "warnings": []
@@ -405,6 +437,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "test-no-unmocked-dynamic-imports",
           "sourceLine": "jest.unstable_mockModule('./unstable-target.mts', () => ({ value: 'unstable' })) // EXPECT_SHAPE",
           "target": "unstable_mockModule"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
         }
       ],
       "warnings": []

@@ -45,6 +45,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "id=literal-duplicate"
         }
       ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-unique-html-ids"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -115,6 +123,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "id=literal-duplicate"
         }
       ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-unique-html-ids"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -167,6 +183,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<aside id=\"literal-duplicate\">Second literal owner</aside>",
           "target": "id=literal-duplicate"
+        }
+      ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-unique-html-ids"
+          ]
         }
       ],
       "warnings": []
@@ -230,6 +254,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "data-testid=recovered-test-control"
         }
       ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-unique-html-ids",
+            "playwright-unique-test-ids"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -273,6 +306,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<aside id=\"literal-duplicate\">Second literal owner</aside>",
           "target": "id=literal-duplicate"
+        }
+      ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-unique-html-ids"
+          ]
         }
       ],
       "warnings": []

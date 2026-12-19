@@ -39,6 +39,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "example.com"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-email-domain-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -59,6 +67,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "test-email-domain-policy",
           "sourceLine": "\"sibling@example.com\",",
           "target": "example.com"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-email-domain-policy"
+          ]
         }
       ],
       "warnings": []

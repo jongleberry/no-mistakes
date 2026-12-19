@@ -28,6 +28,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "created_at"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -49,6 +57,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "created_at"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -68,6 +84,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-generated-column-predicates",
           "sourceLine": "SELECT id FROM public.events WHERE created_at > now();",
           "target": "created_at"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
         }
       ],
       "warnings": []

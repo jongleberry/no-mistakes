@@ -221,6 +221,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "build"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-download-integrity"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -254,6 +262,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "build"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-download-integrity"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -275,6 +291,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "build"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-download-integrity"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -294,6 +318,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-download-integrity",
           "sourceLine": "curl https://example.invalid/a.tgz",
           "target": "build"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-download-integrity"
+          ]
         }
       ],
       "warnings": []
@@ -330,6 +362,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-live-repository-scan"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -352,6 +392,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-live-repository-scan"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -512,6 +560,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "expect(\n  step[\"timeout-minutes\"]\n).toBe(10);"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-test-timeout-literals"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -557,6 +613,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "expect(\n step.timeoutMinutes\n).toContain(\"10\");"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-test-timeout-literals"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -590,6 +654,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "timeout-minutes: 10"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-test-timeout-literals"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -611,6 +683,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "expect(step[\"timeout-minutes\"]).toBe(10);"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-test-timeout-literals"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -630,6 +710,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-test-timeout-literals",
           "sourceLine": "expect(step.timeoutMinutes || \"expect(\").toBe(10);",
           "target": "expect(step.timeoutMinutes || \"expect(\").toBe(10);"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-test-timeout-literals"
+          ]
         }
       ],
       "warnings": []
@@ -663,6 +751,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-test-timeout-literals",
           "sourceLine": "expect(",
           "target": "expect(\n step.timeoutMinutes\n).toBe(10)"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-test-timeout-literals"
+          ]
         }
       ],
       "warnings": []
@@ -704,6 +800,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-vitest-project-selection",
           "sourceLine": "run: pnpm exec ./scripts/with-env vitest run --project widgets packages/widgets/widget.test.ts",
           "target": "packages/widgets/widget.test.ts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-vitest-project-selection"
+          ]
         }
       ],
       "warnings": []
@@ -762,6 +866,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "name: audit"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "workflow-topology-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -794,6 +906,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "test:"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "workflow-topology-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -812,6 +932,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "required job missing: .github/workflows/ci#public.yml#missing.yml",
           "rule": "workflow-topology-policy",
           "sourceLine": "name: audit"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "workflow-topology-policy"
+          ]
         }
       ],
       "warnings": []
@@ -866,6 +994,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "workflow-topology-policy"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "workflow-topology-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -908,6 +1044,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "required direct edge missing: .github/workflows/ci.yml#lint -> .github/workflows/ci.yml#test",
           "rule": "workflow-topology-policy",
           "sourceLine": "test:"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "workflow-topology-policy"
+          ]
         }
       ],
       "warnings": []

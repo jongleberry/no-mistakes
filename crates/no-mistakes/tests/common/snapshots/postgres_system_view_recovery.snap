@@ -20,6 +20,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:accounts.name"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-table-shape"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -41,6 +49,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "CREATE VIEW public.setting_names AS SELECT name FROM pg_settings;"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-table-shape"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -60,6 +76,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "schema.sql: view:setting_names: write-only columns cannot be checked because replay could not prove this view definition",
           "rule": "postgres-table-shape",
           "sourceLine": "CREATE VIEW public.setting_names AS SELECT name FROM pg_settings;"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-table-shape"
+          ]
         }
       ],
       "warnings": []

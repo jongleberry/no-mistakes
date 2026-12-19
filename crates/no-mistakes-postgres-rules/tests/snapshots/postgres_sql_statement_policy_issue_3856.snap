@@ -129,6 +129,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "clause:drop-cascade"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },

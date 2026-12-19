@@ -116,6 +116,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:items.tags"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-array-columns"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -149,6 +157,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-duplicate-function-body",
           "sourceLine": "CREATE FUNCTION app.surviving() RETURNS integer LANGUAGE sql RETURN 1;",
           "target": "function:surviving()"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-duplicate-function-body"
+          ]
         }
       ],
       "warnings": [
@@ -208,6 +224,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "function:surviving()"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-duplicate-function-body"
+          ]
+        }
+      ],
       "warnings": [
         "Error: PostgreSQL schema evidence unavailable at replay.sql:3: unanalyzable SQL statement"
       ]
@@ -237,6 +261,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-column-naming",
           "sourceLine": "CREATE TABLE app.items (label text);",
           "target": "column:items.label"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-array-columns",
+            "postgres-column-naming"
+          ]
         }
       ],
       "warnings": []
@@ -340,6 +373,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "materialized-view:summary"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-materialized-view-shape"
+          ]
+        }
+      ],
       "warnings": [
         "Error: PostgreSQL schema evidence unavailable at replay.sql:13: DROP FUNCTION CASCADE on an unresolved routine",
         "postgres-materialized-view-shape: materialized-view:summary at replay.sql:10 has no proven index inventory; supply a complete schema catalog or a live database to check it"
@@ -364,6 +405,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:items.tags"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-array-columns"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -383,6 +432,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-duplicate-function-body",
           "sourceLine": "DROP ROUTINE IF EXISTS warehouse.archive.legacy() CASCADE;",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-duplicate-function-body"
+          ]
         }
       ],
       "warnings": []
@@ -428,6 +485,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-duplicate-function-body",
           "sourceLine": "DROP ROUTINE IF EXISTS warehouse.archive.legacy() RESTRICT;",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-duplicate-function-body"
+          ]
         }
       ],
       "warnings": []
@@ -487,6 +552,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-duplicate-function-body"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -508,6 +581,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-duplicate-function-body"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -527,6 +608,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-duplicate-function-body",
           "sourceLine": "DROP ROUTINE IF EXISTS warehouse.archive.legacy() RESTRICT;",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-duplicate-function-body"
+          ]
         }
       ],
       "warnings": []
@@ -594,6 +683,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-duplicate-function-body",
           "sourceLine": "CREATE FUNCTION app.later_version() RETURNS integer LANGUAGE sql RETURN 2;",
           "target": "function:later_version()"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-duplicate-function-body"
+          ]
         }
       ],
       "warnings": [
@@ -857,6 +954,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "function:surviving()"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-duplicate-function-body"
+          ]
+        }
+      ],
       "warnings": [
         "Error: PostgreSQL schema evidence unavailable at replay.sql:3: unanalyzable SQL statement"
       ]
@@ -1028,6 +1133,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:items.tags"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-array-columns"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1107,6 +1220,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:items.tags"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-array-columns"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1148,6 +1269,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:items.tags"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-array-columns"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1185,6 +1314,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "DROP ROUTINE IF EXISTS app.other_value("
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1204,6 +1341,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-required-comments",
           "sourceLine": "CREATE TABLE app.items (item_id integer);",
           "target": "column:items.item_id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-comments"
+          ]
         }
       ],
       "warnings": []
@@ -1238,6 +1383,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "<postgres-schema>: stale postgres-relational-storage opaqueJson entry: column:items.legacy_payload",
           "rule": "postgres-relational-storage",
           "target": "column:items.legacy_payload"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming",
+            "postgres-relational-storage"
+          ]
         }
       ],
       "warnings": []
@@ -1297,6 +1451,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-duplicate-function-body",
           "sourceLine": "CREATE FUNCTION app.surviving() RETURNS integer LANGUAGE sql AS $$ SELECT 1 $$;",
           "target": "function:surviving()"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-duplicate-function-body"
+          ]
         }
       ],
       "warnings": [
@@ -1387,6 +1549,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:items.legacy_payload"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming",
+            "postgres-relational-storage"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1466,6 +1637,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-duplicate-function-body",
           "sourceLine": "CREATE FUNCTION app.original() RETURNS integer LANGUAGE sql AS $$ SELECT 1 $$;",
           "target": "function:original()"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-duplicate-function-body"
+          ]
         }
       ],
       "warnings": [

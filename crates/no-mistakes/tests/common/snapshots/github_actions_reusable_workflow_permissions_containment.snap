@@ -43,6 +43,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "call-inside-missing"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-reusable-workflow-permissions",
+            "github-actions-runner-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -84,6 +93,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "cannot verify github-actions-runner-policy: workflow resolves outside the checkout; repair source syntax so this check can verify the file",
           "rule": "github-actions-runner-policy",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-reusable-workflow-permissions",
+            "github-actions-runner-policy"
+          ]
         }
       ],
       "warnings": []

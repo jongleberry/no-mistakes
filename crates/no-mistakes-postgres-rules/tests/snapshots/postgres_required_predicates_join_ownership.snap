@@ -66,6 +66,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "items"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -135,6 +143,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "items"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -178,6 +194,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-required-predicates",
           "sourceLine": "SELECT * FROM ((items i CROSS JOIN history h) AS j JOIN tags t ON j.deleted_at IS NULL AND t.id = 1) AS k;",
           "target": "items"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
         }
       ],
       "warnings": []
@@ -301,6 +325,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "records"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -330,6 +362,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "items"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -357,6 +397,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-required-predicates",
           "sourceLine": "SELECT * FROM items i JOIN items j ON i.id = j.id WHERE j.deleted_at IS NULL;",
           "target": "items"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
         }
       ],
       "warnings": []
@@ -394,6 +442,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-required-predicates",
           "sourceLine": "SELECT * FROM items i JOIN items j ON i.id = j.id WHERE j.deleted_at IS NULL;",
           "target": "items"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
         }
       ],
       "warnings": []

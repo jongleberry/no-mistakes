@@ -108,6 +108,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "row-lock-outside-transaction"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-written-rows-only"
+          ]
+        }
+      ],
       "unprovenMemberQuerySites": [
         {
           "file": "src/mixed-direct.ts",
@@ -256,6 +264,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await write(sql`SELECT id FROM users WHERE id = 2 FOR UPDATE`, options);",
           "target": "row-lock-outside-transaction"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-written-rows-only"
+          ]
         }
       ],
       "unprovenMemberQuerySites": [

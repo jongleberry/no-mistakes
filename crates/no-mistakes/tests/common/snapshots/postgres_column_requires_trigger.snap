@@ -92,6 +92,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:statement_orders"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-requires-trigger"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -185,6 +193,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:statement_orders"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-requires-trigger"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -236,6 +252,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-column-requires-trigger",
           "sourceLine": "{",
           "target": "table:statement_orders"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-requires-trigger"
+          ]
         }
       ],
       "warnings": []
@@ -297,6 +321,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-column-requires-trigger",
           "sourceLine": "{",
           "target": "table:statement_orders"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-requires-trigger"
+          ]
         }
       ],
       "warnings": []
@@ -552,6 +584,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:statement_orders"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-requires-trigger"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -655,6 +695,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-column-requires-trigger",
           "sourceLine": "{",
           "target": "table:statement_orders"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-requires-trigger"
+          ]
         }
       ],
       "warnings": []
@@ -770,6 +818,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:statement_orders"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-requires-trigger"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -829,6 +885,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-column-requires-trigger",
           "sourceLine": "{",
           "target": "table:statement_orders"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-requires-trigger"
+          ]
         }
       ],
       "warnings": []
@@ -900,6 +964,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:statement_orders"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-requires-trigger"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -919,6 +991,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-column-requires-trigger",
           "sourceLine": "{",
           "target": "table:orders"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-requires-trigger"
+          ]
         }
       ],
       "warnings": []

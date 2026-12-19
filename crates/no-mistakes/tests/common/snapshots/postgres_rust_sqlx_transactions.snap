@@ -125,6 +125,15 @@ assertion_line: 152
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-written-rows-only",
+            "postgres-require-query-annotation"
+          ]
+        }
+      ],
       "warnings": []
     }
   }

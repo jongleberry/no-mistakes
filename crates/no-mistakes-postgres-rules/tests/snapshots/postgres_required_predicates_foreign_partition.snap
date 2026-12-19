@@ -21,6 +21,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "events"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
+        }
+      ],
       "sqlVerdicts": [
         {
           "advisory": false,
@@ -107,6 +115,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "events"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
+        }
+      ],
       "sqlVerdicts": [
         {
           "advisory": false,
@@ -191,6 +207,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-required-predicates",
           "sourceLine": "await query(sql`SELECT id FROM events`);",
           "target": "events"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
         }
       ],
       "sqlVerdicts": [
@@ -288,6 +312,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-required-predicates",
           "sourceLine": "await query(sql`SELECT id FROM ranged_events WHERE account_id = ${accountId}`);",
           "target": "ranged_events"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
         }
       ],
       "sqlVerdicts": [
@@ -407,6 +439,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "events"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
+        }
+      ],
       "sqlVerdicts": [
         {
           "advisory": false,
@@ -520,6 +560,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-required-predicates",
           "sourceLine": "await query(sql`SELECT id FROM dropped_events`);",
           "target": "dropped_events"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
         }
       ],
       "sqlVerdicts": [
@@ -695,6 +743,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-required-predicates",
           "sourceLine": "await query(sql`SELECT id FROM dropped_events`);",
           "target": "dropped_events"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
         }
       ],
       "sqlVerdicts": [

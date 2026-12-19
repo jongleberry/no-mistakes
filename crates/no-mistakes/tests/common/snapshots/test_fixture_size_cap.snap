@@ -72,6 +72,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "it.each([\"\", \"bad-date\", 20261004])(\"rejects non-day value %s\", () => {});"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-fixture-size-cap"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -116,6 +124,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "const keptAfterSpread = Array.from({ ...extra, length: 5000 });"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-fixture-size-cap"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -156,6 +172,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "widget fixtures Array.from length 1001 exceeds threshold 1000",
           "rule": "test-fixture-size-cap",
           "sourceLine": "const rows = Array.from({ length: 1_001 }, () => ({ name: \"widget\" }));"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-fixture-size-cap"
+          ]
         }
       ],
       "warnings": []
@@ -214,6 +238,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "new Array length 10000 exceeds threshold 1000",
           "rule": "test-fixture-size-cap",
           "sourceLine": "const wide = new Array(10_000);"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-fixture-size-cap"
+          ]
         }
       ],
       "warnings": []
@@ -288,6 +320,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "it.each([10_000, ...rest])(\"spread %s\", () => {});"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-fixture-size-cap"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -316,6 +356,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "new Array length 9000 exceeds threshold 1000",
           "rule": "test-fixture-size-cap",
           "sourceLine": "const wide = new Array(9_000);"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-fixture-size-cap"
+          ]
         }
       ],
       "warnings": []

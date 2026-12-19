@@ -28,6 +28,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "test(\"first catalog read\", () => { readCatalog(); });"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-email-domain-policy",
+            "test-no-duplicate-bodies"
+          ]
+        }
+      ],
       "suppressed": [
         {
           "directive": {

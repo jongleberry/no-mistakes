@@ -20,6 +20,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:readers"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": [
         "PostgreSQL catalog conflict index:public.readers.readers_pkey (structure), untracked-layout.sql:1: migration value [redacted], catalog value null",
         "PostgreSQL catalog conflict table:public.books (relationKind), untracked-layout.sql:2: migration value \"table\", catalog value null",
@@ -43,6 +51,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT id FROM readers;",
           "target": "table:readers"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
         }
       ],
       "warnings": [

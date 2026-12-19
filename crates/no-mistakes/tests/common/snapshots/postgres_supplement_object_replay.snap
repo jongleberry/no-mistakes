@@ -44,6 +44,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "materialized-view:\"JobRowSummary\""
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-object-naming"
+          ]
+        }
+      ],
       "warnings": [
         "PostgreSQL catalog conflict enum:public.\"jobState\" (presence), object-replay.sql:1: migration value true, catalog value false",
         "PostgreSQL catalog conflict function:public.\"rankJobState\"(public.\"jobState\") (presence), object-replay.sql:2: migration value true, catalog value false",

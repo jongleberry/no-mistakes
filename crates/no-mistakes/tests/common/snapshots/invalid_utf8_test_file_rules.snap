@@ -20,6 +20,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "example.com"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-email-domain-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -39,6 +47,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "pin.test.ts:2: tests must not pin exact dependency versions (exact tool version): `NODE_VERSION: '20.11.0`",
           "rule": "test-no-dependency-pins",
           "target": "exact tool version"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-dependency-pins"
+          ]
         }
       ],
       "warnings": []

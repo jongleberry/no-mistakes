@@ -20,6 +20,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-docker-host-ports"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -649,6 +657,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "a"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-docker-host-ports"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -668,6 +684,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-docker-host-ports",
           "sourceLine": "name: ci",
           "target": "build"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-docker-host-ports"
+          ]
         }
       ],
       "warnings": []
@@ -701,6 +725,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-docker-host-ports",
           "sourceLine": "run: docker run -p 5432:5432 postgres",
           "target": "composite"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-docker-host-ports"
+          ]
         }
       ],
       "warnings": []
@@ -794,6 +826,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-docker-host-ports",
           "sourceLine": "- run: eval 'docker run -p 6005:5432 postgres'",
           "target": "wrappers"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-docker-host-ports"
+          ]
         }
       ],
       "warnings": []

@@ -32,6 +32,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "orders"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explicit-columns"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -97,6 +105,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "orders"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explicit-columns"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -154,6 +170,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explicit-columns"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -173,6 +197,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-explicit-columns",
           "sourceLine": "query(\"SELECT * FROM orders\");",
           "target": "orders"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explicit-columns"
+          ]
         }
       ],
       "warnings": []
@@ -333,6 +365,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "entries"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explicit-columns"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -394,6 +434,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explicit-columns"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -425,6 +473,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-explicit-columns",
           "sourceLine": "o.*",
           "target": "orders"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explicit-columns"
+          ]
         }
       ],
       "warnings": []
@@ -524,6 +580,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explicit-columns"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -601,6 +665,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explicit-columns"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -655,6 +727,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explicit-columns"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -692,6 +772,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "public.orders"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explicit-columns"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -711,6 +799,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-explicit-columns",
           "sourceLine": "THIS IS NOT SQL;",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explicit-columns"
+          ]
         }
       ],
       "warnings": []
@@ -762,6 +858,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "public.orders"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explicit-columns"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -781,6 +885,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-explicit-columns",
           "sourceLine": "SELECT * FROM view_public_tags;",
           "target": "view_public_tags"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explicit-columns"
+          ]
         }
       ],
       "warnings": []
@@ -814,6 +926,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-explicit-columns",
           "sourceLine": "SELECT * FROM orders;",
           "target": "orders"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explicit-columns"
+          ]
         }
       ],
       "warnings": []
@@ -865,6 +985,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "orders"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explicit-columns"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -898,6 +1026,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "tags"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explicit-columns"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -927,6 +1063,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "orders"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explicit-columns"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -946,6 +1090,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-explicit-columns",
           "sourceLine": "SELECT * FROM public.orders;",
           "target": "public.orders"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explicit-columns"
+          ]
         }
       ],
       "warnings": []
@@ -975,6 +1127,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-explicit-columns",
           "sourceLine": "SELECT o.* FROM archive.orders o;",
           "target": "archive.orders"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explicit-columns"
+          ]
         }
       ],
       "warnings": []
@@ -1020,6 +1180,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-explicit-columns",
           "sourceLine": "SELECT * FROM orders WHERE id = $1;",
           "target": "orders"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explicit-columns"
+          ]
         }
       ],
       "warnings": []
@@ -1071,6 +1239,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "orders"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explicit-columns"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1098,6 +1274,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-explicit-columns",
           "sourceLine": "RETURNING *;",
           "target": "orders"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explicit-columns"
+          ]
         }
       ],
       "warnings": []
@@ -1133,6 +1317,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explicit-columns"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1164,6 +1356,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-explicit-columns",
           "sourceLine": "TABLE accounts;",
           "target": "accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explicit-columns"
+          ]
         }
       ],
       "warnings": []
@@ -1207,6 +1407,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explicit-columns"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1244,6 +1452,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "orders"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explicit-columns"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1277,6 +1493,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "orders"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explicit-columns"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1304,6 +1528,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-explicit-columns",
           "sourceLine": "SELECT array_agg(id ORDER BY row_to_json(o.*)) FROM orders o;",
           "target": "orders"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explicit-columns"
+          ]
         }
       ],
       "warnings": []
@@ -1337,6 +1569,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-explicit-columns",
           "sourceLine": "SELECT ROW_TO_JSON(o.*) FROM orders o WHERE id = $1;",
           "target": "orders"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explicit-columns"
+          ]
         }
       ],
       "warnings": []

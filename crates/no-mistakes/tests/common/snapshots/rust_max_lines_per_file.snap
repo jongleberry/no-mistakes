@@ -59,6 +59,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "// no-mistakes-disable-next-line rust-max-lines-per-file"
         }
       ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-max-lines-per-file"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -91,6 +99,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "/* start"
         }
       ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-max-lines-per-file"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -109,6 +125,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "2 code lines (max 1) - split into smaller modules",
           "rule": "rust-max-lines-per-file",
           "sourceLine": "let s = br#\"/* not a comment */\"#;"
+        }
+      ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-max-lines-per-file"
+          ]
         }
       ],
       "warnings": []
@@ -131,6 +155,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "let c = '/';"
         }
       ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-max-lines-per-file"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -149,6 +181,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "1 code lines (max 0) - split into smaller modules",
           "rule": "rust-max-lines-per-file",
           "sourceLine": "/// doc comment"
+        }
+      ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-max-lines-per-file"
+          ]
         }
       ],
       "warnings": []
@@ -183,6 +223,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "let c = '\\n';"
         }
       ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-max-lines-per-file"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -201,6 +249,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "2 code lines (max 1) - split into smaller modules",
           "rule": "rust-max-lines-per-file",
           "sourceLine": "let s = \"\\\"/*\\\"\";"
+        }
+      ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-max-lines-per-file"
+          ]
         }
       ],
       "warnings": []
@@ -223,6 +279,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "let x = /* comment */ 1;"
         }
       ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-max-lines-per-file"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -241,6 +305,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "5 code lines (max 4) - split into smaller modules",
           "rule": "rust-max-lines-per-file",
           "sourceLine": "let s = r###\""
+        }
+      ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-max-lines-per-file"
+          ]
         }
       ],
       "warnings": []
@@ -263,6 +335,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "/* outer /* inner */ still outer */"
         }
       ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-max-lines-per-file"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -281,6 +361,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "2 code lines (max 1) - split into smaller modules",
           "rule": "rust-max-lines-per-file",
           "sourceLine": "let s = r#\"/* not a comment */\"#;"
+        }
+      ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-max-lines-per-file"
+          ]
         }
       ],
       "warnings": []
@@ -303,6 +391,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "fn foo() {"
         }
       ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-max-lines-per-file"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -321,6 +417,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "2 code lines (max 1) - split into smaller modules",
           "rule": "rust-max-lines-per-file",
           "sourceLine": "let s = \"/*\";"
+        }
+      ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-max-lines-per-file"
+          ]
         }
       ],
       "warnings": []
@@ -343,6 +447,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "let s = \"//\";"
         }
       ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-max-lines-per-file"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -363,6 +475,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "fn f0() {}"
         }
       ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-max-lines-per-file"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -381,6 +501,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "3 code lines (max 1) - split into smaller modules",
           "rule": "rust-max-lines-per-file",
           "sourceLine": "fn worker_a() {}"
+        }
+      ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-max-lines-per-file"
+          ]
         }
       ],
       "warnings": []
@@ -415,6 +543,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "// Keep comments and blank lines: this fixture distinguishes physical and code lines."
         }
       ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-max-lines-per-file"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -433,6 +569,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "10 code lines (max 3) - split into smaller modules",
           "rule": "rust-max-lines-per-file",
           "sourceLine": "fn f0() {}"
+        }
+      ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-max-lines-per-file"
+          ]
         }
       ],
       "warnings": []
@@ -460,6 +604,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "2 code lines (max 1) - split into smaller modules",
           "rule": "rust-max-lines-per-file",
           "sourceLine": "fn a() {}"
+        }
+      ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-max-lines-per-file"
+          ]
         }
       ],
       "warnings": []
@@ -514,6 +666,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "fn first() {}"
         }
       ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-max-lines-per-file"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -532,6 +692,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "2 code lines (max 1) - split into smaller modules",
           "rule": "rust-max-lines-per-file",
           "sourceLine": "fn first() {}"
+        }
+      ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-max-lines-per-file"
+          ]
         }
       ],
       "warnings": []
@@ -559,6 +727,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "2 code lines (max 1) - split into smaller modules",
           "rule": "rust-max-lines-per-file",
           "sourceLine": "fn first() {}"
+        }
+      ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-max-lines-per-file"
+          ]
         }
       ],
       "warnings": []

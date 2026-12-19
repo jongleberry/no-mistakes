@@ -124,6 +124,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:labels"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements",
+            "postgres-no-transformed-uuid-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -191,6 +200,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-bounded-statements",
           "sourceLine": "DELETE FROM entries USING labels WHERE entries.parent_id = $1 AND entries.code = labels.code;",
           "target": "table:labels"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements",
+            "postgres-no-transformed-uuid-predicates"
+          ]
         }
       ],
       "warnings": []
@@ -275,6 +293,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "query(\"SELECT a.code FROM entries a JOIN label_view b ON lower(a.label) = lower(b.label)\");",
           "target": "transformed-join"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-transformed-uuid-predicates"
+          ]
         }
       ],
       "warnings": []

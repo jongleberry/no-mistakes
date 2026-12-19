@@ -20,6 +20,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "ts-shared/utils/index.mts"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-ci-path-coverage"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -39,6 +47,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "vitest-ci-path-coverage",
           "sourceLine": "name: CI",
           "target": "src/sibling.ts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-ci-path-coverage"
+          ]
         }
       ],
       "warnings": []

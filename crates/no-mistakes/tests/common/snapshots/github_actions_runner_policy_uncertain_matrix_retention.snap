@@ -117,6 +117,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "other"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-runner-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -136,6 +144,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-runner-policy",
           "sourceLine": "runs-on: fleet-small",
           "target": "build"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-runner-policy"
+          ]
         }
       ],
       "warnings": []
@@ -205,6 +221,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-runner-policy",
           "sourceLine": "jobs:",
           "target": "other"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-runner-policy"
+          ]
         }
       ],
       "warnings": []
@@ -322,6 +346,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-runner-policy",
           "sourceLine": "runs-on: ${{ matrix.runner }}",
           "target": "deploy"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-runner-policy"
+          ]
         }
       ],
       "warnings": []

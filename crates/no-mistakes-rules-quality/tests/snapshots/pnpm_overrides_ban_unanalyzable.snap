@@ -35,6 +35,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "{\"overrides\":{\"bad\":\"1.0.0\"}}"
         }
       ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "pnpm-overrides-ban"
+          ]
+        }
+      ],
       "suppressed": [
         {
           "directive": {
@@ -98,6 +106,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "{\"overrides\":{\"bad\":\"1.0.0\"}}"
         }
       ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "pnpm-overrides-ban"
+          ]
+        }
+      ],
       "suppressed": [],
       "warnings": []
     }
@@ -132,6 +148,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "packages/valid/package.json: top-level \"overrides\" is banned. Fix dependency metadata upstream or upgrade the parent dependency instead.",
           "rule": "pnpm-overrides-ban",
           "sourceLine": "{\"overrides\":{\"bad\":\"1.0.0\"}}"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "pnpm-overrides-ban"
+          ]
         }
       ],
       "suppressed": [

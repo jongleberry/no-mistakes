@@ -20,6 +20,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:samples"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-table-shape"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -47,6 +55,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:samples.labels"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-finite-text-columns"
+          ]
+        }
+      ],
       "warnings": [
         "Error: PostgreSQL catalog conflict column:public.samples.label (dataType), drift.sql:6: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict column:public.samples.labels (dataType), drift.sql:7: migration value [redacted], catalog value [redacted]"
       ]
@@ -68,6 +84,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-column-naming",
           "sourceLine": "\"remainingValue\" public.tone_label,",
           "target": "column:public.samples.remainingValue"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
         }
       ],
       "warnings": []
@@ -97,6 +121,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-finite-text-columns",
           "sourceLine": "labels public.label_code[]",
           "target": "column:samples.labels"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-finite-text-columns"
+          ]
         }
       ],
       "warnings": []
@@ -140,6 +172,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:public.samples.remainingValue"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -161,6 +201,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:public.samples.remainingValue"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -180,6 +228,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-column-naming",
           "sourceLine": "CREATE TABLE public.markers (\"knownValue\" integer);",
           "target": "column:public.markers.knownValue"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
         }
       ],
       "warnings": [

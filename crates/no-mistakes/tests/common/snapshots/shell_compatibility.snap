@@ -597,6 +597,15 @@ assertion_line: 192
           "target": "status"
         }
       ],
+      "skills": [
+        {
+          "name": "infra-rules",
+          "rules": [
+            "bash-empty-array-nounset",
+            "zsh-readonly-parameter"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -624,6 +633,15 @@ assertion_line: 192
           "rule": "zsh-readonly-parameter",
           "sourceLine": "status=$?",
           "target": "status"
+        }
+      ],
+      "skills": [
+        {
+          "name": "infra-rules",
+          "rules": [
+            "bash-empty-array-nounset",
+            "zsh-readonly-parameter"
+          ]
         }
       ],
       "warnings": []

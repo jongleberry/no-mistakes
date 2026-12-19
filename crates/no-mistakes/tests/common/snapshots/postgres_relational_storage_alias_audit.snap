@@ -35,6 +35,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:orders.owner_id"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-relational-storage"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -64,6 +72,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:orders.owner_id"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-relational-storage"
+          ]
+        }
+      ],
       "warnings": [
         "postgres-relational-storage skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
       ]
@@ -85,6 +101,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-relational-storage",
           "sourceLine": "owner_id uuid",
           "target": "column:orders.owner_id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-relational-storage"
+          ]
         }
       ],
       "warnings": [

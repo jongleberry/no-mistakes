@@ -40,6 +40,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:items.stable"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-comments"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -103,6 +111,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-required-comments",
           "sourceLine": "EXECUTE 'CREATE VIEW second.v2 AS SELECT 1 AS id';",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-comments"
+          ]
         }
       ],
       "warnings": [

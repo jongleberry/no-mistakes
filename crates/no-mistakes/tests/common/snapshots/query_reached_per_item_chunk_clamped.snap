@@ -1792,6 +1792,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "./queue-target.mjs#enqueueChunk"
         }
       ],
+      "skills": [
+        {
+          "name": "queue-rules",
+          "rules": [
+            "no-single-enqueue-in-loop"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1850,6 +1858,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "postgres: controlSliceReplacement → read"
         }
       ],
+      "skills": [
+        {
+          "name": "queue-rules",
+          "rules": [
+            "no-single-enqueue-in-loop"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1870,6 +1886,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "no-single-enqueue-in-loop",
           "sourceLine": "await enqueueChunk(chunk);",
           "target": "./queue-target.mjs#enqueueChunk"
+        }
+      ],
+      "skills": [
+        {
+          "name": "queue-rules",
+          "rules": [
+            "no-single-enqueue-in-loop"
+          ]
         }
       ],
       "warnings": []

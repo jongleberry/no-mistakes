@@ -26,6 +26,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "describe(\"alpha\", () => { test(\"shared\", () => { checkAlpha(); }); }); describe(\"beta\", () => { test(\"shared\", () => { checkBeta(); }); });"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-duplicate-bodies"
+          ]
+        }
+      ],
       "warnings": []
     }
   }

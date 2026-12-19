@@ -20,6 +20,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "row-lock-unwritten-relation"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-written-rows-only"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -65,6 +73,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "row-lock-unwritten-relation"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-written-rows-only"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -108,6 +124,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await tx.query('SELECT id FROM scoped_items FOR UPDATE');",
           "target": "row-lock-unwritten-relation"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-written-rows-only"
+          ]
         }
       ],
       "warnings": []
@@ -163,6 +187,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "row-lock-unwritten-relation"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-written-rows-only"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -208,6 +240,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "row-lock-unwritten-relation"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-written-rows-only"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -237,6 +277,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "row-lock-unwritten-relation"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-written-rows-only"
+          ]
+        }
+      ],
       "warnings": [
         "postgres-lock-written-rows-only: executorNames replaces the defaults [query, read, write] and omits `query`, imported from `@example/db` and called at src/query.ts:2; this call is not selected by this executor list. Use extraExecutorNames instead to extend the defaults, add `query` to executorNames, or list `query` in excludeExecutorNames to acknowledge an intentional exclusion.",
         "postgres-lock-written-rows-only: executorNames replaces the defaults [query, read, write] and omits `read`, imported from `@example/db` and called at src/query.ts:3; this call is not selected by this executor list. Use extraExecutorNames instead to extend the defaults, add `read` to executorNames, or list `read` in excludeExecutorNames to acknowledge an intentional exclusion.",
@@ -260,6 +308,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "query('SELECT id FROM selected_items FOR UPDATE');",
           "target": "row-lock-outside-transaction"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-written-rows-only"
+          ]
         }
       ],
       "warnings": [

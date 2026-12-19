@@ -212,6 +212,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "offset#4"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset",
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   }

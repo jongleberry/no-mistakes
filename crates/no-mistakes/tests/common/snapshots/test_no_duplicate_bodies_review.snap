@@ -48,6 +48,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "test(\"first JSX case\", () => verifyLabel(label));"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-duplicate-bodies"
+          ]
+        }
+      ],
       "suppressed": [
         {
           "directive": {
@@ -122,6 +130,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Identical test bodies: \"parallel registration\" at playwright.test.js:9, \"serial registration\" at playwright.test.js:12. Merge these cases into one test or make each assert something different.",
           "rule": "test-no-duplicate-bodies",
           "sourceLine": "test(\"parallel registration\", () => verifySuite());"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-duplicate-bodies"
+          ]
         }
       ],
       "suppressed": [],

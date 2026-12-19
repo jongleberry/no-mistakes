@@ -364,6 +364,14 @@ assertion_line: 189
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "queue-rules",
+          "rules": [
+            "queue-no-enqueue-in-transaction"
+          ]
+        }
+      ],
       "warnings": []
     }
   }

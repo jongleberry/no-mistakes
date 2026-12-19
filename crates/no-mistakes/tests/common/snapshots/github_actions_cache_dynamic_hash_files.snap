@@ -44,6 +44,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "key: ${{ runner.os }}-${{ hashFiles('example.lock', env.CACHE_PATTERN, 'src/**') }}"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-cache-key-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -94,6 +102,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "key: ${{ runner.os }}-${{ hashFiles('example.lock', env.CACHE_PATTERN, 'src/**') }}"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-cache-key-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -136,6 +152,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-cache-key-policy",
           "sourceLine": "restore-keys: ${{ hashFiles(format('{0}/**', env.CACHE_PATTERN)) }}",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-cache-key-policy"
+          ]
         }
       ],
       "warnings": []

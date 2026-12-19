@@ -70,6 +70,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "integration-test-no-mocks"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "integration-test-no-mocks"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -129,6 +137,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "sparse-checkout"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "no-sparse-checkout"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -148,6 +164,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "no-test-git-sha"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "no-test-git-sha"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -165,6 +189,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "scripts/deploy: shellcheck found issues (run shellcheck manually for details)",
           "rule": "shellcheck-runner"
+        }
+      ],
+      "skills": [
+        {
+          "name": "infra-rules",
+          "rules": [
+            "shellcheck-runner"
+          ]
         }
       ],
       "warnings": []

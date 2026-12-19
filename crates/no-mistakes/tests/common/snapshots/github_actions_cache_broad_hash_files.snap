@@ -112,6 +112,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "key: \"prefix \\\"v1\\\"-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('widgets.lock', 'escaped\\\"dir\\/**') }}\""
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-cache-key-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -153,6 +161,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Cache for `.cache/widgets` sets restore-keys. Remove restore-keys so a partial prefix cannot restore another platform or lockfile, or set rejectRestoreKeys to false.",
           "rule": "github-actions-cache-key-policy",
           "sourceLine": "restore-keys: 'fallback-${{ hashFiles(''*/**/widgets.lock'') }}'"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-cache-key-policy"
+          ]
         }
       ],
       "warnings": []

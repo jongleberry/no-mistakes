@@ -72,6 +72,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:accounts_2026.display_name"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-key-column-types",
+            "postgres-relational-storage"
+          ]
+        }
+      ],
       "warnings": [
         "postgres-relational-storage skipped checks with unresolved PostgreSQL column types (first at schema.sql:6); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath"
       ]

@@ -33,6 +33,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "test:"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "workflow-topology-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -60,6 +68,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "name: Reusable"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "workflow-topology-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -77,6 +93,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "caller allowlist stale: .github/workflows/missing.yml",
           "rule": "workflow-topology-policy"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "workflow-topology-policy"
+          ]
         }
       ],
       "warnings": []
@@ -120,6 +144,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "name: Reusable"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "workflow-topology-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -159,6 +191,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "concurrency pending mismatch: .github/workflows/release.yml#publish: expected fifo, got coalesce-latest",
           "rule": "workflow-topology-policy",
           "sourceLine": "publish:"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "workflow-topology-policy"
+          ]
         }
       ],
       "warnings": []
@@ -224,6 +264,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "deploy:"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "workflow-topology-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -258,6 +306,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "test:"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "workflow-topology-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -290,6 +346,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "concurrency group collision: shared: .github/workflows/one.yml, .github/workflows/two.yml",
           "rule": "workflow-topology-policy",
           "sourceLine": "name: One"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "workflow-topology-policy"
+          ]
         }
       ],
       "warnings": []
@@ -330,6 +394,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "name: Needs Basic"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "workflow-topology-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -354,6 +426,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "workflow inventory missing: .github/workflows/pipeline.yml",
           "rule": "workflow-topology-policy",
           "sourceLine": "name: Needs Basic"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "workflow-topology-policy"
+          ]
         }
       ],
       "warnings": []
@@ -392,6 +472,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "lock intent missing: .github/workflows/pipeline.yml",
           "rule": "workflow-topology-policy",
           "sourceLine": "name: Needs Basic"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "workflow-topology-policy"
+          ]
         }
       ],
       "warnings": []
@@ -438,6 +526,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "name: Needs Basic"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "workflow-topology-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -465,6 +561,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "build:"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "workflow-topology-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -485,6 +589,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "version: 2"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "workflow-topology-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -503,6 +615,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "undeclared secret MISSING_SOURCE; declare its name in secretInventory.repository or the selected environment inventory",
           "rule": "workflow-topology-policy",
           "sourceLine": "ALIAS: '${{ secrets.MISSING_SOURCE }}'"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "workflow-topology-policy"
+          ]
         }
       ],
       "warnings": []
@@ -532,6 +652,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "- if: secrets[inputs.selector] != ''"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "workflow-topology-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -550,6 +678,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "undeclared secret GITHUB_TOKEN; declare its name in secretInventory.repository or the selected environment inventory",
           "rule": "workflow-topology-policy",
           "sourceLine": "replaced_default: '${{ secrets.GITHUB_TOKEN }}'"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "workflow-topology-policy"
+          ]
         }
       ],
       "warnings": []
@@ -584,6 +720,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "on: workflow_call"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "workflow-topology-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -602,6 +746,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "composite actions cannot access the secrets context directly; pass the value explicitly through inputs or env",
           "rule": "workflow-topology-policy",
           "sourceLine": "- run: echo '${{ secrets.DEPLOY_TOKEN }}'"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "workflow-topology-policy"
+          ]
         }
       ],
       "warnings": []
@@ -652,6 +804,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "everything: '${{ toJSON(secrets) }}'"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "workflow-topology-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -686,6 +846,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "- SHARED"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "workflow-topology-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -704,6 +872,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "secret inventory analysis incomplete: reusable contract also has direct triggers; secret sources depend on the trigger; declarations cannot be proven unused",
           "rule": "workflow-topology-policy",
           "sourceLine": "on:"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "workflow-topology-policy"
+          ]
         }
       ],
       "warnings": []
@@ -726,6 +902,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "repository: [UNUSED]"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "workflow-topology-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -744,6 +928,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "secret inventory analysis incomplete: reusable call inherits secrets; declarations cannot be proven unused",
           "rule": "workflow-topology-policy",
           "sourceLine": "uses: ./.github/workflows/reusable.yml"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "workflow-topology-policy"
+          ]
         }
       ],
       "warnings": []
@@ -771,6 +963,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "secret inventory analysis incomplete: document unavailable: did not find expected node content at line 2 column 1, while parsing a flow node; declarations cannot be proven unused",
           "rule": "workflow-topology-policy",
           "sourceLine": "runs: ["
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "workflow-topology-policy"
+          ]
         }
       ],
       "warnings": []
@@ -821,6 +1021,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "secrets: [TOKEN]"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "workflow-topology-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -839,6 +1047,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "secret inventory analysis incomplete: job must be a mapping; declarations cannot be proven unused",
           "rule": "workflow-topology-policy",
           "sourceLine": "invalid: false"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "workflow-topology-policy"
+          ]
         }
       ],
       "warnings": []
@@ -861,6 +1077,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "jobs: false"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "workflow-topology-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -879,6 +1103,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "secret inventory analysis incomplete: reusable call cannot be resolved locally; declarations cannot be proven unused",
           "rule": "workflow-topology-policy",
           "sourceLine": "uses: ./.github/workflows/reusable.yml"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "workflow-topology-policy"
+          ]
         }
       ],
       "warnings": []
@@ -908,6 +1140,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "- OTHER_UNUSED"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "workflow-topology-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -935,6 +1175,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "double: '${{ secrets[\"FOO\"] }}'"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "workflow-topology-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -953,6 +1201,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "unused declared secret UNUSED in repository; remove its name or add a statically resolved reference",
           "rule": "workflow-topology-policy",
           "sourceLine": "repository: [UNUSED]"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "workflow-topology-policy"
+          ]
         }
       ],
       "warnings": []
@@ -980,6 +1236,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "undeclared secret MISSING; declare its name in secretInventory.repository or the selected environment inventory",
           "rule": "workflow-topology-policy",
           "sourceLine": "TOKEN: ${{ secrets.MISSING }}"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "workflow-topology-policy"
+          ]
         }
       ],
       "warnings": []
@@ -1023,6 +1287,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "echo '${{ secrets.OTHER }}'"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "workflow-topology-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1055,6 +1327,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "undeclared secret MISSING; declare its name in secretInventory.repository or the selected environment inventory",
           "rule": "workflow-topology-policy",
           "sourceLine": "missing: \"${{ secrets.MISSING }}\""
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "workflow-topology-policy"
+          ]
         }
       ],
       "warnings": []
@@ -1110,6 +1390,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "missing: \"${{ secrets.MISSING }}\""
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "workflow-topology-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1163,6 +1451,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "missing: \"${{ secrets.MISSING }}\""
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "workflow-topology-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1181,6 +1477,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "unused declared secret UNUSED in repository; remove its name or add a statically resolved reference",
           "rule": "workflow-topology-policy",
           "sourceLine": "repository: [REPO_SOURCE, UNUSED]"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "workflow-topology-policy"
+          ]
         }
       ],
       "warnings": []
@@ -1210,6 +1514,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "- run: echo '${{ secrets.ALSO_MISSING }}'"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "workflow-topology-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1228,6 +1540,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "composite actions cannot access the secrets context directly; pass the value explicitly through inputs or env",
           "rule": "workflow-topology-policy",
           "sourceLine": "run: echo '${{ secrets.ROOT }}'"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "workflow-topology-policy"
+          ]
         }
       ],
       "warnings": []
@@ -1264,6 +1584,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "utf8: \"é ${{ secrets['BRACKET'] }}\""
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "workflow-topology-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1282,6 +1610,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "undeclared secret THREE; declare its name in secretInventory.repository or the selected environment inventory",
           "rule": "workflow-topology-policy",
           "sourceLine": "three: '${{ secrets.THREE }}'"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "workflow-topology-policy"
+          ]
         }
       ],
       "warnings": []
@@ -1337,6 +1673,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "- run: echo '${{ secrets.REPO_NAME }}'"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "workflow-topology-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1364,6 +1708,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "run: echo '${{ secrets.OUTER }}'"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "workflow-topology-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1382,6 +1734,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "secret inventory analysis incomplete: reusable call cannot be resolved locally; declarations cannot be proven unused",
           "rule": "workflow-topology-policy",
           "sourceLine": "uses: ./.github/workflows/missing.yml"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "workflow-topology-policy"
+          ]
         }
       ],
       "warnings": []
@@ -1411,6 +1771,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "- UNUSED_REPO"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "workflow-topology-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1438,6 +1806,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "- UNUSED"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "workflow-topology-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1463,6 +1839,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "unused declared secret UNUSED in repository; remove its name or add a statically resolved reference",
           "rule": "workflow-topology-policy",
           "sourceLine": "repository: [WORKFLOW_SOURCE, UNUSED]"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "workflow-topology-policy"
+          ]
         }
       ],
       "warnings": []
@@ -1497,6 +1881,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "build:"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "workflow-topology-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1529,6 +1921,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "build:"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "workflow-topology-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1551,6 +1951,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "unlocked reason empty: .github/workflows/pipeline.yml",
           "rule": "workflow-topology-policy",
           "sourceLine": "name: Needs Basic"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "workflow-topology-policy"
+          ]
         }
       ],
       "warnings": []

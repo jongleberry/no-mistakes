@@ -20,6 +20,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:volunteers"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": [
         "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped public.bookings (dependent-index-drops.sql:16), public.shipments (dependent-index-drops.sql:14, dependent-index-drops.sql:15), public.shipments_north (dependent-index-drops.sql:14, dependent-index-drops.sql:15), public.venues (dependent-index-drops.sql:16) because migrations were uncertain"
       ]
@@ -114,6 +122,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-bounded-statements",
           "sourceLine": "DELETE FROM public.reservations WHERE id IN (",
           "target": "table:reservations"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements",
+            "postgres-json-relation-ids"
+          ]
         }
       ],
       "warnings": [

@@ -72,6 +72,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:orders.login"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-relational-storage"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -149,6 +157,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:orders.login"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-relational-storage"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -176,6 +192,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-relational-storage",
           "sourceLine": "\"bare\": { \"dataType\": \"BadPriority\", \"ordinalPosition\": 6 },",
           "target": "column:orders.bare"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-relational-storage"
+          ]
         }
       ],
       "warnings": []
@@ -259,6 +283,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:orders.login"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-relational-storage"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -296,6 +328,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:orders.note"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-relational-storage"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -323,6 +363,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-relational-storage",
           "sourceLine": "owner_id uuid GENERATED ALWAYS AS ('00000000-0000-0000-0000-000000000000'::uuid) STORED,",
           "target": "column:orders.owner_id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-relational-storage"
+          ]
         }
       ],
       "warnings": []
@@ -368,6 +416,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:orders.note"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-relational-storage"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -399,6 +455,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-relational-storage",
           "sourceLine": "token uuid GENERATED ALWAYS AS ('00000000-0000-0000-0000-000000000000'::uuid) STORED,",
           "target": "column:sessions.token"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-relational-storage"
+          ]
         }
       ],
       "warnings": []
@@ -500,6 +564,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:orders.login"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-relational-storage"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -569,6 +641,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-relational-storage"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -643,6 +723,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-relational-storage",
           "sourceLine": "coupon_ids uuid[],",
           "target": "column:orders.coupon_ids"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-relational-storage"
+          ]
         }
       ],
       "warnings": []

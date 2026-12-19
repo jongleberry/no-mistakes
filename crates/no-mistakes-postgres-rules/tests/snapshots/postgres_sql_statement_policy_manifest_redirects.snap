@@ -19,6 +19,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "export default { async redirects() { return [{ source: \"/old\", destination: \"/missing\", permanent: true }]; } };"
         }
       ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "nextjs-redirect-destinations"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -37,6 +45,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "invalid.ts: redirect destination '/missing' has no matching App Router page (expected project/app/pages/**/page.tsx for route /missing); remove the redirect or restore the page so users are not sent to a 404.",
           "rule": "nextjs-redirect-destinations",
           "sourceLine": "export default { async redirects() { return [{ source: \"/old\", destination: \"/missing\", permanent: true }]; } };"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "nextjs-redirect-destinations"
+          ]
         }
       ],
       "warnings": []

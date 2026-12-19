@@ -30,6 +30,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "public.events_archive"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
+        }
+      ],
       "sqlVerdicts": [
         {
           "advisory": false,
@@ -213,6 +221,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "public.events_202601"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
+        }
+      ],
       "sqlVerdicts": [],
       "warnings": []
     }
@@ -243,6 +259,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-required-predicates",
           "sourceLine": "SELECT e.id FROM public.events_202601 AS e(id, owner) WHERE e.owner IN (SELECT owner FROM public.accounts AS a(owner) TABLESAMPLE BERNOULLI (owner));",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
         }
       ],
       "sqlVerdicts": [],

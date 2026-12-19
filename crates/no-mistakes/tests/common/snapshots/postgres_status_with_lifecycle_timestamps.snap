@@ -52,6 +52,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:payment_intents"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-status-with-lifecycle-timestamps"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -113,6 +121,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:payment_intents"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-status-with-lifecycle-timestamps"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -132,6 +148,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-status-with-lifecycle-timestamps",
           "sourceLine": "CREATE TABLE deliveries (",
           "target": "table:deliveries"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-status-with-lifecycle-timestamps"
+          ]
         }
       ],
       "warnings": []
@@ -235,6 +259,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:generated_state"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-status-with-lifecycle-timestamps"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -320,6 +352,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:payment_intents"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-status-with-lifecycle-timestamps"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -380,6 +420,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:payment_intents"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-status-with-lifecycle-timestamps"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -425,6 +473,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:payment_intents"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-status-with-lifecycle-timestamps"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -444,6 +500,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-status-with-lifecycle-timestamps",
           "sourceLine": "CREATE TABLE deliveries (",
           "target": "table:deliveries"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-status-with-lifecycle-timestamps"
+          ]
         }
       ],
       "warnings": []

@@ -32,6 +32,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "leases"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-catalog-counts"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -85,6 +93,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "leases"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-catalog-counts"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -104,6 +120,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-catalog-counts",
           "sourceLine": "{",
           "target": "retiredShape"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-catalog-counts"
+          ]
         }
       ],
       "warnings": []

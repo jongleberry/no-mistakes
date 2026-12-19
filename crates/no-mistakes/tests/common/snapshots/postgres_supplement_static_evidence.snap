@@ -20,6 +20,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:public.deliveries"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-status-with-lifecycle-timestamps"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -39,6 +47,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-status-with-lifecycle-timestamps",
           "sourceLine": "CREATE TABLE deliveries (status text, sent_at timestamptz, failed_at timestamptz);",
           "target": "table:deliveries"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-status-with-lifecycle-timestamps"
+          ]
         }
       ],
       "warnings": []
@@ -68,6 +84,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-status-with-lifecycle-timestamps",
           "sourceLine": "CREATE TABLE deliveries (status text, sent_at timestamptz, failed_at timestamptz);",
           "target": "table:deliveries"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-key-column-types",
+            "postgres-status-with-lifecycle-timestamps"
+          ]
         }
       ],
       "warnings": [

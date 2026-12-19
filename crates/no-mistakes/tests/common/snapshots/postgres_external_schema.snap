@@ -20,6 +20,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "constraint:public.members.members_pkey"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-key-column-types"
+          ]
+        }
+      ],
       "warnings": [
         "postgres-key-column-types skipped checks with unresolved PostgreSQL column types (first at migrations/30_type_changes.sql:6); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath"
       ]
@@ -57,6 +65,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:public.accounts.id"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-array-columns"
+          ]
+        }
+      ],
       "warnings": [
         "postgres-array-columns skipped checks with unresolved PostgreSQL column types (first at migrations/90_unresolved_non_key.sql:1); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath"
       ]
@@ -78,6 +94,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-array-columns",
           "sourceLine": "CREATE TABLE audit.accounts (states account_state[]);",
           "target": "column:audit.accounts.states"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-array-columns"
+          ]
         }
       ],
       "warnings": []
@@ -149,6 +173,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:audit.events.history"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-array-columns"
+          ]
+        }
+      ],
       "warnings": [
         "postgres-array-columns skipped checks with unresolved PostgreSQL column types (first at migrations/100_array_spellings.sql:3); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath"
       ]
@@ -170,6 +202,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-array-columns",
           "sourceLine": "CREATE TABLE accounts (id uuid PRIMARY KEY, note external_note);",
           "target": "column:public.accounts.id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-array-columns"
+          ]
         }
       ],
       "warnings": []
@@ -240,6 +280,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:public.accounts.note"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
+        }
+      ],
       "warnings": [
         "postgres-column-naming skipped checks with unresolved PostgreSQL column types (first at migrations/90_unresolved_non_key.sql:1); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath"
       ]
@@ -275,6 +323,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "crossWrites"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-catalog-counts"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -294,6 +350,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-catalog-counts",
           "sourceLine": "CREATE FUNCTION public.new_writer() RETURNS trigger LANGUAGE plpgsql AS $$",
           "target": "crossWrites"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-catalog-counts"
+          ]
         }
       ],
       "warnings": []
@@ -341,6 +405,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:public.accounts.active"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-comments",
+            "postgres-table-shape"
+          ]
+        }
+      ],
       "warnings": [
         "postgres-required-comments skipped checks with unresolved PostgreSQL column types (first at migrations/10_tables.sql:4); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath",
         "postgres-table-shape skipped checks with unresolved PostgreSQL column types (first at migrations/10_tables.sql:2); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath"
@@ -363,6 +436,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-array-columns",
           "sourceLine": "CREATE TABLE audit.accounts (states account_state[]);",
           "target": "column:audit.accounts.states"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-array-columns"
+          ]
         }
       ],
       "warnings": []
@@ -400,6 +481,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "crossWrites"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-catalog-counts"
+          ]
+        }
+      ],
       "warnings": [
         "postgres-catalog-counts skipped trigger-body counts because a function declaration is unresolved. Include its SQL declaration in postgresCatalog.sqlInclude and omit postgresCatalog.schema if the function is in another schema"
       ]
@@ -431,6 +520,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:public.accounts.active"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-comments"
+          ]
+        }
+      ],
       "warnings": [
         "PostgreSQL catalog conflict column:public.accounts.active (comment), migrations/40_comment_evidence.sql:2: migration value [redacted], catalog value [redacted]",
         "PostgreSQL catalog conflict column:public.accounts.id (comment), migrations/40_comment_evidence.sql:1: migration value null, catalog value [redacted]"
@@ -453,6 +550,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-object-naming",
           "sourceLine": "CREATE TABLE accounts (states account_state[]);",
           "target": "enum:account_state"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-object-naming"
+          ]
         }
       ],
       "warnings": []
@@ -569,6 +674,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "function:public.audit_account()"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-object-naming"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -628,6 +741,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "bare"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-catalog-counts"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -649,6 +770,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "crossWrites"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-catalog-counts"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -668,6 +797,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-key-column-types",
           "sourceLine": "{",
           "target": "constraint:public.accounts.accounts_pkey"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-key-column-types"
+          ]
         }
       ],
       "warnings": []
@@ -699,6 +836,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "constraint:orders.orders_pkey"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-array-columns",
+            "postgres-key-column-types"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -718,6 +864,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-array-columns",
           "sourceLine": "domain_states public.\"ORDERSTATUS\"[]",
           "target": "column:orders.domain_states"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-array-columns"
+          ]
         }
       ],
       "warnings": []
@@ -791,6 +945,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:accounts.id"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-relational-storage"
+          ]
+        }
+      ],
       "warnings": [
         "postgres-relational-storage skipped checks with unresolved PostgreSQL column types (first at migrations/140_unknown_pk.sql:1); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath"
       ]
@@ -828,6 +990,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-relational-storage",
           "sourceLine": "CREATE TABLE accounts (id uuid PRIMARY KEY, note external_note);",
           "target": "column:public.accounts.id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-key-column-types",
+            "postgres-relational-storage"
+          ]
         }
       ],
       "warnings": [
@@ -887,6 +1058,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "constraint:audit.orders.orders_pkey"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-array-columns",
+            "postgres-key-column-types"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -908,6 +1088,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "constraint:audit.orders.orders_pkey"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-key-column-types"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -927,6 +1115,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-array-columns",
           "sourceLine": "domain_states public.\"ORDERSTATUS\"[]",
           "target": "column:public.orders.domain_states"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-array-columns"
+          ]
         }
       ],
       "warnings": []

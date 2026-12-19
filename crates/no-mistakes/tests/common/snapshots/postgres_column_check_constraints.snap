@@ -228,6 +228,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-check-constraints"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -449,6 +457,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-check-constraints"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -486,6 +502,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:orders.Amount.count"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-check-constraints"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -513,6 +537,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-column-check-constraints",
           "sourceLine": "\"Amount.count\": { \"dataType\": \"integer\" }",
           "target": "column:orders.Amount.count"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-check-constraints"
+          ]
         }
       ],
       "warnings": []
@@ -776,6 +808,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-check-constraints"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -797,6 +837,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-check-constraints"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -866,6 +914,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-check-constraints"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -885,6 +941,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-column-check-constraints",
           "sourceLine": "\"amount.count\" integer,",
           "target": "column:orders.amount.count"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-check-constraints"
+          ]
         }
       ],
       "warnings": []
@@ -1156,6 +1220,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-check-constraints"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1193,6 +1265,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-check-constraints"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1240,6 +1320,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-check-constraints"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1481,6 +1569,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:metrics.wrong_count"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-check-constraints"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1502,6 +1598,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-check-constraints"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1767,6 +1871,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-check-constraints"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1988,6 +2100,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-check-constraints"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -2215,6 +2335,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-column-check-constraints",
           "sourceLine": "wrong_count integer,",
           "target": "column:metrics.wrong_count"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-check-constraints"
+          ]
         }
       ],
       "warnings": []
@@ -2446,6 +2574,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-check-constraints"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -2683,6 +2819,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-check-constraints"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -2702,6 +2846,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-column-check-constraints",
           "sourceLine": "\"new.total.\" integer",
           "target": "column:orders.new.total."
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-check-constraints"
+          ]
         }
       ],
       "warnings": []
@@ -2730,6 +2882,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-column-check-constraints",
           "sourceLine": "\"Amount.count\" integer",
           "target": "column:orders.Amount.count"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-check-constraints"
+          ]
         }
       ],
       "warnings": []

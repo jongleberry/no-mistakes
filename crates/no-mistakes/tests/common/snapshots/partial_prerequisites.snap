@@ -35,6 +35,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "coverage-producer-assertion-owner"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "coverage-producer-assertion-owner"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -119,6 +127,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "playwright-coverage",
           "sourceLine": "export default function HealthyPage() { return <button data-testid=\"healthy-only\">Healthy</button>; }",
           "target": "/"
+        }
+      ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-coverage"
+          ]
         }
       ],
       "warnings": []
@@ -289,6 +305,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Next.js API/server routes are disabled; move server endpoints out of the Next.js app",
           "rule": "nextjs-no-api-routes",
           "sourceLine": "export default function handler() {}"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "nextjs-no-api-routes"
+          ]
         }
       ],
       "warnings": []
@@ -586,6 +610,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "file is empty",
           "rule": "no-empty-or-comments-only-files",
           "sourceLine": ""
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-require-query-annotation"
+          ]
         }
       ],
       "warnings": []

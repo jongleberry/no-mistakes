@@ -27,6 +27,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "const assert = require(\"node:assert/strict\");"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-correspondence"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -60,6 +68,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "tests/js/orphan.test.js: test has no corresponding source in its expected location",
           "rule": "test-correspondence",
           "sourceLine": "const assert = require(\"node:assert/strict\");"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-correspondence"
+          ]
         }
       ],
       "warnings": []

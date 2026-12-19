@@ -93,6 +93,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explicit-columns",
+            "postgres-required-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -152,6 +161,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-required-predicates",
           "sourceLine": "query(\"SELECT * FROM accounts\");",
           "target": "accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explicit-columns",
+            "postgres-required-predicates"
+          ]
         }
       ],
       "warnings": []
@@ -247,6 +265,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explicit-columns",
+            "postgres-required-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -339,6 +366,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-required-predicates",
           "sourceLine": "query(\"SELECT * FROM accounts\");",
           "target": "accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explicit-columns",
+            "postgres-required-predicates"
+          ]
         }
       ],
       "warnings": []

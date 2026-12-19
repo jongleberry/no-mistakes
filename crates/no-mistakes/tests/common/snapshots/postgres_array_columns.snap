@@ -32,6 +32,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:orders.tag_names"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-array-columns"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -75,6 +83,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-array-columns",
           "sourceLine": "{",
           "target": "column:domain_arrays.values"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-array-columns"
+          ]
         }
       ],
       "warnings": []
@@ -146,6 +162,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:orders.coupon_ids"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-array-columns"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -167,6 +191,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:metrics.buckets"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-array-columns"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -186,6 +218,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-array-columns",
           "sourceLine": "coupon_ids uuid[][]",
           "target": "column:orders.coupon_ids"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-array-columns"
+          ]
         }
       ],
       "warnings": []
@@ -245,6 +285,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:public.reports.audit_states"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-array-columns"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -264,6 +312,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-array-columns",
           "sourceLine": "{",
           "target": "column:reports.kinds"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-array-columns"
+          ]
         }
       ],
       "warnings": []
@@ -299,6 +355,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:labels.names"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-array-columns"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -317,6 +381,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "<postgres-schema>: stale postgres-array-columns allow entry: column:accounts.missing",
           "rule": "postgres-array-columns",
           "target": "column:accounts.missing"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-array-columns"
+          ]
         }
       ],
       "warnings": []
@@ -338,6 +410,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-array-columns",
           "sourceLine": "tag_names text[]",
           "target": "column:orders.tag_names"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-array-columns"
+          ]
         }
       ],
       "warnings": []
@@ -377,6 +457,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:orders.coupon_ids"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-array-columns"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -398,6 +486,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:orders.coupon_ids"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-array-columns"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -417,6 +513,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-array-columns",
           "sourceLine": "weekdays weekday[]",
           "target": "column:shipments.weekdays"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-array-columns"
+          ]
         }
       ],
       "warnings": []

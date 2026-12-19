@@ -20,6 +20,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "insert"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -39,6 +47,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-idempotent-insert",
           "sourceLine": "INSERT INTO items (id) VALUES (1);",
           "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
         }
       ],
       "warnings": []
@@ -110,6 +126,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "insert"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -131,6 +155,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -162,6 +194,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-idempotent-insert",
           "sourceLine": "return query(`INSERT INTO items (id) VALUES (1)`);",
           "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
         }
       ],
       "warnings": []
@@ -229,6 +269,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "insert"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -274,6 +322,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "insert"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -307,6 +363,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "insert"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -338,6 +402,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-idempotent-insert",
           "sourceLine": "INSERT INTO items (id) VALUES (1) ON CONFLICT (id) DO NOTHING;",
           "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
         }
       ],
       "warnings": []
@@ -394,6 +466,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "insert"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -413,6 +493,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-idempotent-insert",
           "sourceLine": "CREATE TRIGGER t BEFORE INSERT ON items FOR EACH ROW EXECUTE FUNCTION audit(); INSERT INTO items (id) VALUES (1) ON CONFLICT (id) DO NOTHING; DROP TRIGGER t ON items;",
           "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
         }
       ],
       "warnings": []
@@ -448,6 +536,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "insert"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -479,6 +575,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-idempotent-insert",
           "sourceLine": "INSERT INTO items (id) VALUES (1) ON CONFLICT (id) DO NOTHING;",
           "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
         }
       ],
       "warnings": []
@@ -522,6 +626,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "not a valid INSERT INTO statement"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -555,6 +667,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "insert"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -574,6 +694,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-idempotent-insert",
           "sourceLine": "INSERT INTO items (id, a, b) VALUES (1, 'x', now())",
           "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
         }
       ],
       "warnings": []

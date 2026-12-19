@@ -26,6 +26,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "import { plugin } from \"./helpers.mjs\";"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-correspondence"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -44,6 +52,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "test/orphan-rule.test.mjs: test has no corresponding source in its expected location",
           "rule": "test-correspondence",
           "sourceLine": "export const orphan = true;"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-correspondence"
+          ]
         }
       ],
       "warnings": []

@@ -215,6 +215,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "- run: |"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-max-inline-script-lines"
+          ]
+        }
+      ],
       "warnings": []
     }
   }

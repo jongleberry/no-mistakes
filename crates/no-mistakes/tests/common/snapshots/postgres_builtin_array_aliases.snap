@@ -92,6 +92,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:public.glyph_samples.scaled_alias"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-array-columns"
+          ]
+        }
+      ],
       "warnings": [
         "postgres-array-columns skipped checks with unresolved PostgreSQL column types (first at migrations/01_types.sql:21); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath"
       ]

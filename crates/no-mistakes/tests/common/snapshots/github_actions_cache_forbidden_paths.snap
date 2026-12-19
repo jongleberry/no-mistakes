@@ -68,6 +68,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "name: Unaligned Store Cache"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-cache-key-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -137,6 +145,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "name: Unaligned Store Cache"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-cache-key-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -204,6 +220,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Cache steps could not be aligned to block-style source locations. Rewrite anchors, aliases, and unusual flow as ordinary block-style steps so cache keys can be checked.",
           "rule": "github-actions-cache-key-policy",
           "sourceLine": "name: Unaligned Store Cache"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-cache-key-policy"
+          ]
         }
       ],
       "warnings": []

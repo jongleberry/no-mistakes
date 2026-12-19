@@ -19,6 +19,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "#[cfg(test)]"
         }
       ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-no-inline-tests"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -53,6 +61,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "#[cfg(test)]"
         }
       ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-no-inline-tests"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -71,6 +87,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "inline #[cfg(test)] item - move test-only code to a sibling test module and keep only #[cfg(test)] mod tests; in source",
           "rule": "rust-no-inline-tests",
           "sourceLine": "#[cfg(test)]"
+        }
+      ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-no-inline-tests"
+          ]
         }
       ],
       "warnings": []
@@ -106,6 +130,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-no-inline-tests"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -124,6 +156,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "inline #[cfg(test)] item - move test-only code to a sibling test module and keep only #[cfg(test)] mod tests; in source",
           "rule": "rust-no-inline-tests",
           "sourceLine": "#[cfg(test)]"
+        }
+      ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-no-inline-tests"
+          ]
         }
       ],
       "warnings": []
@@ -170,6 +210,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "#[cfg(test)]"
         }
       ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-no-inline-tests"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -200,6 +248,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "inline #[cfg(test)] item - move test-only code to a sibling test module and keep only #[cfg(test)] mod tests; in source",
           "rule": "rust-no-inline-tests",
           "sourceLine": "#[cfg(test)] mod tests { fn it_works() {} }"
+        }
+      ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-no-inline-tests"
+          ]
         }
       ],
       "warnings": []
@@ -246,6 +302,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "#[cfg(test)]"
         }
       ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-no-inline-tests"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -266,6 +330,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "#[cfg(test)]"
         }
       ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-no-inline-tests"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -284,6 +356,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "inline #[cfg(test)] item - move test-only code to a sibling test module and keep only #[cfg(test)] mod tests; in source",
           "rule": "rust-no-inline-tests",
           "sourceLine": "#[cfg(test)]"
+        }
+      ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-no-inline-tests"
+          ]
         }
       ],
       "warnings": []
@@ -320,6 +400,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "#[cfg(test)]"
         }
       ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-no-inline-tests"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -338,6 +426,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "inline #[cfg(test)] item - move test-only code to a sibling test module and keep only #[cfg(test)] mod tests; in source",
           "rule": "rust-no-inline-tests",
           "sourceLine": "# [ cfg ( test ) ]"
+        }
+      ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-no-inline-tests"
+          ]
         }
       ],
       "warnings": []

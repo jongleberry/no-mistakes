@@ -19,6 +19,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "const literal = \"0123456789abcdef0123456789abcdef01234567\";"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "no-test-git-sha"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -44,6 +52,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "tests/example.test.ts:2: test source embeds a full Git SHA; assert a generated or SHA-shaped ref instead",
           "rule": "no-test-git-sha",
           "sourceLine": "const generated = syntheticSha(\"0123456789abcdef0123456789abcdef01234567\");"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "no-test-git-sha"
+          ]
         }
       ],
       "warnings": []
@@ -78,6 +94,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "const underscored = \"revision_0123456789abcdef0123456789abcdef01234567_fixture\""
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "no-test-git-sha"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -98,6 +122,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "export const revision = \"0123456789abcdef0123456789abcdef01234567\";"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "no-test-git-sha"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -116,6 +148,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "tests/example.test.ts:4: test source embeds a full Git SHA; assert a generated or SHA-shaped ref instead",
           "rule": "no-test-git-sha",
           "sourceLine": "const sibling = \"0123456789abcdef0123456789abcdef01234567\";"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "no-test-git-sha"
+          ]
         }
       ],
       "warnings": []

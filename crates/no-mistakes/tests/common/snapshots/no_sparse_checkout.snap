@@ -20,6 +20,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "sparse-checkout"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "no-sparse-checkout"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -39,6 +47,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "no-sparse-checkout",
           "sourceLine": "sparse-checkout: rules",
           "target": "sparse-checkout"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "no-sparse-checkout"
+          ]
         }
       ],
       "warnings": []
@@ -74,6 +90,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "sparse-checkout"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "no-sparse-checkout"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -93,6 +117,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "no-sparse-checkout",
           "sourceLine": "sparse-checkout: docs",
           "target": "sparse-checkout"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "no-sparse-checkout"
+          ]
         }
       ],
       "warnings": []
@@ -153,6 +185,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "no-sparse-checkout",
           "sourceLine": "sparse-checkout-cone-mode: false",
           "target": "sparse-checkout-cone-mode"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "no-sparse-checkout"
+          ]
         }
       ],
       "warnings": []

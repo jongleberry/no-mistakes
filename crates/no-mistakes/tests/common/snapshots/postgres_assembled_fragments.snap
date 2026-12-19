@@ -68,6 +68,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "banned-function-call"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset",
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "sqlSkippedStatements": {
         "postgres-no-offset": 3,
         "postgres-sql-shape-policy": 3
@@ -91,6 +100,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-offset",
           "sourceLine": "q.append(sql` ORDER BY id OFFSET 0`);",
           "target": "offset"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
         }
       ],
       "sqlSkippedStatements": {

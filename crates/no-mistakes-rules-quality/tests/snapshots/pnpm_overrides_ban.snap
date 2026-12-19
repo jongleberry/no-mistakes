@@ -26,6 +26,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "{\"overrides\":{\"hono\":\"1.0.0\"},\"pnpm\":{\"overrides\":{\"fast-uri\":\"1.0.0\"}}}"
         }
       ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "pnpm-overrides-ban"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -46,6 +54,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "\"overrides\": {"
         }
       ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "pnpm-overrides-ban"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -64,6 +80,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "packages/app/package.json: top-level \"overrides\" is banned. Fix dependency metadata upstream or upgrade the parent dependency instead.",
           "rule": "pnpm-overrides-ban",
           "sourceLine": "\"overrides\": {"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "pnpm-overrides-ban"
+          ]
         }
       ],
       "warnings": []
@@ -100,6 +124,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "overrides:"
         }
       ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "pnpm-overrides-ban"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -132,6 +164,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "overrides:"
         }
       ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "pnpm-overrides-ban"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -150,6 +190,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "pnpm/security.yaml: top-level \"overrides\" is banned. Fix dependency metadata upstream or upgrade the parent dependency instead.",
           "rule": "pnpm-overrides-ban",
           "sourceLine": "overrides:"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "pnpm-overrides-ban"
+          ]
         }
       ],
       "warnings": []
@@ -172,6 +220,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "\"overrides\": {"
         }
       ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "pnpm-overrides-ban"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -190,6 +246,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "packages/web/package.json: \"pnpm.overrides\" is banned. Fix dependency metadata upstream or upgrade the parent dependency instead.",
           "rule": "pnpm-overrides-ban",
           "sourceLine": "\"overrides\": {"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "pnpm-overrides-ban"
+          ]
         }
       ],
       "warnings": []
@@ -212,6 +276,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "overrides:"
         }
       ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "pnpm-overrides-ban"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -231,6 +303,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "pnpm-overrides-ban",
           "sourceLine": "packages:",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "pnpm-overrides-ban"
+          ]
         }
       ],
       "warnings": []

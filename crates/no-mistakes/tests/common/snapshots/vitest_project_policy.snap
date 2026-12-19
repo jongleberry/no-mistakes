@@ -98,6 +98,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "fileParallelism: false,"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-project-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -144,6 +152,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-project-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -269,6 +285,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "maxWorkers: (3 as number),"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-project-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -299,6 +323,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Vitest declaration maxWorkers: literal 2 is forbidden by declared.forbidLiteralKinds; use an allowed literal or a computed expression to keep configuration policy explicit",
           "rule": "vitest-project-policy",
           "sourceLine": "export const included = { maxWorkers: 2 };"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-project-policy"
+          ]
         }
       ],
       "warnings": []
@@ -366,6 +398,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Vitest declaration maxWorkers: literal 2 is forbidden by declared.forbidLiteralKinds; use an allowed literal or a computed expression to keep configuration policy explicit",
           "rule": "vitest-project-policy",
           "sourceLine": "export const policy = { maxWorkers: 2 };"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-project-policy"
+          ]
         }
       ],
       "warnings": []
@@ -491,6 +531,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "...(flag && { exclude: ['**/node_modules/**'] }),"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-project-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -583,6 +631,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "? { ...(inner ? { exclude: ['**/node_modules/**'] } : {}) }"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-project-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -623,6 +679,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "...(flag ? { exclude: ['**/node_modules/**'] } : {}),"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-project-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -643,6 +707,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "...(flag ? { exclude: ['**/node_modules/**', '**/.git/**'] } : {}),"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-project-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -661,6 +733,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Vitest project <root>: add **/.git/** to test.exclude",
           "rule": "vitest-project-policy",
           "sourceLine": "? { exclude: ['**/node_modules/**'] }"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-project-policy"
+          ]
         }
       ],
       "warnings": []
@@ -701,6 +781,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Vitest project items: test.poolOptions is forbidden; declare literal test properties to keep project policy statically verifiable",
           "rule": "vitest-project-policy",
           "sourceLine": "...(orders ? { poolOptions: {} } : { poolOptions: {} }),"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-project-policy"
+          ]
         }
       ],
       "warnings": []
@@ -847,6 +935,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "...(flag ? { exclude: ['**/node_modules/**'] } : {}),"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-project-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -865,6 +961,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Vitest project <root>: add **/node_modules/**, **/.git/** to test.exclude",
           "rule": "vitest-project-policy",
           "sourceLine": "export default { test: { exclude: [] } };"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-project-policy"
+          ]
         }
       ],
       "warnings": []
@@ -959,6 +1063,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "...(base && { exclude: ['**/node_modules/**'] }),"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-project-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1031,6 +1143,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "export default { test: { exclude: ['**/node_modules/**', '**/widgets/**'] } };"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-project-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1049,6 +1169,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Vitest project <root>: add **/node_modules/**, **/.git/** to test.exclude",
           "rule": "vitest-project-policy",
           "sourceLine": "? { ...(inner ? { exclude: ['**/node_modules/**', '**/.git/**'] } : {}) }"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-project-policy"
+          ]
         }
       ],
       "warnings": []
@@ -1081,6 +1209,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Vitest project <root>: add **/node_modules/**, **/.git/** to test.exclude",
           "rule": "vitest-project-policy",
           "sourceLine": "export default { test: { exclude: 'widgets' } };"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-project-policy"
+          ]
         }
       ],
       "warnings": []
@@ -1159,6 +1295,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "{ test: { name: 'orders', exclude: [] } },"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-project-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1186,6 +1330,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "exclude: [],"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-project-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1204,6 +1356,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Vitest project orders: add **/node_modules/** to test.exclude",
           "rule": "vitest-project-policy",
           "sourceLine": "{ test: { name: 'orders', exclude: ['**/.git/**'] } },"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-project-policy"
+          ]
         }
       ],
       "warnings": []
@@ -1344,6 +1504,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "...(flag ? { exclude: ['**/node_modules/**', '**/.git/**'] } : { exclude: ['**/node_modules/**'] }),"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-project-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1364,6 +1532,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "...(flag ? { exclude: ['**/node_modules/**'] } : { exclude: makeExtra() }),"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-project-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1382,6 +1558,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Vitest project <root>: add **/.git/** to test.exclude",
           "rule": "vitest-project-policy",
           "sourceLine": "...(flag ? { exclude: ['**/node_modules/**'] } : {}),"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-project-policy"
+          ]
         }
       ],
       "warnings": []
@@ -1504,6 +1688,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "export const project = { test: { name: \"unit\", retries: 2 } };"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-project-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1529,6 +1721,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Vitest project unit: test.retries must equal 0; declare literal test properties to keep project policy statically verifiable",
           "rule": "vitest-project-policy",
           "sourceLine": "export const project = { test: { name: \"unit\", retries: 2 } };"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-project-policy"
+          ]
         }
       ],
       "warnings": []
@@ -1558,6 +1758,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "export const project = { test: { name: \"unit\", retries: 2 } };"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-project-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1585,6 +1793,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "export const project = { test: { name: \"unit\", retries: 2 } };"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-project-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1610,6 +1826,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Vitest project unit: test.retries must equal 0; declare literal test properties to keep project policy statically verifiable",
           "rule": "vitest-project-policy",
           "sourceLine": "export const project = { test: { name: \"unit\", retries: 2 } };"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-project-policy"
+          ]
         }
       ],
       "warnings": []
@@ -1830,6 +2054,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "{ test: { name: 'drift', fileParallelism: true, maxWorkers: 2 } },"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-project-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1848,6 +2080,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Vitest project missing-workers: test.fileParallelism and test.maxWorkers must be declared together (found false); declare literal test properties to keep project policy statically verifiable",
           "rule": "vitest-project-policy",
           "sourceLine": "{ test: { name: 'missing-workers', fileParallelism: false } },"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-project-policy"
+          ]
         }
       ],
       "warnings": []
@@ -2011,6 +2251,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "export default { test: { projects: [{}] } };"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-project-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -2095,6 +2343,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Vitest project #1: test.isolate must equal true; declare literal test properties to keep project policy statically verifiable",
           "rule": "vitest-project-policy",
           "sourceLine": "export default { test: { projects: [{ test: { ...settings } }] } };"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-project-policy"
+          ]
         }
       ],
       "warnings": []
@@ -2607,6 +2863,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "{ test: { name: 'wrong-literal', isolate: false } },"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-project-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -2632,6 +2896,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Vitest project root-drift: test.maxWorkers must match the root test.maxWorkers; declare literal test properties to keep project policy statically verifiable",
           "rule": "vitest-project-policy",
           "sourceLine": "{ test: { name: 'root-drift', fileParallelism: true, maxWorkers: 2 } },"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-project-policy"
+          ]
         }
       ],
       "warnings": []
@@ -2718,6 +2990,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Vitest project child: test.name is forbidden; declare literal test properties to keep project policy statically verifiable",
           "rule": "vitest-project-policy",
           "sourceLine": "name: 'child',"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-project-policy"
+          ]
         }
       ],
       "warnings": []

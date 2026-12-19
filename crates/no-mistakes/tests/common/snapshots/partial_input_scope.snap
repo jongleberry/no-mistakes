@@ -79,6 +79,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "export const revalidate = 60;"
         }
       ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "nextjs-no-caching"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -104,6 +112,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Next.js `revalidate` cache segment config is disabled; remove static caching",
           "rule": "nextjs-no-caching",
           "sourceLine": "export const revalidate = 60;"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "nextjs-no-caching"
+          ]
         }
       ],
       "warnings": []

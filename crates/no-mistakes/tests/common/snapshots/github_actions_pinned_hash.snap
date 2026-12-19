@@ -27,6 +27,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "- uses: actions/setup-node@v4"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pinned-hash"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -45,6 +53,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": ".github/workflows/ci.yml:1: `uses: dtolnay/rust-toolchain@stable` — `stable` is not a 40-char commit SHA (pin with `owner/repo@<40-char-sha> # v1.2.3`)",
           "rule": "github-actions-pinned-hash",
           "sourceLine": "- uses: dtolnay/rust-toolchain@stable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pinned-hash"
+          ]
         }
       ],
       "warnings": []
@@ -103,6 +119,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "- uses: \"actions/checkout@v6.0.2\" # v6.0.2"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pinned-hash"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -156,6 +180,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "- uses: dtolnay/rust-toolchain@stable"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pinned-hash"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -188,6 +220,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "- { uses:"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pinned-hash"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -213,6 +253,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": ".github/workflows/shapes.yml:15: `image` image `@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest",
           "rule": "github-actions-pinned-hash",
           "sourceLine": "image: \"@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\""
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pinned-hash"
+          ]
         }
       ],
       "warnings": []
@@ -245,6 +293,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": ".github/workflows/images.yml:28: `uses: example/action@v1` — `v1` is not a 40-char commit SHA (pin with `owner/repo@<40-char-sha> # v1.2.3`)",
           "rule": "github-actions-pinned-hash",
           "sourceLine": "- uses: example/action@v1"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pinned-hash"
+          ]
         }
       ],
       "warnings": []
@@ -344,6 +400,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "services: { db: { image: example.invalid/my-org/flow:latest }, second: { image: example.invalid/my-org/flow-two:latest } }"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pinned-hash"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -408,6 +472,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "- uses: actions/checkout@v4"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pinned-hash"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -443,6 +515,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "- uses: docker://alpine:latest"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pinned-hash"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -461,6 +541,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": ".github/workflows/ci.yml:8: `uses: actions/checkout@v4` — `v4` is not a 40-char commit SHA (pin with `owner/repo@<40-char-sha> # v1.2.3`)",
           "rule": "github-actions-pinned-hash",
           "sourceLine": "- uses: actions/checkout@v4"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pinned-hash"
+          ]
         }
       ],
       "warnings": []
@@ -495,6 +583,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "- uses: actions/checkout@v6"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pinned-hash"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -513,6 +609,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": ".github/workflows/ci.yml:8: `uses` image `alpine:latest` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest",
           "rule": "github-actions-pinned-hash",
           "sourceLine": "- uses: docker://alpine:latest"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pinned-hash"
+          ]
         }
       ],
       "warnings": []
@@ -548,6 +652,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": ".github/workflows/ci.yml:2: `uses: actions/setup-node@v4` — `v4` is not a 40-char commit SHA (pin with `owner/repo@<40-char-sha> # v1.2.3`)",
           "rule": "github-actions-pinned-hash",
           "sourceLine": "- uses: actions/setup-node@v4"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pinned-hash"
+          ]
         }
       ],
       "warnings": []
@@ -594,6 +706,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "uses: my-org/my-repo/.github/workflows/build.yml@main"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pinned-hash"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -612,6 +732,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": ".github/workflows/ci.yml:1: `uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd` — trailing comment must be `# v1.2.3` or `# 1.87.0`, got `# main` (pin with `owner/repo@<40-char-sha> # v1.2.3`)",
           "rule": "github-actions-pinned-hash",
           "sourceLine": "- uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # main"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pinned-hash"
+          ]
         }
       ],
       "warnings": []
@@ -634,6 +762,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "- uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pinned-hash"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -652,6 +788,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": ".github/workflows/alias-fail.yml:3: `uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd` — trailing comment must be `# v1.2.3` or `# 1.87.0`, got `` (pin with `owner/repo@<40-char-sha> # v1.2.3`)",
           "rule": "github-actions-pinned-hash",
           "sourceLine": "- uses: *checkout"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pinned-hash"
+          ]
         }
       ],
       "warnings": []
@@ -674,6 +818,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "- { uses: actions/checkout@v4 }"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pinned-hash"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -694,6 +846,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "- { uses: &checkout actions/checkout@v4 }"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pinned-hash"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -712,6 +872,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": ".github/workflows/anchor-key-same-line-fail.yml:6: `uses: actions/checkout@v4` — `v4` is not a 40-char commit SHA (pin with `owner/repo@<40-char-sha> # v1.2.3`)",
           "rule": "github-actions-pinned-hash",
           "sourceLine": "uses: actions/checkout@v4"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pinned-hash"
+          ]
         }
       ],
       "warnings": []
@@ -739,6 +907,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": ".github/workflows/anchor-step-fail.yml:7: `uses: actions/setup-node@v4` — `v4` is not a 40-char commit SHA (pin with `owner/repo@<40-char-sha> # v1.2.3`)",
           "rule": "github-actions-pinned-hash",
           "sourceLine": "- &same { uses: actions/setup-node@v4 }"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pinned-hash"
+          ]
         }
       ],
       "warnings": []
@@ -773,6 +949,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "- { uses: actions/checkout@v4 }"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pinned-hash"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -800,6 +984,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "uses: actions/setup-node@v4"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pinned-hash"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -825,6 +1017,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": ".github/workflows/block-chomp-comment-fail.yml:9: `uses: actions/checkout@v4` — `v4` is not a 40-char commit SHA (pin with `owner/repo@<40-char-sha> # v1.2.3`)",
           "rule": "github-actions-pinned-hash",
           "sourceLine": "actions/checkout@v4"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pinned-hash"
+          ]
         }
       ],
       "warnings": []
@@ -861,6 +1061,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "actions/checkout@v4"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pinned-hash"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -888,6 +1096,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "- uses: actions/checkout@v4"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pinned-hash"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -906,6 +1122,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": ".github/workflows/comment-before-value-fail.yml:10: `uses: actions/checkout@v4` — `v4` is not a 40-char commit SHA (pin with `owner/repo@<40-char-sha> # v1.2.3`)",
           "rule": "github-actions-pinned-hash",
           "sourceLine": "- { uses: actions/checkout@v4 }"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pinned-hash"
+          ]
         }
       ],
       "warnings": []
@@ -935,6 +1159,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "- { uses: actions/checkout@v4 }"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pinned-hash"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -953,6 +1185,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": ".github/workflows/echo-ref-fail.yml:5: `uses: actions/checkout@v4` — `v4` is not a 40-char commit SHA (pin with `owner/repo@<40-char-sha> # v1.2.3`)",
           "rule": "github-actions-pinned-hash",
           "sourceLine": "- { uses: actions/checkout@v4 }"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pinned-hash"
+          ]
         }
       ],
       "warnings": []
@@ -975,6 +1215,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "- { name: \"foo\\\"# text\", uses: actions/checkout@v4 } # v6.0.2"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pinned-hash"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -993,6 +1241,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": ".github/workflows/flow-break-fail.yml:3: `uses: actions/checkout@v4` — `v4` is not a 40-char commit SHA (pin with `owner/repo@<40-char-sha> # v1.2.3`)",
           "rule": "github-actions-pinned-hash",
           "sourceLine": "actions/checkout@v4 }"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pinned-hash"
+          ]
         }
       ],
       "warnings": []
@@ -1015,6 +1271,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "- { uses: actions/checkout@v4 }"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pinned-hash"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1033,6 +1297,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": ".github/workflows/flow-hash-comment-fail.yml:3: `uses: actions/checkout@v4` — `v4` is not a 40-char commit SHA (pin with `owner/repo@<40-char-sha> # v1.2.3`)",
           "rule": "github-actions-pinned-hash",
           "sourceLine": "- { name: foo#bar, uses: actions/checkout@v4 } # v6.0.2"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pinned-hash"
+          ]
         }
       ],
       "warnings": []
@@ -1055,6 +1327,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "- { uses: actions/checkout@v4 }"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pinned-hash"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1075,6 +1355,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "actions/checkout@v4"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pinned-hash"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1093,6 +1381,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": ".github/workflows/folded-flow-fail.yml:1: `uses: actions/checkout@v4 continued` — `v4 continued` is not a 40-char commit SHA (pin with `owner/repo@<40-char-sha> # v1.2.3`)",
           "rule": "github-actions-pinned-hash",
           "sourceLine": "- { uses: \"actions/checkout@v4"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pinned-hash"
+          ]
         }
       ],
       "warnings": []
@@ -1134,6 +1430,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "- { uses: actions/setup-node@v4 }"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pinned-hash"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1159,6 +1463,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": ".github/workflows/job-named-env-workflow-fail.yml:7: `uses: owner/repo/.github/workflows/other.yml@v4` — `v4` is not a 40-char commit SHA (pin with `owner/repo@<40-char-sha> # v1.2.3`)",
           "rule": "github-actions-pinned-hash",
           "sourceLine": "uses: owner/repo/.github/workflows/other.yml@v4"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pinned-hash"
+          ]
         }
       ],
       "warnings": []
@@ -1188,6 +1500,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "uses: owner/repo/.github/workflows/reuse.yml@v3"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pinned-hash"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1215,6 +1535,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "steps: [*shared]"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pinned-hash"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1233,6 +1561,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": ".github/workflows/matrix-next-line-fail.yml:12: `uses: actions/checkout@v4` — `v4` is not a 40-char commit SHA (pin with `owner/repo@<40-char-sha> # v1.2.3`)",
           "rule": "github-actions-pinned-hash",
           "sourceLine": "- { uses: actions/checkout@v4 }"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pinned-hash"
+          ]
         }
       ],
       "warnings": []
@@ -1262,6 +1598,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "- { uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd }"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pinned-hash"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1289,6 +1633,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "- uses: actions/setup-node@v4"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pinned-hash"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1307,6 +1659,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": ".github/workflows/multi-doc-flow-fail.yml:1: `uses: actions/checkout@v4` — `v4` is not a 40-char commit SHA (pin with `owner/repo@<40-char-sha> # v1.2.3`)",
           "rule": "github-actions-pinned-hash",
           "sourceLine": "- { uses: actions/checkout@v4 }"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pinned-hash"
+          ]
         }
       ],
       "warnings": []
@@ -1341,6 +1701,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "actions/checkout@v4"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pinned-hash"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1359,6 +1727,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": ".github/workflows/next-line-pass.yml:3: `uses: actions/checkout@v4` — `v4` is not a 40-char commit SHA (pin with `owner/repo@<40-char-sha> # v1.2.3`)",
           "rule": "github-actions-pinned-hash",
           "sourceLine": "- { uses: actions/checkout@v4 }"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pinned-hash"
+          ]
         }
       ],
       "warnings": []
@@ -1381,6 +1757,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "- uses: actions/checkout@v4"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pinned-hash"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1399,6 +1783,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": ".github/workflows/plain-apostrophe-comment-fail.yml:4: `uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd` — trailing comment must be `# v1.2.3` or `# 1.87.0`, got `` (pin with `owner/repo@<40-char-sha> # v1.2.3`)",
           "rule": "github-actions-pinned-hash",
           "sourceLine": "- { name: Don't fail, uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd }"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pinned-hash"
+          ]
         }
       ],
       "warnings": []
@@ -1421,6 +1813,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "- { uses: actions/checkout@v4 }"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pinned-hash"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1439,6 +1839,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": ".github/workflows/plain-hash-fail.yml:2: `uses: actions/checkout@v4` — `v4` is not a 40-char commit SHA (pin with `owner/repo@<40-char-sha> # v1.2.3`)",
           "rule": "github-actions-pinned-hash",
           "sourceLine": "- { name: foo#bar, uses: actions/checkout@v4 }"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pinned-hash"
+          ]
         }
       ],
       "warnings": []
@@ -1461,6 +1869,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "- { name: \"foo\\\"bar\", uses: actions/checkout@v4 }"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pinned-hash"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1481,6 +1897,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "- { \"us\\u0065s\": actions/checkout@v4 }"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pinned-hash"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1499,6 +1923,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": ".github/workflows/quoted-key-fail.yml:1: `uses: actions/checkout@v4` — `v4` is not a 40-char commit SHA (pin with `owner/repo@<40-char-sha> # v1.2.3`)",
           "rule": "github-actions-pinned-hash",
           "sourceLine": "- \"uses\": actions/checkout@v4"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pinned-hash"
+          ]
         }
       ],
       "warnings": []
@@ -1528,6 +1960,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "- uses: actions/setup-node@v4"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pinned-hash"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1546,6 +1986,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": ".github/workflows/same-line-uses-fail.yml:2: `uses: actions/checkout@v4` — `v4` is not a 40-char commit SHA (pin with `owner/repo@<40-char-sha> # v1.2.3`)",
           "rule": "github-actions-pinned-hash",
           "sourceLine": "steps: [{ uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd }, { uses: actions/checkout@v4 }] # v6.0.2"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pinned-hash"
+          ]
         }
       ],
       "warnings": []
@@ -1573,6 +2021,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": ".github/workflows/space-before-colon-fail.yml:3: `uses: actions/checkout@v3` — `v3` is not a 40-char commit SHA (pin with `owner/repo@<40-char-sha> # v1.2.3`)",
           "rule": "github-actions-pinned-hash",
           "sourceLine": "- { uses : actions/checkout@v3 }"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pinned-hash"
+          ]
         }
       ],
       "warnings": []
@@ -1605,6 +2061,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": ".github/workflows/with-comment-fail.yml:5: `uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd` — trailing comment must be `# v1.2.3` or `# 1.87.0`, got `` (pin with `owner/repo@<40-char-sha> # v1.2.3`)",
           "rule": "github-actions-pinned-hash",
           "sourceLine": "- { uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd }"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pinned-hash"
+          ]
         }
       ],
       "warnings": []
@@ -1651,6 +2115,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "- uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83d"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pinned-hash"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1683,6 +2155,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "- uses: example/setup-widget@v1"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pinned-hash"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1701,6 +2181,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": ".github/workflows/ci.yml:1: `uses: actions/checkout@v6.0.2` — `v6.0.2` is not a 40-char commit SHA (pin with `owner/repo@<40-char-sha> # v1.2.3`)",
           "rule": "github-actions-pinned-hash",
           "sourceLine": "- uses: actions/checkout@v6.0.2"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pinned-hash"
+          ]
         }
       ],
       "warnings": []

@@ -34,6 +34,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:jobs"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-table-shape"
+          ]
+        }
+      ],
       "warnings": [
         "postgres-table-shape skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
       ]
@@ -95,6 +103,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-required-comments",
           "sourceLine": "EXECUTE 'ALTER MATERIALIZED VIEW public.jobs_summary SET SCHEMA archive';",
           "target": "materialized-view:jobs_summary"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-comments"
+          ]
         }
       ],
       "warnings": []

@@ -85,6 +85,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "/settings"
         }
       ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-coverage"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -170,6 +178,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "/settings"
         }
       ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-coverage"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -189,6 +205,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "playwright-coverage",
           "sourceLine": "export default function Page() {",
           "target": "data-testid=control"
+        }
+      ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-coverage"
+          ]
         }
       ],
       "warnings": []
@@ -234,6 +258,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "playwright-coverage",
           "sourceLine": "export default function Settings() {",
           "target": "/settings"
+        }
+      ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-coverage"
+          ]
         }
       ],
       "warnings": []
@@ -319,6 +351,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "playwright-coverage",
           "sourceLine": "export default function Settings() {",
           "target": "/settings"
+        }
+      ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-coverage"
+          ]
         }
       ],
       "warnings": []

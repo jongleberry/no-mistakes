@@ -39,6 +39,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "pub fn first() {}"
         }
       ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-max-lines-per-file"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -57,6 +65,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "3 code lines (max 2) - split into smaller modules",
           "rule": "rust-max-lines-per-file",
           "sourceLine": "pub fn first() {}"
+        }
+      ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-max-lines-per-file"
+          ]
         }
       ],
       "warnings": []

@@ -90,6 +90,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "src/value.mts"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
       "warnings": []
     }
   },

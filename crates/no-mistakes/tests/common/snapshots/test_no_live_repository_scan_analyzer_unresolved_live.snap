@@ -31,6 +31,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "analyzer subprocess"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-live-repository-scan"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -60,6 +68,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "test-no-live-repository-scan",
           "sourceLine": "execSync(\"cd ../widgets && widget-audit check && cd /repo && widget-audit check\");",
           "target": "unresolved root"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-live-repository-scan"
+          ]
         }
       ],
       "warnings": []

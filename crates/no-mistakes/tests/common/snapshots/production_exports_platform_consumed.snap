@@ -53,6 +53,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "Worker"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -107,6 +115,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "Worker"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -143,6 +159,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "export class Worker {}",
           "target": "Worker"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
         }
       ],
       "warnings": []

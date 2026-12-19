@@ -20,6 +20,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "posts.status"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-add-column"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -74,6 +82,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "posts.status"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-add-column"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -119,6 +135,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "control_case.status"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-add-column"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -152,6 +176,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "migrations/001.sql:posts:status:TEXT:false:'draft'"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-add-column"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -171,6 +203,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-add-column",
           "sourceLine": "ALTER TABLE posts ADD COLUMN status text;",
           "target": "posts.status"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-add-column"
+          ]
         }
       ],
       "warnings": []
@@ -203,6 +243,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "ALTER DOMAIN dcomptype ADD CONSTRAINT c1 CHECK ("
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-add-column"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -232,6 +280,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "dynamic_identifier.dynamic_identifier"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-add-column"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -259,6 +315,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-add-column",
           "sourceLine": "ALTER TABLE posts ADD COLUMN status text NOT NULL DEFAULT 'draft';",
           "target": "migrations/001.sql:posts:status:TEXT:false:'published'"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-add-column"
+          ]
         }
       ],
       "warnings": []

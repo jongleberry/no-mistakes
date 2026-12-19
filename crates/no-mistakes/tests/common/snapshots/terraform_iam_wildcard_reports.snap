@@ -112,6 +112,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "resources = [\"*\"]"
         }
       ],
+      "skills": [
+        {
+          "name": "infra-rules",
+          "rules": [
+            "terraform-iam-no-undocumented-wildcards"
+          ]
+        }
+      ],
       "suppressed": [
         {
           "directive": {
@@ -265,6 +273,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "resources = [\"*\"]"
         }
       ],
+      "skills": [
+        {
+          "name": "infra-rules",
+          "rules": [
+            "terraform-iam-no-undocumented-wildcards"
+          ]
+        }
+      ],
       "suppressed": [
         {
           "directive": {
@@ -367,6 +383,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "resources = [\"*\"]"
         }
       ],
+      "skills": [
+        {
+          "name": "infra-rules",
+          "rules": [
+            "terraform-iam-no-undocumented-wildcards"
+          ]
+        }
+      ],
       "suppressed": [
         {
           "directive": {
@@ -433,6 +457,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Check receipt grants: Replace the IAM resource wildcard with explicit resource ARNs. If this action requires a wildcard, add a suppression with the reason beside the resources attribute.",
           "rule": "terraform-iam-no-undocumented-wildcards",
           "sourceLine": "statement { resources = [\"arn:aws:s3:::example.invalid/&{aws:username}/*\"] }"
+        }
+      ],
+      "skills": [
+        {
+          "name": "infra-rules",
+          "rules": [
+            "terraform-iam-no-undocumented-wildcards"
+          ]
         }
       ],
       "suppressed": [],

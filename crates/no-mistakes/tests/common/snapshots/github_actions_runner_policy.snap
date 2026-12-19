@@ -109,6 +109,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "eval"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-runner-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -146,6 +154,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "verify"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-runner-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -167,6 +183,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-runner-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -211,6 +235,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-runner-policy",
           "sourceLine": "runs-on: ${{ matrix.runner }}",
           "target": "verify"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-runner-policy"
+          ]
         }
       ],
       "warnings": []
@@ -322,6 +354,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "eval"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-runner-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -349,6 +389,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-runner-policy",
           "sourceLine": "runs-on: fleet-${{ matrix.id }}",
           "target": "plain"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-runner-policy"
+          ]
         }
       ],
       "warnings": []
@@ -611,6 +659,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-runner-policy",
           "sourceLine": "runs-on: fleet-denied",
           "target": "denied"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-runner-policy"
+          ]
         }
       ],
       "warnings": []

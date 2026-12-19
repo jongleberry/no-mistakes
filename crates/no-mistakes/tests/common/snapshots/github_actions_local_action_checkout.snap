@@ -66,6 +66,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "build#16"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-local-action-checkout"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -104,6 +112,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "build#3"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-local-action-checkout"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -124,6 +140,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-local-action-checkout",
           "sourceLine": "- uses: ./actions/setup",
           "target": "excluded#2"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-local-action-checkout"
+          ]
         }
       ],
       "warnings": []
@@ -202,6 +226,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "build#1"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-local-action-checkout"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -222,6 +254,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-local-action-checkout",
           "sourceLine": "- uses: ./actions/setup",
           "target": "unanalyzable#1"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-local-action-checkout"
+          ]
         }
       ],
       "warnings": []
@@ -367,6 +407,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-local-action-checkout",
           "sourceLine": "- uses: ./actions/b",
           "target": "ordered#15"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-local-action-checkout"
+          ]
         }
       ],
       "warnings": []

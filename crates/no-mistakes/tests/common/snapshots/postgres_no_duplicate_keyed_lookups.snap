@@ -28,6 +28,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "profiles"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-duplicate-keyed-lookups"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -301,6 +309,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-duplicate-keyed-lookups"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -331,6 +347,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-duplicate-keyed-lookups"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -350,6 +374,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "(SELECT a2.tier FROM accounts a2 WHERE a2.id = o.account_id) AS account_tier",
           "target": "accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-duplicate-keyed-lookups"
+          ]
         }
       ],
       "warnings": []
@@ -381,6 +413,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-duplicate-keyed-lookups"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -409,6 +449,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "FROM notes n LEFT JOIN view_people v ON v.id = n.owner_id",
           "target": "view_people"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-duplicate-keyed-lookups"
+          ]
         }
       ],
       "warnings": []
@@ -460,6 +508,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-duplicate-keyed-lookups"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -489,6 +545,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-duplicate-keyed-lookups"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -516,6 +580,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "(SELECT p2.handle FROM profiles p2 WHERE o.owner_id = p2.id) AS owner_handle",
           "target": "profiles"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-duplicate-keyed-lookups"
+          ]
         }
       ],
       "warnings": []
@@ -603,6 +675,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-duplicate-keyed-lookups"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -680,6 +760,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-duplicate-keyed-lookups"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -715,6 +803,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "SELECT o.id FROM orders o JOIN accounts a ON a.id = o.account_id JOIN accounts b ON b.id = o.account_id;",
           "target": "accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-duplicate-keyed-lookups"
+          ]
         }
       ],
       "warnings": []
@@ -753,6 +849,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "SELECT o.id FROM orders o JOIN accounts a ON a.id = o.account_id JOIN accounts b ON b.id = o.account_id;",
           "target": "accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-duplicate-keyed-lookups"
+          ]
         }
       ],
       "warnings": []
@@ -912,6 +1016,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-duplicate-keyed-lookups"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -973,6 +1085,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-duplicate-keyed-lookups"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1032,6 +1152,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "row_number() OVER (ORDER BY (SELECT b.tier FROM accounts b WHERE b.id = o.account_id))",
           "target": "accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-duplicate-keyed-lookups"
+          ]
         }
       ],
       "warnings": []
@@ -1127,6 +1255,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-duplicate-keyed-lookups"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1178,6 +1314,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "LEFT JOIN accounts b ON b.id = -CAST(o.raw_key IS NULL AS integer);",
           "target": "accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-duplicate-keyed-lookups"
+          ]
         }
       ],
       "warnings": []
@@ -1375,6 +1519,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "+ (SELECT d.n FROM accounts d WHERE d.id = o.account_id)",
           "target": "accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-duplicate-keyed-lookups"
+          ]
         }
       ],
       "warnings": []
@@ -1622,6 +1774,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-duplicate-keyed-lookups"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1771,6 +1931,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-duplicate-keyed-lookups"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1894,6 +2062,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "JOIN accounts b ON b.id = o.id",
           "target": "accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-duplicate-keyed-lookups"
+          ]
         }
       ],
       "warnings": []
@@ -2561,6 +2737,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-duplicate-keyed-lookups"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -2676,6 +2860,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "pg_catalog.sum((SELECT b.n FROM accounts b WHERE b.id = o.id))",
           "target": "accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-duplicate-keyed-lookups"
+          ]
         }
       ],
       "warnings": []
@@ -2803,6 +2995,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-duplicate-keyed-lookups"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -2854,6 +3054,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "LEFT JOIN accounts b ON b.id = (pg_catalog.md5(CAST(o.raw_id IS NULL AS text))::text)::uuid;",
           "target": "accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-duplicate-keyed-lookups"
+          ]
         }
       ],
       "warnings": []
@@ -3069,6 +3277,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "documents"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-duplicate-keyed-lookups"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -3138,6 +3354,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-duplicate-keyed-lookups"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -3197,6 +3421,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "(SELECT b.tier FROM accounts b WHERE b.id = o.account_id)",
           "target": "accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-duplicate-keyed-lookups"
+          ]
         }
       ],
       "warnings": []
@@ -3298,6 +3530,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "JOIN accounts b ON b.id = (CAST(o.raw_key IS NULL AS integer) + 1) + 2;",
           "target": "accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-duplicate-keyed-lookups"
+          ]
         }
       ],
       "warnings": []
@@ -3407,6 +3647,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "AND (SELECT y.verified FROM flags y WHERE y.id = d.flag_id)",
           "target": "flags"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-duplicate-keyed-lookups"
+          ]
         }
       ],
       "warnings": []
@@ -3526,6 +3774,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-duplicate-keyed-lookups"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -3555,6 +3811,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "profiles"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-duplicate-keyed-lookups"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -3576,6 +3840,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "profiles"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-duplicate-keyed-lookups"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -3595,6 +3867,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "ORDER BY (SELECT tier FROM accounts WHERE id = o.account_id);",
           "target": "accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-duplicate-keyed-lookups"
+          ]
         }
       ],
       "warnings": []
@@ -4362,6 +4642,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "view_people"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-duplicate-keyed-lookups"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -5126,6 +5414,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "FROM view_people v",
           "target": "view_people"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-duplicate-keyed-lookups"
+          ]
         }
       ],
       "warnings": []
@@ -6155,6 +6451,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "JOIN view_people v ON v.id = n.owner_id",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-duplicate-keyed-lookups"
+          ]
         }
       ],
       "warnings": []
@@ -7187,6 +7491,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "view_people"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-duplicate-keyed-lookups"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -7902,6 +8214,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "FROM view_people v",
           "target": "view_people"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-duplicate-keyed-lookups"
+          ]
         }
       ],
       "warnings": []
@@ -8669,6 +8989,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "view_people"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-duplicate-keyed-lookups"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -8688,6 +9016,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "FROM notes n LEFT JOIN view_wildcard_people v ON v.id = n.owner_id;",
           "target": "view_wildcard_people"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-duplicate-keyed-lookups"
+          ]
         }
       ],
       "warnings": []

@@ -34,6 +34,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "public.inventory.\"removed.idx\""
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
+        }
+      ],
       "warnings": [
         "PostgreSQL catalog conflict index:public.disputed.\"old.idx\" (structure), index-drift.sql:2: migration value [redacted], catalog value [redacted]",
         "postgres-redundant-index checked the available indexes and skipped indexes without observed PostgreSQL state; regenerate the schema catalog or supply --connection-env"
@@ -66,6 +74,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "not-in-subquery"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming",
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
       "warnings": [
         "PostgreSQL catalog conflict table:public.account_archive (relationKind), 01_accounts.sql:5: migration value \"table\", catalog value null",
         "postgres-column-naming skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts",
@@ -91,6 +108,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-written-rows-only"
+          ]
+        }
+      ],
       "warnings": [
         "postgres-column-naming skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
       ]
@@ -126,6 +151,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "stale postgres-redundant-index allowedIndexes entry: public.inventory.\"removed.idx\"",
           "rule": "postgres-redundant-index",
           "target": "public.inventory.\"removed.idx\""
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
         }
       ],
       "warnings": [

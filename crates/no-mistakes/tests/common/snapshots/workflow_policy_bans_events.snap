@@ -127,6 +127,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "name: widgets"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "workflow-topology-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -253,6 +261,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Use pull_request for these widget workflows.",
           "rule": "workflow-topology-policy",
           "sourceLine": "name: widgets"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "workflow-topology-policy"
+          ]
         }
       ],
       "warnings": []

@@ -28,6 +28,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:archived_orders.active"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
+        }
+      ],
       "warnings": [
         "PostgreSQL catalog conflict column:public.orders.active (dataType), schema.sql:2: migration value [redacted], catalog value [redacted]",
         "PostgreSQL catalog conflict column:public.orders.active (nullable), schema.sql:2: migration value true, catalog value false",
@@ -52,6 +60,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-column-naming",
           "sourceLine": "active boolean,",
           "target": "column:orders.active"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
         }
       ],
       "warnings": [
@@ -83,6 +99,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-column-naming",
           "sourceLine": "CREATE TABLE archived_orders AS SELECT active FROM orders;",
           "target": "column:archived_orders.active"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
         }
       ],
       "warnings": [

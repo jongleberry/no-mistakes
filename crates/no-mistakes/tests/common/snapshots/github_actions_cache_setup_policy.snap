@@ -181,6 +181,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "cache-key-shape"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-cache-setup-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -227,6 +235,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "cache-key-shape"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-cache-setup-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -271,6 +287,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-cache-setup-policy",
           "sourceLine": "key: legacy",
           "target": "cache-key-shape"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-cache-setup-policy"
+          ]
         }
       ],
       "warnings": []
@@ -348,6 +372,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-cache-setup-policy",
           "sourceLine": "key: bad",
           "target": "cache-key-shape"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-cache-setup-policy"
+          ]
         }
       ],
       "warnings": []
@@ -531,6 +563,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-cache-setup-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -593,6 +633,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "setup-deadline"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-cache-setup-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -619,6 +667,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": ".github/workflows/invalid-utf8.yml:3: cannot read YAML source",
           "rule": "github-actions-cache-setup-policy",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-cache-setup-policy"
+          ]
         }
       ],
       "warnings": []

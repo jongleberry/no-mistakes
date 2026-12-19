@@ -1587,6 +1587,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "versioned Homebrew formula"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-dependency-pins"
+          ]
+        }
+      ],
       "warnings": []
     }
   },

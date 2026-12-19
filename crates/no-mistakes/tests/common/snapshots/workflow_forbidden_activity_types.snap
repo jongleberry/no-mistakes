@@ -33,6 +33,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "types:"
         }
       ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "workflow-topology-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -65,6 +73,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Remove draft transitions; these workflows do not read draft state.",
           "rule": "workflow-topology-policy",
           "sourceLine": "types:"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "workflow-topology-policy"
+          ]
         }
       ],
       "warnings": []
@@ -159,6 +175,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "forbidden workflow activity type: pull_request: ready_for_review; remove it from on.pull_request.types to avoid unwanted workflow runs",
           "rule": "workflow-topology-policy",
           "sourceLine": "types: [opened, ready_for_review, ready_for_review, 42]"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "workflow-topology-policy"
+          ]
         }
       ],
       "warnings": []

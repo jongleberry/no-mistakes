@@ -38,6 +38,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "partition_items"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
+        }
+      ],
       "sqlVerdicts": [
         {
           "advisory": true,
@@ -167,6 +175,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "later_items"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
+        }
+      ],
       "sqlVerdicts": [
         {
           "advisory": true,
@@ -261,6 +277,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-required-predicates",
           "sourceLine": "query(\"SELECT p.tenant_id FROM partition_items p CROSS JOIN pg_catalog.pg_class c CROSS JOIN later_items l WHERE relallfrozen = $1 AND l.item_id = $2\");",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
         }
       ],
       "sqlVerdicts": [
@@ -377,6 +401,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "partition_items"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
+        }
+      ],
       "sqlVerdicts": [],
       "warnings": []
     }
@@ -398,6 +430,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-required-predicates",
           "sourceLine": "SELECT p.tenant_id FROM partition_items p CROSS JOIN pg_catalog.pg_class c WHERE relallfrozen = 1;",
           "target": "partition_items"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
         }
       ],
       "sqlVerdicts": [],

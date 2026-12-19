@@ -44,6 +44,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "trigger:tbl_entries.audit"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-key-column-types",
+            "postgres-object-naming"
+          ]
+        }
+      ],
       "warnings": [
         "postgres-key-column-types skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts",
         "postgres-object-naming skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts",

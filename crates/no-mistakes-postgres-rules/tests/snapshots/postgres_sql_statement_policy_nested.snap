@@ -397,6 +397,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "ROLLBACK"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   }

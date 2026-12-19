@@ -91,6 +91,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "uninvokedArrowBody"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "coverage-producer-assertion-owner"
+          ]
+        }
+      ],
       "warnings": []
     }
   }

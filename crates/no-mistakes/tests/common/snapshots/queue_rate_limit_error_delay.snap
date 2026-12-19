@@ -661,6 +661,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "glide-mq#Worker.RateLimitError"
         }
       ],
+      "skills": [
+        {
+          "name": "queue-rules",
+          "rules": [
+            "queue-rate-limit-error-delay"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -719,6 +727,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "queue-rules",
+          "rules": [
+            "queue-rate-limit-error-delay"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -832,6 +848,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "glide-mq#Worker.RateLimitError"
         }
       ],
+      "skills": [
+        {
+          "name": "queue-rules",
+          "rules": [
+            "queue-rate-limit-error-delay"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -872,6 +896,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "queue-rules",
+          "rules": [
+            "queue-rate-limit-error-delay"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1015,6 +1047,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "glide-mq#Worker.RateLimitError"
         }
       ],
+      "skills": [
+        {
+          "name": "queue-rules",
+          "rules": [
+            "queue-rate-limit-error-delay"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1053,6 +1093,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "queue-rate-limit-error-delay",
           "sourceLine": "throw Object.assign(new Worker.RateLimitError(), { delayMs: 0 });",
           "target": "glide-mq#Worker.RateLimitError"
+        }
+      ],
+      "skills": [
+        {
+          "name": "queue-rules",
+          "rules": [
+            "queue-rate-limit-error-delay"
+          ]
         }
       ],
       "warnings": []
@@ -1345,6 +1393,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "queue-rate-limit-error-delay",
           "sourceLine": "if (Math.random() > 0.6) throw new mq.Worker.RateLimitError();",
           "target": "glide-mq#Worker.RateLimitError"
+        }
+      ],
+      "skills": [
+        {
+          "name": "queue-rules",
+          "rules": [
+            "queue-rate-limit-error-delay"
+          ]
         }
       ],
       "warnings": []
@@ -2006,6 +2062,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "queue-rate-limit-error-delay",
           "sourceLine": "if (Math.random() > 0.6) throw new mq.Worker.RateLimitError();",
           "target": "glide-mq#Worker.RateLimitError"
+        }
+      ],
+      "skills": [
+        {
+          "name": "queue-rules",
+          "rules": [
+            "queue-rate-limit-error-delay"
+          ]
         }
       ],
       "warnings": []

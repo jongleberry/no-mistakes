@@ -28,6 +28,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:notes.source_v2"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-table-shape"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -49,6 +57,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "CREATE VIEW public.summary AS"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-table-shape"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -68,6 +84,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "later-column.sql: view:summary: write-only columns cannot be checked because replay could not prove this view definition",
           "rule": "postgres-table-shape",
           "sourceLine": "CREATE VIEW public.summary AS"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-table-shape"
+          ]
         }
       ],
       "warnings": []
@@ -99,6 +123,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:notes.source_v2"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-table-shape"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -118,6 +150,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "cascade.sql: view:summary: write-only columns cannot be checked because replay could not prove this view definition",
           "rule": "postgres-table-shape",
           "sourceLine": "CREATE VIEW public.summary AS"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-table-shape"
+          ]
         }
       ],
       "warnings": [
@@ -143,6 +183,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "CREATE VIEW public.summary AS"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-table-shape"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -164,6 +212,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:items.note"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-table-shape"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -183,6 +239,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-table-shape",
           "sourceLine": "CREATE TABLE public.items (id integer, note text);",
           "target": "column:items.note"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-table-shape"
+          ]
         }
       ],
       "warnings": []
@@ -214,6 +278,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:notes.source_v2"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-table-shape"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -233,6 +305,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "late-arrival.sql: view:summary: write-only columns cannot be checked because replay could not prove this view definition",
           "rule": "postgres-table-shape",
           "sourceLine": "CREATE VIEW public.summary AS SELECT id FROM events;"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-table-shape"
+          ]
         }
       ],
       "warnings": []
@@ -264,6 +344,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:notes.source_v2"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-table-shape"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -283,6 +371,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-table-shape",
           "sourceLine": "CREATE TABLE public.items (id integer, note text, tenant_id integer);",
           "target": "column:items.note"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-table-shape"
+          ]
         }
       ],
       "warnings": []
@@ -306,6 +402,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:items.note"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-table-shape"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -325,6 +429,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "keys.sql: view:summary: write-only columns cannot be checked because replay could not prove this view definition",
           "rule": "postgres-table-shape",
           "sourceLine": "CREATE VIEW public.summary AS"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-table-shape"
+          ]
         }
       ],
       "warnings": []
@@ -348,6 +460,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:items.note"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-table-shape"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -367,6 +487,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-table-shape",
           "sourceLine": "CREATE TABLE public.items (id integer, note text);",
           "target": "column:items.note"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-table-shape"
+          ]
         }
       ],
       "warnings": []
@@ -390,6 +518,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "CREATE VIEW public.summary AS"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-table-shape"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -409,6 +545,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "schema.sql: view:summary: write-only columns cannot be checked because replay could not prove this view definition",
           "rule": "postgres-table-shape",
           "sourceLine": "CREATE VIEW public.summary AS"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-table-shape"
+          ]
         }
       ],
       "warnings": []
@@ -440,6 +584,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:notes.source_v2"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-table-shape"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -461,6 +613,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:items.note"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-table-shape"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -480,6 +640,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-table-shape",
           "sourceLine": "CREATE TABLE public.items (id integer, note text);",
           "target": "column:items.note"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-table-shape"
+          ]
         }
       ],
       "warnings": []
@@ -511,6 +679,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:notes.source_v2"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-table-shape"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -532,6 +708,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "CREATE VIEW public.summary AS"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-table-shape"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -551,6 +735,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-table-shape",
           "sourceLine": "CREATE TABLE public.items (id integer, note text);",
           "target": "column:items.note"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-table-shape"
+          ]
         }
       ],
       "warnings": []
@@ -582,6 +774,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:notes.source_v2"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-table-shape"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -601,6 +801,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "unmoved.sql: view:summary: write-only columns cannot be checked because replay could not prove this view definition",
           "rule": "postgres-table-shape",
           "sourceLine": "CREATE VIEW public.summary AS SELECT id FROM events;"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-table-shape"
+          ]
         }
       ],
       "warnings": []
@@ -624,6 +832,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "CREATE VIEW public.summary AS"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-table-shape"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -645,6 +861,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "CREATE VIEW public.summary AS"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-table-shape"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -664,6 +888,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "rows.sql: view:summary: write-only columns cannot be checked because replay could not prove this view definition",
           "rule": "postgres-table-shape",
           "sourceLine": "CREATE VIEW public.summary AS"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-table-shape"
+          ]
         }
       ],
       "warnings": []

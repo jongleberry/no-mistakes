@@ -33,6 +33,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "{"
         }
       ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "package-json-registry-only"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -53,6 +61,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "package-json-registry-only"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -85,6 +101,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "package-json-registry-only"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -104,6 +128,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "package-json-registry-only",
           "sourceLine": "{",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "package-json-registry-only"
+          ]
         }
       ],
       "warnings": []
@@ -162,6 +194,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "{\"dependencies\": {\"my-lib\": \"file:../my-lib\", \"other\": \"^1.0.0\"}}"
         }
       ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "package-json-registry-only"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -182,6 +222,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "{\"dependencies\": {\"my-lib\": \"file:../my-lib\"}}"
         }
       ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "package-json-registry-only"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -200,6 +248,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "pnpm-lock.yaml: package \"is-buffer@1.1.6\" has a non-registry resolution (tarball) — only npm registry packages are permitted",
           "rule": "package-json-registry-only",
           "sourceLine": "---"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "package-json-registry-only"
+          ]
         }
       ],
       "warnings": []
@@ -223,6 +279,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "package-json-registry-only"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -242,6 +306,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "package-json-registry-only",
           "sourceLine": "---",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "package-json-registry-only"
+          ]
         }
       ],
       "warnings": []
@@ -313,6 +385,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         }
       ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "package-json-registry-only"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -357,6 +437,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "lockfileVersion: '9.0'"
         }
       ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "package-json-registry-only"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -387,6 +475,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "nonexistent.yaml: cannot verify dependency policy because this manifest could not be read or parsed: <io-error>. Repair the manifest or restore read access.",
           "rule": "package-json-registry-only",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "package-json-registry-only"
+          ]
         }
       ],
       "warnings": []
@@ -421,6 +517,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "---"
         }
       ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "package-json-registry-only"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -439,6 +543,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "pnpm-lock.yaml: package \"config-plugin@1.0.0\" has a non-registry resolution (tarball) — only npm registry packages are permitted",
           "rule": "package-json-registry-only",
           "sourceLine": "---"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "package-json-registry-only"
+          ]
         }
       ],
       "warnings": []
@@ -461,6 +573,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "---"
         }
       ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "package-json-registry-only"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -479,6 +599,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "packages/a/package.json: \"bad\": \"file:../bad\" is not allowed (only npm registry / workspace: / catalog: / npm: aliases permitted)",
           "rule": "package-json-registry-only",
           "sourceLine": "{\"dependencies\": {\"bad\": \"file:../bad\"}}"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "package-json-registry-only"
+          ]
         }
       ],
       "warnings": []

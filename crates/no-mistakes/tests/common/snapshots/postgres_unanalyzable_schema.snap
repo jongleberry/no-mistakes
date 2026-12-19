@@ -84,6 +84,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-constraint-validate"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -169,6 +177,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -270,6 +286,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -371,6 +395,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -456,6 +488,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-identifier-length"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -541,6 +581,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-add-column"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -642,6 +690,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -727,6 +783,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -812,6 +876,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-require-fk-on-delete"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -897,6 +969,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-require-named-constraints"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -998,6 +1078,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1084,6 +1172,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "CREATE FUNCTION broken_header() RETURNS void LANGUAGE"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-constraint-validate"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1168,6 +1264,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-fk-index",
           "sourceLine": "CREATE FUNCTION broken_header() RETURNS void LANGUAGE plpgsql BOGUS AS $$ BEGIN NULL; END $$;",
           "target": "CREATE FUNCTION broken_header() RETURNS void LANGUAGE"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
         }
       ],
       "warnings": []
@@ -1272,6 +1376,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "CREATE FUNCTION broken_header() RETURNS void LANGUAGE"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1374,6 +1486,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "CREATE FUNCTION broken_header() RETURNS void LANGUAGE"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1460,6 +1580,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "CREATE FUNCTION broken_header() RETURNS void LANGUAGE"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-identifier-length"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1544,6 +1672,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-add-column",
           "sourceLine": "CREATE FUNCTION broken_header() RETURNS void LANGUAGE plpgsql BOGUS AS $$ BEGIN NULL; END $$;",
           "target": "CREATE FUNCTION broken_header() RETURNS void LANGUAGE"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-add-column"
+          ]
         }
       ],
       "warnings": []
@@ -1648,6 +1784,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "CREATE FUNCTION broken_header() RETURNS void LANGUAGE"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1732,6 +1876,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-redundant-index",
           "sourceLine": "CREATE FUNCTION broken_header() RETURNS void LANGUAGE plpgsql BOGUS AS $$ BEGIN NULL; END $$;",
           "target": "CREATE FUNCTION broken_header() RETURNS void LANGUAGE"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
         }
       ],
       "warnings": []
@@ -1820,6 +1972,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "CREATE FUNCTION broken_header() RETURNS void LANGUAGE"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-require-fk-on-delete"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1904,6 +2064,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-require-named-constraints",
           "sourceLine": "CREATE FUNCTION broken_header() RETURNS void LANGUAGE plpgsql BOGUS AS $$ BEGIN NULL; END $$;",
           "target": "CREATE FUNCTION broken_header() RETURNS void LANGUAGE"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-require-named-constraints"
+          ]
         }
       ],
       "warnings": []
@@ -2008,6 +2176,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "CREATE FUNCTION broken_header() RETURNS void LANGUAGE"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -2093,6 +2269,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "FROBULATE static_body"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-constraint-validate"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -2176,6 +2360,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-fk-index",
           "sourceLine": "EXECUTE 'FROBULATE static_body';",
           "target": "FROBULATE static_body"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
         }
       ],
       "warnings": []
@@ -2279,6 +2471,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "FROBULATE static_body"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -2380,6 +2580,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "FROBULATE static_body"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -2465,6 +2673,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "FROBULATE static_body"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-identifier-length"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -2548,6 +2764,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-add-column",
           "sourceLine": "EXECUTE 'FROBULATE static_body';",
           "target": "FROBULATE static_body"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-add-column"
+          ]
         }
       ],
       "warnings": []
@@ -2651,6 +2875,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "FROBULATE static_body"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -2734,6 +2966,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-redundant-index",
           "sourceLine": "EXECUTE 'FROBULATE static_body';",
           "target": "FROBULATE static_body"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
         }
       ],
       "warnings": []
@@ -2821,6 +3061,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "FROBULATE static_body"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-require-fk-on-delete"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -2904,6 +3152,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-require-named-constraints",
           "sourceLine": "EXECUTE 'FROBULATE static_body';",
           "target": "FROBULATE static_body"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-require-named-constraints"
+          ]
         }
       ],
       "warnings": []
@@ -3005,6 +3261,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "EXECUTE 'FROBULATE static_body';",
           "target": "FROBULATE static_body"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
         }
       ],
       "warnings": []
@@ -3224,6 +3488,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "FROBULATE static_body"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-constraint-validate"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -3307,6 +3579,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-fk-index",
           "sourceLine": "EXECUTE 'FROBULATE static_body';",
           "target": "FROBULATE static_body"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
         }
       ],
       "warnings": []
@@ -3410,6 +3690,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "FROBULATE static_body"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -3511,6 +3799,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "FROBULATE static_body"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -3596,6 +3892,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "FROBULATE static_body"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-identifier-length"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -3679,6 +3983,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-add-column",
           "sourceLine": "EXECUTE 'FROBULATE static_body';",
           "target": "FROBULATE static_body"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-add-column"
+          ]
         }
       ],
       "warnings": []
@@ -3782,6 +4094,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "FROBULATE static_body"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -3865,6 +4185,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-redundant-index",
           "sourceLine": "EXECUTE 'FROBULATE static_body';",
           "target": "FROBULATE static_body"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
         }
       ],
       "warnings": []
@@ -3952,6 +4280,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "FROBULATE static_body"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-require-fk-on-delete"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -4035,6 +4371,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-require-named-constraints",
           "sourceLine": "EXECUTE 'FROBULATE static_body';",
           "target": "FROBULATE static_body"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-require-named-constraints"
+          ]
         }
       ],
       "warnings": []
@@ -4138,6 +4482,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "FROBULATE static_body"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -4223,6 +4575,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "FROBULATE static_body"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-constraint-validate"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -4306,6 +4666,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-fk-index",
           "sourceLine": "EXECUTE 'FROBULATE static_body';",
           "target": "FROBULATE static_body"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
         }
       ],
       "warnings": []
@@ -4409,6 +4777,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "FROBULATE static_body"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -4510,6 +4886,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "FROBULATE static_body"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -4595,6 +4979,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "FROBULATE static_body"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-identifier-length"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -4678,6 +5070,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-add-column",
           "sourceLine": "EXECUTE 'FROBULATE static_body';",
           "target": "FROBULATE static_body"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-add-column"
+          ]
         }
       ],
       "warnings": []
@@ -4781,6 +5181,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "FROBULATE static_body"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -4864,6 +5272,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-redundant-index",
           "sourceLine": "EXECUTE 'FROBULATE static_body';",
           "target": "FROBULATE static_body"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
         }
       ],
       "warnings": []
@@ -4951,6 +5367,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "FROBULATE static_body"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-require-fk-on-delete"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -5034,6 +5458,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-require-named-constraints",
           "sourceLine": "EXECUTE 'FROBULATE static_body';",
           "target": "FROBULATE static_body"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-require-named-constraints"
+          ]
         }
       ],
       "warnings": []
@@ -5137,6 +5569,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "FROBULATE static_body"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -5222,6 +5662,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-constraint-validate"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -5307,6 +5755,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -5408,6 +5864,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -5509,6 +5973,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -5594,6 +6066,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-identifier-length"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -5679,6 +6159,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-add-column"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -5780,6 +6268,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -5865,6 +6361,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -5950,6 +6454,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-require-fk-on-delete"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -6035,6 +6547,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-require-named-constraints"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -6136,6 +6656,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -6297,6 +6825,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -6326,6 +6862,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "ALTER TABLE malformed_tail ADD COLUMN"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-constraint-validate"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -6353,6 +6897,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-fk-index",
           "sourceLine": "ALTER TABLE malformed_tail ADD COLUMN;",
           "target": "ALTER TABLE malformed_tail ADD COLUMN"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
         }
       ],
       "warnings": []
@@ -6393,6 +6945,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "ALTER TABLE malformed_tail ADD COLUMN"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -6431,6 +6991,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "ALTER TABLE malformed_tail ADD COLUMN"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -6460,6 +7028,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "ALTER TABLE malformed_tail ADD COLUMN"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-identifier-length"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -6487,6 +7063,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-add-column",
           "sourceLine": "ALTER TABLE malformed_tail ADD COLUMN;",
           "target": "ALTER TABLE malformed_tail ADD COLUMN"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-add-column"
+          ]
         }
       ],
       "warnings": []
@@ -6527,6 +7111,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "ALTER TABLE malformed_tail ADD COLUMN"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -6554,6 +7146,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-redundant-index",
           "sourceLine": "ALTER TABLE malformed_tail ADD COLUMN;",
           "target": "ALTER TABLE malformed_tail ADD COLUMN"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
         }
       ],
       "warnings": []
@@ -6585,6 +7185,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "ALTER TABLE malformed_tail ADD COLUMN"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-require-fk-on-delete"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -6612,6 +7220,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-require-named-constraints",
           "sourceLine": "ALTER TABLE malformed_tail ADD COLUMN;",
           "target": "ALTER TABLE malformed_tail ADD COLUMN"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-require-named-constraints"
+          ]
         }
       ],
       "warnings": []
@@ -6652,6 +7268,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "ALTER TABLE malformed_tail ADD COLUMN"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -6671,6 +7295,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-fk-index",
           "sourceLine": "FROBULATE accounts;",
           "target": "FROBULATE accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
         }
       ],
       "warnings": []
@@ -6789,6 +7421,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-constraint-validate",
           "sourceLine": "FROBULATE accounts;",
           "target": "FROBULATE accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-constraint-validate"
+          ]
         }
       ],
       "warnings": [
@@ -6911,6 +7551,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "FROBULATE accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
+        }
+      ],
       "warnings": [
         "postgres-fk-index: requested effort low; effective effort max because this rule has no low implementation"
       ]
@@ -7029,6 +7677,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-generated-column-predicates",
           "sourceLine": "FROBULATE accounts;",
           "target": "FROBULATE accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
         }
       ],
       "warnings": [
@@ -7151,6 +7807,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "FROBULATE accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
       "warnings": [
         "postgres-idempotent-insert: requested effort low; effective effort max because this rule has no low implementation"
       ]
@@ -7269,6 +7933,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-identifier-length",
           "sourceLine": "FROBULATE accounts;",
           "target": "FROBULATE accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-identifier-length"
+          ]
         }
       ],
       "warnings": [
@@ -7391,6 +8063,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "FROBULATE accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-add-column"
+          ]
+        }
+      ],
       "warnings": [
         "postgres-no-add-column: requested effort low; effective effort max because this rule has no low implementation"
       ]
@@ -7509,6 +8189,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "FROBULATE accounts;",
           "target": "FROBULATE accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
         }
       ],
       "warnings": [
@@ -7631,6 +8319,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "FROBULATE accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
+        }
+      ],
       "warnings": [
         "postgres-redundant-index: requested effort low; effective effort max because this rule has no low implementation"
       ]
@@ -7749,6 +8445,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-require-fk-on-delete",
           "sourceLine": "FROBULATE accounts;",
           "target": "FROBULATE accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-require-fk-on-delete"
+          ]
         }
       ],
       "warnings": [
@@ -7871,6 +8575,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "FROBULATE accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-require-named-constraints"
+          ]
+        }
+      ],
       "warnings": [
         "postgres-require-named-constraints: requested effort low; effective effort max because this rule has no low implementation"
       ]
@@ -7989,6 +8701,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "FROBULATE accounts;",
           "target": "FROBULATE accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
         }
       ],
       "warnings": [
@@ -8111,6 +8831,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "FROBULATE accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-constraint-validate"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -8227,6 +8955,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-fk-index",
           "sourceLine": "FROBULATE accounts;",
           "target": "FROBULATE accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
         }
       ],
       "warnings": []
@@ -8347,6 +9083,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "FROBULATE accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -8463,6 +9207,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-idempotent-insert",
           "sourceLine": "FROBULATE accounts;",
           "target": "FROBULATE accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
         }
       ],
       "warnings": []
@@ -8583,6 +9335,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "FROBULATE accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-identifier-length"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -8699,6 +9459,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-add-column",
           "sourceLine": "FROBULATE accounts;",
           "target": "FROBULATE accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-add-column"
+          ]
         }
       ],
       "warnings": []
@@ -8819,6 +9587,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "FROBULATE accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -8935,6 +9711,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-redundant-index",
           "sourceLine": "FROBULATE accounts;",
           "target": "FROBULATE accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
         }
       ],
       "warnings": []
@@ -9055,6 +9839,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "FROBULATE accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-require-fk-on-delete"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -9171,6 +9963,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-require-named-constraints",
           "sourceLine": "FROBULATE accounts;",
           "target": "FROBULATE accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-require-named-constraints"
+          ]
         }
       ],
       "warnings": []
@@ -9291,6 +10091,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "FROBULATE accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -9310,6 +10118,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-fk-index",
           "sourceLine": "FROBULATE gamma;",
           "target": "FROBULATE gamma"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
         }
       ],
       "warnings": []
@@ -9341,6 +10157,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -9579,6 +10403,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "FROBULATE 0x1F"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-constraint-validate"
+          ]
+        }
+      ],
       "warnings": [
         "postgres-constraint-validate: requested effort low; effective effort max because this rule has no low implementation"
       ]
@@ -9800,6 +10632,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-fk-index",
           "sourceLine": "SELECT 'π'; FROBULATE 0x1F;",
           "target": "FROBULATE 0x1F"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
         }
       ],
       "warnings": [
@@ -10106,6 +10946,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "FROBULATE 0x1F"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
+        }
+      ],
       "warnings": [
         "postgres-generated-column-predicates: requested effort low; effective effort max because this rule has no low implementation"
       ]
@@ -10410,6 +11258,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "FROBULATE 0x1F"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
       "warnings": [
         "postgres-idempotent-insert: requested effort low; effective effort max because this rule has no low implementation"
       ]
@@ -10650,6 +11506,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "FROBULATE 0x1F"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-identifier-length"
+          ]
+        }
+      ],
       "warnings": [
         "postgres-identifier-length: requested effort low; effective effort max because this rule has no low implementation"
       ]
@@ -10888,6 +11752,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-add-column",
           "sourceLine": "SELECT 'π'; FROBULATE 0x1F;",
           "target": "FROBULATE 0x1F"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-add-column"
+          ]
         }
       ],
       "warnings": [
@@ -11194,6 +12066,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "FROBULATE 0x1F"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
       "warnings": [
         "postgres-no-generated-column-writes: requested effort low; effective effort max because this rule has no low implementation"
       ]
@@ -11432,6 +12312,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-redundant-index",
           "sourceLine": "SELECT 'π'; FROBULATE 0x1F;",
           "target": "FROBULATE 0x1F"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
         }
       ],
       "warnings": [
@@ -11674,6 +12562,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "FROBULATE 0x1F"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-require-fk-on-delete"
+          ]
+        }
+      ],
       "warnings": [
         "postgres-require-fk-on-delete: requested effort low; effective effort max because this rule has no low implementation"
       ]
@@ -11912,6 +12808,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-require-named-constraints",
           "sourceLine": "SELECT 'π'; FROBULATE 0x1F;",
           "target": "FROBULATE 0x1F"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-require-named-constraints"
+          ]
         }
       ],
       "warnings": [
@@ -12218,6 +13122,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "FROBULATE 0x1F"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
       "warnings": [
         "postgres-sql-statement-policy: requested effort low; effective effort max because this rule has no low implementation"
       ]
@@ -12458,6 +13370,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "FROBULATE 0x1F"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-constraint-validate"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -12677,6 +13597,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-fk-index",
           "sourceLine": "SELECT 'π'; FROBULATE 0x1F;",
           "target": "FROBULATE 0x1F"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
         }
       ],
       "warnings": []
@@ -12981,6 +13909,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "FROBULATE 0x1F"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -13283,6 +14219,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "FROBULATE 0x1F"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -13521,6 +14465,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "FROBULATE 0x1F"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-identifier-length"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -13757,6 +14709,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-add-column",
           "sourceLine": "SELECT 'π'; FROBULATE 0x1F;",
           "target": "FROBULATE 0x1F"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-add-column"
+          ]
         }
       ],
       "warnings": []
@@ -14061,6 +15021,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "FROBULATE 0x1F"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -14297,6 +15265,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-redundant-index",
           "sourceLine": "SELECT 'π'; FROBULATE 0x1F;",
           "target": "FROBULATE 0x1F"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
         }
       ],
       "warnings": []
@@ -14537,6 +15513,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "FROBULATE 0x1F"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-require-fk-on-delete"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -14773,6 +15757,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-require-named-constraints",
           "sourceLine": "SELECT 'π'; FROBULATE 0x1F;",
           "target": "FROBULATE 0x1F"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-require-named-constraints"
+          ]
         }
       ],
       "warnings": []
@@ -15077,6 +16069,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "FROBULATE 0x1F"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -15194,6 +16194,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-constraint-validate"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -15311,6 +16319,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -15428,6 +16444,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -15545,6 +16569,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -15662,6 +16694,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-identifier-length"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -15779,6 +16819,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-add-column"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -15896,6 +16944,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -16013,6 +17069,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -16130,6 +17194,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-require-fk-on-delete"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -16247,6 +17319,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-require-named-constraints"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -16364,6 +17444,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -17536,6 +18624,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "FROBULATE after_block_function"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -17563,6 +18659,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-fk-index",
           "sourceLine": "FROBULATE after_command_function;",
           "target": "FROBULATE after_command_function"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
         }
       ],
       "warnings": []
@@ -17866,6 +18970,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "bad_collation text COLLATE"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -17923,6 +19035,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "DO"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -17942,6 +19062,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-fk-index",
           "sourceLine": "OPEN cursor_value NO SCROLL FOR SELECT id FROM malformed_cursor_rows FROBULATE accounts;",
           "target": "OPEN cursor_value NO SCROLL FOR SELECT id FROM"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
         }
       ],
       "warnings": []
@@ -17973,6 +19101,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "DO"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -18000,6 +19136,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-fk-index",
           "sourceLine": "CREATE PROCEDURE malformed_procedure() LANGUAGE plpgsql BOGUS AS $$",
           "target": "CREATE PROCEDURE malformed_procedure() LANGUAGE plpgsql BOGUS"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
         }
       ],
       "warnings": []
@@ -18059,6 +19203,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "RAISE"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -18116,6 +19268,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "FROBULATE after_do"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -18143,6 +19303,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-fk-index",
           "sourceLine": "local_count := 1;",
           "target": "local_count := 1"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
         }
       ],
       "warnings": []
@@ -18182,6 +19350,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "FROBULATE accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -18201,6 +19377,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-fk-index",
           "sourceLine": "FOR loop_id IN FROBULATE accounts LOOP",
           "target": "FOR loop_id IN FROBULATE accounts LOOP NULL"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
         }
       ],
       "warnings": []
@@ -18256,6 +19440,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "SELECT 1 + ) INTO selected_id"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -18291,6 +19483,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-fk-index",
           "sourceLine": "PERFORM 1 + );",
           "target": "PERFORM 1 + )"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
         }
       ],
       "warnings": []
@@ -18411,6 +19611,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "CREATE RECURSIVE VIEW malformed (x) AS"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-constraint-validate"
+          ]
+        }
+      ],
       "warnings": [
         "postgres-constraint-validate: requested effort low; effective effort max because this rule has no low implementation"
       ]
@@ -18489,6 +19697,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-fk-index",
           "sourceLine": "/* π */ CREATE RECURSIVE VIEW malformed (x) AS SELECT (;",
           "target": "CREATE RECURSIVE VIEW malformed (x) AS"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
         }
       ],
       "warnings": [
@@ -18587,6 +19803,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "CREATE RECURSIVE VIEW malformed (x) AS"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
+        }
+      ],
       "warnings": [
         "postgres-generated-column-predicates: requested effort low; effective effort max because this rule has no low implementation"
       ]
@@ -18681,6 +19905,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-idempotent-insert",
           "sourceLine": "/* π */ CREATE RECURSIVE VIEW malformed (x) AS SELECT (;",
           "target": "CREATE RECURSIVE VIEW malformed (x) AS"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
         }
       ],
       "warnings": [
@@ -18779,6 +20011,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "CREATE RECURSIVE VIEW malformed (x) AS"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-identifier-length"
+          ]
+        }
+      ],
       "warnings": [
         "postgres-identifier-length: requested effort low; effective effort max because this rule has no low implementation"
       ]
@@ -18873,6 +20113,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-add-column",
           "sourceLine": "/* π */ CREATE RECURSIVE VIEW malformed (x) AS SELECT (;",
           "target": "CREATE RECURSIVE VIEW malformed (x) AS"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-add-column"
+          ]
         }
       ],
       "warnings": [
@@ -18971,6 +20219,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "CREATE RECURSIVE VIEW malformed (x) AS"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
       "warnings": [
         "postgres-no-generated-column-writes: requested effort low; effective effort max because this rule has no low implementation"
       ]
@@ -19065,6 +20321,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-redundant-index",
           "sourceLine": "/* π */ CREATE RECURSIVE VIEW malformed (x) AS SELECT (;",
           "target": "CREATE RECURSIVE VIEW malformed (x) AS"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
         }
       ],
       "warnings": [
@@ -19163,6 +20427,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "CREATE RECURSIVE VIEW malformed (x) AS"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-require-fk-on-delete"
+          ]
+        }
+      ],
       "warnings": [
         "postgres-require-fk-on-delete: requested effort low; effective effort max because this rule has no low implementation"
       ]
@@ -19257,6 +20529,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-require-named-constraints",
           "sourceLine": "/* π */ CREATE RECURSIVE VIEW malformed (x) AS SELECT (;",
           "target": "CREATE RECURSIVE VIEW malformed (x) AS"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-require-named-constraints"
+          ]
         }
       ],
       "warnings": [
@@ -19355,6 +20635,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "CREATE RECURSIVE VIEW malformed (x) AS"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
       "warnings": [
         "postgres-sql-statement-policy: requested effort low; effective effort max because this rule has no low implementation"
       ]
@@ -19451,6 +20739,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "CREATE RECURSIVE VIEW malformed (x) AS"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-constraint-validate"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -19527,6 +20823,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-fk-index",
           "sourceLine": "/* π */ CREATE RECURSIVE VIEW malformed (x) AS SELECT (;",
           "target": "CREATE RECURSIVE VIEW malformed (x) AS"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
         }
       ],
       "warnings": []
@@ -19623,6 +20927,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "CREATE RECURSIVE VIEW malformed (x) AS"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -19715,6 +21027,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-idempotent-insert",
           "sourceLine": "/* π */ CREATE RECURSIVE VIEW malformed (x) AS SELECT (;",
           "target": "CREATE RECURSIVE VIEW malformed (x) AS"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
         }
       ],
       "warnings": []
@@ -19811,6 +21131,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "CREATE RECURSIVE VIEW malformed (x) AS"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-identifier-length"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -19903,6 +21231,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-add-column",
           "sourceLine": "/* π */ CREATE RECURSIVE VIEW malformed (x) AS SELECT (;",
           "target": "CREATE RECURSIVE VIEW malformed (x) AS"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-add-column"
+          ]
         }
       ],
       "warnings": []
@@ -19999,6 +21335,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "CREATE RECURSIVE VIEW malformed (x) AS"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -20091,6 +21435,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-redundant-index",
           "sourceLine": "/* π */ CREATE RECURSIVE VIEW malformed (x) AS SELECT (;",
           "target": "CREATE RECURSIVE VIEW malformed (x) AS"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
         }
       ],
       "warnings": []
@@ -20187,6 +21539,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "CREATE RECURSIVE VIEW malformed (x) AS"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-require-fk-on-delete"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -20279,6 +21639,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-require-named-constraints",
           "sourceLine": "/* π */ CREATE RECURSIVE VIEW malformed (x) AS SELECT (;",
           "target": "CREATE RECURSIVE VIEW malformed (x) AS"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-require-named-constraints"
+          ]
         }
       ],
       "warnings": []
@@ -20375,6 +21743,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "CREATE RECURSIVE VIEW malformed (x) AS"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -20453,6 +21829,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "CREATE RECURSIVE VIEW top_level_after_body AS SELECT 0x1F"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -20506,6 +21890,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-constraint-validate"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -20559,6 +21951,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -20612,6 +22012,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -20665,6 +22073,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -20718,6 +22134,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-identifier-length"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -20771,6 +22195,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-add-column"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -20824,6 +22256,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -20877,6 +22317,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -20930,6 +22378,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-require-fk-on-delete"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -20983,6 +22439,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-require-named-constraints"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -21036,6 +22500,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -21088,6 +22560,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-constraint-validate",
           "sourceLine": "FROBULATE accounts;",
           "target": "FROBULATE accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-constraint-validate"
+          ]
         }
       ],
       "warnings": []
@@ -21144,6 +22624,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "FROBULATE accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -21196,6 +22684,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-generated-column-predicates",
           "sourceLine": "FROBULATE accounts;",
           "target": "FROBULATE accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
         }
       ],
       "warnings": []
@@ -21252,6 +22748,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "FROBULATE accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -21304,6 +22808,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-identifier-length",
           "sourceLine": "FROBULATE accounts;",
           "target": "FROBULATE accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-identifier-length"
+          ]
         }
       ],
       "warnings": []
@@ -21360,6 +22872,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "FROBULATE accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-add-column"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -21412,6 +22932,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "FROBULATE accounts;",
           "target": "FROBULATE accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
         }
       ],
       "warnings": []
@@ -21468,6 +22996,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "FROBULATE accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -21520,6 +23056,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-require-fk-on-delete",
           "sourceLine": "FROBULATE accounts;",
           "target": "FROBULATE accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-require-fk-on-delete"
+          ]
         }
       ],
       "warnings": []
@@ -21576,6 +23120,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "FROBULATE accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-require-named-constraints"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -21628,6 +23180,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "FROBULATE accounts;",
           "target": "FROBULATE accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
         }
       ],
       "warnings": []
@@ -21695,6 +23255,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "FROBULATE accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-constraint-validate"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -21746,6 +23314,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-fk-index",
           "sourceLine": "FROBULATE accounts;",
           "target": "FROBULATE accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
         }
       ],
       "warnings": []
@@ -21801,6 +23377,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "FROBULATE accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -21852,6 +23436,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-idempotent-insert",
           "sourceLine": "FROBULATE accounts;",
           "target": "FROBULATE accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
         }
       ],
       "warnings": []
@@ -21907,6 +23499,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "FROBULATE accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-identifier-length"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -21958,6 +23558,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-add-column",
           "sourceLine": "FROBULATE accounts;",
           "target": "FROBULATE accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-add-column"
+          ]
         }
       ],
       "warnings": []
@@ -22013,6 +23621,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "FROBULATE accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -22064,6 +23680,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-redundant-index",
           "sourceLine": "FROBULATE accounts;",
           "target": "FROBULATE accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
         }
       ],
       "warnings": []
@@ -22119,6 +23743,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "FROBULATE accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-require-fk-on-delete"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -22172,6 +23804,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "FROBULATE accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-require-named-constraints"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -22223,6 +23863,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "FROBULATE accounts;",
           "target": "FROBULATE accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
         }
       ],
       "warnings": []
@@ -22431,6 +24079,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "FROBULATE accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-constraint-validate"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -22482,6 +24138,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-fk-index",
           "sourceLine": "FROBULATE accounts;",
           "target": "FROBULATE accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
         }
       ],
       "warnings": []
@@ -22537,6 +24201,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "FROBULATE accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -22588,6 +24260,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-idempotent-insert",
           "sourceLine": "FROBULATE accounts;",
           "target": "FROBULATE accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
         }
       ],
       "warnings": []
@@ -22643,6 +24323,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "FROBULATE accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-identifier-length"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -22694,6 +24382,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-add-column",
           "sourceLine": "FROBULATE accounts;",
           "target": "FROBULATE accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-add-column"
+          ]
         }
       ],
       "warnings": []
@@ -22749,6 +24445,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "FROBULATE accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -22800,6 +24504,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-redundant-index",
           "sourceLine": "FROBULATE accounts;",
           "target": "FROBULATE accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
         }
       ],
       "warnings": []
@@ -22855,6 +24567,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "FROBULATE accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-require-fk-on-delete"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -22906,6 +24626,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-require-named-constraints",
           "sourceLine": "FROBULATE accounts;",
           "target": "FROBULATE accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-require-named-constraints"
+          ]
         }
       ],
       "warnings": []
@@ -22961,6 +24689,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "FROBULATE accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -23012,6 +24748,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-constraint-validate",
           "sourceLine": "FROBULATE accounts;",
           "target": "FROBULATE accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-constraint-validate"
+          ]
         }
       ],
       "warnings": []
@@ -23067,6 +24811,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "FROBULATE accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -23118,6 +24870,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-generated-column-predicates",
           "sourceLine": "FROBULATE accounts;",
           "target": "FROBULATE accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
         }
       ],
       "warnings": []
@@ -23173,6 +24933,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "FROBULATE accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -23224,6 +24992,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-identifier-length",
           "sourceLine": "FROBULATE accounts;",
           "target": "FROBULATE accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-identifier-length"
+          ]
         }
       ],
       "warnings": []
@@ -23279,6 +25055,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "FROBULATE accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-add-column"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -23330,6 +25114,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "FROBULATE accounts;",
           "target": "FROBULATE accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
         }
       ],
       "warnings": []
@@ -23385,6 +25177,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "FROBULATE accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -23436,6 +25236,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-require-fk-on-delete",
           "sourceLine": "FROBULATE accounts;",
           "target": "FROBULATE accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-require-fk-on-delete"
+          ]
         }
       ],
       "warnings": []
@@ -23491,6 +25299,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "FROBULATE accounts"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-require-named-constraints"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -23542,6 +25358,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "FROBULATE accounts;",
           "target": "FROBULATE accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
         }
       ],
       "warnings": []
@@ -23597,6 +25421,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-constraint-validate"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -23650,6 +25482,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -23703,6 +25543,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -23756,6 +25604,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -23809,6 +25665,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-identifier-length"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -23862,6 +25726,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-add-column"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -23915,6 +25787,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -23968,6 +25848,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -24021,6 +25909,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-require-fk-on-delete"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -24074,6 +25970,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-require-named-constraints"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -24127,6 +26031,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -24278,6 +26190,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-fk-index",
           "sourceLine": "CREATE PUBLICATION app_publication FOR ALL TABLES;",
           "target": "CREATE PUBLICATION app_publication FOR ALL TABLES"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
         }
       ],
       "warnings": []

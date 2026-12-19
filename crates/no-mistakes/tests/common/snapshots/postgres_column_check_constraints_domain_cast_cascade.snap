@@ -20,6 +20,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:public.items.item_count"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-check-constraints"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -39,6 +47,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-column-check-constraints",
           "sourceLine": "item_count integer,",
           "target": "column:public.items.item_count"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-check-constraints"
+          ]
         }
       ],
       "warnings": [
@@ -62,6 +78,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-column-check-constraints",
           "sourceLine": "item_count integer DEFAULT public.valid_id(1::item_id),",
           "target": "column:public.items.item_count"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-check-constraints"
+          ]
         }
       ],
       "warnings": []
@@ -91,6 +115,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-column-check-constraints",
           "sourceLine": "id integer, item_count integer,",
           "target": "column:public.immediate_items.item_count"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-check-constraints"
+          ]
         }
       ],
       "warnings": []

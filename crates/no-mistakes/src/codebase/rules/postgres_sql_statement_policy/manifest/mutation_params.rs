@@ -90,6 +90,8 @@ impl Scan<'_> {
                                 body,
                                 self.scoping,
                                 symbols.get(1).copied().flatten(),
+                                &self.links,
+                                receiver,
                             )
                         }
                         _ => row_parameter(method, index, seeded),

@@ -7,6 +7,19 @@ fn postgres_sql_statement_policy_scenario_manifests() {
     assert_eq!(RULE, "postgres-sql-statement-policy");
     let root = rules_path(RULE, "fixture", "scenario-manifest");
     let cases = [
+        "scan-freeze",
+        "scan-groups",
+        "scan-flat",
+        "scan-wrap",
+        "scan-reduce-sequence",
+        "scan-reduce-array",
+        "scan-reduce-index",
+        "scan-reduce-object",
+        "scan-reduce-meta",
+        "scan-reduce-scalar",
+        "scan-reduce-or",
+        "scan-reduce-and",
+        "scan-reduce-nullish",
         "scan-nested",
         "scan-reduce-row",
         "scan-alias-push",
@@ -94,6 +107,19 @@ fn postgres_sql_statement_policy_scenario_manifests() {
         &[],
         &[],
     );
+    assert_eq!(reports["scan-freeze"]["exitCode"], 1);
+    assert_eq!(reports["scan-groups"]["exitCode"], 1);
+    assert_eq!(reports["scan-flat"]["exitCode"], 1);
+    assert_eq!(reports["scan-wrap"]["exitCode"], 1);
+    assert_eq!(reports["scan-reduce-sequence"]["exitCode"], 1);
+    assert_eq!(reports["scan-reduce-array"]["exitCode"], 1);
+    assert_eq!(reports["scan-reduce-index"]["exitCode"], 1);
+    assert_eq!(reports["scan-reduce-object"]["exitCode"], 1);
+    assert_eq!(reports["scan-reduce-meta"]["exitCode"], 1);
+    assert_eq!(reports["scan-reduce-scalar"]["exitCode"], 0);
+    assert_eq!(reports["scan-reduce-or"]["exitCode"], 1);
+    assert_eq!(reports["scan-reduce-and"]["exitCode"], 1);
+    assert_eq!(reports["scan-reduce-nullish"]["exitCode"], 1);
     assert_eq!(reports["scan-nested"]["exitCode"], 1);
     assert_eq!(reports["scan-reduce-row"]["exitCode"], 1);
     assert_eq!(reports["scan-alias-push"]["exitCode"], 1);

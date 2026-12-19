@@ -7,6 +7,10 @@ blocking findings, groups repeated advisory explanations with their locations,
 and ends with a count summary. Structured output keeps every finding and
 advisory as a separate entry.
 
+When a finding comes from a rule that a bundled rules skill covers, the report
+names that skill once per skill, so an agent that did not load it can read the
+guidance behind the rule. Rules no skill clearly covers name none.
+
 A JSON Lines baseline keeps each allowance on its own line so reviewers
 can see which sites changed.
 

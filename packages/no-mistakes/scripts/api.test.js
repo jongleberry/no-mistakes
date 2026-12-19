@@ -1193,6 +1193,11 @@ test("check rule selectors and skippedRules report types are publicly exported",
     /export interface SkippedRule \{[\s\S]*?rule: string;[\s\S]*?reason: SkippedRuleReason;[\s\S]*?selector: string;[\s\S]*?applicationIndex\?: number;/,
   );
   assert.match(report, /skippedRules\?: SkippedRule\[\];/);
+  assert.match(
+    report,
+    /export interface SkillPointer \{[\s\S]*?name: string;[\s\S]*?rules: string\[\];/,
+  );
+  assert.match(report, /skills\?: SkillPointer\[\];/);
   const analyzeProject = readFileSync(join(packageRoot, "analyze-project-types.d.ts"), "utf8");
   assert.match(
     analyzeProject,

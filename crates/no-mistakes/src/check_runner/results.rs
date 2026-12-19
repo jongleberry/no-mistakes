@@ -8,7 +8,7 @@ pub use partial::retain_domain_checks;
 mod empty;
 pub use empty::{empty_results, CompletedDomainChecks};
 mod render;
-pub use render::json_value;
+pub use render::{json_value, skills};
 mod model;
 pub use model::{CheckResults, FinalizeInput};
 mod ratchet;

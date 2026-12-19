@@ -7,7 +7,7 @@ pub mod results;
 mod run_all;
 
 pub use no_mistakes::config::v2::schema::{CatalogConflictTreatment, CatalogConflicts};
-pub use results::{empty_results, json_value, CheckResults};
+pub use results::{empty_results, json_value, skills, CheckResults};
 pub use run_all::{run_all_with_evidence, run_all_with_options, AnalysisOptions};
 pub use run_all::{run_all_with_sql_verdicts, write_baseline, write_baseline_allow_growth};
 

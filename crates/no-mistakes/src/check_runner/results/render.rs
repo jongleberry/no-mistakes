@@ -1,4 +1,16 @@
 use super::CheckResults;
+use no_mistakes::codebase::rules::rule_skills::{skill_pointers, SkillPointer};
+
+/// The rules skills that cover this run's blocking and advisory rule findings.
+pub fn skills(results: &CheckResults) -> Vec<SkillPointer> {
+    skill_pointers(
+        results
+            .rules
+            .iter()
+            .chain(&results.advisories)
+            .map(|finding| finding.rule.as_str()),
+    )
+}
 
 pub fn json_value(results: &CheckResults) -> serde_json::Value {
     let CheckResults {
@@ -37,6 +49,10 @@ pub fn json_value(results: &CheckResults) -> serde_json::Value {
         "warnings": warnings,
         "advisories": advisories,
     });
+    let skills = skills(results);
+    if !skills.is_empty() {
+        value["skills"] = serde_json::json!(skills);
+    }
     if let Some(report) = baseline_ratchet {
         value["baselineRatchet"] = serde_json::json!(report);
     }

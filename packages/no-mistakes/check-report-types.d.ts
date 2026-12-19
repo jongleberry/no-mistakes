@@ -76,6 +76,14 @@ export interface SkippedRule {
   applicationIndex?: number;
 }
 
+/** A bundled rules skill that covers some findings in a report. */
+export interface SkillPointer {
+  /** Skill name; `no-mistakes skill <name>` prints its text. */
+  name: string;
+  /** Rule IDs of this report's `rules` and `advisories` findings the skill covers, sorted. */
+  rules: string[];
+}
+
 export interface CheckReport {
   /** Present for both JSON v1 and JSON Lines v2 when baselineRatchet is configured. */
   baselineRatchet?: CheckBaselineReport;
@@ -132,6 +140,11 @@ export interface CheckReport {
   acceptedBounds?: AcceptedStatementBound[];
   /** Configured rules skipped by `only`/`skip` selectors; omitted when empty. */
   skippedRules?: SkippedRule[];
+  /**
+   * Rules skills covering this report's `rules` and `advisories` findings, sorted by name.
+   * Omitted when no finding maps to a skill.
+   */
+  skills?: SkillPointer[];
 }
 
 export type SqlVerdictStatus = "violation" | "proven-clear" | "abstain";

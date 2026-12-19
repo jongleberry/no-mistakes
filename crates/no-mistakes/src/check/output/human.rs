@@ -1,6 +1,6 @@
 use super::text::{diagnostic_line, print_baseline, print_skipped_rules_human};
 use super::SafeText;
-use crate::check_runner::CheckResults;
+use crate::check_runner::{self, CheckResults};
 use crate::human_findings::{
     group_by, locations_preview, outcome_summary, without_location_prefix,
 };
@@ -41,8 +41,18 @@ pub(super) fn print_check_human(results: &CheckResults) {
     }
     print_advisories_human(&results.advisories);
     print_skipped_rules_human(&results.skipped_rules);
+    print_skill_pointers(results);
     if failed || advisories > 0 || baseline_has_output || !results.skipped_rules.is_empty() {
         diagnostic_line!("{}", outcome_summary("check", failed, blocking, advisories));
+    }
+}
+
+fn print_skill_pointers(results: &CheckResults) {
+    for skill in check_runner::skills(results) {
+        let name = &skill.name;
+        diagnostic_line!(
+            "Rules skill for these findings: {name} — load it if you have it; otherwise run: no-mistakes skill {name}"
+        );
     }
 }
 

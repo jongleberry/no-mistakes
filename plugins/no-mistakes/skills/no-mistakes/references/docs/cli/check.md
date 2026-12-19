@@ -239,6 +239,23 @@ individual line. A final `check passed` or `check failed` line summarizes the
 blocking and advisory counts. Structured output keeps one entry per finding or
 advisory.
 
+### Rules skill pointers
+
+When a blocking or advisory rule finding comes from a rule that a bundled rules
+skill covers, `check --format human` prints one line per skill, after the
+findings and before the count summary:
+
+```text
+Rules skill for these findings: postgresql-rules — load it if you have it; otherwise run: no-mistakes skill postgresql-rules
+```
+
+`--format json`, `yml`, and the async `check()` report add a top-level `skills`
+array, sorted by name: `[{ "name": "postgresql-rules", "rules": ["postgres-no-offset"] }]`.
+`rules` lists the rule IDs in this report that the skill covers. The field is
+omitted when no finding maps, and every other field keeps its shape. Markdown,
+GitHub annotation, and paths output do not print it. A rule maps to a skill only
+when the skill's text clearly covers it; run `no-mistakes skill` to list skills.
+
 ### GitHub annotations
 
 `check --format github` prints one GitHub Actions workflow command per finding

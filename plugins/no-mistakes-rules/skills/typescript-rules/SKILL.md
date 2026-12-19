@@ -26,6 +26,7 @@ MUST NOT is a defect. SHOULD NOT needs a stated reason.
 - MUST NOT reassign imported bindings.
 - SHOULD NOT mutate shared module state or parameters unless the mutation is part of their contract.
 - MUST NOT drop `cause` when wrapping an error.
+- MUST NOT pass an `indexOf` or `lastIndexOf` result to `slice` or `substring` without handling `-1` when the text may lack the delimiter; `slice(0, -1)` drops the last character instead of truncating.
 - MUST NOT catch every error and return `null`; return null only for expected statuses.
 - MUST NOT compare, hash, lock, or cache identities in non-normalized form.
 - MUST NOT reuse one variable, key, or flag across concurrent calls so a later call overwrites an earlier one.

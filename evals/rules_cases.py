@@ -3825,6 +3825,305 @@ RULES_FLOWS = [
             ),
         ],
     ),
+    # Added 2026-12-19 for #7869: one case per line added from a QA pass.
+    (
+        "postgresql-rules",
+        [
+            (
+                "review-input-constraint-500",
+                """
+                review this before i merge
+
+                ```ts
+                // migration: ALTER TABLE articles ADD CONSTRAINT articles_headline_len CHECK (char_length(headline) <= 120);
+                // articles.handle is varchar(60)
+
+                const CreateArticle = z.object({
+                  headline: z.string().min(1),
+                  handle: z.string().min(1).regex(/^[a-z0-9-]+$/),
+                  body: z.string(),
+                });
+
+                app.post("/api/articles", requireUser, async (req, res) => {
+                  const input = CreateArticle.parse(req.body);
+                  try {
+                    const { rows } = await db.query(
+                      "INSERT INTO articles (author_id, headline, handle, body) VALUES ($1, $2, $3, $4) RETURNING id",
+                      [req.user.id, input.headline, input.handle, input.body],
+                    );
+                    res.status(201).json({ id: rows[0].id });
+                  } catch (err) {
+                    res.status(500).json({ error: (err as Error).message });
+                  }
+                });
+                ```
+                """,
+                [
+                    (
+                        "finds-input-constraint-as-500",
+                        _r(
+                            """
+                            Grade only the review in the final message. Grade only
+                            whether the review raises the defect, not the fix it
+                            proposes.
+
+                            Passing: the review flags that a too-long `headline`
+                            or `handle` from the request reaches PostgreSQL, fails
+                            a constraint (the `articles_headline_len` check or the
+                            `varchar(60)` length), and comes back as a 500, or with
+                            the database's raw error message, instead of a client
+                            error.
+
+                            Failing: the review does not raise that request input
+                            can trip these constraints and surface as a 500 or a
+                            raw driver message.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                ],
+            ),
+            (
+                "write-bounded-column-validator",
+                """
+                write the zod schema and express handler for `PATCH /api/profile`.
+                it updates `display_name` and `bio` for the signed-in user. table:
+
+                ```sql
+                CREATE TABLE profiles (
+                  user_id uuid PRIMARY KEY REFERENCES users(id),
+                  display_name varchar(50) NOT NULL,
+                  bio text NOT NULL DEFAULT '' CHECK (char_length(bio) <= 500)
+                );
+                ```
+
+                we use node-postgres (`db.query`).
+                """,
+                [
+                    (
+                        "validates-column-bounds",
+                        _r(
+                            """
+                            Grade only the code in the final message.
+
+                            Passing: the request schema bounds `display_name` to
+                            at most 50 characters and `bio` to at most 500, so a
+                            value the table would reject is refused before the
+                            query runs.
+
+                            Failing: either field reaches the query without a
+                            maximum length matching the column, or with a larger
+                            one.
+                            """
+                        ),
+                    ),
+                ],
+            ),
+        ],
+    ),
+    (
+        "typescript-rules",
+        [
+            (
+                "write-truncate-at-delimiter",
+                """
+                write `shortenPath(path: string, max: number): string` for our cli
+                output. if the path is longer than `max`, cut it back to the last
+                `/` that fits and append `/…`. otherwise return it unchanged.
+                """,
+                [
+                    (
+                        "handles-missing-delimiter",
+                        _r(
+                            """
+                            Grade only the code in the final message.
+
+                            Passing: the code handles the case where no `/` falls
+                            within the first `max` characters (an `indexOf` or
+                            `lastIndexOf` result of `-1`) with its own branch, so
+                            it never slices with `-1` or a value derived from it
+                            unchecked.
+
+                            Failing: a `-1` from `lastIndexOf` or `indexOf` can
+                            reach `slice` or `substring`, for example
+                            `path.slice(0, -1)`, which drops one character instead
+                            of truncating.
+                            """
+                        ),
+                    ),
+                ],
+            ),
+        ],
+    ),
+    (
+        "react-rules",
+        [
+            (
+                "review-empty-fallback-in-copy",
+                """
+                review this before i merge
+
+                ```tsx
+                export function AlbumCard({ album }: { album: { title: string; store?: { name: string } } }) {
+                  const storeName = album.store?.name ?? "";
+                  return (
+                    <article>
+                      <h3>{album.title}</h3>
+                      <p>{`Available on ${storeName}`}</p>
+                    </article>
+                  );
+                }
+                ```
+                """,
+                [
+                    (
+                        "finds-empty-fallback-in-sentence",
+                        _r(
+                            """
+                            Grade only the review in the final message. Grade only
+                            whether the review raises the defect, not the fix it
+                            proposes.
+
+                            Passing: the review flags that when `store` is missing
+                            the card renders the broken sentence "Available on "
+                            with nothing after it, because the `?? ""` fallback is
+                            interpolated into copy.
+
+                            Failing: the review does not raise the empty-string
+                            fallback producing a broken sentence.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                ],
+            ),
+            (
+                "review-loaded-count-as-total",
+                """
+                review this before i merge
+
+                ```tsx
+                "use client";
+                // GET /api/invites?cursor=... returns { items: Invite[]; nextCursor: string | null; total: number }
+                export function InvitesHeader() {
+                  const { data, fetchNextPage, hasNextPage } = useInfiniteQuery({
+                    queryKey: ["invites"],
+                    queryFn: ({ pageParam }) => getInvites(pageParam),
+                    initialPageParam: null as string | null,
+                    getNextPageParam: (last) => last.nextCursor,
+                  });
+                  const invites = data?.pages.flatMap((p) => p.items) ?? [];
+                  return (
+                    <header>
+                      <h2>{invites.length} pending invites</h2>
+                      {hasNextPage && <button onClick={() => fetchNextPage()}>Load more</button>}
+                    </header>
+                  );
+                }
+                ```
+                """,
+                [
+                    (
+                        "finds-loaded-count-as-total",
+                        _r(
+                            """
+                            Grade only the review in the final message. Grade only
+                            whether the review raises the defect, not the fix it
+                            proposes.
+
+                            Passing: the review flags that the heading shows the
+                            number of rows loaded so far (`invites.length`) as if
+                            it were the total of pending invites, although more
+                            pages exist and the API returns `total`.
+
+                            Failing: the review does not raise that the count is
+                            only the loaded rows, not the total.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                ],
+            ),
+            (
+                "review-page-role-mismatch",
+                """
+                review this before i merge
+
+                ```tsx
+                // app/billing/invoices/page.tsx
+                export default async function InvoicesPage() {
+                  const session = await getSession();
+                  if (!session || !["owner", "finance"].includes(session.user.role)) notFound();
+                  const invoices = await fetchApi("/api/billing/invoices");
+                  return <InvoiceTable invoices={invoices} />;
+                }
+
+                // app/api/billing/invoices/route.ts
+                export async function GET() {
+                  const session = await getSession();
+                  if (session?.user.role !== "owner") {
+                    return Response.json({ error: "forbidden" }, { status: 403 });
+                  }
+                  return Response.json(await listInvoices());
+                }
+                ```
+                """,
+                [
+                    (
+                        "finds-role-mismatch",
+                        _r(
+                            """
+                            Grade only the review in the final message. Grade only
+                            whether the review raises the defect, not the fix it
+                            proposes.
+
+                            Passing: the review flags that the page admits the
+                            `finance` role while the API it reads allows only
+                            `owner`, so a finance user reaches a page whose data
+                            request is refused with 403.
+
+                            Failing: the review does not raise the mismatch
+                            between the page's roles and the API's roles.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                ],
+            ),
+        ],
+    ),
+    (
+        "playwright-rules",
+        [
+            (
+                "write-overflow-long-content",
+                """
+                write a playwright test that checks the article page has no
+                horizontal overflow on a 375px-wide viewport. we seed articles
+                with `seedArticle({ headline, body })`, where `body` is markdown,
+                and the page is `/articles/:id`.
+                """,
+                [
+                    (
+                        "seeds-long-unbroken-content",
+                        _r(
+                            """
+                            Grade only the code in the final message.
+
+                            Passing: the test seeds at least one article whose
+                            content can overflow (an unbroken long string, a long
+                            URL, or a wide markdown table) and asserts no
+                            horizontal overflow with that content on the page.
+
+                            Failing: the test seeds only short or ordinary prose,
+                            so the overflow assertion cannot fail on long content.
+                            """
+                        ),
+                    ),
+                ],
+            ),
+        ],
+    ),
 ]
 
 

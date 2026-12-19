@@ -100,12 +100,14 @@ fn generate_impacted_checks_with_timing_and_cache(
     let graph_builds = prepared
         .prepared_request()
         .map_or(0, |request| usize::from(request.graph_is_initialized()));
+    // Rule-named checks sharing one command merge into one report entry; keep their names here.
+    let generic_for_skills = generic.clone();
     let checks = merge_generic_checks(prepared.config(), checks, generic);
     let skills = impacted_skills(&SkillSignals {
         config: prepared.config(),
         changed_files: &prepared.changed_files,
         framework_files: &framework_files,
-        checks: &checks,
+        generic_checks: &generic_for_skills,
     });
 
     let stats = prepared.stats();

@@ -181,7 +181,7 @@ fn an_unmapped_framework_and_a_whole_project_check_add_nothing() {
         config: &Default::default(),
         changed_files: &report.changed_files,
         framework_files: &[(crate::tests::TestFramework::Go, vec!["a_test.go".into()])],
-        checks: &report.checks,
+        generic_checks: &report.checks,
     };
     assert!(impacted_skills(&signals).is_empty());
 }
@@ -233,4 +233,16 @@ fn an_action_dir_covers_everything_beneath_it() {
         vec![("github-actions-rules".to_string(), vec![file.to_string()])]
     );
     assert!(rooted(&["services/api/README.md"]).is_empty());
+}
+
+#[test]
+fn rule_named_checks_sharing_one_command_each_keep_their_skill() {
+    let report = report_in("skills-shared-command", &["docs/both.txt"]);
+    assert_eq!(
+        report.checks.len(),
+        1,
+        "the two checks merge into one command"
+    );
+    let skills: Vec<_> = report.skills.iter().map(|s| s.name.as_str()).collect();
+    assert_eq!(skills, ["dependency-rules", "postgresql-rules"]);
 }

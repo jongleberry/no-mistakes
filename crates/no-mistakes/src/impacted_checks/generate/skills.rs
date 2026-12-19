@@ -5,7 +5,7 @@
 //! `queues` globs), a changed file the lockfile classifier or the dependency rules recognize, or
 //! a generic check named after a `check` rule. There is no table from file extension to topic.
 //! Frameworks, languages and topics with no signal here get no pointer.
-use super::super::{CheckCommand, CheckKind, ImpactedChecksSkill};
+use super::super::{CheckCommand, ImpactedChecksSkill};
 use crate::codebase::dependencies::graph::prefix_project_globs;
 use crate::codebase::lockfile::detect_planning_manager;
 use crate::codebase::rules::rule_skills::rule_skill;
@@ -34,7 +34,8 @@ pub(super) struct SkillSignals<'a> {
     pub changed_files: &'a [String],
     /// Selected test files per framework whose plan produced commands.
     pub framework_files: &'a [(TestFramework, Vec<String>)],
-    pub checks: &'a [CheckCommand],
+    /// The configured generic checks before same-command checks merge, so each keeps its name.
+    pub generic_checks: &'a [CheckCommand],
 }
 
 /// One entry per skill, sorted by name; each lists the report files that triggered it.
@@ -54,11 +55,7 @@ pub(super) fn impacted_skills(signals: &SkillSignals<'_>) -> Vec<ImpactedChecksS
             add(skill, &mut files.iter().map(String::as_str));
         }
     }
-    for check in signals
-        .checks
-        .iter()
-        .filter(|c| c.kind == CheckKind::Generic)
-    {
+    for check in signals.generic_checks {
         if let Some(skill) = rule_skill(&check.name) {
             add(skill, &mut check.files.iter().map(String::as_str));
         }

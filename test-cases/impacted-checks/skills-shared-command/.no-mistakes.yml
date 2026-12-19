@@ -1,0 +1,10 @@
+checks:
+  commands:
+    - name: lockfile-allowlist
+      include: ["docs/*.txt"]
+      command: ["no-mistakes", "check", "--root", "."]
+      fileArgs: none
+    - name: postgres-no-offset
+      include: ["docs/*.txt"]
+      command: ["no-mistakes", "check", "--root", "."]
+      fileArgs: none

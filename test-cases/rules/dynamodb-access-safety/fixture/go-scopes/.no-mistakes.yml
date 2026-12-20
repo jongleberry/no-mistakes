@@ -3,6 +3,7 @@ rules:
     scope: repository
     options:
       languages: [go]
+      warnings: report
       schema:
         tables:
           orders: { partitionKey: id }

@@ -88,3 +88,13 @@ func callbackBindings() {
 		localClient.Enqueue(task)
 	})
 }
+
+func readOrders() {
+	store := dynamodb.NewFromConfig(cfg)
+	for active {
+		store.GetItem(ctx, &dynamodb.GetItemInput{TableName: aws.String("orders")})
+		registerCallback(func() {
+			store.GetItem(ctx, &dynamodb.GetItemInput{TableName: aws.String("orders")})
+		})
+	}
+}

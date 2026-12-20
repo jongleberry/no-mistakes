@@ -348,5 +348,16 @@ fn go_scopes_check_json_snapshot() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/rules/dynamodb-access-safety/fixture/go-scopes");
     let config = root.join(".no-mistakes.yml");
+    let path = root.join("main.go");
+    let source = std::fs::read_to_string(&path).unwrap();
+    let facts =
+        no_mistakes_dynamodb_engine::extract_file_facts(&path, "main.go", &source, &[]).unwrap();
+    let loop_lines: Vec<_> = facts
+        .operations
+        .iter()
+        .filter(|op| op.in_loop)
+        .map(|op| op.line)
+        .collect();
+    assert_eq!(loop_lines, [18, 22, 53, 69, 95]);
     crate::check_json_snapshot::assert_saved_fixture("go_scopes", &[("go-scopes", root, config)]);
 }

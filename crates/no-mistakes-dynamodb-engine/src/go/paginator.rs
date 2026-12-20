@@ -7,6 +7,7 @@ use tree_sitter::Node;
 pub(super) struct Read<'a> {
     pub method: &'a str,
     pub line: usize,
+    pub in_loop: bool,
     pub kind: Kind,
     pub pagination: State,
 }
@@ -34,6 +35,7 @@ pub(super) fn read<'s>(
         return Some(Read {
             method,
             line: invocation.start_position().row + 1,
+            in_loop: in_loop(invocation),
             kind,
             pagination,
         });
@@ -81,7 +83,19 @@ pub(super) fn read<'s>(
             kind,
             pagination,
             line: page.start_position().row + 1,
+            in_loop: in_loop(page),
         });
     }
     None
+}
+
+fn in_loop(call: Node<'_>) -> bool {
+    std::iter::successors(call.parent(), Node::parent)
+        .take_while(|node| {
+            !matches!(
+                node.kind(),
+                "func_literal" | "function_declaration" | "method_declaration"
+            )
+        })
+        .any(|node| node.kind() == "for_statement")
 }

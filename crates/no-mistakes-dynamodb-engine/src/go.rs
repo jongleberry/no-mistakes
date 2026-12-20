@@ -57,6 +57,7 @@ pub fn extract(file: &str, source: &str, root: Option<Node<'_>>) -> DynamoFileFa
             let mut op =
                 DynamoOperationFact::new(DynamoLanguage::Go, file.into(), read.line, read.kind);
             op.pagination = read.pagination;
+            op.in_loop = read.in_loop;
             for field in children(body) {
                 if let Some((key, value)) = pair(field, source) {
                     apply(&mut op, key, value, source, aws);

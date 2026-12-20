@@ -136,6 +136,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "dynamodb-access-safety",
           "sourceLine": "pages.NextPage(ctx)",
           "target": "unbounded-paginator"
+        },
+        {
+          "file": "main.go",
+          "line": 95,
+          "message": "DynamoDB read (GetItem/Query) executed inside a loop; consider BatchGetItem or a single range Query.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "store.GetItem(ctx, &dynamodb.GetItemInput{TableName: aws.String(\"orders\")})",
+          "target": "per-row-read"
         }
       ],
       "skills": [

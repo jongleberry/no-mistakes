@@ -17,6 +17,8 @@ mod annotation;
 pub(crate) mod embedded;
 #[path = "file/program_heads.rs"]
 mod heads;
+#[path = "file/importer_evidence.rs"]
+mod importer_evidence;
 mod sql_identifier;
 pub(crate) use sql_identifier::policy_selected;
 
@@ -33,6 +35,8 @@ pub(crate) struct PostgresFileFacts {
     pub(crate) query_annotation_heads: Option<Arc<query_annotation::heads::AnnotationHeads>>,
     pub(crate) lock_reason_syntax: Option<LockReasonSyntax>,
     pub(crate) sql_identifier_syntax: sql_identifier_syntax::FileFacts,
+    /// `None` when the module's program was not read for it.
+    pub(crate) importer_evidence: Option<Vec<importer_evidence::Hazard>>,
 }
 
 impl PostgresFileFacts {

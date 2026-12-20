@@ -163,6 +163,7 @@ pub(super) fn owned_files<'a>(
 
 fn parse(file: &Path, sources: &SourceStore) -> Option<syntax::Parsed> {
     let source = sources.read_path(file).ok()?;
+    sources.record_rust_parse();
     let syntax = syn::parse_file(&source);
     if let Some(plan) = sources.rust_scans.get() {
         plan.project(file, syntax.as_ref());

@@ -33,5 +33,47 @@
     "file": "eslint-snippets/fixture/no-sequential-independent-awaits/invalid.mjs",
     "line": 28,
     "message": "Batch these 3 independent awaits with Promise.all, a helper, or a single query."
+  },
+  {
+    "code": "no-mistakes(no-sequential-independent-awaits)",
+    "column": 3,
+    "file": "eslint-snippets/fixture/no-sequential-independent-awaits/invalid.mjs",
+    "line": 35,
+    "message": "Batch these 3 independent awaits with Promise.all, a helper, or a single query."
+  },
+  {
+    "code": "no-mistakes(no-sequential-independent-awaits)",
+    "column": 3,
+    "file": "eslint-snippets/fixture/no-sequential-independent-awaits/invalid.mjs",
+    "line": 40,
+    "message": "Batch these 3 independent awaits with Promise.all, a helper, or a single query."
+  },
+  {
+    "code": "no-mistakes(no-sequential-independent-awaits)",
+    "column": 3,
+    "file": "eslint-snippets/fixture/no-sequential-independent-awaits/invalid.mjs",
+    "line": 45,
+    "message": "Batch these 3 independent awaits with Promise.all, a helper, or a single query."
+  },
+  {
+    "code": "no-mistakes(no-sequential-independent-awaits)",
+    "column": 3,
+    "file": "eslint-snippets/fixture/no-sequential-independent-awaits/invalid.mjs",
+    "line": 52,
+    "message": "Batch these 3 independent awaits with Promise.all, a helper, or a single query."
+  },
+  {
+    "code": "no-mistakes(no-sequential-independent-awaits)",
+    "column": 3,
+    "file": "eslint-snippets/fixture/no-sequential-independent-awaits/invalid.mjs",
+    "line": 58,
+    "message": "Batch these 3 independent awaits with Promise.all, a helper, or a single query."
+  },
+  {
+    "code": "no-mistakes(no-sequential-independent-awaits)",
+    "column": 3,
+    "file": "eslint-snippets/fixture/no-sequential-independent-awaits/invalid.mjs",
+    "line": 63,
+    "message": "Batch these 3 independent awaits with Promise.all, a helper, or a single query."
   }
 ]

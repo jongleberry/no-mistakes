@@ -69,11 +69,11 @@ fn emit_fixture_edges(
                 targets.insert(*target);
             }
         }
-        let reader = NodeId::file_in(interner, file);
+        let reader = intern_file(interner, file);
         for &target in computed.union(&confirmed) {
             let endpoint = endpoints
                 .entry(target)
-                .or_insert_with(|| NodeId::file_in(interner, target));
+                .or_insert_with(|| intern_file(interner, target));
             edges.push((reader.clone(), endpoint.clone(), EdgeKind::Resource));
         }
         // Only an exact edge from this same reader supersedes its prefix.
@@ -184,3 +184,12 @@ fn resolve_fixture_spec<'a>(
     }
     &[]
 }
+
+fn intern_file(interner: &PathInterner, path: &Path) -> NodeId {
+    if let Some(observer) = crate::diagnostics::current() {
+        observer.increment("rust.fixture_file_interns", 1);
+    }
+    NodeId::file_in(interner, path)
+}
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod tests;

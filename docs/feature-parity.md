@@ -1572,6 +1572,15 @@ Go, Rust, Rails, PHP, Java, Kotlin, Elixir, and Dart. Aside from the shipped
 `no-mistakes swift importers|test-targets` CLI, no additional per-language CLIs
 are planned.
 
+Swift reference edges include bare lowercase calls and macro uses such as
+`#greetingMacro`. Within a package, known targets see their own declarations
+and declared dependencies. Unrelated sibling libraries and tests stay separate.
+C# delegate names participate in .NET reference edges alongside types. Member
+names alone do not create those edges. Symbol queries use receiver information
+for members, including lowercase methods and implicit interface members.
+Quoted examples do not count as calls. A symbol with multiple declaration
+kinds has a separate first line for each kind in both CLI and Node results.
+
 Structured PostgreSQL source facts expose trigger event kinds and quoted UPDATE
 OF identifiers, cast type components, literal EXECUTE concatenations, USING
 expressions, unquoted INTO command terminators, and structural expression
@@ -1592,10 +1601,16 @@ TypeScript [finite set comparisons](rules/finite-set-consistency.md) report
 missing and stale registry values from named declarations across files in
 CLI and async Node checks.
 
-TS/JS [forbidden lint suppression checks](rules/forbidden-lint-suppressions.md)
-use AST comment facts through CLI and async Node `check()`/`analyzeProject()`.
-Configured file globs, exact rule IDs, literal rule prefixes, and opt-in blanket
-or TypeScript directive bans have the same finding locations and targets.
+TS/JS, C#, and Swift [forbidden lint suppression checks](rules/forbidden-lint-suppressions.md)
+use AST comment/attribute facts (`eslint-disable*`, `oxlint-disable*`, opt-in
+`@ts-ignore`/`@ts-expect-error`, C# `#pragma warning disable` and
+`[SuppressMessage]`, and Swift `swiftlint:disable*`) through CLI and async Node
+`check()`/`analyzeProject()`. Rust inline allowances are handled by
+[`rust-no-inline-allows`](rules/rust-no-inline-allows.md). Configured file
+globs, exact rule IDs, literal rule prefixes, and opt-in blanket or TypeScript
+directive bans have the same finding locations and targets; C# and Swift syntax
+errors and dynamic `SuppressMessage` `checkId` expressions fail closed in
+`incomplete`.
 
 TS/JS production export consumers can be checked with explicit test/helper scope through [`production-exports-only-used-by-tests`](rules/production-exports-only-used-by-tests.md), available through CLI and async Node check reports. Static named aliases and re-exports preserve symbol ownership; dynamic or unresolved relationships follow the shared uncertainty policy. Exact `platformConsumedExports` entries can declare known platform consumers for selected names in root-relative files; sibling exports retain ordinary analysis. Next.js projects exempt the framework-consumed names on App Router, Pages Router, `proxy`, and `instrumentation-client` files. Identical star-reexport origins stay one symbol, and a tsconfig `paths` pattern match decides alias ownership.
 

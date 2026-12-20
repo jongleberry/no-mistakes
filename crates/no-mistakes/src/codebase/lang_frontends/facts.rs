@@ -11,6 +11,7 @@ pub(crate) struct LangFileFacts {
     pub declarations: Vec<String>,
     pub declaration_lines: Vec<u32>,
     pub declaration_kinds: Vec<&'static str>,
+    pub capture_lines: BTreeMap<String, u32>,
     pub re_exports: Vec<super::declaration_lines::ReExportAlias>,
     pub references: Vec<String>,
     pub route_handlers: Vec<(String, String)>,
@@ -21,7 +22,6 @@ pub(crate) struct LangFileFacts {
     pub queue_workers: Vec<String>,
     pub mods: Vec<String>,
 }
-
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct SubjectSymbols {
     pub namespace: String,

@@ -6,6 +6,40 @@ use super::{
     UnaryOperator,
 };
 type FindShape<'a> = ((u32, u32), &'a str, &'a str, Option<Vec<String>>);
+fn subject<'a>(
+    expr: &'a Expression<'a>,
+) -> Option<(&'a oxc_ast::ast::IdentifierReference<'a>, &'a str)> {
+    match unwrap_ts_wrappers(expr) {
+        Expression::StaticMemberExpression(field) => {
+            let Expression::Identifier(obj) = unwrap_ts_wrappers(&field.object) else {
+                return None;
+            };
+            Some((obj, field.property.name.as_str()))
+        }
+        Expression::Identifier(obj) => Some((obj, "")),
+        _ => None,
+    }
+}
+
+fn rhs_keys(
+    expr: &Expression<'_>,
+    param: &str,
+    resolve: impl FnOnce(&str) -> Option<String>,
+    choose: impl FnOnce(&oxc_ast::ast::ConditionalExpression<'_>, [String; 2]) -> Option<Vec<String>>,
+) -> Option<Option<Vec<String>>> {
+    match unwrap_ts_wrappers(expr) {
+        Expression::ConditionalExpression(c) if choice::selector(c)? != param => Some(Some(
+            choose(c, [literal(&c.consequent)?, literal(&c.alternate)?])?,
+        )),
+        key @ Expression::StringLiteral(_) => Some(Some(vec![literal(key)?])),
+        Expression::Identifier(key) if key.name != param => {
+            Some(resolve(key.name.as_str()).map(|s| vec![s]))
+        }
+        Expression::Identifier(_) => Some(None),
+        _ => None,
+    }
+}
+
 pub(super) fn shape<'a>(
     c: &'a CallExpression<'_>,
     resolve: impl FnOnce(&str) -> Option<String>,
@@ -32,12 +66,7 @@ pub(super) fn shape<'a>(
     let Expression::BinaryExpression(b) = unwrap_ts_wrappers(f.body.as_expression()?) else {
         return None;
     };
-    let Expression::StaticMemberExpression(field) = unwrap_ts_wrappers(&b.left) else {
-        return None;
-    };
-    let Expression::Identifier(obj) = unwrap_ts_wrappers(&field.object) else {
-        return None;
-    };
+    let (obj, field) = subject(&b.left)?;
     if f.r#async || obj.name != id.name || b.operator != BinaryOperator::StrictEquality {
         return None;
     }
@@ -47,21 +76,8 @@ pub(super) fn shape<'a>(
     Some((
         (xs.span.start, obj.span.start),
         xs.name.as_str(),
-        field.property.name.as_str(),
-        match unwrap_ts_wrappers(&b.right) {
-            Expression::ConditionalExpression(c) if choice::selector(c)? != id.name.as_str() => {
-                Some(choose(
-                    c,
-                    [literal(&c.consequent)?, literal(&c.alternate)?],
-                )?)
-            }
-            key @ Expression::StringLiteral(_) => Some(vec![literal(key)?]),
-            Expression::Identifier(key) if key.name != id.name => {
-                resolve(key.name.as_str()).map(|s| vec![s])
-            }
-            Expression::Identifier(_) => None,
-            _ => return None,
-        },
+        field,
+        rhs_keys(&b.right, id.name.as_str(), resolve, choose)?,
     ))
 }
 

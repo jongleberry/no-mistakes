@@ -162,6 +162,6 @@ fn collect_symbol_import_selectors_file(
     collect_dynamic_and_side_effect_selectors(
         &inputs, file_facts, exported, &mut edges, &mut sites, imports,
     );
-    collect_created_require_selectors(&inputs, file_facts, &mut edges, &mut sites);
+
     (edges, sites)
 }

@@ -68,3 +68,29 @@ fn every_file_is_parsed_once_across_profiles() {
 fn a_run_without_pending_imports_has_nothing_to_join() {
     assert!(!super::has_candidates(&FileIdMap::default()));
 }
+
+#[test]
+fn followup_files_are_parsed_once_across_profiles() {
+    let parsed = parses("imported-element-type-followups");
+    assert!(parsed.values().all(|count| *count == 1), "{parsed:?}");
+    for importer in [
+        "queries/find-string.mts",
+        "queries/find-object.mts",
+        "queries/scoped-type.mts",
+        "queries/big-union.mts",
+        "queries/indexed-read-filter.mts",
+    ] {
+        assert_eq!(parsed.get(importer), Some(&1), "{importer}: {parsed:?}");
+    }
+    for exporter in [
+        "shared/providers.mts",
+        "shared/barrel.mts",
+        "shared/targets.mts",
+        "shared/big-union.mts",
+        "shared/indexed-read-tables.mts",
+        "other/read-index.mts",
+        "other/unrelated.mts",
+    ] {
+        assert_eq!(parsed.get(exporter), Some(&1), "{exporter}: {parsed:?}");
+    }
+}

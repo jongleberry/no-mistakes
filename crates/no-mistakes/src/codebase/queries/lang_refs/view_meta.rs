@@ -1,11 +1,10 @@
 use super::view::Facts;
 use std::path::Path;
 
-pub(super) fn declaration_info_in(
-    facts: &Facts,
+pub(super) fn declarations<'a>(
+    facts: &'a Facts,
     path: &Path,
-    name: &str,
-) -> Option<(u32, &'static str)> {
+) -> Option<impl Iterator<Item = (&'a String, u32, &'static str)>> {
     let (decls, lines, kinds) = match facts {
         Facts::Lang(facts, project, _) => {
             let file = project(facts).files.get(path)?;
@@ -32,12 +31,13 @@ pub(super) fn declaration_info_in(
             )
         }
     };
-    let index = decls
-        .binary_search_by(|item| item.as_str().cmp(name))
-        .ok()?;
-    let line = lines.get(index).copied()?;
-    let kind = kinds.get(index).copied().unwrap_or("declaration");
-    Some((line, kind))
+    Some(
+        decls
+            .iter()
+            .zip(lines)
+            .enumerate()
+            .map(|(i, (name, line))| (name, *line, kinds.get(i).copied().unwrap_or("declaration"))),
+    )
 }
 
 pub(super) fn is_test_file(facts: &Facts, root: &Path, path: &Path, runnable_only: bool) -> bool {
@@ -126,4 +126,16 @@ fn re_export_source_matches(
         (Some(re_mod), None) => !facts.files_by_module.contains_key(re_mod),
         (None, Some(_)) => false,
     }
+}
+
+pub(super) fn capture_line(facts: &Facts, path: &Path, name: &str) -> Option<u32> {
+    let Facts::Lang(collected, project, _) = facts else {
+        return None;
+    };
+    project(collected)
+        .files
+        .get(path)?
+        .capture_lines
+        .get(name)
+        .copied()
 }

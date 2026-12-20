@@ -26,6 +26,7 @@ require("./api-tests/declarations-queue-factories");
 require("./api-tests/queue-single-flight");
 require("./api-tests/declarations-executor-diagnostics");
 require("./api-tests/declarations-analysis");
+require("./api-tests/declarations-export-kind");
 require("./api-tests/declarations-sql");
 require("./api-tests/declarations-audit");
 require("./api-tests/declarations-runtime");
@@ -256,6 +257,12 @@ test("forbidden lint suppression options expose exact directive choices", () => 
     "oxlint-disable-next-line",
     "@ts-ignore",
     "@ts-expect-error",
+    "#pragma warning disable",
+    "SuppressMessage",
+    "swiftlint:disable",
+    "swiftlint:disable:this",
+    "swiftlint:disable:next",
+    "swiftlint:disable:previous",
   ]) {
     assert.ok(declaration.includes(`"${directive}"`));
   }

@@ -85,6 +85,7 @@ pub(super) fn collect(
     let workspace = std::sync::OnceLock::new();
     let resolver = std::sync::OnceLock::new();
     let mut support = false;
+    let mut literal_support = literal_support::LiteralSupport::default();
     let typed = request
         .plan
         .embedded_sql_options
@@ -106,6 +107,35 @@ pub(super) fn collect(
                 })
             })
             .collect::<Vec<_>>();
+        let resolve = |specifier: &str, from: &std::path::Path| {
+            let visible = visible.get_or_init(|| {
+                request
+                    .sources
+                    .inventory()
+                    .paths()
+                    .iter()
+                    .cloned()
+                    .collect::<PathSet>()
+            });
+            let workspace = workspace.get_or_init(|| session.workspace(&request.root));
+            let resolver = resolver.get_or_init(|| {
+                ScopedImportResolver::new_in_session(
+                    request.plan.query_annotation_catalog.as_ref().unwrap(),
+                    visible,
+                    session,
+                )
+            });
+            resolver.resolve(specifier, from).or_else(|| {
+                resolver.workspace_target(
+                    workspace,
+                    specifier,
+                    from,
+                    &visible,
+                    WorkspaceLoadKind::Import,
+                )
+            })
+        };
+        literal_support.absorb(id, &results, demands, &mut pending, &resolve);
         support |= results.iter().any(|result| {
             result.1.iter().zip(&result.2).any(|(variant, facts)| {
                 variant.request == id
@@ -136,33 +166,9 @@ pub(super) fn collect(
                 )
                 .chain(facts.ts.star_reexport_specifiers.iter().map(String::as_str));
             for specifier in specifiers {
-                let visible = visible.get_or_init(|| {
-                    request
-                        .sources
-                        .inventory()
-                        .paths()
-                        .iter()
-                        .cloned()
-                        .collect::<PathSet>()
-                });
-                let workspace = workspace.get_or_init(|| session.workspace(&request.root));
-                let resolver = resolver.get_or_init(|| {
-                    ScopedImportResolver::new_in_session(
-                        request.plan.query_annotation_catalog.as_ref().unwrap(),
-                        visible,
-                        session,
-                    )
-                });
-                let target = resolver.resolve(specifier, &result.0).or_else(|| {
-                    resolver.workspace_target(
-                        workspace,
-                        specifier,
-                        &result.0,
-                        &visible,
-                        WorkspaceLoadKind::Import,
-                    )
-                });
-                if let Some(target) = target.filter(|target| demands.contains_key(target)) {
+                if let Some(target) =
+                    resolve(specifier, &result.0).filter(|target| demands.contains_key(target))
+                {
                     pending.insert(target);
                 }
             }
@@ -173,6 +179,7 @@ pub(super) fn collect(
         for variant in variants.iter_mut().filter(|variant| variant.request == id) {
             let original_ts = variant.plan.collected_ts_plan();
             variant.plan.graph.include(original_ts);
+            variant.plan.postgres_importer_evidence |= literal_support.importer_evidence_needed;
             variant.plan.embedded_sql = false;
             variant.plan.embedded_sql_options.clear();
             variant.plan.embedded_sql_head_calls_only.clear();
@@ -181,6 +188,7 @@ pub(super) fn collect(
     collected
 }
 
+mod literal_support;
 pub(super) mod seeds;
 #[cfg(test)]
 mod tests;

@@ -2,10 +2,10 @@
 //!
 //! The walk sees one file, so it records which imported names could be closed
 //! sets. The request-wide projection resolves them and fills deferred templates.
-use super::{Program, Row, Rows, ScopeVisitor, Statement};
+use super::{Row, Rows, ScopeVisitor};
 use crate::fx::FxHashMap;
 
-use oxc_ast::ast::ImportDeclarationSpecifier;
+use std::collections::BTreeMap;
 
 mod exported;
 pub use exported::{ExportedLiterals, ModuleLiterals};
@@ -19,6 +19,8 @@ pub enum ImportKind {
     Query,
     /// A list filtered at runtime, whose members another module could change.
     Filter,
+    /// A list queried through a guarded `.find`, whose members another module could change.
+    Find,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
@@ -35,20 +37,40 @@ pub struct ImportedLiterals {
     types: FxHashMap<String, Vec<String>>,
     queries: FxHashMap<String, Vec<String>>,
     lists: FxHashMap<String, Vec<String>>,
+    pub(super) finds: FxHashMap<String, Vec<BTreeMap<String, String>>>,
 }
 
 impl ImportedLiterals {
     pub fn insert(&mut self, request: &ImportRequest, values: Vec<String>) {
-        let names = match request.kind {
-            ImportKind::Type => &mut self.types,
-            ImportKind::Query => &mut self.queries,
-            ImportKind::Filter => &mut self.lists,
-        };
-        names.insert(request.local.clone(), values);
+        match request.kind {
+            ImportKind::Type => {
+                self.types.insert(request.local.clone(), values);
+            }
+            ImportKind::Query => {
+                self.queries.insert(request.local.clone(), values);
+            }
+            ImportKind::Filter => {
+                self.lists.insert(request.local.clone(), values);
+            }
+            ImportKind::Find => {
+                let rows = values
+                    .into_iter()
+                    .map(|value| BTreeMap::from([(String::new(), value)]))
+                    .collect();
+                self.finds.insert(request.local.clone(), rows);
+            }
+        }
+    }
+
+    pub fn insert_rows(&mut self, request: &ImportRequest, rows: Vec<BTreeMap<String, String>>) {
+        self.finds.insert(request.local.clone(), rows);
     }
 
     pub fn is_empty(&self) -> bool {
-        self.types.is_empty() && self.queries.is_empty() && self.lists.is_empty()
+        self.types.is_empty()
+            && self.queries.is_empty()
+            && self.lists.is_empty()
+            && self.finds.is_empty()
     }
 
     pub(super) fn get(&self, name: &str, kind: ImportKind) -> Option<&Vec<String>> {
@@ -56,6 +78,7 @@ impl ImportedLiterals {
             ImportKind::Type => &self.types,
             ImportKind::Query => &self.queries,
             ImportKind::Filter => &self.lists,
+            ImportKind::Find => return None,
         }
         .get(name)
     }
@@ -69,6 +92,7 @@ impl ScopeVisitor<'_> {
             Some(super::deferred::List {
                 name: name.to_owned(),
                 kind: ImportKind::Type,
+                find: None,
                 guards: Vec::new(),
                 predicates: vec![],
             }),
@@ -98,58 +122,5 @@ impl ScopeVisitor<'_> {
     }
 }
 
-/// Every use of a named import that another module's literals could close.
-pub(in crate::embedded) fn import_requests(
-    facts: &crate::embedded::EmbeddedSqlFileFacts,
-    program: &Program<'_>,
-) -> Vec<ImportRequest> {
-    let mut names = FxHashMap::default();
-    for statement in &program.body {
-        let Statement::ImportDeclaration(import) = statement else {
-            continue;
-        };
-        let specifier = no_mistakes_ts_facts::ast::js_literal(&import.source).into_owned();
-        for binding in import.specifiers.iter().flatten() {
-            if let ImportDeclarationSpecifier::ImportSpecifier(named) = binding {
-                let imported = no_mistakes_ts_facts::ast::module_export_name(&named.imported);
-                names.insert(
-                    named.local.name.as_str(),
-                    (specifier.clone(), imported.into_owned()),
-                );
-            }
-        }
-    }
-    let mut uses = Vec::new();
-    collect_requests(facts, &mut uses);
-    if let Some(trusted) = &facts.pending_relative.export_trust {
-        collect_requests(&trusted.facts, &mut uses);
-    }
-    uses.sort();
-    uses.dedup();
-    uses.into_iter()
-        .filter_map(|(local, kind)| {
-            let (specifier, imported) = names.get(local.as_str())?.clone();
-            Some(ImportRequest {
-                specifier,
-                imported,
-                local,
-                kind,
-            })
-        })
-        .collect()
-}
-
-fn collect_requests(
-    facts: &crate::embedded::EmbeddedSqlFileFacts,
-    uses: &mut Vec<(String, ImportKind)>,
-) {
-    for call in facts
-        .calls
-        .iter()
-        .chain(facts.pending_relative.calls.iter().map(|p| &p.call))
-    {
-        if let Some(template) = &call.deferred_template {
-            template.requests(uses);
-        }
-    }
-}
+mod requests;
+pub(in crate::embedded) use requests::import_requests;

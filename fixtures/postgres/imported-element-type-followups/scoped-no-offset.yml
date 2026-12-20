@@ -1,0 +1,9 @@
+reportUnusedDisableDirectives: ignore
+effort: max
+rules:
+  - rule: postgres-no-offset
+    scope: repository
+    severity: error
+    options:
+      include: ['queries/**/*.mts']
+      importSpecifier: '@example/db'

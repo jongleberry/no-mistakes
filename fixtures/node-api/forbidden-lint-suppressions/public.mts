@@ -12,6 +12,12 @@ const directives: ForbiddenLintSuppressionDirective[] = [
   "oxlint-disable-next-line",
   "@ts-ignore",
   "@ts-expect-error",
+  "#pragma warning disable",
+  "SuppressMessage",
+  "swiftlint:disable",
+  "swiftlint:disable:this",
+  "swiftlint:disable:next",
+  "swiftlint:disable:previous",
 ];
 const options: ForbiddenLintSuppressionsOptions = {
   files: ["src/**/*.tsx"],

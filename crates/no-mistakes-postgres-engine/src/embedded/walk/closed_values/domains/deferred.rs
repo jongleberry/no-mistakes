@@ -1,10 +1,7 @@
 //! Keep unresolved annotations separate from concrete rows. An unresolved
 //! import must never provide a value to local SQL recovery.
 use super::imported::{ImportKind, ImportedLiterals};
-use super::{
-    unwrap_ts_wrappers, BindingIdentifier, Domains, Expression, ScopeVisitor, TSType,
-    TSTypeQueryExprName,
-};
+use super::{BindingIdentifier, Domains, ScopeVisitor, TSType, TSTypeQueryExprName};
 use crate::fx::FxHashMap;
 use oxc_ast::ast::TSTypeName;
 
@@ -12,6 +9,7 @@ use oxc_ast::ast::TSTypeName;
 pub(in crate::embedded::walk) struct List {
     pub name: String,
     pub kind: ImportKind,
+    pub find: Option<super::pending_find::Find>,
     pub guards: Vec<super::DomainGuard>,
     pub predicates: Vec<super::filters::Predicate>,
 }
@@ -21,6 +19,9 @@ impl List {
         &self,
         imports: &ImportedLiterals,
     ) -> Option<Vec<String>> {
+        if let Some(find) = &self.find {
+            return find.resolve(imports.finds.get(&self.name)?, &self.guards);
+        }
         let mut values = imports.get(&self.name, self.kind)?.to_vec();
         values.retain(|v| self.predicates.iter().all(|predicate| predicate.matches(v)));
         if values.is_empty() {
@@ -84,6 +85,7 @@ impl ScopeVisitor<'_> {
                     self.domains().import_names.contains(name).then(|| List {
                         name: name.to_owned(),
                         kind: ImportKind::Query,
+                        find: None,
                         guards: Vec::new(),
                         predicates: vec![],
                     })
@@ -105,33 +107,6 @@ impl ScopeVisitor<'_> {
                 frame.insert(id.name.to_string(), (id.span.start, list));
             }
         }
-    }
-    pub(in crate::embedded::walk) fn deferred_column(
-        &self,
-        expr: &Expression<'_>,
-    ) -> Option<(u32, List)> {
-        let (id, list) = self.deferred_binding(expr)?;
-        let mut column = list.clone();
-        column.guards.extend(
-            self.domains()
-                .domain_guards
-                .iter()
-                .filter(|g| g.domain == *id && g.key.is_empty())
-                .cloned(),
-        );
-        Some((*id, column))
-    }
-
-    pub(super) fn deferred_binding(&self, expr: &Expression<'_>) -> Option<&(u32, List)> {
-        let Expression::Identifier(id) = unwrap_ts_wrappers(expr) else {
-            return None;
-        };
-        let name = id.name.as_str();
-        self.domains()
-            .deferred
-            .bindings
-            .get(self.domain_scope(name)?)?
-            .get(name)
     }
 }
 

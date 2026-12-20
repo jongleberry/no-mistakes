@@ -356,23 +356,23 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "create-require": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
-      "advisories": [
-        {
-          "file": "tests/loader.test.mts",
-          "line": 6,
-          "message": "cannot analyze production export importers: symbol consumers of `value` include an unknown import selector: tests/loader.test.mts:6 `../src/api.mjs` (dynamic or require selector); use explicit named imports and statically analyzable exports",
-          "rule": "production-exports-only-used-by-tests",
-          "sourceLine": "export const api = require(\"../src/api.mjs\");",
-          "target": "unanalyzable"
-        }
-      ],
+      "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [],
+      "rules": [
+        {
+          "file": "src/api.mts",
+          "line": 1,
+          "message": "production export `value` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export const value = 1;",
+          "target": "value"
+        }
+      ],
       "skills": [
         {
           "name": "testing-rules",
@@ -528,6 +528,80 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "production export `value` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "export const value = 1;",
+          "target": "value"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "created-require-forms": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/api.cjs",
+          "line": 1,
+          "message": "production export `bound` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "module.exports = { bound: 1, inline: 2, unused: 3 };",
+          "target": "bound"
+        },
+        {
+          "file": "src/api.cjs",
+          "line": 1,
+          "message": "production export `inline` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "module.exports = { bound: 1, inline: 2, unused: 3 };",
+          "target": "inline"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "literal-require": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/config.cjs",
+          "line": 1,
+          "message": "production export `rules` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "module.exports = { rules: [require(\"./x.cjs\")] };",
+          "target": "rules"
+        },
+        {
+          "file": "src/y.cjs",
+          "line": 1,
+          "message": "production export `value` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "module.exports = { value: 1, unused: 2 };",
           "target": "value"
         }
       ],
@@ -767,6 +841,81 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "require-receivers": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/consumer.cjs",
+          "line": 1,
+          "message": "cannot analyze production export importers: production export consumers for `run`, `value` include unknown import selectors: src/consumer.cjs:1 `./direct.cjs` (dynamic or require selector); use explicit named imports and statically analyzable exports",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "require('./direct.cjs').run();",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/consumer.cjs",
+          "line": 2,
+          "message": "cannot analyze production export importers: production export consumers for `run`, `value` include unknown import selectors: src/consumer.cjs:2 `./bound.cjs` (dynamic or require selector); use explicit named imports and statically analyzable exports",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "const api = require('./bound.cjs');",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/safe.mjs",
+          "line": 2,
+          "message": "production export `safeSibling` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export const safeSibling = 2;",
+          "target": "safeSibling"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "require-stars": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/selected.mjs",
+          "line": 2,
+          "message": "production export `sibling` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export const sibling = 2;",
+          "target": "sibling"
+        }
+      ],
       "skills": [
         {
           "name": "testing-rules",

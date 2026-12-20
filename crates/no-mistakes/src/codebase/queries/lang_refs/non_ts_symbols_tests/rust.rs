@@ -167,3 +167,17 @@ fn rust_malformed_file_uses_syntax_masked_fallback() {
         false
     );
 }
+
+#[test]
+fn only_template_captures_count_at_the_literal_line() {
+    let root = root();
+    let file = "rustpkg/src/greeter.rs";
+    assert_eq!(
+        call_val(&root, file, "FORMAT_ONLY_LIMIT")["callSites"][0]["line"],
+        10
+    );
+    assert_eq!(
+        dead_row(&dead_val(&root, file, &[]), "SAMPLE_LIMIT")["referenced"],
+        false
+    );
+}

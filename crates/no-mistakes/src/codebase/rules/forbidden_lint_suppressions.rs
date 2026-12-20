@@ -14,9 +14,31 @@ use std::{
     sync::Arc,
 };
 mod comments;
+mod csharp;
 pub(in crate::codebase::rules) mod options;
+mod swift;
 pub(crate) use comments::{collect_opaque, Suppression};
 pub const RULE_ID: &str = "forbidden-lint-suppressions";
+
+pub(crate) fn is_supported_source(path: &Path) -> bool {
+    crate::codebase::dependencies::extract::is_indexable(path)
+        || csharp::is_csharp_source(path)
+        || swift::is_swift_source(path)
+}
+
+pub(crate) fn collect_non_ts_opaque(
+    path: &Path,
+    source: &str,
+) -> (Box<dyn std::any::Any + Send + Sync>, Option<String>) {
+    let (items, error) = if csharp::is_csharp_source(path) {
+        csharp::collect(source)
+    } else if swift::is_swift_source(path) {
+        swift::collect(source)
+    } else {
+        (Vec::new(), None)
+    };
+    (Box::new(items), error)
+}
 
 /// Exact configured scope, shared by fact preparation and finding projection.
 #[doc(hidden)]
@@ -58,7 +80,7 @@ fn application_files(
     Ok(files
         .iter()
         .filter(|path| {
-            crate::codebase::dependencies::extract::is_indexable(path)
+            is_supported_source(path)
                 && filter.is_match(path)
                 && matcher.is_match(&relative_slash_path(root, path))
                 && (!rule.include.is_empty()
@@ -113,9 +135,7 @@ pub(crate) fn check_prepared(
                 .map(Vec::as_slice)
                 .with_context(|| format!("{RULE_ID}: missing prepared comment facts for {file}"))?;
             for comment in comments.iter().filter(|c| options.enabled(&c.directive)) {
-                let targets: Vec<&str> = if comment.directive.starts_with('@') { vec![&comment.directive] }
-                    else if comment.rules.is_empty() && options.ban_blanket_disable { vec!["*"] }
-                    else { comment.rules.iter().filter(|v| options.banned(v)).map(String::as_str).collect() };
+                let targets = finding_targets(comment, &options);
                 for target in targets {
                     let explanation = options.message.as_deref().unwrap_or("These lint rules must remain enforced; remove the suppression and fix the underlying code.");
                     findings.push(RuleFinding { causes: Vec::new(), rule: RULE_ID.into(), file: file.clone(), line: comment.line,
@@ -143,5 +163,34 @@ fn normalized_inputs(root: &Path, files: &[PathBuf]) -> (PathBuf, Vec<PathBuf>) 
     (root, files)
 }
 
+fn finding_targets<'a>(comment: &'a Suppression, options: &options::Options) -> Vec<&'a str> {
+    if comment.directive.starts_with('@') {
+        return vec![&comment.directive];
+    }
+    if comment.rules.is_empty() {
+        return if options.ban_blanket_disable {
+            vec!["*"]
+        } else {
+            Vec::new()
+        };
+    }
+    let mut targets: Vec<&str> = comment
+        .rules
+        .iter()
+        .filter(|v| options.banned(v))
+        .map(String::as_str)
+        .collect();
+    if options.ban_blanket_disable
+        && comment.directive.starts_with("swiftlint:disable")
+        && comment.rules.iter().any(|v| v == "all")
+        && !targets.contains(&"all")
+    {
+        targets.push("*");
+    }
+    targets
+}
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+mod native_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;

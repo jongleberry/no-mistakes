@@ -132,10 +132,14 @@ fn folded_dynamic_edges_are_opt_in_and_preserve_occurrence_uncertainty() {
             .any(|(target, kind)| matches!(target, NodeId::Module(_))
                 && *kind == EdgeKind::SymbolImportUnknown));
     }
-    assert!(edges("created-require-consumer.mts").contains(&(
-        NodeId::file(dir.path().join("target.mts")),
-        EdgeKind::SymbolImportUnknown,
+    let created = edges("created-require-consumer.mts");
+    assert!(created.contains(&(
+        NodeId::symbol(dir.path().join("target.mts"), "selected"),
+        EdgeKind::SymbolImport,
     )));
+    assert!(!created
+        .iter()
+        .any(|(_, kind)| *kind == EdgeKind::SymbolImportUnknown));
     assert!(edges("type-namespace-consumer.mts").contains(&(
         NodeId::symbol(dir.path().join("target.mts"), "SelectedType"),
         EdgeKind::SymbolTypeImport,

@@ -59,7 +59,8 @@ pub(in crate::embedded::walk) fn expand(
         let (id, values, count, typed, list) = if let Some(column) = visitor.domain_column(target) {
             (column.id, column.values, column.count, column.typed, None)
         } else if let Some((id, list)) = visitor.deferred_column(target) {
-            (id, vec![], 0, true, Some(list))
+            call.identifier_failure = visitor.missing_identifier(target);
+            (id, vec![], 0, list.find.is_none(), Some(list))
         } else {
             if let Some(reason) = visitor.missing_identifier(target) {
                 call.identifier_failure = Some(reason);

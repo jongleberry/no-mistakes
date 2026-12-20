@@ -21,7 +21,7 @@ impl ScopeVisitor<'_> {
         let mut candidates = Vec::new();
         let mut uses = Uses::default();
         let mut spreads = Vec::new();
-        let mut strings = crate::fx::FxHashSet::default();
+        let mut strings = FxHashSet::default();
         let mut speculative = Vals::default();
         for stmt in &program.body {
             let decl = match stmt {

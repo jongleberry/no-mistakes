@@ -93,6 +93,7 @@ fn chain(mut expr: &Expression<'_>) -> Option<List> {
     Some(List {
         name,
         kind: ImportKind::Filter,
+        find: None,
         guards: Vec::new(),
         predicates,
     })

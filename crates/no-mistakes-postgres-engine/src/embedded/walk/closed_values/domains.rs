@@ -25,6 +25,7 @@ mod find;
 pub mod imported;
 mod key_guards;
 mod missing;
+mod pending_find;
 mod refine;
 mod rows;
 mod types;
@@ -111,7 +112,8 @@ impl ScopeVisitor<'_> {
         if !self.function_scopes.is_empty() && self.domains().exported.contains(name) {
             return None;
         }
-        (self.domain_scope(name) == Some(0)).then(|| self.domains().arrays.get(name).cloned())?
+        matches!(self.domain_scope(name), None | Some(0))
+            .then(|| self.domains().arrays.get(name).cloned())?
     }
     /// `list.map(pure).join('sep')` over a closed module-level array, as text.
     pub(in crate::embedded::walk) fn closed_join(

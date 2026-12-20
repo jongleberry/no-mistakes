@@ -99,7 +99,7 @@ pub(super) fn collect(semantic: &Semantic<'_>, facts: &mut TypeScriptModuleFacts
             }
             AstKind::CallExpression(value) => {
                 mock_boundaries::collect(value, node.id(), semantic, facts);
-                loads::require(value, semantic, &mut node_loaders, facts);
+                loads::collect(value, node.id(), semantic, &mut node_loaders, facts);
                 if arguments {
                     node_loaders.collect(value, facts);
                 }

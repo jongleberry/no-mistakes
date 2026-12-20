@@ -14,10 +14,7 @@ impl ScopeVisitor<'_> {
     ) -> Option<(u32, String)> {
         self.domain_entry(expr)
             .map(|(domain, key)| (domain.id, key))
-            .or_else(|| {
-                self.deferred_binding(expr)
-                    .map(|(id, _)| (*id, String::new()))
-            })
+            .or_else(|| self.deferred_target(expr))
     }
 
     pub(in crate::embedded::walk) fn domain_targets(
@@ -39,8 +36,8 @@ impl ScopeVisitor<'_> {
                 }
             }
         }
-        if let Some((id, _)) = self.deferred_binding(expr) {
-            targets.push((*id, String::new()));
+        if let Some(target) = self.deferred_target(expr) {
+            targets.push(target);
         }
         targets
     }
@@ -110,7 +107,7 @@ impl ScopeVisitor<'_> {
         project_field(domain, field)
     }
 
-    fn domain_subject<'a, 'b>(
+    pub(super) fn domain_subject<'a, 'b>(
         &self,
         expr: &'a Expression<'b>,
     ) -> Option<(&'a IdentifierReference<'b>, Option<&'a str>, usize)> {

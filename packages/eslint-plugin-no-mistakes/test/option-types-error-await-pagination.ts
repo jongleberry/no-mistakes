@@ -8,9 +8,14 @@ import pluginRequire = require("../src/index.js");
 export const errorAssignmentOptions: NoObjectAssignErrorOptions = {
   constructors: ["ServiceFailure"],
 };
+export const gate: pluginRequire.AwaitCalleeImport = { source: "./auth", imported: "requireAdmin" };
 export const sequentialAwaitOptions: NoSequentialIndependentAwaitsOptions = {
   minRun: 4,
-  ignoreCallees: ["requireAdmin"],
+  ignoreCallees: [gate, "checkAccess"],
+};
+export const invalidGate: NoSequentialIndependentAwaitsOptions = {
+  // @ts-expect-error An import selector needs an exported name.
+  ignoreCallees: [{ source: "./auth" }],
 };
 export const exactLimitPaginationOptions: PaginationNoExactLimitHasNextOptions = {
   names: ["nextPage"],

@@ -26,10 +26,11 @@ impl<'a> Evaluation<'a> {
     pub fn prepare(
         schema: &[&'a SqlSchemaFileFacts],
         opts: &'a CompiledOptions,
+        snapshots: &[&no_mistakes_postgres_engine::SchemaCatalog],
         emit: impl Fn(usize, String, String, String) -> RuleFinding,
     ) -> (Option<Self>, Vec<RuleFinding>) {
         let mut applied = BTreeMap::new();
-        let (live, temp_prefixes) = catalog::replay_schema(schema, &mut applied);
+        let (live, temp_prefixes) = catalog::replay_schema(schema, &mut applied, snapshots);
         let tracked = catalog::tracked_columns(&live, opts);
         let columns = catalog::column_index(&live).with_external_relations(&tracked);
         let stale = catalog::stale_extras(&live, &opts.extras, emit);

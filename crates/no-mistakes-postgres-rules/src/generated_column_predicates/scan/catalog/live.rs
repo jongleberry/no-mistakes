@@ -4,6 +4,7 @@ use no_mistakes_postgres_engine::{SqlColumnMetadata, SqlTableSchemaEvent};
 use std::collections::BTreeMap;
 mod create;
 mod permanent;
+mod snapshot;
 mod temporary;
 pub use permanent::applied_moves;
 pub(in super::super) use permanent::replay_schema;

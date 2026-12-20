@@ -39,8 +39,16 @@ pub(super) fn scan(
     let queries = crate::codebase::check_facts::PathMembership::new(query_files);
 
     let mut findings = crate::codebase::rules::PostgresFindings::default();
-    let (evaluation, stale) =
-        Evaluation::prepare(&schema, opts, |index, message, import, target| {
+    let snapshots = opts
+        .schema_catalog_paths
+        .iter()
+        .map(|path| prepared.postgres_ordering_catalog(path))
+        .collect::<anyhow::Result<Vec<_>>>()?;
+    let (evaluation, stale) = Evaluation::prepare(
+        &schema,
+        opts,
+        &snapshots,
+        |index, message, import, target| {
             anchor.emit(
                 RULE_ID,
                 anchor.option_item_line("extraGeneratedColumns", index),
@@ -48,7 +56,8 @@ pub(super) fn scan(
                 Some(import),
                 Some(target),
             )
-        });
+        },
+    );
     findings.extend(stale);
     let Some(evaluation) = evaluation else {
         return Ok(findings);

@@ -31,6 +31,7 @@ pub const SCHEMA_CATALOG_RULE_IDS: &[&str] = &[
     "postgres-no-transformed-uuid-predicates",
     "postgres-required-predicates",
     "postgres-explicit-columns",
+    "postgres-generated-column-predicates",
     "postgres-no-generated-column-writes",
     "postgres-bounded-statements",
     "postgres-json-relation-ids",

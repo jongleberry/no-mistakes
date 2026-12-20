@@ -1548,7 +1548,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 5,
           "message": "sql/broken.sql:5: cannot verify postgres-lock-reason (stored routine body could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
           "rule": "postgres-lock-reason",
-          "sourceLine": "CREATE FUNCTION reserve_job() RETURNS bigint LANGUAGE sql AS $body$",
+          "sourceLine": "CREATE FUNCTION reserve_job() RETURNS bigint LANGUAGE plpgsql AS $body$",
           "target": "unanalyzable"
         },
         {
@@ -1610,7 +1610,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 5,
           "message": "sql/broken.sql:5: cannot verify postgres-lock-reason (stored routine body could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
           "rule": "postgres-lock-reason",
-          "sourceLine": "CREATE FUNCTION reserve_job() RETURNS bigint LANGUAGE sql AS $body$",
+          "sourceLine": "CREATE FUNCTION reserve_job() RETURNS bigint LANGUAGE plpgsql AS $body$",
           "target": "unanalyzable"
         },
         {

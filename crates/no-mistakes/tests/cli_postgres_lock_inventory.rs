@@ -406,3 +406,74 @@ fn postgres_lock_inventory_reason_marker_snapshot_and_validation() {
     assert_eq!(written_report["baselineUpdated"], true);
     assert_eq!(written_report["unmarked"].as_array().unwrap().len(), 6);
 }
+
+#[test]
+fn migration_locks_check_json_snapshot() {
+    let root = rules_path("postgres-lock-inventory", "fixture", "migrations");
+    let cases = [("migration", root.clone(), root.join(".no-mistakes.yml"))];
+    let reports =
+        assert_saved_fixture_report("postgres_lock_inventory_migrations", &cases, &[], &[]);
+    let rules = reports["migration"]["report"]["rules"].as_array().unwrap();
+    let missing: Vec<_> = rules
+        .iter()
+        .filter(|finding| finding["rule"] == "postgres-lock-reason")
+        .map(|finding| finding["line"].as_u64().unwrap())
+        .collect();
+    assert_eq!(missing, [16]);
+}
+
+#[test]
+fn migration_catalog_baselines_only_unresolved_inputs_and_keeps_static_locks() {
+    let fixture = super::saved_fixture::materialize_path(&rules_path(
+        "postgres-lock-inventory",
+        "fixture",
+        "migrations",
+    ));
+    let report = write_catalog(fixture.path());
+    assert_eq!(
+        report["counts"],
+        serde_json::json!({
+            "for-update": 1, "for-no-key-update": 1, "for-share": 1, "for-key-share": 1
+        }),
+        "{report}"
+    );
+    assert_eq!(
+        report["unanalyzed"].as_array().unwrap().len(),
+        3,
+        "{report}"
+    );
+    let path = fixture.path().join("catalog.json");
+    let baseline = std::fs::read(&path).unwrap();
+    write_catalog(fixture.path());
+    assert_eq!(baseline, std::fs::read(path).unwrap());
+}
+
+#[test]
+fn function_loop_gap_keeps_the_following_statement() {
+    let fixture = super::saved_fixture::materialize("postgres-lock-inventory", "function-loop");
+    let report = write_catalog(fixture.path());
+    assert_eq!(report["unanalyzed"][0]["line"], 1);
+    assert_eq!(report["sites"][0]["line"], 11);
+    assert_eq!(report["sites"][0]["category"], "for-key-share");
+}
+
+fn write_catalog(root: &std::path::Path) -> serde_json::Value {
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["postgres", "lock-inventory", "--root"])
+        .arg(root)
+        .args([
+            "--config",
+            ".no-mistakes.yml",
+            "--write-baseline",
+            "--lock-timeout",
+            "0",
+        ])
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    serde_json::from_slice(&output.stdout).unwrap()
+}

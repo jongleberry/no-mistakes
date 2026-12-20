@@ -343,6 +343,28 @@ Non-test production code reading `current_dir()` is not flagged. For
 large existing suites, `baselineFile` accepts a versioned shrink-only JSON
 baseline and flags any new call or stale baseline entry.
 
+## Native tests (`language: go`, `csharp`, `swift`)
+
+With `language: go`, `csharp`, or `swift`, the rule scans explicitly matched
+files using `tree-sitter-go`, `tree-sitter-c-sharp`, or `tree-sitter-swift`:
+
+- **Go (`go`)**: `os.ReadDir`, `filepath.Walk` / `WalkDir` / `Glob`, and
+  `ioutil.ReadDir` inside `Test*` / `Benchmark*` / `Fuzz*` functions, honoring
+  import aliases, `t.TempDir()`, `os.MkdirTemp()`, `ioutil.TempDir()`,
+  same-file helper returns, `fixtureDirs` (catching `..` escapes), and
+  `unresolvedRoot` (`advise` or `report`).
+- **C# (`csharp`)**: `Directory.GetFiles` / `GetDirectories` /
+  `GetFileSystemEntries` / `Enumerate*` and `new DirectoryInfo(...).*` on
+  `Environment.CurrentDirectory`, `AppContext.BaseDirectory`,
+  `Directory.GetCurrentDirectory()`, and shared `Path.GetTempPath()`. Owned temp
+  subdirectories (`CreateTempSubdirectory`, `Path.Combine(Path.GetTempPath(),
+  Guid.NewGuid())`) and `fixtureDirs` pass.
+- **Swift (`swift`)**: `FileManager` `contentsOfDirectory`,
+  `subpathsOfDirectory`, and `enumerator` when `Foundation` is imported,
+  distinguishing `currentDirectoryPath` / `temporaryDirectory` /
+  `NSTemporaryDirectory()` from owned `UUID().uuidString` subdirectories and
+  `fixtureDirs`.
+
 ## Related rules
 
 - [`forbidden-calls`](forbidden-calls.md) bans a configured call from the same

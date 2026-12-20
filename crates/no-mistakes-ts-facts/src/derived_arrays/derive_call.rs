@@ -175,9 +175,9 @@ fn derive_as(
             return Err("more than 4096 members".into());
         }
     }
+    ctx.projections.borrow_mut().push(call.span.end);
     Ok(out)
 }
-
 // A receiver error that already names a callback, not a name containing the word.
 fn names_callback(why: &str) -> bool {
     why.starts_with("callback ") || why.contains(" callback ")

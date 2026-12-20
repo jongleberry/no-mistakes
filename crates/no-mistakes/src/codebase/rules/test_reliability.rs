@@ -99,7 +99,8 @@ pub(crate) fn check_prepared(
             .map(|path| {
                 let source = paths.source(inputs.root, path, rule, &factory_files);
                 let workflow_file = rule_id == TEST_NO_RETRIES && paths.workflow(path);
-                if source.is_none() && !workflow_file {
+                let native_file = paths.native(path, rule);
+                if source.is_none() && !workflow_file && !native_file {
                     return Ok(None);
                 }
                 let relative = relative_slash_path(inputs.root, path);
@@ -116,7 +117,13 @@ pub(crate) fn check_prepared(
                 let result = if let Some(source) = source {
                     source_findings(path, &relative, &inputs, &ctx, source)
                 } else {
-                    collect_workflow(path, inputs.sources, &test_commands)
+                    let collected = if native_file {
+                        collect_native(path, inputs.sources)
+                    } else {
+                        collect_workflow(path, inputs.sources, &test_commands)
+                            .map_err(|err| err.to_string())
+                    };
+                    collected
                         .map(|locations| {
                             audit.checked(path);
                             let findings = findings_for(
@@ -135,7 +142,7 @@ pub(crate) fn check_prepared(
                             if exempt {
                                 return Ok(Vec::new());
                             }
-                            unreadable(&inputs, path, &relative, rule_id, error.to_string())
+                            unreadable(&inputs, path, &relative, rule_id, error)
                         })
                 };
                 if let Some(session) = inputs.session {
@@ -159,7 +166,7 @@ pub(crate) fn check_prepared(
                 paths
                     .source(inputs.root, path, rule, &factory_files)
                     .is_some()
-                    || (rule_id == TEST_NO_RETRIES && paths.workflow(path))
+                    || (rule_id == TEST_NO_RETRIES && (paths.workflow(path) || paths.native(path, rule)))
             },
             |index, path| match &allowlist.selectors[index] {
                 options::Selector::Path(pattern) => {
@@ -180,4 +187,9 @@ fn collect_workflow(
     let document = sources.parse_yaml_path(path)?;
     let source = sources.read_path(path)?;
     Ok(workflow::collect_from_parsed(&document, &source, commands))
+}
+
+fn collect_native(path: &Path, sources: &SourceStore) -> std::result::Result<Vec<Location>, String> {
+    let source = sources.read_path(path).map_err(|err| err.to_string())?;
+    no_mistakes_rules_testing::test_reliability::native::collect(path, &source)
 }

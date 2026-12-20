@@ -1,0 +1,140 @@
+#[derive(Debug, Clone, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub(crate) struct NativeRouteFact {
+    pub method: String,
+    pub path: String,
+    pub handler: String,
+    pub line: usize,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub(crate) struct NativeHttpCallFact {
+    pub method: String,
+    pub path: String,
+    pub line: usize,
+}
+
+pub(crate) fn methods_compatible(call_method: &str, route_method: &str) -> bool {
+    let call = call_method.trim();
+    let route = route_method.trim();
+    call.is_empty()
+        || route.is_empty()
+        || call == "*"
+        || route == "*"
+        || route.eq_ignore_ascii_case("ALL")
+        || call.eq_ignore_ascii_case("ALL")
+        || call.eq_ignore_ascii_case(route)
+}
+
+pub(crate) fn normalize_http_method(raw: &str) -> String {
+    match raw.trim().to_ascii_uppercase().as_str() {
+        "GET" => "GET".to_string(),
+        "POST" => "POST".to_string(),
+        "PUT" => "PUT".to_string(),
+        "PATCH" => "PATCH".to_string(),
+        "DELETE" => "DELETE".to_string(),
+        "HEAD" => "HEAD".to_string(),
+        "OPTIONS" => "OPTIONS".to_string(),
+        "TRACE" => "TRACE".to_string(),
+        "CONNECT" => "CONNECT".to_string(),
+        "ANY" | "ALL" | "*" => "*".to_string(),
+        _ => "*".to_string(),
+    }
+}
+
+pub(crate) fn normalize_route_path(raw: &str) -> String {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return "/".to_string();
+    }
+    if trimmed.starts_with('/') {
+        trimmed.to_string()
+    } else {
+        format!("/{trimmed}")
+    }
+}
+
+pub(crate) fn join_route_prefix(prefix: &str, suffix: &str) -> String {
+    let p = prefix.trim().trim_matches('/');
+    let s = suffix.trim().trim_matches('/');
+    match (p.is_empty(), s.is_empty()) {
+        (true, true) => "/".to_string(),
+        (true, false) => format!("/{s}"),
+        (false, true) => format!("/{p}"),
+        (false, false) => format!("/{p}/{s}"),
+    }
+}
+
+pub(crate) fn route_pairs_from_facts(routes: &[NativeRouteFact]) -> Vec<(String, String)> {
+    let mut pairs: Vec<(String, String)> = routes
+        .iter()
+        .map(|route| (route.path.clone(), route.handler.clone()))
+        .collect();
+    pairs.sort();
+    pairs.dedup();
+    pairs
+}
+
+pub(crate) fn call_paths_from_facts(calls: &[NativeHttpCallFact]) -> Vec<String> {
+    let mut paths: Vec<String> = calls.iter().map(|call| call.path.clone()).collect();
+    paths.sort();
+    paths.dedup();
+    paths
+}
+
+pub(crate) fn static_client_path(raw: &str, allow_external_host: bool) -> Option<String> {
+    if raw.starts_with("//") || raw.contains(['$', '{']) || !valid_percent_encoding(raw) {
+        return None;
+    }
+    if raw.starts_with('/') {
+        return Some(super::normalize_route_pattern(raw));
+    }
+    let url = url::Url::parse(raw).ok()?;
+    if !matches!(url.scheme(), "http" | "https") {
+        return None;
+    }
+    if !allow_external_host && !loopback_host(url.host()) {
+        return None;
+    }
+    Some(super::normalize_route_pattern(url.path()))
+}
+
+fn valid_percent_encoding(path: &str) -> bool {
+    path.as_bytes()
+        .iter()
+        .enumerate()
+        .filter(|(_, byte)| **byte == b'%')
+        .all(|(index, _)| {
+            path.as_bytes()
+                .get(index + 1..index + 3)
+                .is_some_and(|pair| pair.iter().all(u8::is_ascii_hexdigit))
+        })
+}
+
+fn loopback_host(host: Option<url::Host<&str>>) -> bool {
+    match host {
+        Some(url::Host::Domain("localhost")) => true,
+        Some(url::Host::Ipv4(ip)) => ip.is_loopback(),
+        Some(url::Host::Ipv6(ip)) => ip.is_loopback(),
+        _ => false,
+    }
+}
+
+pub(crate) fn unquote_any_string(raw: &str) -> Option<&str> {
+    if let Some(inner) = raw.strip_prefix("r\"").and_then(|s| s.strip_suffix('"')) {
+        return Some(inner);
+    }
+    if let Some(inner) = raw.strip_prefix("r'").and_then(|s| s.strip_suffix('\'')) {
+        return Some(inner);
+    }
+    if let Some(inner) = raw.strip_prefix("@\"").and_then(|s| s.strip_suffix('"')) {
+        return Some(inner);
+    }
+    raw.strip_prefix('"')
+        .and_then(|s| s.strip_suffix('"'))
+        .or_else(|| raw.strip_prefix('`').and_then(|s| s.strip_suffix('`')))
+        .or_else(|| raw.strip_prefix('\'').and_then(|s| s.strip_suffix('\'')))
+}
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "http_evidence_tests.rs"]
+mod tests;

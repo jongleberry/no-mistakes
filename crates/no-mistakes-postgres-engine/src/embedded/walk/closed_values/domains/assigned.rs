@@ -23,6 +23,7 @@ struct Scope {
 #[derive(Default)]
 pub(super) struct Assigned {
     scopes: Vec<Scope>,
+    pub(super) effects: std::collections::BTreeSet<u32>,
     sites: FxHashMap<u32, usize>,
     current: usize,
     pending: Vec<(usize, String)>,
@@ -85,6 +86,19 @@ impl<'a> Visit<'a> for Assigned {
     }
 
     fn enter_node(&mut self, kind: AstKind<'a>) {
+        // Record completion, so a projection's own map call cannot invalidate
+        // its receiver. A function body runs only when called.
+        if matches!(
+            kind,
+            AstKind::CallExpression(_)
+                | AstKind::AwaitExpression(_)
+                | AstKind::NewExpression(_)
+                | AstKind::TaggedTemplateExpression(_)
+        ) && self.scopes[self.current].var == 0
+        {
+            use oxc_span::GetSpan;
+            self.effects.insert(kind.span().end);
+        }
         let position = match kind {
             AstKind::CallExpression(call) => call.span.start,
             AstKind::IfStatement(branch) => branch.span.start,

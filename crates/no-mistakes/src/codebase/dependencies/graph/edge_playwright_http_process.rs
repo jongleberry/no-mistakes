@@ -1,12 +1,10 @@
 /// Collect `HttpCall` edges: files that make literal HTTP calls to paths that
 /// match a backend route definition.
 ///
-/// Route definitions and backend prefixes must be configured by
-/// `http-route-static-paths`, `http-call-static-paths`, or legacy
-/// `route-consistency` options. HTTP client calls are any
-/// `.<verb>(literal_path)` or `fetch(literal_path)` where `literal_path`
-/// starts with a known backend prefix. Non-literal call sites produce no
-/// edge; `http-call-static-paths` enforces literal discipline.
+/// Route defs and prefixes come from `http-route-static-paths`,
+/// `http-call-static-paths`, or legacy `route-consistency` options; calls are
+/// `.<verb>(literal)` or `fetch(literal)` under a configured prefix.
+#[expect(clippy::too_many_arguments, reason = "Borrowed graph pass inputs")]
 fn collect_http_call_edges(
     root: &Path,
     facts: Option<&dyn TsFactLookup>,
@@ -14,6 +12,7 @@ fn collect_http_call_edges(
     graph_files: &[PathBuf],
     all_files: &[PathBuf],
     config_options: Option<&GraphConfigOptions>,
+    sources: &SourceStore,
     interner: &PathInterner,
 ) -> Vec<Edge> {
     let Some(config_options) = config_options else {
@@ -78,6 +77,7 @@ fn collect_http_call_edges(
         all_files,
         config_options,
         &route_defs,
+        sources,
         interner,
     ));
     edges
@@ -140,8 +140,6 @@ fn http_edges_for_calls(
     }
     edges
 }
-
-// ── Process spawn edges ───────────────────────────────────────────────────────
 
 /// Collect `ProcessSpawn` edges from any file that spawns another via
 /// `spawn`/`exec`/`execFile`/`fork` or Playwright `webServer.command`.

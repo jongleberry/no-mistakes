@@ -51,6 +51,7 @@ fn collect_swift_edges_with_facts(
     collect_swift_reference_edges(facts, &mut edges, interner);
     collect_swift_package_edges(facts, &mut edges, interner);
     collect_swift_manifest_edges(facts, inputs.all_files, &mut edges, interner);
+    collect_swift_route_edges(inputs.root, facts, config_options, &mut edges, interner);
     collect_swift_http_edges(
         SwiftRouteDefInputs {
             root: inputs.root,

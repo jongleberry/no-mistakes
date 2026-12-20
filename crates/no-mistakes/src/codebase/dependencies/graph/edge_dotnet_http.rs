@@ -13,3 +13,22 @@ fn prepare_dotnet_http_facts(
         Some(sources),
     ))
 }
+
+fn prepare_swift_http_facts(
+    inputs: &GraphEdgeBuildInputs<'_>,
+    sources: &SourceStore,
+) -> Option<crate::codebase::swift::SwiftFactMap> {
+    let config = inputs.config_options?;
+    if (!inputs.plan.http && !inputs.plan.routes)
+        || inputs.swift_facts.is_some()
+        || config.swift_packages.is_empty()
+    {
+        return None;
+    }
+    Some(crate::codebase::swift::collect_swift_facts_with_sources(
+        inputs.root,
+        inputs.graph_files.all(),
+        &config.swift_packages,
+        Some(sources),
+    ))
+}

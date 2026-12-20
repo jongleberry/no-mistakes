@@ -90,6 +90,10 @@ impl PreparedScopePlan {
         if check.is_some() {
             check_plan.include(report_plan.clone());
         }
+        // Ordinary call graphs need complete facts. Check applies its exclusions at reporting time.
+        if build_plan.calls {
+            check_plan.graph_context.value_flow_exclude = Default::default();
+        }
         let playwright = prepare_playwright_views(options, &traversal, check.as_ref())?;
         let mut files = check
             .as_ref()

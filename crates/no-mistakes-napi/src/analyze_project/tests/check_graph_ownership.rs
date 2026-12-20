@@ -166,3 +166,19 @@ fn partial_graph_preserves_rust_correspondence_with_imports() {
     }));
     assert_eq!(context.graph_build_count(), 1);
 }
+
+#[test]
+fn check_exclusion_preserves_effects() {
+    let saved = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/unconstructed-error-class/shared-effects");
+    let fixture = no_mistakes::test_support::materialize_saved_fixture(&saved);
+    let effects = json!({"type": "effects", "kind": "postgres", "entry": "entry.ts"});
+    let alone = prepared_projection_results(fixture.path(), vec![effects.clone()]);
+    let mixed =
+        prepared_projection_results(fixture.path(), vec![json!({"type": "check"}), effects]);
+    assert_eq!(mixed[1], alone[0]);
+    assert_eq!(
+        mixed[0]["incomplete"][0]["consumer"],
+        "unconstructed-error-class"
+    );
+}

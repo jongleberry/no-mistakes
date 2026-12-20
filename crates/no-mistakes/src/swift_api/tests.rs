@@ -85,8 +85,8 @@ fn test_targets_includes_the_queried_test_files_own_target() {
 
 #[test]
 fn analyze_project_without_packages_has_no_swift_edges() {
-    // The crate manifest dir has no Swift package config.
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let root = fixture().join("backend");
+    assert!(root.is_dir());
     let report = analyze_project(&root, None).expect("analyze");
     assert!(report.importers("anything.swift").is_empty());
     assert!(report.test_targets("anything.swift").is_empty());

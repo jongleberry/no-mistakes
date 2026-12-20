@@ -9,156 +9,17 @@ use super::rules::{
 };
 use super::{Arc, CheckFactMap, NoMistakesConfig, Path, PathBuf, Result, RuleFinding, SourceStore};
 
-pub(super) fn duplicate_function_body(
-    root: &Path,
-    config: &NoMistakesConfig,
-    files: &[PathBuf],
-    sources: &Arc<SourceStore>,
-    facts: Option<&CheckFactMap>,
-) -> Result<Vec<RuleFinding>> {
-    match facts {
-        Some(facts) => postgres_duplicate_function_body::check_with_files_sources_and_facts(
-            root, config, files, sources, facts,
-        ),
-        None => postgres_duplicate_function_body::check_with_files_and_sources(
-            root, config, files, sources,
-        ),
-    }
-}
+use super::prepared_schema::file_checker;
 
-pub(super) fn required_comments(
-    root: &Path,
-    config: &NoMistakesConfig,
-    files: &[PathBuf],
-    sources: &Arc<SourceStore>,
-    facts: Option<&CheckFactMap>,
-) -> Result<Vec<RuleFinding>> {
-    match facts {
-        Some(facts) => postgres_required_comments::check_with_files_sources_and_facts(
-            root, config, files, sources, facts,
-        ),
-        None => {
-            postgres_required_comments::check_with_files_and_sources(root, config, files, sources)
-        }
-    }
-}
-
-pub(super) fn column_check_constraints(
-    root: &Path,
-    config: &NoMistakesConfig,
-    files: &[PathBuf],
-    sources: &Arc<SourceStore>,
-    facts: Option<&CheckFactMap>,
-) -> Result<Vec<RuleFinding>> {
-    match facts {
-        Some(facts) => postgres_column_check_constraints::check_with_files_sources_and_facts(
-            root, config, files, sources, facts,
-        ),
-        None => postgres_column_check_constraints::check_with_files_and_sources(
-            root, config, files, sources,
-        ),
-    }
-}
-
-pub(super) fn column_requires_trigger(
-    root: &Path,
-    config: &NoMistakesConfig,
-    files: &[PathBuf],
-    sources: &Arc<SourceStore>,
-    facts: Option<&CheckFactMap>,
-) -> Result<Vec<RuleFinding>> {
-    match facts {
-        Some(facts) => postgres_column_requires_trigger::check_with_files_sources_and_facts(
-            root, config, files, sources, facts,
-        ),
-        None => postgres_column_requires_trigger::check_with_files_and_sources(
-            root, config, files, sources,
-        ),
-    }
-}
-
-pub(super) fn conflict_ordering(
-    root: &Path,
-    config: &NoMistakesConfig,
-    files: &[PathBuf],
-    sources: &Arc<SourceStore>,
-    facts: Option<&CheckFactMap>,
-) -> Result<Vec<RuleFinding>> {
-    match facts {
-        Some(facts) => postgres_conflict_ordering::check_with_files_sources_and_facts(
-            root, config, files, sources, facts,
-        ),
-        None => {
-            postgres_conflict_ordering::check_with_files_and_sources(root, config, files, sources)
-        }
-    }
-}
-
-pub(super) fn lock_ordering(
-    root: &Path,
-    config: &NoMistakesConfig,
-    files: &[PathBuf],
-    sources: &Arc<SourceStore>,
-    facts: Option<&CheckFactMap>,
-) -> Result<Vec<RuleFinding>> {
-    match facts {
-        Some(facts) => postgres_lock_ordering::check_with_files_sources_and_facts(
-            root, config, files, sources, facts,
-        ),
-        None => postgres_lock_ordering::check_with_files_and_sources(root, config, files, sources),
-    }
-}
-
-pub(super) fn materialized_view_shape(
-    root: &Path,
-    config: &NoMistakesConfig,
-    files: &[PathBuf],
-    sources: &Arc<SourceStore>,
-    facts: Option<&CheckFactMap>,
-) -> Result<Vec<RuleFinding>> {
-    match facts {
-        Some(facts) => postgres_materialized_view_shape::check_with_files_sources_and_facts(
-            root, config, files, sources, facts,
-        ),
-        None => postgres_materialized_view_shape::check_with_files_and_sources(
-            root, config, files, sources,
-        ),
-    }
-}
-
-pub(super) fn relational_storage(
-    root: &Path,
-    config: &NoMistakesConfig,
-    files: &[PathBuf],
-    sources: &Arc<SourceStore>,
-    facts: Option<&CheckFactMap>,
-) -> Result<Vec<RuleFinding>> {
-    match facts {
-        Some(facts) => postgres_relational_storage::check_with_files_sources_and_facts(
-            root, config, files, sources, facts,
-        ),
-        None => {
-            postgres_relational_storage::check_with_files_and_sources(root, config, files, sources)
-        }
-    }
-}
-
-pub(super) fn polymorphic_target(
-    root: &Path,
-    config: &NoMistakesConfig,
-    files: &[PathBuf],
-    sources: &Arc<SourceStore>,
-    facts: Option<&CheckFactMap>,
-) -> Result<Vec<RuleFinding>> {
-    match facts {
-        Some(facts) => postgres_polymorphic_target::check_with_files_sources_and_facts(
-            root, config, files, sources, facts,
-        ),
-        None => {
-            postgres_polymorphic_target::check_with_files_and_sources(root, config, files, sources)
-        }
-    }
-}
+file_checker!(duplicate_function_body, postgres_duplicate_function_body);
+file_checker!(required_comments, postgres_required_comments);
+file_checker!(column_check_constraints, postgres_column_check_constraints);
+file_checker!(column_requires_trigger, postgres_column_requires_trigger);
+file_checker!(conflict_ordering, postgres_conflict_ordering);
+file_checker!(lock_ordering, postgres_lock_ordering);
+file_checker!(materialized_view_shape, postgres_materialized_view_shape);
+file_checker!(relational_storage, postgres_relational_storage);
+file_checker!(polymorphic_target, postgres_polymorphic_target);
 
 pub(super) fn run(
     rule_id: &str,

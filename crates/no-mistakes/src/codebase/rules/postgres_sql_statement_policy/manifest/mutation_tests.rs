@@ -151,6 +151,49 @@ fn nested_delete_counts_as_mutation() {
     );
 }
 
+#[test]
+fn wrapped_computed_and_static_member_callees_count_as_mutation() {
+    for call in [
+        r#"(LEAF["pop"] as () => string)();"#,
+        r#"(LEAF.pop as () => string)();"#,
+        r#"(LEAF.push!)("x");"#,
+        r#"((LEAF.shift))();"#,
+        r#"(LEAF.reverse satisfies () => string[])();"#,
+    ] {
+        let source = format!("const LEAF = ['example', 'removed'];\n{call}");
+        assert_eq!(mutated(&source), ["LEAF"], "{call}");
+    }
+}
+
+#[test]
+fn wrapped_non_mutating_member_callees_do_not_mutate() {
+    let source = r#"
+        const LEAF = ["example"] as const;
+        (LEAF["at"] as (index: number) => string | undefined)(0);
+        (LEAF.slice as (start?: number) => string[])(0);
+    "#;
+    assert_eq!(mutated(source), Vec::<String>::new());
+}
+
+#[test]
+fn wrapped_call_arguments_and_member_writes_count_as_mutation() {
+    assert_eq!(
+        mutated(
+            "const LEAF = ['example', 'removed'];\n\
+             function receive(value: readonly string[]) {}\n\
+             receive(LEAF as readonly string[]);",
+        ),
+        ["LEAF"]
+    );
+    assert_eq!(
+        mutated(
+            "const LEAF = ['example', 'removed'];\n\
+             (LEAF as string[]).length = 0;",
+        ),
+        ["LEAF"]
+    );
+}
+
 #[path = "mutation_tests/array_param.rs"]
 mod array_param;
 #[path = "mutation_tests/callback.rs"]

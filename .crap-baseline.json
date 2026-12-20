@@ -20,12 +20,6 @@
       "maxComplexity": 31
     },
     {
-      "file": "crates/no-mistakes-ts-analysis/src/ts_routes/matcher.rs",
-      "symbol": "SegmentMatcher::matches",
-      "max": 33,
-      "maxComplexity": 33
-    },
-    {
       "file": "crates/no-mistakes-ts-facts/src/extract/extract_capped_cursor.rs",
       "symbol": "ImportCollector::record_capped_cursor_reads",
       "max": 31,

@@ -208,6 +208,7 @@ For TypeScript union and registry coverage, see [finite-set-consistency](referen
 Setup and low-effort behavior for each rule is in the matching file under `references/rules/`.
 Read it before configuring the rule.
 
+- [Lint configuration](references/rules/lint-rule-enforcement.md) and [suppression comments](references/rules/forbidden-lint-suppressions.md) for Biome, ESLint, Oxlint and TypeScript.
 - [`test-no-unmocked-dynamic-imports`](references/rules/test-no-unmocked-dynamic-imports.md)
 - [`playwright-unique-test-ids`](references/rules/playwright-unique-test-ids.md) (also `playwright-coverage`)
 - [`playwright-test-flow`](references/rules/playwright-test-flow.md)

@@ -132,3 +132,46 @@ fn rejects_old_documents_on_read_and_write_without_overwriting_them() {
         }
     }
 }
+
+#[test]
+fn inventory_migrates_only_matching_generic_calls() {
+    let variants = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres-lock-inventory/fingerprint-lifecycle-variants");
+    let fixture = saved_fixture::materialize("postgres-lock-inventory", "fingerprint-lifecycle");
+    let root = fixture.path();
+    let baseline = root.join("baseline.json");
+    let old = variants.join("pre-8062.jsonl");
+    fs::copy(&old, &baseline).unwrap();
+    let write = || {
+        inventory(root, "2")
+            .arg("--write-baseline")
+            .output()
+            .unwrap()
+    };
+    assert!(inventory(root, "1").output().unwrap().status.success());
+    assert!(write().status.success());
+    assert_eq!(
+        fs::read(&baseline).unwrap(),
+        fs::read(variants.join("migrated.jsonl")).unwrap()
+    );
+    assert!(inventory(root, "1").output().unwrap().status.success());
+
+    fs::copy(&old, &baseline).unwrap();
+    for variant in ["duplicate.ts", "changed-argument.ts", "swapped.ts"] {
+        fs::copy(variants.join(variant), root.join("src/repo.ts")).unwrap();
+        assert_eq!(write().status.code(), Some(2), "{variant}");
+        assert_eq!(fs::read(&baseline).unwrap(), fs::read(&old).unwrap());
+    }
+    fs::copy(variants.join("shrunk.ts"), root.join("src/repo.ts")).unwrap();
+    let stale = inventory(root, "1").output().unwrap();
+    let report: Value = serde_json::from_slice(&stale.stdout).unwrap();
+    assert_eq!(report["unanalyzedRemoved"].as_array().unwrap().len(), 1);
+    assert!(write().status.success());
+
+    // The plain call used to own #1 even though the generic call came first.
+    fs::copy(variants.join("mixed.ts"), root.join("src/repo.ts")).unwrap();
+    fs::copy(variants.join("pre-8062-mixed.jsonl"), &baseline).unwrap();
+    assert!(inventory(root, "1").output().unwrap().status.success());
+    assert!(write().status.success());
+    assert!(inventory(root, "1").output().unwrap().status.success());
+}

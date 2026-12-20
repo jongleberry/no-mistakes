@@ -167,3 +167,43 @@ fn jest_dynamic_setup_warns_and_falls_back_to_owning_project_only() {
         .any(|warning| warning["type"] == "jest-setup-dynamic"));
     assert!(selected_files(&plan).contains(&"packages/dynamic/src/dynamic.test.ts".to_string()));
 }
+
+#[test]
+fn jest_walks_shared_sources_per_project_and_reports_only_dynamic_spreads() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/jest-projects-spread");
+    for (changed, expected) in [
+        ("alpha/helper.ts", "alpha/example.test.ts"),
+        ("beta/helper.ts", "beta/example.test.ts"),
+        ("alpha/setup.ts", "alpha/example.test.ts"),
+    ] {
+        let plan = run_cli(&[
+            "test", "plan", "jest", "--root", root.to_str().unwrap(), "--changed-file", changed, "--json",
+        ]);
+        assert_eq!(selected_files(&plan), vec![expected], "{plan}");
+        let warnings = plan["warnings"].as_array().unwrap();
+        assert_eq!(warnings.len(), 1, "{plan}");
+        assert_eq!(warnings[0]["type"], "jest-setup-dynamic");
+    }
+}
+
+#[test]
+fn jest_warns_for_each_unresolved_spread_and_terminates_import_cycles() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/jest-spread-fallback");
+    let plan = run_cli(&[
+        "test",
+        "plan",
+        "jest",
+        "--root",
+        root.to_str().unwrap(),
+        "--changed-file",
+        "jest.config.js",
+        "--json",
+    ]);
+    let lines = plan["warnings"].as_array().unwrap().iter()
+        .filter(|warning| warning["type"] == "jest-setup-dynamic")
+        .map(|warning| warning["line"].as_u64().unwrap())
+        .collect::<std::collections::BTreeSet<_>>();
+    assert_eq!(lines, [8, 9, 10, 11].into_iter().collect(), "{plan}");
+}

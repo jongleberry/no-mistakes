@@ -152,7 +152,7 @@ pub(super) fn literal_setup(
     setup_dep(field, Some(specifier), None, path, line)
 }
 
-fn dynamic_setup(
+pub(super) fn dynamic_setup(
     field: VitestSetupField,
     source: &str,
     expr: &Expression<'_>,

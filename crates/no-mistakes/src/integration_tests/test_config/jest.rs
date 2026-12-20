@@ -77,7 +77,7 @@ fn parse_config_body(
         crate::integration_tests::runner_config::with_program(
             &parse_path,
             input.source,
-            |program, source| ast::parse_program_options(program, source, &parse_path),
+            |program, source| ast::parse_program_options(program, source, &parse_path, input.resolver),
         )??
     };
     if let Some((parent_options, parent_path, parent_root_dir)) = parent {

@@ -1,10 +1,7 @@
 impl DepGraph {
     /// Attach compact Vitest ownership relationships to an already-built
     /// canonical graph. Expansion is deferred until adjacency is requested.
-    pub(crate) fn with_vitest_setup_projects(
-        mut self,
-        projects: Vec<VitestSetupProject>,
-    ) -> Self {
+    pub(crate) fn with_vitest_setup_projects(mut self, projects: Vec<VitestSetupProject>) -> Self {
         self.vitest_setup_projects = projects;
         self.effective_edges = OnceLock::new();
         self
@@ -47,7 +44,6 @@ impl DepGraph {
                     .flatten()
             })
             .collect::<Vec<_>>();
-        let mut mapped_setups_seen = std::collections::BTreeSet::new();
         for test in tests {
             let relative = crate::codebase::ts_source::relative_slash_path(&self.root, &test);
             let matched = self
@@ -70,12 +66,7 @@ impl DepGraph {
                     )
                 }));
                 if let Some(mapper) = compiled_mappers[project_idx].as_deref() {
-                    self.emit_mapped_imports(&test, mapper, &known_files, &mut edges);
-                    for (setup, _) in &project.setups {
-                        if mapped_setups_seen.insert((project_idx, setup.clone())) {
-                            self.emit_mapped_imports(setup, mapper, &known_files, &mut edges);
-                        }
-                    }
+                    self.emit_mapped_imports(&test, project, mapper, &known_files, &mut edges);
                 }
             }
         }
@@ -84,35 +75,55 @@ impl DepGraph {
 
     fn emit_mapped_imports(
         &self,
-        source: &Path,
+        test: &Path,
+        project: &VitestSetupProject,
         mapper: &[crate::integration_tests::test_config::jest::mapper::CompiledModuleNameMapping],
         known_files: &crate::fx::PathSet,
         edges: &mut Vec<CanonicalEdge<NodeId, EdgeKind>>,
     ) {
-        let Some(targets) = self.import_targets.get(source) else {
-            return;
+        use crate::integration_tests::test_config::jest::mapper::{
+            apply_compiled_mapper, resolve_path_with_extensions,
         };
-        for specifier in targets.records.keys() {
-            for mapped in
-                crate::integration_tests::test_config::jest::mapper::apply_compiled_mapper(
-                    mapper, specifier,
-                )
-            {
-                if let Some(resolved) =
-                    crate::integration_tests::test_config::jest::mapper::resolve_path_with_extensions(
-                        Path::new(&mapped),
-                        |candidate| known_files.contains(candidate),
-                    )
-                {
-                    edges.push(CanonicalEdge::new(
-                        NodeId::file(source),
-                        NodeId::file(resolved),
-                        EdgeKind::Import,
-                    ));
-                    break;
+
+        // A shared module may map the same specifier differently for another test.
+        // Project mapped edges onto the owning test, keeping shared sources neutral.
+        let mut pending = vec![test.to_path_buf()];
+        pending.extend(project.setups.iter().map(|(path, _)| path.clone()));
+        let mut seen = crate::fx::PathSet::default();
+        let mut mapped_targets = std::collections::BTreeSet::new();
+        while let Some(source) = pending.pop() {
+            if !seen.insert(source.clone()) {
+                continue;
+            }
+            let Some(targets) = self.import_targets.get(&source) else {
+                continue;
+            };
+            for (specifier, records) in &targets.records {
+                pending.extend(records.by_kind.values().filter_map(
+                    |record| match &record.target {
+                        ImportTarget::File(path) if record.dependency_eligible => {
+                            Some(path.clone())
+                        }
+                        _ => None,
+                    },
+                ));
+                for mapped in apply_compiled_mapper(mapper, specifier) {
+                    if let Some(resolved) =
+                        resolve_path_with_extensions(Path::new(&mapped), |candidate| {
+                            known_files.contains(candidate)
+                        })
+                    {
+                        if mapped_targets.insert(resolved.clone()) {
+                            pending.push(resolved);
+                        }
+                        break;
+                    }
                 }
             }
         }
+        edges.extend(mapped_targets.into_iter().map(|target| {
+            CanonicalEdge::new(NodeId::file(test), NodeId::file(target), EdgeKind::Import)
+        }));
     }
 }
 

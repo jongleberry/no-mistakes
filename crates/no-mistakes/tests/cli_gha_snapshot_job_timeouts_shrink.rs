@@ -187,3 +187,13 @@ fn explicit_config_link_check_json_snapshot() {
         &["--base", "HEAD~1", "--only", RULE],
     );
 }
+
+#[test]
+fn allow_shrink_rejects_explicit_config_outside_worktree() {
+    let dir = repo(&[("tracked.txt", "tracked.txt")]);
+    let outside = saved("head-raised.yml");
+    let error =
+        no_mistakes_rule_kernel::allow_shrink::read_base_files(dir.path(), "HEAD", Some(&outside))
+            .unwrap_err();
+    assert!(error.to_string().contains("outside the Git worktree"));
+}

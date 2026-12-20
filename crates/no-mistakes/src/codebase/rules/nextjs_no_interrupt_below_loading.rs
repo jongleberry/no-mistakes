@@ -139,7 +139,7 @@ pub(crate) fn check(
                     target: Some(boundary.clone()),
                     causes: Vec::new(),
                     uncovered_lines: Vec::new(),
-                })
+                });
             };
             for entry in entries {
                 // JSX rendering and re-exporting a component have no call site

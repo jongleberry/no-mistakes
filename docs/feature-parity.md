@@ -1,4 +1,4 @@
-<!-- cspell:ignore psycopg xcstrings stringsdict resx -->
+<!-- cspell:ignore psycopg executemany xcstrings stringsdict resx -->
 
 # Feature Parity
 
@@ -875,8 +875,8 @@ Pytest plans select whole files. Imports into `conftest.py` are visible,
 but fixture parameters do not connect consumers to providers. A change to
 a helper imported by both a test and a fixture can select only the direct
 test. Changing `conftest.py` itself can trigger a fallback to all discovered
-tests. Python PostgreSQL checks recognize `psycopg` executors. Configuring
-`psycopg2` does not enable the same cursor checks.
+tests. Python PostgreSQL checks recognize configured `psycopg` (`execute`) and
+`psycopg2` cursor (`execute` and `executemany`) executors.
 
 Django settings, middleware, and model graphs are out of scope for the first
 cut unless they are needed to resolve a static import or route.
@@ -1341,6 +1341,7 @@ The CLI and async Node check APIs also share TypeScript type re-export and JSX c
 
 The CLI and async Node check APIs share the opt-in [`react-no-nested-buttons-and-links`](rules/react-no-nested-buttons-and-links.md) rule for native buttons and links in selected JSX and TSX files.
 The CLI and async Node check APIs share the opt-in
+[`swift-max-lines-per-file`](rules/swift-max-lines-per-file.md),
 [`swift-no-unguarded-darwin-import`](rules/swift-no-unguarded-darwin-import.md),
 [`swift-no-raw-print`](rules/swift-no-raw-print.md), and
 [`swift-viewmodel-main-actor`](rules/swift-viewmodel-main-actor.md) rules for

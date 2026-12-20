@@ -165,6 +165,7 @@ rules:
   - {rule: shellcheck-runner, scope: repository, options: {bogusOption: true}}
   - {rule: strict-package-layout, scope: repository, options: {bogusOption: true}}
   - {rule: structured-config-policy, scope: repository, options: {bogusOption: true}}
+  - {rule: swift-max-lines-per-file, scope: repository, options: {bogusOption: true}}
   - {rule: swift-no-raw-print, scope: repository, options: {bogusOption: true}}
   - {rule: swift-no-unguarded-darwin-import, scope: repository, options: {bogusOption: true}}
   - {rule: swift-viewmodel-main-actor, scope: repository, options: {bogusOption: true}}

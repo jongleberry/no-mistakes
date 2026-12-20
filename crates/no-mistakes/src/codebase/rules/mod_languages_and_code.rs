@@ -42,6 +42,7 @@ pub mod rust_rules_combined;
 pub mod server_route_client_boundary;
 pub mod shell_compatibility;
 pub mod shellcheck_runner;
+pub mod swift_max_lines_per_file;
 pub mod swift_no_raw_print;
 pub mod swift_no_unguarded_darwin_import;
 pub mod swift_viewmodel_main_actor;

@@ -18,6 +18,8 @@ testPlan:
 rules:
   - rule: csharp-max-lines-per-file
     options: { roots: [src, 42], testRoots: tests/**/*.cs }
+  - rule: swift-max-lines-per-file
+    options: { roots: [Sources], testRoots: "**/Specs/**" }
   - rule: doc-consistency
     options: { requiredFiles: [README.md, ""], requiredSubstrings: [{ file: docs/a.md }, { file: 42 }] }
   - rule: file-extension-policy
@@ -58,13 +60,15 @@ rules:
         .collect();
     for field in [
         "rules[0].options.roots[0]",
-        "rules[1].options.requiredSubstrings[0].file",
-        "rules[5].options.appRoot[0]",
-        "rules[7].options.dependabotPath[0]",
-        "rules[10].options.baseDir[0]",
-        "rules[11].options.auxiliaryConfigs[0].path",
-        "rules[12].options.bannedPatterns[1].files[0]",
-        "rules[12].options.bannedPatterns[2].files[0]",
+        "rules[1].options.roots[0]",
+        "rules[1].options.testRoots[0]",
+        "rules[2].options.requiredSubstrings[0].file",
+        "rules[6].options.appRoot[0]",
+        "rules[8].options.dependabotPath[0]",
+        "rules[11].options.baseDir[0]",
+        "rules[12].options.auxiliaryConfigs[0].path",
+        "rules[13].options.bannedPatterns[1].files[0]",
+        "rules[13].options.bannedPatterns[2].files[0]",
     ] {
         assert!(fields.contains(&field), "missing {field}: {fields:?}");
     }

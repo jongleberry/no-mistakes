@@ -1,3 +1,4 @@
+use super::Driver;
 use ruff_python_ast::{Alias, Expr};
 use ruff_text_size::Ranged;
 use std::collections::BTreeMap;
@@ -6,11 +7,19 @@ pub(super) type Scope = BTreeMap<String, (Binding, u32)>;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Binding {
-    Psycopg,
-    Connect,
-    Connection,
-    Cursor,
+    Module(Driver),
+    Connect(Driver),
+    Connection(Driver),
+    Cursor(Driver),
     Transaction,
+}
+
+pub(super) fn module_driver(module: &str) -> Option<Driver> {
+    match module {
+        "psycopg" => Some(Driver::Psycopg),
+        "psycopg2" => Some(Driver::Psycopg2),
+        _ => None,
+    }
 }
 
 pub(super) fn assign(names: &mut Scope, target: &Expr, binding: Option<Binding>) {
@@ -43,10 +52,15 @@ fn writes_tracked_object(mut target: &Expr, names: &Scope) -> bool {
 }
 
 pub(super) fn retain_factories(names: &mut Scope) {
-    names.retain(|_, (binding, _)| matches!(binding, Binding::Psycopg | Binding::Connect));
+    names.retain(|_, (binding, _)| matches!(binding, Binding::Module(_) | Binding::Connect(_)));
 }
 
-pub(super) fn import(names: &mut Scope, aliases: &[Alias], from_import: bool, from_psycopg: bool) {
+pub(super) fn import(
+    names: &mut Scope,
+    aliases: &[Alias],
+    from_import: bool,
+    from_driver: Option<Driver>,
+) {
     for alias in aliases {
         let original = alias.name.as_str();
         if original == "*" {
@@ -58,10 +72,21 @@ pub(super) fn import(names: &mut Scope, aliases: &[Alias], from_import: bool, fr
             |name| name.as_str(),
         );
         names.remove(local);
-        let binding = match (from_import, from_psycopg, original) {
-            (false, _, "psycopg") => Binding::Psycopg,
-            (false, _, _) if alias.asname.is_none() && local == "psycopg" => Binding::Psycopg,
-            (true, true, "connect") => Binding::Connect,
+        let binding = match (from_import, from_driver, original) {
+            (false, _, _) => {
+                let driver = module_driver(original).or_else(|| {
+                    alias
+                        .asname
+                        .is_none()
+                        .then(|| module_driver(local))
+                        .flatten()
+                });
+                let Some(driver) = driver else {
+                    continue;
+                };
+                Binding::Module(driver)
+            }
+            (true, Some(driver), "connect") => Binding::Connect(driver),
             _ => continue,
         };
         names.insert(local.to_owned(), (binding, alias.range.start().to_u32()));
@@ -73,23 +98,23 @@ pub(super) fn resolve(expression: &Expr, names: &Scope) -> Option<Binding> {
         Expr::Name(name) => names.get(name.id.as_str()).map(|&(kind, _)| kind),
         Expr::Attribute(attr) if attr.attr.as_str() == "connect" => {
             match resolve(&attr.value, names)? {
-                Binding::Psycopg => Some(Binding::Connect),
+                Binding::Module(driver) => Some(Binding::Connect(driver)),
                 _ => None,
             }
         }
         Expr::Call(call) => {
-            if matches!(resolve(&call.func, names), Some(Binding::Connect)) {
-                return Some(Binding::Connection);
+            if let Some(Binding::Connect(driver)) = resolve(&call.func, names) {
+                return Some(Binding::Connection(driver));
             }
             let Expr::Attribute(attr) = call.func.as_ref() else {
                 return None;
             };
-            if !matches!(resolve(&attr.value, names), Some(Binding::Connection)) {
+            let Binding::Connection(driver) = resolve(&attr.value, names)? else {
                 return None;
-            }
-            match attr.attr.as_str() {
-                "cursor" => Some(Binding::Cursor),
-                "transaction" => Some(Binding::Transaction),
+            };
+            match (driver, attr.attr.as_str()) {
+                (_, "cursor") => Some(Binding::Cursor(driver)),
+                (Driver::Psycopg, "transaction") => Some(Binding::Transaction),
                 _ => None,
             }
         }

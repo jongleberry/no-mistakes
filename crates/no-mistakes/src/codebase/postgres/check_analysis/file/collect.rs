@@ -91,6 +91,7 @@ pub(crate) fn collect_program(
             sql_identifier_syntax.as_ref(),
         );
         PostgresFileFacts {
+            caller_alias: super::super::caller_alias::collect(program, !embedded_sql.is_empty()),
             ratchet_profiles,
             ratchet_calls,
             embedded_sql,

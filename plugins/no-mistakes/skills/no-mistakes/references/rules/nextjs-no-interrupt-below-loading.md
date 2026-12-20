@@ -83,6 +83,9 @@ predict whether the fallback will finish streaming first.
 Move the decision into a layout above all affected loading boundaries,
 or move the loading fallback below the decision.
 
+If an incomplete result names a factory such as `makePage()`, export the
+page or layout as a function directly so the check can follow its calls.
+
 ## Suppression
 
 Use `// no-mistakes-disable-file nextjs-no-interrupt-below-loading` in a

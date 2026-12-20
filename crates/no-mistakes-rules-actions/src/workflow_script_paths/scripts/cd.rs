@@ -177,7 +177,7 @@ fn is_cd_physical_flag(text: &str) -> bool {
         .all(|ch| matches!(ch, 'L' | 'P' | 'e' | '@'))
 }
 
-fn resolve_cd_path(current: &WorkingDir, raw: &str) -> WorkingDir {
+pub(super) fn resolve_cd_path(current: &WorkingDir, raw: &str) -> WorkingDir {
     if raw.starts_with('/') || raw.starts_with('~') {
         return WorkingDir::OutsideRepo;
     }

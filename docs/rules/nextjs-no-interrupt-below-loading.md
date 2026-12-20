@@ -15,6 +15,11 @@ The check follows rendered components and re-exported default components.
 When the route has no call site for that transition, the finding points to
 line 1 of the route. A failed helper parse can leave the result incomplete.
 
+If a factory supplies the default component, as in
+`const Page = makePage(); export default Page`, the check names the factory
+in the incomplete report when it cannot trace the component. A factory
+used only by another export does not make the route incomplete.
+
 ## Counterexample
 
 With `app/account/loading.tsx`, this page can redirect too late.

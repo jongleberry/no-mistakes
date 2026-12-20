@@ -698,7 +698,8 @@ configured TypeScript routes, while configured Python (`requests` / `httpx`), Go
 `HttpRequestMessage`) literals match configured non-TS routes via
 `--relationship http`. `server edges` merges TS, .NET, and configured
 language-frontend routes and reports their static client calls as `client-call`
-(Swift `Endpoint` literals are not merged into `server edges`). Computed,
+(Swift `Endpoint` and Dart `Uri.parse` / `http.*` literals are not merged into
+`server edges`; query them with `dependents --relationship http`). Computed,
 concatenated, and interpolated URLs stay non-edges.
 
 **Lockfiles.** `lockfile diff` parses npm-family lockfiles and `poetry.lock`,

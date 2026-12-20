@@ -1,0 +1,72 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "advise": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "provider.ts",
+          "line": 6,
+          "message": "provider.ts:6: postgres-no-offset application #0 proved a violation, but remaining SQL is unresolved for offset: opaque-sql-tail; known SQL prefix \"SELECT * FROM sql_placeholder_1 LIMIT 10 OFFSET 5\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "query(`SELECT * FROM ${t} LIMIT 10 OFFSET 5`)",
+          "target": "offset"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "provider.ts",
+          "line": 6,
+          "message": "provider.ts:6: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "query(`SELECT * FROM ${t} LIMIT 10 OFFSET 5`)",
+          "target": "offset"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "ignore": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "provider.ts",
+          "line": 6,
+          "message": "provider.ts:6: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "query(`SELECT * FROM ${t} LIMIT 10 OFFSET 5`)",
+          "target": "offset"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

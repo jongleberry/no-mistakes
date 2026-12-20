@@ -806,7 +806,7 @@ set it to `false` to report those too. `message` customizes the diagnostic. See 
 ### Error fields, adjacent awaits, and pagination
 
 - `no-object-assign-error` accepts `constructors` to add names beyond the default `*Error` convention.
-- `no-sequential-independent-awaits` accepts `minRun` to set the minimum number of consecutive awaits to report.
+- `no-sequential-independent-awaits` accepts `minRun` to set the minimum number of consecutive awaits to report. `ignoreCallees` ends a run at gates identified by import `source` and `imported` name.
 - `pagination-no-exact-limit-has-next` accepts `names` to replace the default pagination flag names. `bounds` replaces the default bound (`["limit"]`) with exact identifiers or static paths such as `pageSize` or `options.limit`. `rowProperties` names the result property that holds the fetched rows, so `page.rows.length` matches. `literalFetchSizes` also matches a positive integer when the fetch asks for exactly that many rows. Fetching one extra row and comparing with `>` stays allowed. `checkUnverifiedLengths` also checks named bounds in helpers without visible fetch evidence and defaults to false.
 
 ### `restricted-member-reads`

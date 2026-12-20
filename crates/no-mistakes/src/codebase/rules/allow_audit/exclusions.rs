@@ -8,11 +8,21 @@ pub fn findings(
     root: &Path,
     config: &NoMistakesConfig,
     sources: &SourceStore,
+    session: &crate::codebase::analysis_session::AnalysisSession,
 ) -> Result<Vec<RuleFinding>> {
     let mut out = Vec::new();
     if config.missing_allow_audit_scope_incomplete || !sources.inventory_is_complete() {
         return Ok(out);
     }
+    // A sparse or locally deleted tracked file can still satisfy an exclusion.
+    let missing = std::cell::LazyCell::new(|| {
+        let indexed = session.visible_paths(root).git_index_paths_for(root);
+        indexed
+            .iter()
+            .filter(|path| sources.inventory().id_for_normalized_path(path).is_none())
+            .cloned()
+            .collect::<Vec<_>>()
+    });
     for rule in &config.rules {
         if !rule.enabled
             || rule.exclude.is_empty()
@@ -39,6 +49,12 @@ pub fn findings(
         // normal filter handles both repository and project relative paths.
         let mut probe = rule.clone();
         probe.exclude.clear();
+        if !missing.is_empty() {
+            let scope = RulePathFilter::new_with_inferred(root, config, &probe, &mut inferred)?;
+            if missing.iter().any(|path| scope.is_match(path)) {
+                continue;
+            }
+        }
         for (index, pattern) in rule.exclude.iter().enumerate() {
             probe.include = vec![pattern.clone()];
             let filter = RulePathFilter::new_with_inferred(root, config, &probe, &mut inferred)?;

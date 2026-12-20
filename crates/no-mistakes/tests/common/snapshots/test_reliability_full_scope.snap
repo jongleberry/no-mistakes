@@ -89,14 +89,33 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "unrelated": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
       "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [],
+      "rules": [
+        {
+          "file": "<repo>/test-cases/rules/test-no-retries/configs/audit-unrelated.yml",
+          "import": "playwright-no-serial",
+          "line": 16,
+          "message": "stale playwright-no-serial exclude entry `unrelated.spec.ts` matched no visible file; remove the unused glob",
+          "rule": "unused-allow-entry",
+          "sourceLine": "exclude: [unrelated.spec.ts]",
+          "target": "unrelated.spec.ts"
+        },
+        {
+          "file": "<repo>/test-cases/rules/test-no-retries/configs/audit-unrelated.yml",
+          "import": "test-no-retries",
+          "line": 5,
+          "message": "stale test-no-retries exclude entry `unrelated.spec.ts` matched no visible file; remove the unused glob",
+          "rule": "unused-allow-entry",
+          "sourceLine": "exclude: [unrelated.spec.ts]",
+          "target": "unrelated.spec.ts"
+        }
+      ],
       "warnings": []
     }
   }

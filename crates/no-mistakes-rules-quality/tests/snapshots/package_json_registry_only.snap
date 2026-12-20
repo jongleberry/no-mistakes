@@ -144,7 +144,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "excluded_admin_advise": {
     "exitCode": 0,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "<repo>/test-cases/rules/package-json-registry-only/configs/excluded-advise.yml",
+          "import": "package-json-registry-only",
+          "line": 13,
+          "message": "stale package-json-registry-only exclude entry `admin/pnpm-lock.yaml` matched no visible file; remove the unused glob",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- admin/pnpm-lock.yaml",
+          "target": "admin/pnpm-lock.yaml"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
@@ -156,7 +166,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "excluded_admin_ignore": {
     "exitCode": 0,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "<repo>/test-cases/rules/package-json-registry-only/configs/excluded-ignore.yml",
+          "import": "package-json-registry-only",
+          "line": 13,
+          "message": "stale package-json-registry-only exclude entry `admin/pnpm-lock.yaml` matched no visible file; remove the unused glob",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- admin/pnpm-lock.yaml",
+          "target": "admin/pnpm-lock.yaml"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
@@ -168,7 +188,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "excluded_admin_report": {
     "exitCode": 0,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "<repo>/test-cases/rules/package-json-registry-only/configs/excluded-report.yml",
+          "import": "package-json-registry-only",
+          "line": 13,
+          "message": "stale package-json-registry-only exclude entry `admin/pnpm-lock.yaml` matched no visible file; remove the unused glob",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- admin/pnpm-lock.yaml",
+          "target": "admin/pnpm-lock.yaml"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],

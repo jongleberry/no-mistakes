@@ -5,7 +5,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "absent_exclude": {
     "exitCode": 0,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "<repo>/test-cases/rules/github-actions-runner-policy/configs/excluded-scope.yml",
+          "import": "github-actions-runner-policy",
+          "line": 6,
+          "message": "stale github-actions-runner-policy exclude entry `.github/workflows/legacy.yml` matched no visible file; remove the unused glob",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- \".github/workflows/legacy.yml\"",
+          "target": ".github/workflows/legacy.yml"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],

@@ -35,7 +35,7 @@ mod variants;
 mod visitor;
 mod visitor_hooks;
 pub use closed_values::domains::imported::{
-    exported_literals, ExportedLiterals, ImportKind, ImportRequest, ImportedLiterals,
+    ExportedLiterals, ImportKind, ImportRequest, ImportedLiterals, ModuleLiterals,
 };
 pub(super) use closed_values::{domains::imported::import_requests, eligible_exports};
 pub(super) use state::{collect_calls, BindingState, CollectedCalls, ScopeVisitor};

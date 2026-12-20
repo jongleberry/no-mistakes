@@ -38,7 +38,8 @@ pub(crate) fn collect_program(
     })
     .flatten();
     let module_bindings = !head_candidates.is_empty() || loop_heads.is_some();
-    let importer_evidence = super::importer_evidence::collect(program, !embedded_sql.is_empty());
+    let importer_evidence =
+        super::importer_evidence::collect(program, source, !embedded_sql.is_empty());
     collect_with_postgres(variant, input, owned_source, module_bindings, |ts| {
         let query_annotation =
             annotation::collect(root, path, source, program, plan, &embedded_sql);

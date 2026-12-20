@@ -36,6 +36,16 @@ prepare the visible-file inventory, `SourceStore`, resolver/catalog, fact map,
 workspace data, and canonical graph once. Lower layers borrow those inputs;
 never open an independent source/read/parse/resolution or graph pipeline.
 
+One maintainer exception:
+`no-mistakes/src/codebase/postgres/check_analysis/relative_scope/imported_literals.rs`
+parses and walks an importing file a second time, reading it from the request
+`SourceStore`, only when literals from another module resolve one of its
+imports. SQL expansion needs those members, and no program outlives the fact
+pass. Exporting modules are not parsed again: their literals are first-pass
+facts. Removing the second walk is tracked in
+[#8037](https://github.com/jongleberry/no-mistakes/issues/8037). The exception
+covers no other projection.
+
 `SourceStore` owns physical I/O for the request. Every source consumer uses
 the supplied store, including supplemental normalized paths, memoizing source
 text and read failures under one identity and accounting path. Pass the store to helpers for every source read. Never replace a missing store with `std::fs::read_to_string`.

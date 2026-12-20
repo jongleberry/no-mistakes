@@ -8,7 +8,7 @@ use no_mistakes_ts_facts::derived_arrays::{Val, Vals};
 use oxc_ast::ast::{ImportDeclarationSpecifier, TSTypeName, TSTypeQueryExprName};
 use oxc_ast_visit::{walk, Visit};
 mod exported;
-pub use exported::{exported_literals, ExportedLiterals};
+pub use exported::{ExportedLiterals, ModuleLiterals};
 
 /// How the importer uses a name, which decides what proves its members.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]

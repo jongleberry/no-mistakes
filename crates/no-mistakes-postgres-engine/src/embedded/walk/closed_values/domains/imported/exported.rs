@@ -1,10 +1,12 @@
 //! What one exporting module says an exported name's members are.
+mod all;
 use super::super::derived::{Ctx, Vals};
 use super::super::export_trust::literal_as_const;
 use super::super::filtered::{self, strings};
 use super::super::{BindingPattern, Declaration, Program, Statement};
 use super::ImportKind;
 use crate::fx::{FxHashMap, FxHashSet};
+pub use all::ModuleLiterals;
 use no_mistakes_ts_facts::ast::{js_literal, module_export_name};
 use no_mistakes_ts_facts::derived_arrays::{array_values, Val};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
@@ -156,13 +158,13 @@ impl<'p, 'a> Module<'p, 'a> {
 }
 
 /// The members of `name` as exported by `program`, for one kind of use.
-pub fn exported_literals(
+fn literals(
+    module: &Module<'_, '_>,
     program: &Program<'_>,
     source: &str,
     name: &str,
     kind: ImportKind,
 ) -> Option<ExportedLiterals> {
-    let module = Module::read(program);
     // A type and a value may share a name with different members.
     if module.forwards.contains_key(name) && module.exports.contains_key(name) {
         return None;

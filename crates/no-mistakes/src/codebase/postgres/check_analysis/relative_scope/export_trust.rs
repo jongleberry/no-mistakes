@@ -68,11 +68,15 @@ pub(super) fn written_exporters(
         let evidence = files
             .get(path)
             .and_then(|file| file.postgres().importer_evidence.as_ref());
-        let Some(hazards) = evidence else {
+        let Some(evidence) = evidence else {
             written.extend(exporters.keys().cloned());
             continue;
         };
-        for hazard in hazards.iter().filter(|h| !strings || h.strings_too) {
+        for hazard in evidence
+            .hazards
+            .iter()
+            .filter(|h| !strings || h.strings_too)
+        {
             let Some(target) = resolve(&hazard.specifier, path) else {
                 continue;
             };

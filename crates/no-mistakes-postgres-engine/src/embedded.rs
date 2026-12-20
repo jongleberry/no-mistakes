@@ -78,7 +78,7 @@ pub use relative::{
     package_name, package_root_for_specifier, project_relative_scoped_facts, ExportTrust,
     ImportDemand, PendingRelativeScope,
 };
-pub use walk::{exported_literals, ExportedLiterals, ImportKind, ImportRequest, ImportedLiterals};
+pub use walk::{ExportedLiterals, ImportKind, ImportRequest, ImportedLiterals, ModuleLiterals};
 pub fn extract_embedded_sql_from_source(
     path: &Path,
     source: &str,

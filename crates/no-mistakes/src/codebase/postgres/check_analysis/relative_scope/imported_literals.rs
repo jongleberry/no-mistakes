@@ -4,11 +4,10 @@
 
 use super::export_trust::{self, written_exporters};
 use super::CheckFileFacts;
-use crate::codebase::postgres::check_analysis::file::importer_evidence::writes_own;
 use crate::codebase::postgres::embedded::{
-    exported_literals, extract_with_scope_demand, retain_unproven_spans, scoped_bindings,
-    EmbeddedSqlFileFacts, ExportedLiterals, ImportDemand, ImportKind, ImportRequest,
-    ImportedLiterals, SqlProjectionDemand,
+    extract_with_scope_demand, retain_unproven_spans, scoped_bindings, EmbeddedSqlFileFacts,
+    ExportedLiterals, ImportDemand, ImportKind, ImportRequest, ImportedLiterals,
+    SqlProjectionDemand,
 };
 use crate::codebase::ts_source::{FileIdMap, SourceStore};
 use std::collections::{BTreeMap, BTreeSet};
@@ -19,9 +18,6 @@ const DEPTH: u8 = 8;
 
 /// The module that declares an imported name, and its members.
 type Found = (PathBuf, String, Vec<String>);
-
-/// What each module exports, so a run parses it once per name and use.
-type Exports = BTreeMap<(PathBuf, String, ImportKind), Option<ExportedLiterals>>;
 
 pub(super) fn has_candidates(files: &FileIdMap<CheckFileFacts>) -> bool {
     files.into_iter().any(|(_, file)| {
@@ -38,7 +34,6 @@ pub(super) fn project(
     resolve: impl Fn(&str, &Path) -> Option<PathBuf>,
 ) {
     let mut pending = Vec::new();
-    let mut exports = Exports::new();
     for (path, file) in &*files {
         for (profile, (_, embedded)) in file.postgres().embedded_sql.iter().enumerate() {
             if let Some(demand) = &embedded.pending_relative.imports {
@@ -46,7 +41,7 @@ pub(super) fn project(
                     .requests
                     .iter()
                     .filter_map(|request| {
-                        let found = follow(sources, &mut exports, path, request, &resolve)?;
+                        let found = follow(files, path, request, &resolve)?;
                         Some((request.clone(), found))
                     })
                     .collect();
@@ -87,9 +82,9 @@ pub(super) fn project(
     export_trust::project(files, sources, resolve);
 }
 
+/// Join what the fact pass read from each module along the re-export chain.
 fn follow(
-    sources: &SourceStore,
-    exports: &mut Exports,
+    files: &FileIdMap<CheckFileFacts>,
     from: &Path,
     request: &ImportRequest,
     resolve: &impl Fn(&str, &Path) -> Option<PathBuf>,
@@ -97,44 +92,25 @@ fn follow(
     let mut path = resolve(&request.specifier, from)?;
     let mut name = request.imported.clone();
     for _ in 0..DEPTH {
-        let exported = exports
-            .entry((path.clone(), name.clone(), request.kind))
-            .or_insert_with(|| read_export(sources, &path, &name, request.kind))
-            .clone()?;
-        match exported {
+        let evidence = files.get(&path)?.postgres().importer_evidence.as_ref()?;
+        match evidence.literals.get(&name, request.kind)? {
             ExportedLiterals::Values(values) => {
-                return Some((path, name, values));
+                return Some((path, name, values.clone()));
             }
             ExportedLiterals::Follow {
                 specifier,
                 name: next,
             } => {
-                path = resolve(&specifier, &path)?;
-                name = next;
+                path = resolve(specifier, &path)?;
+                name = next.clone();
             }
         }
     }
     None
 }
 
-fn read_export(
-    sources: &SourceStore,
-    path: &Path,
-    name: &str,
-    kind: ImportKind,
-) -> Option<ExportedLiterals> {
-    let source = sources.read_source_path(path).ok()?;
-    let exported = crate::ast::with_program(path, &source, |program, _| {
-        exported_literals(program, &source, name, kind)
-    })
-    .ok()??;
-    // A filtered list is a runtime value, which its own module may write.
-    let written = kind == ImportKind::Filter
-        && matches!(exported, ExportedLiterals::Values(_))
-        && writes_own(path, &source, name);
-    (!written).then_some(exported)
-}
-
+/// The one parse outside the fact pass, allowed by `crates/AGENTS.md`: an
+/// importing file is walked again once its imports have members.
 fn rewalk(
     files: &mut FileIdMap<CheckFileFacts>,
     sources: &SourceStore,

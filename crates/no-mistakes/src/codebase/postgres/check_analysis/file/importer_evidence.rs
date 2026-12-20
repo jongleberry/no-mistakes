@@ -3,6 +3,7 @@
 
 use crate::ast::{js_literal, module_export_name};
 use crate::codebase::rules::postgres_sql_statement_policy::manifest::mutated_bindings;
+use no_mistakes_postgres_engine::embedded::ModuleLiterals;
 use no_mistakes_ts_facts::extract::static_import_specifier;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
@@ -25,8 +26,15 @@ pub(crate) struct Hazard {
     pub(crate) strings_too: bool,
 }
 
+/// What the joins after the fact pass need from one module.
+pub(crate) struct Evidence {
+    pub(crate) hazards: Vec<Hazard>,
+    /// What an importer may expand from this module.
+    pub(crate) literals: ModuleLiterals,
+}
+
 /// `None` when no embedded SQL profile can ask for the evidence.
-pub(crate) fn collect(program: &Program<'_>, demanded: bool) -> Option<Vec<Hazard>> {
+pub(crate) fn collect(program: &Program<'_>, source: &str, demanded: bool) -> Option<Evidence> {
     if !demanded {
         return None;
     }
@@ -34,7 +42,9 @@ pub(crate) fn collect(program: &Program<'_>, demanded: bool) -> Option<Vec<Hazar
     hazards.visit_program(program);
     let mut hazards = hazards.0;
     static_edges(program, &mut hazards);
-    Some(hazards)
+    let mut literals = ModuleLiterals::collect(program, source);
+    drop_own_written(program, &mut literals);
+    Some(Evidence { hazards, literals })
 }
 
 fn static_edges(program: &Program<'_>, hazards: &mut Vec<Hazard>) {
@@ -105,22 +115,20 @@ fn static_edges(program: &Program<'_>, hazards: &mut Vec<Hazard>) {
     }
 }
 
-/// Whether the exporting module itself may write its list of strings `name`.
-pub(crate) fn writes_own(path: &std::path::Path, source: &str, name: &str) -> bool {
-    crate::ast::with_program(path, source, |program, _| {
-        let mutated = mutated_bindings(program);
-        let semantic = SemanticBuilder::new()
-            .with_build_nodes(true)
-            .build(program)
-            .semantic;
-        semantic
-            .scoping()
-            .get_root_binding(name.into())
-            .is_none_or(|symbol| {
-                mutated.contains(name) || !reads::only_reads_symbol(&semantic, symbol, true)
-            })
-    })
-    .unwrap_or(true)
+/// Drop the filtered lists of strings this module may write itself.
+fn drop_own_written(program: &Program<'_>, literals: &mut ModuleLiterals) {
+    if !literals.has_filterable() {
+        return;
+    }
+    let mutated = mutated_bindings(program);
+    let builder = SemanticBuilder::new().with_build_nodes(true);
+    let semantic = builder.build(program).semantic;
+    literals.retain_filterable(|name| {
+        let symbol = semantic.scoping().get_root_binding(name.into());
+        symbol.is_some_and(|symbol| {
+            !mutated.contains(name) && reads::only_reads_symbol(&semantic, symbol, true)
+        })
+    });
 }
 
 /// `import()`, `require` and `import x = require`, anywhere in the module.

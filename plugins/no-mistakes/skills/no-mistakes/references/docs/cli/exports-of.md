@@ -26,8 +26,9 @@ Node API: `exportsOf(options)`.
 
 The reverse scan adds `partial` and `incompleteFiles` to structured output.
 Each incomplete file reports a root-relative `file`, a `reason`
-(`operational-error`, `parse-error`, `missing-facts`, `missing-symbols`, or
-`computed-created-require`), and a `message`. The list covers the prepared
+(`operational-error`, `parse-error`, `missing-facts`, `missing-symbols`,
+`computed-created-require`, or `incomplete-cjs-exports`), and a `message`. The
+list covers the prepared
 TS/JS candidate inventory: a failed file
 may contain an import that cannot be recovered, so its relevance can be unknown.
 Recovered imports may still contribute results when a parser diagnostic exists.

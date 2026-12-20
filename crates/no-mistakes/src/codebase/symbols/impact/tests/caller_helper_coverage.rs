@@ -55,6 +55,7 @@ fn caller_helper_predicates_cover_test_files_exports_and_identities() {
              is_require: false,
         }],
         imports: vec![],
+        incomplete_cjs_exports: false,
     };
     let path = PathBuf::from("/repo/src/a.ts");
     let mut target_symbols = BTreeMap::new();

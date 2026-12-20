@@ -60,6 +60,17 @@ is the only entry point that reads importers. To fix an abstention, import the
 type only, move the list into the querying file without `export`, or rewrite the
 importer to one of the reads above. A specifier that does not resolve is not
 seen as an importer.
+`(typeof list)[number]` also expands when `list` is a module-level, unannotated,
+unexported `const` built only by `.filter` over a list of strings; it expands to
+the members the filter keeps, not to every member of the source list.
+From another module, `check` resolves a named import of an exported type alias
+(a literal union, or `(typeof X)[number]` over an `as const` or filtered list),
+of an `as const` list used in `typeof`, and follows named re-exports. A list
+you `.filter` after importing also needs every importer to only read it: `.length`,
+`includes`, `[i]`, or an inline callback for `every`, `filter`, `findIndex`,
+`forEach`, `map` or `some`. To fix an abstention, export the list `as const`,
+re-export by name instead of `export *`, give the type a name no value export
+shares, or remove the write. Default and namespace imports stay open.
 Keep independent combinations within 64. Split larger sets into smaller queries.
 Avoid unchecked record lookups such as `TABLES[name]`.
 A literal equality guard (`===` or `!==`) narrows the members a call receives:

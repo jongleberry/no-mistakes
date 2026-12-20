@@ -80,6 +80,9 @@ mod tests_check_timing;
 #[cfg(test)]
 mod tests_queue_waits;
 #[cfg(test)]
+#[cfg(test)]
+mod tests_ts_resolution_followups;
+#[cfg(test)]
 mod tests_ts_resolution_symbols;
 
 include!("primitive_bindings.rs");

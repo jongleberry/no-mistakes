@@ -67,6 +67,7 @@ pub(super) fn assemble(
         runtime_loop_appends: collected.runtime_loop_appends,
         param_append_fragments: collected.param_append_fragments,
         pending_relative: PendingRelativeScope {
+            imports: None,
             typed: collected.typed,
             candidates: Vec::new(),
             spans: Vec::new(),

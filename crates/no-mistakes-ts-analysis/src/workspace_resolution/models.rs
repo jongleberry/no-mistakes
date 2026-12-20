@@ -19,6 +19,9 @@ pub struct WorkspaceMap {
     /// Root `package.json` metadata when it declares `imports` or self-referencing
     /// `exports`. Kept separate from `packages` so workspace-member rules stay unchanged.
     pub root_package: Option<WorkspacePackage>,
+    /// Normalized directories containing a visible `package.json`.
+    /// Ancestor walks stop here so nested non-workspace packages never fall through to root.
+    pub manifest_dirs: std::collections::BTreeSet<PathBuf>,
 }
 
 impl Default for WorkspaceMap {
@@ -33,6 +36,7 @@ impl WorkspaceMap {
         Self {
             packages,
             root_package: None,
+            manifest_dirs: std::collections::BTreeSet::new(),
         }
     }
 
@@ -165,25 +169,6 @@ impl WorkspaceMap {
         let base = package.root_base_for_load(load)?;
         resolve_workspace_path(&base, visible_files)
     }
-
-    fn self_referencing_package(
-        &self,
-        name: &str,
-        importing_file: Option<&Path>,
-    ) -> Option<&WorkspacePackage> {
-        let package = self.nearest_package(importing_file?)?;
-        (!package.name.is_empty() && package.name == name && package.exports.is_some())
-            .then_some(package)
-    }
-
-    fn nearest_package(&self, importing_file: &Path) -> Option<&WorkspacePackage> {
-        let importing_file = normalize_path(importing_file);
-        importing_file.ancestors().find_map(|candidate| {
-            self.package_by_dir(candidate).or_else(|| {
-                self.root_package
-                    .as_ref()
-                    .filter(|root| normalize_path(&root.dir) == candidate)
-            })
-        })
-    }
 }
+
+include!("models_scope.rs");

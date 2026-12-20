@@ -20,7 +20,7 @@ impl ScopeVisitor<'_> {
             let mut unique = std::collections::BTreeSet::new();
             let mut values = Vec::new();
             for part in &union.types {
-                for value in super::super::types::strings(self, part, 8, true)? {
+                for value in super::super::types::limited_strings(self, part, 8, true, 64)? {
                     if unique.insert(value.clone()) {
                         values.push(value);
                     }
@@ -102,6 +102,11 @@ impl ScopeVisitor<'_> {
         let TSTypeQueryExprName::IdentifierReference(name) = &query.expr_name else {
             return None;
         };
+        if field.is_none() {
+            if let Some(rows) = self.member_rows(name.name.as_str()) {
+                return Some((rows, None));
+            }
+        }
         let widened = self.domains().widened_fields.get(name.name.as_str())?;
         if field
             .as_ref()

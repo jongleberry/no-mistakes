@@ -1,6 +1,6 @@
-use super::super::destructure::binding_names;
+use crate::embedded::walk::resolve::for_each_bound_name;
 use oxc_ast::{
-    ast::{FormalParameters, IdentifierReference, Statement},
+    ast::{BindingPattern, ForStatementLeft, FormalParameters, IdentifierReference, Statement},
     AstKind,
 };
 use oxc_span::Span;
@@ -17,23 +17,43 @@ impl Shadows {
             AstKind::ArrowFunctionExpression(f) => self.parameters(&f.params, f.span),
             AstKind::BlockStatement(b) => self.locals(&b.body, b.span),
             AstKind::FunctionBody(b) => self.locals(&b.statements, b.span),
+            AstKind::CatchClause(c) => {
+                if let Some(param) = &c.param {
+                    self.binding(&param.pattern, c.span);
+                }
+            }
+            AstKind::ForOfStatement(f) => self.loop_left(&f.left, f.span),
+            AstKind::ForInStatement(f) => self.loop_left(&f.left, f.span),
             _ => {}
+        }
+    }
+    fn binding(&mut self, pattern: &BindingPattern<'_>, span: Span) {
+        for_each_bound_name(pattern, &mut |name| {
+            self.0.entry(name.to_owned()).or_default().push(span);
+        });
+    }
+    fn loop_left(&mut self, left: &ForStatementLeft<'_>, span: Span) {
+        if let ForStatementLeft::VariableDeclaration(decl) = left {
+            if !decl.kind.is_var() {
+                for item in &decl.declarations {
+                    self.binding(&item.id, span);
+                }
+            }
         }
     }
     fn parameters(&mut self, params: &FormalParameters<'_>, span: Span) {
         for param in &params.items {
-            for name in binding_names(&param.pattern) {
-                self.0.entry(name.to_owned()).or_default().push(span);
-            }
+            self.binding(&param.pattern, span);
+        }
+        if let Some(rest) = &params.rest {
+            self.binding(&rest.rest.argument, span);
         }
     }
     fn locals(&mut self, body: &[Statement<'_>], span: Span) {
         for statement in body {
             if let Statement::VariableDeclaration(decl) = statement {
                 for d in &decl.declarations {
-                    for name in binding_names(&d.id) {
-                        self.0.entry(name.to_owned()).or_default().push(span);
-                    }
+                    self.binding(&d.id, span);
                 }
             }
         }

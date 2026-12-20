@@ -19,7 +19,8 @@ declare namespace plugin {
   export interface NoObjectAssignErrorOptions extends Policy.NoObjectAssignErrorOptions {}
 
   export type AwaitCalleeImport = Policy.AwaitCalleeImport;
-  export type NoSequentialIndependentAwaitsOptions = Policy.NoSequentialIndependentAwaitsOptions;
+  export interface NoSequentialIndependentAwaitsOptions
+    extends Policy.NoSequentialIndependentAwaitsOptions {}
 
   export type PaginationNoExactLimitHasNextOptions = PaginationOptions;
 
@@ -230,9 +231,7 @@ declare namespace plugin {
     unanalyzable?: RuleUnanalyzable;
   }
 
-  export interface ReactNoUsePromiseResolveOptions {
-    unanalyzable?: RuleUnanalyzable;
-  }
+  export interface ReactNoUsePromiseResolveOptions extends Policy.ReactNoUsePromiseResolveOptions {}
 
   export interface NextjsNoManualScriptTagsOptions {
     allowInlineScriptIds?: string[];

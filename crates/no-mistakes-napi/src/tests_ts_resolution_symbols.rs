@@ -3,7 +3,7 @@ use super::{dependents_json_impl, symbols_json_impl};
 use serde_json::{json, Value};
 use std::path::PathBuf;
 
-fn fixture_dir(name: &str) -> String {
+pub(super) fn fixture_dir(name: &str) -> String {
     no_mistakes::codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../test-cases/codebase-analysis")
@@ -14,12 +14,12 @@ fn fixture_dir(name: &str) -> String {
     .to_string()
 }
 
-fn call_json(f: fn(Value) -> napi::Result<String>, options: Value) -> Value {
+pub(super) fn call_json(f: fn(Value) -> napi::Result<String>, options: Value) -> Value {
     let raw = f(crate::options::test_json_arg(options.to_string())).unwrap();
     serde_json::from_str(&raw).unwrap()
 }
 
-fn find_row<'a>(rows: &'a Value, key: &str, expected: &str) -> &'a Value {
+pub(super) fn find_row<'a>(rows: &'a Value, key: &str, expected: &str) -> &'a Value {
     rows.as_array()
         .unwrap()
         .iter()

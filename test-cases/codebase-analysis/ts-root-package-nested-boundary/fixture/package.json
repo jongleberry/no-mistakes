@@ -1,0 +1,11 @@
+{
+  "name": "root-pkg",
+  "exports": {
+    ".": "./src/index.ts",
+    "./sub": "./src/sub.ts"
+  },
+  "imports": {
+    "#local": "./src/root-local.ts",
+    "#missing": "./src/missing.ts"
+  }
+}

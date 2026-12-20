@@ -21,6 +21,7 @@ const sources = {
   "shuttle.ts": fixture("local-policy/shuttle.ts"),
   "thread.ts": fixture("local-policy/thread.ts"),
   "firing.ts": fixture("local-policy/firing.ts"),
+  "require-default.ts": fixture("local-policy/require-default.ts"),
 
   "kiln.ts": fixture("local-policy/kiln.ts"),
   "tiles.test.mts": fixture("local-policy/tiles.test.mts"),

@@ -95,7 +95,14 @@ function traceFactory(context, target, returns, node, exporting, writes) {
       source === target.source &&
       (globalName(context, callee, "require") || trace(callee, [loaderMarker]))
     )
-      return moduleMatch(target, source, "*", path, exporting, excluded);
+      return moduleMatch(
+        target,
+        source,
+        exporting && !path.length ? "*" : "default",
+        path,
+        exporting,
+        excluded,
+      );
     if (callee.type === "MemberExpression" && key(context, callee) === "bind") {
       const [marker, ...tail] = path;
       if (!marker?.call) return trace(callee.object, path);

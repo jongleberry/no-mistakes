@@ -1,8 +1,9 @@
 use super::super::shape::Shape;
 use super::{Link, Links};
+use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
-    AssignmentTarget, AssignmentTargetMaybeDefault, AssignmentTargetProperty, Expression,
-    IdentifierReference,
+    ArrayExpressionElement, AssignmentTarget, AssignmentTargetMaybeDefault,
+    AssignmentTargetProperty, Expression, IdentifierReference,
 };
 use oxc_semantic::Scoping;
 
@@ -18,6 +19,7 @@ impl Links {
             links: self,
             source,
             scope,
+            direct: true,
         }
         .select(target, shape, Link::Row);
     }
@@ -27,56 +29,131 @@ struct Pattern<'s, 'a> {
     links: &'s mut Links,
     source: &'s Expression<'a>,
     scope: &'s Scoping,
+    direct: bool,
 }
 
-impl Pattern<'_, '_> {
+impl<'a> Pattern<'_, 'a> {
+    fn nested(&mut self) -> Pattern<'_, 'a> {
+        Pattern {
+            links: self.links,
+            source: self.source,
+            scope: self.scope,
+            direct: false,
+        }
+    }
+
+    fn empty_slot(&self, index: usize) -> bool {
+        if !self.direct {
+            return false;
+        }
+        let Expression::ArrayExpression(array) = unwrap_ts_wrappers(self.source) else {
+            return false;
+        };
+        !array
+            .elements
+            .iter()
+            .take(index + 1)
+            .any(|element| matches!(element, ArrayExpressionElement::SpreadElement(_)))
+            && matches!(
+                array.elements.get(index),
+                None | Some(ArrayExpressionElement::Elision(_))
+            )
+    }
+
+    fn empty_object(&self, key: &str) -> bool {
+        if !self.direct {
+            return false;
+        }
+        let Expression::ObjectExpression(object) = unwrap_ts_wrappers(self.source) else {
+            return false;
+        };
+        object.properties.is_empty()
+            && !matches!(
+                key,
+                "__proto__"
+                    | "constructor"
+                    | "hasOwnProperty"
+                    | "isPrototypeOf"
+                    | "propertyIsEnumerable"
+                    | "toLocaleString"
+                    | "toString"
+                    | "valueOf"
+                    | "__defineGetter__"
+                    | "__defineSetter__"
+                    | "__lookupGetter__"
+                    | "__lookupSetter__"
+            )
+    }
+
     fn select(&mut self, target: &AssignmentTarget<'_>, shape: Shape, kind: Link) {
         match target {
             AssignmentTarget::AssignmentTargetIdentifier(id) => self.bind(id, shape, kind),
             AssignmentTarget::ArrayAssignmentTarget(array) => {
-                for item in array
-                    .elements
-                    .iter()
-                    .filter_map(|e| e.as_assignment_target_maybe_default())
-                {
-                    self.item(item, shape.element());
+                for (index, item) in array.elements.iter().enumerate() {
+                    if let Some(item) = item.as_assignment_target_maybe_default() {
+                        self.item(item, shape.element(), self.empty_slot(index));
+                    }
                 }
                 if let Some(rest) = &array.rest {
-                    self.select(&rest.target, shape, Link::Copy);
+                    self.nested().select(&rest.target, shape, Link::Copy);
                 }
             }
             AssignmentTarget::ObjectAssignmentTarget(object) => {
                 for property in &object.properties {
                     match property {
                         AssignmentTargetProperty::AssignmentTargetPropertyIdentifier(p) => {
-                            self.bind(&p.binding, shape.field(p.binding.name.as_str()), Link::Row);
+                            let key = p.binding.name.as_str();
+                            let omitted = p.init.is_some() && self.empty_object(key);
+                            if !omitted {
+                                self.bind(&p.binding, shape.field(key), Link::Row);
+                            }
+                            if let Some(init) = &p.init {
+                                let default_shape = self.links.shape(init, self.scope);
+                                Pattern {
+                                    links: self.links,
+                                    source: init,
+                                    scope: self.scope,
+                                    direct: true,
+                                }
+                                .bind(&p.binding, default_shape, Link::Alias);
+                            }
                         }
                         AssignmentTargetProperty::AssignmentTargetPropertyProperty(p) => {
-                            let field = p
-                                .name
-                                .static_name()
-                                .as_ref()
-                                .and_then(|key| key.as_str())
-                                .map(|key| shape.field(key))
-                                .unwrap_or_default();
-                            self.item(&p.binding, field);
+                            let name = p.name.static_name();
+                            let key = name.as_ref().and_then(|key| key.as_str());
+                            let field = key.map(|key| shape.field(key)).unwrap_or_default();
+                            let omitted = key.is_some_and(|key| self.empty_object(key));
+                            self.item(&p.binding, field, omitted);
                         }
                     }
                 }
                 if let Some(rest) = &object.rest {
-                    self.select(&rest.target, shape, Link::Copy);
+                    self.nested().select(&rest.target, shape, Link::Copy);
                 }
             }
             _ => {}
         }
     }
 
-    fn item(&mut self, item: &AssignmentTargetMaybeDefault<'_>, shape: Shape) {
-        let target = match item {
-            AssignmentTargetMaybeDefault::AssignmentTargetWithDefault(d) => &d.binding,
-            _ => item.to_assignment_target(),
-        };
-        self.select(target, shape, Link::Row);
+    fn item(&mut self, item: &AssignmentTargetMaybeDefault<'_>, shape: Shape, omitted: bool) {
+        match item {
+            AssignmentTargetMaybeDefault::AssignmentTargetWithDefault(d) => {
+                if !omitted {
+                    self.nested().select(&d.binding, shape, Link::Row);
+                }
+                let default_shape = self.links.shape(&d.init, self.scope);
+                Pattern {
+                    links: self.links,
+                    source: &d.init,
+                    scope: self.scope,
+                    direct: true,
+                }
+                .select(&d.binding, default_shape, Link::Alias);
+            }
+            _ => self
+                .nested()
+                .select(item.to_assignment_target(), shape, Link::Row),
+        }
     }
 
     fn bind(&mut self, id: &IdentifierReference<'_>, shape: Shape, kind: Link) {
@@ -84,6 +161,10 @@ impl Pattern<'_, '_> {
             if !shape.scalar() {
                 self.links.connect(dest, self.source, kind, self.scope);
             }
+            let shape = match self.links.shapes.remove(&dest) {
+                Some(prev) => prev.common(shape),
+                None => shape,
+            };
             self.links.shapes.insert(dest, shape);
         }
     }

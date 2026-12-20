@@ -6,20 +6,21 @@ pub struct CsharpUsings {
     namespaces: Vec<String>,
 }
 
-pub fn csharp_attr_resolver(source: &str, root: Node<'_>) -> CsharpUsings {
-    let mut usings = CsharpUsings::default();
-    let mut stack = vec![root];
-    while let Some(node) = stack.pop() {
-        if node.kind() == "using_directive" {
-            usings.push_using_directive(node, source);
-        }
-        let mut cursor = node.walk();
-        stack.extend(node.named_children(&mut cursor));
-    }
-    usings
-}
-
 impl CsharpUsings {
+    pub fn enter_if_scope(&mut self, node: Node<'_>, source: &str) -> Option<(usize, usize)> {
+        matches!(
+            node.kind(),
+            "compilation_unit" | "file_scoped_namespace_declaration" | "namespace_declaration"
+        )
+        .then(|| self.enter_scope(node, source))
+    }
+
+    pub fn leave_if_scope(&mut self, mark: Option<(usize, usize)>) {
+        if let Some(mark) = mark {
+            self.leave_scope(mark);
+        }
+    }
+
     pub fn enter_scope(&mut self, scope: Node<'_>, source: &str) -> (usize, usize) {
         let mark = (self.aliases.len(), self.namespaces.len());
         self.push_direct_usings(scope, source);

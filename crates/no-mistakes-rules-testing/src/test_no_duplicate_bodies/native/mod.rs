@@ -10,7 +10,7 @@ pub(crate) mod go;
 mod rust;
 pub(crate) mod swift;
 
-pub use csharp_usings::{csharp_attr_resolver, CsharpUsings};
+pub use csharp_usings::CsharpUsings;
 
 pub fn is_native_test_source(path: &Path) -> bool {
     matches!(

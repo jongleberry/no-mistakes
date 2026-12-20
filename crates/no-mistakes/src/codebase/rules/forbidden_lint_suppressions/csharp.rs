@@ -51,11 +51,7 @@ fn walk(
     out: &mut Vec<Suppression>,
     errors: &mut Vec<String>,
 ) {
-    let scoped = matches!(
-        node.kind(),
-        "compilation_unit" | "file_scoped_namespace_declaration" | "namespace_declaration"
-    );
-    let mark = scoped.then(|| usings.enter_scope(node, source));
+    let mark = usings.enter_if_scope(node, source);
     match node.kind() {
         "preproc_pragma" => {
             if let Some(item) = parse_pragma(node, source) {
@@ -95,9 +91,7 @@ fn walk(
     for child in node.named_children(&mut cursor) {
         walk(child, source, attributes, usings, out, errors);
     }
-    if let Some(mark) = mark {
-        usings.leave_scope(mark);
-    }
+    usings.leave_if_scope(mark);
 }
 
 fn parse_attribute(

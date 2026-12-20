@@ -99,11 +99,12 @@ fn collect_swift_http_edges(
     for file in facts.files.values() {
         if !file.http_call_facts.is_empty() {
             for call in &file.http_call_facts {
-                for (def_file, def_method, def_pattern) in &typed_routes {
+                for (def_file, def_method, def_pattern, implicit_head) in &typed_routes {
                     if def_file != &file.path
                         && crate::codebase::lang_frontends::methods_compatible(
                             &call.method,
                             def_method,
+                            *implicit_head,
                         )
                         && crate::codebase::ts_routes::matcher::matches(&call.path, def_pattern)
                     {
@@ -117,7 +118,7 @@ fn collect_swift_http_edges(
             }
         } else {
             for path in &file.endpoint_paths {
-                for (def_file, _, def_pattern) in &typed_routes {
+                for (def_file, _, def_pattern, _) in &typed_routes {
                     if def_file != &file.path
                         && crate::codebase::ts_routes::matcher::matches(path, def_pattern)
                     {
@@ -133,7 +134,7 @@ fn collect_swift_http_edges(
     }
 }
 
-fn swift_typed_route_defs(inputs: &SwiftRouteDefInputs<'_>) -> Vec<(PathBuf, String, String)> {
+fn swift_typed_route_defs(inputs: &SwiftRouteDefInputs<'_>) -> Vec<(PathBuf, String, String, bool)> {
     let root = inputs.root;
     let config_options = inputs.config_options;
     let mut route_defs = Vec::new();
@@ -150,7 +151,7 @@ fn swift_typed_route_defs(inputs: &SwiftRouteDefInputs<'_>) -> Vec<(PathBuf, Str
                 inputs.ts_facts,
                 config_options.test_filter.as_ref(),
             ) {
-                route_defs.push((file, "*".to_string(), pattern));
+                route_defs.push((file, "*".to_string(), pattern, false));
             }
         }
     }
@@ -166,13 +167,14 @@ fn swift_typed_route_defs(inputs: &SwiftRouteDefInputs<'_>) -> Vec<(PathBuf, Str
             session: inputs.session,
         }) {
             let file = no_mistakes_invocation::RepoPath::resolve_os_path(root, &route.file);
+            let implicit_head = route.serves_head_for_get();
             for pattern in route.client_matching_patterns() {
-                route_defs.push((file.clone(), route.method.clone(), pattern));
+                route_defs.push((file.clone(), route.method.clone(), pattern, implicit_head));
             }
         }
     }
     for (file, pattern) in collect_next_route_handler_defs(root, inputs.all_files, config_options) {
-        route_defs.push((file, "*".to_string(), pattern));
+        route_defs.push((file, "*".to_string(), pattern, false));
     }
     route_defs.sort();
     route_defs.dedup();

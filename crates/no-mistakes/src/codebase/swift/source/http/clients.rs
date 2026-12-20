@@ -1,9 +1,10 @@
 use super::clients_calls::visit_call;
-use super::{labeled_args, navigation_parts, string_literal};
-use crate::codebase::lang_frontends::{
-    normalize_http_method, static_client_path, NativeHttpCallFact,
+use super::clients_expr::{
+    merge_request_maps, prop_name, unwrap_swift_expr, url_request_path, url_string_arg, RequestMap,
 };
-use std::collections::{HashMap, HashSet};
+use super::{navigation_parts, string_literal};
+use crate::codebase::lang_frontends::{normalize_http_method, NativeHttpCallFact};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use tree_sitter::{Node, Tree};
 
 pub(super) fn extract(tree: &Tree, source: &str) -> (Vec<NativeHttpCallFact>, Vec<String>) {
@@ -41,12 +42,40 @@ fn visit(
     node: Node<'_>,
     source: &str,
     urls: &mut HashMap<String, String>,
-    requests: &mut HashMap<String, (String, String)>,
+    requests: &mut RequestMap,
     sessions: &mut HashSet<String>,
     calls: &mut Vec<NativeHttpCallFact>,
     endpoints: &mut Vec<String>,
 ) {
     match node.kind() {
+        "if_statement" => {
+            visit_branches(
+                node,
+                |k| matches!(k, "statements" | "if_statement"),
+                true,
+                source,
+                urls,
+                requests,
+                sessions,
+                calls,
+                endpoints,
+            );
+            return;
+        }
+        "switch_statement" => {
+            visit_branches(
+                node,
+                |k| k == "switch_entry",
+                false,
+                source,
+                urls,
+                requests,
+                sessions,
+                calls,
+                endpoints,
+            );
+            return;
+        }
         "property_declaration" => {
             if let (Some(name), Some(raw_init)) = (
                 prop_name(node, source),
@@ -56,7 +85,7 @@ fn visit(
                 if let Some(path) = url_string_arg(init, source) {
                     urls.insert(name, path);
                 } else if let Some(path) = url_request_path(init, source, urls) {
-                    requests.insert(name, (path, "GET".into()));
+                    requests.insert(name, BTreeSet::from([(path, "GET".into())]));
                 } else if matches!(
                     &source[init.byte_range()],
                     "URLSession.shared" | "Foundation.URLSession.shared"
@@ -72,13 +101,17 @@ fn visit(
                     let name = &source[lhs.byte_range()];
                     requests.remove(name);
                     if let Some(path) = url_request_path(rhs, source, urls) {
-                        requests.insert(name.to_owned(), (path, "GET".into()));
+                        requests.insert(name.to_owned(), BTreeSet::from([(path, "GET".into())]));
                     }
                 } else if let Some((recv, member)) = navigation_parts(lhs, source) {
                     if member == "httpMethod" {
-                        if let Some((_, method)) = requests.get_mut(&source[recv.byte_range()]) {
-                            *method = string_literal(rhs, source)
+                        if let Some(entries) = requests.get_mut(&source[recv.byte_range()]) {
+                            let next = string_literal(rhs, source)
                                 .map_or_else(|| "*".into(), |raw| normalize_http_method(&raw));
+                            *entries = entries
+                                .iter()
+                                .map(|(path, _)| (path.clone(), next.clone()))
+                                .collect();
                         }
                     }
                 }
@@ -93,17 +126,20 @@ fn visit(
                 return;
             }
             if let Some(arg) = super::clients_calls::sent_request(node, callee, source, sessions) {
-                let request = requests
-                    .get(&source[arg.byte_range()])
-                    .cloned()
-                    .or_else(|| {
-                        url_request_path(arg, source, urls).map(|path| (path, "GET".into()))
-                    });
-                if let Some((path, method)) = request {
+                let line = node.start_position().row + 1;
+                if let Some(entries) = requests.get(&source[arg.byte_range()]) {
+                    for (path, method) in entries {
+                        calls.push(NativeHttpCallFact {
+                            method: method.clone(),
+                            path: path.clone(),
+                            line,
+                        });
+                    }
+                } else if let Some(path) = url_request_path(arg, source, urls) {
                     calls.push(NativeHttpCallFact {
-                        method,
+                        method: "GET".into(),
                         path,
-                        line: node.start_position().row + 1,
+                        line,
                     });
                 }
             }
@@ -121,60 +157,44 @@ fn visit(
     }
 }
 
-fn unwrap_swift_expr(mut node: Node<'_>) -> Node<'_> {
-    while matches!(
-        node.kind(),
-        "postfix_expression" | "directly_assignable_expression" | "parenthesized_expression"
-    ) {
-        let Some(inner) = node
-            .child_by_field_name("target")
-            .or_else(|| node.named_child(0))
-        else {
-            break;
-        };
-        node = inner;
-    }
-    node
-}
-
-pub(super) fn url_string_arg(node: Node<'_>, source: &str) -> Option<String> {
-    if node.kind() != "call_expression" {
-        return None;
-    }
-    let callee = node.named_child(0)?;
-    if source.get(callee.byte_range())?.trim() != "URL" {
-        return None;
-    }
-    let args = labeled_args(node, source);
-    let (_, val) = args.iter().find(|(l, _)| l.as_deref() == Some("string"))?;
-    let raw = string_literal(*val, source)?;
-    static_client_path(&raw, false)
-}
-
-fn url_request_path(
+#[expect(
+    clippy::too_many_arguments,
+    reason = "Propagates shared Swift client walker state across branches"
+)]
+fn visit_branches(
     node: Node<'_>,
+    is_branch: impl Fn(&str) -> bool,
+    keep_fallthrough: bool,
     source: &str,
-    urls: &HashMap<String, String>,
-) -> Option<String> {
-    if node.kind() != "call_expression" {
-        return None;
+    urls: &mut HashMap<String, String>,
+    requests: &mut RequestMap,
+    sessions: &mut HashSet<String>,
+    calls: &mut Vec<NativeHttpCallFact>,
+    endpoints: &mut Vec<String>,
+) {
+    let mut branches = Vec::new();
+    let mut cursor = node.walk();
+    for child in node.named_children(&mut cursor) {
+        if is_branch(child.kind()) {
+            let mut branch_req = requests.clone();
+            visit(
+                child,
+                source,
+                urls,
+                &mut branch_req,
+                sessions,
+                calls,
+                endpoints,
+            );
+            branches.push(branch_req);
+        } else {
+            visit(child, source, urls, requests, sessions, calls, endpoints);
+        }
     }
-    let callee = node.named_child(0)?;
-    if source.get(callee.byte_range())?.trim() != "URLRequest" {
-        return None;
+    if keep_fallthrough && branches.len() == 1 {
+        branches.push(requests.clone());
     }
-    let args = labeled_args(node, source);
-    let (_, raw_val) = args.iter().find(|(l, _)| l.as_deref() == Some("url"))?;
-    let val = unwrap_swift_expr(*raw_val);
-    if val.kind() == "simple_identifier" {
-        return urls.get(source.get(val.byte_range())?.trim()).cloned();
+    if !branches.is_empty() {
+        *requests = merge_request_maps(branches);
     }
-    url_string_arg(val, source)
-}
-
-fn prop_name(node: Node<'_>, source: &str) -> Option<String> {
-    let pat = node
-        .named_children(&mut node.walk())
-        .find(|n| n.kind() == "pattern")?;
-    Some(source.get(pat.byte_range())?.trim().to_string())
 }

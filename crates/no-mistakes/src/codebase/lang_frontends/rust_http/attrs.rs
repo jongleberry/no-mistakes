@@ -21,6 +21,12 @@ impl<'ast> Visit<'ast> for AttrCollector {
         let handler = func.sig.ident.to_string();
         for attr in &func.attrs {
             if let Some((method, path)) = parse_route_attr(attr) {
+                let is_rocket = attr
+                    .path()
+                    .segments
+                    .first()
+                    .is_some_and(|s| s.ident == "rocket");
+                let implicit_head = is_rocket && method == "GET";
                 self.routes
                     .entry(handler.clone())
                     .or_default()
@@ -29,6 +35,7 @@ impl<'ast> Visit<'ast> for AttrCollector {
                         path,
                         handler: handler.clone(),
                         line: attr.pound_token.span.start().line,
+                        implicit_head,
                     });
             }
         }

@@ -34,6 +34,14 @@ fn extend_and_classify_literal_cover_root_temp_and_relative_paths() {
         classify_literal("sub/dir", &dirs),
         PathKind::Root("relative live path", 0)
     );
+    assert!(classify_literal("*/fixtures/*", &dirs).is_live().is_some());
+    assert!(classify_literal("**/fixtures/*.go", &dirs)
+        .is_live()
+        .is_some());
+    assert!(classify_literal("[a-z]/fixtures/*", &dirs)
+        .is_live()
+        .is_some());
+    assert!(classify_literal("fixtures/*", &dirs).is_live().is_none());
 }
 
 #[test]

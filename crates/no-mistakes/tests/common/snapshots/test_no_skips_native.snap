@@ -93,6 +93,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "go_tests.go",
+          "line": 46,
+          "message": "Go test call `t.Skip(...)` skips test execution.",
+          "rule": "test-no-skips",
+          "sourceLine": "t.Skip()",
+          "target": "skip"
+        },
+        {
+          "file": "go_tests.go",
           "line": 8,
           "message": "Go test call `t.Skip(...)` skips test execution.",
           "rule": "test-no-skips",
@@ -270,6 +278,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Go test call `f.Skip(...)` skips test execution.",
           "rule": "test-no-skips",
           "sourceLine": "f.Skip()",
+          "target": "skip"
+        },
+        {
+          "file": "go_tests.go",
+          "line": 46,
+          "message": "Go test call `t.Skip(...)` skips test execution.",
+          "rule": "test-no-skips",
+          "sourceLine": "t.Skip()",
           "target": "skip"
         },
         {

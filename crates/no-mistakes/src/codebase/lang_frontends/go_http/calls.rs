@@ -1,5 +1,5 @@
 use super::env::{
-    eval_receiver, parse_go_pattern, seed_params, string_literal, GoHelper, RouterState,
+    eval_receiver, mux_verb, parse_go_pattern, seed_params, string_literal, GoHelper, RouterState,
 };
 use super::mount::handle_mount;
 use super::walk::visit_node;
@@ -54,11 +54,13 @@ pub(super) fn handle_call(
                 args.get(1).and_then(|a| handler_name(*a, source)),
             ) {
                 if let Some((method, pat)) = parse_go_pattern(&raw) {
+                    let implicit_head = method == "GET";
                     out.push(NativeRouteFact {
                         method,
                         path: join_if(&base, &pat),
                         handler: h,
                         line: node.start_position().row + 1,
+                        implicit_head,
                     });
                     owners.push(owner);
                 }
@@ -77,6 +79,7 @@ pub(super) fn handle_call(
                         path: join_if(&base, &raw),
                         handler: h,
                         line: node.start_position().row + 1,
+                        implicit_head: false,
                     });
                     owners.push(owner);
                 }
@@ -151,29 +154,27 @@ pub(super) fn handle_call(
 }
 
 fn call_args(node: Node<'_>) -> Vec<Node<'_>> {
-    let Some(args) = node.child_by_field_name("arguments") else {
-        return Vec::new();
-    };
-    let mut cursor = args.walk();
-    args.named_children(&mut cursor).collect()
+    node.child_by_field_name("arguments")
+        .map(|args| args.named_children(&mut args.walk()).collect())
+        .unwrap_or_default()
 }
 
 fn first_param_name(func: Node<'_>, source: &str) -> Option<String> {
-    let params = func.child_by_field_name("parameters")?;
-    let param = params.named_child(0)?;
+    let param = func.child_by_field_name("parameters")?.named_child(0)?;
     source
         .get(param.child_by_field_name("name")?.byte_range())
         .map(str::to_string)
 }
 
 fn handler_name(node: Node<'_>, source: &str) -> Option<String> {
-    match node.kind() {
-        "identifier" | "selector_expression" | "call_expression" => {
-            let text = source.get(node.byte_range())?.trim();
-            (!text.is_empty()).then(|| text.to_string())
-        }
-        _ => None,
-    }
+    matches!(
+        node.kind(),
+        "identifier" | "selector_expression" | "call_expression"
+    )
+    .then(|| source.get(node.byte_range()).map(str::trim))
+    .flatten()
+    .filter(|text| !text.is_empty())
+    .map(str::to_string)
 }
 
 pub(super) fn join_if(base: &str, path: &str) -> String {
@@ -181,19 +182,5 @@ pub(super) fn join_if(base: &str, path: &str) -> String {
         normalize_route_path(path)
     } else {
         join_route_prefix(base, path)
-    }
-}
-
-fn mux_verb(name: &str) -> Option<&'static str> {
-    match name {
-        "Get" | "GET" => Some("GET"),
-        "Post" | "POST" => Some("POST"),
-        "Put" | "PUT" => Some("PUT"),
-        "Patch" | "PATCH" => Some("PATCH"),
-        "Delete" | "DELETE" => Some("DELETE"),
-        "Head" | "HEAD" => Some("HEAD"),
-        "Options" | "OPTIONS" => Some("OPTIONS"),
-        "Connect" | "Trace" => Some("*"),
-        _ => None,
     }
 }

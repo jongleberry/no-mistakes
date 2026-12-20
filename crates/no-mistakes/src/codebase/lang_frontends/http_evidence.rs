@@ -4,6 +4,7 @@ pub(crate) struct NativeRouteFact {
     pub path: String,
     pub handler: String,
     pub line: usize,
+    pub implicit_head: bool,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -13,7 +14,11 @@ pub(crate) struct NativeHttpCallFact {
     pub line: usize,
 }
 
-pub(crate) fn methods_compatible(call_method: &str, route_method: &str) -> bool {
+pub(crate) fn methods_compatible(
+    call_method: &str,
+    route_method: &str,
+    implicit_head: bool,
+) -> bool {
     let call = call_method.trim();
     let route = route_method.trim();
     call.is_empty()
@@ -23,6 +28,7 @@ pub(crate) fn methods_compatible(call_method: &str, route_method: &str) -> bool 
         || route.eq_ignore_ascii_case("ALL")
         || call.eq_ignore_ascii_case("ALL")
         || call.eq_ignore_ascii_case(route)
+        || (implicit_head && call.eq_ignore_ascii_case("HEAD") && route.eq_ignore_ascii_case("GET"))
 }
 
 pub(crate) fn normalize_http_method(raw: &str) -> String {

@@ -1,5 +1,11 @@
 # `postgres-generated-column-predicates`
 
+Use `schemaCatalogPath: schema.json` for one baseline or
+`schemaCatalogPaths: [accounts.json, orders.json]` for separate schemas.
+The rule reads each generated column’s `generatedExpression` and primary key
+before replaying migrations. A generated flag alone cannot identify the source
+column. Keep `extraGeneratedColumns` for definitions missing that evidence.
+
 ## Why and when
 
 A static `ALTER TABLE ... SET SCHEMA` moves the table with its generated
@@ -34,7 +40,7 @@ application queries that read those generated columns.
 ## What it catches/requires
 
 The rule reads bare column uses from statement facts and generated columns from
-migration schema facts. It tracks a generated column when the expression is a
+catalog and migration schema facts. It tracks a generated column when the expression is a
 call to one of `functions`, that call has one bare column argument, and, by
 default, that argument is the table's only primary-key column.
 `extraGeneratedColumns` adds columns whose tables are created outside the

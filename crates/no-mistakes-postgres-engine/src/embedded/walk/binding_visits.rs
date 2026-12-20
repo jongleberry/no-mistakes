@@ -40,11 +40,15 @@ impl<'a> ScopeVisitor<'a> {
     }
 
     fn walk_builder_write_member(&mut self, member: &ast::MemberExpression<'a>) {
-        self.walk_write_reference(member);
-        self.apply_member_write(member);
+        let path = self.walk_write_reference(member);
+        self.apply_member_write(member, path);
     }
 
-    pub(super) fn apply_member_write(&mut self, member: &ast::MemberExpression<'a>) {
+    pub(super) fn apply_member_write(
+        &mut self,
+        member: &ast::MemberExpression<'a>,
+        path: Option<(u32, Vec<String>)>,
+    ) {
         self.poison_stable_member_write(member);
         let object = match member {
             ast::MemberExpression::StaticMemberExpression(value) => Some(&value.object),
@@ -56,8 +60,8 @@ impl<'a> ScopeVisitor<'a> {
         {
             self.invalidate_record_object(id.name.as_str());
         }
-        if let Some(receiver) = object {
-            self.revoke_parameter_property(receiver, member);
+        if let Some(path) = path {
+            self.revoke_parameter_property(path, member);
         }
         match member {
             ast::MemberExpression::StaticMemberExpression(value)
@@ -89,9 +93,14 @@ impl<'a> ScopeVisitor<'a> {
         }
     }
 
-    pub(super) fn walk_write_reference(&mut self, member: &ast::MemberExpression<'a>) {
-        // The ordinary .text read projection must not exempt a write/delete
-        // receiver. Walk each receiver/key once, including computed effects.
+    pub(super) fn walk_write_reference(
+        &mut self,
+        member: &ast::MemberExpression<'a>,
+    ) -> Option<(u32, Vec<String>)> {
+        // A computed key or RHS can rebind the variable before the store.
+        let path = (!self.executor_options.executor_type_names.is_empty())
+            .then(|| self.parameter_path(member.object()))
+            .flatten();
         match member {
             ast::MemberExpression::StaticMemberExpression(member) => {
                 walk::walk_static_member_expression(self, member);
@@ -103,6 +112,7 @@ impl<'a> ScopeVisitor<'a> {
                 walk::walk_private_field_expression(self, member);
             }
         }
+        path
     }
 
     pub(super) fn walk_variable_declarator_bindings(

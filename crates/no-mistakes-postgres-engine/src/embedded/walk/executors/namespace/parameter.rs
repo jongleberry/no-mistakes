@@ -169,15 +169,9 @@ impl ScopeVisitor<'_> {
 
     pub(in crate::embedded::walk) fn revoke_parameter_property(
         &mut self,
-        receiver: &Expression<'_>,
+        (start, parent): (u32, Vec<String>),
         member: &oxc_ast::ast::MemberExpression<'_>,
     ) {
-        if self.executor_options.executor_type_names.is_empty() {
-            return;
-        }
-        let Some((start, parent)) = self.parameter_path(receiver) else {
-            return;
-        };
         if self.scoped.parameters.contains(start) {
             let key = member
                 .static_property_name()

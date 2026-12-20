@@ -52,6 +52,9 @@ fn catalog_requirements_follow_application_options() {
             false,
         ),
         ("postgres-json-relation-ids", "{}", false),
+        ("postgres-generated-column-predicates", "{}", false),
+        ("postgres-generated-column-predicates", "schemaCatalogPath: schema.json", true),
+        ("postgres-generated-column-predicates", "schemaCatalogPaths: [schema.json]", true),
         ("postgres-no-generated-column-writes", "{}", false),
         (
             "postgres-no-generated-column-writes",

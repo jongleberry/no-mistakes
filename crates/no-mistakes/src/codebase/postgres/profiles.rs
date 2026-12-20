@@ -60,6 +60,15 @@ pub fn configured_schema_catalog_paths(
     for rule_id in rule_ids {
         for rule in config.rule_applications(rule_id) {
             let options: CatalogRuleOptions = rule.try_rule_options()?;
+            if *rule_id == "postgres-generated-column-predicates" {
+                let predicate: no_mistakes_postgres_rules::generated_column_predicates::Options =
+                    rule.try_rule_options()?;
+                for path in predicate.schema_catalog_paths {
+                    paths.push(no_mistakes_invocation::RepoPath::slash_os_display(
+                        &super::catalog::normalize_catalog_path(&path)?,
+                    ));
+                }
+            }
             let opted_out = *rule_id == "postgres-redundant-index" && !options.use_schema_catalog;
             let path = if *rule_id == "postgres-no-duplicate-keyed-lookups" {
                 options.schema_catalog_path.trim()

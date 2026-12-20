@@ -229,8 +229,12 @@ fn nextjs_no_interrupt_below_loading_partial_snapshot() {
     assert_eq!(
         files,
         vec![
+            "web/broken-default-reexport.tsx",
             "web/broken-jsx.tsx",
+            "web/broken-nested-jsx.tsx",
             "web/broken-reexport.tsx",
+            "web/broken-reexported-jsx.tsx",
+            "web/broken-star-jsx.tsx",
             "web/broken.ts",
         ],
         "{incomplete}"

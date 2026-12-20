@@ -15,7 +15,7 @@ struct EdgeMaps<'a> {
     assertion_call_sites: &'a mut AssertionCallSites,
     call_execution: &'a mut CallExecution,
     opaque_external_members: &'a mut FxHashMap<PathBuf, OpaqueExternalMembers>,
-    call_prerequisites: &'a mut FxHashMap<PathBuf, FailedCallSources>,
+    call_prerequisites: &'a mut CallPrerequisites,
     class_declarations: &'a mut Vec<ClassDeclaration>,
 }
 struct EdgeResolutionContext<'a> {

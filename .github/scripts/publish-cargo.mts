@@ -86,7 +86,7 @@ function sleepSync(milliseconds) {
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, milliseconds);
 }
 
-function readIndexEntry(crate, version, indexFile, runCurl) {
+function readIndexEntry(crate, version, indexFile, runCurl, seconds, remaining) {
   const url = `https://index.crates.io/${sparseIndexPath(crate)}`;
   writeFileSync(indexFile, "");
   const result = runCurl([
@@ -97,11 +97,12 @@ function readIndexEntry(crate, version, indexFile, runCurl) {
     "--write-out",
     "%{http_code}",
     "--connect-timeout",
-    "5",
+    String(Math.min(5, seconds)),
     "--max-time",
-    "30",
+    String(seconds),
     url,
   ]);
+  if (result.status === 28 && remaining() <= 0) return false;
   if (result.status !== 0) {
     const detail = (result.stderr || "").trim();
     throw new Error(
@@ -114,9 +115,21 @@ function readIndexEntry(crate, version, indexFile, runCurl) {
   throw new Error(`crates.io index lookup for ${crate} returned HTTP ${status}`);
 }
 
-function scanIndex(crates, version, indexFile, runCurl, indexed) {
+function scanIndex(crates, version, indexFile, runCurl, indexed, remaining) {
   for (const crate of crates) {
-    if (!indexed.has(crate) && readIndexEntry(crate, version, indexFile, runCurl)) {
+    if (indexed.has(crate)) continue;
+    const milliseconds = Math.floor(remaining());
+    if (milliseconds <= 0) break;
+    if (
+      readIndexEntry(
+        crate,
+        version,
+        indexFile,
+        runCurl,
+        Math.min(30, milliseconds / 1000),
+        remaining,
+      )
+    ) {
       console.log(`${crate} ${version} is already in the crates.io index; skipping`);
       indexed.add(crate);
     }
@@ -131,6 +144,7 @@ function publishCargo(
     tempRoot = os.tmpdir(),
     writeOutput = writeCargoOutput,
     sleep = sleepSync,
+    now = () => Math.floor(performance.now()),
   } = {},
 ) {
   const metadata = runCargo(["metadata", "--locked", "--no-deps", "--format-version", "1"]);
@@ -140,7 +154,10 @@ function publishCargo(
   const dependencies = new Map(
     workspace.packages.map(({ name, dependencies = [] }) => [
       name,
-      dependencies.filter((dep) => dep.path && dep.kind !== "dev").map((dep) => dep.name),
+      // Cargo reports "*" for path-only dev dependencies and drops them when packaging.
+      dependencies
+        .filter((dep) => dep.path && (dep.kind !== "dev" || (dep.req && dep.req !== "*")))
+        .map((dep) => dep.name),
     ]),
   );
   if (crates.length === 0)
@@ -154,27 +171,28 @@ function publishCargo(
     let publishAttempts = 0;
     let timeoutStatus = 1;
     let waitRound = 0;
-    let waitedMs = 0;
+    let deadline = Infinity;
+    const remaining = () => deadline - now();
     while (publishAttempts < MAX_PUBLISH_ATTEMPTS) {
       // A successful batch is known in full. After a timeout Cargo may have uploaded more than it logged.
       const lookup = publishAttempts === 0 && acceptedUploads.length ? acceptedUploads : crates;
-      scanIndex(lookup, version, indexFile, runCurl, indexed);
+      scanIndex(lookup, version, indexFile, runCurl, indexed, remaining);
       const excluded = crates.filter((crate) => indexed.has(crate));
       const pending = crates.filter((crate) => !indexed.has(crate));
       const missingAccepted = acceptedUploads.filter((crate) => pending.includes(crate));
-      if (missingAccepted.length > 0) {
-        if (waitedMs >= INDEX_POLL_WAIT_BUDGET_MS) {
-          console.log(
-            `crates.io still does not list accepted upload(s) ${missingAccepted.join(" ")}; not retrying because another upload would conflict`,
-          );
-          return { exitCode: timeoutStatus, pending, excluded };
-        }
+      const budget = remaining();
+      if (budget <= 0 && pending.length) {
+        console.log(
+          `Index wait expired; pending: ${pending.join(" ")}; missing accepted uploads: ${missingAccepted.join(" ")}; stopping to avoid duplicate uploads`,
+        );
+        return { exitCode: timeoutStatus, pending, excluded };
+      }
+      if (missingAccepted.length) {
         const delay = Math.min(
           INDEX_POLL_DELAYS_MS[Math.min(waitRound, INDEX_POLL_DELAYS_MS.length - 1)],
-          INDEX_POLL_WAIT_BUDGET_MS - waitedMs,
+          budget,
         );
         waitRound += 1;
-        waitedMs += delay;
         console.log(
           `Waiting ${delay}ms for crates.io to index accepted upload(s): ${missingAccepted.join(" ")}`,
         );
@@ -182,7 +200,6 @@ function publishCargo(
         continue;
       }
       waitRound = 0;
-      waitedMs = 0;
       acceptedUploads = [];
 
       if (pending.length === 0) {
@@ -199,6 +216,7 @@ function publishCargo(
       const args = ["publish", "--locked", "--workspace", "--no-verify"];
       for (const crate of crates) if (!ready.includes(crate)) args.push("--exclude", crate);
       const publish = runCargo(args);
+      deadline = now() + INDEX_POLL_WAIT_BUDGET_MS;
       writeOutput(publish);
       if (publish.status === 0) {
         if (ready.length === pending.length) return { exitCode: 0, pending, excluded };

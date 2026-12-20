@@ -10,7 +10,7 @@ short reason comment beside each lock forces the author to state both
 the race outcome the lock prevents and the competing writer it serializes
 against, so reviewers can judge whether the lock is necessary or replaceable
 with a guarded write, a constraint, or a `SERIALIZABLE` transaction that
-returns its `40001` as a conflict.
+returns PostgreSQL error `40001` as a conflict (HTTP 409) on request paths.
 
 The rule is off by default and defaults to `severity: advisory`, so enabling it
 reports missing or incomplete reasons without failing `check`. Set
@@ -71,6 +71,20 @@ A reason comment missing `prevents:`, missing `writer:`, or missing
 both is reported with a diagnostic naming the missing part.
 `no-mistakes: deadlock-safe -- ...` comments explain lock ordering, not why the
 lock exists, and do not satisfy this rule.
+
+An order-only lock prevents a deadlock or wait caused by another lock.
+Naming that dependency lets reviewers reconsider both locks together if the
+upstream lock disappears. The author declares this relationship. The rule
+does not infer it from prose or verify the named target.
+
+```sql
+-- lock-reason: prevents: deadlock; writer: rename; category: order; other: fn_project
+SELECT * FROM parents FOR UPDATE;
+
+-- Incomplete because the upstream lock is unnamed
+-- lock-reason: prevents: deadlock; writer: rename; category: order
+SELECT * FROM children FOR UPDATE;
+```
 
 Add `category: ux` to a reason that exists to avoid user-facing contention,
 such as repeated HTTP 409 responses. The rule reports these locks under

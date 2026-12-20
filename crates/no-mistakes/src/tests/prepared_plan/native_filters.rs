@@ -130,14 +130,20 @@ impl PreparedTestPlanRequest {
 
 fn narrow(args: &mut Vec<String>, project: Option<&str>, runner: &str, classes: &BTreeSet<String>) {
     if runner == "swift" {
+        let types_only = !classes.iter().any(|name| name.ends_with('('));
         let names = classes
             .iter()
-            .map(String::as_str)
+            .map(|name| match name.strip_suffix('(') {
+                Some(function) => format!(r"{function}\("),
+                None if types_only => name.clone(),
+                None => format!("{name}/"),
+            })
             .collect::<Vec<_>>()
             .join("|");
         let module = project.unwrap_or_default();
         args.pop();
-        args.push(format!(r"^{module}\.({names})/"));
+        let suffix = if types_only { "/" } else { "" };
+        args.push(format!(r"^{module}\.({names}){suffix}"));
     } else if runner == "dotnet" {
         let filter = classes
             .iter()

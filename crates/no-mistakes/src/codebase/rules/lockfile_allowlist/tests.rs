@@ -123,7 +123,7 @@ fn invalid_allowed_glob_fails_closed() {
     assert!(
         error.to_string().contains("error parsing glob")
             || error.to_string().contains("unclosed")
-            || error.to_string().contains("["),
+            || error.to_string().contains('['),
         "{error:#}"
     );
 }

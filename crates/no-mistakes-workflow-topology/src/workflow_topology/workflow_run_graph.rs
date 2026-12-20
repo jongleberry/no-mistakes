@@ -61,7 +61,7 @@ pub fn resolve_workflow_run_graph(
             if sources.len() > 1 {
                 let mut paths: Vec<&str> =
                     sources.iter().map(|source| source.path.as_str()).collect();
-                paths.sort();
+                paths.sort_unstable();
                 diagnostics.push(model::WorkflowTopologyDiagnostic::new(
                     model::DiagnosticCode::AmbiguousWorkflowRunSource,
                     format!(

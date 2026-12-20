@@ -7,18 +7,11 @@ impl ScopeVisitor<'_> {
     /// the same binding cannot pair it with either decision, so it poisons the
     /// overlay and leaves the declared domain in force.
     pub(super) fn refine_domain(&mut self, scope: usize, name: &str, domain: Domain) {
-        let written = self
-            .literal_objects
-            .closed
-            .domains
-            .reassigned
-            .contains(name);
         let domains = &mut self.literal_objects.closed.domains;
-        if written
-            || domains
-                .refinement_conflicts
-                .get(&scope)
-                .is_some_and(|names| names.contains(name))
+        if domains
+            .refinement_conflicts
+            .get(&scope)
+            .is_some_and(|names| names.contains(name))
         {
             return;
         }

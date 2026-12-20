@@ -51,7 +51,11 @@ pub(in crate::tests::configured_plan) fn native_fallback_tests(
             all_tests,
             discovered,
         ),
-        TestFramework::Playwright | TestFramework::Vitest | TestFramework::Jest => Vec::new(),
+        TestFramework::Playwright
+        | TestFramework::Vitest
+        | TestFramework::Jest
+        | TestFramework::Bun
+        | TestFramework::Node => Vec::new(),
     };
     if scoped.is_empty() && allow_full_suite_fallback {
         owners.full_suite = true;
@@ -93,7 +97,11 @@ pub(super) fn is_native_source_or_project_change(
         | TestFramework::Dart => super::super::native_fallback_lang::is_language_native_change(
             framework, root, config, &rel,
         ),
-        TestFramework::Playwright | TestFramework::Vitest | TestFramework::Jest => false,
+        TestFramework::Playwright
+        | TestFramework::Vitest
+        | TestFramework::Jest
+        | TestFramework::Bun
+        | TestFramework::Node => false,
     }
 }
 

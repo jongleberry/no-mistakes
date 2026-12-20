@@ -1,0 +1,18 @@
+version: 2
+tests:
+  bun:
+    configs: [missing-bunfig.toml]
+testPlan:
+  bun:
+    fullSuiteTriggers:
+      triggers:
+        - name: runtime
+          paths: [missing.ts, "missing/**/*.ts"]
+  node:
+    environments:
+      prePush:
+        limit:
+          files: 10
+rules:
+  - rule: no-mistakes-config
+    scope: repository

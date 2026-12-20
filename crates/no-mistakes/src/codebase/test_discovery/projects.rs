@@ -131,6 +131,11 @@ pub(super) fn runner_config(
             config.tests.vitest.configs.as_ref(),
             &config.tests.vitest.projects,
         ),
+        TestRunner::Bun => (
+            config.tests.bun.configs.as_ref(),
+            &config.tests.bun.projects,
+        ),
+        TestRunner::Node => (None, &config.tests.node.projects),
         TestRunner::Jest => (
             config.tests.jest.configs.as_ref(),
             &config.tests.jest.projects,

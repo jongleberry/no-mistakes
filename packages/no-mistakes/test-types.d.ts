@@ -28,6 +28,8 @@ export type TestPlanFramework =
   | "kotlin"
   | "elixir"
   | "dart"
+  | "bun"
+  | "node"
   | "jest";
 
 /** Git comparison input. A head revision is meaningful only with a base. */

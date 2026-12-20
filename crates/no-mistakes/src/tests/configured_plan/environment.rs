@@ -29,6 +29,8 @@ pub(crate) fn configured_environment(
         TestFramework::Kotlin => &config.test_plan.kotlin,
         TestFramework::Elixir => &config.test_plan.elixir,
         TestFramework::Dart => &config.test_plan.dart,
+        TestFramework::Bun => &config.test_plan.bun,
+        TestFramework::Node => &config.test_plan.node,
         TestFramework::Jest => &config.test_plan.jest,
     };
     let key = normalize_environment(&args.environment);
@@ -97,6 +99,8 @@ pub(in crate::tests) fn framework_name(framework: TestFramework) -> &'static str
         TestFramework::Kotlin => "kotlin",
         TestFramework::Elixir => "elixir",
         TestFramework::Dart => "dart",
+        TestFramework::Bun => "bun",
+        TestFramework::Node => "node",
         TestFramework::Jest => "jest",
     }
 }

@@ -14,6 +14,15 @@ fn package_target(
     load: WorkspaceLoadKind,
     internal: bool,
 ) -> PackageTarget<'_> {
+    conditional_target(value, load, internal, &[])
+}
+
+fn conditional_target<'a>(
+    value: &'a serde_json::Value,
+    load: WorkspaceLoadKind,
+    internal: bool,
+    conditions: &[String],
+) -> PackageTarget<'a> {
     use PackageTarget::{Blocked, Invalid, Selected, Unmatched};
     match value {
         serde_json::Value::String(path) if valid_target(path, internal) => Selected(path),
@@ -22,7 +31,7 @@ fn package_target(
         serde_json::Value::Array(items) => {
             let mut last = Unmatched;
             for item in items {
-                match package_target(item, load, internal) {
+                match conditional_target(item, load, internal, conditions) {
                     Unmatched => {}
                     result @ Selected(_) => return result,
                     result => last = result,
@@ -32,7 +41,7 @@ fn package_target(
         }
         serde_json::Value::Object(map) => {
             for (key, item) in map {
-                let applies = matches!(
+                let applies = conditions.contains(key) || matches!(
                     key.as_str(),
                     "node" | "node-addons" | "module-sync" | "default"
                 ) || match load {
@@ -41,7 +50,7 @@ fn package_target(
                     WorkspaceLoadKind::Type => key == "types" || key == "import",
                 };
                 if applies {
-                    let result = package_target(item, load, internal);
+                    let result = conditional_target(item, load, internal, conditions);
                     if result != Unmatched {
                         return result;
                     }

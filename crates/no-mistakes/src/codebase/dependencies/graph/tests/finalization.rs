@@ -149,6 +149,7 @@ fn n(path: &str) -> NodeId {
 
 fn with_materialized_vitest_cache(mut graph: DepGraph) -> DepGraph {
     graph = graph.with_vitest_setup_projects(vec![VitestSetupProject {
+        runner: crate::codebase::test_discovery::TestRunner::Vitest,
         config: None,
         scope: Some(".".to_string()),
         filter: crate::codebase::test_discovery::compile_project_filter(

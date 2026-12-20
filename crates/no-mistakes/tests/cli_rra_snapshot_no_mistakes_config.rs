@@ -26,6 +26,11 @@ fn no_mistakes_config_json_matches_snapshot() {
                 rules_path(RULE, "configs", "repo-root-dot.yml"),
             ),
             (
+                "bun_node",
+                rules_path(RULE, "fixture", "bun-node"),
+                rules_path(RULE, "fixture", "bun-node/.no-mistakes.yml"),
+            ),
+            (
                 "env_all_limit",
                 pass,
                 rules_path(RULE, "configs", "env-all-limit.yml"),

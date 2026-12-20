@@ -69,6 +69,8 @@ pub(super) fn collect_runner_tests(
     for runner in [
         TestRunner::Vitest,
         TestRunner::Playwright,
+        TestRunner::Bun,
+        TestRunner::Node,
         TestRunner::Jest,
         TestRunner::Cargo,
         TestRunner::Dotnet,

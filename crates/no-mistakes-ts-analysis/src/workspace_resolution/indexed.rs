@@ -145,6 +145,7 @@ impl IndexedWorkspaceMap {
             |base| resolve_workspace_path(base, visible_files),
             load,
             false,
+            &[],
         )
     }
 
@@ -155,11 +156,12 @@ impl IndexedWorkspaceMap {
         resolve_path: impl FnOnce(&Path) -> Option<PathBuf>,
         load: WorkspaceLoadKind,
         use_candidate_root: bool,
+        conditions: &[String],
     ) -> Option<PathBuf> {
         let redirect;
         let specifier = if specifier.starts_with('#') {
             let package = self.nearest_package(importing_file?)?;
-            redirect = package.import_target(specifier, load)?;
+            redirect = package.import_target(specifier, load, conditions)?;
             if redirect.starts_with("./") {
                 return resolve_path(&normalize_path(&package.dir.join(redirect)));
             }
@@ -172,9 +174,9 @@ impl IndexedWorkspaceMap {
             .package_by_name(&name)
             .or_else(|| self.self_referencing_package(&name, importing_file))?;
         let base = match subpath {
-            Some(subpath) => package.subpath_base_for_load(&subpath, load)?,
-            None if use_candidate_root => package.root_candidate_base_for_load(load)?,
-            None => package.root_base_for_load(load)?,
+            Some(subpath) => package.subpath_base_for_load(&subpath, load, conditions)?,
+            None if use_candidate_root => package.root_candidate_base_for_load(load, conditions)?,
+            None => package.root_base_for_load(load, conditions)?,
         };
         resolve_path(&base)
     }

@@ -78,7 +78,7 @@ impl WorkspaceMap {
         specifier: &str,
         load: WorkspaceLoadKind,
     ) -> Option<PathBuf> {
-        self.resolve_specifier_inner(specifier, None, load)
+        self.resolve_specifier_inner(specifier, None, load, &[])
     }
 
     fn resolve_specifier_inner(
@@ -86,13 +86,14 @@ impl WorkspaceMap {
         specifier: &str,
         visible_files: Option<&dyn VisiblePathLookup>,
         load: WorkspaceLoadKind,
+        conditions: &[String],
     ) -> Option<PathBuf> {
         let (name, subpath) = package_name_and_subpath(specifier)?;
         let package = self.package_by_name(&name)?;
         if let Some(subpath) = subpath {
-            return package.resolve_subpath_for_load(&subpath, visible_files, load);
+            return package.resolve_subpath_for_load(&subpath, visible_files, load, conditions);
         }
-        let base = package.root_base_for_load(load)?;
+        let base = package.root_base_for_load(load, conditions)?;
         resolve_workspace_path(&base, visible_files)
     }
 
@@ -111,7 +112,7 @@ impl WorkspaceMap {
         importing_file: &Path,
         load: WorkspaceLoadKind,
     ) -> Option<PathBuf> {
-        self.resolve_specifier_from_inner(specifier, importing_file, None, load)
+        self.resolve_from_with_conditions(specifier, importing_file, None, load, &[])
     }
 
     pub fn resolve_specifier_from_file_visible(
@@ -135,20 +136,21 @@ impl WorkspaceMap {
         visible_files: &dyn VisiblePathLookup,
         load: WorkspaceLoadKind,
     ) -> Option<PathBuf> {
-        self.resolve_specifier_from_inner(specifier, importing_file, Some(visible_files), load)
+        self.resolve_from_with_conditions(specifier, importing_file, Some(visible_files), load, &[])
     }
 
-    fn resolve_specifier_from_inner(
+    pub fn resolve_from_with_conditions(
         &self,
         specifier: &str,
         importing_file: &Path,
         visible_files: Option<&dyn VisiblePathLookup>,
         load: WorkspaceLoadKind,
+        conditions: &[String],
     ) -> Option<PathBuf> {
         let redirect;
         let specifier = if specifier.starts_with('#') {
             let package = self.nearest_package(importing_file)?;
-            redirect = package.import_target(specifier, load)?;
+            redirect = package.import_target(specifier, load, conditions)?;
             if redirect.starts_with("./") {
                 return resolve_workspace_path(
                     &normalize_path(&package.dir.join(redirect)),
@@ -164,9 +166,9 @@ impl WorkspaceMap {
             .package_by_name(&name)
             .or_else(|| self.self_referencing_package(&name, Some(importing_file)))?;
         if let Some(subpath) = subpath {
-            return package.resolve_subpath_for_load(&subpath, visible_files, load);
+            return package.resolve_subpath_for_load(&subpath, visible_files, load, conditions);
         }
-        let base = package.root_base_for_load(load)?;
+        let base = package.root_base_for_load(load, conditions)?;
         resolve_workspace_path(&base, visible_files)
     }
 }

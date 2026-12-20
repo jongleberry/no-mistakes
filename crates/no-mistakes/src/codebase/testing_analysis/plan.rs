@@ -20,6 +20,8 @@ impl FrameworkPreparationPlan {
             TestRunner::Dotnet,
             TestRunner::Playwright,
             TestRunner::Vitest,
+            TestRunner::Bun,
+            TestRunner::Node,
             TestRunner::Jest,
             TestRunner::Swift,
             TestRunner::Python,

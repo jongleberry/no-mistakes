@@ -117,6 +117,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "rust_tests.rs",
+          "line": 33,
+          "message": "Rust test `ignored_alias` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "rust_tests.rs",
           "line": 7,
           "message": "Rust test `ignored_bare` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
           "rule": "test-no-skips",
@@ -306,6 +314,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "rust_tests.rs",
+          "line": 33,
+          "message": "Rust test `ignored_alias` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "rust_tests.rs",
           "line": 7,
           "message": "Rust test `ignored_bare` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
           "rule": "test-no-skips",
@@ -403,6 +419,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "test-no-skips",
           "sourceLine": "#[cfg_attr(not(feature = \"extra\"), ignore)]",
           "target": "conditional"
+        },
+        {
+          "file": "rust_tests.rs",
+          "line": 33,
+          "message": "Rust test `ignored_alias` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
         },
         {
           "file": "rust_tests.rs",

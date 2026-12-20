@@ -29,7 +29,9 @@ pub(super) fn runner_reserved_tests_from_visible(
         | TestRunner::Kotlin
         | TestRunner::Elixir
         | TestRunner::Dart
-        | TestRunner::Jest => return BTreeSet::new(),
+        | TestRunner::Jest
+        | TestRunner::Bun
+        | TestRunner::Node => return BTreeSet::new(),
     };
     let reserved_projects = prepared_projects.unwrap_or_else(|| {
         projects::runner_projects_lossy_from_visible(

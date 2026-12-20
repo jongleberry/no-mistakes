@@ -35,6 +35,8 @@ pub struct Tests {
     pub kotlin: KotlinConfig,
     pub elixir: ElixirConfig,
     pub dart: DartConfig,
+    pub bun: JestConfig,
+    pub node: NodeConfig,
     pub jest: JestConfig,
     pub storybook: StorybookConfig,
     pub impact: ImpactConfig,
@@ -169,3 +171,9 @@ pub struct TestProjectPolicy {
 }
 
 mod vitest_setup_files;
+
+#[derive(Debug, Clone, Deserialize, Serialize, Default, PartialEq)]
+#[serde(rename_all = "camelCase", default, deny_unknown_fields)]
+pub struct NodeConfig {
+    pub projects: BTreeMap<String, TestProjectPolicy>,
+}

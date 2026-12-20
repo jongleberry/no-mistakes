@@ -840,4 +840,4 @@ Each entry in `targets` matches one exact module `source`, exported `factories` 
 
 ### `no-eager-promise-fanout`
 
-Select declarations, variable-bound functions and methods by name in `functions`. Use lint overrides to select files. Global Promise `combinators` default to all, allSettled, any and race. Eager `methods` default to map, flatMap and forEach. Both lists replace their defaults. Immediate argument evaluation includes spreads and inline invocations. Deferred functions form a boundary. Set `message` to customize the diagnostic. See [examples](eslint-rules/no-eager-promise-fanout.md).
+Select declarations, variable-bound functions and methods by name in `functions`. Use lint overrides to select files. Global Promise `combinators` default to all, allSettled, any and race. Eager `methods` default to map, flatMap and forEach. Both lists replace their defaults. Immediate argument evaluation includes spreads and inline invocations. Anonymous callbacks can start their own aggregate within a serial function. Set `message` to customize the diagnostic. See [examples](eslint-rules/no-eager-promise-fanout.md).

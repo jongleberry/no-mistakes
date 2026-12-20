@@ -298,3 +298,13 @@ fn postgres_lock_reason_category_trim_check_json_snapshot() {
         .iter()
         .all(|site| site.reason_category.is_none() && site.other.is_none()));
 }
+
+#[test]
+fn caller_alias_check_json_snapshot() {
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres/caller-alias");
+    check_json_snapshot::assert_saved_fixture(
+        "caller_alias",
+        &[("members", root.clone(), root.join(".no-mistakes.yml"))],
+    );
+}

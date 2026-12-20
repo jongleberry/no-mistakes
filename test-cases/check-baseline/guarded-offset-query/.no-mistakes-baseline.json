@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "kind": "advisory:postgres-no-offset",
+      "file": "probe.ts",
+      "fingerprint": "5e49b96739aa303ebf66b0eac4e24c0a",
+      "count": 2
+    }
+  ]
+}

@@ -86,7 +86,7 @@ impl ScopeVisitor<'_> {
             sequence: 0,
             span: (chain.span.start, chain.span.end),
             origins,
-            owner: proof.function_ids.last().copied().unwrap_or_default(),
+            owner: context.function.unwrap_or_default(),
             event: proof.next_event,
             retain_literal_on_escape: true,
         };

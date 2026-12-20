@@ -116,6 +116,13 @@ function readIndexEntry(crate, version, indexFile, runCurl, seconds, remaining) 
   throw new Error(`crates.io index lookup for ${crate} returned HTTP ${status}`);
 }
 
+function lookupOrder(crates, acceptedUploads, publishAttempts) {
+  if (!acceptedUploads.length) return crates;
+  if (publishAttempts === 0) return acceptedUploads;
+  const accepted = new Set(acceptedUploads);
+  return [...acceptedUploads, ...crates.filter((crate) => !accepted.has(crate))];
+}
+
 function scanIndex(crates, version, indexFile, runCurl, indexed, remaining) {
   for (const crate of crates) {
     if (indexed.has(crate)) continue;
@@ -175,8 +182,9 @@ function publishCargo(
     let deadline = Infinity;
     const remaining = () => deadline - now();
     while (publishAttempts < MAX_PUBLISH_ATTEMPTS) {
-      // A successful batch is known in full. After a timeout Cargo may have uploaded more than it logged.
-      const lookup = publishAttempts === 0 && acceptedUploads.length ? acceptedUploads : crates;
+      // A successful batch is known in full. After a timeout Cargo may have uploaded more than it logged;
+      // check accepted uploads first so a slow earlier crate cannot exhaust the final lookup reserve first.
+      const lookup = lookupOrder(crates, acceptedUploads, publishAttempts);
       scanIndex(lookup, version, indexFile, runCurl, indexed, remaining);
       const excluded = crates.filter((crate) => indexed.has(crate));
       const pending = crates.filter((crate) => !indexed.has(crate));

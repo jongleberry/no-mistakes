@@ -637,3 +637,47 @@ for (const { visibleAt, exitCode, publishes } of backoffCases) {
     assert.equal(elapsed, 295000);
   });
 }
+
+const betaIndexTimeoutLog = cargoIndexTimeoutLog
+  .replaceAll("no-mistakes-rules-actions", "beta")
+  .replaceAll("v0.110.0", "v1.2.3");
+const slowEarlierCases = JSON.parse(
+  readFileSync(
+    new URL("./fixtures/publish-cargo/final-lookup-slow-earlier.json", import.meta.url),
+    "utf8",
+  ),
+);
+for (const scenario of slowEarlierCases) {
+  test(`final lookup checks accepted upload before slow earlier crate: ${scenario.name}`, () => {
+    let elapsed = 0;
+    const finalScanCrates = [];
+    const mocks = harness(metadataFixture, {
+      versions: () => ({
+        gamma: ["1.2.3"],
+        restricted: ["1.2.3"],
+        ...(elapsed >= scenario.visibleAt ? { alpha: ["1.2.3"], beta: ["1.2.3"] } : {}),
+      }),
+      publishResults: [{ status: 101, stderr: betaIndexTimeoutLog }],
+    });
+    const result = publishCargo("1.2.3", {
+      ...mocks,
+      now: () => elapsed,
+      sleep: (ms) => {
+        elapsed += ms;
+      },
+      runCurl(args) {
+        const crate = args.at(-1).split("/").at(-1);
+        if (elapsed >= 295000) {
+          finalScanCrates.push(crate);
+          if (crate === "alpha") elapsed += scenario.earlierReadMs;
+        }
+        return mocks.runCurl(args);
+      },
+    });
+    assert.equal(finalScanCrates[0], "beta");
+    assert.equal(result.exitCode, scenario.exitCode);
+    assert.equal(mocks.cargo.length - 1, scenario.publishes);
+    assert.deepEqual(result.pending, scenario.pending);
+    assert.deepEqual(result.excluded, scenario.excluded);
+  });
+}

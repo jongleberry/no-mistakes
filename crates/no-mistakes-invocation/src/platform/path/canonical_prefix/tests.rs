@@ -63,20 +63,43 @@ fn sibling_files_reuse_a_verified_parent_prefix() {
     assert_eq!(calls - before, usize::from(!reuse));
 }
 
+fn assert_real_symlink(link: &Path) -> bool {
+    let is_link = std::fs::symlink_metadata(link).is_ok_and(|meta| meta.file_type().is_symlink());
+    if cfg!(unix) {
+        assert!(
+            is_link,
+            "expected {} to be checked out as a real symlink",
+            link.display()
+        );
+    }
+    is_link
+}
+
 #[test]
 fn symlink_parent_alias_matches_full_canonicalize() {
     let root = fixture_dir(&["tsconfig", "symlink-workspace"]);
     let link = root.join("link");
+    let is_link = assert_real_symlink(&link);
     let lexical = super::super::normalize_os_path(&root.join("link").join("src").join("value.ts"));
     let sibling = super::super::normalize_os_path(&root.join("link").join("src").join("entry.ts"));
     let missing = lexical.with_file_name("missing.ts");
     let cache = TestCache::default();
     let mut calls = 0usize;
 
+    let mut aliases = Vec::new();
     for path in [&link, &lexical, &sibling, &missing] {
         let normalized = super::super::normalize_os_path(path);
         let alias = cached_alias(&cache, path, &normalized, || calls += 1);
         assert_eq!(alias, canonical_alias_direct(path, &normalized), "{path:?}");
+        aliases.push(alias);
+    }
+
+    if is_link {
+        let real_root = super::super::normalize_os_path(&root.join("real").canonicalize().unwrap());
+        assert_eq!(aliases[0], Some(real_root.clone()));
+        assert_eq!(aliases[1], Some(real_root.join("src").join("value.ts")));
+        assert_eq!(aliases[2], Some(real_root.join("src").join("entry.ts")));
+        assert_eq!(aliases[3], None);
     }
 
     if super::super::metadata_proves_path_spelling() {
@@ -93,6 +116,7 @@ fn rejected_suffix_falls_back_to_canonicalize() {
             .canonicalize()
             .unwrap(),
     );
+    let is_link = assert_real_symlink(&root.join("link"));
     let cache = TestCache::default();
     let mut calls = 0usize;
     let reuse = super::super::metadata_proves_path_spelling();
@@ -117,8 +141,7 @@ fn rejected_suffix_falls_back_to_canonicalize() {
     let link_alias = cached_alias(&cache, &link_entry, &link_entry, || calls += 1);
     assert_eq!(calls - before, 1);
     assert_eq!(link_alias, canonical_alias_direct(&link_entry, &link_entry));
-    if std::fs::symlink_metadata(root.join("link")).is_ok_and(|meta| meta.file_type().is_symlink())
-    {
+    if is_link {
         assert_eq!(link_alias, Some(real_entry));
     }
 
@@ -134,6 +157,12 @@ fn rejected_suffix_falls_back_to_canonicalize() {
     let dot_alias = cached_alias(&cache, &parent_dot, &parent_norm, || calls += 1);
     assert_eq!(calls - before, 1);
     assert_eq!(dot_alias, canonical_alias_direct(&parent_dot, &parent_norm));
+    if is_link {
+        assert_eq!(
+            dot_alias,
+            Some(root.join("real").join("src").join("value.ts"))
+        );
+    }
 
     // Non-NotFound IO errors (ENOTDIR, ENAMETOOLONG) under verified real/src must fall back.
     let not_dir = root

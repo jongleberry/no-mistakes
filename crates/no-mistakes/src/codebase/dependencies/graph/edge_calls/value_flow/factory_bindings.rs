@@ -36,6 +36,7 @@ impl FlowFileIndex {
             ValueExpression::Named {
                 name,
                 scope: Some(scope),
+                offset,
                 ..
             } => {
                 let base = name.split_once('.').map_or(name.as_str(), |(base, _)| base);
@@ -43,7 +44,8 @@ impl FlowFileIndex {
                     return false;
                 }
                 scoped_name(&self.bindings, *scope, base).is_some_and(|binding| {
-                    binding.invalidated_at.is_none() && self.factory_value(&binding.value, visiting)
+                    binding.invalidated_at.is_none_or(|at| at >= *offset)
+                        && self.factory_value(&binding.value, visiting)
                 })
             }
             _ => false,

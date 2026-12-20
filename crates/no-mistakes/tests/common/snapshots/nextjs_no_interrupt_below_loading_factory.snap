@@ -20,6 +20,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "consumer": "nextjs-no-interrupt-below-loading",
+          "file": "web/app/copied-before-reassignment/page.tsx",
+          "message": "Cannot analyze the default component returned by makePage(). Export a function component directly so navigation interrupts can be traced."
+        },
+        {
+          "consumer": "nextjs-no-interrupt-below-loading",
           "file": "web/app/imported-aliased-factory/page.tsx",
           "message": "Cannot analyze the default component returned by makePage(). Export a function component directly so navigation interrupts can be traced."
         },
@@ -89,6 +94,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "nextjs-no-interrupt-below-loading",
           "file": "web/app/aliased-factory/page.tsx",
+          "message": "Cannot analyze the default component returned by makePage(). Export a function component directly so navigation interrupts can be traced."
+        },
+        {
+          "consumer": "nextjs-no-interrupt-below-loading",
+          "file": "web/app/copied-before-reassignment/page.tsx",
           "message": "Cannot analyze the default component returned by makePage(). Export a function component directly so navigation interrupts can be traced."
         },
         {

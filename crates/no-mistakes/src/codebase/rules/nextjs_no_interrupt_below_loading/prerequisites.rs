@@ -140,6 +140,8 @@ fn factory_callee<'a>(
 ) -> Option<&'a str> {
     use crate::codebase::dependencies::extract::ValueExpression;
     let mut scope = 0usize;
+    // Each alias captures its source at the read, before any later writes.
+    let mut read_at = u32::MAX;
     let mut seen = FxHashSet::default();
     while seen.insert((scope, local)) {
         let binding = ts
@@ -147,7 +149,7 @@ fn factory_callee<'a>(
             .bindings
             .iter()
             .find(|binding| binding.scope == scope && binding.name == local)?;
-        if binding.invalidated_at.is_some() {
+        if binding.invalidated_at.is_some_and(|at| at < read_at) {
             return None;
         }
         match &binding.value {
@@ -162,8 +164,10 @@ fn factory_callee<'a>(
             ValueExpression::Named {
                 name,
                 scope: next_scope,
+                offset,
                 ..
             } => {
+                read_at = *offset;
                 local = name.as_str();
                 scope = next_scope.unwrap_or(0);
             }

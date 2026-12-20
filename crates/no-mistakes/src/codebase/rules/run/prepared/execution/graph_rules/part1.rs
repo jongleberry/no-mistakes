@@ -28,6 +28,7 @@ pub(super) fn collect(
                     shared.graph_file_universe(),
                     graph,
                     inferred_roots,
+                    session,
                 )
             });
         if let Some(session) = session {

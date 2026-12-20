@@ -30,6 +30,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "web/app/inside/loading.tsx"
         },
         {
+          "file": "web/app/inside/jsx/page.tsx",
+          "import": "rendered component",
+          "line": 1,
+          "message": "Navigation can interrupt after streaming starts, leaving status 200. Move the check above the loading boundary or move the boundary below it. (rendered component below web/app/inside/loading.tsx)",
+          "rule": "nextjs-no-interrupt-below-loading",
+          "sourceLine": "import {Gate} from '../Gate';",
+          "target": "web/app/inside/loading.tsx"
+        },
+        {
           "file": "web/app/inside/local/page.tsx",
           "import": "deny",
           "line": 3,
@@ -45,6 +54,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Navigation can interrupt after streaming starts, leaving status 200. Move the check above the loading boundary or move the boundary below it. (missing below web/app/inside/loading.tsx)",
           "rule": "nextjs-no-interrupt-below-loading",
           "sourceLine": "export default function Page() { missing(); }",
+          "target": "web/app/inside/loading.tsx"
+        },
+        {
+          "file": "web/app/inside/reexport/page.tsx",
+          "import": "re-exported default component",
+          "line": 1,
+          "message": "Navigation can interrupt after streaming starts, leaving status 200. Move the check above the loading boundary or move the boundary below it. (re-exported default component below web/app/inside/loading.tsx)",
+          "rule": "nextjs-no-interrupt-below-loading",
+          "sourceLine": "export {Gate as default} from '../Gate';",
           "target": "web/app/inside/loading.tsx"
         }
       ],

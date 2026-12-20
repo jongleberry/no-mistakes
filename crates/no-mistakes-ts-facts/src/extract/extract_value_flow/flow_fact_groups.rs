@@ -26,6 +26,8 @@ pub struct PromiseResolveWrites {
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct CallbackFacts {
+    /// JSX opening elements indexed into symbol_references, with their source offsets.
+    pub jsx_renders: Vec<(usize, u32)>,
     /// Direct calls of named exports destructured from awaited imports (specifier, export, offset).
     pub startup_import_calls: Vec<(String, String, u32)>,
     /// Earliest suspension boundary in each callable, after evaluating its operand.

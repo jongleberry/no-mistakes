@@ -215,7 +215,7 @@ fn import_meta_glob_uses_visible_files_and_preserves_load_kind() {
     let graph = build_graph(root, &tsconfig);
     let dependencies = |file: &str| graph.deps_of(&[NodeId::file(root.join(file))], None, None);
     for (file, kind) in [
-        ("lazy.ts", EdgeKind::DynamicImport),
+        ("lazy.ts", EdgeKind::ConditionalDynamicImport),
         ("eager.ts", EdgeKind::Import),
     ] {
         let deps = dependencies(file);

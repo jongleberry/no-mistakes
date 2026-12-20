@@ -4,7 +4,9 @@
 
 A direct `import.meta.glob` creates a file edge to each matching visible
 file in the request inventory, excluding the caller. Literal `{ eager: true }`
-uses `import`, while lazy loading uses `dynamic-import`. Patterns resolve
+uses `import`, while lazy loading uses `conditional-dynamic-import`. A lazy
+match contributes to test impact but does not prove that an entrypoint runs
+the matched module. Patterns resolve
 relative to the caller or from the project root for a leading slash. In a
 literal array, exclusions beginning with `!` override every inclusion.
 A computed pattern makes the entire call a computed dynamic import with no

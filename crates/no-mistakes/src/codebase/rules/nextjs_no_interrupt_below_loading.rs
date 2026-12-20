@@ -11,6 +11,8 @@ use serde::Deserialize;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
+mod prerequisites;
+
 pub const RULE_ID: &str = "nextjs-no-interrupt-below-loading";
 
 #[derive(Default, Deserialize)]
@@ -22,6 +24,7 @@ pub(crate) struct Options {
 pub(crate) fn graph_plan(config: &NoMistakesConfig) -> Option<GraphBuildPlan> {
     config.rule_configured(RULE_ID).then(|| GraphBuildPlan {
         calls: true,
+        jsx_renders: true,
         ..Default::default()
     })
 }
@@ -65,6 +68,7 @@ pub(crate) fn check(
     files: &[PathBuf],
     graph: &DepGraph,
     inferred: Option<&crate::codebase::config::InferredRoots>,
+    session: Option<&crate::codebase::analysis_session::AnalysisSession>,
 ) -> Result<Vec<RuleFinding>> {
     let loading: FxHashSet<_> = files
         .iter()
@@ -98,11 +102,16 @@ pub(crate) fn check(
             .filter(|site| interrupts(site, &options))
             .map(site_source_node)
             .collect();
-        let callers = graph.dependents_of(&seeds, None, Some(&HashSet::from([EdgeKind::Call])));
+        let callers = graph.dependents_of(
+            &seeds,
+            None,
+            Some(&HashSet::from([EdgeKind::Call, EdgeKind::ReactRender])),
+        );
         let affected: FxHashSet<_> = seeds
             .into_iter()
             .chain(callers.into_iter().map(|entry| entry.node))
             .collect();
+        let mut selected = Vec::new();
         for file in files {
             let Some(dir) = boundary(file, &apps, &loading) else {
                 continue;
@@ -110,38 +119,58 @@ pub(crate) fn check(
             if !filter.is_match(file) {
                 continue;
             }
+            selected.push(file.clone());
             let boundary = relative_slash_path(root, &dir.join("loading.tsx"));
             // Only the default export renders here. Other exports (for
             // example server actions) may interrupt on a separate request.
             let entries = graph
                 .resolve_exported_callable_root(file, "default")
                 .unwrap_or_default();
-            for site in graph.call_sites_in_file(file) {
-                if !entries.contains(&site_source_node(site)) {
-                    continue;
-                }
-                if !interrupts(site, &options)
-                    && !site
-                        .targets()
-                        .any(|target| target.node.is_some_and(|node| affected.contains(node)))
-                {
-                    continue;
-                }
-                let message = rule.message.as_deref().unwrap_or(
-                    "Navigation can interrupt after streaming starts, leaving status 200. Move the check above the loading boundary or move the boundary below it.",
-                );
+            let message = rule.message.as_deref().unwrap_or(
+                "Navigation can interrupt after streaming starts, leaving status 200. Move the check above the loading boundary or move the boundary below it.",
+            );
+            let mut report = |line, name: &str| {
                 findings.push(RuleFinding {
                     rule: RULE_ID.into(),
                     file: relative_slash_path(root, file),
-                    line: site.line as usize,
-                    message: format!("{message} ({} below {boundary})", site.source_callee),
-                    import: Some(site.source_callee.clone()),
+                    line,
+                    message: format!("{message} ({name} below {boundary})"),
+                    import: Some(name.to_owned()),
                     target: Some(boundary.clone()),
                     causes: Vec::new(),
                     uncovered_lines: Vec::new(),
-                });
+                })
+            };
+            for entry in entries {
+                // JSX rendering and re-exporting a component have no call site
+                // in the route. Anchor the finding on the route module.
+                if entry.as_file() != Some(file.as_path()) && affected.contains(&entry) {
+                    report(1, "re-exported default component");
+                    continue;
+                }
+                if graph
+                    .dependencies_of_node(&entry)
+                    .into_iter()
+                    .flatten()
+                    .any(|(target, kind)| {
+                        *kind == EdgeKind::ReactRender && affected.contains(target)
+                    })
+                {
+                    report(1, "rendered component");
+                }
+                for site in graph.call_sites_in_file(file) {
+                    if site_source_node(site) == entry
+                        && (interrupts(site, &options)
+                            || site.targets().any(|target| {
+                                target.node.is_some_and(|node| affected.contains(node))
+                            }))
+                    {
+                        report(site.line as usize, &site.source_callee);
+                    }
+                }
             }
         }
+        prerequisites::register(graph, &selected, session)?;
     }
     super::sort_findings(&mut findings);
     Ok(findings)

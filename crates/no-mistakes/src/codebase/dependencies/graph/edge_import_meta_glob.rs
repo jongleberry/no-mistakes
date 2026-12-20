@@ -14,7 +14,7 @@ fn append_glob_edges(
                 let kind = if *eager {
                     EdgeKind::Import
                 } else {
-                    EdgeKind::DynamicImport
+                    EdgeKind::ConditionalDynamicImport
                 };
                 for target in inputs.graph_files.iter_visible() {
                     if target == *path {

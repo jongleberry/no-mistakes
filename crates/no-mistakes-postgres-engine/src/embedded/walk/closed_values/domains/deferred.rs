@@ -13,7 +13,7 @@ pub(in crate::embedded::walk) struct List {
     pub name: String,
     pub kind: ImportKind,
     pub guards: Vec<super::DomainGuard>,
-    pub predicates: Vec<(String, bool)>,
+    pub predicates: Vec<super::filters::Predicate>,
 }
 
 impl List {
@@ -22,11 +22,7 @@ impl List {
         imports: &ImportedLiterals,
     ) -> Option<Vec<String>> {
         let mut values = imports.get(&self.name, self.kind)?.to_vec();
-        values.retain(|v| {
-            self.predicates
-                .iter()
-                .all(|(key, include)| (v == key) == *include)
-        });
+        values.retain(|v| self.predicates.iter().all(|predicate| predicate.matches(v)));
         if values.is_empty() {
             return None;
         }

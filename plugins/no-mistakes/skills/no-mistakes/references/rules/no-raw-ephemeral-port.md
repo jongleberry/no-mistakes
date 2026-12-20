@@ -11,12 +11,18 @@ range and raw OS-selected ports would make parallel execution nondeterministic.
 ## What it catches
 
 It catches literal port `0` binds in supported Python, shell, YAML, JavaScript,
-and TypeScript forms, including Node `listen(0)` and `{ port: 0 }`. A
+and TypeScript forms, including Node `listen(0)`, `{ port: 0 }`, and
+`Bun.serve({ port: 0 })`. For `Bun.serve`, the receiver is resolved by binding
+to the global `Bun` (including `globalThis.Bun`, local aliases, and
+destructured `serve`), so a locally shadowed `Bun` is not flagged. A
 parenthesized or TypeScript-asserted callee still counts, as do static string
-and no-substitution template members such as `server["listen"](0)` and
-``server[`listen`](0)``. Python tuple binds accept literal integer zero with
-unary `+` or `-`, including base-prefixed zero spellings. Dynamic member names
-and variable ports are not inferred. An assignment such as
+and no-substitution template members such as `server["listen"](0)`,
+``server[`listen`](0)``, and `Bun["serve"]({ port: 0 })`. Single-assignment
+local variables holding an options object or port `0` (including object
+spreads) are followed within the same file for both `Bun.serve` and `.listen`.
+Python tuple binds accept literal integer zero with unary `+` or `-`, including
+base-prefixed zero spellings. Dynamic member names and externally supplied or
+mutated variable ports are not inferred. An assignment such as
 `export const port = 0` is not a bind.
 
 ## Options and defaults

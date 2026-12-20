@@ -7,6 +7,7 @@ use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
 mod ast;
+mod bindings;
 mod python;
 mod scan;
 

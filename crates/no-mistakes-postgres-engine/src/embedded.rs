@@ -75,7 +75,8 @@ pub use dml_kind::{
 };
 pub use options::{EmbeddedSqlOptions, ExecutorOption, SqlIdentifierAssertion, TrustedSqlTag};
 pub use relative::{
-    package_name, package_root_for_specifier, project_relative_scoped_facts, PendingRelativeScope,
+    package_name, package_root_for_specifier, project_relative_scoped_facts, ExportTrust,
+    PendingRelativeScope,
 };
 pub fn extract_embedded_sql_from_source(
     path: &Path,

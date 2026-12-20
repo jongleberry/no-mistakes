@@ -256,6 +256,10 @@ usage reference. Parked until a case can give the agent a repository and the
 `no-mistakes` binary; then measure loading on these review prompts with
 and without the pointers.
 
+On 2026-12-19 five of the seven QA-pass cases (#7869) loaded their topic
+skill in at most one of three attempts, while passing 3/3 in both arms
+([entry](HISTORY.md#2026-12-19--qa-pass-rules-lines-seven-new-cases-all-at-the-ceiling)).
+
 ### 15. `postgresql-write-temp-table-scratch` grades two rules — split 2026-12-18
 
 `no-session-temp-table` also fails an answer that selects every id unbounded,

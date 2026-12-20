@@ -104,6 +104,13 @@ fn json_command_quotes_scope_and_replaces_format() {
         "--format=human",
     ];
     assert_eq!(
+        super::inventory_command(args.into_iter().map(Into::into)),
+        r"`no-mistakes postgres lock-inventory --root 'a b'\''s' --config=x`"
+    );
+    assert!(
+        super::inventory_command(["--root=a\nb"].into_iter().map(Into::into)).contains("same root")
+    );
+    assert_eq!(
         super::json_command(args.into_iter().map(Into::into)),
         if no_mistakes_invocation::platform::rerun::argument("a b's").is_none() {
             "the same invocation with --format json"

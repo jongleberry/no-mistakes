@@ -23,7 +23,7 @@ pub(super) fn arms(
                     fields.insert(field.name.clone(), Node::Text(field.sql.sql.clone()));
                 }
                 let mut choices = vec![(
-                    call.span.start as u64 | super::HELPER_OBJECT_CHOICE,
+                    u64::from(call.span.start) | super::HELPER_OBJECT_CHOICE,
                     index as u32,
                 )];
                 for choice in key_choices {

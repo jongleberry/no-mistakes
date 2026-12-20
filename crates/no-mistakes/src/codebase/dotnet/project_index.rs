@@ -12,11 +12,7 @@ pub(super) fn project_index(
             // both outrank candidates widened from unresolved expressions or
             // malformed imports. Keep every owner in files_by_project for discovery.
             let rank = if project.speculative_files.contains(file) {
-                if project.widened_compile_files.contains(file) {
-                    0
-                } else {
-                    1
-                }
+                i32::from(!project.widened_compile_files.contains(file))
             } else {
                 2
             };

@@ -637,6 +637,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "edges.ts",
+          "line": 372,
+          "message": "edges.ts:372: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (hit.table = 'a_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await query(`SELECT 1 FROM ${hit.table}`)",
+          "target": "table:a_votes"
+        },
+        {
+          "file": "edges.ts",
+          "line": 372,
+          "message": "edges.ts:372: SELECT can return every row of b_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (hit.table = 'b_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await query(`SELECT 1 FROM ${hit.table}`)",
+          "target": "table:b_votes"
+        },
+        {
+          "file": "edges.ts",
           "line": 38,
           "message": "edges.ts:38: TWO_ARGS is not a closed set: map needs exactly one callback",
           "rule": "postgres-bounded-statements",

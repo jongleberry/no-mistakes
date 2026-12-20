@@ -26,6 +26,7 @@ MUST NOT is a defect. SHOULD NOT needs a stated reason.
 - MUST NOT reassign imported bindings.
 - SHOULD NOT mutate shared module state or parameters unless the mutation is part of their contract.
 - MUST NOT drop `cause` when wrapping an error.
+- MUST NOT pass an `indexOf` or `lastIndexOf` result to `slice` or `substring` without handling `-1` when the text may lack the delimiter; `slice(0, -1)` drops the last character instead of truncating. Code whose result for a missing delimiter is the intended one already handles it: `slice(lastIndexOf('/') + 1)` keeps the whole string.
 - MUST NOT catch every error and return `null`; return null only for expected statuses.
 - MUST NOT compare, hash, lock, or cache identities in non-normalized form.
 - MUST NOT reuse one variable, key, or flag across concurrent calls so a later call overwrites an earlier one.
@@ -53,7 +54,7 @@ MUST NOT is a defect. SHOULD NOT needs a stated reason.
 - MUST NOT read replicas for auth or rate limits.
 - MUST NOT leave pub/sub subscriptions open after the client disconnects.
 - SHOULD NOT `DEL` large keys; use `UNLINK`.
-- SHOULD NOT cache an entity that embeds fields of another record without evicting it on every write path that changes those fields, including deletion, scrubbing, and background purges; a TTL leaves the old value readable until it expires. Search for each embedded column's writers.
+- SHOULD NOT cache an entity that embeds fields of another record without evicting it on every write path that changes those fields, including deletion, scrubbing, and background purges; a TTL leaves the old value readable until it expires. Search for each embedded column's writers. For example, a cached workspace that embeds `owner.displayName` goes stale when a rename, or the account-deletion job in another module, rewrites that name; that writer evicts the workspace entry, or the cache stores only `owner_id` and reads the name when it serves the entry.
 
 ## Packages and boundaries
 

@@ -59,7 +59,7 @@ fn sparse_holes_and_mutated_empty_arrays_keep_callback_proof_sound() {
         "typedFromCall.find",
         "(produce() as number[]).map",
     ] {
-        let expected = if call.starts_with("Array.from") { 1 } else { 0 };
+        let expected = usize::from(call.starts_with("Array.from"));
         assert_eq!(
             outer_positions(&source, call, &facts),
             Some(Some(vec![expected])),

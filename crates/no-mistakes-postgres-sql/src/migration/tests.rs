@@ -205,7 +205,7 @@ fn extracted_schema_records_clone_eq_and_debug() {
     assert_eq!(foreign_keys, facts.foreign_keys);
     assert_eq!(not_valid, facts.not_valid_constraints);
     assert_eq!(validated, facts.validated_constraints);
-    assert!(format!("{indexes:?}{foreign_keys:?}{not_valid:?}{validated:?}").contains("t"));
+    assert!(format!("{indexes:?}{foreign_keys:?}{not_valid:?}{validated:?}").contains('t'));
 }
 
 #[test]

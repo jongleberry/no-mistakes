@@ -29,12 +29,14 @@ fn decidable(expr: &Expr) -> bool {
         | Expr::Null
         | Expr::Undefined
         | Expr::Num
+        | Expr::Number(_)
         | Expr::Lit(_) => true,
         Expr::Not(inner) => decidable(inner),
         Expr::Eq(left, right, _, _) | Expr::And(left, right) | Expr::Or(left, right) => {
             decidable(left) && decidable(right)
         }
         Expr::Member(object, _) => decidable(object),
+        Expr::Array(items) => items.iter().all(decidable),
         _ => false,
     }
 }

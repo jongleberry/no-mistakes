@@ -304,7 +304,7 @@ fn issue_3311_empty_banned_statements_check_json_snapshot() {
         );
         assert_eq!(
             case["exitCode"],
-            if expected == 0 { 0 } else { 1 },
+            i32::from(expected != 0),
             "{label}: {case}"
         );
     }

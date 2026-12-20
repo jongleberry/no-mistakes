@@ -131,6 +131,7 @@ fn derived_sets_check_json_snapshot() {
         "derived_sets",
         &[
             ("members", root.clone(), root.join(".no-mistakes.yml")),
+            ("shared", root.clone(), root.join("shared.yml")),
             ("roots", root.clone(), root.join("roots.yml")),
         ],
     );
@@ -385,6 +386,16 @@ fn caller_alias_offset_check_json_snapshot() {
             ("ignore", root.clone(), root.join("ignore.yml")),
             ("advise", root.clone(), root.join("advise.yml")),
         ],
+    );
+}
+
+#[test]
+fn partial_locks_check_json_snapshot() {
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres/partial-locks");
+    check_json_snapshot::assert_saved_fixture(
+        "partial_locks",
+        &[("partial", root.clone(), root.join(".no-mistakes.yml"))],
     );
 }
 

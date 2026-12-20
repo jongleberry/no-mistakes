@@ -1,3 +1,5 @@
+#[path = "rust_syn_format.rs"]
+mod format_captures;
 use super::super::rust_use;
 use super::{is_rust_keyword_or_primitive, template_index};
 use proc_macro2::{Ident, TokenStream, TokenTree};
@@ -102,31 +104,9 @@ impl RefVisitor<'_> {
     }
 
     fn record_format_captures(&mut self, template: &str, line: u32) {
-        let bytes = template.as_bytes();
-        let mut i = 0;
-        while i < bytes.len() {
-            if bytes[i] == b'{' {
-                if bytes.get(i + 1) == Some(&b'{') {
-                    i += 2;
-                    continue;
-                }
-                let start = i + 1;
-                let mut end = start;
-                while end < bytes.len() && bytes[end] != b'}' && bytes[end] != b':' {
-                    end += 1;
-                }
-                if end < bytes.len() {
-                    let candidate = &template[start..end];
-                    if is_valid_ident(candidate) {
-                        self.record_name(candidate);
-                        self.capture_lines
-                            .entry(candidate.to_owned())
-                            .or_insert(line + template[..start].matches('\n').count() as u32);
-                    }
-                }
-                i = end;
-            }
-            i += 1;
+        for (candidate, capture_line) in format_captures::extract_format_captures(template, line) {
+            self.record_name(&candidate);
+            self.capture_lines.entry(candidate).or_insert(capture_line);
         }
     }
 }
@@ -188,10 +168,4 @@ impl<'ast> Visit<'ast> for RefVisitor<'_> {
 
 fn is_colon(tree: &TokenTree) -> bool {
     matches!(tree, TokenTree::Punct(p) if p.as_char() == ':')
-}
-
-fn is_valid_ident(candidate: &str) -> bool {
-    let mut chars = candidate.chars();
-    matches!(chars.next(), Some(ch) if ch.is_ascii_alphabetic() || ch == '_')
-        && chars.all(|ch| ch.is_ascii_alphanumeric() || ch == '_')
 }

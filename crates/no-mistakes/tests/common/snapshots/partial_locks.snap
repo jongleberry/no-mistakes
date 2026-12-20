@@ -1,0 +1,156 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "partial": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "block.sql",
+          "line": 1,
+          "message": "block.sql:1: PostgreSQL helper lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "SELECT lock_sample(9);",
+          "target": "helper"
+        },
+        {
+          "file": "block.sql",
+          "line": 2,
+          "message": "block.sql:2: cannot verify postgres-lock-reason (SQL could not be parsed completely). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "DO $$",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "block.sql",
+          "line": 6,
+          "message": "block.sql:6: PostgreSQL for-no-key-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "SELECT id FROM samples FOR NO KEY UPDATE;",
+          "target": "for-no-key-update"
+        },
+        {
+          "file": "block.sql",
+          "line": 7,
+          "message": "block.sql:7: cannot verify postgres-lock-reason (SQL could not be parsed completely). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "SELECT FROM WHERE;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "partial.sql",
+          "line": 1,
+          "message": "partial.sql:1: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "SELECT id FROM samples FOR UPDATE;",
+          "target": "for-update"
+        },
+        {
+          "file": "partial.sql",
+          "line": 4,
+          "message": "partial.sql:4: PostgreSQL for-share lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "PERFORM id FROM samples FOR SHARE;",
+          "target": "for-share"
+        },
+        {
+          "file": "partial.sql",
+          "line": 6,
+          "message": "partial.sql:6: PostgreSQL helper lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "SELECT lock_sample(7);",
+          "target": "helper"
+        },
+        {
+          "file": "partial.sql",
+          "line": 8,
+          "message": "partial.sql:8: cannot verify postgres-lock-reason (SQL could not be parsed completely). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "SELECT FROM WHERE;",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "block.sql",
+          "line": 1,
+          "message": "new PostgreSQL lock site (helper, 89bff0f69237f5ffbedad5f13f758dd4#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "SELECT lock_sample(9);",
+          "target": "helper"
+        },
+        {
+          "file": "block.sql",
+          "line": 2,
+          "message": "incomplete PostgreSQL lock inventory (SQL could not be parsed completely). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "DO $$",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "block.sql",
+          "line": 6,
+          "message": "new PostgreSQL lock site (for-no-key-update, d4336b6b913a2235a5f198e083c58f8a#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "SELECT id FROM samples FOR NO KEY UPDATE;",
+          "target": "for-no-key-update"
+        },
+        {
+          "file": "block.sql",
+          "line": 7,
+          "message": "incomplete PostgreSQL lock inventory (SQL could not be parsed completely). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "SELECT FROM WHERE;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "partial.sql",
+          "line": 1,
+          "message": "new PostgreSQL lock site (for-update, 7600601dc0fb095483b117eb5f809d64#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "SELECT id FROM samples FOR UPDATE;",
+          "target": "for-update"
+        },
+        {
+          "file": "partial.sql",
+          "line": 4,
+          "message": "new PostgreSQL lock site (for-share, 1193904afa468f743cc208a3dc48c048#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "PERFORM id FROM samples FOR SHARE;",
+          "target": "for-share"
+        },
+        {
+          "file": "partial.sql",
+          "line": 6,
+          "message": "new PostgreSQL lock site (helper, a30bc6655dce476bd31165f3846332c6#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "SELECT lock_sample(7);",
+          "target": "helper"
+        },
+        {
+          "file": "partial.sql",
+          "line": 8,
+          "message": "incomplete PostgreSQL lock inventory (SQL could not be parsed completely). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "SELECT FROM WHERE;",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-inventory",
+            "postgres-lock-reason"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -121,7 +121,6 @@ fn noncanonical_single_inventories_keep_broad_collection_and_findings() {
     assert_eq!(actual.ts[&broken].parse_error, full.ts[&broken].parse_error);
 }
 
-
 #[test]
 fn conditional_sql_helper_matches_full_collection() {
     let saved = crate::test_support::materialize_saved_fixture(

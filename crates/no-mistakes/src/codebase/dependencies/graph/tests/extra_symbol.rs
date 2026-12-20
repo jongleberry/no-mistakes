@@ -136,6 +136,7 @@ fn symbol_edge_collection_covers_filtered_and_type_branches() {
                 local: "all".to_string(),
                 line: 4,
                 is_type_only: false,
+                is_require: false,
             },
             NamedImport {
                 source: "./source.mts".to_string(),
@@ -143,6 +144,7 @@ fn symbol_edge_collection_covers_filtered_and_type_branches() {
                 local: "used".to_string(),
                 line: 5,
                 is_type_only: false,
+                is_require: false,
             },
         ],
     };

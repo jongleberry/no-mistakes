@@ -289,7 +289,7 @@ fn symbol_edge_helpers_cover_defensive_symbol_branches() {
                     imported: "*".to_string(),
                     local: "api".to_string(),
                     line: 3,
-                    is_type_only: false,
+                    is_type_only: false, is_require: false,
                 }],
             })),
             ..TsFileFacts::default()

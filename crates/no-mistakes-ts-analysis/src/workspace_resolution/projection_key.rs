@@ -35,6 +35,19 @@ impl IndexedWorkspaceMap {
         self
     }
 
+    pub fn with_reverse_root_package(mut self, root_package: Option<WorkspacePackage>) -> Self {
+        if let Some(root_package) = root_package {
+            let mut reverse = self
+                .reverse_workspace
+                .as_deref()
+                .unwrap_or(self.workspace.as_ref())
+                .clone();
+            reverse.root_package = Some(root_package);
+            self.reverse_workspace = Some(std::sync::Arc::new(reverse));
+        }
+        self
+    }
+
     pub fn for_reverse_queries(self: &std::sync::Arc<Self>) -> std::sync::Arc<Self> {
         match &self.reverse_workspace {
             None => std::sync::Arc::clone(self),

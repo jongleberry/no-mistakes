@@ -67,7 +67,11 @@ fn collect_symbol_import_selectors_file(
     for import in &inputs.symbols.imports {
         let type_only = import.is_type_only
             || (!verbatim_module_syntax && erased_type_import(file_facts, &import.local));
-        let load = selector_load_kind(type_only);
+        let load = if type_only {
+            WorkspaceLoadKind::Type
+        } else {
+            WorkspaceLoadKind::from(import.import_kind())
+        };
         let Some(target) = selector_target(&inputs, &import.source, load) else {
             selector_unknown(
                 &inputs,

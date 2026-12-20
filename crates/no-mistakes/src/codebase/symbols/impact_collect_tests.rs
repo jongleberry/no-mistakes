@@ -61,6 +61,7 @@ fn target_local_names_skips_type_only_imports_and_empty_export_sets() {
             local: "parseDate".to_string(),
             line: 1,
             is_type_only: true,
+            is_require: false,
         }],
     };
     let mut target_symbols =

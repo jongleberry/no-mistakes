@@ -28,13 +28,16 @@ fn process_export_declaration(export: &ExportDeclaration<'_>, source: &str, out:
     let line = byte_offset_to_line(source, export.span.start as usize);
     match &export.declaration {
         Declaration::FunctionDeclaration(func) => {
-            push_export_if_named(
-                out,
-                func.id.as_ref().map(|id| id.name.as_str()),
-                ExportKind::Function,
-                line,
-                false,
-            );
+            if let Some(id) = &func.id {
+                let name = id.name.as_str();
+                if !out
+                    .exports
+                    .iter()
+                    .any(|existing| existing.kind == ExportKind::Function && existing.name == name)
+                {
+                    push_export_if_named(out, Some(name), ExportKind::Function, line, false);
+                }
+            }
         }
         Declaration::ClassDeclaration(cls) => {
             push_export_if_named(
@@ -83,6 +86,25 @@ fn process_export_declaration(export: &ExportDeclaration<'_>, source: &str, out:
                 line,
                 is_type_only: false,
             });
+        }
+        Declaration::TSNamespaceDeclaration(namespace) => {
+            let name = namespace.id.name.as_str();
+            if !out
+                .exports
+                .iter()
+                .any(|existing| existing.name == name && !existing.is_type_only)
+            {
+                out.exports.push(Export {
+                    name: name.to_string(),
+                    local: None,
+                    kind: ExportKind::Const,
+                    line,
+                    is_type_only: false,
+                });
+            }
+        }
+        Declaration::TSImportEqualsDeclaration(decl) => {
+            process_ts_import_equals(decl, source, true, out);
         }
         _ => {}
     }

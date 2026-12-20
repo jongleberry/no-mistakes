@@ -70,7 +70,11 @@ fn collect_asset_edges(
                 .iter()
                 .filter(|imp| import_is_reachable(imp, facts, reachable))
                 .filter(|imp| !matches!(imp.kind, ImportKind::Type | ImportKind::RequireResolve))
-                .filter(|imp| imp.specifier.starts_with('.') || imp.specifier.starts_with('/'))
+                .filter(|imp| {
+                    imp.specifier.starts_with('.')
+                        || imp.specifier.starts_with('/')
+                        || resolver.matches_paths_alias(&imp.specifier, path)
+                })
                 .filter_map(|imp| {
                     resolver.resolve(&imp.specifier, path).and_then(|target| {
                         let target = graph_files.visible_path(&target)?;
@@ -96,7 +100,7 @@ fn collect_workspace_edges(
     graph_files: &GraphFiles,
     interner: &PathInterner,
 ) -> Vec<Edge> {
-    if workspace.packages.is_empty() {
+    if !workspace.has_resolvable_packages() {
         return vec![];
     }
 

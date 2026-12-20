@@ -41,6 +41,7 @@ fn symbol_edge_helpers_cover_defensive_and_workspace_paths() {
                 local: "workspaceValue".to_string(),
                 line: 1,
                 is_type_only: false,
+                is_require: false,
             },
             NamedImport {
                 source: "./data.json".to_string(),
@@ -48,6 +49,7 @@ fn symbol_edge_helpers_cover_defensive_and_workspace_paths() {
                 local: "payload".to_string(),
                 line: 2,
                 is_type_only: false,
+                is_require: false,
             },
             NamedImport {
                 source: "react".to_string(),
@@ -55,6 +57,7 @@ fn symbol_edge_helpers_cover_defensive_and_workspace_paths() {
                 local: "useMemo".to_string(),
                 line: 3,
                 is_type_only: false,
+                is_require: false,
             },
             NamedImport {
                 source: "./missing.mts".to_string(),
@@ -62,6 +65,7 @@ fn symbol_edge_helpers_cover_defensive_and_workspace_paths() {
                 local: "missing".to_string(),
                 line: 4,
                 is_type_only: false,
+                is_require: false,
             },
             NamedImport {
                 source: "@fixture/core".to_string(),
@@ -69,6 +73,7 @@ fn symbol_edge_helpers_cover_defensive_and_workspace_paths() {
                 local: "core".to_string(),
                 line: 5,
                 is_type_only: true,
+                is_require: false,
             },
             NamedImport {
                 source: "zod".to_string(),
@@ -76,6 +81,7 @@ fn symbol_edge_helpers_cover_defensive_and_workspace_paths() {
                 local: "z".to_string(),
                 line: 6,
                 is_type_only: false,
+                is_require: false,
             },
             NamedImport {
                 source: "./nope.mts".to_string(),
@@ -83,6 +89,7 @@ fn symbol_edge_helpers_cover_defensive_and_workspace_paths() {
                 local: "nope".to_string(),
                 line: 7,
                 is_type_only: false,
+                is_require: false,
             },
         ],
     };

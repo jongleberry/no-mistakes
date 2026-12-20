@@ -1,0 +1,7 @@
+{
+  "name": "@mono/app",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}

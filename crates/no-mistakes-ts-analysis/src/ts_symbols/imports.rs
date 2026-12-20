@@ -2,6 +2,8 @@ fn process_statement(
     stmt: &Statement,
     source: &str,
     local_type_names: &HashSet<String>,
+    shadowed: &ShadowedCjs,
+    cjs_stubs: &mut HashSet<String>,
     out: &mut FileSymbols,
 ) {
     match stmt {
@@ -18,6 +20,18 @@ fn process_statement(
         }
         Statement::ExportAllDeclaration(export) => {
             process_export_all_declaration(export, source, out);
+        }
+        Statement::TSImportEqualsDeclaration(decl) => {
+            process_ts_import_equals(decl, source, false, out);
+        }
+        Statement::TSExportAssignment(assign) => {
+            process_ts_export_assignment(assign, source, shadowed, out);
+        }
+        Statement::VariableDeclaration(var) => {
+            process_cjs_require_declaration(var, source, shadowed, out);
+        }
+        Statement::ExpressionStatement(expr_stmt) => {
+            process_cjs_export_statement(expr_stmt, source, shadowed, out, cjs_stubs);
         }
         _ => {}
     }
@@ -54,6 +68,7 @@ fn process_import_declaration(import: &ImportDeclaration<'_>, source: &str, out:
                 local,
                 line: byte_offset_to_line(source, span.start as usize),
                 is_type_only: is_type || is_specifier_type,
+                is_require: false,
             });
         }
     }

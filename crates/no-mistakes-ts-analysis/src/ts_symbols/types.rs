@@ -40,6 +40,21 @@ pub struct NamedImport {
     pub local: String,
     pub line: u32,
     pub is_type_only: bool,
+    /// True for CommonJS `require()` / `import x = require(...)` bindings so
+    /// workspace export conditions resolve with `ImportKind::Require`.
+    pub is_require: bool,
+}
+
+impl NamedImport {
+    pub fn import_kind(&self) -> no_mistakes_ts_facts::extract::ImportKind {
+        if self.is_type_only {
+            no_mistakes_ts_facts::extract::ImportKind::Type
+        } else if self.is_require {
+            no_mistakes_ts_facts::extract::ImportKind::Require
+        } else {
+            no_mistakes_ts_facts::extract::ImportKind::Static
+        }
+    }
 }
 
 /// All top-level exports and named imports extracted from a file.
@@ -86,8 +101,10 @@ pub fn extract_symbols_at_path(
 pub fn extract_symbols_from_program(program: &Program<'_>, source: &str) -> FileSymbols {
     let mut symbols = FileSymbols::default();
     let local_type_names = local_type_declaration_names(program);
+    let shadowed = collect_shadowed_cjs(program);
+    let mut cjs_stubs = HashSet::new();
     for stmt in &program.body {
-        process_statement(stmt, source, &local_type_names, &mut symbols);
+        process_statement(stmt, source, &local_type_names, &shadowed, &mut cjs_stubs, &mut symbols);
     }
     symbols
 }

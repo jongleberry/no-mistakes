@@ -20,6 +20,7 @@ fn named(source: &str, imported: &str, line: u32) -> NamedImport {
         local: imported.to_owned(),
         line,
         is_type_only: false,
+        is_require: false,
     }
 }
 

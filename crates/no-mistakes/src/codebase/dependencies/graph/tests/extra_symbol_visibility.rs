@@ -63,6 +63,7 @@ fn symbol_edges_reject_workspace_targets_outside_visible_files() {
                 local: "hiddenNamed".to_string(),
                 line: 4,
                 is_type_only: false,
+                is_require: false,
             },
             NamedImport {
                 source: "@fixture/hidden".to_string(),
@@ -70,6 +71,7 @@ fn symbol_edges_reject_workspace_targets_outside_visible_files() {
                 local: "hiddenNs".to_string(),
                 line: 5,
                 is_type_only: false,
+                is_require: false,
             },
         ],
     };

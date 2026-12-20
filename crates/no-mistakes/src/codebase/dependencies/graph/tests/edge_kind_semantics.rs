@@ -220,6 +220,7 @@ fn type_imports_preserve_conditional_types_targets_in_symbol_resolution() {
                 local: "runtimeValue".to_string(),
                 line: 1,
                 is_type_only: false,
+                is_require: false,
             },
             NamedImport {
                 source: "@fixture/core".to_string(),
@@ -227,6 +228,7 @@ fn type_imports_preserve_conditional_types_targets_in_symbol_resolution() {
                 local: "typesNs".to_string(),
                 line: 2,
                 is_type_only: true,
+                is_require: false,
             },
         ],
     };

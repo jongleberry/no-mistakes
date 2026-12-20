@@ -157,7 +157,15 @@ fn visit_jsx_opening_element_with_value_reference(
     if let Some(name) = jsx_element_reference_name(&opening.name) {
         if name.chars().next().is_some_and(char::is_uppercase) {
             collector.record_callable_name_value_use(&name);
+            let index = collector.symbol_references.len();
             collector.push_value_symbol_reference(name);
+            if collector.collect_value_flow && collector.symbol_references.len() > index {
+                // Ordinary value references are unresolved. JSX needs the
+                // same lexical target classification as an explicit call.
+                let target = collector.call_target_identity(&collector.symbol_references[index].callee);
+                collector.symbol_references[index].target_identity = target;
+                collector.value_flow.callbacks.jsx_renders.push((index, opening.span.start));
+            }
         }
     }
     walk::walk_jsx_opening_element(collector, opening);

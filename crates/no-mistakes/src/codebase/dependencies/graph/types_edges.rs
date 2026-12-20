@@ -32,7 +32,7 @@ pub enum EdgeKind {
     TypeImport,
     /// Runtime dynamic import (`import("...")`).
     DynamicImport,
-    /// String-literal `import("...")` inside a function the static call graph
+    /// Lazy glob candidate or string-literal `import("...")` inside a function the static call graph
     /// does not prove executes (for example a JSX `onClick` loader).
     ConditionalDynamicImport,
     /// Conservative runtime import used for Playwright route reachability.

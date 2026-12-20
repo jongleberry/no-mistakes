@@ -31,3 +31,22 @@ async function shadowed(gate) {
   await gate();
   await read();
 }
+async function guarded(params, route) {
+  let user;
+  await start();
+  const admin = await checkAccess();
+  await read();
+  user = await auth.checkAccess();
+  await again();
+  await params;
+  await more();
+  const slug = await route.slug;
+  await translations();
+  await settings();
+  return [admin, user, slug];
+}
+async function computed() {
+  await factory()();
+  await auth["checkAccess"]();
+  await read();
+}

@@ -6,6 +6,15 @@ const { traverse, unwrapExpression } = require("./async-ast");
 const { resolveVariable } = require("./async-target-bindings");
 const { importSelectorSchema, matchesRuntimeImport } = require("./configured-runtime-import");
 
+function calleeName(expression) {
+  const callee = unwrapExpression(expression);
+  if (callee.type === "Identifier") return callee.name;
+  if (callee.type === "MemberExpression") {
+    return callee.computed ? callee.property.value : callee.property.name;
+  }
+  return undefined;
+}
+
 function awaitedStatement(statement, context, ignored) {
   function counts(awaited) {
     if (awaited?.type !== "AwaitExpression") return false;
@@ -13,7 +22,11 @@ function awaitedStatement(statement, context, ignored) {
     if (operand.type === "Identifier" || operand.type === "MemberExpression") return false;
     return (
       operand.type !== "CallExpression" ||
-      !ignored.some((selector) => matchesRuntimeImport(operand.callee, selector, context))
+      !ignored.some((selector) =>
+        typeof selector === "string"
+          ? calleeName(operand.callee) === selector
+          : matchesRuntimeImport(operand.callee, selector, context),
+      )
     );
   }
   if (statement.type === "VariableDeclaration" && statement.declarations.length === 1) {
@@ -78,7 +91,10 @@ module.exports = rule(
         type: "object",
         properties: {
           minRun: { type: "integer", minimum: 2 },
-          ignoreCallees: { type: "array", items: importSelectorSchema },
+          ignoreCallees: {
+            type: "array",
+            items: { anyOf: [{ type: "string" }, importSelectorSchema] },
+          },
         },
         additionalProperties: false,
       },

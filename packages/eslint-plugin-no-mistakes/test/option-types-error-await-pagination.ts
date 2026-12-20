@@ -11,11 +11,11 @@ export const errorAssignmentOptions: NoObjectAssignErrorOptions = {
 export const gate: pluginRequire.AwaitCalleeImport = { source: "./auth", imported: "requireAdmin" };
 export const sequentialAwaitOptions: NoSequentialIndependentAwaitsOptions = {
   minRun: 4,
-  ignoreCallees: [gate],
+  ignoreCallees: [gate, "checkAccess"],
 };
 export const invalidGate: NoSequentialIndependentAwaitsOptions = {
-  // @ts-expect-error A name alone cannot identify an imported gate.
-  ignoreCallees: ["requireAdmin"],
+  // @ts-expect-error An import selector needs an exported name.
+  ignoreCallees: [{ source: "./auth" }],
 };
 export const exactLimitPaginationOptions: PaginationNoExactLimitHasNextOptions = {
   names: ["nextPage"],
@@ -32,7 +32,15 @@ export const invalidAwaitThreshold: NoSequentialIndependentAwaitsOptions = { min
 export const memberPolicy: pluginRequire.RestrictedMemberReadsOptions = {
   members: ["unseal"],
   allowCalls: [
-    { file: "bench.ts", member: "unseal", source: "ceramics", imported: "Kiln", value: 0 },
+    {
+      file: "bench.ts",
+      member: "unseal",
+      source: "ceramics",
+      imported: "Kiln",
+      local: "Kiln",
+      constant: "MODE",
+      value: 0,
+    },
   ],
 };
 export const ownerPolicy: pluginRequire.RestrictedFactoryUsageOptions = {

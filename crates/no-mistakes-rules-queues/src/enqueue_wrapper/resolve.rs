@@ -73,6 +73,7 @@ fn publish(
         job_import: None,
         raw_job: Some(wrapper.raw_job),
         worker_index: wrapper.worker_index,
+        ordering_key: None,
         self_dedup,
         priority: wrapper.priority,
     });

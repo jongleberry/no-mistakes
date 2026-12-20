@@ -162,7 +162,7 @@ it.each([
   ["no-object-assign-error", { constructors: ["ServiceFailure"] }],
   [
     "no-sequential-independent-awaits",
-    { minRun: 2, ignoreCallees: [{ source: "./auth", imported: "requireAdmin" }] },
+    { minRun: 2, ignoreCallees: ["checkAccess", { source: "./auth", imported: "requireAdmin" }] },
   ],
   ["pagination-no-exact-limit-has-next", { names: ["nextPage"] }],
 ])("snapshots ESLint diagnostics for %s", async (rule, options) => {

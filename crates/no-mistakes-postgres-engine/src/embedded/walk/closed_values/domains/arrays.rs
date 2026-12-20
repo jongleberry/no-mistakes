@@ -142,12 +142,12 @@ impl ScopeVisitor<'_> {
         // Capture direct exports before alias propagation also marks private
         // roots whose rows are shared by a later export.
         use oxc_span::GetSpan;
-        let exports = candidates
+        let mut exports = candidates
             .iter()
             .filter(|(name, ..)| domains.exported.contains(name))
             .map(|(name, init, ..)| (name.clone(), init.span().end))
             .collect();
-        let unsafe_names = uses.finish(domains, spreads, &speculative);
+        let unsafe_names = uses.finish(domains, spreads, &speculative, &mut exports);
         let mut vals = domains.imported.list_values();
         let mut derived_sets = FxHashSet::default();
         for candidate in candidates {

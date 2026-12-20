@@ -244,6 +244,13 @@ too. Any use the check cannot follow keeps the list open. This trades some
 recall for not proving a statement safe against names that can change. It
 cannot see code outside the checked tree, or an import it cannot resolve.
 
+At module scope a call such as `configure()` or an `await` between export
+and projection gives other code time to change the list. The check then
+leaves the projection open. Spreading a list copies the container, so
+exporting either list exposes the same row objects. A copy of strings
+already made before the call keeps its own values. Project primitive fields
+before the call, or keep the list and all copies sharing its rows private.
+
 Guards narrow the members a call can receive. Inside `if (table === 'a_votes')`,
 after `if (table === 'a_votes') return` or `continue`, and inside a switch
 case label, only the rows the comparison admits reach the call, so no finding

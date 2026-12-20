@@ -14,11 +14,11 @@ use std::process::ExitCode;
 /// `call-sites`: every call site of an exported function, with argument shapes.
 #[derive(clap::Parser, Debug)]
 pub struct CallSitesArgs {
-    /// The TS/JS file that defines the export (relative to --root or absolute).
+    /// The source file that defines the export (relative to --root or absolute).
     #[arg(value_name = "FILE")]
     pub file: PathBuf,
 
-    /// The exported function name to find call sites for.
+    /// The exported symbol to look up.
     #[arg(value_name = "EXPORT")]
     pub export_name: String,
 

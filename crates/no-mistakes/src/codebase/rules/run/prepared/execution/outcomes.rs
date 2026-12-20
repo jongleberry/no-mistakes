@@ -65,6 +65,7 @@ pub(super) fn partial_graph_plan(
             plan.include(other);
             plan
         })
+        .filter(|_| session.partial_checks_enabled())
 }
 
 pub(super) fn graph_failed(

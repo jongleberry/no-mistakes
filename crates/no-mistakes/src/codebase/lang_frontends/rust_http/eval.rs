@@ -38,20 +38,32 @@ pub(super) fn eval_block(
                 }
             }
             Stmt::Expr(expr, semi) => {
-                if returns_router && semi.is_some() && !matches!(expr, Expr::Return(_)) {
+                if returns_router && semi.is_some() && discarded_builder(expr, helpers) {
                     continue;
                 }
                 if let RouterValue::Routes(r) = eval_expr(expr, attrs, helpers, env, mounted) {
                     accumulated.extend(r);
                 }
             }
-            Stmt::Macro(m) => {
-                let _ = m;
-            }
-            Stmt::Item(_) => {}
+            Stmt::Macro(_) | Stmt::Item(_) => {}
         }
     }
     RouterValue::Routes(accumulated)
+}
+
+// Keep registration statements on an existing router and Actix resource declarations.
+// A fresh builder chain ending in a semicolon never reaches the returned router.
+fn discarded_builder(mut expr: &Expr, helpers: &HashMap<String, Vec<NativeRouteFact>>) -> bool {
+    while let Expr::MethodCall(call) = expr {
+        expr = &call.receiver;
+    }
+    let Expr::Call(call) = expr else { return false };
+    let Expr::Path(path) = call.func.as_ref() else {
+        return false;
+    };
+    path.path.segments.last().is_some_and(|s| {
+        s.ident == "new" || s.ident == "build" || helpers.contains_key(&s.ident.to_string())
+    })
 }
 
 pub(super) fn eval_expr(

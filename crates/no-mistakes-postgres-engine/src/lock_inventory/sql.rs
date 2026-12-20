@@ -20,7 +20,7 @@ pub fn record_sql_statement(
             }
         }));
     let mut fingerprinter = SqlGapFingerprinter::new(source);
-    record_parse_failures(statement, &mut fingerprinter, &mut row.gaps);
+    record_parse_failures(statement, helpers, &mut fingerprinter, &mut row.gaps);
     if statement.has_native_lock_facts() {
         row.sites.extend(sql_sites(helpers, statement));
         row.gaps
@@ -39,6 +39,7 @@ pub fn record_sql_statement(
 
 fn record_parse_failures(
     statement: &SqlStatementFileFacts,
+    helpers: &LockHelperNames,
     fingerprinter: &mut SqlGapFingerprinter<'_>,
     gaps: &mut Vec<Gap>,
 ) {
@@ -57,9 +58,8 @@ fn record_parse_failures(
     }));
     gaps.extend(
         statement
-            .lock_inventory_unanalyzed
-            .iter()
-            .map(|&(line, column)| Gap {
+            .native_lock_gaps(|call| sql_helper(call, helpers).is_some())
+            .map(|(line, column)| Gap {
                 line,
                 reason: ROUTINE_GAP,
                 fingerprint: fingerprinter.fingerprint(line, column),

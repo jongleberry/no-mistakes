@@ -1,0 +1,18 @@
+version: 2
+rules:
+  - rule: postgres-lock-inventory
+    scope: repository
+    options:
+      baselineFile: baseline.json
+      sqlInclude: ["**/*.sql"]
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      helpers: [reserve_job]
+      requireReasonComment: " deadlock-safe:"
+      reasonCommentWindow: 2
+  - rule: postgres-lock-reason
+    scope: repository
+    options:
+      sqlInclude: ["**/*.sql"]
+      helpers: [reserve_job]
+      unanalyzable: report

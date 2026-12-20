@@ -51,7 +51,27 @@ fn native(
     for statement in statements {
         record_sql_statement(&mut row, statement, &options.helpers, source.as_deref());
     }
-    if let Some((marker, _)) = options.reason() {
+    if let Some((marker, window)) = options.reason() {
+        // A routine with no nearby marker must never inherit an outer comment.
+        let mut bodies = std::collections::HashMap::new();
+        for lock in statements
+            .iter()
+            .flat_map(|statement| &statement.lock_inventory)
+        {
+            if let Some((body, ..)) = &lock.routine_statement {
+                let markers = bodies.entry(body.as_ptr()).or_insert_with(|| {
+                    reasons::sql_markers(body, marker)
+                        .into_iter()
+                        .map(|(line, column, reason)| (lock.marker_line(line, column), reason))
+                        .collect::<std::collections::BTreeMap<_, _>>()
+                });
+                let reason = markers
+                    .range(lock.line.saturating_sub(window)..=lock.line)
+                    .next_back()
+                    .map(|(_, reason)| reason.clone());
+                row.routine_reasons.insert((lock.line, lock.column), reason);
+            }
+        }
         if !row.sites.is_empty() {
             let source = super::super::read_language_source(sources, path).unwrap_or_default();
             row.reason_lines.extend(

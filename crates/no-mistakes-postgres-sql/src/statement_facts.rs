@@ -69,7 +69,8 @@ pub struct SqlStatementFileFacts {
     #[doc(hidden)]
     pub lock_inventory: Vec<super::lock_inventory::InventoryLockFact>,
     #[doc(hidden)]
-    pub lock_routine_wrappers: Vec<(usize, usize)>,
+    pub lock_routine_wrappers:
+        std::collections::BTreeMap<(usize, usize), Vec<super::SqlFunctionCallFact>>,
     #[doc(hidden)]
     pub lock_inventory_unanalyzed: Vec<(usize, usize)>,
     #[doc(hidden)]
@@ -154,7 +155,6 @@ pub enum SqlOnConflictAction {
     DoNothing,
     DoUpdate,
 }
-
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SqlConflictArbiter {
     Columns(Vec<String>),

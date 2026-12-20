@@ -15,7 +15,6 @@ impl SqlStatementFileFacts {
                 continue;
             };
             let wrapper = (start.line as usize, start.column as usize);
-            self.lock_routine_wrappers.push(wrapper);
             let body_start = (body.start.line as usize, body.start.column as usize);
             self.lock_inventory_unanalyzed
                 .retain(|&site| !(wrapper <= site && site < body_start));
@@ -58,7 +57,9 @@ impl SqlStatementFileFacts {
                 .any(|call| call.is_builtin_advisory_acquisition())
         {
             self.lock_inventory_unanalyzed.push(wrapper);
+            calls.clear();
         }
+        self.lock_routine_wrappers.insert(wrapper, calls);
         let locks = collector.finish(std::iter::empty());
         if locks.is_empty() {
             return;
@@ -73,7 +74,9 @@ impl SqlStatementFileFacts {
                 _ => 1,
             });
         let sql: Arc<str> = Arc::from(body.sql.as_str());
+        let origins: Arc<[_]> = Arc::from(body.origins.as_slice());
         for mut lock in locks {
+            lock.routine_origins = origins.clone();
             lock.in_stored_routine = true;
             lock.routine_statement = Some((
                 sql.clone(),
@@ -97,13 +100,26 @@ impl SqlStatementFileFacts {
         }
     }
 
+    /// Match helpers at rule evaluation time because each policy owns its helper list.
+    #[doc(hidden)]
+    pub fn native_lock_gaps<'a>(
+        &'a self,
+        matches: impl Fn(&crate::SqlFunctionCallFact) -> bool + 'a,
+    ) -> impl Iterator<Item = (usize, usize)> + 'a {
+        self.lock_inventory_unanalyzed.iter().copied().chain(
+            self.lock_routine_wrappers
+                .iter()
+                .filter_map(move |(&site, calls)| calls.iter().any(&matches).then_some(site)),
+        )
+    }
+
     #[doc(hidden)]
     pub fn lock_parse_failure_sites(&self) -> impl Iterator<Item = (SqlFactSite, usize)> + '_ {
         self.parse_failure_sites()
             .filter(|(site, line)| match site {
                 SqlFactSite::ParseFailure(i) => !self
                     .lock_routine_wrappers
-                    .contains(&(*line, self.parse_failures[*i].column)),
+                    .contains_key(&(*line, self.parse_failures[*i].column)),
                 _ => true,
             })
     }

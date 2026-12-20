@@ -90,7 +90,7 @@ fn record_sql_gaps(
         out.unanalyzable
             .push(unanalyzable_finding(rel, line, PARSE_GAP));
     }
-    for &(line, _) in &statement.lock_inventory_unanalyzed {
+    for (line, _) in statement.native_lock_gaps(|call| matches_sql_helper(options, call)) {
         out.rule_local_gaps
             .push(unanalyzable_finding(rel, line, ROUTINE_GAP));
     }

@@ -867,6 +867,13 @@ path(prefix + "/users/", views.user_list)
 @router.post(prefix + "/items")
 ```
 
+Pytest plans select whole files. Imports into `conftest.py` are visible,
+but fixture parameters do not connect consumers to providers. A change to
+a helper imported by both a test and a fixture can select only the direct
+test. Changing `conftest.py` itself can trigger a fallback to all discovered
+tests. Python PostgreSQL checks recognize `psycopg` executors. Configuring
+`psycopg2` does not enable the same cursor checks.
+
 Django settings, middleware, and model graphs are out of scope for the first
 cut unless they are needed to resolve a static import or route.
 
@@ -886,6 +893,12 @@ Go support is the language frontend. Asynq is the queue extractor. Configured
 | HTTP clients     | `fetch` `http` edge | `http.Get` / `http.NewRequest` static literals; computed URLs are non-edges               |
 | Queues           | BullMQ job name     | Asynq `NewTask("mail:welcome", …)` / `HandleFunc("mail:welcome", …)`; Kafka static topics |
 | Lockfile         | npm-family          | `go.mod` require directives (`lockfile diff`; not `go.sum`)                               |
+
+Go plans run whole packages without a `-run` filter. A `go.work` entry
+alone does not add a module to the configured scope. Files behind build
+constraints such as `//go:build ignore` can still contribute imports.
+An implicit interface implementation alone creates no dependency between
+the concrete type and the interface.
 
 The transaction rule checks direct Go Asynq submissions inside configured
 inline transaction callbacks. A local `asynq.NewClient` and a direct

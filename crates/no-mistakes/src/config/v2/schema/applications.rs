@@ -120,6 +120,12 @@ impl NoMistakesConfig {
             .unwrap_or(self.report_unused_allow_entries)
     }
 
+    pub(crate) fn apply_playwright_apps_target(&self, rule: &mut RuleDef) {
+        if rule_targets::rule_has_playwright_apps_target(rule, self) {
+            rule.tests.playwright = self.tests.playwright.apps.keys().cloned().collect();
+        }
+    }
+
     pub(crate) fn rule_has_effective_target(&self, rule: &RuleDef) -> bool {
         rule.scope == Some(RuleScope::Repository)
             || rule

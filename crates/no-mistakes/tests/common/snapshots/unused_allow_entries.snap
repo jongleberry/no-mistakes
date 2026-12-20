@@ -63,6 +63,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "unused-allow-entry",
           "sourceLine": "- gone/*.js",
           "target": "gone/*.js"
+        },
+        {
+          "file": ".no-mistakes.yml",
+          "import": "playwright-test-flow",
+          "line": 11,
+          "message": "stale playwright-test-flow exclude entry `removed/*.spec.ts` matched no visible file; remove the unused glob",
+          "rule": "unused-allow-entry",
+          "sourceLine": "exclude: [\"e2e/*.spec.ts\", \"removed/*.spec.ts\"]",
+          "target": "removed/*.spec.ts"
         }
       ],
       "warnings": []

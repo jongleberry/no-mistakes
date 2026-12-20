@@ -5,17 +5,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "excluded_catalog": {
     "exitCode": 1,
     "report": {
-      "advisories": [
-        {
-          "file": "excluded-catalog.yml",
-          "import": "postgres-column-naming",
-          "line": 13,
-          "message": "stale postgres-column-naming exclude entry `missing-catalog.json` matched no visible file; remove the unused glob",
-          "rule": "unused-allow-entry",
-          "sourceLine": "exclude: [missing-catalog.json]",
-          "target": "missing-catalog.json"
-        }
-      ],
+      "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],

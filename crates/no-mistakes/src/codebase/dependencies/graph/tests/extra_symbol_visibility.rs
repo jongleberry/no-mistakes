@@ -34,6 +34,7 @@ fn symbol_edges_reject_workspace_targets_outside_visible_files() {
                 },
                 line: 1,
                 is_type_only: false,
+                 is_require: false,
             },
             Export {
                 name: "*".to_string(),
@@ -44,6 +45,7 @@ fn symbol_edges_reject_workspace_targets_outside_visible_files() {
                 },
                 line: 2,
                 is_type_only: false,
+                 is_require: false,
             },
             Export {
                 name: "hiddenNs".to_string(),
@@ -54,6 +56,7 @@ fn symbol_edges_reject_workspace_targets_outside_visible_files() {
                 },
                 line: 3,
                 is_type_only: false,
+                 is_require: false,
             },
         ],
         imports: vec![
@@ -105,6 +108,7 @@ fn symbol_edges_reject_workspace_targets_outside_visible_files() {
                     kind: ExportKind::Function,
                     line: 1,
                     is_type_only: false,
+                     is_require: false,
                 }],
                 imports: vec![],
             })),

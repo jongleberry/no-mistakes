@@ -160,4 +160,30 @@ fn cjs_module_exports_reexport_and_default_forms() {
     let empty = syms(r#"module.exports = {};"#);
     assert_eq!(empty.exports[0].name, "default");
     assert_eq!(empty.exports[0].kind, ExportKind::Default);
+    assert!(!empty.exports[0].is_require);
+    assert!(reexp.exports[0].is_require);
+}
+
+#[test]
+fn export_import_kind_distinguishes_esm_type_and_require() {
+    use no_mistakes_ts_facts::extract::ImportKind;
+    let s = syms(
+        r#"
+export { a } from "./esm";
+export type { T } from "./types";
+exports.cjsNamed = require("./cjs").x;
+exports.stub = void 0;
+exports.stub = require("./cjs").y;
+module.exports = { cjsObj: require("./cjs").z, plain: 1 };
+export import eq = require("./cjs");
+"#,
+    );
+    let by_name = |name: &str| s.exports.iter().find(|e| e.name == name).unwrap();
+    assert_eq!(by_name("a").import_kind(), ImportKind::Static);
+    assert_eq!(by_name("T").import_kind(), ImportKind::Type);
+    assert_eq!(by_name("cjsNamed").import_kind(), ImportKind::Require);
+    assert_eq!(by_name("stub").import_kind(), ImportKind::Require);
+    assert_eq!(by_name("cjsObj").import_kind(), ImportKind::Require);
+    assert_eq!(by_name("plain").import_kind(), ImportKind::Static);
+    assert_eq!(by_name("eq").import_kind(), ImportKind::Require);
 }

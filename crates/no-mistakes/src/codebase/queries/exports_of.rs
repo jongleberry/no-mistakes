@@ -2,7 +2,6 @@ use super::render::{render, resolve_format, to_json, Report};
 use super::reverse::{build_reverse_analysis, export_importer_paths, export_kind_str};
 use super::shared::{read_symbols, rel_str, resolve_target};
 use crate::cli::Format;
-use crate::codebase::dependencies::extract::ImportKind;
 use crate::codebase::ts_resolver::{
     ImportResolver, ImportResolverFacade, WorkspaceFallbackResolver,
 };
@@ -100,15 +99,10 @@ fn compute(args: &ExportsOfArgs) -> Result<ExportsOfReport> {
         .iter()
         .map(|export| {
             let resolved = if let ExportKind::ReExport { source, .. } = &export.kind {
-                let load = if export.is_type_only {
-                    ImportKind::Type
-                } else {
-                    ImportKind::Static
-                };
                 resolver
                     .as_ref()
                     .expect("re-export resolver is prepared")
-                    .resolve_for_load(source, &target.abs_file, load)
+                    .resolve_for_load(source, &target.abs_file, export.import_kind())
                     .map(|abs| rel_str(&abs, &target.root))
             } else {
                 None

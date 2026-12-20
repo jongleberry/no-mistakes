@@ -95,5 +95,6 @@ fn push_default_export_dedup(out: &mut FileSymbols, name: String, line: u32, is_
         kind: ExportKind::Default,
         line,
         is_type_only,
+        is_require: false,
     });
 }

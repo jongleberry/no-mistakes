@@ -171,6 +171,7 @@ fn symbol_edge_helpers_cover_defensive_and_workspace_paths() {
                         kind: ExportKind::Function,
                         line: 1,
                         is_type_only: false,
+                         is_require: false,
                     },
                     Export {
                         name: "workspaceValue".to_string(),
@@ -181,6 +182,7 @@ fn symbol_edge_helpers_cover_defensive_and_workspace_paths() {
                         },
                         line: 2,
                         is_type_only: true,
+                         is_require: false,
                     },
                 ],
                 imports: vec![],
@@ -262,6 +264,7 @@ fn star_reexport_edges_skip_invalid_default_and_unresolved_targets() {
                 },
                 line: 1,
                 is_type_only: false,
+                 is_require: false,
             },
             Export {
                 name: "notStar".to_string(),
@@ -272,6 +275,7 @@ fn star_reexport_edges_skip_invalid_default_and_unresolved_targets() {
                 },
                 line: 2,
                 is_type_only: false,
+                 is_require: false,
             },
             Export {
                 name: "*".to_string(),
@@ -282,6 +286,7 @@ fn star_reexport_edges_skip_invalid_default_and_unresolved_targets() {
                 },
                 line: 3,
                 is_type_only: false,
+                 is_require: false,
             },
         ],
         imports: vec![],
@@ -305,6 +310,7 @@ fn star_reexport_edges_skip_invalid_default_and_unresolved_targets() {
                         kind: ExportKind::Default,
                         line: 1,
                         is_type_only: false,
+                         is_require: false,
                     },
                     Export {
                         name: "*".to_string(),
@@ -315,6 +321,7 @@ fn star_reexport_edges_skip_invalid_default_and_unresolved_targets() {
                         },
                         line: 2,
                         is_type_only: false,
+                         is_require: false,
                     },
                     Export {
                         name: "keep".to_string(),
@@ -322,6 +329,7 @@ fn star_reexport_edges_skip_invalid_default_and_unresolved_targets() {
                         kind: ExportKind::Function,
                         line: 3,
                         is_type_only: false,
+                         is_require: false,
                     },
                 ],
                 imports: vec![],
@@ -385,6 +393,7 @@ fn symbol_edge_helpers_cover_unreachable_export_and_barrel_fallback_paths() {
                         kind: ExportKind::Function,
                         line: 1,
                         is_type_only: false,
+                         is_require: false,
                     },
                     Export {
                         name: "barrelValue".to_string(),
@@ -395,6 +404,7 @@ fn symbol_edge_helpers_cover_unreachable_export_and_barrel_fallback_paths() {
                         },
                         line: 2,
                         is_type_only: false,
+                         is_require: false,
                     },
                 ],
                 imports: vec![],

@@ -53,6 +53,7 @@ fn process_ts_import_equals(
             },
             line,
             is_type_only,
+            is_require: true,
         });
     }
 }
@@ -93,6 +94,7 @@ fn process_export_all_declaration(
         },
         line,
         is_type_only: export.export_kind.is_type(),
+        is_require: false,
     });
 }
 
@@ -110,6 +112,7 @@ fn push_export_if_named(
             kind,
             line,
             is_type_only,
+            is_require: false,
         });
     }
 }
@@ -133,6 +136,7 @@ fn collect_binding_names(
                 kind,
                 line,
                 is_type_only,
+                is_require: false,
             });
         }
         BindingPattern::ObjectPattern(obj) => {

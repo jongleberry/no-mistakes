@@ -27,6 +27,21 @@ pub struct Export {
     pub kind: ExportKind,
     pub line: u32,
     pub is_type_only: bool,
+    /// True for CommonJS `require()` / `export import x = require(...)`
+    /// re-exports so workspace export conditions resolve with `ImportKind::Require`.
+    pub is_require: bool,
+}
+
+impl Export {
+    pub fn import_kind(&self) -> no_mistakes_ts_facts::extract::ImportKind {
+        if self.is_type_only {
+            no_mistakes_ts_facts::extract::ImportKind::Type
+        } else if self.is_require {
+            no_mistakes_ts_facts::extract::ImportKind::Require
+        } else {
+            no_mistakes_ts_facts::extract::ImportKind::Static
+        }
+    }
 }
 
 /// A named import statement.

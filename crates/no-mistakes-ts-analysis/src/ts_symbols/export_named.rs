@@ -20,6 +20,7 @@ fn process_export_named_declaration(
             is_type_only: export_is_type
                 || spec.export_kind.is_type()
                 || local_type_names.contains(no_mistakes_ts_facts::ast::module_export_name(&spec.local).as_ref()),
+            is_require: false,
         });
     }
 }
@@ -67,6 +68,7 @@ fn process_export_declaration(export: &ExportDeclaration<'_>, source: &str, out:
                 kind: ExportKind::TypeAlias,
                 line,
                 is_type_only: true,
+                is_require: false,
             });
         }
         Declaration::TSInterfaceDeclaration(iface) => {
@@ -76,6 +78,7 @@ fn process_export_declaration(export: &ExportDeclaration<'_>, source: &str, out:
                 kind: ExportKind::Interface,
                 line,
                 is_type_only: true,
+                is_require: false,
             });
         }
         Declaration::TSEnumDeclaration(en) => {
@@ -85,6 +88,7 @@ fn process_export_declaration(export: &ExportDeclaration<'_>, source: &str, out:
                 kind: ExportKind::Enum,
                 line,
                 is_type_only: false,
+                is_require: false,
             });
         }
         Declaration::TSNamespaceDeclaration(namespace) => {
@@ -100,6 +104,7 @@ fn process_export_declaration(export: &ExportDeclaration<'_>, source: &str, out:
                     kind: ExportKind::Const,
                     line,
                     is_type_only: false,
+                    is_require: false,
                 });
             }
         }
@@ -129,6 +134,7 @@ fn process_export_from_declaration(
             },
             line,
             is_type_only: export.export_kind.is_type() || spec.export_kind.is_type(),
+            is_require: false,
         });
     }
 }

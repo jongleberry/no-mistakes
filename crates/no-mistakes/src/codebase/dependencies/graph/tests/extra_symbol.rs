@@ -100,6 +100,7 @@ fn symbol_edge_collection_covers_filtered_and_type_branches() {
                 },
                 line: 1,
                 is_type_only: false,
+                 is_require: false,
             },
             Export {
                 name: "Star".to_string(),
@@ -110,6 +111,7 @@ fn symbol_edge_collection_covers_filtered_and_type_branches() {
                 },
                 line: 2,
                 is_type_only: false,
+                 is_require: false,
             },
             Export {
                 name: "Alias".to_string(),
@@ -120,6 +122,7 @@ fn symbol_edge_collection_covers_filtered_and_type_branches() {
                 },
                 line: 3,
                 is_type_only: true,
+                 is_require: false,
             },
             Export {
                 name: "run".to_string(),
@@ -127,6 +130,7 @@ fn symbol_edge_collection_covers_filtered_and_type_branches() {
                 kind: ExportKind::Function,
                 line: 4,
                 is_type_only: false,
+                 is_require: false,
             },
         ],
         imports: vec![

@@ -38,6 +38,7 @@ fn workspace_paths_preserve_runtime_and_non_runtime_edge_kinds() {
                     kind: ExportKind::TypeAlias,
                     line: 1,
                     is_type_only: true,
+                    is_require: false,
                 }],
                 imports: vec![],
             })),
@@ -72,6 +73,7 @@ fn workspace_paths_preserve_runtime_and_non_runtime_edge_kinds() {
                 },
                 line: 1,
                 is_type_only: false,
+                is_require: false,
             },
             name,
             &mut edges,
@@ -280,6 +282,7 @@ fn type_imports_preserve_conditional_types_targets_in_symbol_resolution() {
                     },
                     line: 1,
                     is_type_only: true,
+                    is_require: false,
                 }],
                 imports: vec![],
             })),
@@ -314,6 +317,7 @@ fn type_imports_preserve_conditional_types_targets_in_symbol_resolution() {
         },
         line: 3,
         is_type_only: true,
+        is_require: false,
     };
     let mut edges = Vec::new();
     collect_direct_reexport_edge(&export_inputs, &reexport, "Draft", &mut edges, &interner);
@@ -326,7 +330,7 @@ fn type_imports_preserve_conditional_types_targets_in_symbol_resolution() {
         )]
     );
     assert_eq!(
-        resolve_star_source(&export_inputs, &current, "@fixture/core", true),
+        resolve_star_source(&export_inputs, &current, "@fixture/core", &reexport),
         Some((type_target.clone(), EdgeKind::WorkspaceTypeImport))
     );
     assert_eq!(

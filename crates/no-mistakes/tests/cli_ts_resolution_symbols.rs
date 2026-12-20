@@ -418,3 +418,71 @@ fn exports_of_resolves_workspace_and_hash_reexports_with_parity() {
         }
     }
 }
+
+#[test]
+fn cjs_reexports_resolve_require_condition_in_dual_package() {
+    let root = fixture_path("ts-cjs-dual-reexport");
+    let root_s = root.to_str().unwrap();
+    for (file, export_name, expected) in [
+        (
+            "packages/app/src/cjs-named.cjs",
+            "greet",
+            "packages/dual/src/cjs.cjs",
+        ),
+        (
+            "packages/app/src/cjs-star.cjs",
+            "*",
+            "packages/dual/src/cjs.cjs",
+        ),
+        (
+            "packages/app/src/cjs-obj.cjs",
+            "greet",
+            "packages/dual/src/cjs.cjs",
+        ),
+        (
+            "packages/app/src/ts-import-eq.cts",
+            "dual",
+            "packages/dual/src/cjs.cjs",
+        ),
+        (
+            "packages/app/src/esm-reexport.mts",
+            "greet",
+            "packages/dual/src/esm.mts",
+        ),
+    ] {
+        let (code, report) = run_json(&[
+            "exports-of",
+            "--root",
+            root_s,
+            file,
+            "--no-importers",
+            "--format",
+            "json",
+        ]);
+        assert_eq!(code, 0, "{file}: {report}");
+        assert_eq!(
+            find_export(&report, export_name)["resolved"],
+            expected,
+            "{file}: {report}"
+        );
+    }
+    for (target, expected) in [
+        (
+            "packages/dual/src/cjs.cjs",
+            serde_json::json!([
+                "packages/app/src/cjs-named.cjs",
+                "packages/app/src/cjs-obj.cjs",
+                "packages/app/src/cjs-star.cjs",
+                "packages/app/src/ts-import-eq.cts",
+            ]),
+        ),
+        (
+            "packages/dual/src/esm.mts",
+            serde_json::json!(["packages/app/src/esm-reexport.mts"]),
+        ),
+    ] {
+        let (code, imp) = run_json(&["importers", "--root", root_s, target, "--format", "json"]);
+        assert_eq!(code, 0, "{target}: {imp}");
+        assert_eq!(imp["directImporters"], expected, "{target}: {imp}");
+    }
+}

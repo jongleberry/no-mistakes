@@ -40,6 +40,7 @@ fn symbol_edge_helpers_cover_defensive_symbol_branches() {
         kind: ExportKind::Function,
         line: 1,
         is_type_only: false,
+         is_require: false,
     };
     facts.insert(
         current.clone(),
@@ -103,6 +104,7 @@ fn symbol_edge_helpers_cover_defensive_symbol_branches() {
         },
         line: 2,
         is_type_only: false,
+         is_require: false,
     };
     let mut edges = Vec::new();
     collect_direct_reexport_edge(
@@ -127,6 +129,7 @@ fn symbol_edge_helpers_cover_defensive_symbol_branches() {
                     },
                     line: 1,
                     is_type_only: false,
+                     is_require: false,
                 }],
                 imports: vec![],
             })),
@@ -146,6 +149,7 @@ fn symbol_edge_helpers_cover_defensive_symbol_branches() {
                     },
                     line: 1,
                     is_type_only: false,
+                     is_require: false,
                 }],
                 imports: vec![],
             })),
@@ -181,6 +185,7 @@ fn symbol_edge_helpers_cover_defensive_symbol_branches() {
                     kind: ExportKind::Function,
                     line: 1,
                     is_type_only: false,
+                     is_require: false,
                 }],
                 imports: vec![],
             })),
@@ -202,6 +207,7 @@ fn symbol_edge_helpers_cover_defensive_symbol_branches() {
                         },
                         line: 1,
                         is_type_only: false,
+                         is_require: false,
                     },
                     Export {
                         name: "*".to_string(),
@@ -212,6 +218,7 @@ fn symbol_edge_helpers_cover_defensive_symbol_branches() {
                         },
                         line: 2,
                         is_type_only: false,
+                         is_require: false,
                     },
                 ],
                 imports: vec![],
@@ -272,6 +279,7 @@ fn symbol_edge_helpers_cover_defensive_symbol_branches() {
                         kind: ExportKind::Function,
                         line: 1,
                         is_type_only: false,
+                         is_require: false,
                     },
                     Export {
                         name: "api".to_string(),
@@ -282,6 +290,7 @@ fn symbol_edge_helpers_cover_defensive_symbol_branches() {
                         },
                         line: 2,
                         is_type_only: false,
+                         is_require: false,
                     },
                 ],
                 imports: vec![NamedImport {
@@ -389,6 +398,7 @@ fn star_reexport_dense_cycle_completes_and_preserves_intermediate_provenance() {
         },
         line,
         is_type_only: false,
+         is_require: false,
     };
     let make_facts = |exports| TsFileFacts {
         symbols: Some(std::sync::Arc::new(FileSymbols {
@@ -425,6 +435,7 @@ fn star_reexport_dense_cycle_completes_and_preserves_intermediate_provenance() {
             kind: ExportKind::Function,
             line: 1,
             is_type_only: false,
+             is_require: false,
         }]),
     );
     for (idx, file) in clique.iter().enumerate() {

@@ -31,6 +31,7 @@ fn value_export(name: &str, line: u32) -> Export {
         kind: ExportKind::Const,
         line,
         is_type_only: false,
+         is_require: false,
     }
 }
 
@@ -44,6 +45,7 @@ fn reexport(name: &str, source: &str, imported: &str, line: u32) -> Export {
         },
         line,
         is_type_only: false,
+         is_require: false,
     }
 }
 

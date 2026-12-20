@@ -105,6 +105,7 @@ fn record_module_exports(
                 },
                 line,
                 is_type_only: false,
+                is_require: true,
             });
             return;
         }
@@ -156,7 +157,8 @@ fn push_object_exports(
             continue;
         }
         if !out.exports.iter().any(|existing| existing.name == name && !existing.is_type_only) {
-            out.exports.push(Export { name, local, kind, line, is_type_only: false });
+            let is_require = matches!(kind, ExportKind::ReExport { .. });
+            out.exports.push(Export { name, local, kind, line, is_type_only: false, is_require });
             emitted = true;
         }
     }
@@ -173,6 +175,7 @@ fn record_named_cjs_export(
 ) {
     let is_stub = is_void_zero(rhs);
     let (kind, local) = cjs_value_export(&name, rhs, shadowed);
+    let is_require = matches!(kind, ExportKind::ReExport { .. });
     if let Some(existing) = out
         .exports
         .iter_mut()
@@ -182,6 +185,7 @@ fn record_named_cjs_export(
             existing.local = local;
             existing.kind = kind;
             existing.line = line;
+            existing.is_require = is_require;
             stubs.remove(&name);
         }
         return;
@@ -189,5 +193,5 @@ fn record_named_cjs_export(
     if is_stub {
         stubs.insert(name.clone());
     }
-    out.exports.push(Export { name, local, kind, line, is_type_only: false });
+    out.exports.push(Export { name, local, kind, line, is_type_only: false, is_require });
 }

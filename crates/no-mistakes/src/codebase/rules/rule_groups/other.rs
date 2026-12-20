@@ -152,6 +152,7 @@ const GROUPS: &[(RuleGroup, &[&str])] = &[
             "test-no-duplicate-bodies",
             "test-no-live-repository-scan",
             "test-no-retries",
+            "test-no-skips",
             "test-no-unmocked-dynamic-imports",
             "vitest-ci-path-coverage",
             "vitest-default-excludes",

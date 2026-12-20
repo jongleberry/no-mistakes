@@ -176,13 +176,8 @@ impl GraphBuildPlan {
             symbol_import_selectors: false,
             barrel_reexport_selectors: false,
             vitest_barrel_runtime: false,
-            dotnet: allowed.contains(&EdgeKind::DotnetUsing)
-                || allowed.contains(&EdgeKind::DotnetReference)
-                || allowed.contains(&EdgeKind::DotnetProjectDependency)
-                || allowed.contains(&EdgeKind::RouteRef),
-            swift: allowed.contains(&EdgeKind::SwiftImport)
-                || allowed.contains(&EdgeKind::SwiftReference)
-                || allowed.contains(&EdgeKind::SwiftPackageDependency),
+            dotnet: [EdgeKind::DotnetUsing, EdgeKind::DotnetReference, EdgeKind::DotnetProjectDependency, EdgeKind::RouteRef, EdgeKind::HttpCall].iter().any(|k| allowed.contains(k)),
+            swift: [EdgeKind::SwiftImport, EdgeKind::SwiftReference, EdgeKind::SwiftPackageDependency, EdgeKind::RouteRef, EdgeKind::HttpCall].iter().any(|k| allowed.contains(k)),
             terraform: allowed.contains(&EdgeKind::TerraformReference)
                 || allowed.contains(&EdgeKind::TerraformModuleRef)
                 || allowed.contains(&EdgeKind::TerraformOutputRef),

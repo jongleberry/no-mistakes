@@ -1,20 +1,121 @@
-use regex::Regex;
-use std::sync::OnceLock;
+use super::super::http_evidence::{unquote_any_string, NativeHttpCallFact};
+use tree_sitter::{Node, Parser};
 
-pub(crate) fn extract_http_paths(source: &str) -> Vec<String> {
-    let source = super::super::strip::strip_comments_keep_strings(source);
-    let mut values: Vec<String> = dart_uri_parse_re()
-        .captures_iter(&source)
-        .filter_map(|cap| static_path(cap.get(1)?.as_str()))
-        .collect();
-    values.extend(
-        dart_http_verb_re()
-            .captures_iter(&source)
-            .filter_map(|cap| static_path(cap.get(1)?.as_str())),
-    );
-    values.sort();
-    values.dedup();
-    values
+pub(crate) fn extract_http_call_facts(source: &str) -> Vec<NativeHttpCallFact> {
+    let mut parser = Parser::new();
+    parser
+        .set_language(&tree_sitter_dart::LANGUAGE.into())
+        .expect("compatible Dart grammar");
+    let Some(tree) = parser.parse(source, None) else {
+        return Vec::new();
+    };
+    let mut calls = Vec::new();
+    if tree.root_node().has_error() {
+        let wrapped = format!("void _() {{\n{source}\n}}");
+        if let Some(wrapped_tree) = parser
+            .parse(&wrapped, None)
+            .filter(|t| !t.root_node().has_error())
+        {
+            visit(wrapped_tree.root_node(), &wrapped, &mut calls);
+            for call in &mut calls {
+                call.line = call.line.saturating_sub(1).max(1);
+            }
+            calls.sort();
+            calls.dedup();
+            return calls;
+        }
+    }
+    visit(tree.root_node(), source, &mut calls);
+    calls.sort();
+    calls.dedup();
+    calls
+}
+
+fn visit(node: Node<'_>, source: &str, out: &mut Vec<NativeHttpCallFact>) {
+    if node.kind() == "call_expression" {
+        if let Some((recv, member, args)) = member_call(node, source) {
+            let line = node.start_position().row + 1;
+            if recv == "Uri" && member == "parse" {
+                if let Some(raw) = first_string_arg(args, source) {
+                    if let Some(path) = static_path(&raw) {
+                        out.push(NativeHttpCallFact {
+                            method: "*".to_string(),
+                            path,
+                            line,
+                        });
+                    }
+                }
+            } else if recv == "http" {
+                if let Some(verb) = dart_http_verb(member) {
+                    if let Some(path) = first_url_or_uri_path(args, source) {
+                        out.push(NativeHttpCallFact {
+                            method: verb.to_string(),
+                            path,
+                            line,
+                        });
+                    }
+                }
+            }
+        }
+    }
+    let mut cursor = node.walk();
+    for child in node.named_children(&mut cursor) {
+        visit(child, source, out);
+    }
+}
+
+fn member_call<'a>(call: Node<'a>, source: &'a str) -> Option<(&'a str, &'a str, Node<'a>)> {
+    if call.kind() != "call_expression" {
+        return None;
+    }
+    let callee = call.child_by_field_name("function")?;
+    let prop = callee.child_by_field_name("property")?;
+    let obj = callee
+        .child_by_field_name("object")
+        .or_else(|| callee.named_child(0))?;
+    let args = call.child_by_field_name("arguments")?;
+    Some((
+        source.get(obj.byte_range())?.trim(),
+        source.get(prop.byte_range())?.trim(),
+        args,
+    ))
+}
+
+fn first_arg(args: Node<'_>) -> Option<Node<'_>> {
+    let mut cursor = args.walk();
+    let arg = args
+        .named_children(&mut cursor)
+        .find(|n| !n.is_extra() && n.kind() != "named_argument")?;
+    let inner = if arg.kind() == "argument" {
+        arg.named_child(0).unwrap_or(arg)
+    } else {
+        arg
+    };
+    Some(inner)
+}
+
+fn first_url_or_uri_path(args: Node<'_>, source: &str) -> Option<String> {
+    if let Some(raw) = first_string_arg(args, source) {
+        return static_path(&raw);
+    }
+    let arg = first_arg(args)?;
+    let (recv, member, uri_args) = member_call(arg, source)?;
+    if recv != "Uri" || member != "parse" {
+        return None;
+    }
+    static_path(&first_string_arg(uri_args, source)?)
+}
+
+fn first_string_arg(args: Node<'_>, source: &str) -> Option<String> {
+    let first = first_arg(args)?;
+    if !matches!(first.kind(), "string_literal" | "raw_string_literal") {
+        return None;
+    }
+    let raw = source.get(first.byte_range())?;
+    if !raw.starts_with("r'") && !raw.starts_with("r\"") && raw.contains('$') {
+        return None;
+    }
+    unquote_any_string(raw).map(str::to_string)
 }
 
 fn static_path(raw: &str) -> Option<String> {
@@ -33,16 +134,15 @@ fn hosted_path(raw: &str) -> Option<&str> {
     rest[end..].starts_with('/').then_some(&rest[end..])
 }
 
-fn dart_uri_parse_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| Regex::new(r#"\bUri\.parse\(\s*r?['"]([^'"]+)['"]"#).expect("uri"))
-}
-
-fn dart_http_verb_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| {
-        Regex::new(r#"\bhttp\.(?:get|post|put|patch|delete)\(\s*r?['"]([^'"]+)['"]"#).expect("http")
-    })
+fn dart_http_verb(name: &str) -> Option<&'static str> {
+    match name {
+        "get" => Some("GET"),
+        "post" => Some("POST"),
+        "put" => Some("PUT"),
+        "patch" => Some("PATCH"),
+        "delete" => Some("DELETE"),
+        _ => None,
+    }
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

@@ -1,47 +1,28 @@
-use super::code_captures;
-use regex::Regex;
-use std::sync::OnceLock;
+use crate::codebase::lang_frontends::http_evidence::NativeRouteFact;
+use tree_sitter::{Parser, Tree};
 
-pub(super) fn extract_http_routes(
-    source: &str,
-    in_code: &dyn Fn(usize) -> bool,
-) -> Vec<(String, String)> {
-    let mut routes = extract_pairs(source, net_http_route_re(), in_code);
-    routes.extend(extract_pairs(source, mux_route_re(), in_code));
+#[path = "go_http/calls.rs"]
+mod calls;
+#[path = "go_http/env.rs"]
+mod env;
+#[path = "go_http/mount.rs"]
+mod mount;
+#[path = "go_http/walk.rs"]
+mod walk;
+
+pub(super) fn extract_from_tree(tree: &Tree, source: &str) -> Vec<NativeRouteFact> {
+    let mut routes = walk::extract(tree, source);
     routes.sort();
     routes.dedup();
     routes
 }
 
-fn extract_pairs(
-    source: &str,
-    re: &Regex,
-    in_code: &dyn Fn(usize) -> bool,
-) -> Vec<(String, String)> {
-    code_captures(source, re, in_code)
-        .map(|capture| {
-            let (_, [path, handler]) = capture.extract();
-            (path.to_string(), handler.to_string())
-        })
-        .collect()
-}
-
-fn net_http_route_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| {
-        Regex::new(r#"\bHandle(?:Func)?\(\s*(?:"(/[^"]*)"|`(/[^`]*)`)\s*,\s*([A-Za-z_][\w.]*)"#)
-            .expect("net/http")
-    })
-}
-
-fn mux_route_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| {
-        Regex::new(
-            r#"\.(?:Get|Post|Put|Patch|Delete|Head|Options|Connect|Trace|GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\(\s*(?:"(/[^"]*)"|`(/[^`]*)`)\s*,\s*([A-Za-z_][\w.]*)"#,
-        )
-        .expect("go mux")
-    })
+pub(super) fn parse_go(source: &str) -> Option<Tree> {
+    let mut parser = Parser::new();
+    parser
+        .set_language(&tree_sitter_go::LANGUAGE.into())
+        .expect("compatible Go grammar");
+    parser.parse(source, None)
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]

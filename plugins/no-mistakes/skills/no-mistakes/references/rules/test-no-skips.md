@@ -1,9 +1,50 @@
-For test files that must always run in CI, enable the ESLint/Oxlint
+For JavaScript and TypeScript test files, enable the ESLint/Oxlint
 `no-mistakes/test-no-skips` rule in explicit flat-config `files` globs.
 It checks Vitest/Playwright modifiers and bound Vitest context `skip()` calls;
 `allow` permits named exceptions such as `todo`. Same-file `.extend()` wrappers
 stay bound; `testModules` names Playwright fixture modules whose exported
 `test` should be checked. See
-[the plugin options reference](../docs/eslint-plugin.md#test-no-skips). This is a
-single-file plugin rule, so invoke the configured linter rather than a
-`no-mistakes check` catalog scan.
+[the plugin options reference](../docs/eslint-plugin.md#test-no-skips).
+
+For native test files (`.rs`, `.cs`, `.swift`, `.go`), enable the opt-in
+`test-no-skips` rule in `.no-mistakes.yml` and run
+`no-mistakes check --root <root> --format json`:
+
+```yaml
+rules:
+  - rule: test-no-skips
+    scope: repository
+    include:
+      - "crates/**/tests/**/*.rs"
+      - "go-service/**/*_test.go"
+    options:
+      allow:
+        - conditional
+```
+
+## Options and defaults
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `allow` | `[]` | Permitted skip kinds: `ignore`, `skip`, `conditional`, `disabled`. |
+
+`include` is required. Unparseable native files produce a structured
+`incomplete` entry.
+
+## Effort
+
+The rule runs at `max` using each language's real parser (`syn`,
+`tree-sitter-c-sharp`, `tree-sitter-swift`, `tree-sitter-go`).
+
+## Fix
+
+Fix the underlying test failure and remove the skip, ignore, or disable
+directive so CI runs the test. If a skip is intentionally deferred, allow only
+that kind via `options.allow` or add a reasoned line suppression.
+
+## Suppression
+
+Use `no-mistakes-disable-line test-no-skips`,
+`no-mistakes-disable-next-line test-no-skips`, or
+`no-mistakes-disable-file test-no-skips` with a reason to suppress an
+intentional skip.

@@ -56,6 +56,8 @@ mod cli_lockfile;
 mod cli_lockfile2;
 #[path = "cli_markdown_reachability_depth_three.rs"]
 mod cli_markdown_reachability_depth_three;
+#[path = "cli_native_http_evidence.rs"]
+mod cli_native_http_evidence;
 #[path = "cli_proxy.rs"]
 mod cli_proxy;
 #[path = "cli_queries.rs"]

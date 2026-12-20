@@ -1,8 +1,10 @@
 fn extract_http_routes(source: &str) -> Vec<(String, String)> {
-    super::extract_http_routes(
-        source,
-        &super::super::super::http_clients::go_in_code(source),
-    )
+    let Some(tree) = super::parse_go(source) else {
+        return Vec::new();
+    };
+    crate::codebase::lang_frontends::route_pairs_from_facts(&super::extract_from_tree(
+        &tree, source,
+    ))
 }
 
 #[test]
@@ -49,5 +51,75 @@ http.HandleFunc("/health", Health)
     assert_eq!(
         extract_http_routes(&source),
         vec![("/health".into(), "Health".into())]
+    );
+}
+
+#[test]
+fn chi_route_mount_group_and_servemux_methods_extract() {
+    let source = r#"
+package p
+import (
+    "net/http"
+    "github.com/go-chi/chi/v5"
+)
+func subRouter() chi.Router {
+    s := chi.NewRouter()
+    s.Get("/ping", Ping)
+    return s
+}
+func Register() {
+    r := chi.NewRouter()
+    r.Route("/api", func(r chi.Router) {
+        r.Post("/orders", CreateOrder)
+        r.Delete("/orders", DeleteOrder)
+    })
+    r.Mount("/sub", subRouter())
+    mux := http.NewServeMux()
+    mux.HandleFunc("PUT /items", PutItem)
+}
+"#;
+    let routes = extract_http_routes(source);
+    assert!(
+        routes.contains(&("/api/orders".into(), "CreateOrder".into())),
+        "{routes:?}"
+    );
+    assert!(
+        routes.contains(&("/api/orders".into(), "DeleteOrder".into())),
+        "{routes:?}"
+    );
+    assert!(
+        routes.contains(&("/sub/ping".into(), "Ping".into())),
+        "{routes:?}"
+    );
+    assert!(
+        routes.contains(&("/items".into(), "PutItem".into())),
+        "{routes:?}"
+    );
+}
+
+#[test]
+fn mount_local_var_and_helper_call_extract_prefixed_routes() {
+    let source = r#"
+package p
+import "github.com/go-chi/chi/v5"
+func attach(r chi.Router) {
+    r.Get("/attached", Attached)
+}
+func Register() {
+    r := chi.NewRouter()
+    sub := chi.NewRouter()
+    sub.Get("/ping", Ping)
+    r.Mount("/internal", sub)
+    attach(r)
+}
+"#;
+    let routes = extract_http_routes(source);
+    assert!(
+        routes.contains(&("/internal/ping".into(), "Ping".into())),
+        "{routes:?}"
+    );
+    assert!(
+        routes.contains(&("/attached".into(), "Attached".into())),
+        "{routes:?}"
     );
 }

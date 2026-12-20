@@ -1,0 +1,355 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "allow_conditional": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "csharp_tests.cs",
+          "line": 11,
+          "message": "C# test attribute `Theory` skips test execution.",
+          "rule": "test-no-skips",
+          "sourceLine": "[Theory(Skip = \"pending\")]",
+          "target": "skip"
+        },
+        {
+          "file": "csharp_tests.cs",
+          "line": 14,
+          "message": "C# test attribute `MyFact` skips test execution.",
+          "rule": "test-no-skips",
+          "sourceLine": "[MyFact(Skip = \"aliased\")]",
+          "target": "skip"
+        },
+        {
+          "file": "csharp_tests.cs",
+          "line": 17,
+          "message": "C# test attribute `NUnit.Framework.Ignore` disables test execution.",
+          "rule": "test-no-skips",
+          "sourceLine": "[NUnit.Framework.Ignore(\"later\")]",
+          "target": "ignore"
+        },
+        {
+          "file": "csharp_tests.cs",
+          "line": 20,
+          "message": "C# test attribute `Microsoft.VisualStudio.TestTools.UnitTesting.Ignore` disables test execution.",
+          "rule": "test-no-skips",
+          "sourceLine": "[Microsoft.VisualStudio.TestTools.UnitTesting.Ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "csharp_tests.cs",
+          "line": 8,
+          "message": "C# test attribute `Fact` skips test execution.",
+          "rule": "test-no-skips",
+          "sourceLine": "[Fact(Skip = \"broken\")]",
+          "target": "skip"
+        },
+        {
+          "file": "go_tests.go",
+          "line": 10,
+          "message": "Go test call `t.SkipNow(...)` skips test execution.",
+          "rule": "test-no-skips",
+          "sourceLine": "t.SkipNow()",
+          "target": "skip"
+        },
+        {
+          "file": "go_tests.go",
+          "line": 21,
+          "message": "Go test call `st.Skip(...)` skips test execution.",
+          "rule": "test-no-skips",
+          "sourceLine": "st.Skip(\"child skipped\")",
+          "target": "skip"
+        },
+        {
+          "file": "go_tests.go",
+          "line": 8,
+          "message": "Go test call `t.Skip(...)` skips test execution.",
+          "rule": "test-no-skips",
+          "sourceLine": "t.Skip()",
+          "target": "skip"
+        },
+        {
+          "file": "go_tests.go",
+          "line": 9,
+          "message": "Go test call `t.Skipf(...)` skips test execution.",
+          "rule": "test-no-skips",
+          "sourceLine": "t.Skipf(\"reason %d\", 1)",
+          "target": "skip"
+        },
+        {
+          "file": "rust_tests.rs",
+          "line": 11,
+          "message": "Rust test `ignored_reason` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore = \"waiting on fixture\"]",
+          "target": "ignore"
+        },
+        {
+          "file": "rust_tests.rs",
+          "line": 7,
+          "message": "Rust test `ignored_bare` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "swift_tests.swift",
+          "line": 15,
+          "message": "XCTest `XCTSkip(...)` skips test execution.",
+          "rule": "test-no-skips",
+          "sourceLine": "throw XCTSkip(\"not ready\")",
+          "target": "skip"
+        },
+        {
+          "file": "swift_tests.swift",
+          "line": 6,
+          "message": "Swift Testing `@Test` uses `.disabled(...)`.",
+          "rule": "test-no-skips",
+          "sourceLine": "@Test(.disabled(\"known issue\"))",
+          "target": "disabled"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-skips"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "default": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "csharp_tests.cs",
+          "line": 11,
+          "message": "C# test attribute `Theory` skips test execution.",
+          "rule": "test-no-skips",
+          "sourceLine": "[Theory(Skip = \"pending\")]",
+          "target": "skip"
+        },
+        {
+          "file": "csharp_tests.cs",
+          "line": 14,
+          "message": "C# test attribute `MyFact` skips test execution.",
+          "rule": "test-no-skips",
+          "sourceLine": "[MyFact(Skip = \"aliased\")]",
+          "target": "skip"
+        },
+        {
+          "file": "csharp_tests.cs",
+          "line": 17,
+          "message": "C# test attribute `NUnit.Framework.Ignore` disables test execution.",
+          "rule": "test-no-skips",
+          "sourceLine": "[NUnit.Framework.Ignore(\"later\")]",
+          "target": "ignore"
+        },
+        {
+          "file": "csharp_tests.cs",
+          "line": 20,
+          "message": "C# test attribute `Microsoft.VisualStudio.TestTools.UnitTesting.Ignore` disables test execution.",
+          "rule": "test-no-skips",
+          "sourceLine": "[Microsoft.VisualStudio.TestTools.UnitTesting.Ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "csharp_tests.cs",
+          "line": 8,
+          "message": "C# test attribute `Fact` skips test execution.",
+          "rule": "test-no-skips",
+          "sourceLine": "[Fact(Skip = \"broken\")]",
+          "target": "skip"
+        },
+        {
+          "file": "go_tests.go",
+          "line": 10,
+          "message": "Go test call `t.SkipNow(...)` skips test execution.",
+          "rule": "test-no-skips",
+          "sourceLine": "t.SkipNow()",
+          "target": "skip"
+        },
+        {
+          "file": "go_tests.go",
+          "line": 15,
+          "message": "Go test call `t.Skip(...)` skips test execution.",
+          "rule": "test-no-skips",
+          "sourceLine": "t.Skip(\"only when enabled\")",
+          "target": "conditional"
+        },
+        {
+          "file": "go_tests.go",
+          "line": 21,
+          "message": "Go test call `st.Skip(...)` skips test execution.",
+          "rule": "test-no-skips",
+          "sourceLine": "st.Skip(\"child skipped\")",
+          "target": "skip"
+        },
+        {
+          "file": "go_tests.go",
+          "line": 8,
+          "message": "Go test call `t.Skip(...)` skips test execution.",
+          "rule": "test-no-skips",
+          "sourceLine": "t.Skip()",
+          "target": "skip"
+        },
+        {
+          "file": "go_tests.go",
+          "line": 9,
+          "message": "Go test call `t.Skipf(...)` skips test execution.",
+          "rule": "test-no-skips",
+          "sourceLine": "t.Skipf(\"reason %d\", 1)",
+          "target": "skip"
+        },
+        {
+          "file": "rust_tests.rs",
+          "line": 11,
+          "message": "Rust test `ignored_reason` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore = \"waiting on fixture\"]",
+          "target": "ignore"
+        },
+        {
+          "file": "rust_tests.rs",
+          "line": 15,
+          "message": "Rust test `disabled_cfg_any` is disabled with `#[cfg(any())]`; fix or remove the conditional skip.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[cfg(any())]",
+          "target": "conditional"
+        },
+        {
+          "file": "rust_tests.rs",
+          "line": 19,
+          "message": "Rust test `conditional_ignore` is conditionally ignored with `#[cfg_attr(..., ignore)]`; fix or remove the conditional skip.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[cfg_attr(not(feature = \"extra\"), ignore)]",
+          "target": "conditional"
+        },
+        {
+          "file": "rust_tests.rs",
+          "line": 7,
+          "message": "Rust test `ignored_bare` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "swift_tests.swift",
+          "line": 15,
+          "message": "XCTest `XCTSkip(...)` skips test execution.",
+          "rule": "test-no-skips",
+          "sourceLine": "throw XCTSkip(\"not ready\")",
+          "target": "skip"
+        },
+        {
+          "file": "swift_tests.swift",
+          "line": 19,
+          "message": "XCTest `XCTSkipIf(...)` skips test execution.",
+          "rule": "test-no-skips",
+          "sourceLine": "try XCTSkipIf(true, \"skip condition\")",
+          "target": "conditional"
+        },
+        {
+          "file": "swift_tests.swift",
+          "line": 4,
+          "message": "Swift Testing `@Suite` conditionally skips via `.enabled(if: ...)`.",
+          "rule": "test-no-skips",
+          "sourceLine": "@Suite(.enabled(if: isEnabled()))",
+          "target": "conditional"
+        },
+        {
+          "file": "swift_tests.swift",
+          "line": 6,
+          "message": "Swift Testing `@Test` uses `.disabled(...)`.",
+          "rule": "test-no-skips",
+          "sourceLine": "@Test(.disabled(\"known issue\"))",
+          "target": "disabled"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-skips"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "partial": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "test-no-skips",
+          "file": "broken.rs",
+          "message": "failed to parse Rust file: cannot parse string into token stream. Repair this file so test-no-skips can check it."
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "rust_tests.rs",
+          "line": 11,
+          "message": "Rust test `ignored_reason` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore = \"waiting on fixture\"]",
+          "target": "ignore"
+        },
+        {
+          "file": "rust_tests.rs",
+          "line": 15,
+          "message": "Rust test `disabled_cfg_any` is disabled with `#[cfg(any())]`; fix or remove the conditional skip.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[cfg(any())]",
+          "target": "conditional"
+        },
+        {
+          "file": "rust_tests.rs",
+          "line": 19,
+          "message": "Rust test `conditional_ignore` is conditionally ignored with `#[cfg_attr(..., ignore)]`; fix or remove the conditional skip.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[cfg_attr(not(feature = \"extra\"), ignore)]",
+          "target": "conditional"
+        },
+        {
+          "file": "rust_tests.rs",
+          "line": 7,
+          "message": "Rust test `ignored_bare` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-skips"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

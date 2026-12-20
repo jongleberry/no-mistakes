@@ -1,0 +1,85 @@
+use no_mistakes_rule_kernel::finding::RuleFinding;
+use serde::Deserialize;
+use std::path::Path;
+
+mod csharp;
+mod csharp_attrs;
+mod go;
+mod rust;
+mod swift;
+
+pub const RULE_ID: &str = "test-no-skips";
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(default, rename_all = "camelCase", deny_unknown_fields)]
+pub struct Options {
+    pub allow: Vec<AllowKind>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum AllowKind {
+    Ignore,
+    Skip,
+    Conditional,
+    Disabled,
+}
+
+impl AllowKind {
+    pub(super) fn target(self) -> &'static str {
+        match self {
+            Self::Ignore => "ignore",
+            Self::Skip => "skip",
+            Self::Conditional => "conditional",
+            Self::Disabled => "disabled",
+        }
+    }
+}
+
+pub fn is_native_source(path: &Path) -> bool {
+    matches!(
+        path.extension().and_then(|ext| ext.to_str()),
+        Some("rs" | "cs" | "swift" | "go")
+    )
+}
+
+pub fn scan_source(
+    display: &str,
+    path: &Path,
+    source: &str,
+    options: &Options,
+) -> Result<Vec<RuleFinding>, String> {
+    let raw = match path.extension().and_then(|ext| ext.to_str()) {
+        Some("rs") => rust::scan(display, source)?,
+        Some("cs") => csharp::scan(display, source)?,
+        Some("swift") => swift::scan(display, source)?,
+        Some("go") => go::scan(display, source)?,
+        _ => Vec::new(),
+    };
+    Ok(raw
+        .into_iter()
+        .filter(|(kind, _)| !options.allow.contains(kind))
+        .map(|(_, finding)| finding)
+        .collect())
+}
+
+pub(super) fn make_finding(
+    display: &str,
+    line: usize,
+    kind: AllowKind,
+    detail: impl Into<String>,
+) -> (AllowKind, RuleFinding) {
+    (
+        kind,
+        RuleFinding {
+            rule: RULE_ID.to_string(),
+            file: display.to_string(),
+            line: line.max(1),
+            message: detail.into(),
+            import: None,
+            target: Some(kind.target().to_string()),
+            causes: Vec::new(),
+            uncovered_lines: Vec::new(),
+        },
+    )
+}

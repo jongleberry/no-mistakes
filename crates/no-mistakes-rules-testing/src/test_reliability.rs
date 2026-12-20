@@ -1,4 +1,5 @@
 pub mod ast;
+pub mod native;
 pub mod options;
 pub mod playwright_provenance;
 pub mod workflow;

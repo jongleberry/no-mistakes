@@ -1,0 +1,53 @@
+use super::check_json_snapshot::{assert_saved_fixture, rules_path};
+
+#[test]
+fn test_no_skips_native_check_json_snapshot() {
+    let root = rules_path("test-no-skips", "fixture", "");
+    assert_saved_fixture(
+        "test_no_skips_native",
+        &[
+            ("default", root.clone(), root.join(".no-mistakes.yml")),
+            (
+                "allow_conditional",
+                root.clone(),
+                root.join("allow-conditional.yml"),
+            ),
+            ("partial", root.clone(), root.join("partial.yml")),
+        ],
+    );
+}
+
+#[test]
+fn test_no_duplicate_bodies_native_check_json_snapshot() {
+    let root = rules_path("test-no-duplicate-bodies", "native", "");
+    assert_saved_fixture(
+        "test_no_duplicate_bodies_native",
+        &[
+            ("default", root.clone(), root.join(".no-mistakes.yml")),
+            ("partial", root.clone(), root.join("partial.yml")),
+        ],
+    );
+}
+
+#[test]
+fn test_no_live_repository_scan_native_check_json_snapshot() {
+    let root = rules_path("test-no-live-repository-scan", "native", "");
+    assert_saved_fixture(
+        "test_no_live_repository_scan_native",
+        &[
+            ("go", root.clone(), root.join("go.yml")),
+            ("go_report", root.clone(), root.join("go-report.yml")),
+            ("csharp", root.clone(), root.join("csharp.yml")),
+            ("swift", root.clone(), root.join("swift.yml")),
+        ],
+    );
+}
+
+#[test]
+fn test_no_retries_native_check_json_snapshot() {
+    let root = rules_path("test-no-retries", "fixture/native", "");
+    assert_saved_fixture(
+        "test_no_retries_native",
+        &[("native", root.clone(), root.join(".no-mistakes.yml"))],
+    );
+}

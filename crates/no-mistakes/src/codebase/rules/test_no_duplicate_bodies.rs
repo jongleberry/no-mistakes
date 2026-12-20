@@ -1,6 +1,5 @@
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_facts::{CheckFactMap, CheckFactPlan, PathMembership};
-use crate::codebase::check_outcome::{CheckFailure, CheckInputFailure};
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
@@ -14,6 +13,7 @@ use std::{
     sync::Arc,
 };
 
+mod native;
 pub(crate) mod project_paths;
 mod selection;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
@@ -71,8 +71,9 @@ pub(super) fn check_prepared(
     let selection = facts.and_then(|facts| facts.test_body_selection.as_deref());
     // Dispatch candidates and the source inventory can use different path orders.
     let candidate_paths = PathMembership::new(files);
-    let mut report = groups::Report::new(defer_suppression, identities);
-    for rule in config.rule_applications(RULE_ID) {
+    let applications = config.rule_applications(RULE_ID);
+    let mut native_by_rule: Vec<(Vec<native::NativeEntry>, Vec<PathBuf>, bool)> = Vec::new();
+    for &rule in &applications {
         let fallback;
         let selected = if let Some(selected) = selection.and_then(|s| s.paths_for(rule)) {
             selected
@@ -80,13 +81,56 @@ pub(super) fn check_prepared(
             fallback = selection::selected(root, config, rule, files, sources, None)?;
             &fallback
         };
-        let files = selected.iter().filter(|path| {
-            candidate_paths.contains(path) || selection.is_some_and(|s| s.nested.contains(*path))
-        });
+        let files_vec: Vec<_> = selected
+            .iter()
+            .filter(|path| {
+                candidate_paths.contains(path)
+                    || selection.is_some_and(|s| s.nested.contains(*path))
+            })
+            .cloned()
+            .collect();
+        let project_paths = project_paths::ProjectPaths::for_applications(root, config, [rule]);
+        let mut native_owned = Vec::new();
+        let mut incomplete = false;
+        for path in &files_vec {
+            if !no_mistakes_rules_testing::test_no_duplicate_bodies::native::is_native_test_source(
+                path,
+            ) {
+                continue;
+            }
+            let file = relative_slash_path(root, path);
+            let suppression = sources.suppressions_for_path(path);
+            let disabled = |line| {
+                suppression
+                    .as_ref()
+                    .is_some_and(|index| index.matching(RULE_ID, line, true).is_some())
+            };
+            if let Some(entry) = native::collect_native_file(
+                path,
+                &file,
+                sources,
+                &project_paths,
+                disabled,
+                session,
+                &mut incomplete,
+            )? {
+                native_owned.push(entry);
+            }
+        }
+        native_by_rule.push((native_owned, files_vec, incomplete));
+    }
+    let mut report = groups::Report::new(defer_suppression, identities);
+    for (&rule, (native_owned, files_vec, incomplete)) in
+        applications.iter().zip(&mut native_by_rule)
+    {
         let project_paths = project_paths::ProjectPaths::for_applications(root, config, [rule]);
         let mut members = Vec::new();
-        let mut incomplete = false;
-        for path in files.clone() {
+        for path in files_vec.iter() {
+            if no_mistakes_rules_testing::test_no_duplicate_bodies::native::is_native_test_source(
+                path,
+            ) {
+                continue;
+            }
             let file = relative_slash_path(root, path);
             let suppression = sources.suppressions_for_path(path);
             let disabled = |line| {
@@ -100,31 +144,11 @@ pub(super) fn check_prepared(
                     let reason = prepared
                         .and_then(|facts| facts.parse_error.as_deref())
                         .unwrap_or("prepared test body facts are unavailable");
-                    let message =
-                        format!("{reason}. Repair this file so {RULE_ID} can compare its tests.");
-                    if let Some(session) =
-                        session.filter(|session| session.partial_checks_enabled())
-                    {
-                        incomplete = true;
-                        session.record_check_failure(CheckFailure {
-                            consumer: RULE_ID.into(),
-                            file: Some(PathBuf::from(&file)),
-                            property: None,
-                            message,
-                        });
-                    } else {
-                        return Err(CheckInputFailure::source(file, message).into());
-                    }
+                    native::record_failure(&file, reason, session, incomplete)?;
                 }
                 continue;
             };
-            let location = project_paths.external(path).map(|path| {
-                Arc::new(baseline::ProjectLocation {
-                    display: path.display(),
-                    key: path.key(),
-                    root: path.root().to_path_buf(),
-                })
-            });
+            let location = native::project_location(&project_paths, path);
             let file: Arc<str> = file.into();
             members.extend(bodies.iter().map(|body| groups::Member {
                 file: Arc::clone(&file),
@@ -133,8 +157,23 @@ pub(super) fn check_prepared(
                 suppressed: disabled(body.line.try_into().ok()),
             }));
         }
-        if let Some(session) = session.filter(|_| incomplete) {
-            for path in files {
+        for (file, location, bodies) in native_owned.iter() {
+            let full_path = no_mistakes_invocation::RepoPath::resolve_os_path(root, file.as_ref());
+            let suppression = sources.suppressions_for_path(&full_path);
+            let disabled = |line| {
+                suppression
+                    .as_ref()
+                    .is_some_and(|index| index.matching(RULE_ID, line, true).is_some())
+            };
+            members.extend(bodies.iter().map(|body| groups::Member {
+                file: Arc::clone(file),
+                location: location.clone(),
+                body,
+                suppressed: disabled(body.line.try_into().ok()),
+            }));
+        }
+        if let Some(session) = session.filter(|_| *incomplete) {
+            for path in files_vec.iter() {
                 session.record_check_file_analysis_gap(RULE_ID, path);
             }
         }

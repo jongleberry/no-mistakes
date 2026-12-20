@@ -24,5 +24,5 @@ pub(crate) fn merge_language_route_facts(
     prepared: &crate::server_routes::PreparedServerAnalysis,
     facts: &mut std::collections::HashMap<PathBuf, crate::server_routes::model::FileFacts>,
 ) {
-    super::super::lang::merge_language_route_facts(prepared, facts, None);
+    super::super::lang::merge_language_route_facts_with_calls(prepared, facts, None, None);
 }

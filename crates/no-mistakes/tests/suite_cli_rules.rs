@@ -99,6 +99,8 @@ mod cli_check_finite_set;
 #[cfg(feature = "mermaid-validation")]
 #[path = "cli_check_mermaid.rs"]
 mod cli_check_mermaid;
+#[path = "cli_check_native_test_rules.rs"]
+mod cli_check_native_test_rules;
 #[path = "cli_check_redirect_delegation.rs"]
 mod cli_check_redirect_delegation;
 #[path = "cli_check_repository_inventory.rs"]

@@ -98,7 +98,7 @@ impl ScopeVisitor<'_> {
             return;
         };
         let Some(rows) = self.array_rows(xs) else {
-            let reason = self.unclosed(xs);
+            let reason = format!("cannot resolve {} because {}", id.name, self.unclosed(xs));
             self.missing_domain(id.name.as_str(), reason);
             return;
         };

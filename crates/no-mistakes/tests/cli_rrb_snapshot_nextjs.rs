@@ -250,34 +250,40 @@ fn nextjs_no_interrupt_below_loading_partial_snapshot() {
 fn nextjs_no_interrupt_below_loading_factory_snapshot() {
     let reports = super::check_json_snapshot::assert_saved_fixture_report(
         "nextjs_no_interrupt_below_loading_factory",
-        &[c(
-            "factory",
-            "nextjs-no-interrupt-below-loading-factory",
-            "check.yml",
-        )],
+        &[
+            c(
+                "factory",
+                "nextjs-no-interrupt-below-loading-factory",
+                "check.yml",
+            ),
+            c(
+                "factory_with_value_imports",
+                "nextjs-no-interrupt-below-loading-factory",
+                "check-with-value-imports.yml",
+            ),
+        ],
         &[],
         &["--include-suppressed"],
     );
-    let incomplete = reports["factory"]["report"]["incomplete"]
-        .as_array()
-        .unwrap();
-    let files: Vec<_> = incomplete
-        .iter()
-        .map(|entry| entry["file"].as_str().unwrap())
-        .collect();
-    assert_eq!(
-        files,
-        vec![
-            "web/app/account/page.tsx",
-            "web/app/aliased-factory/page.tsx",
-            "web/app/imported-aliased-factory/page.tsx",
-            "web/app/imported-factory/page.tsx",
-            "web/app/local-alias-imported-factory/page.tsx",
-            "web/app/reexport-factory/page.tsx",
-        ]
-    );
-    for entry in incomplete {
-        assert!(entry["message"].as_str().unwrap().contains("makePage"));
+    let expected = vec![
+        "web/app/account/page.tsx",
+        "web/app/aliased-factory/page.tsx",
+        "web/app/imported-aliased-factory/page.tsx",
+        "web/app/imported-factory/page.tsx",
+        "web/app/local-alias-imported-factory/page.tsx",
+        "web/app/reexport-factory/page.tsx",
+        "web/app/stable-let-factory/page.tsx",
+    ];
+    for key in ["factory", "factory_with_value_imports"] {
+        let incomplete = reports[key]["report"]["incomplete"].as_array().unwrap();
+        let files: Vec<_> = incomplete
+            .iter()
+            .map(|entry| entry["file"].as_str().unwrap())
+            .collect();
+        assert_eq!(files, expected, "case {key}");
+        for entry in incomplete {
+            assert!(entry["message"].as_str().unwrap().contains("makePage"));
+        }
     }
     let suppressed = &reports["factory"]["report"]["suppressed"];
     assert_eq!(suppressed.as_array().unwrap().len(), 2);

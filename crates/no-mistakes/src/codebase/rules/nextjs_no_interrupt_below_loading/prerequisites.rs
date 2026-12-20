@@ -147,6 +147,9 @@ fn factory_callee<'a>(
             .bindings
             .iter()
             .find(|binding| binding.scope == scope && binding.name == local)?;
+        if binding.invalidated_at.is_some() {
+            return None;
+        }
         match &binding.value {
             ValueExpression::Call(start, end) => {
                 return ts

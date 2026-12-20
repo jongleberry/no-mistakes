@@ -1,4 +1,21 @@
 type FailedCallSources = FxHashMap<u32, std::collections::BTreeSet<std::path::PathBuf>>;
+type FailedExportSources = FxHashMap<
+    (std::path::PathBuf, String),
+    std::sync::Arc<std::collections::BTreeSet<std::path::PathBuf>>,
+>;
+
+#[derive(Default)]
+struct CallPrerequisites {
+    calls: FxHashMap<std::path::PathBuf, FailedCallSources>,
+    exports: FailedExportSources,
+}
+
+impl CallPrerequisites {
+    fn extend(&mut self, other: Self) {
+        self.calls.extend(other.calls);
+        self.exports.extend(other.exports);
+    }
+}
 type OpaqueExternalMembers = FxHashMap<u32, FxHashSet<String>>;
 
 /// A non-collapsing, statically resolved call occurrence. Graph edges dedupe

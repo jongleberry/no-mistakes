@@ -49,6 +49,7 @@ fn populate_callable_export_resolutions(
     resolver: &dyn ImportResolution,
     indexes: &CallableResolutionIndexes,
     output: &mut FxHashMap<(std::path::PathBuf, String), ExportedCallableResolution>,
+    export_prerequisites: &mut FailedExportSources,
 ) -> Option<FxHashMap<std::path::PathBuf, ExportNameEdges>> {
     let value_indexes = edge_inputs
         .plan
@@ -112,6 +113,9 @@ fn populate_callable_export_resolutions(
                 output.insert((path.clone(), export), resolution);
             }
         }
+    }
+    for entry in indexes.export_prerequisites.iter() {
+        export_prerequisites.insert(entry.key().clone(), std::sync::Arc::clone(entry.value()));
     }
     edge_inputs
         .plan

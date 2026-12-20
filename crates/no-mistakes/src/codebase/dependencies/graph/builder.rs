@@ -15,7 +15,7 @@ pub struct DepGraph {
     call_execution: CallExecution,
     root_mock_boundaries: FxHashMap<PathBuf, RootMockBoundaries>,
     opaque_external_members: FxHashMap<PathBuf, OpaqueExternalMembers>,
-    call_prerequisites: FxHashMap<PathBuf, FailedCallSources>,
+    call_prerequisites: CallPrerequisites,
     /// Class ancestry records in deterministic preparation order. Empty unless
     /// the graph was built with [`GraphBuildPlan::extends`].
     class_declarations: Vec<ClassDeclaration>,

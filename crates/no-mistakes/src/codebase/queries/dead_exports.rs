@@ -16,7 +16,7 @@ use std::process::ExitCode;
 /// checks every export of the file. Exits non-zero when any export is dead.
 #[derive(clap::Parser, Debug)]
 pub struct DeadExportsArgs {
-    /// The TS/JS file that defines the exports (relative to --root or absolute).
+    /// The source file that defines the exports (relative to --root or absolute).
     #[arg(value_name = "FILE")]
     pub file: PathBuf,
 

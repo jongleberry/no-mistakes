@@ -84,6 +84,7 @@ fn check_matching(
         }
         let baseline = baseline::read(root, sources, options.baseline_file.as_deref())?;
         let target_files = if options.language == Language::Rust {
+        sources.record_rust_parse();
             selected(root, config, application, all_files)?
         } else {
             let ext = options.language.extension().unwrap_or("rs");
@@ -99,6 +100,7 @@ fn check_matching(
             .par_iter()
             .map(|path| {
                 if options.language == Language::Rust {
+        sources.record_rust_parse();
                     sources
                         .rust_scans
                         .get()
@@ -177,6 +179,7 @@ fn scan_one(
     };
     let display = relative_slash_path(root, path);
     if options.language == Language::Rust {
+        sources.record_rust_parse();
         scan_source(display, &source, options)
     } else {
         no_mistakes_rules_testing::test_no_live_repository_scan::native::scan_source(

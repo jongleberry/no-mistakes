@@ -295,13 +295,13 @@ test("fails instead of reuploading an accepted crate that stays unindexed", () =
   assert.equal(outcome.cargo.filter((args) => args[0] === "publish").length, 1);
   assert.deepEqual(
     delays,
-    [1000, 2000, 4000, 8000, 15000, 30000, 30000, 30000, 30000, 30000, 30000, 30000, 30000, 30000],
+    [1000, 2000, 4000, 8000, 15000, 30000, 30000, 30000, 30000, 30000, 30000, 30000, 30000, 25000],
   );
   assert.equal(
     delays.reduce((total, delay) => total + delay, 0),
-    300000,
+    295000,
   );
-  assert.equal(outcome.urls.length, 60);
+  assert.equal(outcome.urls.length, 64);
 });
 
 test("stops when the timeout output does not identify a workspace upload", () => {
@@ -544,7 +544,7 @@ test("a successful upload that stays invisible blocks the next batch", () => {
   );
   assert.equal(
     delays.reduce((a, b) => a + b, 0),
-    300000,
+    295000,
   );
 });
 
@@ -613,3 +613,27 @@ test("slow sparse reads spend the wait budget without a duplicate upload", () =>
   assert.equal(elapsed, 300000);
   assert.equal(limits.at(-1), 27);
 });
+
+const backoffCases = JSON.parse(
+  readFileSync(new URL("./fixtures/publish-cargo/final-backoff.json", import.meta.url), "utf8"),
+);
+for (const { visibleAt, exitCode, publishes } of backoffCases) {
+  test(`final backoff with alpha visible at ${visibleAt}ms`, () => {
+    let elapsed = 0;
+    const { result, cargo } = publishWithFixture(
+      {
+        versions: () => (elapsed >= visibleAt ? { alpha: ["1.2.3"] } : {}),
+        publishResults: [{ status: 101, stderr: alphaIndexTimeoutLog }],
+      },
+      {
+        now: () => elapsed,
+        sleep: (ms) => {
+          elapsed += ms;
+        },
+      },
+    );
+    assert.equal(result.exitCode, exitCode);
+    assert.equal(cargo.length - 1, publishes);
+    assert.equal(elapsed, 295000);
+  });
+}

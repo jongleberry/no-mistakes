@@ -65,7 +65,9 @@ function resolveLocalFunction(node, context, memberKey, propertyKey, seen = new 
   if (!variable || seen.has(variable) || variable.defs.length !== 1) return null;
   const [def] = variable.defs;
   if (def.type === "FunctionName") {
-    return variable.references.some((ref) => ref.isWrite() && !ref.init) ? null : def.node;
+    return variable.references.some((ref) => ref.isWrite() && !ref.init) || !isFunction(def.node)
+      ? null
+      : def.node;
   }
   if (
     def.type === "Variable" &&

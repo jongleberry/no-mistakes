@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import path from "node:path";
 import { execFileSync, spawnSync } from "node:child_process";
+import { readdirSync } from "node:fs";
 import { test } from "node:test";
-import { readWorkflow } from "./workflow-contract.mts";
+import { bunTestCiViolations, readWorkflow } from "./workflow-contract.mts";
 
 for (const workflow of ["ci", "benchmarks", "rust-backstop"]) {
   test(`${workflow} uses the shared Rust download retry`, () => {
@@ -104,6 +105,29 @@ const suites = ["rust-backstop", "rust-main", "javascript-main", "browser-main",
 const workflows = new Map(
   suites.map((name) => [name, readWorkflow(path.join(root, ".github/workflows", name + ".yml"))]),
 );
+
+test("the Bun test:ci contract fixture detects missing, late, and wrong-version installs", () => {
+  const fixture = readWorkflow(
+    path.join(import.meta.dirname, "fixtures/workflow-contract/bun-test-ci.yml"),
+  );
+  assert.deepEqual(bunTestCiViolations(fixture), [
+    "missing-bun step 1: missing-bun-1.5.0",
+    "late-bun step 1: bun-installed-after-test",
+    "wrong-bun-version step 2: missing-bun-1.5.0",
+  ]);
+});
+
+test("every workflow job that runs test:ci installs Bun 1.5.0 first", () => {
+  const workflowDir = path.join(root, ".github/workflows");
+  const violations = readdirSync(workflowDir)
+    .filter((file) => file.endsWith(".yml"))
+    .flatMap((file) =>
+      bunTestCiViolations(readWorkflow(path.join(workflowDir, file))).map(
+        (violation) => `${file}: ${violation}`,
+      ),
+    );
+  assert.deepEqual(violations, []);
+});
 
 // Actions wildcards include dotfiles. Node's globber skips leading dots, so
 // encode dots in both operands with a character Git paths cannot contain.

@@ -7,6 +7,12 @@
       "options": null
     },
     {
+      "file": "test-cases/eslint-snippets/fixture/playwright-no-absence-only-assertions/declare-function-valid.spec.ts",
+      "findings": [],
+      "kind": "valid",
+      "options": null
+    },
+    {
       "file": "test-cases/eslint-snippets/fixture/playwright-no-absence-only-assertions/non-playwright.spec.ts",
       "findings": [],
       "kind": "valid",
@@ -207,6 +213,24 @@
           "file": "test-cases/eslint-snippets/fixture/playwright-no-absence-only-assertions/absence-only.spec.ts",
           "line": 108,
           "message": "This Playwright test only asserts element absence (toHaveCount(0)). First assert positive UI state (such as a container, heading, menu, or sibling item being visible) before asserting absence; toHaveURL alone does not prove the UI rendered.",
+          "messageId": "absenceOnlyAssertions",
+          "ruleId": "no-mistakes/playwright-no-absence-only-assertions",
+          "severity": 2
+        }
+      ],
+      "kind": "invalid",
+      "options": null
+    },
+    {
+      "file": "test-cases/eslint-snippets/fixture/playwright-no-absence-only-assertions/declare-function-invalid.spec.ts",
+      "findings": [
+        {
+          "column": 1,
+          "endColumn": 3,
+          "endLine": 9,
+          "file": "test-cases/eslint-snippets/fixture/playwright-no-absence-only-assertions/declare-function-invalid.spec.ts",
+          "line": 5,
+          "message": "This Playwright test only asserts element absence (toBeHidden()). First assert positive UI state (such as a container, heading, menu, or sibling item being visible) before asserting absence; toHaveURL alone does not prove the UI rendered.",
           "messageId": "absenceOnlyAssertions",
           "ruleId": "no-mistakes/playwright-no-absence-only-assertions",
           "severity": 2

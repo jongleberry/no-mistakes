@@ -33,6 +33,7 @@ fn forbidden_lint_suppressions_native_json_matches_snapshot() {
         &[
             ("default", root.clone(), root.join("default.yml")),
             ("blanket", root.clone(), root.join("blanket.yml")),
+            ("overlap", root.clone(), root.join("overlap.yml")),
             (
                 "explicit_csharp",
                 root.clone(),

@@ -511,6 +511,76 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "overlap": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "Sources/FileSuppressed.swift",
+          "line": 1,
+          "message": "directive for `forbidden-lint-suppressions` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-file forbidden-lint-suppressions -- reviewed exception",
+          "target": "forbidden-lint-suppressions"
+        },
+        {
+          "file": "Sources/Suppressed.swift",
+          "line": 1,
+          "message": "directive for `forbidden-lint-suppressions` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line forbidden-lint-suppressions -- reviewed exception",
+          "target": "forbidden-lint-suppressions"
+        },
+        {
+          "file": "Sources/Suppressed.swift",
+          "line": 4,
+          "message": "directive for `forbidden-lint-suppressions` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "/* swiftlint:disable:this force_cast */ // no-mistakes-disable-line forbidden-lint-suppressions -- reviewed exception",
+          "target": "forbidden-lint-suppressions"
+        },
+        {
+          "file": "src/FileSuppressed.cs",
+          "line": 1,
+          "message": "directive for `forbidden-lint-suppressions` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-file forbidden-lint-suppressions -- reviewed exception",
+          "target": "forbidden-lint-suppressions"
+        },
+        {
+          "file": "src/Suppressed.cs",
+          "line": 7,
+          "message": "directive for `forbidden-lint-suppressions` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line forbidden-lint-suppressions -- reviewed exception",
+          "target": "forbidden-lint-suppressions"
+        },
+        {
+          "file": "src/Suppressed.cs",
+          "line": 9,
+          "message": "directive for `forbidden-lint-suppressions` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "[SuppressMessage(\"Design\", \"CA1001\")] // no-mistakes-disable-line forbidden-lint-suppressions -- reviewed exception",
+          "target": "forbidden-lint-suppressions"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/Overlap.cs",
+          "line": 1,
+          "message": "src/Overlap.cs:1: `#pragma warning disable` disables forbidden rule `CA1001`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "#pragma warning disable CA1001",
+          "target": "CA1001"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "swift_all_id": {
     "exitCode": 1,
     "report": {

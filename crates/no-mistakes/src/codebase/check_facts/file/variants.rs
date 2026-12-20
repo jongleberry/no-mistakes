@@ -71,6 +71,7 @@ fn collect_variants_unchecked(
     for (index, variant) in variants.iter().enumerate() {
         if variant.plan.production_import_paths.contains(path)
             && !crate::codebase::dependencies::extract::is_indexable(path)
+            && !variant.plan.has_lint_suppression_path(path)
             && !(variant.plan.storybook && is_mdx_file(path))
         {
             // Unknown extensions were historically parsed as TypeScript by

@@ -40,6 +40,13 @@ pub(super) fn application_requires_schema_catalog(
             )
             .unwrap_or(false)
         }
+        "postgres-generated-column-predicates" => {
+            !path.trim().is_empty()
+                || options
+                    .get("schemaCatalogPaths")
+                    .and_then(Value::as_sequence)
+                    .is_some_and(|paths| !paths.is_empty())
+        }
         "postgres-bounded-statements"
         | "postgres-conflict-ordering"
         | "postgres-explicit-columns"

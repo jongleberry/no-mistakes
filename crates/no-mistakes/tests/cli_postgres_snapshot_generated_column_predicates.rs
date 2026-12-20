@@ -176,3 +176,26 @@ fn generated_column_application_boundaries_check_json_snapshot() {
     });
     assert_saved_fixture("generated_column_application_boundaries", &cases);
 }
+
+#[test]
+fn postgres_catalog_page_and_predicate_snapshot() {
+    let page = rules_path("postgres-bounded-statements", "fixture", "physical-page");
+    let catalog = rules_path(
+        "postgres-generated-column-predicates",
+        "fixture",
+        "catalog-only",
+    );
+    assert_saved_fixture(
+        "postgres_catalog_page_and_predicate",
+        &[
+            ("physical_page", page.clone(), page.join(".no-mistakes.yml")),
+            (
+                "catalog_only",
+                catalog.clone(),
+                catalog.join(".no-mistakes.yml"),
+            ),
+            ("fallback", catalog.clone(), catalog.join("fallback.yml")),
+            ("catalog_paths", catalog.clone(), catalog.join("paths.yml")),
+        ],
+    );
+}

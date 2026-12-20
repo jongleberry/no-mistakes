@@ -70,7 +70,7 @@ computed binding outside that form, including `Object.values(...).flat()`,
 another call, a member access, a `let` or reassigned binding, an import that
 does not resolve, a cycle between bindings, a re-export, or a mutation of an
 array in the chain, including a nested row-field write or delete, a nested
-mutating call, handing part of the array to another function, a mutating
+mutating call, passing a mutable row or array to another function, a mutating
 computed or type-wrapped receiver, or a type-wrapped mutating member callee
 (such as `(LEAF["pop"] as () => string)()` or `(LEAF.pop as () => string)()`),
 is reported as incomplete and the message names the file and binding.
@@ -81,6 +81,12 @@ prove that a callee leaves the array unchanged or that a member write does not
 alter it. An impure callback is the same configuration error
 and names that callback. A matching shape with no leading marker, or a marker
 whose id is not in the union, is a finding.
+
+For a string array `IDS`, both `publish(IDS.length)` and `publish(IDS[0])`
+pass proven scalar values. Neither lets the callee change the manifest.
+For an array of objects `ROWS`, `publish(ROWS[0])` lets the row escape.
+The callee could change its fields, so the manifest is incomplete.
+
 Two markers on one shared statement are separate findings. A marker the
 analyzer cannot locate is unanalyzable rather than a pass. A comment body
 that still begins with `/*` and does not end with `*/` is not credited as

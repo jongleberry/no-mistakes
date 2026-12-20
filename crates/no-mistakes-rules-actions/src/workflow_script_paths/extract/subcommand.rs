@@ -2,7 +2,7 @@ use super::super::bun_input;
 use super::options::SUBCMD_VAL_FLAGS;
 use super::{first_script_arg, Word};
 
-pub(super) fn unwrap_subcommand_runner<'a>(words: &'a [Word], start: usize) -> Option<&'a Word> {
+pub(super) fn unwrap_subcommand_runner(words: &[Word], start: usize) -> Option<&Word> {
     let mut idx = start;
     while let Some(word) = words.get(idx) {
         let text = word.text.as_str();

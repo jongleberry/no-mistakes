@@ -49,7 +49,8 @@ impl SqlStatementFileFacts {
                 .as_ref()
                 .is_some_and(|failure| failure.statement_unanalyzable)
         }) || procedural
-            && !prepared.keyword_is_absent(sqlparser::keywords::Keyword::EXECUTE);
+            && (!prepared.keyword_is_absent(sqlparser::keywords::Keyword::EXECUTE)
+                || collector.has_unprojected_row_lock());
         // Advisory calls retain their existing helper and uncertainty handling.
         if unresolved
             || calls

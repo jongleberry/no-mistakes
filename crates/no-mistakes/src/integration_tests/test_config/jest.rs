@@ -66,13 +66,18 @@ fn parse_config_body(
     visited: &mut BTreeSet<PathBuf>,
     parent: Option<(&JestRawOptions, &Path, &Path)>,
 ) -> Result<Vec<ConfigProject>> {
-    let mut options = if input.path.extension().and_then(|ext| ext.to_str()) == Some("json") {
-        json::parse_json_options(input.path, input.source)?
+    let parse_path = if input.path.extension().is_some() {
+        input.path.to_path_buf()
+    } else {
+        input.config_dir.join(input.raw)
+    };
+    let mut options = if parse_path.extension().and_then(|ext| ext.to_str()) == Some("json") {
+        json::parse_json_options(&parse_path, input.source)?
     } else {
         crate::integration_tests::runner_config::with_program(
-            input.path,
+            &parse_path,
             input.source,
-            |program, source| ast::parse_program_options(program, source, input.path),
+            |program, source| ast::parse_program_options(program, source, &parse_path),
         )??
     };
     if let Some((parent_options, parent_path, parent_root_dir)) = parent {

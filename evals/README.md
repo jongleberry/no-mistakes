@@ -432,6 +432,18 @@ each answered in one turn, so neither text was read: the case is at the
 ceiling and cannot tell the texts apart. 24 attempts, zero errored,
 `$2.05`. Reports at `~/.cache/no-mistakes/evals/2026-12-19-owner-cache/`.
 
+**Chained-deploy `run-name`, 2026-12-19.** `github-actions-rules` gained a
+SHOULD NOT for a workflow that ships a revision other than the commit its run
+is listed under, with a new case, `github-actions-review-chained-deploy-run-name`:
+a review of a `workflow_run` deploy of `head_sha` with no `run-name`, after a
+release was taken as live from the listed commit. Commit `6bb9cec015`, Claude
+CLI 2.1.353, `--ablation with-without --runs 3`: 3/3 with the plugin (loaded
+3/3), 2/3 without. The failing attempt without the plugin named the listed
+commit as the cause but sent readers to the Deployments view and a verify
+step rather than showing the deployed SHA on the run. One attempt in three
+cannot separate the arms. 6 attempts, zero errored, `$0.66`. Report at
+`~/.cache/no-mistakes/evals/2026-12-19-run-name/`.
+
 ### Targeted rule-text comparison
 
 **2026-12-18, same session.** The five cases each rule change added, with the
@@ -492,9 +504,9 @@ written to be genuinely exhaustive can and should pass it.
 
 ### Tool-skill flows
 
-Every case carries a `tags:` field naming its flow. 149 generated cases
-across 13 flows; 122 excluding the holdout. The 53 routine skill cases are
-the first 11 flows, the 27 `heldout` cases are trigger-only, and the 69
+Every case carries a `tags:` field naming its flow. 150 generated cases
+across 13 flows; 123 excluding the holdout. The 53 routine skill cases are
+the first 11 flows, the 27 `heldout` cases are trigger-only, and the 70
 `rules` cases load the `no-mistakes-rules` plugin instead.
 
 | tag | cases | what it covers | demand |
@@ -550,8 +562,8 @@ that says "use `rg` here, the graph won't help" is ideal.
 
 The `rules` flow covers `plugins/no-mistakes-rules`. Definitions live in
 `rules_cases.py`; `generate.py` emits each as `rules-<topic>-<slug>/`. All
-fifteen topics have cases: 65 between them (`postgresql` fourteen, `testing`
-nine, `queue` and `playwright` six each, `react` five, `github-actions` four,
+fifteen topics have cases: 66 between them (`postgresql` fourteen, `testing`
+nine, `queue` and `playwright` six each, `react` five, `github-actions` five,
 `dependency`, `infra`, `rollout` and `typescript` three each, `native-app`,
 `observability`, `rust` and `security` two each, `integrations` one),
 plus four off-topic guards. Every case exposes all installed plugin skills.
@@ -625,6 +637,7 @@ One line per rules case:
 | `github-actions-write-persist-credentials` | checkout drops persisted credentials |
 | `github-actions-review-path-filter-required` | flags a path filter on a required check |
 | `github-actions-exception-runner-reasons` | leaves runners that have written reasons |
+| `github-actions-review-chained-deploy-run-name` | asks a `workflow_run` deploy of `head_sha` to show the deployed revision on the run (added 2026-12-19) |
 | `github-actions-write-cargo-cache` | the restore cannot fail the job, the key is the lockfile not sources, and only the default branch saves (added 2026-12-17) |
 | `typescript-write-fetch-timeout` | the fetch has a deadline the function sets itself, and a fetch rejection becomes `BillingError` with `cause` kept |
 | `typescript-review-embedded-owner-cache` | flags a cached workspace that embeds the owner's display name and is not evicted when a rename or account deletion rewrites it (added 2026-12-19) |

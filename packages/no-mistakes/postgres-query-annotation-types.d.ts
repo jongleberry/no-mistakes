@@ -1,3 +1,4 @@
+import type { PostgresExecutorSyntax } from "./executed-postgres-sql-types";
 import type { Effort, Unanalyzable } from "./traversal-types";
 
 /** Backward-compatible SQL-specific name for the shared unanalyzable policy. */
@@ -14,6 +15,7 @@ export interface PostgresRequireQueryAnnotationOptions {
   extraExecutorNames?: string[];
   /** Removes names after replacement/defaults and extras are selected. */
   excludeExecutorNames?: string[];
+  executorSyntax?: PostgresExecutorSyntax;
   executorFactoryNames?: string[];
   executorTypeNames?: string[];
   /** Exact module#export wrappers accepting one string or interpolation-free template literal. */

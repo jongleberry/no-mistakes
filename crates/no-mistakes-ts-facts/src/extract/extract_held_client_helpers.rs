@@ -18,7 +18,8 @@ pub(super) fn awaited_connect_span(init: &Expression<'_>) -> Option<(u32, u32)> 
     let Expression::StaticMemberExpression(member) = unwrap_ts_wrappers(&call.callee) else {
         return None;
     };
-    if member.optional || member.property.name != "connect" {
+    // Project candidates once. Each rule selects checkout methods on proven pools.
+    if member.optional {
         return None;
     }
     Some((call.span.start, call.span.end))

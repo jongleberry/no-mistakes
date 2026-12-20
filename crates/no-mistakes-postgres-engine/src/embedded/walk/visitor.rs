@@ -93,6 +93,7 @@ impl<'a> Visit<'a> for ScopeVisitor<'a> {
         self.walk_closed_new(expression);
     }
     fn visit_tagged_template_expression(&mut self, template: &ast::TaggedTemplateExpression<'a>) {
+        self.record_tag(template);
         self.visit_builder_template(template);
     }
     fn visit_ts_type(&mut self, _: &ast::TSType<'a>) {}

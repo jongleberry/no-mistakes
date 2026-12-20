@@ -17,6 +17,7 @@ require("./api-tests/declarations-test-state-mutation");
 require("./api-tests/declarations-live-repository-scan");
 require("./api-tests/declarations-test-no-skips");
 require("./api-tests/declarations-postgres");
+require("./api-tests/declarations-postgres-executors");
 require("./api-tests/declarations-postgres-catalog-facts");
 require("./api-tests/postgres-lock-inventory");
 require("./api-tests/declarations-grouping");

@@ -58,6 +58,11 @@ const suite = {
     // preserves released one-hop behavior.
     // Three manualTransaction findings.
     chainCase("legacy.ts"),
+    chainCase("tagged.ts", {
+      taggedExecutorNames: ["sql"],
+      rawQueryMethods: ["unsafe"],
+      transactionHelper: "run.begin",
+    }),
     // honors suppression, explicit empty scope and owner files.
     // One manualTransaction finding.
     chainCase("suppressed.ts"),

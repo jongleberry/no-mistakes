@@ -1,6 +1,8 @@
 use serde::{Deserialize, Serialize};
 
 mod executor_selection;
+mod syntax;
+pub use syntax::ExecutorSyntax;
 
 const DEFAULT_EXECUTOR_NAMES: &[&str] = &["query", "read", "write"];
 
@@ -34,6 +36,8 @@ pub struct ExecutorOption {
 #[serde(rename_all = "camelCase")]
 pub struct EmbeddedSqlOptions {
     pub import_specifier: String,
+    #[serde(skip_serializing_if = "ExecutorSyntax::is_empty")]
+    pub executor_syntax: ExecutorSyntax,
     pub executor_names: Vec<String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub exclude_executor_names: Vec<String>,
@@ -89,22 +93,7 @@ impl EmbeddedSqlOptions {
         Self {
             import_specifier: import_specifier.to_string(),
             executor_names: names,
-            exclude_executor_names: Vec::new(),
-            executor_factory_names: Vec::new(),
-            executor_type_names: Vec::new(),
-            transaction_executor_type_names: Vec::new(),
-            executor_option_properties: Vec::new(),
-            trusted_sql_tags: Vec::new(),
-            raw_sql_tags: Vec::new(),
-            sql_identifier_assertions: Vec::new(),
-            sql_literal_helpers: Vec::new(),
-            track_transaction_helpers: false,
-            preserve_sql_receiver_identity: false,
-            track_share_lock_writes: false,
-            track_runtime_loop_appends: false,
-            track_lookup_key_bindings: false,
-            track_redundant_prelocks: false,
-            exact_constant_origins: false,
+            ..Self::default()
         }
     }
 

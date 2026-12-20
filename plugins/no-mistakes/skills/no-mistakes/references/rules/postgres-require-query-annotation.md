@@ -774,3 +774,25 @@ paths remain unanalyzable; see [awaited return origins](../docs/postgres-query-a
 
 The rule reads SQL from executor calls in application source. Source text
 is decoded lossily, so a stray byte alone does not drop a file.
+
+## Tagged executors
+
+Use this rule option block for a parameterized tag that also builds fragments.
+
+```yaml
+importSpecifier: "@example/driver"
+executorNames: [sql]
+executorFactoryNames: [SQL]
+executorSyntax:
+  taggedTemplates: true
+  globalExecutors: [Runtime.sql]
+  rawQueryMethods: [unsafe]
+  transactionMethods: [begin]
+```
+
+The factory may be called or constructed with `new`. With `taggedTemplates`,
+the selected executors run templates and ordinary calls build fragments.
+Use a separate rule instance for ordinary call executors. Global paths are
+static and case sensitive. Raw methods execute their first argument. The first
+parameter of the last inline transaction callback inherits the executor.
+All syntax lists default to empty and tagged execution defaults to off.

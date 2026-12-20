@@ -1,0 +1,172 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "annotations": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "example.ts",
+          "line": 10,
+          "message": "example.ts:10: query execution must start with a /* name */ annotation",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "await tx`SELECT 5 OFFSET 1`;",
+          "target": "annotation"
+        },
+        {
+          "file": "example.ts",
+          "line": 11,
+          "message": "example.ts:11: query execution must start with a /* name */ annotation",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "await tx.unsafe(\"SELECT 6 OFFSET 1\");",
+          "target": "annotation"
+        },
+        {
+          "file": "example.ts",
+          "line": 4,
+          "message": "example.ts:4: query execution must start with a /* name */ annotation",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "run`SELECT 1 OFFSET 1`;",
+          "target": "annotation"
+        },
+        {
+          "file": "example.ts",
+          "line": 5,
+          "message": "example.ts:5: query execution must start with a /* name */ annotation",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "run.unsafe(\"SELECT 2 OFFSET 1\");",
+          "target": "annotation"
+        },
+        {
+          "file": "example.ts",
+          "line": 6,
+          "message": "example.ts:6: query execution must start with a /* name */ annotation",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "Runtime.sql`SELECT 3 OFFSET 1`;",
+          "target": "annotation"
+        },
+        {
+          "file": "example.ts",
+          "line": 8,
+          "message": "example.ts:8: query execution must start with a /* name */ annotation",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "db`SELECT 4 OFFSET 1`;",
+          "target": "annotation"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-require-query-annotation"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "executors": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "example.ts",
+          "line": 10,
+          "message": "example.ts:10: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await tx`SELECT 5 OFFSET 1`;",
+          "target": "offset#5"
+        },
+        {
+          "file": "example.ts",
+          "line": 11,
+          "message": "example.ts:11: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await tx.unsafe(\"SELECT 6 OFFSET 1\");",
+          "target": "offset#6"
+        },
+        {
+          "file": "example.ts",
+          "line": 4,
+          "message": "example.ts:4: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "run`SELECT 1 OFFSET 1`;",
+          "target": "offset"
+        },
+        {
+          "file": "example.ts",
+          "line": 5,
+          "message": "example.ts:5: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "run.unsafe(\"SELECT 2 OFFSET 1\");",
+          "target": "offset#2"
+        },
+        {
+          "file": "example.ts",
+          "line": 6,
+          "message": "example.ts:6: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "Runtime.sql`SELECT 3 OFFSET 1`;",
+          "target": "offset#3"
+        },
+        {
+          "file": "example.ts",
+          "line": 8,
+          "message": "example.ts:8: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "db`SELECT 4 OFFSET 1`;",
+          "target": "offset#4"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "global": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "example.ts",
+          "line": 6,
+          "message": "example.ts:6: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "Runtime.sql`SELECT 3 OFFSET 1`;",
+          "target": "offset"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

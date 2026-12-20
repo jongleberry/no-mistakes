@@ -2,6 +2,7 @@
 struct WorkspaceIndexes {
     by_name: std::collections::BTreeMap<String, usize>,
     by_dir: std::collections::BTreeMap<PathBuf, usize>,
+    root_dir: Option<PathBuf>,
 }
 
 #[derive(Debug, Clone)]
@@ -47,6 +48,10 @@ impl IndexedWorkspaceMap {
                 .entry(normalize_path(&package.dir))
                 .or_insert(index);
         }
+        indexes.root_dir = workspace
+            .root_package
+            .as_ref()
+            .map(|package| normalize_path(&package.dir));
         Self {
             workspace: std::sync::Arc::new(workspace),
             indexes: std::sync::Arc::new(indexes),
@@ -127,19 +132,6 @@ impl IndexedWorkspaceMap {
         self.resolve_specifier_inner(specifier, Some(importing_file), Some(visible_files), load)
     }
 
-    pub fn recognizes_specifier_from(&self, specifier: &str, importing_file: &Path) -> bool {
-        if specifier.starts_with('#') {
-            return self.nearest_package(importing_file).is_some_and(|package| {
-                package
-                    .imports
-                    .as_ref()
-                    .is_some_and(|imports| matching_subpath(imports, specifier).is_some())
-            });
-        }
-        package_name_and_subpath(specifier)
-            .is_some_and(|(name, _)| self.package_by_name(&name).is_some())
-    }
-
     fn resolve_specifier_inner(
         &self,
         specifier: &str,
@@ -178,7 +170,9 @@ impl IndexedWorkspaceMap {
             specifier
         };
         let (name, subpath) = package_name_and_subpath(specifier)?;
-        let package = self.package_by_name(&name)?;
+        let package = self
+            .package_by_name(&name)
+            .or_else(|| self.self_referencing_package(&name, importing_file))?;
         let base = match subpath {
             Some(subpath) => package.subpath_base_for_load(&subpath, load, conditions)?,
             None if use_candidate_root => package.root_candidate_base_for_load(load, conditions)?,
@@ -190,10 +184,14 @@ impl IndexedWorkspaceMap {
     pub fn nearest_package(&self, importing_file: &Path) -> Option<&WorkspacePackage> {
         normalize_path(importing_file)
             .ancestors()
-            .find_map(|candidate| self.package_by_dir(candidate))
+            .find_map(|candidate| {
+                self.package_by_dir(candidate)
+                    .or_else(|| self.root_package_at(candidate))
+            })
     }
 }
 
+include!("indexed_root.rs");
 include!("indexed_candidates.rs");
 
 include!("indexed_created_require.rs");

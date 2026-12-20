@@ -10,6 +10,145 @@ fn ignored_pnpm_manifest_does_not_override_visible_package_workspaces() {
     assert_eq!(workspace.packages[0].name, "@fixture/visible-npm");
 }
 
+use crate::codebase::workspace_resolution::WorkspaceLoadKind;
+use std::collections::HashSet;
+
+fn saved_case(name: &str) -> PathBuf {
+    crate::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/codebase-analysis")
+            .join(name)
+            .join("fixture"),
+    )
+}
+
+#[test]
+fn root_package_loads_imports_and_self_exports_without_polluting_packages() {
+    let root = saved_case("ts-root-package-imports");
+    let files = crate::codebase::ts_source::discover_visible_paths(&root);
+    let visible: HashSet<PathBuf> = files.iter().map(|p| normalize_path(p)).collect();
+    let indexed = load_indexed_from_files(&root, &files).unwrap();
+
+    assert!(indexed.packages.is_empty());
+    assert!(indexed.has_resolvable_packages());
+    let root_pkg = indexed.root_package.as_ref().unwrap();
+    assert_eq!(root_pkg.name, "single-pkg");
+    assert_eq!(root_pkg.entry, Some(root.join("src/index.ts")));
+
+    let importer = root.join("src/entry.ts");
+    assert_eq!(
+        indexed.resolve_specifier_from_file_visible("#utils/helper", &importer, &visible),
+        Some(root.join("src/utils/helper.ts"))
+    );
+    assert_eq!(
+        indexed.resolve_specifier_from_file_visible("single-pkg", &importer, &visible),
+        Some(root.join("src/index.ts"))
+    );
+    assert_eq!(
+        indexed.resolve_specifier_from_file_visible("single-pkg/sub", &importer, &visible),
+        Some(root.join("src/sub.ts"))
+    );
+    assert!(indexed.recognizes_specifier_from("#missing", &importer));
+    assert!(indexed.recognizes_specifier_from("single-pkg/missing", &importer));
+    assert!(indexed.imports_external_package("#ext", &importer, WorkspaceLoadKind::Import));
+    assert!(!indexed.imports_external_package("#missing", &importer, WorkspaceLoadKind::Import));
+
+    let map = WorkspaceMap::clone(&indexed);
+    assert!(map.has_resolvable_packages());
+    assert_eq!(
+        map.resolve_specifier_from_file_visible("#utils/helper", &importer, &visible),
+        Some(root.join("src/utils/helper.ts"))
+    );
+    assert_eq!(
+        map.resolve_specifier_from_file_visible("single-pkg/sub", &importer, &visible),
+        Some(root.join("src/sub.ts"))
+    );
+    assert!(map.recognizes_specifier_from("single-pkg", &importer));
+    assert!(map.recognizes_specifier_from("#utils/helper", &importer));
+    assert_eq!(
+        map.resolve_specifier_from_file_visible("no-such-pkg", &importer, &visible),
+        None
+    );
+}
+
+#[test]
+fn root_package_without_exports_or_imports_is_not_registered() {
+    let root = saved_case("ts-root-package-no-exports");
+    let files = crate::codebase::ts_source::discover_visible_paths(&root);
+    let visible: HashSet<PathBuf> = files.iter().map(|p| normalize_path(p)).collect();
+    let indexed = load_indexed_from_files(&root, &files).unwrap();
+    let importer = root.join("src/entry.ts");
+
+    assert!(indexed.packages.is_empty());
+    assert!(indexed.root_package.is_none());
+    assert!(!indexed.has_resolvable_packages());
+    assert!(!indexed.recognizes_specifier_from("no-exports-pkg", &importer));
+    assert_eq!(
+        indexed.resolve_specifier_from_file_visible("no-exports-pkg", &importer, &visible),
+        None
+    );
+}
+
+#[test]
+fn root_package_monorepo_scopes_self_refs_to_root_and_projects_reverse() {
+    let root = saved_case("ts-root-package-monorepo-parity");
+    let files = crate::codebase::ts_source::discover_visible_paths(&root);
+    let visible: HashSet<PathBuf> = files.iter().map(|p| normalize_path(p)).collect();
+    let indexed = load_indexed_from_files(&root, &files).unwrap();
+
+    assert_eq!(indexed.packages.len(), 1);
+    assert_eq!(indexed.packages[0].name, "@mono/app");
+    assert_eq!(indexed.root_package.as_ref().unwrap().name, "mono-root");
+
+    let root_entry = root.join("src/entry.ts");
+    let app_entry = root.join("packages/app/src/index.ts");
+    assert_eq!(
+        indexed.resolve_specifier_from_file_visible("#root", &root_entry, &visible),
+        Some(root.join("src/root.ts"))
+    );
+    assert_eq!(
+        indexed.resolve_specifier_from_file_visible("mono-root/root", &root_entry, &visible),
+        Some(root.join("src/root.ts"))
+    );
+    assert_eq!(
+        indexed.resolve_specifier_from_file_visible("#root", &app_entry, &visible),
+        None
+    );
+    assert_eq!(
+        indexed.resolve_specifier_from_file_visible("mono-root/root", &app_entry, &visible),
+        None
+    );
+
+    let reverse_root = WorkspacePackage {
+        name: "mono-root".to_string(),
+        dir: root.clone(),
+        entry: Some(root.join("src/root.ts")),
+        exports: Some(
+            serde_json::json!({ ".": "./src/root.ts", "./sub": { "require": "./src/root.ts" } }),
+        ),
+        imports: Some(serde_json::json!({ "#self": "mono-root/sub" })),
+    };
+    let with_rev = std::sync::Arc::new(
+        indexed
+            .clone()
+            .with_reverse_root_package(Some(reverse_root.clone())),
+    );
+    let rev = with_rev.for_reverse_queries();
+    assert_eq!(
+        rev.root_package.as_ref().unwrap().entry,
+        Some(root.join("src/root.ts"))
+    );
+    assert_eq!(
+        rev.resolve_created_require_redirect_from_file_visible("#self", &root_entry, &visible),
+        Some(root.join("src/root.ts"))
+    );
+    assert!(!rev.imports_external_package("#self", &root_entry, WorkspaceLoadKind::Require));
+
+    let with_root_only =
+        WorkspaceMap::from_packages(Vec::new()).with_root_package(Some(reverse_root));
+    assert!(with_root_only.has_resolvable_packages());
+}
+
 #[test]
 fn ignored_root_package_is_not_automatic_workspace_metadata() {
     let fixture =

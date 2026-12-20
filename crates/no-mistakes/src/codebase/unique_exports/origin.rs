@@ -91,7 +91,7 @@ impl<R: ImportResolverFacade> OriginSearch<'_, R> {
                 self.resolver,
                 self.workspace,
                 self.remapper,
-                export.is_type_only,
+                export_source_load_kind(export),
             )
             .and_then(|resolved| self.find(&resolved, imported))
             .map(|origin| self.with_current_suppression(file, export, origin)),
@@ -117,7 +117,7 @@ impl<R: ImportResolverFacade> OriginSearch<'_, R> {
             self.resolver,
             self.workspace,
             self.remapper,
-            export.is_type_only,
+            export_source_load_kind(export),
         ) {
             Some(resolved) => self.find(&resolved, reimported),
             None => None,
@@ -180,12 +180,11 @@ pub(super) fn resolve_export_source<R: ImportResolverFacade>(
     resolver: &R,
     workspace: &WorkspaceMap,
     remapper: &crate::codebase::ts_source::FrozenPathRemapper,
-    type_only: bool,
+    load: crate::codebase::workspace_resolution::WorkspaceLoadKind,
 ) -> Option<PathBuf> {
     if let Some(path) = resolver.resolve(source, importing_file) {
         return remapper.remap(&path);
     }
-    let load = export_source_load_kind(type_only);
     let workspace_path = workspace.resolve_from_with_conditions(
         source,
         importing_file,

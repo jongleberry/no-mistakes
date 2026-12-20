@@ -189,7 +189,12 @@ table. The rule checks each member separately. For example, if a query adds
 `LIMIT 1` only when `table === 'a_votes'`, the finding for an unbounded
 `b_votes` query names `table = 'b_votes'`. Columns from the same row stay
 paired with their table. Independent choices multiply, and more than 64
-combinations make the statement unanalyzable.
+combinations make the statement unanalyzable. A literal lookup counts only
+the first matching row for each reachable key, even in longer literal lists.
+A named string union has the same identifier budget as an inline union.
+An empty string can select a conditional SQL clause but cannot supply an
+identifier. Passing a shadowing parameter or local to another function
+does not expose the module list.
 
 A finite set stays finite when a module-level `const` takes the result of
 `.map`, `.flatMap` or `.filter` directly. The same holds for `.map` or

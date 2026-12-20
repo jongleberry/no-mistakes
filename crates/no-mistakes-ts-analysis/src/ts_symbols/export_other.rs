@@ -19,13 +19,59 @@ fn process_export_default_declaration(
         ExportDefaultDeclarationKind::Identifier(id) => id.name.as_str().to_string(),
         _ => "default".to_string(),
     };
-    out.exports.push(Export {
-        name,
-        local: is_type_only.then(|| "default".to_string()),
-        kind: ExportKind::Default,
+    push_default_export_dedup(out, name, line, is_type_only);
+}
+
+fn process_ts_import_equals(
+    decl: &TSImportEqualsDeclaration<'_>,
+    source: &str,
+    exported: bool,
+    out: &mut FileSymbols,
+) {
+    let TSModuleReference::ExternalModuleReference(ext) = &decl.module_reference else {
+        return;
+    };
+    let line = byte_offset_to_line(source, decl.span.start as usize);
+    let source_str = no_mistakes_ts_facts::ast::js_literal(&ext.expression).into_owned();
+    let local = decl.id.name.as_str().to_string();
+    let is_type_only = decl.import_kind.is_type();
+    out.imports.push(NamedImport {
+        source: source_str.clone(),
+        imported: "*".to_string(),
+        local: local.clone(),
         line,
         is_type_only,
+        is_require: true,
     });
+    if exported {
+        out.exports.push(Export {
+            name: local,
+            local: None,
+            kind: ExportKind::ReExport {
+                source: source_str,
+                imported: "*".to_string(),
+            },
+            line,
+            is_type_only,
+            is_require: true,
+        });
+    }
+}
+
+fn process_ts_export_assignment(
+    assign: &TSExportAssignment<'_>,
+    source: &str,
+    shadowed: &ShadowedCjs,
+    out: &mut FileSymbols,
+) {
+    let line = byte_offset_to_line(source, assign.span.start as usize);
+    let rhs = assign.expression.get_inner_expression();
+    if let Expression::ObjectExpression(obj) = rhs {
+        if push_object_exports(obj, line, shadowed, out) {
+            return;
+        }
+    }
+    push_default_export_dedup(out, default_expr_name(rhs), line, false);
 }
 
 fn process_export_all_declaration(
@@ -48,6 +94,7 @@ fn process_export_all_declaration(
         },
         line,
         is_type_only: export.export_kind.is_type(),
+        is_require: false,
     });
 }
 
@@ -65,6 +112,7 @@ fn push_export_if_named(
             kind,
             line,
             is_type_only,
+            is_require: false,
         });
     }
 }
@@ -88,6 +136,7 @@ fn collect_binding_names(
                 kind,
                 line,
                 is_type_only,
+                is_require: false,
             });
         }
         BindingPattern::ObjectPattern(obj) => {

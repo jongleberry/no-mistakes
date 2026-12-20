@@ -181,7 +181,7 @@ fn workspace_import_target(
         &import.source,
         path,
         visible_files,
-        selector_load_kind(import.is_type_only),
+        WorkspaceLoadKind::from(import.import_kind()),
     )
 }
 

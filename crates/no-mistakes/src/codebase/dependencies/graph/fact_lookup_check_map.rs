@@ -82,7 +82,7 @@ impl TsFactLookup for crate::codebase::check_facts::CheckFactMap {
         if let Some(error) = &facts.parse_error {
             return Some(Err(format!("failed to parse {}: {error}", path.display())));
         }
-        facts.playwright_fetch.as_ref().cloned().map(Ok)
+        facts.playwright_fetch.clone().map(Ok)
     }
 
     fn get_playwright_parse_error(&self, path: &Path) -> Option<&str> {

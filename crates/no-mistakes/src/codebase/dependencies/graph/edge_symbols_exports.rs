@@ -96,7 +96,7 @@ fn collect_direct_reexport_edge(
         source,
         inputs.path,
         inputs.visible_files,
-        selector_load_kind(export.is_type_only),
+        WorkspaceLoadKind::from(export.import_kind()),
     ) {
         let Some(target) = inputs.graph_files.visible_path(&target) else {
             return;

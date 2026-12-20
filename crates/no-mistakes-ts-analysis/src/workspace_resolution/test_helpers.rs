@@ -26,15 +26,19 @@ impl WorkspaceMap {
                     .is_some_and(|imports| resolve_export_subpath(imports, specifier).is_some())
             });
         }
-        package_name_and_subpath(specifier)
-            .is_some_and(|(name, _)| self.package_by_name(&name).is_some())
+        package_name_and_subpath(specifier).is_some_and(|(name, _)| {
+            self.package_by_name(&name).is_some()
+                || self
+                    .self_referencing_package(&name, Some(importing_file))
+                    .is_some()
+        })
     }
 }
 
 impl IndexedWorkspaceMap {
     pub fn from_packages(packages: Vec<WorkspacePackage>) -> Self {
         Self::new(
-            WorkspaceMap { packages },
+            WorkspaceMap::from_packages(packages),
             std::collections::HashSet::new(),
             std::collections::BTreeMap::new(),
         )

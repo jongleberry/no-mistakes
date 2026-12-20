@@ -7,8 +7,9 @@ instead of Git, local paths, or unapproved URLs.
 
 ## What it catches
 
-It reports package and lockfile sources that do not match the configured
-registry policy.
+It reports `package.json` and configured `pnpm-lock.yaml` lockfile sources that
+do not match the configured registry policy (`options.lockfile` parses
+`pnpm-lock.yaml` only).
 
 ## Options and defaults
 

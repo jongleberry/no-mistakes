@@ -46,6 +46,45 @@ fn workspace_package_from_json(
     })
 }
 
+fn root_package_from_json(
+    dir: &Path,
+    package: PackageJson,
+    visible_files: Option<&dyn VisiblePathLookup>,
+) -> Option<WorkspacePackage> {
+    let has_name = package.name.as_deref().is_some_and(|name| !name.is_empty());
+    if package.imports.is_none() && !(package.exports.is_some() && has_name) {
+        return None;
+    }
+    // Node.js self-referencing only resolves through `exports` — never fall
+    // back to `main`, `module`, `types`, or `src/index.*`.
+    let entry = package.exports.as_ref().and_then(|exports| {
+        let entry_str = exports_to_entry_path(exports)?;
+        resolve_workspace_path(&normalize_path(&dir.join(entry_str)), visible_files)
+    });
+    Some(WorkspacePackage {
+        name: package.name.unwrap_or_default(),
+        dir: normalize_path(dir),
+        entry,
+        exports: package.exports,
+        imports: package.imports,
+    })
+}
+
+fn root_package_pair(
+    root: &Path,
+    package: Option<PackageJson>,
+    visible: &crate::fx::PathSet,
+) -> (Option<WorkspacePackage>, Option<WorkspacePackage>) {
+    let Some(package) = package else { return (None, None); };
+    let root_dir = normalize_path(root);
+    let reverse_exports = package.exports.as_ref().map(reverse_target);
+    let reverse_imports = package.imports.as_ref().map(reverse_target);
+    let reverse = (reverse_exports != package.exports || reverse_imports != package.imports)
+        .then(|| root_package_from_json(&root_dir, PackageJson { name: package.name.clone(), exports: reverse_exports, imports: reverse_imports, ..Default::default() }, Some(visible)))
+        .flatten();
+    (root_package_from_json(&root_dir, package, Some(visible)), reverse)
+}
+
 pub fn load_root_package(dir: &Path) -> Result<Option<WorkspacePackage>> {
     let files = crate::codebase::ts_source::discover_visible_paths(dir);
     load_root_package_from_files(dir, &files)

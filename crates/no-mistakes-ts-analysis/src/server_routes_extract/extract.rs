@@ -1,6 +1,6 @@
 use no_mistakes_ts_facts::ast::js_literal;
-use no_mistakes_ts_facts::ast::template_quasi_text;
 mod bindings;
+mod bun;
 mod commonjs;
 mod helpers;
 mod imports;
@@ -12,9 +12,9 @@ mod records;
 mod shape;
 
 use crate::server_routes_extract::model::FileFacts;
+use helpers::{const_string, default_export_name};
 use oxc_ast::ast::{
-    CallExpression, ExportDefaultDeclarationKind, Expression, ImportOrExportKind, ModuleExportName,
-    TSImportEqualsDeclaration,
+    CallExpression, ImportOrExportKind, ModuleExportName, TSImportEqualsDeclaration,
 };
 use oxc_ast_visit::{walk, Visit};
 use std::collections::{BTreeSet, HashMap, HashSet};
@@ -51,6 +51,7 @@ pub(super) struct ServerRouteVisitor<'a> {
     pub(super) api_server_names: HashSet<String>,
     pub(super) client_http_names: HashSet<String>,
     pub(super) named_handler_query_params: HashMap<String, BTreeSet<String>>,
+    bun: bun::BunServeState,
 }
 
 impl<'a> Visit<'a> for ServerRouteVisitor<'a> {
@@ -73,6 +74,7 @@ impl<'a> Visit<'a> for ServerRouteVisitor<'a> {
         if let Some(init) = init {
             self.record_destructured_bindings(&decl.id, init);
         }
+        self.bun.note_pattern(&decl.id);
         let Some(name) = helpers::binding_name(&decl.id) else {
             walk::walk_variable_declarator(self, decl);
             return;
@@ -135,8 +137,20 @@ impl<'a> Visit<'a> for ServerRouteVisitor<'a> {
     }
 
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
+        self.record_bun_serve(call);
         self.record_call(call);
         walk::walk_call_expression(self, call);
+    }
+
+    fn visit_function(
+        &mut self,
+        func: &oxc_ast::ast::Function<'a>,
+        flags: oxc_semantic::ScopeFlags,
+    ) {
+        if let Some(id) = &func.id {
+            self.bun.note_binding(id.name.as_str());
+        }
+        walk::walk_function(self, func, flags);
     }
 
     fn visit_class(&mut self, class: &oxc_ast::ast::Class<'a>) {
@@ -150,28 +164,6 @@ pub(super) fn module_export_name(name: &ModuleExportName<'_>) -> String {
         ModuleExportName::IdentifierName(id) => id.name.to_string(),
         ModuleExportName::IdentifierReference(id) => id.name.to_string(),
         ModuleExportName::StringLiteral(value) => js_literal(value).into_owned(),
-    }
-}
-
-fn default_export_name(decl: &ExportDefaultDeclarationKind<'_>) -> Option<String> {
-    match decl {
-        ExportDefaultDeclarationKind::Identifier(id) => Some(id.name.to_string()),
-        _ => None,
-    }
-}
-
-pub(super) fn const_string(expr: &Expression<'_>) -> Option<String> {
-    match expr {
-        Expression::StringLiteral(value) => Some(js_literal(value).into_owned()),
-        Expression::TemplateLiteral(template) if template.expressions.is_empty() => Some(
-            template
-                .quasis
-                .iter()
-                .filter_map(|quasi| quasi.value.cooked.map(|_| template_quasi_text(quasi)))
-                .collect::<Vec<_>>()
-                .join(""),
-        ),
-        _ => None,
     }
 }
 
@@ -190,6 +182,7 @@ impl<'a> ServerRouteVisitor<'a> {
             api_server_names: HashSet::new(),
             client_http_names: HashSet::new(),
             named_handler_query_params: HashMap::new(),
+            bun: bun::BunServeState::default(),
         }
     }
 }

@@ -6,6 +6,7 @@ use std::path::PathBuf;
 #[serde(rename_all = "kebab-case")]
 pub enum Framework {
     ApiServer,
+    Bun,
     Express,
     Fastify,
     Hono,

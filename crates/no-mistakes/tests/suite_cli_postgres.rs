@@ -81,6 +81,8 @@ mod cli_postgres_snapshot_nested_selection;
 #[path = "cli_postgres_snapshot_generated_column_writes_legacy.rs"]
 mod cli_postgres_snapshot_generated_column_writes_legacy;
 
+#[path = "cli_postgres_held_client_bun_redis.rs"]
+mod cli_postgres_held_client_bun_redis;
 #[path = "cli_postgres_held_client_imported_calls.rs"]
 mod cli_postgres_held_client_imported_calls;
 

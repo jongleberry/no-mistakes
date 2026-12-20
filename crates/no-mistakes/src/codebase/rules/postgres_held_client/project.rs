@@ -130,7 +130,8 @@ fn project_file(
     }
     let sites = graph.call_sites_in_file(file);
     let construct_sites = construct_sites_by_offset(sites);
-    let binding_constructs = project_binding_constructs(flow, &construct_sites, &resolve_spec);
+    let binding_constructs =
+        project_binding_constructs(flow, &imports, &module_callables, &construct_sites, &resolve_spec);
     let callable_returns = project_callable_returns(flow, &construct_sites, &resolve_spec);
     let held_checkouts = project_held_checkouts(flow);
     let closure_guards = project_closure_guards(flow);

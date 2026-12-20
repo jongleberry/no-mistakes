@@ -14,6 +14,7 @@ mod project;
 mod project_bound;
 mod project_calls;
 mod project_facts;
+mod project_facts_bun;
 #[cfg(test)]
 mod project_bound_tests;
 #[cfg(test)]

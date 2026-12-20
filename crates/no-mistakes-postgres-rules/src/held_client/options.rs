@@ -36,12 +36,19 @@ pub struct TransactionHelperSlots {
     pub pool_argument: usize,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) enum ExemptExternal {
+    Module(String),
+    BunRedis,
+}
+
 #[derive(Debug, Clone)]
 pub struct CompiledOptions {
     pub transaction_helpers: FxHashMap<(String, String), TransactionHelperSlots>,
     pub pool_modules: FxHashSet<String>,
     pub external_modules: FxHashSet<String>,
-    pub(super) exempt_external_modules: Vec<Option<String>>,
+    pub(super) bun_redis_external: bool,
+    pub(super) exempt_external_modules: Vec<Option<ExemptExternal>>,
 }
 
 impl CompiledOptions {
@@ -51,6 +58,10 @@ impl CompiledOptions {
 
     pub fn is_external_module(&self, module: &str) -> bool {
         self.external_modules.contains(module)
+    }
+
+    pub fn is_bun_redis_external(&self) -> bool {
+        self.bun_redis_external || self.external_modules.contains("bun")
     }
 
     pub fn lookup_transaction_helper(
@@ -106,22 +117,38 @@ pub fn compile_options(options: &Options) -> Result<CompiledOptions> {
     for pool_mod in &pool_modules {
         external_modules.remove(pool_mod);
     }
+    let mut bun_redis_external = !pool_modules.contains("bun");
     let exempt_external_modules = options
         .allow_modules
         .iter()
         .map(|module| {
             let module = validate_module_entry(module, "allowModules")?;
-            Ok(external_modules.contains(module).then(|| module.to_owned()))
+            Ok(if external_modules.contains(module) {
+                Some(ExemptExternal::Module(module.to_owned()))
+            } else if module == "bun" && bun_redis_external {
+                Some(ExemptExternal::BunRedis)
+            } else {
+                None
+            })
         })
         .collect::<Result<Vec<_>>>()?;
-    for module in exempt_external_modules.iter().flatten() {
-        external_modules.remove(module);
+    for exempt in exempt_external_modules.iter().flatten() {
+        match exempt {
+            ExemptExternal::Module(module) => {
+                external_modules.remove(module);
+                if module == "bun" {
+                    bun_redis_external = false;
+                }
+            }
+            ExemptExternal::BunRedis => bun_redis_external = false,
+        }
     }
 
     Ok(CompiledOptions {
         transaction_helpers,
         pool_modules,
         external_modules,
+        bun_redis_external,
         exempt_external_modules,
     })
 }

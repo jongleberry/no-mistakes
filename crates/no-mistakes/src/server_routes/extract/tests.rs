@@ -253,3 +253,73 @@ fn extract_file_skips_computed_nestjs_paths() {
     assert!(facts.routes.is_empty());
     assert!(!facts.bindings.contains_key("ComputedController"));
 }
+
+#[test]
+fn extract_file_recognizes_bun_serve_routes_and_skips_dynamic_keys() {
+    let path = fixture("bun-serve.ts");
+    let source = std::fs::read_to_string(&path).unwrap();
+    let facts = extract_file(&path).unwrap();
+    let has_shape = crate::ast::with_program(&path, &source, |program, _| {
+        super::extract::has_server_route_shape_from_program(&path, &source, program)
+    })
+    .unwrap();
+    assert!(has_shape);
+    assert_eq!(facts.bindings["Bun.serve"].framework, Framework::Bun);
+    let route_pairs: Vec<_> = facts
+        .routes
+        .iter()
+        .map(|route| {
+            (
+                route.method.as_str(),
+                route.raw_path.as_str(),
+                route.framework,
+            )
+        })
+        .collect();
+    for expected in [
+        ("all", "/api/health", Framework::Bun),
+        ("all", "/api/users/:id", Framework::Bun),
+        ("get", "/api/orders", Framework::Bun),
+        ("post", "/api/orders", Framework::Bun),
+        ("all", "/api/files/*", Framework::Bun),
+        ("all", "/api/status", Framework::Bun),
+        ("all", "/api/ready", Framework::Bun),
+        ("all", "/api/global", Framework::Bun),
+        ("all", "/api/named-serve", Framework::Bun),
+        ("all", "/api/ns-serve", Framework::Bun),
+        ("all", "/api/default-serve", Framework::Bun),
+        ("all", "/api/cjs-serve", Framework::Bun),
+        ("all", "/api/cjs-named-serve", Framework::Bun),
+        ("all", "/api/inline-cjs-serve", Framework::Bun),
+    ] {
+        assert!(
+            route_pairs.contains(&expected),
+            "missing route {expected:?} in {route_pairs:?}"
+        );
+    }
+    assert!(!route_pairs
+        .iter()
+        .any(|(m, p, _)| *m == "delete" && *p == "/api/orders"));
+    assert!(!route_pairs
+        .iter()
+        .any(|(_, p, _)| p.contains("disabled") || *p == "/api/"));
+    let orders_get = facts
+        .routes
+        .iter()
+        .find(|r| r.method == "get" && r.raw_path == "/api/orders")
+        .expect("GET /api/orders route");
+    assert_eq!(orders_get.query_params, vec!["status"]);
+}
+
+#[test]
+fn extract_file_ignores_shadowed_bun_serve() {
+    let path = fixture("bun-serve-shadowed.ts");
+    let source = std::fs::read_to_string(&path).unwrap();
+    let facts = extract_file(&path).unwrap();
+    let has_shape = crate::ast::with_program(&path, &source, |program, _| {
+        super::extract::has_server_route_shape_from_program(&path, &source, program)
+    })
+    .unwrap();
+    assert!(facts.routes.is_empty());
+    assert!(!has_shape);
+}

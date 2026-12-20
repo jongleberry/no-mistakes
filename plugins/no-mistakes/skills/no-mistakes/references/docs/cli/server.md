@@ -1,6 +1,6 @@
 # `no-mistakes server`
 
-Analyze Express, Hono, Fastify, Koa, and NestJS server route graphs. Configured Django,
+Analyze Bun (`Bun.serve({ routes })`), Express, Hono, Fastify, Koa, and NestJS server route graphs. Configured Django,
 Flask, FastAPI, Go `net/http` / Chi / Gin / Echo / Fiber, Rails `routes.rb`,
 Laravel, Symfony attribute/YAML, Rust Axum / Actix / Rocket, ASP.NET
 `MapGet` / `[HttpGet]`, and Spring `@RequestMapping` / `@GetMapping` /

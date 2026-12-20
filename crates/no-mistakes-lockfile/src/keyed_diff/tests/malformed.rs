@@ -116,6 +116,84 @@ fn keyed_resx_rejects_malformed_xml_and_ambiguous_data() {
     );
 }
 
+#[test]
+fn keyed_xcstrings_validates_schema_duplicates_and_source_language() {
+    let options = KeyOptions {
+        format: KeyFormat::Xcstrings,
+        array: None,
+        id_field: None,
+    };
+    assert_rejected_fixtures(
+        &options,
+        "xcstrings",
+        "xcstrings",
+        &[
+            ("malformed", "duplicate key \"alpha\""),
+            ("invalid-json", "invalid xcstrings JSON"),
+            ("not-an-object", "expected an xcstrings JSON object"),
+            ("unsupported-version", "unsupported xcstrings version"),
+            (
+                "missing-source-language",
+                "xcstrings requires a nonempty sourceLanguage",
+            ),
+            ("missing-strings", "xcstrings requires a strings object"),
+            (
+                "invalid-entry",
+                "xcstrings entry \"alpha\" must be an object",
+            ),
+        ],
+    );
+    let base = fixture("xcstrings", "base", "xcstrings");
+    let head = fixture("xcstrings", "source-language-head", "xcstrings");
+    assert_eq!(
+        diff(&options, Some(&base), Some(&head)).unwrap().changed,
+        ["alpha", "moving", "removed"]
+    );
+}
+
+#[test]
+fn keyed_stringsdict_validates_plist_structure_and_value_tags() {
+    let options = KeyOptions {
+        format: KeyFormat::Stringsdict,
+        array: None,
+        id_field: None,
+    };
+    assert_rejected_fixtures(
+        &options,
+        "stringsdict",
+        "stringsdict",
+        &[
+            ("malformed", "invalid stringsdict XML"),
+            ("wrong-root", "expected a plist root element"),
+            (
+                "unsupported-version",
+                "unsupported stringsdict plist version",
+            ),
+            (
+                "multiple-roots",
+                "expected a single top-level dict in stringsdict",
+            ),
+            ("odd-dict", "stringsdict dict has unmatched key"),
+            ("non-key", "expected key element in stringsdict dict"),
+            ("duplicate-key", "duplicate key \"alpha\""),
+            (
+                "non-dict-entry",
+                "stringsdict entry \"alpha\" must be a dict",
+            ),
+            (
+                "unsupported-tag",
+                "unsupported stringsdict plist element \"custom\"",
+            ),
+            ("non-empty-bool", "stringsdict \"true\" must be empty"),
+        ],
+    );
+    let types = fixture("stringsdict", "types", "stringsdict");
+    assert_eq!(
+        diff(&options, None, Some(&types)).unwrap().added,
+        ["sample"]
+    );
+}
+
 pub(super) fn assert_rejected_fixtures(
     options: &KeyOptions,
     scenario: &str,

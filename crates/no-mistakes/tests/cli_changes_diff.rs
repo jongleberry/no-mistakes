@@ -264,3 +264,41 @@ fn changes_diff_distinguishes_binary_bytes_from_their_lossy_text_projection() {
     assert_eq!(report.categories["raw"].changed, ["raw.txt"]);
     assert!(report.unclassified.is_empty());
 }
+
+#[test]
+fn changes_diff_unified_formats_feed_tests_plan() {
+    let root = fixture().join("unified-formats");
+    let base = root.join("base");
+    let head = root.join("head");
+    let output = run(&base, &head, None);
+    assert!(output.status.success(), "{:?}", output.stderr);
+    let report = json_report(&output);
+    assert_eq!(report["complete"], true);
+    for category in ["cargo", "yarn", "bun", "xcstrings", "stringsdict"] {
+        assert_eq!(report[category]["changed"], json!(["alpha"]), "{category}");
+    }
+    let expected: Value = serde_json::from_str(include_str!(
+        "../../../test-cases/changes-diff/unified-formats/changes.json"
+    ))
+    .unwrap();
+    assert_eq!(report, expected);
+    let plan_output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["tests", "plan", "vitest", "--root"])
+        .arg(&head)
+        .args(["--changes", "../changes.json", "--format", "json"])
+        .output()
+        .expect("run tests plan");
+    assert!(
+        plan_output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&plan_output.stderr)
+    );
+    let plan = json_report(&plan_output);
+    let selected: Vec<_> = plan["selected_tests"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|entry| entry["test_file"].as_str().unwrap())
+        .collect();
+    assert_eq!(selected, ["tests/alpha.test.ts"]);
+}

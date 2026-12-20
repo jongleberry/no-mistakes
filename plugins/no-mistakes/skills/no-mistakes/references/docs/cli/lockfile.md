@@ -33,8 +33,22 @@ no-mistakes lockfile diff --base <ref> [--head <ref>] [--lockfile <path>] [--roo
 | `Cargo.lock` | cargo |
 | `Gemfile.lock` | gemfile |
 | `composer.lock` | composer |
+| `Package.resolved` | swift (v1–v3) |
+| `packages.lock.json`, `packages.<variant>.lock.json` | nuget (v1–v2; variant files require `--lockfile`) |
 
-Text `bun.lock` files can include comments and trailing commas.
+Text `bun.lock` files can include comments and trailing commas. Yarn (Berry and
+classic) and Bun classify `workspace:`, `root:`, `portal:`, `link:`, `file:`,
+`git` / `github:` / `gitlab:` / `bitbucket:` / `ssh:`, and tarball URLs into
+their matching resolution kinds (unwrapping Yarn Berry `virtual:` and `patch:`
+wrappers). Bun also validates `overrides` as a JSON object and reads
+non-root `workspaces` entries (enriching `workspace:` package versions and
+reporting unreferenced workspace members). SwiftPM `Package.resolved` pins
+(versions 1–3) classify `registry` pins as registry and `remoteSourceControl`
+pins as git, hashing location, revision, branch, and checksum into the
+fingerprint. NuGet `packages.lock.json` (versions 1–2) uses `<framework>:<name>`
+identities, classifies `Project` entries as workspace and package entries as
+registry, and canonicalizes each entry object with sorted keys so reordering
+does not report a change.
 Auto-detection ignores `bun.lockb`. `--lockfile bun.lockb` warns that the
 binary lockfile cannot be parsed, omits it, and still exits 0. In Node,
 `lockfileDiff({ base, lockfile: "bun.lockb", includeWarnings: true })` returns
@@ -85,9 +99,10 @@ without a checksum uses its distribution URL. A path source
 uses its directory URL and any reference, and a git source with no dist is git.
 
 `lockfile diff` warns and omits unreadable files and malformations in
-checked formats from either revision. A zero-byte file in a checked format
-is malformed. A missing file contributes an empty package list for that
-revision. The async `lockfileDiff()` call rejects with the same description. `pom.xml`, Gradle
+checked formats (including `Package.resolved` and `packages.lock.json`) from
+either revision. A zero-byte file in a checked format is malformed. A missing
+file contributes an empty package list for that revision. The async
+`lockfileDiff()` call rejects with the same description. `pom.xml`, Gradle
 lockfiles, `mix.lock`, and `pubspec.yaml` are not lockfile diffs.
 
 pnpm 12 still writes `lockfileVersion: '9.0'`. When the project pins pnpm 12, or has config dependencies, `pnpm-lock.yaml` is two YAML documents. The env document comes first and records `configDependencies` and `packageManagerDependencies`. The project document is last. Package diffs union `packages` from every document, so a pnpm pin or config dependency change is reported. Importer and snapshot impact use the project document. A document before that project document must be an env lockfile: its `.` importer has only `configDependencies` and `packageManagerDependencies`. Anything else is rejected instead of being read as the workspace. A `resolution.revision` field is accepted metadata; the `integrity` digest remains the package identity. Lockfile majors outside 5 through 9 stay unsupported.

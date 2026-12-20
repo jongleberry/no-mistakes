@@ -1,4 +1,4 @@
-<!-- cspell:ignore resx xcstrings -->
+<!-- cspell:ignore resx xcstrings stringsdict -->
 # `no-mistakes changes diff`
 
 Compare two local directory trees using configured categories and semantic IDs.
@@ -52,10 +52,12 @@ replaced at the root, non-JSON, has duplicate keys anywhere in the document
 attribute paths. The planner then uses whole-fixture selection for that ID.
 Duplicate keys in `attributePaths` are rejected when parsing a report.
 
-Supported keyed formats are pnpm/npm lockfiles, SwiftPM `Package.resolved`
-versions 1–3, NuGet `packages.lock.json` per target framework, JSON objects or
-keyed arrays, Apple `.strings` (UTF-8 or BOM-marked UTF-16), and .NET `.resx`.
-The localization format is old-style `.strings`, not `.xcstrings`.
+Supported keyed formats are pnpm, npm, Cargo, yarn, and bun lockfiles,
+SwiftPM `Package.resolved` versions 1–3, NuGet `packages.lock.json` per target
+framework, JSON objects or keyed arrays, Apple `.strings` (UTF-8 or BOM-marked
+UTF-16), Apple String Catalogs `.xcstrings` (version `1.0`, nested
+`strings.<key>` JSON without duplicate keys), Apple `.stringsdict` XML property
+lists (UTF-8 or BOM-marked UTF-16), and .NET `.resx`.
 
 Category `exclude` globs apply only to the category that declares them; another
 category whose `paths` match the same path still classifies and diffs it. A

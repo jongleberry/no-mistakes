@@ -107,6 +107,8 @@ fn rlib_lockfile_and_tsconfig_alias_error_paths_match_core_contracts() {
         ("Cargo.lock", PackageManager::Cargo, "cargo"),
         ("Gemfile.lock", PackageManager::Gemfile, "gemfile"),
         ("composer.lock", PackageManager::Composer, "composer"),
+        ("Package.resolved", PackageManager::Swift, "swift"),
+        ("packages.lock.json", PackageManager::Nuget, "nuget"),
     ];
     for (file, manager, name) in managers {
         assert_eq!(detect_manager(file), Some(manager));
@@ -116,6 +118,8 @@ fn rlib_lockfile_and_tsconfig_alias_error_paths_match_core_contracts() {
     assert_eq!(detect_manager("unknown.lock"), None);
     assert!(detect_planning_manager("pnpm-lock.yaml").is_some());
     assert!(detect_planning_manager("Cargo.lock").is_none());
+    assert!(detect_planning_manager("Package.resolved").is_none());
+    assert!(detect_planning_manager("packages.lock.json").is_none());
     assert!(is_binary_lockfile("bun.lockb"));
     assert!(binary_lockfile_warning("bun.lockb").contains("bun.lockb"));
     let empty_diff = diff(&[], &[]);

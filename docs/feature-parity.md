@@ -719,14 +719,15 @@ language-frontend routes and reports their static client calls, including Swift
 concatenated, and interpolated URLs stay non-edges.
 
 **Lockfiles.** `lockfile diff` parses npm-family lockfiles and `poetry.lock`,
-`uv.lock`, `Pipfile.lock`, `go.mod`, `Cargo.lock`, `Gemfile.lock`, and
-`composer.lock`. The diff is package name, version, fingerprint, and
-resolution kind. `go.sum` is not parsed; Go package-change impact reads
-require directives from `go.mod`. `pom.xml`, Gradle lockfiles, `mix.lock`,
-and `pubspec.yaml` stay native fallback only. Test planning also understands
-SwiftPM `Package.resolved` pins and NuGet `packages.lock.json` (including
-TFM/RID variants), project `PackageReference`, and central `PackageVersion`
-changes.
+`uv.lock`, `Pipfile.lock`, `go.mod`, `Cargo.lock`, `Gemfile.lock`,
+`composer.lock`, SwiftPM `Package.resolved`, and NuGet `packages.lock.json`
+(including `packages.<variant>.lock.json` when named explicitly). The diff is
+package name, version, fingerprint, and resolution kind. `go.sum` is not parsed;
+Go package-change impact reads require directives from `go.mod`. `pom.xml`,
+Gradle lockfiles, `mix.lock`, and `pubspec.yaml` stay native fallback only.
+Test planning also understands SwiftPM `Package.resolved` pins and NuGet
+`packages.lock.json` (including TFM/RID variants), project `PackageReference`,
+and central `PackageVersion` changes.
 
 **Checks, CLI, and N-API.** Every stable CLI capability needs an async N-API
 equivalent, fixture-backed tests, and docs. CLI `--format json` emits compact
@@ -1747,10 +1748,11 @@ See the [rule](rules/test-no-live-repository-scan.md) for the supported bounds.
 Categorized local changes have CLI and async Node parity:
 [`changes diff`](cli/changes-diff.md) maps to `changesDiff()`, and
 [`tests plan --changes`](../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/tests-plan.md#semantic-change-reports) maps to
-`testsPlan({ changes })`. The shared engine supports pnpm and npm package locks
-(not yarn or bun), SwiftPM versions 1–3, NuGet framework keys, JSON, legacy
-Apple `.strings` files (not `.xcstrings` or `.stringsdict`), and `.NET` `.resx`
-resource catalogs. Unsafe report input selects the full test suite.
+`testsPlan({ changes })`. The shared engine supports pnpm, npm, Cargo, yarn, and
+bun package locks, SwiftPM versions 1–3, NuGet framework keys, JSON, legacy
+Apple `.strings` files, `.xcstrings` String Catalogs, `.stringsdict` XML
+property lists, and `.NET` `.resx` resource catalogs. Unsafe report input
+selects the full test suite.
 
 The [`lint-rule-enforcement`](rules/lint-rule-enforcement.md) check verifies
 error-level lint prerequisites for JavaScript and TypeScript. CLI and Node

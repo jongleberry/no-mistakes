@@ -19,8 +19,7 @@ declare namespace plugin {
   export interface NoObjectAssignErrorOptions extends Policy.NoObjectAssignErrorOptions {}
 
   export type AwaitCalleeImport = Policy.AwaitCalleeImport;
-  export interface NoSequentialIndependentAwaitsOptions
-    extends Policy.NoSequentialIndependentAwaitsOptions {}
+  export type NoSequentialIndependentAwaitsOptions = Policy.NoSequentialIndependentAwaitsOptions;
 
   export type PaginationNoExactLimitHasNextOptions = PaginationOptions;
 

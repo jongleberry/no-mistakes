@@ -14,6 +14,16 @@
       9,
       14,
       "Invoke or export this factory only from its owner."
+    ],
+    [
+      14,
+      14,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      16,
+      14,
+      "Invoke or export this factory only from its owner."
     ]
   ],
   "defaults.ts": [

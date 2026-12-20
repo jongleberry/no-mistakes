@@ -1,6 +1,6 @@
 "use strict";
 
-const { key, unwrap } = require("./local-policy");
+const { binding, key, unwrap } = require("./local-policy");
 
 function projection(id, context) {
   const path = [];
@@ -75,15 +75,41 @@ function defaultValue(context, ref) {
   return pattern.right;
 }
 
+// Only literal objects and direct const aliases prove a spread supplies a key.
+// A conditional source may omit it, so keep earlier candidates in that case.
+function collectSpreadKeys(context, source, hidden, seen) {
+  const value = unwrap(source);
+  if (!value || seen.has(value) || seen.size >= 512) return;
+  seen.add(value);
+  if (value.type === "Identifier") {
+    const defs = binding(context, value)?.defs;
+    const def = defs?.length === 1 ? defs[0] : null;
+    if (def?.parent?.kind === "const" && def.node.id.type === "Identifier")
+      collectSpreadKeys(context, def.node.init, hidden, seen);
+  } else if (value.type === "ObjectExpression") {
+    for (const prop of value.properties) {
+      if (prop.type === "SpreadElement") collectSpreadKeys(context, prop.argument, hidden, seen);
+      else {
+        const name = key(context, prop);
+        if (name != null) hidden.add(name);
+      }
+    }
+  }
+}
+
 function traceObject(context, value, path, exporting, excluded, trace) {
   const [head, ...tail] = path;
   // A spread contributes only keys not replaced to its right.
   const whole = exporting && !path.length;
   const hidden = new Set(excluded);
+  const seen = new Set();
   for (let i = value.properties.length - 1; i >= 0; i--) {
     const prop = value.properties[i];
     if (prop.type === "SpreadElement") {
       if (trace(prop.argument, path, hidden)) return true;
+      const supplied = whole ? hidden : new Set();
+      collectSpreadKeys(context, prop.argument, supplied, seen);
+      if (!whole && supplied.has(head)) return false;
       continue;
     }
     const name = key(context, prop);

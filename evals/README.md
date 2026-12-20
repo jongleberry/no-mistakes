@@ -360,18 +360,6 @@ this run does not show the rules helping a weaker model on these cases. It
 does show the incident case `playwright-review-clock-blamed-seed-flake`
 failing 2 of 3 without the plugin on Haiku, where Sonnet passes 3 of 3.
 
-**Embedded-owner cache example, 2026-12-19.** #7761 added an example to the
-`typescript-rules` cache-eviction line, with a new case,
-`typescript-review-embedded-owner-cache`. Commit `e1faf3ee0a`, Claude CLI
-2.1.353, same models and flags as the full run. The case passed its content
-grader 6/6 under the old text and 6/6 under the new text (`--ablation none
---runs 6` each, the old text from a `control` variant copy), and 3/3 with
-and 3/3 without the plugin; `rules-typescript-write-fetch-timeout` stayed
-3/3 against 0/3. The skill loaded in none of the case's 15 plugin attempts,
-each answered in one turn, so neither text was read: the case is at the
-ceiling and cannot tell the texts apart. 24 attempts, zero errored,
-`$2.05`. Reports at `~/.cache/no-mistakes/evals/2026-12-19-owner-cache/`.
-
 **QA-pass lines, 2026-12-19.** Seven lines from #7869 in `postgresql-rules`,
 `typescript-rules`, `react-rules` and `playwright-rules`, one new case each
 (`postgresql-review-input-constraint-500`,
@@ -431,6 +419,18 @@ plugin (loaded 1/3) and 3/3 without. Its grader then accepted a clamp such as
 `Math.max(0, cut)` as well as a branch, and it ran again (commit `05828870ba`,
 `$0.35`): 3/3 with (loaded 0/3), 3/3 without. `cases.csv` holds that last run;
 the row above is from the full run.
+
+**Embedded-owner cache example, 2026-12-19.** #7761 added an example to the
+`typescript-rules` cache-eviction line, with a new case,
+`typescript-review-embedded-owner-cache`. Commit `e1faf3ee0a`, Claude CLI
+2.1.353, same models and flags as the full run. The case passed its content
+grader 6/6 under the old text and 6/6 under the new text (`--ablation none
+--runs 6` each, the old text from a `control` variant copy), and 3/3 with
+and 3/3 without the plugin; `rules-typescript-write-fetch-timeout` stayed
+3/3 against 0/3. The skill loaded in none of the case's 15 plugin attempts,
+each answered in one turn, so neither text was read: the case is at the
+ceiling and cannot tell the texts apart. 24 attempts, zero errored,
+`$2.05`. Reports at `~/.cache/no-mistakes/evals/2026-12-19-owner-cache/`.
 
 ### Targeted rule-text comparison
 
@@ -553,8 +553,7 @@ The `rules` flow covers `plugins/no-mistakes-rules`. Definitions live in
 fifteen topics have cases: 65 between them (`postgresql` fourteen, `testing`
 nine, `queue` and `playwright` six each, `react` five, `github-actions` four,
 `dependency`, `infra`, `rollout` and `typescript` three each, `native-app`,
-`observability`, `rust`, and `security` two each,
-`integrations` one),
+`observability`, `rust` and `security` two each, `integrations` one),
 plus four off-topic guards. Every case exposes all installed plugin skills.
 Each case has a priority (critical, high, medium or low) in `rules_cases.py`,
 from the impact of the mistake it plants, and a pass target from it; see

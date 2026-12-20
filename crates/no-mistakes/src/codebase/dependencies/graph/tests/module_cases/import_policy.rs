@@ -228,6 +228,23 @@ fn import_meta_glob_uses_visible_files_and_preserves_load_kind() {
                 .any(|entry| { entry.node == NodeId::file(root.join("routes/private.ts")) })
         );
     }
+    for importer in ["apps/web/src/index.ts", "apps/web/src/lib/relative.ts"] {
+        let deps = dependencies(importer);
+        assert!(
+            deps.iter()
+                .any(|entry| entry.node == NodeId::file(root.join("apps/web/src/routes/a.ts")))
+        );
+        assert!(
+            !deps
+                .iter()
+                .any(|entry| entry.node == NodeId::file(root.join("src/routes/a.ts")))
+        );
+    }
+    assert!(
+        !dependencies("apps/web/src/index.ts").iter().any(|entry| {
+            entry.node == NodeId::file(root.join("apps/web/src/routes/private.ts"))
+        })
+    );
     assert!(
         dependencies("unknown.ts")
             .iter()

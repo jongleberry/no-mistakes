@@ -22,14 +22,7 @@ pub(super) fn collect(
     if let Some(graph) = dependency_graph.filter(|_| rule_enabled(config, navigation::RULE_ID)) {
         let result =
             crate::perf_trace::rule("analysis.rules.nextjs-no-interrupt-below-loading", || {
-                navigation::check(
-                    root,
-                    config,
-                    shared.graph_file_universe(),
-                    graph,
-                    inferred_roots,
-                    session,
-                )
+                navigation::check(root, config, shared, graph, inferred_roots, session)
             });
         if let Some(session) = session {
             findings.extend(

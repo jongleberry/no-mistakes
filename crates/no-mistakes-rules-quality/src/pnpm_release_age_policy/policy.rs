@@ -57,7 +57,12 @@ pub fn check_with_complete_names(
         .chain(lock_names.iter().copied())
         .collect();
     let registry = registry::Registry::new(opts, &active_names, lock_names, complete, &mut issues);
-    checks::exclude(&mut issues, &snapshot.exclude, &registry);
+    checks::exclude(
+        &mut issues,
+        &snapshot.exclude,
+        &registry,
+        opts.exclude_key(),
+    );
     if let Some(cooldown) = &snapshot.cooldown {
         checks::dependabot(&mut issues, cooldown, &registry);
     }

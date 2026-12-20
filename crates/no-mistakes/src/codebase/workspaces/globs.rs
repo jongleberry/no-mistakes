@@ -106,49 +106,17 @@ fn load_optional_root_package(
         .and_then(|value| serde_json::from_value::<PackageJson>((*value).clone()).ok())
 }
 
-fn build_glob_set(glob_strs: &[String], excluded: bool) -> globset::GlobSet {
-    let mut builder = GlobSetBuilder::new();
-    for pattern in glob_strs {
-        let normalized = normalize_workspace_glob(pattern);
-        let pattern = if excluded {
-            let Some(stripped) = normalized.strip_prefix('!') else {
-                continue;
-            };
-            stripped
-        } else if normalized.starts_with('!') {
-            continue;
-        } else {
-            normalized.as_str()
-        };
-        let Ok(glob) = GlobBuilder::new(pattern).literal_separator(true).build() else {
-            continue;
-        };
-        builder.add(glob);
-    }
-    builder
-        .build()
-        .expect("globset with individually validated globs should build")
-}
-
-fn normalize_workspace_glob(pattern: &str) -> String {
-    let (negated, pattern) = pattern
-        .strip_prefix('!')
-        .map_or((false, pattern), |stripped| (true, stripped));
-    let normalized = glob_normalize::normalize(pattern);
-    if negated {
-        format!("!{normalized}")
-    } else {
-        normalized
-    }
-}
-
 fn expand_workspace_globs_from_files(
     root: &Path,
     glob_strs: &[String],
     files: &[PathBuf],
 ) -> Vec<PathBuf> {
-    let include = build_glob_set(glob_strs, false);
-    let exclude = build_glob_set(glob_strs, true);
+    let include = no_mistakes_rule_kernel::workspace_glob::WorkspaceGlobSet::build_lossy(
+        glob_strs, false,
+    );
+    let exclude = no_mistakes_rule_kernel::workspace_glob::WorkspaceGlobSet::build_lossy(
+        glob_strs, true,
+    );
 
     let mut dirs: Vec<PathBuf> = files
         .iter()
@@ -156,7 +124,7 @@ fn expand_workspace_globs_from_files(
         .filter_map(|path| path.parent())
         .filter_map(|dir| {
             let rel = dir.strip_prefix(root).ok()?;
-            if include.is_match(rel) && !exclude.is_match(rel) {
+            if include.is_match_path(rel) && !exclude.is_match_path(rel) {
                 Some(dir.to_path_buf())
             } else {
                 None

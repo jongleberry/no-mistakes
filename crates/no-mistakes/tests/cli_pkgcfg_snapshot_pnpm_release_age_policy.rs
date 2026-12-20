@@ -137,3 +137,22 @@ fn pnpm_release_age_policy_globs_match_snapshot() {
     ];
     assert_saved_fixture("pnpm_release_age_policy_globs", &cases);
 }
+
+#[test]
+fn pnpm_release_age_policy_bunfig_matches_snapshot() {
+    let cases = [
+        case("pass_duration", "bunfig-pass", "bunfig-registered.yml"),
+        case(
+            "pass_seconds",
+            "bunfig-seconds-pass",
+            "bunfig-registered.yml",
+        ),
+        case("fail", "bunfig-fail", "bunfig-registered.yml"),
+        case(
+            "invalid_toml",
+            "bunfig-invalid-toml",
+            "bunfig-registered.yml",
+        ),
+    ];
+    assert_saved_fixture("pnpm_release_age_policy_bunfig", &cases);
+}

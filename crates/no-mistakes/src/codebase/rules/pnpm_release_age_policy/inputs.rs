@@ -91,3 +91,19 @@ pub(super) fn lockfile_keys(
     })?;
     Ok(crate::codebase::lockfile::pnpm::package_key_strings(&docs))
 }
+
+pub(super) fn bun_lockfile_keys(
+    sources: &SourceStore,
+    path: &Path,
+) -> Result<Vec<String>, String> {
+    let source = match sources.read_path(path) {
+        Ok(source) => source,
+        Err(error) => return Err(format!("bun lockfile could not be read: {error}")),
+    };
+    let packages = no_mistakes_lockfile::lockfile::bun::parse_checked(&source)
+        .map_err(|_| "bun lockfile could not be parsed".to_string())?;
+    Ok(packages
+        .into_iter()
+        .map(|pkg| format!("{}@{}", pkg.name, pkg.version))
+        .collect())
+}

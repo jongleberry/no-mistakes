@@ -95,9 +95,8 @@ impl ImportCollector {
                     self.record_callable_alias_from_pattern(pattern, value, declared_at);
                 }
             }
-            (BindingPattern::AssignmentPattern(pattern), init) => {
-                self.record_callable_alias_from_pattern(&pattern.left, init, declared_at);
-            }
+            (BindingPattern::AssignmentPattern(p), init) => self.record_callable_alias_from_pattern(&p.left, init, declared_at),
+            (BindingPattern::ObjectPattern(p), init) => self.record_global_bun_destructured_aliases(p, init, declared_at),
             _ => {}
         }
     }
@@ -107,7 +106,7 @@ impl ImportCollector {
             matches!(
                 self.call_target_identity(target),
                 CallTargetIdentity::RepositoryFunction | CallTargetIdentity::ModuleExport
-            )
+            ) || self.is_global_bun_member_alias(target)
         })
     }
 
@@ -198,3 +197,4 @@ impl ImportCollector {
         }
     }
 }
+include!("extract_collector_bun_aliases.rs");

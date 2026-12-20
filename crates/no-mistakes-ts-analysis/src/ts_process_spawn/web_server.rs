@@ -104,24 +104,21 @@ fn extract_web_server_entry(
 
 fn collect_from_export_named(
     e: &oxc_ast::ast::ExportDeclaration,
-    source: &str,
-    file_path: &Path,
-    root: &Path,
-    visible_files: Option<&dyn crate::ts_resolver::VisiblePathLookup>,
+    ctx: &SpawnContext<'_>,
     out: &mut Vec<SpawnEdge>,
 ) {
     match &e.declaration {
         oxc_ast::ast::Declaration::VariableDeclaration(v) => {
             for d in &v.declarations {
-                collect_from_optional_expr(
-                    d.init.as_ref(), source, file_path, root, visible_files, out,
-                );
+                if let Some(init) = d.init.as_ref() {
+                    collect_from_expr(init, ctx, out);
+                }
             }
         }
         oxc_ast::ast::Declaration::FunctionDeclaration(f) => {
             if let Some(body) = &f.body {
                 for s in &body.statements {
-                    collect_from_stmt(s, source, file_path, root, visible_files, out);
+                    collect_from_stmt(s, ctx, out);
                 }
             }
         }
@@ -129,25 +126,18 @@ fn collect_from_export_named(
     }
 }
 
-fn collect_from_try_stmt(
-    t: &TryStatement,
-    source: &str,
-    file_path: &Path,
-    root: &Path,
-    visible_files: Option<&dyn crate::ts_resolver::VisiblePathLookup>,
-    out: &mut Vec<SpawnEdge>,
-) {
+fn collect_from_try_stmt(t: &TryStatement, ctx: &SpawnContext<'_>, out: &mut Vec<SpawnEdge>) {
     for s in &t.block.body {
-        collect_from_stmt(s, source, file_path, root, visible_files, out);
+        collect_from_stmt(s, ctx, out);
     }
     if let Some(handler) = &t.handler {
         for s in &handler.body.body {
-            collect_from_stmt(s, source, file_path, root, visible_files, out);
+            collect_from_stmt(s, ctx, out);
         }
     }
     if let Some(finalizer) = &t.finalizer {
         for s in &finalizer.body {
-            collect_from_stmt(s, source, file_path, root, visible_files, out);
+            collect_from_stmt(s, ctx, out);
         }
     }
 }

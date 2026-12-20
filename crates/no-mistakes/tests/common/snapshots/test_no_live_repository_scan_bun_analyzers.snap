@@ -1,0 +1,180 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "configured": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "tests/bun-scan.test.ts",
+          "import": "Bun.$",
+          "line": 37,
+          "message": "unresolved root: `Bun.$` runs `widget-audit check`, but its cwd cannot be shown to be a fixtures path or an owned temporary directory. Fix: pass a const fixture path or owned mkdtemp directory as `cwd`. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "await Bun.$`widget-audit check`.cwd(unknownDir);",
+          "target": "unresolved root"
+        },
+        {
+          "file": "tests/bun-scan.test.ts",
+          "import": "Bun.spawn",
+          "line": 36,
+          "message": "unresolved root: `Bun.spawn` runs `widget-audit check`, but its cwd cannot be shown to be a fixtures path or an owned temporary directory. Fix: pass a const fixture path or owned mkdtemp directory as `cwd`. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "Bun.spawn([\"widget-audit\", \"check\"], unknownOpts);",
+          "target": "unresolved root"
+        },
+        {
+          "file": "tests/bun-scan.test.ts",
+          "import": "readdirSync",
+          "line": 56,
+          "message": "unresolved root: `readdirSync` enumerates a directory, but the root is a parameter, mutable binding, or expression this analysis cannot follow, so it cannot be shown to be bounded. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(Bun.env.SAFE_ROOT);",
+          "target": "unresolved root"
+        },
+        {
+          "file": "tests/bun-scan.test.ts",
+          "import": "readdirSync",
+          "line": 83,
+          "message": "unresolved root: `readdirSync` enumerates a root derived from `process.env.UNWRITTEN_DIR`, but a concrete test or setup entry cannot be identified, so environment ownership cannot be established. Fix: make the test-to-scan call or import route explicit, then use vi.stubEnv(\"UNWRITTEN_DIR\", fixturePath) with a fixture or owned mkdtemp root in that test or setup before the scan. For a captured alias, read the environment at the scan or pass the owned root directly; keep derived paths inside that owned root. As a last option, at the enumeration add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(Bun.env.UNWRITTEN_DIR);",
+          "target": "unresolved root"
+        },
+        {
+          "file": "tests/bun-scan.test.ts",
+          "import": "readdirSync",
+          "line": 84,
+          "message": "unresolved root: `readdirSync` enumerates a root derived from `process.env.IMPORTED_UNWRITTEN_DIR`, but a concrete test or setup entry cannot be identified, so environment ownership cannot be established. Fix: make the test-to-scan call or import route explicit, then use vi.stubEnv(\"IMPORTED_UNWRITTEN_DIR\", fixturePath) with a fixture or owned mkdtemp root in that test or setup before the scan. For a captured alias, read the environment at the scan or pass the owned root directly; keep derived paths inside that owned root. As a last option, at the enumeration add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(bunEnv.IMPORTED_UNWRITTEN_DIR);",
+          "target": "unresolved root"
+        },
+        {
+          "file": "tests/bun-scan.test.ts",
+          "import": "readdirSync",
+          "line": 85,
+          "message": "unresolved root: `readdirSync` enumerates a root derived from `process.env.DEFAULT_UNWRITTEN_DIR`, but a concrete test or setup entry cannot be identified, so environment ownership cannot be established. Fix: make the test-to-scan call or import route explicit, then use vi.stubEnv(\"DEFAULT_UNWRITTEN_DIR\", fixturePath) with a fixture or owned mkdtemp root in that test or setup before the scan. For a captured alias, read the environment at the scan or pass the owned root directly; keep derived paths inside that owned root. As a last option, at the enumeration add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(BunDefault.env.DEFAULT_UNWRITTEN_DIR);",
+          "target": "unresolved root"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "tests/bun-scan.test.ts",
+          "import": "Bun.$",
+          "line": 21,
+          "message": "live repository scan: `Bun.$` runs `widget-audit check` against the working directory, and a test root reaches it. `analyzers` names that command, and this call passes no owned `cwd`. Fix: run it in static CI, or set `cwd` to a fixtures path or an mkdtemp directory the test owns.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "await Bun.$`widget-audit check`;",
+          "target": "analyzer subprocess"
+        },
+        {
+          "file": "tests/bun-scan.test.ts",
+          "import": "Bun.$",
+          "line": 22,
+          "message": "live repository scan: `Bun.$` runs `widget-audit check` against the working directory, and a test root reaches it. `analyzers` names that command, and this call passes no owned `cwd`. Fix: run it in static CI, or set `cwd` to a fixtures path or an mkdtemp directory the test owns.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "await Bun.$`widget-audit ${\"check\"} ${extraFlag}`;",
+          "target": "analyzer subprocess"
+        },
+        {
+          "file": "tests/bun-scan.test.ts",
+          "import": "Bun.spawn",
+          "line": 17,
+          "message": "live repository scan: `Bun.spawn` runs `widget-audit check` against the working directory, and a test root reaches it. `analyzers` names that command, and this call passes no owned `cwd`. Fix: run it in static CI, or set `cwd` to a fixtures path or an mkdtemp directory the test owns.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "Bun.spawn([\"widget-audit\", \"check\"]);",
+          "target": "analyzer subprocess"
+        },
+        {
+          "file": "tests/bun-scan.test.ts",
+          "import": "Bun.spawn",
+          "line": 19,
+          "message": "live repository scan: `Bun.spawn` runs `widget-audit check` against the working directory, and a test root reaches it. `analyzers` names that command, and this call passes no owned `cwd`. Fix: run it in static CI, or set `cwd` to a fixtures path or an mkdtemp directory the test owns.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "Bun.spawn({ cmd: [\"widget-audit\", \"check\"] });",
+          "target": "analyzer subprocess"
+        },
+        {
+          "file": "tests/bun-scan.test.ts",
+          "import": "Bun.spawnSync",
+          "line": 18,
+          "message": "live repository scan: `Bun.spawnSync` runs `widget-audit check` against the working directory, and a test root reaches it. `analyzers` names that command, and this call passes no owned `cwd`. Fix: run it in static CI, or set `cwd` to a fixtures path or an mkdtemp directory the test owns.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "Bun.spawnSync([\"widget-audit\", \"check\"]);",
+          "target": "analyzer subprocess"
+        },
+        {
+          "file": "tests/bun-scan.test.ts",
+          "import": "Bun.spawnSync",
+          "line": 20,
+          "message": "live repository scan: `Bun.spawnSync` runs `widget-audit check` against the working directory, and a test root reaches it. `analyzers` names that command, and this call passes no owned `cwd`. Fix: run it in static CI, or set `cwd` to a fixtures path or an mkdtemp directory the test owns.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "Bun.spawnSync({ cmd: [\"widget-audit\", \"check\"], cwd: process.cwd() });",
+          "target": "analyzer subprocess"
+        },
+        {
+          "file": "tests/bun-scan.test.ts",
+          "import": "bunShell",
+          "line": 27,
+          "message": "live repository scan: `bunShell` runs `widget-audit check` against the working directory, and a test root reaches it. `analyzers` names that command, and this call passes no owned `cwd`. Fix: run it in static CI, or set `cwd` to a fixtures path or an mkdtemp directory the test owns.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "await bunShell`widget-audit check`;",
+          "target": "analyzer subprocess"
+        },
+        {
+          "file": "tests/bun-scan.test.ts",
+          "import": "bunSpawn",
+          "line": 25,
+          "message": "live repository scan: `bunSpawn` runs `widget-audit check` against the working directory, and a test root reaches it. `analyzers` names that command, and this call passes no owned `cwd`. Fix: run it in static CI, or set `cwd` to a fixtures path or an mkdtemp directory the test owns.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "bunSpawn([\"widget-audit\", \"check\"]);",
+          "target": "analyzer subprocess"
+        },
+        {
+          "file": "tests/bun-scan.test.ts",
+          "import": "bunSpawnSync",
+          "line": 26,
+          "message": "live repository scan: `bunSpawnSync` runs `widget-audit check` against the working directory, and a test root reaches it. `analyzers` names that command, and this call passes no owned `cwd`. Fix: run it in static CI, or set `cwd` to a fixtures path or an mkdtemp directory the test owns.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "bunSpawnSync([\"widget-audit\", \"check\"]);",
+          "target": "analyzer subprocess"
+        },
+        {
+          "file": "tests/bun-scan.test.ts",
+          "import": "runSpawn",
+          "line": 31,
+          "message": "live repository scan: `runSpawn` runs `widget-audit check` against the working directory, and a test root reaches it. `analyzers` names that command, and this call passes no owned `cwd`. Fix: run it in static CI, or set `cwd` to a fixtures path or an mkdtemp directory the test owns.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "runSpawn([\"widget-audit\", \"check\"]);",
+          "target": "analyzer subprocess"
+        },
+        {
+          "file": "tests/bun-scan.test.ts",
+          "import": "runSpawnSync",
+          "line": 33,
+          "message": "live repository scan: `runSpawnSync` runs `widget-audit check` against the working directory, and a test root reaches it. `analyzers` names that command, and this call passes no owned `cwd`. Fix: run it in static CI, or set `cwd` to a fixtures path or an mkdtemp directory the test owns.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "runSpawnSync([\"widget-audit\", \"check\"]);",
+          "target": "analyzer subprocess"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-live-repository-scan"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -165,6 +165,7 @@ fn explicit_inputs(
             checked_paths.extend(
                 [
                     options.workspace_yaml,
+                    options.bunfig_path,
                     options.dependabot_path,
                     options.lockfile_path,
                 ]

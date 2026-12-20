@@ -21,7 +21,9 @@ impl ImportCollector {
         {
             return CallTargetIdentity::ModuleExport;
         }
-        if callee == binding || matches!(binding, "globalThis" | "window" | "self" | "global") {
+        if callee == binding
+            || matches!(binding, "globalThis" | "window" | "self" | "global" | "Bun")
+        {
             return CallTargetIdentity::Global;
         }
         CallTargetIdentity::Unknown

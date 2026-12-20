@@ -76,7 +76,14 @@ pub(super) fn from_identifier(
     }
     let nodes = semantic.nodes();
     let safe = match id.name.as_str() {
-        "process" => process_use_is_safe(nodes, node, id.span),
+        "process" => env_owner_use_is_safe(
+            nodes,
+            node,
+            id.span,
+            &super::member_refs::PROCESS_SAFE,
+            false,
+        ),
+        "Bun" => env_owner_use_is_safe(nodes, node, id.span, &super::member_refs::BUN_SAFE, true),
         "globalThis" | "global" | "self" | "window" => global_use_is_safe(nodes, node, id.span),
         "eval" | "Function" => false,
         "require" => require_use_is_safe(nodes, node, id.span),
@@ -116,8 +123,14 @@ fn module_use_is_safe(nodes: &AstNodes<'_>, node: NodeId, span: Span) -> bool {
         if member.object.span() == span && matches!(member.property.name.as_str(), "exports" | "require"))
 }
 
-/// `process.cwd()`, `typeof process`, and `process.env` used only as a plain read.
-fn process_use_is_safe(nodes: &AstNodes<'_>, node: NodeId, span: Span) -> bool {
+/// Safe reads of `process` / `Bun`: `.env` plain reads, safe members, `typeof`, and safe `Bun` destructuring.
+fn env_owner_use_is_safe(
+    nodes: &AstNodes<'_>,
+    node: NodeId,
+    span: Span,
+    safe_members: &[&str],
+    allow_destruct: bool,
+) -> bool {
     let parent = nodes.parent_id(node);
     match nodes.kind(parent) {
         AstKind::StaticMemberExpression(member) if member.object.span() == span => {
@@ -125,8 +138,16 @@ fn process_use_is_safe(nodes: &AstNodes<'_>, node: NodeId, span: Span) -> bool {
             if name == "env" {
                 env_use_is_safe(nodes, parent)
             } else {
-                super::member_refs::PROCESS_SAFE.contains(&name)
+                safe_members.contains(&name)
             }
+        }
+        AstKind::VariableDeclarator(decl)
+            if allow_destruct && decl.init.as_ref().is_some_and(|init| init.span() == span) =>
+        {
+            matches!(&decl.id, BindingPattern::ObjectPattern(pat) if pat.rest.is_none()
+                && pat.properties.iter().all(|prop| !prop.key.is_computed()
+                    && crate::ast::property_key_name(&prop.key)
+                        .is_some_and(|key| safe_members.contains(&key.as_ref()))))
         }
         AstKind::UnaryExpression(unary) => unary.operator == UnaryOperator::Typeof,
         _ => false,

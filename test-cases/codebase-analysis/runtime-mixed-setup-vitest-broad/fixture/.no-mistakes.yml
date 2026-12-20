@@ -1,0 +1,5 @@
+tests:
+  bun:
+    configs: unit/bunfig.toml
+  vitest:
+    configs: vitest.config.ts

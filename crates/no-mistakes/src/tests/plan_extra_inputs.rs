@@ -40,9 +40,6 @@ fn trace_deleted_importer(
 ) {
     if test_filter.is_match(root, importer) {
         add_deleted_direct(importer, deleted, root, selected);
-        if !test_filter.is_native_member(root, importer) {
-            return;
-        }
     }
     add_deleted_transitive(importer, deleted, graph, test_filter, root, selected);
 }

@@ -485,6 +485,8 @@ fn single_case(case: &str) -> serde_json::Value {
 
 #[test]
 fn postgres_held_client_guard_paths_json_matches_snapshot() {
+    single_case("native_sqlx");
+    single_case("scoped_sqlx");
     let reports = single_case("guard_paths");
     let findings = reports["guard_paths"]["report"]["rules"]
         .as_array()

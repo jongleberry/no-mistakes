@@ -1,0 +1,59 @@
+use super::super::{CheckFactPlan, PathBuf};
+use super::Site;
+
+fn fixture(name: &str) -> (PathBuf, CheckFactPlan) {
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/rules/postgres-held-client-imported-calls/fixture")
+            .join(name),
+    );
+    let source = std::fs::read_to_string(root.join(".no-mistakes.yml")).unwrap();
+    let config = serde_yaml::from_str(&source).unwrap();
+    let mut plan = CheckFactPlan::default();
+    crate::codebase::postgres::configure_prepared_postgres_plan(&root, &config, &mut plan).unwrap();
+    (root, plan)
+}
+
+#[test]
+fn held_client_only_reads_configured_rust_files_after_plan_merge() {
+    let (root, configured) = fixture("scoped-sqlx");
+    let mut plan = CheckFactPlan::default();
+    plan.include(configured);
+    let selected = root.join("src/selected.rs");
+    let excluded = root.join("src/excluded.rs");
+    let files = vec![selected.clone(), excluded.clone()];
+    let sources = crate::codebase::rules::source_store_for_files(&files);
+    let facts =
+        crate::codebase::check_facts::collect_check_facts_with_graph_files_playwright_and_sources(
+            &root,
+            files,
+            Vec::new(),
+            plan,
+            None,
+            sources.clone(),
+        );
+    assert_eq!(sources.physical_read_count(), 1);
+    assert!(!facts.postgres().held.contains_key(&excluded));
+    let sites = facts.postgres().held[&selected].as_ref().unwrap();
+    assert!(matches!(sites.as_slice(), [Site { line: 3, callee, .. }] if callee == "acquire"));
+}
+
+#[test]
+fn held_client_preserves_read_failure_after_inventory() {
+    let (root, plan) = fixture("native-sqlx");
+    let missing = root.join("src/disappeared.rs");
+    let files = vec![root.join("src/lib.rs"), missing.clone()];
+    let sources = crate::codebase::rules::source_store_for_files(&files);
+    let facts =
+        crate::codebase::check_facts::collect_check_facts_with_graph_files_playwright_and_sources(
+            &root,
+            files,
+            Vec::new(),
+            plan,
+            None,
+            sources,
+        );
+    assert!(facts.postgres().held[&missing]
+        .as_ref()
+        .is_err_and(|error| error.contains("Could not read Rust source")));
+}

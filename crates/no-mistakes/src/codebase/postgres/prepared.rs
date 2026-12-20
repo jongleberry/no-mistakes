@@ -10,6 +10,7 @@ use std::{
 
 mod batches;
 mod embedded;
+mod held;
 use no_mistakes_postgres_engine::explain_write_rollback;
 mod sql;
 pub(crate) use explain_write_rollback::ExplainWriteRollbackFile;
@@ -22,6 +23,7 @@ pub(crate) use no_mistakes_postgres_engine::prepared::{Entry, PreparationError};
 pub(crate) struct PreparedPostgresFacts {
     pub(crate) explain_write_rollback: BTreeMap<PathBuf, Entry<ExplainWriteRollbackFile>>,
     pub(crate) ratchet_native_files: BTreeMap<PathBuf, super::ratchet::native::RatchetNativeFile>,
+    pub(crate) held: BTreeMap<PathBuf, Result<Vec<held::Site>, String>>,
     pub schema: BTreeMap<PathBuf, Entry<SqlSchemaFileFacts>>,
     pub statements: BTreeMap<PathBuf, Entry<Vec<SqlStatementFileFacts>>>,
     pub embedded: BTreeMap<(PathBuf, EmbeddedSqlOptions), Entry<Vec<SqlStatementFileFacts>>>,
@@ -62,7 +64,8 @@ pub(crate) fn prepare(
     {
         sql::collect(root, files, sources, plan, &mut out);
     }
-    if plan.postgres_dml
+    if !plan.postgres_held_scans.is_empty()
+        || plan.postgres_dml
         || plan.postgres_fragments
         || plan.postgres_variants
         || plan.postgres_embedded_query_complexity

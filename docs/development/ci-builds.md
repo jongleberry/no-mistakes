@@ -214,8 +214,8 @@ target artifact; Linux supplies its CLI and addon names in one invocation so
 both components share one deadline. Each artifact comes from the validated
 producer run and is verified against its SHA256 metadata. The downloader closes
 network, archive, and temporary-file resources before returning.
-Transfers retry transient connection failures, byte-progress stalls, and HTTP 5xx
-responses up to `DOWNLOAD_ATTEMPTS` with exponential backoff inside the shared
+Artifact metadata requests and transfers retry transient connection failures (timeouts included),
+byte-progress stalls, and HTTP 5xx responses up to `DOWNLOAD_ATTEMPTS` with exponential backoff inside the shared
 `OVERALL_SECONDS` deadline (defined in
 [download-native-runtime.py](../../.github/scripts/download-native-runtime.py)).
 The Python supervisor polls the output file and kills an attempt after

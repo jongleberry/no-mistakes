@@ -45,23 +45,34 @@ class Deadline:
         return remaining
 
 
-def metadata(url, token, deadline):
-    result = subprocess.run([
-        "curl", "--config", "-", "--fail", "--silent", "--show-error",
-        "--ssl-revoke-best-effort", "--connect-timeout", "10", "--max-time", "10", url,
-    ], input=f"header = {json.dumps('Authorization: Bearer ' + token)}\n"
-       'header = "Accept: application/vnd.github+json"\n'
-       'header = "X-GitHub-Api-Version: 2022-11-28"\n',
-       text=True, stdout=subprocess.PIPE, check=True, timeout=deadline.remaining())
-    return json.loads(result.stdout)
+def metadata(url, token, deadline, progress=None):
+    for attempt in range(DOWNLOAD_ATTEMPTS):
+        if progress is not None:
+            progress["attempts"] += 1
+        try:
+            result = subprocess.run([
+                "curl", "--config", "-", "--fail", "--silent", "--show-error",
+                "--ssl-revoke-best-effort", "--connect-timeout", "10", "--max-time", "10", url,
+            ], input=f"header = {json.dumps('Authorization: Bearer ' + token)}\n"
+               'header = "Accept: application/vnd.github+json"\n'
+               'header = "X-GitHub-Api-Version: 2022-11-28"\n',
+               text=True, stdout=subprocess.PIPE, check=True, timeout=deadline.remaining())
+            return json.loads(result.stdout)
+        except subprocess.CalledProcessError as error:
+            if attempt + 1 == DOWNLOAD_ATTEMPTS or not is_transient_transfer_error(error):
+                raise
+            remaining = deadline.remaining()
+            print(f"native runtime download retrying metadata (attempt {attempt + 1}/"
+                  f"{DOWNLOAD_ATTEMPTS} curl exit {error.returncode})", file=sys.stderr)
+            time.sleep(min(2 ** attempt, remaining))
 
 
-def resolve_artifact(repo, run_id, name, token, deadline):
+def resolve_artifact(repo, run_id, name, token, deadline, progress=None):
     matches = []
     for page in range(1, 11):
         url = (f"https://api.github.com/repos/{repo}/actions/runs/{run_id}/artifacts"
                f"?per_page=100&page={page}")
-        artifacts = metadata(url, token, deadline).get("artifacts")
+        artifacts = metadata(url, token, deadline, progress).get("artifacts")
         if not isinstance(artifacts, list):
             raise DownloadError("invalid artifact catalog")
         matches.extend(a for a in artifacts if a.get("name") == name)
@@ -220,9 +231,10 @@ def main(artifact_names=()):
             progress, artifact_timings = {"attempts": 0}, {}
             for stage in timings:
                 state.stage = stage
+                progress["attempts"] = 0
                 stage_started = time.monotonic()
                 if stage == "metadata":
-                    artifact = resolve_artifact(repo, run_id, active, token, deadline)
+                    artifact = resolve_artifact(repo, run_id, active, token, deadline, progress)
                     state.temporary = tempfile.TemporaryDirectory(prefix="native-runtime-")
                     state.archive = Path(state.temporary.name) / "runtime.zip"
                 elif stage == "download":

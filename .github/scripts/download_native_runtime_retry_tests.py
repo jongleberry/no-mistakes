@@ -315,3 +315,55 @@ class RetryTimeoutTestMixin:
         self.assertEqual(len(processes), 2)
         self.assertNotIn("--continue-at", processes[1].argv)
         self.assertEqual(archive.read_bytes(), b"short")
+
+    def metadata_transport(self, exits):
+        pending = list(exits)
+
+        def transport(argv, **kwargs):
+            if "--output" not in argv and pending:
+                self.calls.append((argv, kwargs))
+                code = pending.pop(0)
+                if code:
+                    raise subprocess.CalledProcessError(code, argv)
+            return self.transport(argv, **kwargs)
+
+        return transport
+
+    def test_metadata_timeout_retries_then_succeeds(self):
+        download = self.download
+        with (
+            self.patch_curl(self.metadata_transport([28])),
+            patch.object(download.time, "sleep") as sleep,
+        ):
+            code, report, errors = self.run_main()
+        self.assertEqual(code, 0, errors)
+        self.assertTrue(report["success"])
+        self.assertEqual(len(self.calls), 3)
+        self.assertEqual(self.calls[0][0], self.calls[1][0])
+        sleep.assert_called_once_with(1)
+        self.assertIn("retrying metadata (attempt 1/3 curl exit 28)", errors)
+
+    def test_repeated_metadata_timeouts_report_attempts(self):
+        download = self.download
+        with (
+            self.patch_curl(self.metadata_transport([28, 28, 28])),
+            patch.object(download.time, "sleep") as sleep,
+        ):
+            code, report, errors = self.run_main()
+        self.assertEqual(code, 1)
+        self.assertEqual(report["failed"], {
+            "name": "native-runtime-test-target", "stage": "metadata", "attempts": 3, "bytes": 0})
+        self.assertEqual([entry.args for entry in sleep.call_args_list], [(1,), (2,)])
+        self.assertIn("failed during metadata", errors)
+
+    def test_metadata_http_error_is_not_retried(self):
+        download = self.download
+        with (
+            self.patch_curl(self.metadata_transport([22])),
+            patch.object(download.time, "sleep") as sleep,
+        ):
+            code, report, _ = self.run_main()
+        self.assertEqual(code, 1)
+        self.assertEqual(report["failed"]["attempts"], 1)
+        self.assertEqual(len(self.calls), 1)
+        sleep.assert_not_called()

@@ -185,3 +185,11 @@ fn member_keys_stay_distinct_and_compound_tests_stop_at_the_bound() {
         ],
     );
 }
+
+#[test]
+fn literal_lengths_select_only_reachable_sql() {
+    let p = load("selection.ts");
+    assert_eq!(one(&p, "emptyLength", &[]), "str:SELECT 1");
+    assert_eq!(one(&p, "exactLength", &[lit("one")]), "str:SELECT 1");
+    assert_eq!(exec(&p, "openLength", &[SiteArg::Scalar]).unwrap().len(), 2);
+}

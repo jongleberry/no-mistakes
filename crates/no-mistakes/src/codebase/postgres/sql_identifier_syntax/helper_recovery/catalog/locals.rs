@@ -144,7 +144,12 @@ fn use_shape(lowered: &Lowered, slot: &str) -> bool {
 fn template_read(expr: &Expr, slot: &str, computed: bool) -> bool {
     match expr {
         Expr::Ident(name) => name != slot,
-        Expr::Lit(_) | Expr::Bool(_) | Expr::Null | Expr::Undefined | Expr::Num => true,
+        Expr::Lit(_)
+        | Expr::Bool(_)
+        | Expr::Null
+        | Expr::Undefined
+        | Expr::Num
+        | Expr::Number(_) => true,
         Expr::Member(root, _) => matches!(root.as_ref(), Expr::Ident(name) if name == slot),
         Expr::ComputedMember(root, key) if computed => {
             matches!(root.as_ref(), Expr::Ident(name) if name == slot)

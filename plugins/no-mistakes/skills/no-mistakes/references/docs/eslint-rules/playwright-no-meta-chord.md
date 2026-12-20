@@ -34,7 +34,7 @@ while a page takes a selector first. A stable `const p = flag ? page : other`
 counts when both branches are traced pages, so `p.keyboard.press` and
 `p.locator(...).press` are checked. Mixed or unknown branches are skipped.
 It skips standalone keys, computed strings and receivers it cannot trace to
-a Playwright fixture. Platform-specific suites can keep native shortcuts.
+a Playwright fixture or a parameter typed with a named Locator import from a registration package (aliases included). Platform-specific suites can keep native shortcuts.
 
 ## Related rules
 

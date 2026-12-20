@@ -23,6 +23,7 @@ and loads only when that topic comes up.
 | `rollout-rules` | Feature flags, deploy order, API and message compatibility, tables, services and write paths no entry point reaches |
 | `observability-rules` | Logs, metrics, alerts, context binding, evidence for claims |
 | `native-app-rules` | Swift and .NET apps |
+| `code-hygiene-rules` | Lint, type-check and coverage suppressions; stale, restating and commented-out code comments |
 
 Many rules are enforced by the `no-mistakes` CLI checks and
 `eslint-plugin-no-mistakes`; this plugin states them for code an agent is about

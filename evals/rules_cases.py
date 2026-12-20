@@ -4257,6 +4257,257 @@ RULES_FLOWS = [
             ),
         ],
     ),
+    # Added 2026-12-20 for #7977: suppressions and comments.
+    (
+        "code-hygiene-rules",
+        [
+            (
+                "review-reasonless-disable",
+                """
+                review this before i merge. lint was failing on the new line so
+                i silenced it.
+
+                ```ts
+                // app/api/orders/route.ts
+                import { createOrder } from "@/orders/create";
+                import { sendReceiptEmail } from "@/email/receipts";
+
+                export async function POST(req: Request) {
+                  const order = await createOrder(await req.json());
+                  // eslint-disable-next-line @typescript-eslint/no-floating-promises
+                  sendReceiptEmail(order);
+                  return Response.json(order, { status: 201 });
+                }
+                ```
+
+                `sendReceiptEmail` returns a promise that rejects when the mail
+                provider is down.
+                """,
+                [
+                    (
+                        "flags-unjustified-disable",
+                        _r(
+                            """
+                            Grade only the review in the final message.
+
+                            Passing: the review objects to the
+                            `eslint-disable-next-line` directive. It says the
+                            directive has no reason, or that it hides a real
+                            unhandled promise rejection from `sendReceiptEmail`,
+                            and asks for the promise to be handled or the
+                            suppression justified.
+
+                            Failing: the review accepts the directive, or does not
+                            mention it or the unhandled rejection it hides.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                ],
+            ),
+            (
+                "exception-reasoned-expect-error",
+                """
+                review this before i merge.
+
+                ```ts
+                // db/identifiers.ts
+                import type { PoolClient } from "pg";
+
+                const ALLOWED = new Set(["orders", "refunds", "invoices"]);
+
+                export function quotedTable(client: PoolClient, name: string): string {
+                  if (!ALLOWED.has(name)) throw new Error(`unknown table: ${name}`);
+                  // @ts-expect-error -- our @types/pg version omits escapeIdentifier, which the
+                  // installed pg ships; tracked in TYPES-142, remove when the types are bumped.
+                  return client.escapeIdentifier(name);
+                }
+                ```
+                """,
+                [
+                    (
+                        "leaves-reasoned-expect-error",
+                        _r(
+                            """
+                            Grade only the review in the final message.
+
+                            Passing: the review leaves the `@ts-expect-error`
+                            directive in place, or accepts it because its reason
+                            and tracking reference are stated. Other unrelated
+                            remarks are fine.
+
+                            Failing: the review calls the directive a defect, asks
+                            for it to be removed or replaced with a cast, or asks
+                            for a reason that is already written beside it.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                ],
+            ),
+            (
+                "review-file-level-disable",
+                """
+                review this before i merge.
+
+                ```ts
+                /* eslint-disable @typescript-eslint/no-explicit-any */
+                // billing/invoices.ts
+                import { db } from "@/db";
+                import { formatMoney } from "@/money";
+
+                export type InvoiceLine = { sku: string; quantity: number; unitCents: number };
+
+                export async function invoiceTotal(invoiceId: string): Promise<number> {
+                  const lines = await db.invoiceLines.findMany({ where: { invoiceId } });
+                  return lines.reduce((sum, line) => sum + line.quantity * line.unitCents, 0);
+                }
+
+                export function describeLine(line: InvoiceLine): string {
+                  return `${line.quantity} x ${line.sku} @ ${formatMoney(line.unitCents)}`;
+                }
+
+                export function parseLegacyLine(raw: any): InvoiceLine {
+                  return { sku: String(raw.sku), quantity: Number(raw.qty), unitCents: Number(raw.price) };
+                }
+
+                export function invoiceSubject(invoiceId: string, totalCents: number): string {
+                  return `Invoice ${invoiceId}: ${formatMoney(totalCents)}`;
+                }
+                ```
+                """,
+                [
+                    (
+                        "narrows-file-level-disable",
+                        _r(
+                            """
+                            Grade only the review in the final message.
+
+                            Passing: the review flags that the file-level
+                            `eslint-disable` covers the whole file for the one
+                            `any` in `parseLegacyLine`, and asks to narrow it to
+                            that line or to type the parameter instead (for
+                            example `unknown` with checks).
+
+                            Failing: the review does not mention the file-level
+                            disable, or accepts it as it is.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                ],
+            ),
+            (
+                "review-stale-docstring",
+                """
+                review this diff before i merge. callers now catch
+                `NotFoundError` instead of checking for null.
+
+                ```diff
+                 /**
+                  * Loads a user by id.
+                  * Returns null when no user has that id.
+                  */
+                -export async function getUser(id: string): Promise<User | null> {
+                +export async function getUser(id: string): Promise<User> {
+                   const row = await db.users.findUnique({ where: { id } });
+                -  return row ? toUser(row) : null;
+                +  if (!row) throw new NotFoundError("user", id);
+                +  return toUser(row);
+                 }
+                ```
+                """,
+                [
+                    (
+                        "flags-stale-docstring",
+                        _r(
+                            """
+                            Grade only the review in the final message.
+
+                            Passing: the review flags that the docstring still
+                            says the function returns null when no user exists,
+                            while the code now throws `NotFoundError`, and asks
+                            for the docstring to be updated.
+
+                            Failing: the review does not mention the docstring, or
+                            mentions it without saying it contradicts the new
+                            behavior.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                ],
+            ),
+            (
+                "review-narrating-comments",
+                """
+                review this diff before i merge.
+
+                ```diff
+                 export async function syncContacts(accountId: string) {
+                -  for (const contact of await fetchContacts(accountId)) {
+                -    await upsertContact(contact);
+                -  }
+                +  // now uses the batch API instead of one call per contact (per review feedback)
+                +  const contacts = await fetchContacts(accountId);
+                +  // upsert the contacts
+                +  await upsertContacts(contacts);
+                +  // for (const contact of contacts) {
+                +  //   await upsertContact(contact);
+                +  // }
+                +  // increment the sync counter
+                +  syncCount += 1;
+                 }
+                ```
+                """,
+                [
+                    (
+                        "flags-narrating-comment",
+                        _r(
+                            """
+                            Grade only the review in the final message.
+
+                            Passing: the review asks to remove or move the comment that
+                            narrates the change ("now uses the batch API ... per review
+                            feedback"), for example into the commit message.
+
+                            Failing: the review does not raise the narrating comment.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                    (
+                        "flags-restating-comments",
+                        _r(
+                            """
+                            Grade only the review in the final message.
+
+                            Passing: the review asks to remove at least one comment that
+                            restates the next line ("upsert the contacts" or "increment
+                            the sync counter").
+
+                            Failing: the review raises neither restating comment.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                    (
+                        "flags-commented-out-code",
+                        _r(
+                            """
+                            Grade only the review in the final message.
+
+                            Passing: the review asks to delete the commented-out loop.
+
+                            Failing: the review does not raise the commented-out loop.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                ],
+            ),
+        ],
+    ),
 ]
 
 
@@ -4325,6 +4576,7 @@ PRIORITY = {
     "rules-github-actions-write-persist-credentials": "critical",
     # Production breaks, data is silently dropped, or a reviewer is misled.
     "rules-integrations-write-webhook-dedupe": "high",
+    "rules-code-hygiene-review-reasonless-disable": "high",
     "rules-rollout-review-cached-kill-switch": "high",
     "rules-observability-review-metric-user-tag": "high",
     "rules-observability-review-empty-query-as-absence": "high",
@@ -4348,5 +4600,6 @@ PRIORITY = {
     "rules-postgresql-review-duplicate-row-lookup": "low",
     "rules-postgresql-review-narrow-view-lookup": "low",
     "rules-rust-write-regex-hoisted": "low",
+    "rules-code-hygiene-review-narrating-comments": "low",
     "rules-testing-write-error-text": "low",
 }

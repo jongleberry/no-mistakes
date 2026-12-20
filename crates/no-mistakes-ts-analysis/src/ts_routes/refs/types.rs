@@ -94,5 +94,7 @@ struct RouterBindings<'a> {
     objects: HashSet<&'a str>,
     methods: HashSet<&'a str>,
     redirects: HashSet<&'a str>,
+    axios: HashSet<&'a str>,
+    url_shadowed: bool,
     fetch_shadowed: bool,
 }

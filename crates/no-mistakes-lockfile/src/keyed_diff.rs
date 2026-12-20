@@ -7,6 +7,8 @@ mod catalogs;
 mod encoding;
 mod nuget;
 mod strings;
+mod stringsdict;
+mod xcstrings;
 
 #[doc(hidden)]
 pub use nuget::{nuget_entries, NugetLockError};
@@ -18,11 +20,19 @@ pub enum KeyFormat {
     Pnpm,
     #[serde(alias = "package-lock")]
     Npm,
+    #[serde(alias = "cargo-lock")]
+    Cargo,
+    #[serde(alias = "yarn-lock")]
+    Yarn,
+    #[serde(alias = "bun-lock")]
+    Bun,
     #[serde(alias = "swiftpm")]
     Swift,
     Nuget,
     Json,
     Strings,
+    Xcstrings,
+    Stringsdict,
     Resx,
 }
 
@@ -88,6 +98,9 @@ pub fn diff_with_presence(
     match format {
         KeyFormat::Pnpm => crate::lockfile::keyed_diff::diff_pnpm_keys(old, new),
         KeyFormat::Npm => crate::lockfile::keyed_diff::diff_npm_keys(old, new),
+        KeyFormat::Cargo => crate::lockfile::keyed_diff::diff_cargo_keys(old, new),
+        KeyFormat::Yarn => crate::lockfile::keyed_diff::diff_yarn_keys(old, new),
+        KeyFormat::Bun => crate::lockfile::keyed_diff::diff_bun_keys(old, new),
         KeyFormat::Swift => diff_parsed(format, old, new, |source| {
             let pins = parse_resolved_pins(source)
                 .map_err(|error| anyhow::anyhow!("invalid Swift lockfile: {error:?}"))?;
@@ -104,6 +117,8 @@ pub fn diff_with_presence(
             catalogs::json_entries(source, options)
         }),
         KeyFormat::Strings => diff_parsed(format, old, new, strings::entries),
+        KeyFormat::Xcstrings => diff_parsed(format, old, new, xcstrings::entries),
+        KeyFormat::Stringsdict => diff_parsed(format, old, new, stringsdict::entries),
         KeyFormat::Resx => diff_parsed(format, old, new, catalogs::resx_entries),
     }
 }

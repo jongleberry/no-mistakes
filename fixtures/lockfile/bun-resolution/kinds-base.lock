@@ -1,0 +1,28 @@
+{
+  "lockfileVersion": 1,
+  "workspaces": {
+    "": {
+      "name": "root-app"
+    },
+    "packages/alpha": {
+      "name": "@sample/alpha",
+      "version": "1.2.0"
+    },
+    "packages/leaf": {
+      "name": "@sample/leaf",
+      "version": "0.4.0"
+    }
+  },
+  "overrides": {
+    "sample-reg": "1.0.0"
+  },
+  "packages": {
+    "sample-reg": ["sample-reg@1.0.0", "", {}, "sha512-reg"],
+    "@sample/alpha": ["@sample/alpha@workspace:packages/alpha"],
+    "sample-root": ["sample-root@root:."],
+    "sample-dir": ["sample-dir@file:../local-dir"],
+    "sample-tar": ["sample-tar@https://example.invalid/sample.tgz"],
+    "sample-git": ["sample-git@git+ssh://git@example.invalid/org/repo.git#rev1"],
+    "sample-other": ["sample-other@custom:opaque"]
+  }
+}

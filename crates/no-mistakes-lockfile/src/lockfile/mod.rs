@@ -1,8 +1,10 @@
 pub use ecosystem::{parse_cargo_dependencies, CargoDependencies, CargoRecord, CargoUnusedPatch};
 pub mod bun;
 mod ecosystem;
+mod js_resolution;
 #[doc(hidden)]
 pub mod keyed_diff;
+mod manager;
 pub mod npm;
 pub mod pnpm;
 #[doc(hidden)]
@@ -11,6 +13,10 @@ mod revisions;
 pub mod validate;
 pub mod yarn;
 
+pub use manager::{
+    binary_lockfile_warning, detect_manager, detect_planning_manager, is_binary_lockfile,
+    PackageManager, LOCKFILE_BASENAMES,
+};
 pub use pnpm::{parse_importers, PnpmImporter, PnpmImporterDependency};
 pub use revisions::{
     detect_lockfiles_at_refs, detect_worktree_lockfiles, git_lockfile_path, git_ref_exists,
@@ -62,88 +68,6 @@ impl LockfileDiff {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum PackageManager {
-    Npm,
-    Pnpm,
-    Yarn,
-    Bun,
-    Poetry,
-    Uv,
-    Pipfile,
-    Go,
-    Cargo,
-    Gemfile,
-    Composer,
-}
-
-impl PackageManager {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Npm => "npm",
-            Self::Pnpm => "pnpm",
-            Self::Yarn => "yarn",
-            Self::Bun => "bun",
-            Self::Poetry => "poetry",
-            Self::Uv => "uv",
-            Self::Pipfile => "pipfile",
-            Self::Go => "go",
-            Self::Cargo => "cargo",
-            Self::Gemfile => "gemfile",
-            Self::Composer => "composer",
-        }
-    }
-}
-
-pub const LOCKFILE_BASENAMES: &[&str] = &[
-    "pnpm-lock.yaml",
-    "package-lock.json",
-    "npm-shrinkwrap.json",
-    "yarn.lock",
-    "bun.lock",
-    "poetry.lock",
-    "uv.lock",
-    "Pipfile.lock",
-    "go.mod",
-    "Cargo.lock",
-    "Gemfile.lock",
-    "composer.lock",
-];
-
-pub fn detect_manager(basename: &str) -> Option<PackageManager> {
-    match basename {
-        "package-lock.json" | "npm-shrinkwrap.json" => Some(PackageManager::Npm),
-        "pnpm-lock.yaml" => Some(PackageManager::Pnpm),
-        "yarn.lock" => Some(PackageManager::Yarn),
-        "bun.lock" => Some(PackageManager::Bun),
-        "poetry.lock" => Some(PackageManager::Poetry),
-        "uv.lock" => Some(PackageManager::Uv),
-        "Pipfile.lock" => Some(PackageManager::Pipfile),
-        "go.mod" => Some(PackageManager::Go),
-        "Cargo.lock" => Some(PackageManager::Cargo),
-        "Gemfile.lock" => Some(PackageManager::Gemfile),
-        "composer.lock" => Some(PackageManager::Composer),
-        _ => None,
-    }
-}
-
-pub fn detect_planning_manager(basename: &str) -> Option<PackageManager> {
-    detect_manager(basename).filter(|manager| {
-        matches!(
-            manager,
-            PackageManager::Npm | PackageManager::Pnpm | PackageManager::Yarn | PackageManager::Bun
-        )
-    })
-}
-
-pub fn is_binary_lockfile(basename: &str) -> bool {
-    basename == "bun.lockb"
-}
-
-pub fn binary_lockfile_warning(basename: &str) -> String {
-    format!("`{basename}` is a binary lockfile and cannot be parsed for dependency changes")
-}
-
 pub fn read_worktree_lockfile(path: &std::path::Path) -> std::io::Result<Option<String>> {
     match std::fs::read_to_string(path) {
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
@@ -165,6 +89,8 @@ pub fn parse_lockfile(manager: PackageManager, content: &str) -> Vec<ResolvedPac
         PackageManager::Cargo => ecosystem::parse_toml(ecosystem::TomlKind::Cargo, content),
         PackageManager::Gemfile => ecosystem::parse_gemfile(content),
         PackageManager::Composer => ecosystem::parse_composer(content),
+        PackageManager::Swift => ecosystem::parse_swift(content),
+        PackageManager::Nuget => ecosystem::parse_nuget(content),
     }
 }
 

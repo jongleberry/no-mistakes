@@ -1,4 +1,4 @@
-use super::{npm, pnpm, ResolutionKind, ResolvedPackage};
+use super::{bun, ecosystem, npm, pnpm, yarn, ResolutionKind, ResolvedPackage};
 use crate::keyed_diff::{diff_entries, diff_parsed, KeyChanges, KeyFormat};
 use anyhow::Result;
 use std::collections::{BTreeMap, HashSet};
@@ -22,6 +22,30 @@ pub fn diff_npm_keys(
     diff_parsed(KeyFormat::Npm, old, new, npm_entries)
 }
 
+#[doc(hidden)]
+pub fn diff_cargo_keys(
+    old: Option<&[u8]>,
+    new: Option<&[u8]>,
+) -> Result<(KeyChanges, [Vec<String>; 2])> {
+    diff_parsed(KeyFormat::Cargo, old, new, cargo_entries)
+}
+
+#[doc(hidden)]
+pub fn diff_yarn_keys(
+    old: Option<&[u8]>,
+    new: Option<&[u8]>,
+) -> Result<(KeyChanges, [Vec<String>; 2])> {
+    diff_parsed(KeyFormat::Yarn, old, new, yarn_entries)
+}
+
+#[doc(hidden)]
+pub fn diff_bun_keys(
+    old: Option<&[u8]>,
+    new: Option<&[u8]>,
+) -> Result<(KeyChanges, [Vec<String>; 2])> {
+    diff_parsed(KeyFormat::Bun, old, new, bun_entries)
+}
+
 fn pnpm_entries(source: &str) -> Result<Packages> {
     let packages = pnpm::parse_checked(source)
         .map_err(|error| anyhow::anyhow!("invalid pnpm lockfile: {error:?}"))?;
@@ -30,6 +54,24 @@ fn pnpm_entries(source: &str) -> Result<Packages> {
 
 fn npm_entries(source: &str) -> Result<Packages> {
     Ok(group_owned(npm::parse_checked(source)?))
+}
+
+fn cargo_entries(source: &str) -> Result<Packages> {
+    let packages = ecosystem::parse_toml_checked(ecosystem::TomlKind::Cargo, source)
+        .map_err(|_| anyhow::anyhow!("invalid Cargo lockfile"))?;
+    Ok(group_owned(packages))
+}
+
+fn yarn_entries(source: &str) -> Result<Packages> {
+    let packages = yarn::parse_checked(source)
+        .map_err(|error| anyhow::anyhow!("invalid yarn lockfile: {error:?}"))?;
+    Ok(group_owned(packages))
+}
+
+fn bun_entries(source: &str) -> Result<Packages> {
+    let packages = bun::parse_checked(source)
+        .map_err(|error| anyhow::anyhow!("invalid bun lockfile: {error:?}"))?;
+    Ok(group_owned(packages))
 }
 
 fn group_owned(packages: Vec<ResolvedPackage>) -> Packages {

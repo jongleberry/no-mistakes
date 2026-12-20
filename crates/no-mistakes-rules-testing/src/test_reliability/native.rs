@@ -1,5 +1,5 @@
 use super::{Location, Origin, Shape};
-use crate::test_no_duplicate_bodies::native::csharp_attr_resolver;
+use crate::test_no_duplicate_bodies::native::CsharpUsings;
 use tree_sitter::{Node, Parser};
 
 pub fn is_native_retry_source(path: &std::path::Path) -> bool {
@@ -92,31 +92,40 @@ fn collect_nunit(source: &str) -> Result<Vec<Location>, String> {
     if tree.root_node().has_error() {
         return Err("incomplete or invalid C# syntax tree".to_string());
     }
-    let usings = csharp_attr_resolver(source, tree.root_node());
+    let mut usings = CsharpUsings::default();
     let mut locations = Vec::new();
-    let mut stack = vec![tree.root_node()];
-    while let Some(node) = stack.pop() {
-        if node.kind() == "attribute" {
-            if let Some(raw) = node
-                .child_by_field_name("name")
-                .and_then(|n| source.get(n.byte_range()))
-            {
-                let targets = usings.resolve_attr(raw);
-                let is_nunit_retry = targets.iter().any(|t| t == "NUnit.Framework.Retry");
-                if is_nunit_retry {
-                    let count = first_attr_int(node, source);
-                    locations.push(make_location(
-                        Shape::Retry("nunit.Retry", count),
-                        node.start_position().row + 1,
-                    ));
-                }
-            }
-        }
-        let mut cursor = node.walk();
-        stack.extend(node.named_children(&mut cursor));
-    }
+    walk_nunit(tree.root_node(), source, &mut usings, &mut locations);
     locations.sort_by_key(|loc| loc.line);
     Ok(locations)
+}
+
+fn walk_nunit(
+    node: Node<'_>,
+    source: &str,
+    usings: &mut CsharpUsings,
+    locations: &mut Vec<Location>,
+) {
+    let mark = usings.enter_if_scope(node, source);
+    if node.kind() == "attribute" {
+        if let Some(raw) = node
+            .child_by_field_name("name")
+            .and_then(|n| source.get(n.byte_range()))
+        {
+            let targets = usings.resolve_attr(raw);
+            if targets.iter().any(|t| t == "NUnit.Framework.Retry") {
+                let count = first_attr_int(node, source);
+                locations.push(make_location(
+                    Shape::Retry("nunit.Retry", count),
+                    node.start_position().row + 1,
+                ));
+            }
+        }
+    }
+    let mut cursor = node.walk();
+    for child in node.named_children(&mut cursor) {
+        walk_nunit(child, source, usings, locations);
+    }
+    usings.leave_if_scope(mark);
 }
 
 fn first_attr_int(attr: Node<'_>, source: &str) -> Option<u64> {

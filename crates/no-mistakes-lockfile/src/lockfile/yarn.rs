@@ -1,3 +1,4 @@
+use super::js_resolution::{classify_reference, split_package_specifier};
 use super::{ResolutionKind, ResolvedPackage};
 
 mod classic;
@@ -86,12 +87,23 @@ fn parse_berry_entry(key_str: &str, value: &serde_yaml::Value) -> ResolvedPackag
     } else {
         checksum.to_string()
     };
+    let kind = berry_resolution_kind(key_str, resolution);
     ResolvedPackage {
         name,
         version,
         fingerprint,
-        kind: ResolutionKind::Registry,
+        kind,
     }
+}
+
+fn berry_resolution_kind(key_str: &str, resolution: &str) -> ResolutionKind {
+    let source = if resolution.is_empty() {
+        key_str.split(", ").next().unwrap_or(key_str)
+    } else {
+        resolution
+    };
+    let reference = split_package_specifier(source).map_or(source, |(_, ref_part)| ref_part);
+    classify_reference(reference)
 }
 
 fn extract_yarn_name(key: &str) -> String {

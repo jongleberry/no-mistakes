@@ -1,0 +1,23 @@
+__metadata:
+  version: 8
+
+"alpha@npm:^1.0.0":
+  version: 1.0.0
+  resolution: "alpha@npm:1.0.0"
+  checksum: aaa111
+  languageName: node
+  linkType: hard
+
+"moving@npm:^1.0.0":
+  version: 1.0.0
+  resolution: "moving@npm:1.0.0"
+  checksum: bbb222
+  languageName: node
+  linkType: hard
+
+"removed@npm:^1.0.0":
+  version: 1.0.0
+  resolution: "removed@npm:1.0.0"
+  checksum: ccc333
+  languageName: node
+  linkType: hard

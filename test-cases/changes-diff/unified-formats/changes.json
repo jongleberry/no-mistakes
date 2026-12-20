@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "bun": {
+    "changed": ["alpha"],
+    "added": [],
+    "removed": []
+  },
+  "cargo": {
+    "changed": ["alpha"],
+    "added": [],
+    "removed": []
+  },
+  "stringsdict": {
+    "changed": ["alpha"],
+    "added": [],
+    "removed": []
+  },
+  "xcstrings": {
+    "changed": ["alpha"],
+    "added": [],
+    "removed": []
+  },
+  "yarn": {
+    "changed": ["alpha"],
+    "added": [],
+    "removed": []
+  },
+  "unclassified": [],
+  "complete": true
+}

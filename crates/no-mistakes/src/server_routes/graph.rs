@@ -1,3 +1,4 @@
+use crate::codebase::testing_analysis::test_filter::TestFileFilter;
 use crate::codebase::ts_resolver::{
     find_tsconfig_from_visible, ImportResolution, ImportResolver, ScopedImportResolver, TsConfig,
     TsConfigCatalog,
@@ -89,11 +90,12 @@ fn analyze_project_with_prepared_inner<T>(
         .as_ref()
         .and_then(|config| build_filter(&ConfigView::new(config).server_route_globs()).ok())
         .flatten();
-    let test_filter = prepared.config.as_ref().map(|config| {
-        crate::codebase::testing_analysis::test_filter::TestFileFilter::new(root, config)
-    });
+    let test_filter = prepared
+        .config
+        .as_ref()
+        .map(|config| prepared.session.test_file_filter(root, config));
     let filter = build_filter(filters)?;
-    let client_paths = client_source_paths(prepared, filter.as_ref(), test_filter.as_ref());
+    let client_paths = client_source_paths(prepared, filter.as_ref(), test_filter.as_deref());
     let mut facts = HashMap::new();
     for path in prepared.source_files.iter() {
         let rel = path.strip_prefix(root).unwrap_or(path);
@@ -138,14 +140,19 @@ pub fn configure_fact_context(
     root: &Path,
     config: &crate::config::v2::NoMistakesConfig,
 ) {
+    configure_route_filter(context, config, || TestFileFilter::new(root, config));
+}
+
+fn configure_route_filter(
+    context: &mut crate::codebase::ts_source::facts::TsFactContext,
+    config: &crate::config::v2::NoMistakesConfig,
+    test_filter: impl FnOnce() -> TestFileFilter,
+) {
     if let Some(glob) = build_filter(&ConfigView::new(config).server_route_globs())
         .ok()
         .flatten()
     {
-        context.set_server_route_filter(
-            glob,
-            Some(crate::codebase::testing_analysis::test_filter::TestFileFilter::new(root, config)),
-        );
+        context.set_server_route_filter(glob, Some(test_filter()));
     }
 }
 

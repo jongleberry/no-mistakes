@@ -8,6 +8,12 @@ column. Keep `extraGeneratedColumns` for definitions missing that evidence.
 
 ## Why and when
 
+A passing check can fail with `--connection-env` even when neither
+`schemaCatalogPath` nor `schemaCatalogPaths` is set. The live database can
+reveal that a column used in a predicate is generated from the primary key.
+It can also confirm that a column listed in `extraGeneratedColumns` is
+generated, making that manual entry stale even if no query uses it.
+
 A static `ALTER TABLE ... SET SCHEMA` moves the table with its generated
 columns intact. After the move, an unqualified reference can reach a different
 table with the same name earlier in the search path. Moving a table to its
@@ -60,7 +66,7 @@ its ordering of a generated column is checked like a SELECT query.
 
 With no options, the rule still tracks `uuid_extract_timestamp` of a
 single-column primary key and checks `where`, `join`, and `order-by`. It
-reports nothing until schema SQL defines such a column and a query uses it.
+reports nothing until the schema identifies such a column and a query uses it.
 
 Every complete [SQL alternative](../postgres-facts.md#finite-sql-alternatives)
 of a branching executor call is checked, up to 16 versions. If only one path

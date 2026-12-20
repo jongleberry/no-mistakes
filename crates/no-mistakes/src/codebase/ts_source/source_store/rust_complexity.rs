@@ -1,18 +1,49 @@
 use super::{once_lock_slot, SourceStore};
 use dashmap::DashMap;
-use no_mistakes_metrics::{collect_rust_complexity_report_at, RustComplexityReport};
+use no_mistakes_metrics::{
+    collect_rust_complexity_report_at, native, FunctionComplexity, RustComplexityReport,
+};
 use std::panic::resume_unwind;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
 use std::thread;
 
 type RustComplexity = Result<RustComplexityReport, String>;
-pub(super) type Slots = DashMap<(PathBuf, String), Arc<OnceLock<RustComplexity>>>;
+type Cache<T> = DashMap<(PathBuf, String), Arc<OnceLock<T>>>;
+
+#[derive(Default)]
+pub(super) struct Slots {
+    rust: Cache<RustComplexity>,
+    native: Cache<Result<native::Projections, String>>,
+}
 
 impl SourceStore {
+    pub(crate) fn native_complexity(
+        &self,
+        path: &Path,
+        source: &str,
+        file: &str,
+        optional: bool,
+    ) -> Result<Vec<FunctionComplexity>, String> {
+        let slot = once_lock_slot(
+            &self.rust_complexity.get_or_init(Slots::default).native,
+            (path.to_path_buf(), file.to_owned()),
+        );
+        let projections = slot
+            .get_or_init(|| native::collect(source, file))
+            .as_ref()
+            .map_err(Clone::clone)?;
+        Ok(if optional {
+            &projections.optional_chaining
+        } else {
+            &projections.standard
+        }
+        .clone())
+    }
+
     pub(crate) fn rust_complexity(&self, path: &Path, source: &str, file: &str) -> RustComplexity {
         let slot = once_lock_slot(
-            self.rust_complexity.get_or_init(DashMap::new),
+            &self.rust_complexity.get_or_init(Slots::default).rust,
             (path.to_path_buf(), file.to_owned()),
         );
         slot.get_or_init(|| {

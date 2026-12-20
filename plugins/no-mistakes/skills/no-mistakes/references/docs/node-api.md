@@ -319,15 +319,19 @@ const { analyzeProject } = require("no-mistakes");
 ## CLI Mapping
 
 `check()` and `{ type: "check" }` reports from `analyzeProject()` include an
-optional `CheckReport.incomplete` array when a requested consumer cannot finish
-because a prerequisite failed. Each exported `CheckFailure` identifies the
-consumer (a rule identifier, configured trait, or check domain), optional source file and
-configuration property, and diagnostic message. Successful consumers still
-return their findings. These failures are neither findings nor advisories and
-cannot be suppressed. The field is omitted when no prerequisite failures were
-captured; its absence does not mean arbitrary dynamic JavaScript configuration
-was evaluated. These isolated source or configuration failures resolve to the
-partial report rather than rejecting the API call. Global invocation or
+optional `CheckReport.incomplete` array when a requested consumer cannot finish.
+Each exported `CheckFailure` identifies the consumer (a rule identifier,
+configured trait, or check domain), optional source file and configuration
+property, and diagnostic message. Successful consumers still
+return their findings. Entries caused by prerequisite failures are neither
+findings nor advisories and cannot be suppressed. Separately, a rule may
+document a file-scoped analysis limitation that `no-mistakes-disable-file` can
+hide; with `includeSuppressed: true`, the hidden entry is recorded in
+`suppressed` with domain `incomplete`. Suppression hides only that diagnostic
+and does not make the analysis complete. The field is omitted when no
+incomplete entries were captured; its absence does not mean arbitrary dynamic
+JavaScript configuration was evaluated. These isolated source or configuration
+failures resolve to the partial report rather than rejecting the API call. Global invocation or
 configuration errors that make the request unusable still reject the API call.
 The CLI reports incomplete consumers and exits 1 for the same isolated
 failures. Prerequisites follow each consumer's source and configuration input

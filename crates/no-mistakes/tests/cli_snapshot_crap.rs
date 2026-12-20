@@ -3,9 +3,11 @@ use super::check_json_snapshot::{assert_saved_fixture_report, rules_path};
 #[test]
 fn crap_json_matches_snapshot() {
     let root = rules_path("crap", "fixture", "project");
+    let native = rules_path("crap", "fixture", "native");
     let result = assert_saved_fixture_report(
         "crap",
         &[
+            ("native", native.clone(), native.join(".no-mistakes.yml")),
             ("project", root.clone(), root.join(".no-mistakes.yml")),
             ("file", root.clone(), root.join("file.yml")),
             ("missing", root.clone(), root.join("missing.yml")),

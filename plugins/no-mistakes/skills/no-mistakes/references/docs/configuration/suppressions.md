@@ -21,7 +21,8 @@ reportUnusedDisableDirectives: advise
 comment hid nothing. A quiet audit alone does not prove the comment was
 needed. If the rule could not finish analyzing a file, the audit defers
 judgment for that rule and file. A `no-mistakes-disable-file` directive can
-hide some `incomplete` diagnostics without making the analysis complete.
+hide some `incomplete` diagnostics without making the analysis complete. When
+suppression accounting is visible, such a hidden entry uses domain `incomplete`.
 If a diagnostic appears, repair the reported input and rerun before removing
 the directive. If the rule cannot identify which files the failure affects,
 the audit defers judgment for the entire rule invocation.

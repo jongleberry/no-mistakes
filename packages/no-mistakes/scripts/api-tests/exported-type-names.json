@@ -630,6 +630,7 @@
   "SqlRuleApplication",
   "SqlVerdictStatus",
   "SuppressedFinding",
+  "SuppressedFindingDomain",
   "SwiftImporterRow",
   "SwiftOptions",
   "SwiftPackageBaseCommands",

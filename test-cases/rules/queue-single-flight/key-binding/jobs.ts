@@ -1,4 +1,4 @@
-import { Queue, Worker } from "bullmq";
+import { Queue, Worker } from "glide-mq";
 import { enqueueJob } from "@fixture/queues";
 import { sweep, prune } from "@fixture/maintenance";
 

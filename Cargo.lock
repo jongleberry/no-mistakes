@@ -1701,6 +1701,9 @@ dependencies = [
  "serde",
  "serde_json",
  "syn 3.0.10",
+ "tree-sitter",
+ "tree-sitter-c-sharp",
+ "tree-sitter-swift",
 ]
 
 [[package]]

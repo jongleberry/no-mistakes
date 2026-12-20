@@ -89,8 +89,10 @@ page or layout as a function directly so the check can follow its calls.
 ## Suppression
 
 Use `// no-mistakes-disable-file nextjs-no-interrupt-below-loading` in a
-route that deliberately accepts a streamed response. For a single finding
-use `no-mistakes-disable-next-line` or `no-mistakes-disable-line` with the rule ID.
+route that deliberately accepts a streamed response. The same directive hides
+a factory incomplete diagnostic for that route; it does not make the analysis
+complete. For a single finding use `no-mistakes-disable-next-line` or
+`no-mistakes-disable-line` with the rule ID.
 
 ## Related rules
 

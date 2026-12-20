@@ -67,6 +67,6 @@ pub fn resolve_queue_relationships_with_resolver<T, R: ImportResolverFacade>(
         resolver,
         &known_remapper,
     );
-    let workers = resolve_workers(&facts, &definitions, resolver, &known_remapper);
+    let workers = resolve_workers(root, &facts, &definitions, resolver, &known_remapper);
     builder(root, producers, workers, &facts)
 }

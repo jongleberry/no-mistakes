@@ -526,21 +526,25 @@ and [configuration](../configuration/README.md).
 `path-regex-capture` matches visible symlink paths, including directory-target
 links; see [finite-set-consistency](../../rules/finite-set-consistency.md).
 
-If a requested check consumer cannot finish because a prerequisite failed, `check`
-records a structured `incomplete` entry identifying the consumer and failure.
-Only consumers whose declared inputs need the failed source or configuration
-property are incomplete. Enabling another rule cannot widen a consumer's required
+If a requested check consumer cannot finish, `check` records a structured
+`incomplete` entry identifying the consumer and failure.
+For a failed source or configuration prerequisite, only consumers whose
+declared inputs need the failure are incomplete. Enabling another rule cannot widen a consumer's required
 source inputs. Assets, directories, and dangling links outside those inputs do
 not cause an incomplete report or a failing exit status. Needed source read or
 parse failures remain incomplete. Unsupported Vitest include/exclude values identify the
 config in `file`, the property (for example, `test.include`) in `property`, and
 the config line in `message`.
 Findings from other consumers whose prerequisites succeeded remain in the
-report, and the command exits 1. These failures cannot be suppressed and are
-not advisory findings. The `incomplete` field is omitted when no prerequisite
-failures were captured; absence does not prove arbitrary dynamic JavaScript
-configuration was evaluated. Global invocation or configuration errors that
-make the request unusable still fail with an error.
+report, and the command exits 1. Entries caused by prerequisite failures cannot
+be suppressed and are not advisory findings. Separately, a rule may document a
+file-scoped analysis limitation that `no-mistakes-disable-file` can hide; with
+`--include-suppressed`, the hidden entry is recorded in `suppressed` with
+domain `incomplete`. Suppression hides only that diagnostic and does not
+make the analysis complete. The `incomplete` field is omitted when no
+incomplete entries were captured; absence does not prove arbitrary dynamic
+JavaScript configuration was evaluated. Global invocation or configuration
+errors that make the request unusable still fail with an error.
 
 An unwinding panic inside one file's fact extraction discards all facts for that
 file and records an unsuppressible `incomplete` entry with consumer

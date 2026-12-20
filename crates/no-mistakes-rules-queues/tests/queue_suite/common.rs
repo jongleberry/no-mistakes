@@ -44,7 +44,9 @@ struct TestProject {
 
 impl TestConfig {
     fn roles(&self) -> QueueFactoryRoles {
-        self.queues.factories.clone().with_project_wait_scopes_from(
+        let mut roles = self.queues.factories.clone();
+        roles.single_flight.clone_from(&self.queues.single_flight);
+        roles.with_project_wait_scopes_from(
             self.projects
                 .values()
                 .map(|p| (p.root.as_deref(), p.queues.wait_scopes.as_slice())),
@@ -150,7 +152,8 @@ pub fn extract_program_with_factories(
     root: &Path,
 ) -> FileFacts {
     let record_waits = waits_in_scope(path, root, &roles.wait_scopes);
-    let semantic = (needs_job_id_scoping(source)
+    let semantic = (!roles.single_flight.is_empty()
+        || needs_job_id_scoping(source)
         || needs_enqueue_scoping(source, roles)
         || needs_rate_limit_scoping(source)
         || needs_scheduler_scoping(source, roles)

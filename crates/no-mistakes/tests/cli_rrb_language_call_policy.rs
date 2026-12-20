@@ -449,6 +449,12 @@ fn queue_single_flight_check_json_snapshot() {
         "key-template-shadow",
         "key-binding",
         "shared",
+        "module-same",
+        "module-distinct",
+        "dynamic-disjoint",
+        "dynamic-alias",
+        "dynamic-ambiguous",
+        "bullmq-counter",
     ]
     .into_iter()
     .map(|name| {

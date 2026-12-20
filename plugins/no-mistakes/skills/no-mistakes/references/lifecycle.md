@@ -68,9 +68,11 @@ stderr pipes or stalled snapshot collection can omit this best-effort output.
 Run `no-mistakes check --format json`. For Next.js or Playwright changes, also
 run `no-mistakes playwright check --json` and the focused Playwright test plan.
 Inspect `incomplete` in check JSON: it names requested consumers whose checks
-could not finish after a prerequisite failure. These failures cannot be suppressed and are not
-advisories; exit status 1 can accompany findings from consumers that completed.
-An absent field means no prerequisite failures were captured, not that arbitrary
+could not finish. Entries caused by prerequisite failures cannot be suppressed
+and are not advisories; a rule reference says when a file-scoped analysis
+limitation can instead be hidden by `no-mistakes-disable-file`. Exit status 1
+can accompany findings from consumers that completed.
+An absent field means no incomplete entries were captured, not that arbitrary
 dynamic JavaScript configuration was evaluated.
 When check reports SQL-looking member queries that lack executor proof, read
 `unprovenMemberQuerySites` for the source file, line, and receiver expression.

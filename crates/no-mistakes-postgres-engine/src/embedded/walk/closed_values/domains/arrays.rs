@@ -140,7 +140,10 @@ impl ScopeVisitor<'_> {
         let mut derived_sets = FxHashSet::default();
         for candidate in candidates {
             if unsafe_names.contains(&candidate.0) {
-                discount_projections(candidate.1, &speculative, source, domains);
+                // An escaping result cannot supply values, but its input can still be pure.
+                let ctx = Ctx::new(&vals, source);
+                let _ = derived::expression_values(candidate.1, &ctx);
+                let _ = close::check_projections(ctx, domains, &exports);
             } else {
                 close(
                     candidate,
@@ -153,20 +156,5 @@ impl ScopeVisitor<'_> {
             }
         }
         domains.values = vals;
-    }
-}
-
-fn discount_projections(
-    init: &Expression<'_>,
-    speculative: &Vals,
-    source: &str,
-    domains: &mut Domains,
-) {
-    // Escaping the result does not make a completed projection impure.
-    // Discard its values and keep unknown calls in the effect set.
-    let ctx = Ctx::new(speculative, source);
-    let _ = derived::expression_values(init, &ctx);
-    for end in ctx.take_projection_ends() {
-        domains.reassigned.effects.remove(&end);
     }
 }

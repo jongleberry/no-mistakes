@@ -36,27 +36,7 @@ pub(super) fn close(
         });
     let ctx = Ctx::new(vals, source);
     let evaluated = derived::expression_values(init, &ctx);
-    // Earlier pure spreads can precede another read even in this initializer.
-    // Remove only calls the evaluator completed, leaving unknown effects intact.
-    for end in ctx.take_projection_ends() {
-        domains.reassigned.effects.remove(&end);
-    }
-    // Primitive copies stop aliasing the source but still depend on its
-    // values at the read. Report the first affected receiver in source order.
-    // A call ending at the initializer boundary built the array itself.
-    let effects = &domains.reassigned.effects;
-    if let Some((_, root)) = ctx
-        .receiver_reads()
-        .filter(|(read, root)| {
-            exports.get(root).is_some_and(|end| {
-                effects
-                    .range(..*read)
-                    .next_back()
-                    .is_some_and(|at| at > end)
-            })
-        })
-        .min_by_key(|(read, _)| *read)
-    {
+    if let Some(root) = check_projections(ctx, domains, exports) {
         domains.reasons.insert(
             name,
             format!("exported root {root} may have changed before the projection"),
@@ -97,4 +77,38 @@ pub(super) fn close(
         domains.widened_fields.insert(name.clone(), fields);
     }
     domains.arrays.insert(name, Arc::new(rows));
+}
+
+pub(super) fn check_projections(
+    ctx: Ctx<'_>,
+    domains: &mut Domains,
+    exports: &crate::fx::FxHashMap<String, u32>,
+) -> Option<String> {
+    // Earlier pure spreads can precede another read even in this initializer.
+    // Remove only calls the evaluator completed, leaving unknown effects intact.
+    let ends = ctx.take_projection_ends();
+    for end in &ends {
+        domains.reassigned.effects.remove(end);
+    }
+    // Primitive copies stop aliasing the source but still depend on its
+    // values at the read. Report the first affected receiver in source order.
+    // A call ending at the initializer boundary built the array itself.
+    let effects = &domains.reassigned.effects;
+    let stale = ctx
+        .receiver_reads()
+        .filter(|(read, root)| {
+            exports.get(root).is_some_and(|end| {
+                effects
+                    .range(..*read)
+                    .next_back()
+                    .is_some_and(|at| at > end)
+            })
+        })
+        .min_by_key(|(read, _)| *read);
+    // A stale receiver can select a different callback branch at runtime.
+    // Keep the calls as possible mutations of later exports in that case.
+    if stale.is_some() {
+        domains.reassigned.effects.extend(ends);
+    }
+    stale.map(|(_, root)| root)
 }

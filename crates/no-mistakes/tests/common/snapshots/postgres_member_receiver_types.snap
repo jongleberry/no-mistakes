@@ -919,6 +919,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "withTransactionForTest(async query => { query.client.query('TRUNCATE contextual') })",
           "target": "TRUNCATE"
+        },
+        {
+          "file": "imported.ts",
+          "line": 3,
+          "message": "imported.ts:3: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "tx.client.query('TRUNCATE imported')",
+          "target": "TRUNCATE"
         }
       ],
       "skills": [
@@ -936,9 +944,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "reason": "client: any",
           "receiver": "input.client",
           "sourceLine": "function missing(input: { client: any }) { input.client.query('TRUNCATE untyped') }"
+        },
+        {
+          "file": "opaque.ts",
+          "line": 3,
+          "reason": "any",
+          "receiver": "tx.client",
+          "sourceLine": "tx.client.query('TRUNCATE opaque')"
+        },
+        {
+          "file": "unconfigured.ts",
+          "line": 3,
+          "receiver": "tx.client",
+          "sourceLine": "tx.client.query('TRUNCATE unconfigured')"
         }
       ],
-      "unprovenMemberQuerySql": 1,
+      "unprovenMemberQuerySql": 3,
       "warnings": []
     }
   },

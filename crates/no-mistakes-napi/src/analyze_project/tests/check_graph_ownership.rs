@@ -182,3 +182,19 @@ fn check_exclusion_preserves_effects() {
         "unconstructed-error-class"
     );
 }
+
+#[test]
+fn check_exclusions_preserve_call_sites_and_caller_facts() {
+    let saved = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/value-flow-exclude/fixture");
+    let fixture = no_mistakes::test_support::materialize_saved_fixture(&saved);
+    let calls = json!({"type": "callSites", "file": "target.mts", "exportName": "run"});
+    let alone = prepared_projection_results(fixture.path(), vec![calls.clone()]);
+    assert_eq!(alone[0]["callSites"].as_array().unwrap().len(), 1);
+    let mixed = prepared_projection_results(fixture.path(), vec![json!({"type": "check"}), calls]);
+    assert_eq!(mixed[1], alone[0]);
+    assert_eq!(
+        mixed[0]["incomplete"][0]["consumer"],
+        "unconstructed-error-class"
+    );
+}

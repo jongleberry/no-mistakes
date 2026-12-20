@@ -105,7 +105,11 @@ fn json_command_quotes_scope_and_replaces_format() {
     ];
     assert_eq!(
         super::json_command(args.into_iter().map(Into::into)),
-        r"no-mistakes check --root 'a b'\''s' --config=x --only rule --format json"
+        if no_mistakes_invocation::platform::rerun::argument("a b's").is_none() {
+            "the same invocation with --format json"
+        } else {
+            r"no-mistakes check --root 'a b'\''s' --config=x --only rule --format json"
+        }
     );
     assert_eq!(
         super::json_command(["check", "a\nb"].into_iter().map(Into::into)),

@@ -39,6 +39,3 @@ MUST NOT is a defect. SHOULD NOT needs a stated reason.
 - SHOULD NOT size touch targets below the 24 CSS px minimum of WCAG 2.5.8 (AA) unless one of 2.5.8's exceptions applies (spacing, an equivalent control, an inline target in text, an unstyled browser control, or an essential presentation); WCAG 2.5.5 (AAA) asks for 44 px.
 - SHOULD NOT give a control an accessible name (`aria-label`) that omits its visible text or reorders it (WCAG 2.5.3); voice-control users say the visible text.
 - SHOULD NOT branch rendering on viewport size in JavaScript (`matchMedia`, resize listeners) when responsive CSS can express it; the server cannot know the viewport, so the first render can mismatch hydration and a resize that swaps the component tree remounts that subtree and loses its state.
-- SHOULD NOT pass an empty-string fallback (`?? ''`) for a value interpolated into copy; branch on the missing value instead so the UI does not render dangling phrases.
-- SHOULD NOT show the number of loaded rows as the total of a paged list; use the server's total or show no count.
-- SHOULD NOT guard a page with a different role or permission set than the API it reads.

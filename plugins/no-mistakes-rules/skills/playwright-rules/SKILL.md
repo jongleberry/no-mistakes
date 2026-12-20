@@ -29,4 +29,3 @@ MUST NOT is a defect. SHOULD NOT needs a stated reason.
   - Exceptions: the test reads through a URL unique to the run whose read also avoids a shared cached result; the test reads while signed in and signed-in reads skip the shared cache; reads are uncached or deterministically invalidated after seeding; or the test's assertion does not depend on the seeded rows.
   - A query string added only to bust the cache is not a fix.
   - Flag: a hook that inserts rows into shared state and then opens a fixed cached path that other specs open, or a fixed shared slug seeded from more than one spec file.
-- SHOULD NOT assert "no horizontal overflow" only on short seeded content; include realistic wide inputs (for example, an unbroken long string, a long URL, or a wide table) so wrapping and scroll bugs surface.

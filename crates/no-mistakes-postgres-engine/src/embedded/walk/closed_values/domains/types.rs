@@ -20,7 +20,7 @@ impl ScopeVisitor<'_> {
             let mut unique = std::collections::BTreeSet::new();
             let mut values = Vec::new();
             for part in &union.types {
-                for value in super::super::types::strings(self, part, 8, true)? {
+                for value in super::super::types::limited_strings(self, part, 8, true, 64)? {
                     if unique.insert(value.clone()) {
                         values.push(value);
                     }

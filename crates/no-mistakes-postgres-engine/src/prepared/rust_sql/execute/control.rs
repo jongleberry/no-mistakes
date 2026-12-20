@@ -42,12 +42,21 @@ pub(super) fn visit_match(flow: &mut Flow, expr: &ExprMatch) {
     let mut acc: Option<Checkpoint> = None;
     for arm in &expr.arms {
         restore(flow, &base);
+        let names = super::mutations::bindings(&arm.pat);
+        flow.scopes.push(
+            names
+                .into_iter()
+                .map(|name| (name, Handle::Unknown))
+                .collect(),
+        );
         if let syn::Pat::Guard(guard) = &arm.pat {
             // A failed guard leaves its effects for later arms. A pattern miss skips it.
             isolate(flow, |flow| flow.visit_expr(&guard.guard));
             base = checkpoint(flow);
+            base.scopes.pop();
         }
-        isolate(flow, |flow| flow.visit_expr(&arm.body));
+        flow.nested(|flow| flow.visit_expr(&arm.body));
+        flow.scopes.pop();
         let state = checkpoint(flow);
         acc = Some(match acc {
             None => state,
@@ -91,14 +100,14 @@ pub(super) fn isolate(flow: &mut Flow, visit: impl FnOnce(&mut Flow)) {
     let after = flow.scopes.clone();
     restore(flow, &saved);
     flow.may_exit = may_exit;
-    for name in super::join::changed_names(&saved.scopes, &after) {
-        let previous = scope::lookup(&saved.scopes, &name);
-        let next = scope::lookup(&after, &name);
-        let (handle, ids) = super::join::replacement(previous.as_ref(), next.as_ref());
-        // A maybe-executed region that moves a transaction must not leave the old proof.
-        flow.calls.obscure(&ids);
-        scope::replace(&mut flow.scopes, &name, handle);
-    }
+    // A changed alias affects subsequent executions only.
+    flow.scopes = super::join::stacks(&saved.scopes, &after);
+}
+
+pub(super) fn deferred(flow: &mut Flow, visit: impl FnOnce(&mut Flow)) {
+    let saved = checkpoint(flow);
+    flow.nested(visit);
+    restore(flow, &saved);
 }
 
 pub(super) fn compound_assign(flow: &mut Flow, expr: &ExprBinary) {
@@ -151,6 +160,25 @@ fn merged(left: &Checkpoint, right: &Checkpoint) -> Checkpoint {
         dead: left.dead && right.dead,
         may_exit: left.may_exit || right.may_exit || left_live != right_live,
     }
+}
+
+pub(super) fn run_body(flow: &mut Flow, visit: impl FnOnce(&mut Flow)) {
+    let saved = (flow.dead, flow.may_exit);
+    flow.nested(visit);
+    (flow.dead, flow.may_exit) = saved;
+}
+
+pub(super) fn invoked(flow: &mut Flow, closure: &syn::ExprClosure) {
+    flow.locals
+        .push(crate::prepared::rust_sql::bindings::Bindings::closure(
+            closure,
+        ));
+    let names = closure.inputs.iter().flat_map(super::mutations::bindings);
+    flow.scopes
+        .push(names.map(|name| (name, Handle::Unknown)).collect());
+    run_body(flow, |flow| flow.visit_expr(&closure.body));
+    flow.scopes.pop();
+    flow.locals.pop();
 }
 
 pub(super) fn is_compound(op: &BinOp) -> bool {

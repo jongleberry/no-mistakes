@@ -1,0 +1,6 @@
+rules:
+  - rule: swift-max-lines-per-file
+    scope: repository
+    enabled: false
+    options:
+      srcMax: 3

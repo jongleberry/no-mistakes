@@ -7,6 +7,8 @@ The same SQLx configuration enables `postgres-sql-statement-policy` and
 and leading comments. See the
 [Rust executor configuration](../docs/configuration/rules.md#rust-sqlx-executors).
 
-For Python PostgreSQL statement checks, configure the driver import, select
-`executorNames: [execute]`, and include the intended Python sources. See the
+For Python PostgreSQL statement checks, configure the driver import
+(`psycopg` with `executorNames: [execute]`, or `psycopg2` with
+`executorNames: [execute]` / `[execute, executemany]`), and include the
+intended Python sources. See the
 [Python executor configuration](../docs/configuration/rules.md#python-psycopg-executors).

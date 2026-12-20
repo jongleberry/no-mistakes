@@ -381,6 +381,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "offset#2"
         },
         {
+          "file": "guarded-import.mts",
+          "line": 32,
+          "message": "guarded-import.mts:32: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (kind = 'beta')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return read(`SELECT id FROM ${kind}_records ${kind === 'beta' ? 'OFFSET 1' : 'LIMIT 1'}`)",
+          "target": "offset#3"
+        },
+        {
           "file": "members.mts",
           "line": 8,
           "message": "members.mts:8: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (table = 'alpha_rows')",
@@ -910,6 +918,32 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           "rule": "postgres-lock-ordering",
           "span": [
+            1039,
+            957
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "guarded-import.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
             150,
             232
           ],
@@ -993,6 +1027,58 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "status": "proven-clear",
           "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "guarded-import.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            844,
+            926
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "guarded-import.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-offset",
+          "span": [
+            1039,
+            957
+          ],
+          "status": "violation",
+          "subcheck": "offset"
         },
         {
           "advisory": false,
@@ -1096,6 +1182,32 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             750
           ],
           "status": "violation",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "guarded-import.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-offset",
+          "span": [
+            844,
+            926
+          ],
+          "status": "proven-clear",
           "subcheck": "offset"
         },
         {

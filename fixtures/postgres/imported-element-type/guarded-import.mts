@@ -23,3 +23,12 @@ export function impossible(kind: Kind) {
     return read(`SELECT id FROM ${kind}_records ${kind === 'beta' ? 'OFFSET 1' : 'LIMIT 1'}`)
   }
 }
+
+export function byCase(kind: Kind) {
+  switch (kind) {
+    case 'alpha':
+      return read(`SELECT id FROM ${kind}_records ${kind === 'beta' ? 'OFFSET 1' : 'LIMIT 1'}`)
+    case 'beta':
+      return read(`SELECT id FROM ${kind}_records ${kind === 'beta' ? 'OFFSET 1' : 'LIMIT 1'}`)
+  }
+}

@@ -84,24 +84,41 @@ test("coverage builds retain memory-pressure and exact cache restoration diagnos
     assert.ok(sampler.includes(metric), metric);
 });
 
-test("PR coverage falls back across source and manifest changes in trimmed caches", () => {
+test("both coverage producers reuse only compatible dependency builds", () => {
   const { jobs } = readWorkflow(join(root, ".github/workflows/ci.yml"));
   for (const name of ["rust-coverage-build", "rust-coverage-build-integration"]) {
     const { with: cache } = jobs[name].steps.find((step) => step.id === "coverage-workspace-cache");
     const hashes = [...cache.key.matchAll(/hashFiles\(([^)]*)\)/g)].map((match) => match[1]);
     assert.deepEqual(hashes, [
       "'Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.cargo/config.toml', 'crates/**/Cargo.toml'",
+      "'.github/scripts/coverage-rustc.sh', '.github/scripts/rust-coverage-shards.mts'",
       "'crates/**/*.rs'",
     ]);
     const prefixes = cache["restore-keys"].trim().split("\n");
-    assert.equal(prefixes.length, 2);
-    const [sourceFallback, manifestFallback] = prefixes;
-    const sourceHash = `\${{ hashFiles(${hashes[1]}) }}`;
+    assert.equal(prefixes.length, 1);
+    const [sourceFallback] = prefixes;
+    const sourceHash = `\${{ hashFiles(${hashes[2]}) }}`;
     assert.match(sourceFallback, /^coverage-workspace-v3-/);
     assert.equal(cache.key, `${sourceFallback}${sourceHash}`);
-    assert.equal(manifestFallback, sourceFallback.split("${{ hashFiles('Cargo.toml'")[0]);
-    assert.doesNotMatch(manifestFallback, /hashFiles/);
-    assert.ok(!cache["restore-keys"].includes(hashes[1]));
+    assert.match(sourceFallback, /steps\.coverage-compiler\.outputs\.digest/);
+    assert.match(sourceFallback, /env\.RUSTFLAGS/);
+    const steps = jobs[name].steps;
+    const compiler = steps.find((step) => step.id === "coverage-compiler");
+    const tools = steps.find((step) => step.name === "Install Rust coverage tools");
+    assert.equal(compiler.env.COVERAGE_TOOLS, tools.with.tool);
+    assert.match(compiler.run, /rustc -vV.*COVERAGE_TOOLS.*CARGO_INCREMENTAL.*sha256sum/);
+    const integration = jobs["rust-coverage-build-integration"].steps;
+    const seed = integration.find((step) => step.id === "seed-coverage-dependencies");
+    assert.equal(seed.with.path, cache.path);
+    assert.equal(
+      cache.key,
+      integration.find((step) => step.id === "coverage-workspace-cache").with.key,
+    );
+    assert.match(seed.if, /prepare-coverage-dependencies.outcome == 'success'/);
+    const prepare = integration.find((step) => step.id === "prepare-coverage-dependencies");
+    assert.match(prepare.if, /!steps.coverage-workspace-cache.outputs.cache-matched-key/);
+    assert.match(prepare.run, /drop-rust-test-executables.*--include-profile-binaries/);
+    assert.ok(!cache["restore-keys"].includes(hashes[2]));
   }
 });
 

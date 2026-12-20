@@ -2,7 +2,7 @@ use super::{
     unwrap_ts_wrappers, Arm, Expression, Node, ObjectPropertyKind, PropertyKey, ScopeVisitor,
     TSLiteral, TSType, TSTypeQueryExprName, MAX_EMBEDDED_SQL_VARIANTS,
 };
-use no_mistakes_ts_facts::syntax_helpers::static_property_key_name;
+use no_mistakes_ts_facts::syntax_helpers::cooked_property_key_name;
 use oxc_syntax::number::ToJsString;
 
 fn index(value: f64) -> Option<Node> {
@@ -68,7 +68,7 @@ pub(super) fn record_keys(init: &Expression<'_>) -> Option<Vec<String>> {
             {
                 return None;
             }
-            let key = static_property_key_name(&property.key)?;
+            let key = cooked_property_key_name(&property.key)?;
             (key != "__proto__").then(|| key.into_owned())
         })
         .collect()

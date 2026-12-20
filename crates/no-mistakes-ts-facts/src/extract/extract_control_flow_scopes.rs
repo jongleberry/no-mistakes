@@ -61,6 +61,7 @@ fn visit_while_statement_per_item(
     collector: &mut ImportCollector,
     statement: &oxc_ast::ast::WhileStatement<'_>,
 ) {
+    #[cfg(feature = "keyset-sql")]
     collector.record_keyset_page_reads(statement);
     collector.record_per_item_range(
         statement.body.span(),

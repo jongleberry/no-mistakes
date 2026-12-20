@@ -446,3 +446,13 @@ export async function findTagField(name: string) {
 for (const table of ['a_votes', 'b_votes']) {
   query(`SELECT 1 FROM ${table}`)
 }
+
+export async function nestedLet(name: string, flag: boolean) {
+  const hit = FOUND.find(c => c.table === name)
+  if (!hit) return
+  if (flag) {
+    let { table } = hit
+    void `${table}`
+  }
+  await query(`SELECT 1 FROM ${hit.table}`)
+}

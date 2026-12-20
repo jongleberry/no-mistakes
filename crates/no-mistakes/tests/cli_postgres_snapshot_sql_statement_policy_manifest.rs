@@ -14,6 +14,8 @@ fn postgres_sql_statement_policy_scenario_manifests() {
         "computed",
         "mutated",
         "spread",
+        "default",
+        "default-invalid",
         "spread-chain",
         "spread-chain-unknown",
         "derived",
@@ -39,7 +41,17 @@ fn postgres_sql_statement_policy_scenario_manifests() {
         "spread-computed-call",
         "spread-computed-dynamic",
         "spread-computed-at",
-        "spread-wrapped-call",
+        "spread-wrapped-as",
+        "spread-wrapped-nonnull",
+        "spread-wrapped-parentheses",
+        "spread-wrapped-satisfies",
+        "spread-wrapped-read",
+        "spread-wrapped-argument",
+        "spread-wrapped-member-write",
+        "spread-wrapped-member-read",
+        "spread-wrapped-member-callee",
+        "spread-wrapped-static-callee",
+        "spread-wrapped-callee-read",
         "spread-assign",
         "spread-import-mutated",
         "spread-init",
@@ -63,6 +75,11 @@ fn postgres_sql_statement_policy_scenario_manifests() {
         &cases.map(|name| (name, root.clone(), root.join(format!("{name}.yml")))),
         &[],
         &[],
+    );
+    let invalid = incomplete_message(&reports["default-invalid"]);
+    assert!(
+        invalid.contains("binding ids in default-dynamic.mts"),
+        "{invalid}"
     );
     assert_eq!(reports["known"]["exitCode"], 0);
     assert!(reports["known"]["report"]["rules"]
@@ -115,11 +132,15 @@ fn postgres_sql_statement_policy_scenario_manifests() {
     }
     for name in [
         "spread",
+        "default",
         "spread-chain",
         "spread-diamond",
         "spread-shadow",
         "spread-project",
         "spread-computed-at",
+        "spread-wrapped-read",
+        "spread-wrapped-member-read",
+        "spread-wrapped-callee-read",
         "derived",
         "derived-import",
         "derived-callback-read",
@@ -185,8 +206,43 @@ fn postgres_sql_statement_policy_scenario_manifests() {
             "changed after its declaration",
         ),
         (
-            "spread-wrapped-call",
-            "spread-wrapped-call-ids.mts",
+            "spread-wrapped-as",
+            "spread-wrapped-as-ids.mts",
+            "changed after its declaration",
+        ),
+        (
+            "spread-wrapped-nonnull",
+            "spread-wrapped-nonnull-ids.mts",
+            "changed after its declaration",
+        ),
+        (
+            "spread-wrapped-parentheses",
+            "spread-wrapped-parentheses-ids.mts",
+            "changed after its declaration",
+        ),
+        (
+            "spread-wrapped-satisfies",
+            "spread-wrapped-satisfies-ids.mts",
+            "changed after its declaration",
+        ),
+        (
+            "spread-wrapped-argument",
+            "spread-wrapped-argument-ids.mts",
+            "changed after its declaration",
+        ),
+        (
+            "spread-wrapped-member-write",
+            "spread-wrapped-member-write-ids.mts",
+            "changed after its declaration",
+        ),
+        (
+            "spread-wrapped-member-callee",
+            "spread-wrapped-member-callee-ids.mts",
+            "changed after its declaration",
+        ),
+        (
+            "spread-wrapped-static-callee",
+            "spread-wrapped-static-callee-ids.mts",
             "changed after its declaration",
         ),
         (
@@ -258,6 +314,14 @@ fn scenario_manifests_follow_scoped_imports() {
     let root = rules_path(RULE, "fixture", "scenario-manifest");
     let sibling = root.join("project/app");
     let sibling_format = rules_path(RULE, "fixture", "scenario-manifest-format").join("app");
+    let sibling_ancestor =
+        rules_path(RULE, "fixture", "scenario-manifest-ancestor-format").join("app");
+    let sibling_shadow =
+        rules_path(RULE, "fixture", "scenario-manifest-ancestor-shadow").join("app");
+    let request_ancestor =
+        rules_path(RULE, "fixture", "scenario-manifest-request-ancestor").join("app");
+    let request_shadow =
+        rules_path(RULE, "fixture", "scenario-manifest-request-ancestor").join("cjs-app");
     let reports = assert_saved_fixture_report(
         "postgres_sql_statement_policy_manifest_sibling",
         &[
@@ -267,12 +331,40 @@ fn scenario_manifests_follow_scoped_imports() {
                 sibling_format.clone(),
                 sibling_format.join("sibling-esm.yml"),
             ),
+            (
+                "sibling-ancestor",
+                sibling_ancestor.clone(),
+                sibling_ancestor.join("sibling-ancestor.yml"),
+            ),
+            (
+                "sibling-shadow",
+                sibling_shadow.clone(),
+                sibling_shadow.join("sibling-shadow.yml"),
+            ),
+            (
+                "request-ancestor",
+                request_ancestor.clone(),
+                request_ancestor.join("nested-ancestor.yml"),
+            ),
+            (
+                "request-shadow",
+                request_shadow.clone(),
+                request_shadow.join("nested-shadow.yml"),
+            ),
         ],
         &[],
         &[],
     );
-    assert_eq!(reports["sibling"]["exitCode"], 0, "{reports}");
-    assert_eq!(reports["sibling-esm"]["exitCode"], 0, "{reports}");
+    for name in [
+        "sibling",
+        "sibling-esm",
+        "sibling-ancestor",
+        "sibling-shadow",
+        "request-ancestor",
+        "request-shadow",
+    ] {
+        assert_eq!(reports[name]["exitCode"], 0, "{name}: {reports}");
+    }
     for (case, args) in [
         ("local", &[][..]),
         ("esm", &[][..]),

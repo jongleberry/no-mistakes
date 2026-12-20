@@ -279,24 +279,25 @@ unchanged native and archived Rust test artifacts reusable across fresh checkout
 without hiding source changes. Dependency caches remain reusable when Rust source
 changes. A cold or changed native library still requires compilation. Rust target
 caches are saved on main, and a manual dispatch with `seed_coverage_cache` can
-publish a coverage cache. Pull requests only restore target caches. Other
+publish a coverage cache. Pull requests normally only restore target caches, with the cold coverage exception below. Other
 multi-job pipelines share their newly built outputs through artifacts, while
 fresh Windows and macOS Native API PR builds use their binaries directly on the
 build runner and skip `Upload native-runtime`.
 
 On pull requests, main pushes, and manual runs, Rust coverage prefers the exact
 source key, falls back to a trimmed v3 archive with the same runner platform,
-compiler, Rust flags, manifests, and lockfile, and can also fall back across
-manifest changes when the compiler and Rust flags match. The saved
-compiler-input hashes let the restore step backdate unchanged files while
-leaving changed files fresh for Cargo to rebuild. The three-minute restore
-deadline bounds download and extraction. If the restore fails or the
-compiler-input manifest is missing or rejected, the producer discards the
-cached target and builds with the registry cache available. Allowing the
-manifest-free fallback on pull requests avoids full target rebuilds on
-`Cargo.toml` edits (such as run `47515120112`, which missed a cache saved on
-`main` seven minutes earlier and took 403 s for `Build instrumented Rust tests
-(lib)`).
+full compiler identity, Rust flags, manifests, lockfile, compiler wrapper and
+archive driver. Both producers restore independently. Only unchanged files
+verified against the saved input hashes regain their old timestamps. Cargo
+checks the selected units' features, profiles and dependencies. A failed
+restore or rejected manifest discards the target before compilation.
+
+When no compatible entry exists, the integration producer seeds the PR's
+isolated cache after uploading its archive. It removes test and profile
+executables first. Later runs on that PR can reuse the same dependencies
+in both producers without adding a dependency between the jobs. A source
+fallback never triggers another save. The first cold run still compiles
+both selections independently and pays the seed upload cost.
 
 The library producer removes test executables from the workspace archive before
 saving it on main or during an explicit seed dispatch. It can restore the

@@ -76,8 +76,8 @@ fn analyze_project_propagates_missing_explicit_config() {
 
 #[test]
 fn analyze_project_without_config_is_empty() {
-    // The crate manifest dir has no `.no-mistakes.yml` infra config.
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let root = fixture().join("infra/modules/network");
+    assert!(root.is_dir());
     let report = analyze_project(&root, None).expect("analyze");
     assert!(report.resource_refs("aws_x.y").is_empty());
     assert!(report.outputs("infra").exports.is_empty());

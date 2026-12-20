@@ -1,5 +1,5 @@
 use super::CorrespondenceFacts;
-use crate::codebase::lang_frontends::tests_collect::{all_files, fixture, store_for};
+use crate::codebase::lang_frontends::test_support::{all_files, fixture, store_for};
 use crate::codebase::lang_frontends::{collect_all_lang_facts, LangFrontendConfig};
 
 #[test]

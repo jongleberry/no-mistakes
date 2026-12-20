@@ -14,14 +14,10 @@ pub(super) fn strings(
         TSType::TSParenthesizedType(inner) if relation_mode => {
             strings(visitor, &inner.type_annotation, depth, relation_mode)
         }
-        TSType::TSLiteralType(literal) => {
-            match &literal.literal {
-                TSLiteral::StringLiteral(value) => Some(vec![
-                    no_mistakes_ts_facts::ast::js_literal(value).into_owned(),
-                ]),
-                _ => None,
-            }
-        }
+        TSType::TSLiteralType(literal) => match &literal.literal {
+            TSLiteral::StringLiteral(value) => Some(vec![value.value.as_str()?.to_owned()]),
+            _ => None,
+        },
         TSType::TSUnionType(union) => {
             let mut values = Vec::new();
             for ty in &union.types {
@@ -68,14 +64,10 @@ pub(super) fn strings(
 
 pub(super) fn inline_strings(ty: &TSType<'_>) -> Option<Vec<String>> {
     match ty {
-        TSType::TSLiteralType(literal) => {
-            match &literal.literal {
-                TSLiteral::StringLiteral(value) => Some(vec![
-                    no_mistakes_ts_facts::ast::js_literal(value).into_owned(),
-                ]),
-                _ => None,
-            }
-        }
+        TSType::TSLiteralType(literal) => match &literal.literal {
+            TSLiteral::StringLiteral(value) => Some(vec![value.value.as_str()?.to_owned()]),
+            _ => None,
+        },
         TSType::TSUnionType(union) => {
             let mut values = Vec::new();
             for ty in &union.types {

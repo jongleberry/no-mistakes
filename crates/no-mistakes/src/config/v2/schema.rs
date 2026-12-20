@@ -100,6 +100,9 @@ pub struct NoMistakesConfig {
     pub analysis_fallbacks: Vec<super::AnalysisFallback>,
     #[serde(skip)]
     pub only_rules_selected: bool,
+    /// Standalone inventory uses the enabled applications before check selectors.
+    #[serde(skip)]
+    pub postgres_lock_inventory_configured_once: bool,
     #[serde(skip)]
     pub skipped_rules: Vec<crate::codebase::rules::rule_selectors::SkippedRule>,
     /// Legacy React analyzer root retained for compatibility with the

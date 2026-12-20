@@ -136,6 +136,7 @@ const ALLOWED_STEPS = {
     "Validate build artifact source",
     "Install Rust",
     "Cache Cargo registry sources",
+    "Identify coverage compiler",
     "Cache coverage workspace artifacts by source",
     "Restore verified coverage compiler input timestamps",
     "Discard unusable coverage cache restore",
@@ -293,12 +294,18 @@ test("the frontend wheel install runs on a push to main but its tests do not", (
   assert.doesNotMatch(unguarded, /node --test|test_accounting|python/);
 });
 
-test("every cache save stays reachable on a push to main", () => {
+test("every cache save except the isolated PR seed stays reachable on a push to main", () => {
   const saves = [];
   const keys = new Set();
   for (const [id, job] of Object.entries(ci.jobs)) {
     for (const step of job.steps ?? []) {
       if (step.uses?.startsWith("actions/cache/save@")) {
+        if (step.id === "seed-coverage-dependencies") {
+          assert.equal(id, "rust-coverage-build-integration");
+          assert.match(expr(job.if), /^github\.event_name == 'pull_request' &&/);
+          assert.equal(jobRuns(id), false);
+          continue;
+        }
         saves.push(`${id}/${step.name}`);
         assert.ok(jobRuns(id), `${id} holds ${step.name} but cannot run on push`);
         assert.ok(stepRuns(job, step), `${id}/${step.name} cannot run on push`);

@@ -45,8 +45,8 @@ include!("extract_bounded_chunk_mapper.rs");
 include!("extract_bounded_chunk_mapper_branches.rs");
 include!("extract_bounded_chunk_mapper_values.rs");
 include!("extract_bounded_chunk_escapes.rs");
+#[cfg(feature = "keyset-sql")]
 include!("extract_keyset_pages.rs");
-include!("extract_keyset_sql.rs");
 include!("extract_replacements.rs");
 
 include!("extract_import_facts.rs");

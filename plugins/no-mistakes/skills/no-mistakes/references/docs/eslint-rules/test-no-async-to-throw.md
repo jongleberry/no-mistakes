@@ -42,7 +42,7 @@ while computing those arguments, so the rule skips it.
 
 ## Options
 
-Local async functions need no configuration. Each `asyncImports` entry
+Local async functions and inline parameter methods returning the global `Promise` need no configuration. Each `asyncImports` entry
 selects an exact module `source` and export `name` before aliasing. Use
 `default` for default imports. The list defaults to empty.
 

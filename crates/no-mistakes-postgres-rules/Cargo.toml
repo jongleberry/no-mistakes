@@ -23,6 +23,7 @@ exclude = [
 workspace = true
 
 [dependencies]
+oxc_syntax = "0.162.0"
 anyhow = "1"
 dashmap = "6.2.1"
 no-mistakes-invocation.workspace = true

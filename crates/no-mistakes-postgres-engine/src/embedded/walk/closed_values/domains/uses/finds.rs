@@ -4,13 +4,17 @@ use super::{
 };
 use oxc_ast::ast::VariableDeclaration;
 
-/// Every `const` declaration in the blocks, branches and loop bodies nested in
+/// Every `const` or `let` declaration in the blocks, branches and loop bodies nested in
 /// a statement. A `var` is scoped to its function, so its alias can outlive the
 /// block and is not collected. A nested function is an expression, so it is not
 /// entered: its own statement list is visited alone.
 fn declarations<'s, 'a>(stmt: &'s Statement<'a>, out: &mut Vec<&'s VariableDeclaration<'a>>) {
     match stmt {
-        Statement::VariableDeclaration(decl) if decl.kind.is_const() => out.push(decl),
+        Statement::VariableDeclaration(decl)
+            if decl.kind.is_const() || decl.kind == oxc_ast::ast::VariableDeclarationKind::Let =>
+        {
+            out.push(decl);
+        }
         Statement::BlockStatement(block) => {
             block.body.iter().for_each(|inner| declarations(inner, out));
         }
@@ -80,7 +84,7 @@ impl Uses {
                     .iter()
                     .map(|prop| match &prop.value {
                         BindingPattern::BindingIdentifier(id) if !prop.key.is_computed() => {
-                            let field = super::super::static_property_key_name(&prop.key)?;
+                            let field = super::super::cooked_property_key_name(&prop.key)?;
                             Some((id.name.to_string(), field.into_owned()))
                         }
                         _ => None,

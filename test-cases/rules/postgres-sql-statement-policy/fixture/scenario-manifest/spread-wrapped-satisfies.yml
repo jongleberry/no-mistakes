@@ -1,0 +1,13 @@
+rules:
+  - rule: postgres-sql-statement-policy
+    scope: repository
+    include: ["known.ts"]
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      bannedStatements: []
+      planEvidence:
+        shapes: [distinct]
+        scenarioManifests:
+          - file: spread-wrapped-satisfies-ids.mts
+            binding: EXPLAIN_SCENARIO_IDS

@@ -22,7 +22,7 @@ async function glaze(pieces) { for (const piece of pieces) await dip(piece); }
 
 ## Options
 
-Select declarations, variable-bound functions and methods by name in `functions`. Use lint overrides to select files. Global Promise `combinators` default to all, allSettled, any and race. Eager `methods` default to map, flatMap and forEach. Both lists replace their defaults. Immediate argument evaluation includes spreads and inline invocations. Deferred functions form a boundary. Set `message` to customize the diagnostic.
+Select declarations, variable-bound functions and methods by name in `functions`. Use lint overrides to select files. Global Promise `combinators` default to all, allSettled, any and race. Eager `methods` default to map, flatMap and forEach. Both lists replace their defaults. Immediate argument evaluation includes spreads and inline invocations. Inline calls include template tags, call and apply. Static array spreads determine which defaults run. Anonymous callbacks are checked for their own aggregates. Named nested functions form a separate scope. Set `message` to customize the diagnostic.
 
 ```json
 {

@@ -135,3 +135,24 @@ fn dotnet_kinds_members_private_exclusion_string_mask_and_impact() {
         vec!["dotnet/App/RunnerCaller.cs"]
     );
 }
+
+#[test]
+fn dotnet_interface_visibility_and_partial_this_owner() {
+    let root = root();
+    let file = "dotnet/App/Signal.cs";
+    let symbols = symbols_val(&root, file, Vec::new());
+    let names = export_names(&symbols);
+    assert!(names.contains(&"Pulse"));
+    assert!(names.contains(&"Level"));
+    for hidden in ["Reset", "Offset", "Hidden"] {
+        assert!(!names.contains(&hidden), "{hidden}");
+    }
+
+    let dead = dead_val(&root, file, &["Flash", "Blink"]);
+    assert_eq!(dead_row(&dead, "Flash")["referenced"], true);
+    assert_eq!(dead_row(&dead, "Blink")["referenced"], false);
+    assert_eq!(
+        caller_files(&call_val(&root, file, "Flash")["callSites"]),
+        vec!["dotnet/App/SignalCaller.cs"]
+    );
+}

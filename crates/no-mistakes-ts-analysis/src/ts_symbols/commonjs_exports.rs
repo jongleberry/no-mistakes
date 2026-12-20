@@ -45,13 +45,7 @@ fn apply_cjs_assignment_chain(
         .iter()
         .any(|(t, _)| matches!(t, CjsExportTarget::ExportsRoot));
     match (module_root, has_exports_root) {
-        (Some(line), true) => {
-            cjs.exports.clear();
-            cjs.stubs.clear();
-            cjs.exports_detached = false;
-            record_module_exports(rhs, line, shadowed, cjs);
-        }
-        (Some(_), false) if is_unshadowed_ident(rhs, "exports", shadowed.exports) => {
+        (Some(_), _) if is_unshadowed_ident(rhs, "exports", shadowed.exports) => {
             if cjs.exports_detached {
                 cjs.exports.clear();
                 cjs.stubs.clear();
@@ -59,10 +53,10 @@ fn apply_cjs_assignment_chain(
                 cjs.incomplete = true;
             }
         }
-        (Some(line), false) => {
+        (Some(line), binds_exports) => {
             cjs.exports.clear();
             cjs.stubs.clear();
-            cjs.exports_detached = true;
+            cjs.exports_detached = !binds_exports;
             record_module_exports(rhs, line, shadowed, cjs);
         }
         (None, true) => {

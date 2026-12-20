@@ -3,13 +3,14 @@ use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::dependencies::graph::{DepGraph, ImportTarget, TsFactLookup};
 use crate::codebase::rules::analysis_policy::AnalysisDiagnostics;
 use crate::codebase::ts_resolver::normalize_path;
-use crate::config::v2::schema::{NoMistakesConfig, RuleDef};
+use crate::config::v2::schema::NoMistakesConfig;
 use crate::fx::FxHashSet;
 use anyhow::Result;
 use no_mistakes_postgres_rules::held_client::options::{compile_options, Options};
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
 
+mod options;
 mod project;
 mod project_bound;
 #[cfg(test)]
@@ -19,21 +20,9 @@ mod project_calls;
 mod project_calls_tests;
 mod project_facts;
 
+pub use self::options::checkout_methods;
+pub(crate) use self::options::validate_options;
 pub use no_mistakes_postgres_rules::held_client::RULE_ID;
-
-/// Collect checkout candidates once for all configured held-client rule instances.
-pub fn checkout_methods(config: &NoMistakesConfig) -> std::sync::Arc<[String]> {
-    config
-        .rule_applications(RULE_ID)
-        .iter()
-        .flat_map(|rule| rule.rule_options::<Options>().checkout_methods)
-        .collect()
-}
-
-pub(crate) fn validate_options(rule: &RuleDef) -> Result<()> {
-    let options = rule.strict_rule_options::<Options>()?;
-    compile_options(&options).map(drop)
-}
 
 pub(crate) fn check(
     root: &Path,

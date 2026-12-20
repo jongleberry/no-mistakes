@@ -102,7 +102,7 @@ function createBrowserBindings(context, modules, { navigation = false } = {}) {
           def.type === "FunctionName" &&
           !variable.references.some((ref) => ref.isWrite() && !ref.init)
         ) {
-          return { kind: "fn", fn: def.node };
+          return isFunction(def.node) ? { kind: "fn", fn: def.node } : { kind: "bodyless" };
         }
         if (
           def.type === "Variable" &&
@@ -123,6 +123,7 @@ function createBrowserBindings(context, modules, { navigation = false } = {}) {
       return { kind: "opaque", node: slot, reason: `spread ${kind} arguments` };
     }
     const resolved = resolveCallback(slot);
+    if (resolved.kind === "bodyless") return null;
     return resolved.kind === "fn"
       ? resolved
       : { kind: "opaque", node: slot, reason: `unresolved ${kind} callback` };
@@ -163,6 +164,7 @@ function createBrowserBindings(context, modules, { navigation = false } = {}) {
       if (args.length < 2) return null;
       const slot = args[args.length - 1];
       const resolved = callbackSlot(slot, "test");
+      if (!resolved) return null;
       if (resolved.kind === "fn" || slot.type === "SpreadElement") return resolved;
       const last = unwrapExpression(slot);
       return staticString(last, context) !== null || last.type === "TemplateLiteral"
@@ -175,6 +177,7 @@ function createBrowserBindings(context, modules, { navigation = false } = {}) {
   function extractStepTarget(call) {
     if (call.arguments.length < 2 || resolveRegistrar(call.callee)?.kind !== "step") return null;
     const target = resolveCallback(call.arguments[1]);
+    if (target.kind === "bodyless") return null;
     return target.kind === "fn" ? target.fn : identityCallback(call.arguments[1], context);
   }
 

@@ -26,6 +26,27 @@ Oxlint loads the same ESLint plugin through `jsPlugins`:
 }
 ```
 
+Bun 1.5 and later support the plugin in `bun lint`. Install the package, then
+load it through `bunfig.toml` and enable its rules by name:
+
+```toml
+[lint]
+plugins = ["eslint-plugin-no-mistakes"]
+
+[lint.rules]
+"no-mistakes/playwright-literals" = "error"
+```
+
+`bun lint` parses with Bun's parser, including when an ESLint configuration
+names `@typescript-eslint/parser`; rules do not receive typescript-eslint parser
+services there and keep their best-effort behavior. The plugin does not rewrite
+node locations for Bun, so two host differences are visible in diagnostics:
+Bun's `Program` range starts at the first token rather than the first line of a
+file with leading comments, and Bun rejects a non-literal `import()` specifier
+that typescript-eslint accepts. When an ESLint or oxlint configuration is
+present, `bun lint` follows that host's configuration mode; the `bunfig.toml`
+form above is the supported Bun-native configuration.
+
 ## Presets
 
 | Preset                           | Contents                                                                                                                                                                |

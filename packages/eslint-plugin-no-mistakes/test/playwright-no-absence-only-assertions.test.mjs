@@ -35,6 +35,7 @@ it("snapshots absence-only Playwright assertion findings", async () => {
         {
           valid: [
             spec("positive-assertions.spec.ts"),
+            spec("declare-function-valid.spec.ts"),
             spec("non-playwright.spec.ts"),
             spec("suppressed.spec.ts"),
             spec("suppressed-file.spec.ts"),
@@ -47,6 +48,7 @@ it("snapshots absence-only Playwright assertion findings", async () => {
           ],
           invalid: [
             spec("absence-only.spec.ts"),
+            spec("declare-function-invalid.spec.ts"),
             spec("unrelated-value-assertions.spec.ts"),
             spec("before-each-absence-only.spec.ts"),
             spec("before-each-top-level-absence-only.spec.ts"),
@@ -71,6 +73,52 @@ it("matches Oxlint findings on the saved absence-only fixture", () => {
       resolve(repo, "node_modules/oxlint/bin/oxlint"),
       "--config",
       configPath,
+      "--format",
+      "json",
+      "--no-ignore",
+      resolve(fixtureRoot, fixturePath),
+    ],
+    { cwd: repo, encoding: "utf8", timeout: 15_000 },
+  );
+  expect(result.error, result.stderr).toBeUndefined();
+  expect(result.status, result.stdout + result.stderr).toBe(1);
+  const oxlint = oxlintFindings(JSON.parse(result.stdout).diagnostics);
+  const eslint = pluginFindings(fixture(fixturePath), rule, undefined, fixturePath);
+  expect(oxlint.map(({ line, message }) => [line, message])).toEqual(
+    eslint.map(({ line, message }) => [line, message]),
+  );
+});
+
+it("skips body-less declarations under Oxlint", () => {
+  const repo = resolve(__dirname, "../../..");
+  const fixturePath = resolve(fixtureRoot, rule, "declare-function-valid.spec.ts");
+  const result = spawnSync(
+    process.execPath,
+    [
+      resolve(repo, "node_modules/oxlint/bin/oxlint"),
+      "--config",
+      resolve(fixtureRoot, rule, ".oxlintrc.json"),
+      "--format",
+      "json",
+      "--no-ignore",
+      fixturePath,
+    ],
+    { cwd: repo, encoding: "utf8", timeout: 15_000 },
+  );
+  expect(result.error, result.stderr).toBeUndefined();
+  expect(result.status, result.stdout + result.stderr).toBe(0);
+  expect(JSON.parse(result.stdout).diagnostics).toEqual([]);
+});
+
+it("reports absence-only assertions after skipping body-less declarations under Oxlint", () => {
+  const repo = resolve(__dirname, "../../..");
+  const fixturePath = `${rule}/declare-function-invalid.spec.ts`;
+  const result = spawnSync(
+    process.execPath,
+    [
+      resolve(repo, "node_modules/oxlint/bin/oxlint"),
+      "--config",
+      resolve(fixtureRoot, rule, ".oxlintrc.json"),
       "--format",
       "json",
       "--no-ignore",

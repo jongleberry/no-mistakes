@@ -21,4 +21,23 @@ function workflowGateCommand(job) {
   return ["bash", ["-eu", "-c", script]];
 }
 
-export { workflowJob, readWorkflow, workflowGateCommand };
+function bunTestCiViolations(workflow) {
+  const violations = [];
+  for (const [jobId, job] of Object.entries(workflow.jobs ?? {})) {
+    const steps = Array.isArray(job.steps) ? job.steps : [];
+    const installs = steps.flatMap((step, index) =>
+      step.uses?.startsWith("oven-sh/setup-bun@") && String(step.with?.["bun-version"]) === "1.5.0"
+        ? [index]
+        : [],
+    );
+    for (const [index, step] of steps.entries()) {
+      if (typeof step.run !== "string" || !step.run.includes("pnpm run test:ci")) continue;
+      if (installs.some((install) => install < index)) continue;
+      const reason = installs.length === 0 ? "missing-bun-1.5.0" : "bun-installed-after-test";
+      violations.push(`${jobId} step ${index + 1}: ${reason}`);
+    }
+  }
+  return violations;
+}
+
+export { workflowJob, readWorkflow, workflowGateCommand, bunTestCiViolations };

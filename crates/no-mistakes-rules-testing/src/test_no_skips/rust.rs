@@ -1,113 +1,157 @@
 use super::rust_aliases::{ModuleUseIndex, TestPathResolution};
-use super::rust_mod_files::ModuleFileLoader;
+use super::rust_mod_files::{RustModuleFacts, RustModuleFactsLoader};
 use super::{make_finding, AllowKind};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::Path;
 use syn::{Attribute, Item, ItemFn};
 
+#[derive(Debug, Clone)]
+pub struct RustFileFacts {
+    pub(super) module: RustModuleFacts,
+    functions: Vec<RustFnFacts>,
+}
+
+#[derive(Debug, Clone)]
+struct RustFnFacts {
+    mod_path: Vec<String>,
+    name: String,
+    attr_paths: Vec<Vec<String>>,
+    skips: Vec<RustSkipAttr>,
+}
+
+#[derive(Debug, Clone, Copy)]
+struct RustSkipAttr {
+    line: usize,
+    kind: AllowKind,
+    detail: RustSkipDetail,
+}
+
+#[derive(Debug, Clone, Copy)]
+enum RustSkipDetail {
+    Ignore,
+    CfgAlwaysFalse,
+    CfgAttrIgnore,
+}
+
+pub fn parse_file_facts(source: &str) -> Result<RustFileFacts, String> {
+    let parsed = syn::parse_file(source).map_err(|err| err.to_string())?;
+    let module = RustModuleFacts::from_items(&parsed.items);
+    let mut functions = Vec::new();
+    collect_fn_facts(&parsed.items, &[], &mut functions);
+    Ok(RustFileFacts { module, functions })
+}
+
 pub(super) fn scan(
     display: &str,
     path: &Path,
     source: &str,
-    load_file: ModuleFileLoader<'_>,
 ) -> Result<Vec<(AllowKind, RuleFinding)>, String> {
-    let parsed =
-        syn::parse_file(source).map_err(|err| format!("failed to parse Rust file: {err}"))?;
-    let index = ModuleUseIndex::build(path, &parsed.items, load_file)?;
+    let facts =
+        parse_file_facts(source).map_err(|err| format!("failed to parse Rust file: {err}"))?;
+    scan_facts(display, path, &facts, &mut |_| None)
+}
+
+pub(super) fn scan_facts(
+    display: &str,
+    path: &Path,
+    facts: &RustFileFacts,
+    load_facts: RustModuleFactsLoader<'_>,
+) -> Result<Vec<(AllowKind, RuleFinding)>, String> {
+    let index = ModuleUseIndex::build(path, &facts.module, load_facts)?;
     let mut out = Vec::new();
-    visit_items(&parsed.items, &[], &index, display, &mut out)?;
+    for func in &facts.functions {
+        let mut is_test = false;
+        let mut unresolved = None;
+        for segs in &func.attr_paths {
+            match index.resolve_test_path(&func.mod_path, segs) {
+                TestPathResolution::Test => {
+                    is_test = true;
+                    break;
+                }
+                TestPathResolution::UnresolvedModule(module) if unresolved.is_none() => {
+                    unresolved = Some(module);
+                }
+                _ => {}
+            }
+        }
+        if is_test {
+            emit_skip_findings(func, display, &mut out);
+        } else if let Some(module) = unresolved.filter(|_| !func.skips.is_empty()) {
+            return Err(format!(
+                "cannot resolve Rust test attribute through missing module `{module}`"
+            ));
+        }
+    }
     Ok(out)
 }
 
-fn visit_items(
-    items: &[Item],
-    current_mod: &[String],
-    index: &ModuleUseIndex,
-    display: &str,
-    out: &mut Vec<(AllowKind, RuleFinding)>,
-) -> Result<(), String> {
+fn collect_fn_facts(items: &[Item], current_mod: &[String], out: &mut Vec<RustFnFacts>) {
     for item in items {
         match item {
             Item::Mod(m) => {
                 if let Some((_, inner)) = &m.content {
                     let mut child = current_mod.to_vec();
                     child.push(m.ident.to_string());
-                    visit_items(inner, &child, index, display, out)?;
+                    collect_fn_facts(inner, &child, out);
                 }
             }
-            Item::Fn(func) => {
-                let mut is_test = false;
-                let mut unresolved = None;
-                for attr in &func.attrs {
-                    match index.resolve_test_path(current_mod, &attr_segments(attr)) {
-                        TestPathResolution::Test => {
-                            is_test = true;
-                            break;
-                        }
-                        TestPathResolution::UnresolvedModule(module) if unresolved.is_none() => {
-                            unresolved = Some(module);
-                        }
-                        _ => {}
-                    }
-                }
-                if is_test {
-                    scan_fn(func, display, out);
-                } else if let Some(module) = unresolved.filter(|_| has_skip_attr(func)) {
-                    return Err(format!(
-                        "cannot resolve Rust test attribute through missing module `{module}`"
-                    ));
-                }
-            }
+            Item::Fn(func) => out.push(extract_fn_facts(current_mod, func)),
             _ => {}
         }
     }
-    Ok(())
 }
 
-fn has_skip_attr(func: &ItemFn) -> bool {
-    func.attrs.iter().any(|attr| {
-        let segs = attr_segments(attr);
-        let refs: Vec<&str> = segs.iter().map(String::as_str).collect();
-        refs.as_slice() == ["ignore"]
-            || (refs.as_slice() == ["cfg"] && is_always_false_cfg(attr))
-            || (refs.as_slice() == ["cfg_attr"] && cfg_attr_has_ignore(attr))
-    })
-}
-
-fn scan_fn(func: &ItemFn, display: &str, out: &mut Vec<(AllowKind, RuleFinding)>) {
-    let name = &func.sig.ident;
+fn extract_fn_facts(current_mod: &[String], func: &ItemFn) -> RustFnFacts {
+    let mut attr_paths = Vec::with_capacity(func.attrs.len());
+    let mut skips = Vec::new();
     for attr in &func.attrs {
         let segs = attr_segments(attr);
         let refs: Vec<&str> = segs.iter().map(String::as_str).collect();
         let line = attr.pound_token.span.start().line;
         if refs.as_slice() == ["ignore"] {
-            out.push(make_finding(
-                display,
+            skips.push(RustSkipAttr {
                 line,
-                AllowKind::Ignore,
-                format!(
-                    "Rust test `{name}` is marked `#[ignore]`; fix or remove the skip so CI runs it."
-                ),
-            ));
+                kind: AllowKind::Ignore,
+                detail: RustSkipDetail::Ignore,
+            });
         } else if refs.as_slice() == ["cfg"] && is_always_false_cfg(attr) {
-            out.push(make_finding(
-                display,
+            skips.push(RustSkipAttr {
                 line,
-                AllowKind::Conditional,
-                format!(
-                    "Rust test `{name}` is disabled with `#[cfg(any())]`; fix or remove the conditional skip."
-                ),
-            ));
+                kind: AllowKind::Conditional,
+                detail: RustSkipDetail::CfgAlwaysFalse,
+            });
         } else if refs.as_slice() == ["cfg_attr"] && cfg_attr_has_ignore(attr) {
-            out.push(make_finding(
-                display,
+            skips.push(RustSkipAttr {
                 line,
-                AllowKind::Conditional,
-                format!(
-                    "Rust test `{name}` is conditionally ignored with `#[cfg_attr(..., ignore)]`; fix or remove the conditional skip."
-                ),
-            ));
+                kind: AllowKind::Conditional,
+                detail: RustSkipDetail::CfgAttrIgnore,
+            });
         }
+        attr_paths.push(segs);
+    }
+    RustFnFacts {
+        mod_path: current_mod.to_vec(),
+        name: func.sig.ident.to_string(),
+        attr_paths,
+        skips,
+    }
+}
+
+fn emit_skip_findings(func: &RustFnFacts, display: &str, out: &mut Vec<(AllowKind, RuleFinding)>) {
+    let name = &func.name;
+    for skip in &func.skips {
+        let message = match skip.detail {
+            RustSkipDetail::Ignore => format!(
+                "Rust test `{name}` is marked `#[ignore]`; fix or remove the skip so CI runs it."
+            ),
+            RustSkipDetail::CfgAlwaysFalse => format!(
+                "Rust test `{name}` is disabled with `#[cfg(any())]`; fix or remove the conditional skip."
+            ),
+            RustSkipDetail::CfgAttrIgnore => format!(
+                "Rust test `{name}` is conditionally ignored with `#[cfg_attr(..., ignore)]`; fix or remove the conditional skip."
+            ),
+        };
+        out.push(make_finding(display, skip.line, skip.kind, message));
     }
 }
 

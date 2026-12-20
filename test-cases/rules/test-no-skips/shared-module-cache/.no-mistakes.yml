@@ -1,0 +1,8 @@
+version: 2
+rules:
+  - rule: test-no-skips
+    scope: repository
+    include:
+      - tests_a.rs
+      - tests_b.rs
+      - tests_c.rs

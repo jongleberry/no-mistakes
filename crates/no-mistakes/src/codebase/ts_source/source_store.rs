@@ -42,6 +42,7 @@ pub struct SourceStore {
     reads: Vec<OnceLock<SourceReadOutcome>>,
     pub(crate) rust_scans:
         OnceLock<crate::codebase::rules::test_no_live_repository_scan::rust::RustScans>,
+    rust_test_skips: OnceLock<rust_parses::TestSkipSlots>,
     go: OnceLock<go::Slots>,
     rust_complexity: OnceLock<rust_complexity::Slots>,
     duplication_tokens: OnceLock<duplication::Slots>,
@@ -81,6 +82,7 @@ impl SourceStore {
             observer,
             reads,
             rust_scans: OnceLock::new(),
+            rust_test_skips: OnceLock::new(),
             go: OnceLock::new(),
             rust_complexity: OnceLock::new(),
             duplication_tokens: OnceLock::new(),
@@ -184,18 +186,6 @@ impl SourceStore {
     #[doc(hidden)]
     pub fn physical_read_count(&self) -> usize {
         self.physical_reads.load(Ordering::Relaxed)
-    }
-    fn record_source_read(&self, path: &Path) {
-        self.physical_reads.fetch_add(1, Ordering::Relaxed);
-        self.increment("source.reads", 1);
-        if let Some(observer) = &self.observer {
-            observer.record_source_read(path);
-        }
-    }
-    fn increment(&self, metric: &'static str, amount: u64) {
-        if let Some(observer) = &self.observer {
-            observer.increment(metric, amount);
-        }
     }
 }
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

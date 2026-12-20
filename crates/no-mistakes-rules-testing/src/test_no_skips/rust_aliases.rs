@@ -1,9 +1,9 @@
-use super::rust_mod_files::{load_external_module, ModuleFileLoader};
+use super::rust_mod_files::{
+    load_external_module, normalize_module_path, ModuleBindings, RustModuleFacts,
+    RustModuleFactsLoader,
+};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
-use syn::{Item, UseTree, Visibility};
-
-type ModuleBindings = HashMap<String, (Vec<String>, bool)>;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) enum TestPathResolution {
@@ -21,12 +21,20 @@ pub(super) struct ModuleUseIndex {
 impl ModuleUseIndex {
     pub(super) fn build(
         root_file: &Path,
-        items: &[Item],
-        load_file: ModuleFileLoader<'_>,
+        root_facts: &RustModuleFacts,
+        load_facts: RustModuleFactsLoader<'_>,
     ) -> Result<Self, String> {
+        let normalized_root = normalize_module_path(root_file);
         let mut index = Self::default();
-        let mut visited = HashSet::from([root_file.to_path_buf()]);
-        index.collect_module(Vec::new(), root_file, &[], items, load_file, &mut visited)?;
+        let mut visited = HashSet::from([normalized_root.clone()]);
+        index.collect_module(
+            Vec::new(),
+            &normalized_root,
+            &[],
+            root_facts,
+            load_facts,
+            &mut visited,
+        )?;
         Ok(index)
     }
 
@@ -35,32 +43,40 @@ impl ModuleUseIndex {
         mod_path: Vec<String>,
         current_file: &Path,
         inline_trail: &[String],
-        items: &[Item],
-        load_file: ModuleFileLoader<'_>,
+        facts: &RustModuleFacts,
+        load_facts: RustModuleFactsLoader<'_>,
         visited: &mut HashSet<PathBuf>,
     ) -> Result<(), String> {
-        let mut bindings = ModuleBindings::new();
-        for item in items {
-            if let Item::Use(import) = item {
-                let exported = !matches!(import.vis, Visibility::Inherited);
-                collect_use(&import.tree, &mut Vec::new(), exported, &mut bindings);
-            }
-        }
-        self.modules.insert(mod_path.clone(), bindings);
-        for item in items {
-            let Item::Mod(module) = item else {
-                continue;
-            };
+        self.modules
+            .insert(mod_path.clone(), facts.bindings.clone());
+        for (ident, inner) in &facts.inline_mods {
             let mut child = mod_path.clone();
-            child.push(module.ident.to_string());
-            if let Some((_, inner)) = &module.content {
-                let mut child_trail = inline_trail.to_vec();
-                child_trail.push(module.ident.to_string());
-                self.collect_module(child, current_file, &child_trail, inner, load_file, visited)?;
-            } else if let Some((file_path, parsed)) =
-                load_external_module(current_file, inline_trail, module, load_file, visited)?
+            child.push(ident.clone());
+            let mut child_trail = inline_trail.to_vec();
+            child_trail.push(ident.clone());
+            self.collect_module(
+                child,
+                current_file,
+                &child_trail,
+                inner,
+                load_facts,
+                visited,
+            )?;
+        }
+        for module in &facts.external_mods {
+            let mut child = mod_path.clone();
+            child.push(module.ident.clone());
+            if let Some((file_path, ext_facts)) =
+                load_external_module(current_file, inline_trail, module, load_facts, visited)?
             {
-                self.collect_module(child, &file_path, &[], &parsed.items, load_file, visited)?;
+                self.collect_module(
+                    child,
+                    &file_path,
+                    &[],
+                    &ext_facts.module,
+                    load_facts,
+                    visited,
+                )?;
             } else {
                 self.unresolved_modules.insert(child);
             }
@@ -139,37 +155,6 @@ impl ModuleUseIndex {
             TestPathResolution::NotTest,
             TestPathResolution::UnresolvedModule,
         )
-    }
-}
-
-fn collect_use(
-    tree: &UseTree,
-    path: &mut Vec<String>,
-    exported: bool,
-    bindings: &mut ModuleBindings,
-) {
-    match tree {
-        UseTree::Path(part) => {
-            path.push(part.ident.to_string());
-            collect_use(&part.tree, path, exported, bindings);
-            path.pop();
-        }
-        UseTree::Group(group) => {
-            for child in &group.items {
-                collect_use(child, path, exported, bindings);
-            }
-        }
-        UseTree::Name(name) => {
-            path.push(name.ident.to_string());
-            bindings.insert(name.ident.to_string(), (path.clone(), exported));
-            path.pop();
-        }
-        UseTree::Rename(rename) => {
-            path.push(rename.ident.to_string());
-            bindings.insert(rename.rename.to_string(), (path.clone(), exported));
-            path.pop();
-        }
-        UseTree::Glob(_) => {}
     }
 }
 

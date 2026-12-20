@@ -369,3 +369,18 @@ fn rust_span_storage_score_matches_snapshot() {
         &[],
     );
 }
+
+#[test]
+fn complexity_language_support_matches_snapshot() {
+    let root = rules_path("complexity", "fixture", "language-support");
+    assert_saved_fixture_report(
+        "complexity_language_support",
+        &[(
+            "equivalent-branches",
+            root.clone(),
+            root.join(".no-mistakes.yml"),
+        )],
+        &[],
+        &[],
+    );
+}

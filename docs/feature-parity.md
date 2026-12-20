@@ -670,7 +670,7 @@ graph exists. Full-suite fallback remains explicit opt-in.
 `server contracts` list configured TS/JS route definitions and static client
 calls. Language v1 extractors emit `route` edges into `DepGraph` for Django,
 Flask, FastAPI, Go HTTP, Rails, Laravel, Symfony, Rust Axum/Actix/Rocket,
-ASP.NET `MapGet` / `[HttpGet]`, and Spring `@RequestMapping` / `@GetMapping`
+ASP.NET `MapGet` / `[HttpGet]`, Swift Vapor/Hummingbird, and Spring `@RequestMapping` / `@GetMapping`
 in configured Java and Kotlin packages;
 query those with
 `dependents --relationship route`. `server routes|edges|related` also project
@@ -708,7 +708,8 @@ configured TypeScript routes, while configured Python (`requests` / `httpx`), Go
 `.uri`), Elixir (`HTTPoison` / `Req` / `Tesla`), and .NET (`GetAsync` /
 `HttpRequestMessage`) literals match configured non-TS routes via
 `--relationship http`. `server edges` merges TS, .NET, and configured
-language-frontend routes and reports their static client calls as `client-call`
+language-frontend routes and reports their static client calls, including Swift
+`URLRequest` calls with a literal URL and method, as `client-call`
 (Swift `Endpoint` and Dart `Uri.parse` / `http.*` literals are not merged into
 `server edges`; query them with `dependents --relationship http`). Computed,
 concatenated, and interpolated URLs stay non-edges.
@@ -774,9 +775,14 @@ leading `/`) emit `route` edges from the registration file to the file that
 declares the handler method. Handler names are the bare method ident after an
 optional type qualifier (`UserHandlers.ListUsers` → `ListUsers`).
 
-Computed paths, lambdas, `[HttpGet]` with no template, `[HttpGet(Name = …)]`,
-`MapGroup` prefixes, and conventional `{controller}/{action}` routing produce
-no edge. Same-file controller attributes still appear in `server routes`.
+Literal `MapGroup` prefixes compose across nested groups and registration
+helpers. For example, a helper registering `/orders` under `/api` and `/v1`
+produces `/api/v1/orders`. MVC controllers can supply multiple `[Route]`
+prefixes. A verb without a template inherits the route, while a template
+starting with `~/` overrides the controller prefix. Same-file registrations
+appear in `server routes` even when no cross-file handler edge is needed.
+Computed group prefixes and conventional `{controller}/{action}` routing
+do not establish a literal route.
 
 Static `client.GetAsync("/users")`, `PostAsync`, `PutAsync`, `PatchAsync`,
 `DeleteAsync`, `GetFromJsonAsync`, `PostAsJsonAsync`, `PutAsJsonAsync`,

@@ -1,0 +1,34 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "equivalent-branches": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "choice.rs",
+          "line": 1,
+          "message": "function `pick` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "pub fn pick(active: bool) -> i32 {",
+          "target": "pick"
+        },
+        {
+          "file": "choice.ts",
+          "line": 1,
+          "message": "function `pick` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "export function pick(active: boolean): number {",
+          "target": "pick"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -83,7 +83,7 @@ impl ExportKindArg {
 /// CLI args for the `symbols` binary.
 #[derive(Parser, Debug)]
 pub struct SymbolsArgs {
-    /// One or more TS/JS files to inspect (relative to --root or absolute).
+    /// Source files to inspect (relative to --root or absolute). Signature impact takes one file.
     #[arg(required = true, value_name = "FILE")]
     pub files: Vec<PathBuf>,
 

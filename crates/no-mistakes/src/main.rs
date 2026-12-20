@@ -78,7 +78,7 @@ enum Command {
     Dependents(TraverseArgs),
     /// Find files that depend on the given files (alias for `dependents`).
     Related(TraverseArgs),
-    /// Dump named exports and imports of TS/JS files.
+    /// List symbols in supported source files or trace the impact of a signature change.
     Symbols(SymbolsArgs),
     /// Report direct import usages in TS/JS files.
     ImportUsages(ImportUsagesArgs),

@@ -18,6 +18,7 @@ fn graph_uses_standard_symbols_instead_of_legacy_list_symbols() {
             kind: ExportKind::Const,
             line: 7,
             is_type_only: false,
+             is_require: false,
         }],
         imports: Vec::new(),
     });
@@ -28,6 +29,7 @@ fn graph_uses_standard_symbols_instead_of_legacy_list_symbols() {
             kind: ExportKind::Interface,
             line: 3,
             is_type_only: true,
+             is_require: false,
         }],
         imports: Vec::new(),
     };

@@ -21,6 +21,7 @@ struct WorkspaceMetadata {
     globs: Vec<String>,
     root_dependency_names: std::collections::HashSet<String>,
     root_package_type: Option<String>,
+    root_package: Option<PackageJson>,
 }
 
 fn load_workspace_metadata_from_files(
@@ -45,7 +46,9 @@ fn load_workspace_metadata_from_files(
         let root_dependency_names = root_package
             .as_ref()
             .map_or_else(std::collections::HashSet::new, PackageJson::dependency_names);
-        let root_package_type = root_package.and_then(|package| package.package_type);
+        let root_package_type = root_package
+            .as_ref()
+            .and_then(|package| package.package_type.clone());
         let globs = match resolved.packages {
             PackageGlobs::DefaultStar => vec!["*".to_string()],
             PackageGlobs::List(globs) => globs,
@@ -56,6 +59,7 @@ fn load_workspace_metadata_from_files(
             globs,
             root_dependency_names,
             root_package_type,
+            root_package,
         });
     }
 
@@ -66,15 +70,16 @@ fn load_workspace_metadata_from_files(
         let root_dependency_names = root_pkg.dependency_names();
         let root_package_type = root_pkg.package_type.clone();
 
-        let workspace_globs = match root_pkg.workspaces {
-            Some(WorkspacesField::Array(globs)) => globs,
-            Some(WorkspacesField::Object { packages }) => packages,
+        let workspace_globs = match &root_pkg.workspaces {
+            Some(WorkspacesField::Array(globs)) => globs.clone(),
+            Some(WorkspacesField::Object { packages }) => packages.clone(),
             None => Vec::new(),
         };
         return Ok(WorkspaceMetadata {
             globs: workspace_globs,
             root_dependency_names,
             root_package_type,
+            root_package: Some(root_pkg),
         });
     }
 
@@ -82,6 +87,7 @@ fn load_workspace_metadata_from_files(
         globs: Vec::new(),
         root_dependency_names: std::collections::HashSet::new(),
         root_package_type: None,
+        root_package: None,
     })
 }
 

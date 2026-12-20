@@ -67,6 +67,7 @@ fn mixed_legacy_success_keeps_standard_symbols_isolated() {
             kind: crate::codebase::ts_symbols::ExportKind::Const,
             line: 1,
             is_type_only: false,
+            is_require: false,
         }],
         imports: Vec::new(),
     });
@@ -77,6 +78,7 @@ fn mixed_legacy_success_keeps_standard_symbols_isolated() {
             kind: crate::codebase::ts_symbols::ExportKind::Interface,
             line: 1,
             is_type_only: true,
+            is_require: false,
         }],
         imports: Vec::new(),
     });

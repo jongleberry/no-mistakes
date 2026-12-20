@@ -107,9 +107,12 @@ fn export_var() {
 }
 
 #[test]
-fn ignored_export_declaration_has_no_symbol() {
+fn export_namespace_declaration_emits_const_symbol() {
     let s = syms("export namespace Internal { export const value = 1; }");
-    assert!(s.exports.is_empty());
+    assert_eq!(s.exports.len(), 1);
+    assert_eq!(s.exports[0].name, "Internal");
+    assert_eq!(s.exports[0].kind, ExportKind::Const);
+    assert!(!s.exports[0].is_type_only);
 }
 
 #[test]

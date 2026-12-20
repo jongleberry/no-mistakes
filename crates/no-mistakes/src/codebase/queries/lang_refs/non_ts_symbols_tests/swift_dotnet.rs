@@ -138,7 +138,10 @@ fn dotnet_kinds_members_private_exclusion_string_mask_and_impact() {
 
 #[test]
 fn dotnet_interface_visibility_and_partial_this_owner() {
-    let root = root();
+    let root = no_mistakes_invocation::RepoPath::resolve_os_path(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../fixtures/dotnet-members",
+    );
     let file = "dotnet/App/Signal.cs";
     let symbols = symbols_val(&root, file, Vec::new());
     let names = export_names(&symbols);

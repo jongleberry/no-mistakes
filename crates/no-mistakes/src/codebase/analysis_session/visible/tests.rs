@@ -253,7 +253,7 @@ fn rejected_suffix_falls_back_to_canonicalize() {
     let before = calls();
     let missing = root.join("real").join("src").join("missing.ts");
     let missing_out = session.normalized_visible(&crate::fx::PathSet::from_iter([missing.clone()]));
-    assert_eq!(calls() - before, if reuse { 0 } else { 1 });
+    assert_eq!(calls() - before, u64::from(!reuse));
     assert_eq!(missing_out.visible_cache_key(), vec![missing]);
 
     // Symlink in suffix under verified root must fall back to canonicalize.

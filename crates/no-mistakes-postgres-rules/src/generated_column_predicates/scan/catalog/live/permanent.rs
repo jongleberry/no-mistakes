@@ -77,9 +77,9 @@ pub fn applied_moves<'a>(schema: &[&'a SqlSchemaFileFacts]) -> Applied<'a> {
 pub(in super::super::super) fn replay_schema<'a>(
     schema: &[&'a SqlSchemaFileFacts],
     applied: &mut Applied<'a>,
-    snapshots: &[&no_mistakes_postgres_engine::SchemaCatalog],
+    tables: BTreeMap<String, LiveEntry>,
 ) -> (LiveColumns, BTreeMap<&'a Path, BTreeMap<String, LiveEntry>>) {
-    live_columns_internal(schema, true, applied, super::snapshot::tables(snapshots))
+    live_columns_internal(schema, true, applied, tables)
 }
 
 fn live_columns_internal<'a>(

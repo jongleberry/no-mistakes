@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 mod create;
 mod permanent;
 mod snapshot;
+pub(in super::super) use snapshot::tables as snapshot_tables;
 mod temporary;
 pub use permanent::applied_moves;
 pub(in super::super) use permanent::replay_schema;

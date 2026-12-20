@@ -98,7 +98,9 @@ defaults to `true`. `clauses` defaults to `[where, join, order-by]`. An empty
 list, an empty name, a duplicate, or an unknown value is a config error.
 `extraGeneratedColumns` defaults to `[]`. An empty table, column, or
 `sourceColumn`, or a duplicate table and column, is a config error. An entry
-that names a generated column already found in schema SQL is a stale finding.
+is stale when schema SQL or a catalog supplies enough evidence to decide
+whether to track the generated column. Keep the entry if the catalog lacks
+a parseable generation expression or a required primary key.
 
 ### Executor configuration
 

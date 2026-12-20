@@ -194,6 +194,7 @@ fn postgres_catalog_page_and_predicate_snapshot() {
                 catalog.clone(),
                 catalog.join(".no-mistakes.yml"),
             ),
+            ("fallback", catalog.clone(), catalog.join("fallback.yml")),
             ("catalog_paths", catalog.clone(), catalog.join("paths.yml")),
         ],
     );

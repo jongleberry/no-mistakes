@@ -7,7 +7,10 @@ use no_mistakes_postgres_sql::{
     schema::{generated_function, generated_function_arg_columns},
 };
 
-pub(super) fn tables(snapshots: &[&SchemaCatalog]) -> BTreeMap<String, LiveEntry> {
+pub(in super::super::super) fn tables(
+    snapshots: &[&SchemaCatalog],
+    require_primary_key: bool,
+) -> BTreeMap<String, LiveEntry> {
     let mut tables = BTreeMap::new();
     for snapshot in snapshots {
         for table in snapshot.tables() {
@@ -40,7 +43,9 @@ pub(super) fn tables(snapshots: &[&SchemaCatalog]) -> BTreeMap<String, LiveEntry
                         name: name.clone(),
                         type_name: None,
                         constraints: Vec::new(),
-                        is_generated: column.generated.is_some(),
+                        // Only conclusive catalog evidence can retire a configured fallback.
+                        is_generated: expression.is_some()
+                            && (!require_primary_key || table.primary_key.is_some()),
                         generated_expression: column.generated_expression.clone(),
                         generated_function: expression.as_ref().and_then(generated_function),
                         generated_function_arg_columns: expression

@@ -13,7 +13,6 @@ mod verdicts;
 use catalog::{ColumnIndex, Tracked};
 use messages::{sql_finding, unresolved_search_path_advisory};
 use ownership::{column_checks_active, owner};
-
 pub struct Evaluation<'a> {
     opts: &'a CompiledOptions,
     tracked: Vec<Tracked>,
@@ -30,7 +29,8 @@ impl<'a> Evaluation<'a> {
         emit: impl Fn(usize, String, String, String) -> RuleFinding,
     ) -> (Option<Self>, Vec<RuleFinding>) {
         let mut applied = BTreeMap::new();
-        let (live, temp_prefixes) = catalog::replay_schema(schema, &mut applied, snapshots);
+        let tables = catalog::snapshot_tables(snapshots, opts.require_primary_key);
+        let (live, temp_prefixes) = catalog::replay_schema(schema, &mut applied, tables);
         let tracked = catalog::tracked_columns(&live, opts);
         let columns = catalog::column_index(&live).with_external_relations(&tracked);
         let stale = catalog::stale_extras(&live, &opts.extras, emit);

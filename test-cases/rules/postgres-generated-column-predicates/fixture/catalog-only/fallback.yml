@@ -1,0 +1,12 @@
+rules:
+  - rule: postgres-generated-column-predicates
+    scope: repository
+    options:
+      importSpecifier: "@example/db"
+      schemaCatalogPath: fallback.json
+      sqlInclude: ['fallback.sql']
+      extraGeneratedColumns:
+        - { table: public.items, column: created_at, sourceColumn: id }
+        - { table: public.broken, column: created_at, sourceColumn: id }
+        - { table: public.keyless, column: created_at, sourceColumn: id }
+        - { table: public.complete, column: created_at, sourceColumn: id }

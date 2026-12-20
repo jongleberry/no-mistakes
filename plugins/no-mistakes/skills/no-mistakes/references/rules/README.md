@@ -83,7 +83,7 @@ and `--skip group:<name>` selectors (see [`check`](../docs/cli/check.md#selectin
 | `swift` | `swift-no-raw-print`, `swift-no-unguarded-darwin-import`, `swift-viewmodel-main-actor` |
 | `terraform` | `terraform-iam-no-undocumented-wildcards` |
 | `testing` | `coverage-producer-assertion-owner`, `integration-test-no-mocks`, `no-test-git-sha`, `production-exports-only-used-by-tests`, `require-test-per-subdir`, `test-correspondence`, `test-email-domain-policy`, `test-fixture-size-cap`, `test-no-dependency-pins`, `test-no-duplicate-bodies`, `test-no-live-repository-scan`, `test-no-retries`, `test-no-unmocked-dynamic-imports`, `vitest-ci-path-coverage`, `vitest-default-excludes`, `vitest-project-mapping`, `vitest-project-policy`, `vitest-test-correspondence` |
-| `typescript` | `complexity`, `coverage-patch`, `crap`, `csp-allowed-origins`, `duplication`, `forbidden-calls`, `forbidden-dependencies`, `forbidden-lint-suppressions`, `lint-rule-enforcement`, `no-placeholder-never-type-reexports`, `query-reached-per-item`, `required-companion-imports`, `required-entrypoint-reachability`, `tsconfig-alias-folder-mapping`, `tsconfig-file-coverage`, `tsconfig-gate-coverage`, `unconstructed-error-class`, `unique-exports` |
+| `typescript` | `complexity`, `coverage-patch`, `crap`, `csp-allowed-origins`, `duplication`, `entrypoint-effect-barrier`, `forbidden-calls`, `forbidden-dependencies`, `forbidden-lint-suppressions`, `lint-rule-enforcement`, `no-placeholder-never-type-reexports`, `query-reached-per-item`, `required-companion-imports`, `required-entrypoint-reachability`, `tsconfig-alias-folder-mapping`, `tsconfig-file-coverage`, `tsconfig-gate-coverage`, `unconstructed-error-class`, `unique-exports` |
 
 ## Rule Index
 
@@ -110,6 +110,7 @@ and `--skip group:<name>` selectors (see [`check`](../docs/cli/check.md#selectin
 | [`doc-consistency`](doc-consistency.md)                                       | Require files, headings, substrings, banned text, and per-path regex bans.      |
 | [`dynamodb-access-budgets`](dynamodb-access-budgets.md)                       | Evaluate sanitized DynamoDB metrics against cost and contention budgets.       |
 | [`dynamodb-access-safety`](dynamodb-access-safety.md)                         | Detect unsafe, unbounded, and schema-invalid DynamoDB SDK access in Rust and TypeScript. |
+| [`entrypoint-effect-barrier`](entrypoint-effect-barrier.md) | Report an effect reachable from a configured handler without a configured barrier. |
 | [`file-extension-policy`](file-extension-policy.md)                           | Enforce allowed or banned extensions in configured scopes.                      |
 | [`finite-set-consistency`](finite-set-consistency.md)                         | Compare finite string sets from source, paths, and YAML selectors.              |
 | [`query-reached-per-item`](query-reached-per-item.md) | Flag per-item helper calls that reach configured effect sinks. |

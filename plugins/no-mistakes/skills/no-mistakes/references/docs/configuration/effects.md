@@ -3,7 +3,9 @@
 Top-level `effects` declares named families of effect functions or constructors.
 The [`effects` query](../cli/effects.md) reports configured occurrences reachable
 from an entry file; [`query-reached-per-item`](../../rules/query-reached-per-item.md)
-uses the same families to detect repeated calls through helpers.
+uses the same families to detect repeated calls through helpers, and
+[`entrypoint-effect-barrier`](../../rules/entrypoint-effect-barrier.md) uses
+them to prove handler-to-effect call paths.
 
 ```yaml
 effects:

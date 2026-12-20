@@ -519,6 +519,31 @@ test("per-item query configuration exports optional capped cursor exemption", ()
   );
 });
 
+test("entrypoint effect barrier configuration has named public types", () => {
+  const declarations = readFileSync(
+    join(packageRoot, "entrypoint-effect-barrier-types.d.ts"),
+    "utf8",
+  );
+  assert.match(declarations, /export interface EntrypointEffectBarrierOptions/);
+  assert.match(declarations, /entrypoints: string\[\];/);
+  assert.match(declarations, /effects: string\[\];/);
+  assert.match(declarations, /barriers: EntrypointEffectBarrierBarrier\[\];/);
+  assert.match(declarations, /allow\?: EntrypointEffectBarrierAllowEntry\[\];/);
+  assert.match(declarations, /export interface EntrypointEffectBarrierBarrier/);
+  assert.match(declarations, /module: string;/);
+  assert.match(declarations, /export: string;/);
+  assert.match(declarations, /export interface EntrypointEffectBarrierAllowEntry/);
+  assert.match(declarations, /file: string;/);
+  assert.match(declarations, /function\?: string;/);
+  assert.match(declarations, /callee\?: string;/);
+  assert.match(declarations, /line\?: number;/);
+  assert.ok(
+    readFileSync(join(packageRoot, "types.d.ts"), "utf8").includes(
+      'export type * from "./entrypoint-effect-barrier-types";',
+    ),
+  );
+});
+
 test("runner policy exports configuration and label restrictions", () => {
   const declarations = readFileSync(
     join(packageRoot, "github-actions-runner-policy-types.d.ts"),

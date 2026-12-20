@@ -1,5 +1,6 @@
 pub mod analysis_policy;
 pub mod ast_grep_ignore_freshness;
+pub(crate) mod call_site_allow;
 pub(crate) mod changed_lines;
 pub mod complexity;
 pub mod coverage_patch;
@@ -8,6 +9,7 @@ pub mod csharp_max_lines_per_file;
 pub mod csharp_no_async_void_delegate;
 pub mod csp_allowed_origins;
 pub mod duplication;
+pub mod entrypoint_effect_barrier;
 pub mod dynamodb_access_budgets;
 pub mod dynamodb_access_safety;
 pub mod forbidden_calls;

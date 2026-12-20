@@ -1,6 +1,6 @@
 use super::catalogs::insert_unique;
 use anyhow::{ensure, Context, Result};
-use roxmltree::{Document, Node};
+use roxmltree::{Document, Node, ParsingOptions};
 use std::collections::BTreeMap;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -16,7 +16,12 @@ pub(super) enum PlistValue {
 }
 
 pub(super) fn entries(source: &str) -> Result<BTreeMap<String, PlistValue>> {
-    let document = Document::parse(source).context("invalid stringsdict XML")?;
+    let options = ParsingOptions {
+        allow_dtd: true,
+        ..ParsingOptions::default()
+    };
+    let document =
+        Document::parse_with_options(source, options).context("invalid stringsdict XML")?;
     let root = document.root_element();
     ensure!(root.has_tag_name("plist"), "expected a plist root element");
     if let Some(version) = root.attribute("version") {

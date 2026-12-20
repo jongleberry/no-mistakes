@@ -192,6 +192,20 @@ fn keyed_stringsdict_validates_plist_structure_and_value_tags() {
         diff(&options, None, Some(&types)).unwrap().added,
         ["sample"]
     );
+    let base = fixture("stringsdict", "base", "stringsdict");
+    let head = fixture("stringsdict", "head", "stringsdict");
+    let doctype = fixture("stringsdict", "doctype", "stringsdict");
+    assert_eq!(
+        diff(&options, None, Some(&doctype)).unwrap().added,
+        ["alpha", "moving", "removed"]
+    );
+    assert!(diff(&options, Some(&base), Some(&doctype))
+        .unwrap()
+        .is_empty());
+    let changes = diff(&options, Some(&doctype), Some(&head)).unwrap();
+    assert_eq!(changes.changed, ["alpha"]);
+    assert_eq!(changes.added, ["added"]);
+    assert_eq!(changes.removed, ["removed"]);
 }
 
 pub(super) fn assert_rejected_fixtures(

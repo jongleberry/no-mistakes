@@ -39,7 +39,7 @@ impl<'a> Gate<'a> {
         if self.options.analyzers.is_empty() {
             return;
         }
-        let Some(name) = command::launcher_name(site) else {
+        let Some(launcher) = command::launcher(site) else {
             return;
         };
         let Some(facts) = self.facts.get_ts_facts(&site.file) else {
@@ -50,11 +50,18 @@ impl<'a> Gate<'a> {
         else {
             return;
         };
-        let shell = command::uses_shell(name, &arguments.values);
+        let invocations = match launcher {
+            command::Launcher::Node(name) => {
+                let shell = command::uses_shell(name, &arguments.values);
+                command::launches(&arguments.values, shell)
+            }
+            command::Launcher::BunSpawn => command::bun_spawn_launches(&arguments.values),
+            command::Launcher::BunShell => command::launches(&arguments.values, true),
+        };
         let finding = |message: String, target: &str| {
             findings::build(self.root, self.application, site, message, target)
         };
-        for invocation in command::launches(&arguments.values, shell) {
+        for invocation in invocations {
             let Some(label) = command::matched(&invocation, &self.options.analyzers) else {
                 continue;
             };

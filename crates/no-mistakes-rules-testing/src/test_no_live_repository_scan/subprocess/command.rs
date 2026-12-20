@@ -62,6 +62,31 @@ pub fn launches(values: &[ArgumentValue], shell: bool) -> Vec<Invocation> {
     }]
 }
 
+pub fn bun_spawn_launches(values: &[ArgumentValue]) -> Vec<Invocation> {
+    match values.first() {
+        Some(ArgumentValue::Array(items)) => {
+            vec![bun_argv_invocation(items, options_at(values, 1))]
+        }
+        Some(ArgumentValue::Object(fields)) => match fields.get("cmd") {
+            Some(ArgumentValue::Array(items)) => {
+                vec![bun_argv_invocation(items, OptionsSlot::Object(0))]
+            }
+            _ => Vec::new(),
+        },
+        _ => Vec::new(),
+    }
+}
+
+fn bun_argv_invocation(items: &[ArgumentValue], options: OptionsSlot) -> Invocation {
+    let mut tokens = items.iter().map(token);
+    Invocation {
+        executable: tokens.next().unwrap_or(Token::Unknown),
+        argv: tokens.collect(),
+        options,
+        shell_dirs: None,
+    }
+}
+
 fn options_at(values: &[ArgumentValue], index: usize) -> OptionsSlot {
     match values.get(index) {
         None => OptionsSlot::Absent,

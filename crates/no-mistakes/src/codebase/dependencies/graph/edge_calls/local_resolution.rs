@@ -21,9 +21,27 @@ fn call_target_identity(
     .is_some()
     {
         crate::codebase::dependencies::extract::CallTargetIdentity::RepositoryFunction
+    } else if matches!(binding, "globalThis" | "window" | "self" | "global" | "Bun")
+        && !binding_declared_in_scope_chain(file, call.callee_binding_scope, binding)
+    {
+        crate::codebase::dependencies::extract::CallTargetIdentity::Global
     } else {
         crate::codebase::dependencies::extract::CallTargetIdentity::Unknown
     }
+}
+
+fn binding_declared_in_scope_chain(
+    file: &CallableFileIndex,
+    mut scope: Option<usize>,
+    binding: &str,
+) -> bool {
+    while let Some(current) = scope {
+        if scoped_name(&file.binding_declared_at, current, binding).is_some() {
+            return true;
+        }
+        scope = file.lexical_scope_parents.get(&current).copied().flatten();
+    }
+    false
 }
 
 /// Resolves an unqualified name through lexical parent scopes, matching the

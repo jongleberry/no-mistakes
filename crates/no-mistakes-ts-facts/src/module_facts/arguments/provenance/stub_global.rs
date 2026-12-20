@@ -5,7 +5,7 @@ pub(super) fn stubs_process(call: &CallExpression<'_>) -> bool {
     callee_is_stub_global(&call.callee) && !other_global(call.arguments.first())
 }
 
-/// A string literal other than `"process"` names a different global.
+/// A string literal other than `"process"` or `"Bun"` names a different global.
 fn other_global(argument: Option<&Argument<'_>>) -> bool {
     let Some(expression) = argument
         .and_then(Argument::as_expression)
@@ -14,12 +14,16 @@ fn other_global(argument: Option<&Argument<'_>>) -> bool {
         return false;
     };
     match expression {
-        Expression::StringLiteral(text) => crate::ast::js_literal(text) != "process",
+        Expression::StringLiteral(text) => {
+            !matches!(crate::ast::js_literal(text).as_ref(), "process" | "Bun")
+        }
         Expression::TemplateLiteral(template) if template.expressions.is_empty() => template
             .quasis
             .first()
             .and_then(|quasi| quasi.value.cooked.as_ref())
-            .is_some_and(|text| matches!(text.as_str(), Some(value) if value != "process")),
+            .is_some_and(
+                |text| matches!(text.as_str(), Some(value) if !matches!(value, "process" | "Bun")),
+            ),
         _ => false,
     }
 }

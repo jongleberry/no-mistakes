@@ -45,6 +45,28 @@ pub(super) const PROCESS_SAFE: [&str; 14] = [
     "stderr",
 ];
 
+/// Members of `Bun` that are plain values or calls with no env-mutation behavior.
+pub(super) const BUN_SAFE: [&str; 18] = [
+    "spawn",
+    "spawnSync",
+    "$",
+    "version",
+    "revision",
+    "main",
+    "argv",
+    "file",
+    "write",
+    "which",
+    "sleep",
+    "sleepSync",
+    "nanoseconds",
+    "hash",
+    "randomUUIDv7",
+    "stdin",
+    "stdout",
+    "stderr",
+];
+
 /// `constructor` and `__proto__` reach the `Function` constructor and so any code.
 fn reaches_constructor(name: &str) -> bool {
     matches!(name, "constructor" | "__proto__")

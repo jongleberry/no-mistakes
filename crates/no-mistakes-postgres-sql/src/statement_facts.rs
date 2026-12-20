@@ -69,6 +69,8 @@ pub struct SqlStatementFileFacts {
     #[doc(hidden)]
     pub lock_inventory: Vec<super::lock_inventory::InventoryLockFact>,
     #[doc(hidden)]
+    pub lock_routine_wrappers: Vec<(usize, usize)>,
+    #[doc(hidden)]
     pub lock_inventory_unanalyzed: Vec<(usize, usize)>,
     #[doc(hidden)]
     pub lock_inventory_unmatched_advisories: Vec<(usize, usize)>,

@@ -11,7 +11,8 @@ pub struct InventoryLockFact {
     pub statement_start_line: usize,
     pub statement_start_column: usize,
     pub statement_end_line: usize,
-    pub(super) in_stored_routine: bool,
+    pub(crate) in_stored_routine: bool,
+    pub routine_statement: Option<(std::sync::Arc<str>, usize, usize, usize)>,
 }
 
 impl InventoryLockFact {
@@ -25,6 +26,7 @@ impl InventoryLockFact {
             statement_start_column: span.start.column as usize,
             statement_end_line: span.end.line as usize,
             in_stored_routine: false,
+            routine_statement: None,
         }
     }
 

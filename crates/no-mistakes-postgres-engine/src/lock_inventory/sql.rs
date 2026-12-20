@@ -10,9 +10,9 @@ pub fn record_sql_statement(
     helpers: &LockHelperNames,
     source: Option<&str>,
 ) {
-    row.native_scan_failed |= statement.parse_failed && statement.no_complete_statements;
+    row.native_scan_failed |= statement.lock_scan_failed();
     row.parse_failure_lines
-        .extend(statement.parse_failure_sites().map(|(site, line)| {
+        .extend(statement.lock_parse_failure_sites().map(|(site, line)| {
             if let crate::statements::SqlFactSite::ParseFailure(index) = site {
                 statement.parse_failures[index].error_line.unwrap_or(line)
             } else {
@@ -21,7 +21,7 @@ pub fn record_sql_statement(
         }));
     let mut fingerprinter = SqlGapFingerprinter::new(source);
     record_parse_failures(statement, &mut fingerprinter, &mut row.gaps);
-    if !statement.parse_failed {
+    if statement.has_native_lock_facts() {
         row.sites.extend(sql_sites(helpers, statement));
         row.gaps
             .extend(
@@ -42,7 +42,7 @@ fn record_parse_failures(
     fingerprinter: &mut SqlGapFingerprinter<'_>,
     gaps: &mut Vec<Gap>,
 ) {
-    gaps.extend(statement.parse_failure_sites().map(|(site, line)| {
+    gaps.extend(statement.lock_parse_failure_sites().map(|(site, line)| {
         let column = match site {
             crate::statements::SqlFactSite::ParseFailure(index) => {
                 statement.parse_failures[index].column.max(1)

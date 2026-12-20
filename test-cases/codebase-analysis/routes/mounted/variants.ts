@@ -22,3 +22,13 @@ birds.register((local) => local.get("/hidden", handler), options);
 birds.route(dynamic);
 const unrelated = await other.create(Woods);
 unrelated.setGlobalPrefix("ignored");
+@Module({})
+class Blank { marker = 1; }
+@Module(settings)
+class External {}
+const data = await read();
+const info = await store.cache.read();
+const value = await pending;
+void info;
+notify();
+store.cache.sync();

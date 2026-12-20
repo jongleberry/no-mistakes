@@ -60,7 +60,7 @@ impl ServerRouteVisitor<'_> {
                     };
                     match member.property.name.as_str() {
                         "setGlobalPrefix" => {
-                            *prefix = call.arguments.first().and_then(|a| self.literal_arg(a))
+                            *prefix = call.arguments.first().and_then(|a| self.literal_arg(a));
                         }
                         "enableVersioning" => {
                             let Some(Argument::ObjectExpression(obj)) = call.arguments.first()

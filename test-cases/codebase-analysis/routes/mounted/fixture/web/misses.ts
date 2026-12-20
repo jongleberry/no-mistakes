@@ -12,3 +12,5 @@ fetch(new URL("/feed/seed", remote));
 fetch(new URL("/feed/seed", other.origin));
 fetch(new URL("/feed/seed", window.location.href));
 fetch(new Other("/feed/seed", location.origin));
+request.request({ url: "/feed/seed", method: "GET", baseURL: remote });
+fetch(new URL("/feed/seed", nested.base.origin));

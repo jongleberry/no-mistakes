@@ -65,11 +65,12 @@ fn boundary<'a>(file: &Path, apps: &[PathBuf], loading: &FxHashSet<&'a Path>) ->
 pub(crate) fn check(
     root: &Path,
     config: &NoMistakesConfig,
-    files: &[PathBuf],
+    shared: &crate::codebase::check_facts::CheckFactMap,
     graph: &DepGraph,
     inferred: Option<&crate::codebase::config::InferredRoots>,
     session: Option<&crate::codebase::analysis_session::AnalysisSession>,
 ) -> Result<Vec<RuleFinding>> {
+    let files = shared.graph_file_universe();
     let loading: FxHashSet<_> = files
         .iter()
         .filter(|file| file.ends_with("loading.tsx"))
@@ -126,6 +127,9 @@ pub(crate) fn check(
             let entries = graph
                 .resolve_exported_callable_root(file, "default")
                 .unwrap_or_default();
+            if entries.is_empty() {
+                prerequisites::check_factory(shared, file, session)?;
+            }
             let message = rule.message.as_deref().unwrap_or(
                 "Navigation can interrupt after streaming starts, leaving status 200. Move the check above the loading boundary or move the boundary below it.",
             );

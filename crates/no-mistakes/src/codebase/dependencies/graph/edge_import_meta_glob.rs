@@ -7,11 +7,13 @@ fn append_glob_edges(
         .par_iter()
         .flat_map_iter(|(path, facts, _)| {
             let mut edges = Vec::new();
-            for (patterns, eager) in &facts.namespaces.import_meta_globs {
-                let Some(matchers) = glob_matchers(inputs, path, patterns) else {
+            for glob in &facts.namespaces.import_meta_globs {
+                let Some(matchers) =
+                    glob_matchers(inputs, path, &glob.patterns, glob.base.as_deref())
+                else {
                     continue;
                 };
-                let kind = if *eager {
+                let kind = if glob.eager {
                     EdgeKind::Import
                 } else {
                     EdgeKind::ConditionalDynamicImport
@@ -22,10 +24,13 @@ fn append_glob_edges(
                     }
                     let mut included = false;
                     for (base, matcher, negative) in &matchers {
-                        if target
-                            .strip_prefix(base)
-                            .is_ok_and(|relative| matcher.is_match(relative))
-                        {
+                        if target.strip_prefix(base).is_ok_and(|relative| {
+                            matcher.is_match(relative)
+                                && (glob.exhaustive
+                                    || !relative.components().any(|part| {
+                                        part.as_os_str().as_encoded_bytes().starts_with(b".")
+                                    }))
+                        }) {
                             included = !negative;
                             if *negative {
                                 break;
@@ -48,11 +53,23 @@ fn append_glob_edges(
 }
 
 // Keep directory names (including Next.js bracket segments) out of the glob grammar.
-fn glob_matchers<'a>(
-    inputs: &'a GraphEdgeBuildInputs<'_>,
-    importer: &'a Path,
+fn glob_matchers(
+    inputs: &GraphEdgeBuildInputs<'_>,
+    importer: &Path,
     patterns: &[String],
-) -> Option<Vec<(&'a Path, globset::GlobMatcher, bool)>> {
+    base_option: Option<&str>,
+) -> Option<Vec<(std::path::PathBuf, globset::GlobMatcher, bool)>> {
+    let directory = importer.parent()?;
+    let directory = match base_option {
+        Some(base) => {
+            let path = match base.strip_prefix('/') {
+                Some(relative) => glob_project_root(inputs, importer).join(relative),
+                None => directory.join(base),
+            };
+            crate::codebase::ts_resolver::normalize_path(&path)
+        }
+        None => directory.to_owned(),
+    };
     patterns
         .iter()
         .map(|pattern| {
@@ -61,7 +78,7 @@ fn glob_matchers<'a>(
             let (mut base, mut rest) = if let Some(rest) = pattern.strip_prefix('/') {
                 (glob_project_root(inputs, importer), rest)
             } else {
-                (importer.parent()?, pattern)
+                (directory.as_path(), pattern)
             };
             while let Some(parent) = rest.strip_prefix("./").unwrap_or(rest).strip_prefix("../") {
                 base = base.parent()?;
@@ -72,7 +89,7 @@ fn glob_matchers<'a>(
                 .build()
                 .ok()?
                 .compile_matcher();
-            Some((base, matcher, negative))
+            Some((base.to_owned(), matcher, negative))
         })
         .collect()
 }

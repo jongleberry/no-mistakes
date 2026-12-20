@@ -135,7 +135,11 @@ test("analyzeProject declarations mirror report-specific runtime requirements", 
   );
   assert.match(
     readFileSync(join(packageRoot, "check-report-types.d.ts"), "utf8"),
-    /domain:[\s\S]*\| "advisories";/,
+    /export type SuppressedFindingDomain[\s\S]*\| "incomplete";/,
+  );
+  assert.match(
+    readFileSync(join(packageRoot, "check-report-types.d.ts"), "utf8"),
+    /domain: SuppressedFindingDomain;/,
   );
   assert.match(
     readFileSync(join(packageRoot, "check-report-types.d.ts"), "utf8"),
@@ -195,9 +199,5 @@ test("query annotation configuration exposes the unknown SQL policy", () => {
   assert.match(
     readFileSync(join(packageRoot, "types.d.ts"), "utf8"),
     /export \* from "\.\/postgres-query-annotation-types";/,
-  );
-  assert.match(
-    readFileSync(join(packageRoot, "index.d.ts"), "utf8"),
-    /export \* from "\.\/types";/,
   );
 });

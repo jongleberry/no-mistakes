@@ -252,7 +252,7 @@ fn nextjs_no_interrupt_below_loading_factory_snapshot() {
             "check.yml",
         )],
         &[],
-        &[],
+        &["--include-suppressed"],
     );
     let incomplete = reports["factory"]["report"]["incomplete"]
         .as_array()
@@ -275,4 +275,11 @@ fn nextjs_no_interrupt_below_loading_factory_snapshot() {
     for entry in incomplete {
         assert!(entry["message"].as_str().unwrap().contains("makePage"));
     }
+    let suppressed = &reports["factory"]["report"]["suppressed"];
+    assert_eq!(suppressed.as_array().unwrap().len(), 2);
+    assert_eq!(suppressed[0]["domain"], "incomplete");
+    assert_eq!(suppressed[0]["rule"], "nextjs-no-interrupt-below-loading");
+    assert_eq!(suppressed[0]["file"], "web/app/disabled/page.tsx");
+    assert_eq!(suppressed[1]["file"], "web/app/suppressed/page.tsx");
+    assert_eq!(suppressed[0]["directive"]["kind"], "file");
 }

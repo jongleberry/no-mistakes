@@ -30,7 +30,12 @@ pub(super) fn collect(
         }
         let source = std::cell::LazyCell::new(|| sources.read_source_path(path));
         let rust = std::cell::OnceCell::new();
-        if plan.postgres_held && extension == Some("rs") {
+        if extension == Some("rs")
+            && plan
+                .postgres_held_scans
+                .iter()
+                .any(|scan| scan.includes(path))
+        {
             prepare_held(path, source.as_deref(), &rust, out);
         }
         let non_ts_calls = std::cell::OnceCell::new();

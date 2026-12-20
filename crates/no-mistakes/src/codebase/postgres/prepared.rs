@@ -64,7 +64,7 @@ pub(crate) fn prepare(
     {
         sql::collect(root, files, sources, plan, &mut out);
     }
-    if plan.postgres_held
+    if !plan.postgres_held_scans.is_empty()
         || plan.postgres_dml
         || plan.postgres_fragments
         || plan.postgres_variants

@@ -12,6 +12,7 @@ impl VisibleScopes {
 
 impl AnalysisSession {
     pub(crate) fn prepared_visible(&self, visible: &dyn VisiblePathLookup) -> Arc<PreparedVisible> {
+        self.increment("resolver.visible_preparations", 1);
         let registry = self.visible_scopes();
         let mut created = false;
         let first = registry.first.get_or_init(|| {

@@ -1,0 +1,7 @@
+version: 2
+rules:
+  - rule: test-no-duplicate-bodies
+    scope: repository
+    include:
+      - rust_dups.rs
+      - broken.rs

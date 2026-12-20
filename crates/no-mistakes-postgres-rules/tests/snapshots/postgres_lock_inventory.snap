@@ -654,11 +654,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "locks.sql",
-          "line": 1,
-          "message": "incomplete PostgreSQL lock inventory (stored routine body could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "line": 2,
+          "message": "new PostgreSQL lock site (for-update, 63db9981eeef83b4650c5f3b142fc1dc#1). Remove the lock or record the reviewed site in the baseline",
           "rule": "postgres-lock-inventory",
-          "sourceLine": "CREATE FUNCTION reserve_job() RETURNS bigint LANGUAGE sql AS $body$",
-          "target": "unanalyzable"
+          "sourceLine": "SELECT id FROM jobs FOR UPDATE;",
+          "target": "for-update"
         },
         {
           "file": "locks.sql",

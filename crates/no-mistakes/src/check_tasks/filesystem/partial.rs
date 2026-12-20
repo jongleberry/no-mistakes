@@ -20,7 +20,7 @@ pub(super) fn run(
             rule.enabled
                 && (FILESYSTEM_RULE_IDS.contains(&rule.rule.as_str())
                     || (rule.rule == rules::TEST_NO_LIVE_REPOSITORY_SCAN
-                        && rules::test_no_live_repository_scan::has_rust_application(config)))
+                        && rules::test_no_live_repository_scan::has_native_application(config)))
         })
         .map(|rule| rule.rule.as_str())
         .collect();

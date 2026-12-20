@@ -5,6 +5,7 @@ pub mod config;
 pub mod enumerators;
 pub mod environment;
 pub mod links;
+pub mod native;
 pub mod pattern;
 pub mod provenance;
 pub mod rust;

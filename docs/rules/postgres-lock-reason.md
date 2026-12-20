@@ -128,6 +128,15 @@ change might have failed. A loop that can change the handle's isolation makes
 inherited isolation uncertain even
 for locks before the change, since those locks can run again. When the lock's
 isolation cannot be determined locally, `unanalyzable` governs the diagnostic.
+In selected migration files, put the reason beside the statement inside the
+function or procedure. A comment outside the definition cannot justify a lock
+inside it. For example, this statement documents the competing writer.
+
+```sql
+-- lock-reason: prevents: concurrent deletion; writer: item cleanup
+SELECT id FROM items FOR KEY SHARE;
+```
+
 Recovered locks in stored routine bodies use that policy because isolation
 depends on the caller's transaction.
 

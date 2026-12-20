@@ -63,6 +63,17 @@ fn parse_rust_file(
     let symbols = super::syntax_mask::rust(&source);
     let declaration_lines = named_declarations(&symbols, rust_decl_re());
     let (declarations, declaration_lines) = declaration_lines.into_iter().unzip();
+    let parsed_rs = syn::parse_file(&source).ok();
+    let routes = parsed_rs
+        .as_ref()
+        .map(http::extract_from_file)
+        .unwrap_or_default();
+    let route_handlers = super::http_evidence::route_pairs_from_facts(&routes);
+    let http_call_facts = parsed_rs
+        .as_ref()
+        .map(super::http_clients::extract_rust_facts_from_file)
+        .unwrap_or_default();
+    let http_calls = super::http_evidence::call_paths_from_facts(&http_call_facts);
     Some(LangFileFacts {
         path: path.to_path_buf(),
         package,
@@ -71,8 +82,10 @@ fn parse_rust_file(
         declarations,
         declaration_lines,
         references: extract_named(&text, rust_ref_re()),
-        route_handlers: http::extract_http_routes(&text),
-        http_calls: super::http_clients::extract_rust(&text),
+        route_handlers,
+        routes,
+        http_calls,
+        http_call_facts,
         queue_enqueues: Vec::new(),
         queue_workers: Vec::new(),
         mods: rust_mod_names(&text, path, src_root.as_deref()),

@@ -9,12 +9,6 @@ struct ProjectRouteDefInputs<'a> {
     session: &'a crate::codebase::analysis_session::AnalysisSession,
 }
 
-fn collect_project_server_route_defs(inputs: ProjectRouteDefInputs<'_>) -> Vec<(PathBuf, String)> {
-    let root = inputs.root;
-    let routes = collect_project_server_routes(inputs);
-    project_server_route_defs(root, routes)
-}
-
 fn project_server_route_defs(
     root: &Path,
     routes: Vec<crate::server_routes::ServerRoute>,

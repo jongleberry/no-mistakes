@@ -348,3 +348,36 @@ fn invalid_baseline_rejects_zero_source_lines() {
         .message
         .contains("baseline unanalyzed line must be positive"));
 }
+
+#[test]
+fn routine_reasons_stay_local_and_configured_helpers_keep_a_gap() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/postgres-lock-inventory/fixture/routine-reasons");
+    let session = AnalysisSession::new(None);
+    let config = session
+        .config(&root, Some(Path::new(".no-mistakes.yml")))
+        .unwrap();
+    let files = [root.join("locks.sql")];
+    let sources = super::super::source_store_for_files(&files);
+    let facts =
+        super::super::prepare_sql_rule_facts(&root, &config, &files, &sources, RULE_ID).unwrap();
+    let report =
+        inventory_with_files_sources_and_facts(&root, &config, &files, &sources, &facts).unwrap();
+    assert_eq!(report.reason_counts["ux"], 1);
+    assert_eq!(report.sites[0].reason_category.as_deref(), Some("ux"));
+    assert_eq!(report.unmarked.len(), 1);
+    assert_eq!(report.unmarked[0].line, 7);
+    assert_eq!(report.unanalyzed.len(), 1);
+    assert_eq!(report.unanalyzed[0].line, 9);
+    let findings =
+        super::super::postgres_lock_reason::check_with_files(&root, &config, &files).unwrap();
+    assert_eq!(
+        findings
+            .iter()
+            .filter(|finding| finding
+                .message
+                .contains("stored routine body could not be resolved"))
+            .count(),
+        1
+    );
+}

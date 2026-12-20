@@ -1492,11 +1492,13 @@ and source suppressions apply to declaration diagnostics.
 
 ### Test reliability rules
 
-[`test-no-retries`](../rules/test-no-retries.md) and
+[`test-no-retries`](../rules/test-no-retries.md),
+[`test-no-skips`](../rules/test-no-skips.md), and
 [`playwright-no-serial`](../rules/playwright-no-serial.md) run through asynchronous
 `check()` and batched `analyzeProject()` check queries using the existing
 `checkJson` binding. Import `TestNoRetriesOptions`, `PlaywrightNoSerialOptions`,
-`PlaywrightFixtureExport`, and `TestReliabilityAllowlistEntry` from
+`PlaywrightFixtureExport`, `TestReliabilityAllowlistEntry`, `TestNoSkipsOptions`,
+and `TestNoSkipsAllowKind` from
 `no-mistakes` to type rule options. `TestNoRetriesOptions.files` selects
 Playwright config factory modules by repository-relative glob, and `fixtures`
 on both option interfaces names repository `{ module, export }` entries treated

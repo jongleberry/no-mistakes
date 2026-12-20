@@ -35,17 +35,23 @@ fn http_target_globs_apply_to_routes_but_not_to_clients() {
         HttpClientFile {
             path: &caller,
             calls: &calls,
+            call_facts: &[],
             routes: &[],
+            route_facts: &[],
         },
         HttpClientFile {
             path: &included,
             calls: &[],
+            call_facts: &[],
             routes: &routes,
+            route_facts: &[],
         },
         HttpClientFile {
             path: &excluded,
             calls: &[],
+            call_facts: &[],
             routes: &routes,
+            route_facts: &[],
         },
     ];
     let options = GraphConfigOptions {

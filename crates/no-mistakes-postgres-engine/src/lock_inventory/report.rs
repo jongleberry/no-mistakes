@@ -83,11 +83,19 @@ fn append_file(
         if let Some(window) =
             reason_window.filter(|_| !matches!(entry.category.as_str(), "nowait" | "skip-locked"))
         {
-            if let Some((_, reason)) = row
-                .reason_lines
-                .range(entry.line.saturating_sub(window)..=entry.line)
-                .next_back()
-            {
+            let reason = row
+                .routine_reasons
+                .get(&(site.line, site.column))
+                .map_or_else(
+                    || {
+                        row.reason_lines
+                            .range(entry.line.saturating_sub(window)..=entry.line)
+                            .next_back()
+                            .map(|(_, reason)| reason)
+                    },
+                    Option::as_ref,
+                );
+            if let Some(reason) = reason {
                 if let Some(category) = &reason.category {
                     *report.reason_counts.entry(category.clone()).or_default() += 1;
                     entry.reason_category = Some(category.clone());

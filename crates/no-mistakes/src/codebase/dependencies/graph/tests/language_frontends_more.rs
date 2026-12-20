@@ -155,6 +155,9 @@ fn dart_http_calls_match_configured_ts_backend_routes() {
     );
     let options = super::graph_config_options(&root).expect("dart fixture config");
     let files = lang_files(&root);
+    let store = crate::codebase::ts_source::SourceStore::new(std::sync::Arc::new(
+        crate::codebase::ts_source::FileInventory::from_paths(&files),
+    ));
     let edges = super::collect_http_call_edges(
         &root,
         None,
@@ -162,6 +165,7 @@ fn dart_http_calls_match_configured_ts_backend_routes() {
         &files,
         &files,
         Some(&options),
+        &store,
         &crate::codebase::analysis_session::PathInterner::new(),
     );
     assert!(edges.iter().any(|(from, to, kind)| {

@@ -146,6 +146,9 @@ fn graph_config_helpers_require_explicit_prefixes_and_valid_globs() {
         Some(&explicit_options),
     )
     .is_empty());
+    let empty_store = crate::codebase::ts_source::SourceStore::new(std::sync::Arc::new(
+        crate::codebase::ts_source::FileInventory::from_paths(&[]),
+    ));
     assert!(collect_http_call_edges(
         &explicit,
         None,
@@ -153,6 +156,7 @@ fn graph_config_helpers_require_explicit_prefixes_and_valid_globs() {
         &[],
         &[],
         Some(&explicit_options),
+        &empty_store,
         &crate::codebase::analysis_session::PathInterner::new()
     )
     .is_empty());
@@ -215,6 +219,7 @@ fn graph_config_helpers_require_explicit_prefixes_and_valid_globs() {
         &[],
         &[],
         Some(&missing_register_options),
+        &empty_store,
         &crate::codebase::analysis_session::PathInterner::new()
     )
     .is_empty());
@@ -225,6 +230,7 @@ fn graph_config_helpers_require_explicit_prefixes_and_valid_globs() {
         &[],
         &[],
         Some(&invalid_glob_options),
+        &empty_store,
         &crate::codebase::analysis_session::PathInterner::new()
     )
     .is_empty());

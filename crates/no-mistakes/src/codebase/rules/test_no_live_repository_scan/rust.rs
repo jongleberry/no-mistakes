@@ -33,56 +33,100 @@ pub fn check_rust(
     sources: &SourceStore,
     defer_suppression: bool,
 ) -> Result<AnalysisDiagnostics> {
+    check_matching(root, config, all_files, sources, defer_suppression, |l| {
+        l == Language::Rust
+    })
+}
+
+pub fn check_native_findings(
+    root: &Path,
+    config: &NoMistakesConfig,
+    all_files: &[PathBuf],
+    sources: &SourceStore,
+    defer_suppression: bool,
+) -> Result<Vec<RuleFinding>> {
+    check_native(root, config, all_files, sources, defer_suppression).map(|out| out.findings)
+}
+
+pub fn check_native(
+    root: &Path,
+    config: &NoMistakesConfig,
+    all_files: &[PathBuf],
+    sources: &SourceStore,
+    defer_suppression: bool,
+) -> Result<AnalysisDiagnostics> {
+    check_matching(
+        root,
+        config,
+        all_files,
+        sources,
+        defer_suppression,
+        Language::is_native,
+    )
+}
+
+fn check_matching(
+    root: &Path,
+    config: &NoMistakesConfig,
+    all_files: &[PathBuf],
+    sources: &SourceStore,
+    defer_suppression: bool,
+    include_lang: fn(Language) -> bool,
+) -> Result<AnalysisDiagnostics> {
     let root = crate::codebase::ts_resolver::normalize_path(root);
     let root = root.as_path();
     let mut diagnostics = AnalysisDiagnostics::default();
     for application in config.rule_applications(RULE_ID) {
         let options: Options = application.try_rule_options()?;
         options.validate()?;
-        if options.language != Language::Rust {
+        if !include_lang(options.language) {
             continue;
         }
         let baseline = baseline::read(root, sources, options.baseline_file.as_deref())?;
-        let rs_files = selected(root, config, application, all_files)?;
-        let outputs: Vec<_> = rs_files
+        let target_files = if options.language == Language::Rust {
+            selected(root, config, application, all_files)?
+        } else {
+            let ext = options.language.extension().unwrap_or("rs");
+            let (scope, _) = super::super::selected_files::rule_scope_files_with_roots(
+                root, config, application, all_files,
+            );
+            super::super::path_filter::filter_rule_files(root, config, application, &scope)?
+                .into_iter()
+                .filter(|p| p.extension().and_then(|e| e.to_str()) == Some(ext))
+                .collect()
+        };
+        let outputs: Vec<_> = target_files
             .par_iter()
             .map(|path| {
-                sources
-                    .rust_scans
-                    .get()
-                    .and_then(|plan| plan.output(root, path, &application.options))
-                    .unwrap_or_else(|| scan_one(root, path, sources, &options))
+                if options.language == Language::Rust {
+                    sources
+                        .rust_scans
+                        .get()
+                        .and_then(|plan| plan.output(root, path, &application.options))
+                        .unwrap_or_else(|| scan_one(root, path, sources, &options))
+                } else {
+                    scan_one(root, path, sources, &options)
+                }
             })
             .collect();
-
-        let mut findings = Vec::new();
-        let mut uncertainty = Vec::new();
+        let (mut findings, mut uncertainty) = (Vec::new(), Vec::new());
         for (file_findings, file_uncertainty) in outputs {
             findings.extend(file_findings);
             uncertainty.extend(file_uncertainty);
         }
-
         // Partition inline-disabled findings before matching the shrink-only baseline
         // while keeping deferred suppression intact for directive auditing.
         let mut suppressed = Vec::new();
         if defer_suppression {
-            let mut active = findings;
-            let original = active.clone();
-            super::super::suppress_rule_findings_with_sources(root, &mut active, sources);
-            for candidate in original {
-                if !active.contains(&candidate) {
-                    suppressed.push(candidate);
-                }
-            }
-            findings = active;
+            let original = findings.clone();
+            super::super::suppress_rule_findings_with_sources(root, &mut findings, sources);
+            suppressed.extend(original.into_iter().filter(|f| !findings.contains(f)));
         } else {
             super::super::suppress_rule_findings_with_sources(root, &mut findings, sources);
         }
-
         findings.sort();
         let mut after_baseline = apply(baseline.as_ref(), findings, &uncertainty);
         after_baseline.extend(suppressed);
-
         let mut routed = super::super::file_diagnostics::application(
             root,
             sources,
@@ -127,15 +171,22 @@ fn scan_one(
         Err(error) => {
             return (
                 Vec::new(),
-                vec![super::super::source_access::read_failure(
-                    root, path, RULE_ID, &error,
-                )],
+                vec![super::super::source_access::read_failure(root, path, RULE_ID, &error)],
             );
         }
     };
     let display = relative_slash_path(root, path);
-    sources.record_rust_parse();
-    scan_source(display, &source, options)
+    if options.language == Language::Rust {
+        sources.record_rust_parse();
+        scan_source(display, &source, options)
+    } else {
+        no_mistakes_rules_testing::test_no_live_repository_scan::native::scan_source(
+            options.language,
+            display,
+            &source,
+            options,
+        )
+    }
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]

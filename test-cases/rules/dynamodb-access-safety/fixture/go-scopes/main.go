@@ -124,3 +124,17 @@ func readPages() {
 		cursor = out.LastEvaluatedKey
 	}
 }
+
+func independent() {
+	if ready {
+		client := dynamodb.NewFromConfig(cfg)
+		for _, err := client.GetItem(ctx, &dynamodb.GetItemInput{TableName: aws.String(`orders`)}); err != nil; {
+			break
+		}
+	} else {
+		client := asynq.NewClient(opts)
+		db.Within(func() {
+			client.Enqueue(asynq.NewTask(`mail`, nil))
+		})
+	}
+}

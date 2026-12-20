@@ -358,6 +358,8 @@ fn go_scopes_check_json_snapshot() {
         .filter(|op| op.in_loop)
         .map(|op| op.line)
         .collect();
-    assert_eq!(loop_lines, [18, 22, 53, 69, 95]);
+    assert_eq!(loop_lines, [18, 22, 53, 69, 95, 105, 115]);
+    let init = facts.operations.iter().find(|op| op.line == 131).unwrap();
+    assert_eq!(init.table.known().map(String::as_str), Some("orders"));
     crate::check_json_snapshot::assert_saved_fixture("go_scopes", &[("go-scopes", root, config)]);
 }

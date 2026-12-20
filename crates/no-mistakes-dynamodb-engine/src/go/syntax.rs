@@ -17,13 +17,7 @@ pub fn text<'s>(node: Node<'_>, source: &'s str) -> &'s str {
     &source[node.byte_range()]
 }
 
-pub fn literal<'s>(node: Node<'_>, source: &'s str) -> Option<&'s str> {
-    if node.kind() != "interpreted_string_literal" {
-        return None;
-    }
-    let value = text(node, source).strip_prefix('"')?.strip_suffix('"')?;
-    (!value.contains('\\')).then_some(value)
-}
+pub use super::literal::literal;
 
 pub fn imports<'s>(root: Node<'_>, source: &'s str) -> Vec<(&'s str, &'s str)> {
     children(root)
@@ -132,8 +126,9 @@ pub fn arg(call: Node<'_>, index: usize) -> Option<Node<'_>> {
     children(call.child_by_field_name("arguments")?).nth(index)
 }
 
-// Reject shadowing, reassignment and address escapes anywhere in the function.
+// Reject shadowing, reassignment and address escapes within the binding scope.
 pub fn stable(function: Node<'_>, source: &str, name: &str, declaration: Option<Node<'_>>) -> bool {
+    let function = declaration.and_then(scope).unwrap_or(function);
     let mut stack: Vec<_> = children(function)
         .filter(|node| Some(*node) != function.child_by_field_name("name"))
         .collect();
@@ -182,17 +177,19 @@ pub fn binding(call: Node<'_>) -> Option<Node<'_>> {
 
 // Initializers are local to their control statement, including its branches.
 pub fn scope_end(id: Node<'_>) -> usize {
-    std::iter::successors(id.parent(), |n| n.parent())
-        .find(|n| {
-            matches!(
-                n.kind(),
-                "block"
-                    | "statement_list"
-                    | "if_statement"
-                    | "for_statement"
-                    | "expression_switch_statement"
-                    | "type_switch_statement"
-            )
-        })
-        .map_or(id.end_byte(), |n| n.end_byte())
+    scope(id).unwrap_or(id).end_byte()
+}
+
+fn scope(id: Node<'_>) -> Option<Node<'_>> {
+    std::iter::successors(id.parent(), |n| n.parent()).find(|n| {
+        matches!(
+            n.kind(),
+            "block"
+                | "statement_list"
+                | "if_statement"
+                | "for_statement"
+                | "expression_switch_statement"
+                | "type_switch_statement"
+        )
+    })
 }

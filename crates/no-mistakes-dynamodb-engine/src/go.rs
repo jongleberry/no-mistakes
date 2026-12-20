@@ -1,3 +1,4 @@
+mod literal;
 mod paginator;
 pub mod syntax;
 use super::facts::{DynamoFileFacts, DynamoLanguage, DynamoOperationFact, StaticValue};
@@ -57,7 +58,8 @@ pub fn extract(file: &str, source: &str, root: Option<Node<'_>>) -> DynamoFileFa
             let mut op =
                 DynamoOperationFact::new(DynamoLanguage::Go, file.into(), read.line, read.kind);
             op.pagination = read.pagination;
-            op.in_loop = read.in_loop;
+            op.in_loop = read.loop_range.is_some();
+            op.loop_iteration_uncertain = read.loop_range == Some(false);
             for field in children(body) {
                 if let Some((key, value)) = pair(field, source) {
                     apply(&mut op, key, value, source, aws);

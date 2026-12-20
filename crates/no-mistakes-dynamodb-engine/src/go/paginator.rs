@@ -7,7 +7,7 @@ use tree_sitter::Node;
 pub(super) struct Read<'a> {
     pub method: &'a str,
     pub line: usize,
-    pub in_loop: bool,
+    pub loop_range: Option<bool>,
     pub kind: Kind,
     pub pagination: State,
 }
@@ -35,7 +35,7 @@ pub(super) fn read<'s>(
         return Some(Read {
             method,
             line: invocation.start_position().row + 1,
-            in_loop: in_loop(invocation, method != "Scan"),
+            loop_range: loop_range(invocation),
             kind,
             pagination,
         });
@@ -83,13 +83,13 @@ pub(super) fn read<'s>(
             kind,
             pagination,
             line: page.start_position().row + 1,
-            in_loop: in_loop(page, false),
+            loop_range: loop_range(page),
         });
     }
     None
 }
 
-fn in_loop(call: Node<'_>, require_range: bool) -> bool {
+fn loop_range(call: Node<'_>) -> Option<bool> {
     std::iter::successors(call.parent(), Node::parent)
         .take_while(|node| {
             !matches!(
@@ -97,10 +97,12 @@ fn in_loop(call: Node<'_>, require_range: bool) -> bool {
                 "func_literal" | "function_declaration" | "method_declaration"
             )
         })
-        // Counter and condition loops can retry a read or advance a cursor.
-        // Only attribute a per-row read to the immediately enclosing range.
-        .find(|node| node.kind() == "for_statement")
-        .is_some_and(|node| {
-            !require_range || children(node).any(|child| child.kind() == "range_clause")
+        // Initializers and range expressions execute once, outside the repeated body.
+        .find(|node| {
+            node.kind() == "for_statement"
+                && node
+                    .child_by_field_name("body")
+                    .is_some_and(|body| body.start_byte() <= call.start_byte())
         })
+        .map(|node| children(node).any(|child| child.kind() == "range_clause"))
 }

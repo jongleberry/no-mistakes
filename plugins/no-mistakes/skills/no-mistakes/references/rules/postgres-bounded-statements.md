@@ -19,7 +19,10 @@ as in `const tables = ROWS.map(row => row.table)`. You can also map or
 filter an array field such as `row.tables.filter(name => name !== "old")`.
 Select a row with `cond ? ROWS[0] : ROWS[1]` or a literal key with
 `ROWS.find(row => row.id === (cond ? "a" : "b"))`. Keep the missing-row
-guard after the lookup.
+guard after the lookup. Logging before the exit is fine, as in
+`if (!row) { console.warn(id); return }`. Logging alone leaves a path
+where the row is missing. For literal lookups, count the first match for
+each possible key. Named string unions can supply up to 64 identifiers.
 
 A list may also be built with spreads of `.map`, `.flatMap` and `.filter` over
 closed lists, including pure nested chains, when each callback is an arrow

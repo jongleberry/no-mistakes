@@ -7,12 +7,15 @@ use oxc_ast::ast::{BinaryExpression, BinaryOperator};
 use oxc_ast_visit::{walk, Visit};
 mod finds;
 mod finish;
+mod reads;
+mod shadows;
 pub(super) use finds::destructured_row;
 // Unknown uses can mutate the array through aliases, even after a function's
 // declaration. Admit only the exact reads modeled by this analysis.
 #[derive(Default)]
 pub(super) struct Uses {
     pub(super) strings: FxHashSet<String>,
+    shadows: shadows::Shadows,
     locals: Vec<(String, u32, u32, u32)>,
     pub(super) safe: FxHashSet<u32>,
     elements: Vec<Element>,
@@ -22,25 +25,10 @@ pub(super) struct Uses {
     pub(super) unsafe_names: FxHashSet<String>,
     pub(super) guards: FxHashMap<u32, u32>,
 }
-impl Uses {
-    fn allow_guard(&mut self, e: &Expression<'_>) {
-        match unwrap_ts_wrappers(e) {
-            Expression::StaticMemberExpression(m) if !m.optional => self.allow_field(&m.object),
-            other => self.allow_field(other),
-        }
-    }
-    fn allow_field(&mut self, e: &Expression<'_>) {
-        if let Expression::Identifier(id) = unwrap_ts_wrappers(e) {
-            self.field_reads.insert(id.span.start);
-        }
-    }
-    fn allow(&mut self, e: &Expression<'_>) {
-        if let Expression::Identifier(id) = unwrap_ts_wrappers(e) {
-            self.safe.insert(id.span.start);
-        }
-    }
-}
 impl<'a> Visit<'a> for Uses {
+    fn enter_node(&mut self, kind: oxc_ast::AstKind<'a>) {
+        self.shadows.enter(kind);
+    }
     // Strict comparisons read their operands without passing them to user code.
     fn visit_binary_expression(&mut self, expression: &BinaryExpression<'a>) {
         if matches!(
@@ -55,7 +43,9 @@ impl<'a> Visit<'a> for Uses {
     }
     fn visit_identifier_reference(&mut self, id: &IdentifierReference<'a>) {
         if !self.safe.contains(&id.span.start) {
-            self.unsafe_names.insert(id.name.to_string());
+            if !self.shadows.contains(id) {
+                self.unsafe_names.insert(id.name.to_string());
+            }
             if !self.field_reads.contains(&id.span.start) {
                 self.references
                     .entry(id.name.to_string())

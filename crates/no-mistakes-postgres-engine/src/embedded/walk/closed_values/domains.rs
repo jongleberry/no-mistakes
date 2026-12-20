@@ -153,7 +153,7 @@ impl ScopeVisitor<'_> {
                 let Some(rows) = self.array_rows(xs.name.as_str()) else {
                     let reason = self.unclosed(xs.name.as_str());
                     for name in binding_names(&item.id) {
-                        self.missing_domain(name, reason.clone());
+                        self.missing_domain(name, destructure::failure(&item.id, name, &reason));
                     }
                     return;
                 };

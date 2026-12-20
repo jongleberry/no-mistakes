@@ -89,7 +89,16 @@ pub(super) fn guard(first: &Statement<'_>, second: &Statement<'_>) -> Option<(u3
         return None;
     }
     let exit = match &test.consequent {
-        Statement::BlockStatement(b) => b.body.first()?,
+        Statement::BlockStatement(b) => {
+            let (last, prefix) = b.body.split_last()?;
+            if !prefix
+                .iter()
+                .all(|s| matches!(s, Statement::ExpressionStatement(_)))
+            {
+                return None;
+            }
+            last
+        }
         s => s,
     };
     matches!(

@@ -1,0 +1,22 @@
+---
+source: crates/no-mistakes/tests/cli_check_baseline_ratchet.rs
+expression: "serde_json::to_string_pretty(&second).unwrap()"
+---
+{
+  "advisories": [],
+  "baselineRatchet": {
+    "baselineFile": ".sites.json",
+    "baselineUpdated": false,
+    "baselined": [],
+    "counts": {},
+    "exempted": [],
+    "new": [],
+    "stale": []
+  },
+  "codebase": [],
+  "integration": [],
+  "queues": [],
+  "react": [],
+  "rules": [],
+  "warnings": []
+}

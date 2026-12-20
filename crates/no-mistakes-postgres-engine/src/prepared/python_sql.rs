@@ -10,16 +10,56 @@ use names::Scope;
 
 pub type LiteralTokens = BTreeMap<(u32, u32), String>;
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Driver {
+    Psycopg,
+    Psycopg2,
+}
+
+#[derive(Clone, Debug)]
+pub struct PythonSqlCall {
+    pub driver: Driver,
+    pub call: EmbeddedSqlCall,
+}
+
+pub fn driver(profile: &EmbeddedSqlOptions) -> Option<Driver> {
+    match profile.import_specifier.as_str() {
+        "psycopg" if profile.executor_names.iter().any(|name| name == "execute") => {
+            Some(Driver::Psycopg)
+        }
+        "psycopg2"
+            if profile
+                .executor_names
+                .iter()
+                .any(|name| matches!(name.as_str(), "execute" | "executemany")) =>
+        {
+            Some(Driver::Psycopg2)
+        }
+        _ => None,
+    }
+}
+
 pub(super) fn supports(path: &Path, profile: &EmbeddedSqlOptions) -> bool {
-    path.extension().is_some_and(|extension| extension == "py")
-        && profile.import_specifier == "psycopg"
-        && profile.executor_names.iter().any(|name| name == "execute")
+    path.extension().is_some_and(|extension| extension == "py") && driver(profile).is_some()
+}
+
+pub fn select_calls(calls: &[PythonSqlCall], profile: &EmbeddedSqlOptions) -> Vec<EmbeddedSqlCall> {
+    let Some(wanted) = driver(profile) else {
+        return Vec::new();
+    };
+    calls
+        .iter()
+        .filter(|entry| {
+            entry.driver == wanted && profile.executor_names.contains(&entry.call.callee)
+        })
+        .map(|entry| entry.call.clone())
+        .collect()
 }
 
 pub fn extract(
     source: &str,
     retain_literals: bool,
-) -> Result<(Vec<EmbeddedSqlCall>, LiteralTokens), ParseError> {
+) -> Result<(Vec<PythonSqlCall>, LiteralTokens), ParseError> {
     let module = parse_module(source)?;
     let mut collector = Collector {
         source,
@@ -32,7 +72,7 @@ pub fn extract(
 
 struct Collector<'a> {
     source: &'a str,
-    calls: Vec<EmbeddedSqlCall>,
+    calls: Vec<PythonSqlCall>,
     literals: Option<LiteralTokens>,
 }
 

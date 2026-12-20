@@ -102,6 +102,17 @@ fn reviewed_commands_and_rule_options_stay_accurate() {
             &["`srcMax`", "`testMax`", "`excludes`", "`testRoots`"][..],
         ),
         (
+            "swift-max-lines-per-file.md",
+            &[
+                "`srcMax`",
+                "`testMax`",
+                "`roots`",
+                "`excludes`",
+                "`allow`",
+                "`testRoots`",
+            ][..],
+        ),
+        (
             "package-json-required-fields.md",
             &[
                 "`private`",

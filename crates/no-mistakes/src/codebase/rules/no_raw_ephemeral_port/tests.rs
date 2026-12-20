@@ -300,6 +300,8 @@ fn prefilter_preserves_fixture_findings() {
         "pass-bun-binding",
         "fail-options-variable",
         "pass-options-variable",
+        "fail-options-updates",
+        "pass-options-updates",
         "pass",
         "allow",
         "disable",
@@ -470,4 +472,9 @@ fn bun_binding_and_options_variable_edge_cases() {
         ),
         vec![4, 5]
     );
+    assert!(ast_lines(
+        ts,
+        "const a = { port: 0 };\na.port++;\nBun.serve(a);\nconst b = { port: 0 };\n++b.port;\nserver.listen(b);\nconst c = { port: 0 };\nc.port += 1;\nBun.serve(c);\nconst d = { port: 0 };\nd['port'] += 1;\nserver.listen(d);\nlet x = 0;\nx++;\n"
+    )
+    .is_empty());
 }

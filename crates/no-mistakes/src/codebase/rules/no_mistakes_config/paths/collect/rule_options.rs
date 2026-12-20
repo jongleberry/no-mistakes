@@ -20,7 +20,7 @@ fn collect_rule_paths(rule: &str, value: &Value, field: &Field, refs: &mut Vec<R
         "rust-max-lines-per-file" | "rust-no-inline-allows" | "rust-no-inline-tests" => {
             paths_at(value, "roots", field, Kind::LiteralRoot, refs);
         }
-        "csharp-max-lines-per-file" => {
+        "csharp-max-lines-per-file" | "swift-max-lines-per-file" => {
             paths_at(value, "roots", field, Kind::Directory, refs);
             paths_at(value, "testRoots", field, Kind::Glob, refs);
         }

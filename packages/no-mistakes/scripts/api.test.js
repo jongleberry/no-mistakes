@@ -141,6 +141,7 @@ test("postgres eslint options name the unanalyzable policy", () => {
     "PostgresNoExecutorAdapterMode",
     "PostgresUnanalyzable",
     "PostgresExecutorOptions",
+    "PostgresNoManualTransactionOptions",
     "NoUnboundedDrainLoopOptions",
     "PostgresNonWritingCallee",
     "PostgresNoExecutorAdapterOptions",
@@ -149,7 +150,7 @@ test("postgres eslint options name the unanalyzable policy", () => {
     "PostgresNoExternalCallWhileHoldingClientOptions",
     "PostgresNoPoolQueryWhileHoldingClientOptions",
   ]) {
-    assert.match(index, new RegExp(`export type ${name} =\\s+PostgresOptions\\.${name};`));
+    assert.match(index, new RegExp(`export type ${name} =\\s+PgOptions\\.${name};`));
   }
 });
 

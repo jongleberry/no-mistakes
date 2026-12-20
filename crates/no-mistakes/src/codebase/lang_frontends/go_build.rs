@@ -127,13 +127,23 @@ peg::parser! {
     rule legacy() -> bool = v:group() ++ space() {v.into_iter().any(|x|x)}
     rule modern() = "//go:build" ![^' '|'\t'|'\r'|'\n']
     rule old() = "//" ws() "+build" ![^' '|'\t'|'\r'|'\n']
+    rule block() = "/*" (!"*/" [_])* "*/"
+    rule comment() = "//" [^'\n']*
     rule line() -> Option<(bool,bool)> =
         modern() space() v:expr(0) ws() {Some((true,v))}
         / old() space() v:legacy() ws() {Some((false,v))}
-        / !modern() !old() "//" [^'\n']* {None}
+        / !modern() !old() comment() {None}
         / {None}
+    // A block ends the legacy prefix. Modern directives still count on fresh lines.
+    rule after_block() -> Option<(bool,bool)> =
+        (block() ws())+ comment()? {None}
+        / old() [^'\n']* {None}
+        / line()
     #[no_eof]
-    pub rule header() -> Vec<Option<(bool,bool)>> = "\u{feff}"? v:(ws() l:line() "\n" {l})* ws() !modern() !old() {v}
+    pub rule header() -> Vec<Option<(bool,bool)>> =
+        "\u{feff}"? prefix:(ws() l:line() "\n" {l})*
+        ws() !modern() !old() rest:(ws() l:after_block() "\n" {l})* ws() !modern()
+        {prefix.into_iter().chain(rest).collect()}
  }
 }
 

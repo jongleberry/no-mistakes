@@ -1,3 +1,7 @@
+// Synthetic project
+/* Synthetic license
+*/
+
 //go:build (ink && draft) || plain
 
 package reader

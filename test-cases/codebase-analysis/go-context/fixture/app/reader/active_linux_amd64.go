@@ -1,3 +1,8 @@
+/* Synthetic license
+//go:build plain
+*/ /* End of license */ // synthetic header
+// +build windows
+
 //go:build (ink && !draft) || plain
 
 package reader

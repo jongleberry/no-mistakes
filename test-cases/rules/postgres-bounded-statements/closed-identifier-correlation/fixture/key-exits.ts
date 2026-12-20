@@ -21,3 +21,36 @@ export function betweenFinds(key: string) {
   if (!second) return;
   query(`SELECT ${second.column} FROM ${second.table} FOR UPDATE`);
 }
+
+export function betweenFindsUnionKey(key: "a_votes" | "b_votes" | "c_votes") {
+  const first = rows.find(row => row.table === key);
+  if (!first) return;
+  if (key !== "a_votes" && key !== "c_votes") return;
+  const second = rows.find(row => row.table === key);
+  if (!second) return;
+  query(`SELECT id FROM ${key} FOR UPDATE`);
+}
+
+export function betweenFindsUnionExclusion(key: "a_votes" | "b_votes" | "c_votes") {
+  const first = rows.find(row => row.table === key);
+  if (!first) return;
+  if (key === "b_votes") return;
+  const second = rows.find(row => row.table === key);
+  if (!second) return;
+  query(`SELECT id FROM ${key} FOR UPDATE`);
+}
+
+const namedRows = [
+  { name: "a_votes" },
+  { name: "b_votes" },
+  { name: "c_votes" },
+] as const;
+
+export function betweenFindsProjectedUnionKey(key: (typeof namedRows)[number]["name"]) {
+  const first = rows.find(row => row.table === key);
+  if (!first) return;
+  if (key !== "a_votes" && key !== "c_votes") return;
+  const second = rows.find(row => row.table === key);
+  if (!second) return;
+  query(`SELECT id FROM ${key} FOR UPDATE`);
+}

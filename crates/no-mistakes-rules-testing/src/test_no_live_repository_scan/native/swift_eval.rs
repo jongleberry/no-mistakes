@@ -98,3 +98,27 @@ pub(super) fn first_arg_value(node: Node<'_>) -> Option<Node<'_>> {
         .child_by_field_name("value")
         .or_else(|| first.named_children(&mut first.walk()).last())
 }
+
+pub(super) fn parameter_bindings(node: Node<'_>, source: &str) -> HashMap<String, PathKind> {
+    let mut inner = HashMap::new();
+    for param in node
+        .named_children(&mut node.walk())
+        .filter(|n| n.kind() == "parameter")
+    {
+        let mut name = None;
+        for child in param.named_children(&mut param.walk()) {
+            let text = &source[child.byte_range()];
+            if child.kind() == "simple_identifier" {
+                name = Some(text);
+            }
+            if child.kind() == "user_type"
+                && matches!(text, "FileManager" | "Foundation.FileManager")
+            {
+                if let Some(name) = name {
+                    inner.insert(name.to_owned(), PathKind::FileManager);
+                }
+            }
+        }
+    }
+    inner
+}

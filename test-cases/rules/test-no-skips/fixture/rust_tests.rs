@@ -26,3 +26,13 @@ fn suppressed_ignore() {}
 
 #[ignore]
 fn helper_not_a_test() {}
+
+pub use tokio::{test as runtime_check, main as entry};
+
+#[runtime_check]
+#[ignore]
+async fn ignored_alias() {}
+
+#[entry]
+#[ignore]
+async fn unrelated_alias() {}

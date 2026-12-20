@@ -26,3 +26,8 @@ func changedPath(fakeFS: FakeFS) throws {
     _ = try fm.contentsOfDirectory(atPath: "\(makeOwned().path)/out")
     _ = try fm.contentsOfDirectory(atPath: fm.temporaryDirectory.appendingPathComponent("\(root)").path)
 }
+
+func inspect(_ manager: Foundation.FileManager, other: FakeFS) throws {
+    _ = try manager.contentsOfDirectory(atPath: ".")
+    _ = try other.contentsOfDirectory(atPath: ".")
+}

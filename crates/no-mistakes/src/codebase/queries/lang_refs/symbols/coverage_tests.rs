@@ -1,4 +1,4 @@
-use super::{collect, file_output, resolve_format, run_symbols, write_symbols};
+use super::{collect_with_prepared, file_output, resolve_format, run_symbols, write_symbols};
 use crate::cli::Format;
 use crate::codebase::symbols::{Include, SymbolsArgs, SymbolsMode};
 use std::io::{self, Write};
@@ -122,7 +122,7 @@ fn stdout_entry_points_cover_timings_and_rejected_files() {
 #[test]
 fn mixed_and_non_language_files_are_rejected_before_rendering() {
     assert!(write_symbols(&args("readme.md"), Format::Json, &mut Vec::new()).is_err());
-    assert!(collect(&args("readme.md")).is_err());
+    assert!(collect_with_prepared(&args("readme.md"), None).is_err());
     let mut mixed = args("python/greeter.py");
     mixed.files.push(PathBuf::from("readme.md"));
     let error = write_symbols(&mixed, Format::Json, &mut Vec::new())
@@ -141,7 +141,7 @@ fn file_records_follow_path_order_and_roots_stay_in_request_order() {
         PathBuf::from("python/greeter.py"),
         PathBuf::from("python/caller.py"),
     ];
-    let report = collect(&request).unwrap();
+    let report = collect_with_prepared(&request, None).unwrap();
     let paths: Vec<&str> = report.files.iter().map(|file| file.path.as_str()).collect();
     assert_eq!(paths, ["python/caller.py", "python/greeter.py"]);
     assert_eq!(

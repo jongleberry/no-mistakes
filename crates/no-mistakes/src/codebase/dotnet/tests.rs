@@ -93,17 +93,12 @@ fn csharp_parser_handles_block_scoped_namespaces() {
 #[test]
 fn csharp_compiled_patterns_and_keyword_table_are_reused() {
     use super::csharp::{
-        csharp_declaration_regex, csharp_file_namespace_regex, csharp_reference_keywords,
-        csharp_reference_regex,
+        csharp_file_namespace_regex, csharp_reference_keywords, csharp_reference_regex,
     };
 
     assert!(std::ptr::eq(
         csharp_file_namespace_regex(),
         csharp_file_namespace_regex()
-    ));
-    assert!(std::ptr::eq(
-        csharp_declaration_regex(),
-        csharp_declaration_regex()
     ));
     assert!(std::ptr::eq(
         csharp_reference_regex(),

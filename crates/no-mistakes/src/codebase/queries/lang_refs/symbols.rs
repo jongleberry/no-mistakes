@@ -63,11 +63,6 @@ pub(super) fn write_symbols_with_prepared(
     Ok(())
 }
 
-#[cfg(test)]
-fn collect(args: &SymbolsArgs) -> Result<Output> {
-    collect_with_prepared(args, None)
-}
-
 fn collect_with_prepared(
     args: &SymbolsArgs,
     prepared: Option<PreparedLangContext<'_>>,

@@ -111,8 +111,6 @@ static CSHARP_FILE_NAMESPACE_REGEX: OnceLock<Regex> = OnceLock::new();
 static CSHARP_BLOCK_NAMESPACE_REGEX: OnceLock<Regex> = OnceLock::new();
 static CSHARP_USING_REGEX: OnceLock<Regex> = OnceLock::new();
 static CSHARP_METHOD_REGEX: OnceLock<Regex> = OnceLock::new();
-#[cfg(test)]
-static CSHARP_DECLARATION_REGEX: OnceLock<Regex> = OnceLock::new();
 static CSHARP_REFERENCE_REGEX: OnceLock<Regex> = OnceLock::new();
 static CSHARP_REFERENCE_KEYWORDS: OnceLock<HashSet<&'static str>> = OnceLock::new();
 
@@ -138,14 +136,6 @@ fn csharp_using_regex() -> &'static Regex {
 fn csharp_method_regex() -> &'static Regex {
     CSHARP_METHOD_REGEX.get_or_init(|| {
         Regex::new(r"(?:public|internal|private|protected)\s+(?:(?:static|async|virtual|override|new|partial|extern|unsafe|sealed|abstract)\s+)*[\w.<>,\[\]?]+\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(")
-            .expect("valid regex")
-    })
-}
-
-#[cfg(test)]
-pub(super) fn csharp_declaration_regex() -> &'static Regex {
-    CSHARP_DECLARATION_REGEX.get_or_init(|| {
-        Regex::new(r"\b(?:(?:public|internal|private|protected|sealed|abstract|static|partial|readonly|record)\s+)*(?:class|struct|interface|enum|record)\s+([A-Za-z_][A-Za-z0-9_]*)")
             .expect("valid regex")
     })
 }

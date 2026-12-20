@@ -6,11 +6,6 @@ mod extract;
 mod patterns;
 mod test_declarations;
 use extract::{extract_declarations, extract_references};
-#[cfg(test)]
-use patterns::{
-    swift_declaration_regex, swift_function_regex, swift_property_regex, swift_reference_keywords,
-    swift_reference_regex,
-};
 use patterns::{swift_endpoint_path_regex, swift_import_regex, swift_interpolation_regex};
 
 use super::SwiftFileFacts;

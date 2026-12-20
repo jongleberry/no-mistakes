@@ -1,6 +1,7 @@
 mod literal;
 mod paginator;
 pub mod syntax;
+mod unresolved;
 use super::facts::{DynamoFileFacts, DynamoLanguage, DynamoOperationFact, StaticValue};
 use syntax::{
     arg, binding, calls, children, functions, imports, literal, scope_end, selector, stable, text,
@@ -19,24 +20,36 @@ pub fn extract(file: &str, source: &str, root: Option<Node<'_>>) -> DynamoFileFa
         parse_error: None,
     };
     let Some(root) = root.filter(|r| !r.has_error()) else {
-        facts.parse_error = Some("Could not parse Go source".into());
+        if source.contains(SDK) {
+            facts.parse_error = Some("Could not parse Go source".into());
+        }
         return facts;
     };
     let packages = imports(root, source);
-    let Some(&(sdk, _)) = packages.iter().find(|(_, path)| *path == SDK) else {
-        return facts;
-    };
+    let package = packages.iter().find(|(_, path)| *path == SDK).map(|p| p.0);
+    let require_origin = package.is_none() || packages.iter().any(|p| p.1 == "database/sql");
     for function in functions(root) {
-        if !stable(function, source, sdk, None) {
-            continue;
-        }
+        let sdk = package.filter(|name| stable(function, source, name, None));
         let aws = packages
             .iter()
             .find(|(name, path)| *path == AWS && stable(function, source, name, None))
             .map(|p| p.0);
         let mut clients = Vec::new();
+        let mut origins =
+            require_origin.then(|| unresolved::Origins::new(function, source, &packages));
         for invocation in calls(function) {
-            let Some((receiver, method)) = selector(invocation, source) else {
+            if let Some(origins) = &mut origins {
+                origins.observe(invocation, function, source);
+            }
+            let unresolved = |facts: &mut DynamoFileFacts| {
+                if unresolved::possible_read(invocation, source, sdk, origins.as_ref()) {
+                    facts
+                        .unresolved_send_lines
+                        .push(invocation.start_position().row + 1);
+                }
+            };
+            let (Some(sdk), Some((receiver, method))) = (sdk, selector(invocation, source)) else {
+                unresolved(&mut facts);
                 continue;
             };
             if receiver == sdk && matches!(method, "New" | "NewFromConfig") {
@@ -48,6 +61,7 @@ pub fn extract(file: &str, source: &str, root: Option<Node<'_>>) -> DynamoFileFa
                 continue;
             }
             let Some(read) = paginator::read(function, invocation, source, sdk, &clients) else {
+                unresolved(&mut facts);
                 continue;
             };
             let Some(body) = arg(invocation, 1).and_then(|n| input(n, source, sdk, read.method))

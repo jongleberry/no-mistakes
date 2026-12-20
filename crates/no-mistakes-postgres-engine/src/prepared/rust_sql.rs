@@ -10,6 +10,8 @@ mod callee;
 mod execute;
 mod literals;
 mod macros;
+#[cfg(test)]
+mod tests;
 
 pub fn supports(path: &Path, profile: &EmbeddedSqlOptions) -> bool {
     path.extension().is_some_and(|extension| extension == "rs")

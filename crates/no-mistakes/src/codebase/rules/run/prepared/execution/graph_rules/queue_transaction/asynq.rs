@@ -46,8 +46,15 @@ pub(super) fn collect(
                 continue;
             };
             for function in functions(root) {
-                for (line, task) in violations(function, &source, sdk, &packages, &targets) {
-                    let body=format!("Asynq task `{task}` may run before the transaction commits. Enqueue after commit or use a transactional outbox.");
+                for (line, method, task) in violations(function, &source, sdk, &packages, &targets)
+                {
+                    let label = task.map_or_else(
+                        || "Asynq task".to_owned(),
+                        |name| format!("Asynq task `{name}`"),
+                    );
+                    let body = format!(
+                        "{label} may run before the transaction commits. Enqueue after commit or use a transactional outbox."
+                    );
                     output.findings.push(RuleFinding {
                         rule: RULE_ID.into(),
                         file: relative_slash_path(request.root, &path),
@@ -56,8 +63,8 @@ pub(super) fn collect(
                             .message
                             .as_ref()
                             .map_or_else(|| body.clone(), |prefix| format!("{prefix}: {body}")),
-                        import: Some("Enqueue".into()),
-                        target: Some(task.into()),
+                        import: Some(method.into()),
+                        target: task.map(str::to_owned),
                         causes: Vec::new(),
                         uncovered_lines: Vec::new(),
                     });
@@ -74,7 +81,7 @@ fn violations<'s>(
     sdk: &str,
     packages: &[(&str, &str)],
     targets: &Targets<'_>,
-) -> Vec<(usize, &'s str)> {
+) -> Vec<(usize, &'s str, Option<&'s str>)> {
     let mut result = Vec::new();
     if !stable(function, source, sdk, None) {
         return result;
@@ -106,7 +113,7 @@ fn violations<'s>(
             }
             continue;
         }
-        if method == "Enqueue" && submissions.remove(&invocation.id()) {
+        if submissions.remove(&invocation.id()) {
             let send = invocation;
             let client = receiver;
             if !clients
@@ -115,7 +122,9 @@ fn violations<'s>(
             {
                 continue;
             }
-            let Some(task) = arg(send, 0) else { continue };
+            let Some(task) = arg(send, usize::from(method == "EnqueueContext")) else {
+                continue;
+            };
             let name = if selector(task, source) == Some((sdk, "NewTask")) {
                 arg(task, 0).and_then(|n| literal(n, source))
             } else {
@@ -124,9 +133,7 @@ fn violations<'s>(
                     .find(|(id, _, end)| *id == text(task, source) && send.end_byte() <= *end)
                     .map(|t| t.1)
             };
-            if let Some(name) = name {
-                result.push((send.start_position().row + 1, name));
-            }
+            result.push((send.start_position().row + 1, method, name));
             continue;
         }
         let Some(&(_, module)) = packages.iter().find(|(name, _)| *name == receiver) else {
@@ -143,7 +150,8 @@ fn violations<'s>(
         };
         for send in executable(callback, true) {
             if send.kind() == "call_expression"
-                && selector(send, source).is_some_and(|(_, method)| method == "Enqueue")
+                && selector(send, source)
+                    .is_some_and(|(_, method)| matches!(method, "Enqueue" | "EnqueueContext"))
             {
                 submissions.insert(send.id());
             }

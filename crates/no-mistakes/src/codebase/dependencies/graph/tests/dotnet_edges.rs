@@ -1,6 +1,6 @@
 use super::*;
 
-fn empty_options() -> GraphConfigOptions {
+pub(super) fn empty_options() -> GraphConfigOptions {
     GraphConfigOptions {
         assertion_owners: Vec::new(),
         route: Default::default(),

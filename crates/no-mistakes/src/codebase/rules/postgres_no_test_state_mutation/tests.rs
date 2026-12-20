@@ -103,7 +103,10 @@ fn advice_and_ignore_retain_definite_mutations_and_record_residuals() {
         assert!(verdicts
             .iter()
             .any(|verdict| verdict.status == crate::codebase::postgres::SqlVerdictStatus::Abstain));
-        assert!(verdicts.iter().any(|verdict| verdict.advisory) == (mode == "advise"));
+        assert_eq!(
+            verdicts.iter().any(|verdict| verdict.advisory),
+            mode == "advise"
+        );
     }
 }
 

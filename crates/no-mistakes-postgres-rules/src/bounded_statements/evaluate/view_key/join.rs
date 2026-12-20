@@ -77,27 +77,24 @@ pub(super) fn preserves_rows(
     {
         return false;
     }
-    let Some(primary_key) = catalog
-        .bounded_relation(&name)
-        .and_then(|table| table.primary_key.clone())
-        .filter(|key| !key.is_empty())
-    else {
-        return false;
-    };
-    let mut matched = Vec::new();
-    if !equalities(expr, &quals, base_quals, &primary_key, &mut matched) {
-        return false;
-    }
-    primary_key
+    // Equality on every column of an unconditional unique key matches at most
+    // one row, including for nullable keys because ordinary equality rejects NULL.
+    catalog
+        .unique_keys_for_scan(&name, !reject_inheritance_parents)
         .iter()
-        .all(|column| matched.iter().any(|got| got.eq_ignore_ascii_case(column)))
+        .any(|key| {
+            let mut matched = Vec::new();
+            !key.is_empty()
+                && equalities(expr, &quals, base_quals, key, &mut matched)
+                && key.iter().all(|column| matched.contains(column))
+        })
 }
 
 fn equalities(
     expr: &Expr,
     join_quals: &[String],
     base_quals: &[String],
-    primary_key: &[String],
+    key_columns: &[String],
     matched: &mut Vec<String>,
 ) -> bool {
     match unwrap_expr(expr) {
@@ -106,8 +103,8 @@ fn equalities(
             op: BinaryOperator::And,
             right,
         } => {
-            equalities(left, join_quals, base_quals, primary_key, matched)
-                && equalities(right, join_quals, base_quals, primary_key, matched)
+            equalities(left, join_quals, base_quals, key_columns, matched)
+                && equalities(right, join_quals, base_quals, key_columns, matched)
         }
         Expr::BinaryOp {
             op: BinaryOperator::Or,
@@ -118,7 +115,7 @@ fn equalities(
             op: BinaryOperator::Eq,
             right,
         } => {
-            if let Some(column) = pk_equality(left, right, join_quals, base_quals, primary_key) {
+            if let Some(column) = key_equality(left, right, join_quals, base_quals, key_columns) {
                 matched.push(column);
             }
             true
@@ -127,18 +124,18 @@ fn equalities(
     }
 }
 
-fn pk_equality(
+fn key_equality(
     left: &Expr,
     right: &Expr,
     join_quals: &[String],
     base_quals: &[String],
-    primary_key: &[String],
+    key_columns: &[String],
 ) -> Option<String> {
     for (join_side, other) in [(left, right), (right, left)] {
         let Some(column) = qualified_column(join_side, join_quals) else {
             continue;
         };
-        if primary_key
+        if key_columns
             .iter()
             .any(|key| key.eq_ignore_ascii_case(&column))
             && (qualified_column(other, base_quals).is_some() || literal(other))

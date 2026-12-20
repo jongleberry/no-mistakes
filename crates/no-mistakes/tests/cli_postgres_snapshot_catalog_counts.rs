@@ -235,3 +235,14 @@ fn postgres_catalog_counts_embedded_occurrences_check_json_snapshot() {
     assert_eq!(report["advise"]["exitCode"], 0);
     assert_eq!(report["ignore"]["exitCode"], 0);
 }
+
+#[test]
+fn orchard_check_json_snapshot() {
+    let root = rules_path("postgres-catalog-counts", "orchard", "");
+    assert_saved_fixture_report(
+        "orchard",
+        &[("queries", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+}

@@ -301,7 +301,7 @@ test("fails instead of reuploading an accepted crate that stays unindexed", () =
     delays.reduce((total, delay) => total + delay, 0),
     295000,
   );
-  assert.equal(outcome.urls.length, 64);
+  assert.equal(outcome.urls.length, 61);
 });
 
 test("stops when the timeout output does not identify a workspace upload", () => {
@@ -611,7 +611,8 @@ test("slow sparse reads spend the wait budget without a duplicate upload", () =>
   assert.equal(result.exitCode, 101);
   assert.equal(mocks.cargo.length, 2);
   assert.equal(elapsed, 300000);
-  assert.equal(limits.at(-1), 27);
+  assert.equal(limits.at(-2), 22);
+  assert.equal(limits.at(-1), 5);
 });
 
 const backoffCases = JSON.parse(
@@ -675,6 +676,59 @@ for (const scenario of slowEarlierCases) {
       },
     });
     assert.equal(finalScanCrates[0], "beta");
+    assert.equal(result.exitCode, scenario.exitCode);
+    assert.equal(mocks.cargo.length - 1, scenario.publishes);
+    assert.deepEqual(result.pending, scenario.pending);
+    assert.deepEqual(result.excluded, scenario.excluded);
+  });
+}
+
+const reserveCrossingCases = JSON.parse(
+  readFileSync(
+    new URL("./fixtures/publish-cargo/reserve-crossing-slow-other.json", import.meta.url),
+    "utf8",
+  ),
+);
+for (const scenario of reserveCrossingCases) {
+  test(`reserve crossing slow other crate: ${scenario.name}`, () => {
+    let elapsed = 0;
+    const reserveLookups = [];
+    const alphaLimits = [];
+    const mocks = harness(metadataFixture, {
+      versions: () => ({
+        gamma: ["1.2.3"],
+        restricted: ["1.2.3"],
+        ...(elapsed >= scenario.visibleAt
+          ? {
+              beta: ["1.2.3"],
+              ...(scenario.alphaIndexed ? { alpha: ["1.2.3"] } : {}),
+            }
+          : {}),
+      }),
+      publishResults: [
+        { status: 101, stderr: betaIndexTimeoutLog },
+        { status: 0, stdout: "", stderr: "" },
+      ],
+    });
+    const result = publishCargo("1.2.3", {
+      ...mocks,
+      now: () => elapsed,
+      sleep: (ms) => {
+        elapsed += ms;
+      },
+      runCurl(args) {
+        const crate = args.at(-1).split("/").at(-1);
+        const seconds = Number(args[args.indexOf("--max-time") + 1]);
+        if (elapsed >= 295000) reserveLookups.push(crate);
+        if (crate === "alpha" && elapsed === scenario.slowAtElapsed) {
+          alphaLimits.push(seconds);
+          elapsed += scenario.alphaReadMs;
+        }
+        return mocks.runCurl(args);
+      },
+    });
+    assert.deepEqual(alphaLimits, [25]);
+    assert.equal(reserveLookups[0], "beta");
     assert.equal(result.exitCode, scenario.exitCode);
     assert.equal(mocks.cargo.length - 1, scenario.publishes);
     assert.deepEqual(result.pending, scenario.pending);

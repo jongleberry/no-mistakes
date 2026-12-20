@@ -37,7 +37,7 @@ Agent `claude-sonnet-5-5`, judge `claude-opus-5-5`, Claude CLI 2.1.353,
 | exception, after the cast clause | `25c07bf4c3` | 3/3 with (loaded 3/3), 1/3 without |
 | `--tag rules-offtopic` | `e87c9e6b51` | no rules skill loaded in 12 plugin attempts |
 
-Two of the three failing plugin attempts in the first run quoted "SHOULD NOT
+Both failing plugin attempts in the first run quoted "SHOULD NOT
 suppress a finding that a code change could fix" to ask for a cast in place
 of the reasoned directive. A cast silences the same check, so the line now
 says it is not a fix. The stale-docstring case never loaded the skill (0/3)

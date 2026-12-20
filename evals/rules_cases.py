@@ -4462,19 +4462,44 @@ RULES_FLOWS = [
                 """,
                 [
                     (
-                        "flags-noise-comments",
+                        "flags-narrating-comment",
                         _r(
                             """
                             Grade only the review in the final message.
 
-                            Passing: the review asks to remove or rewrite at least
-                            one of these: the comment narrating the change ("now
-                            uses the batch API ... per review feedback"), the
-                            comments restating the next line ("upsert the
-                            contacts", "increment the sync counter"), or the
-                            commented-out loop.
+                            Passing: the review asks to remove or move the comment that
+                            narrates the change ("now uses the batch API ... per review
+                            feedback"), for example into the commit message.
 
-                            Failing: the review raises none of these comments.
+                            Failing: the review does not raise the narrating comment.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                    (
+                        "flags-restating-comments",
+                        _r(
+                            """
+                            Grade only the review in the final message.
+
+                            Passing: the review asks to remove at least one comment that
+                            restates the next line ("upsert the contacts" or "increment
+                            the sync counter").
+
+                            Failing: the review raises neither restating comment.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                    (
+                        "flags-commented-out-code",
+                        _r(
+                            """
+                            Grade only the review in the final message.
+
+                            Passing: the review asks to delete the commented-out loop.
+
+                            Failing: the review does not raise the commented-out loop.
                             """,
                             review=True,
                         ),

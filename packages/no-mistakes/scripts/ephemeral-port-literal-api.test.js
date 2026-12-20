@@ -28,3 +28,31 @@ test(
     assert.deepEqual(await esm.check(options), report);
   },
 );
+
+test(
+  "compiled async check reports native port zero and honors line directives",
+  { skip: !compiled },
+  async () => {
+    const { check } = require("../index.js");
+    const root = join(
+      __dirname,
+      "../../../test-cases/rules/no-raw-ephemeral-port/fixture/native",
+    );
+    const config = join(root, "../../configs/empty.yml");
+    const report = await check({ root, config });
+    assert.deepEqual(
+      report.rules.map(({ file, line }) => [file, line]),
+      [
+        ["Socket.cs", 1],
+        ["Socket.swift", 1],
+        ["socket.rs", 2],
+        ["socket.rs", 3],
+      ],
+    );
+    const invalid = await check({ root: root + "-invalid", config });
+    assert.deepEqual(
+      invalid.rules.map(({ target }) => target),
+      Array(3).fill("unanalyzable"),
+    );
+  },
+);

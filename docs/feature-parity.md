@@ -1607,6 +1607,9 @@ TypeScript [finite set comparisons](rules/finite-set-consistency.md) report
 missing and stale registry values from named declarations across files in
 CLI and async Node checks.
 
+CLI and async Node [ephemeral port checks](rules/no-raw-ephemeral-port.md)
+also cover Rust TCP and UDP binds, C# TCP listeners and Swift host/port binds.
+
 TS/JS, C#, and Swift [forbidden lint suppression checks](rules/forbidden-lint-suppressions.md)
 use AST comment/attribute facts (`eslint-disable*`, `oxlint-disable*`, opt-in
 `@ts-ignore`/`@ts-expect-error`, C# `#pragma warning disable` and

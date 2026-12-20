@@ -8,6 +8,13 @@
       "rule": "playwright-no-browser-new-page"
     },
     {
+      "file": "declare-function-valid.spec.ts",
+      "findings": [],
+      "name": "body-less callback declarations",
+      "options": null,
+      "rule": "playwright-no-browser-new-page"
+    },
+    {
       "file": "commonjs.spec.cjs",
       "findings": [
         {
@@ -1407,6 +1414,13 @@
         }
       ],
       "name": "custom-options.spec.ts",
+      "options": null,
+      "rule": "playwright-no-browser-new-page"
+    },
+    {
+      "file": "declare-function-valid.spec.ts",
+      "findings": [],
+      "name": "declare-function-valid.spec.ts",
       "options": null,
       "rule": "playwright-no-browser-new-page"
     },

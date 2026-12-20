@@ -563,6 +563,13 @@ jobs:
             bash .github/actions/install-ast-grep/install.sh
           fi
 
+      - name: Install Bun
+        timeout-minutes: 2
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.5.0
+          token: ""
+
       - name: Run JavaScript tests
         timeout-minutes: 10
         run: pnpm run test:ci --coverage.enabled=false

@@ -327,3 +327,72 @@ standalone checks borrow these projections from one request fact pass.
 ## Invalid UTF-8
 
 Source text this rule reads, including standalone SQL, is decoded lossily, so a stray byte does not drop the file or replace it with an encoding failure. Other read errors contribute no source text. `unanalyzableSql` still applies to SQL the statement pass cannot parse.
+
+## Compare a local check with a live catalog
+
+The repository fixture `fixtures/postgres-generated-live` scans only
+`db/**/*.sql`. Its configuration tracks `abs` and names no catalog path.
+The separate `schema.sql` defines `magnitude` as `abs(id)` on both
+`readings` and `samples`, each with primary key `id`.
+
+From the repository root, load the schema into a fresh local database.
+
+```sh
+createdb voucha_tmp_7963
+export CATALOG_DB=postgresql:///voucha_tmp_7963
+psql -X -v ON_ERROR_STOP=1 "$CATALOG_DB" -f fixtures/postgres-generated-live/schema.sql
+```
+
+### Before adding `--connection-env` (exit 0)
+
+```sh
+no-mistakes check --root fixtures/postgres-generated-live --format yml
+```
+
+```text
+advisories: []
+codebase: []
+integration: []
+queues: []
+react: []
+rules: []
+warnings: []
+```
+
+### After adding `--connection-env` (exit 1)
+
+```sh
+no-mistakes check --root fixtures/postgres-generated-live --format yml --connection-env CATALOG_DB
+```
+
+```text
+advisories: []
+codebase: []
+integration: []
+queues: []
+react: []
+rules:
+- file: .no-mistakes.yml
+  import: public.samples.magnitude
+  line: 9
+  message: 'stale postgres-generated-column-predicates extraGeneratedColumns entry: public.samples.magnitude'
+  rule: postgres-generated-column-predicates
+  target: magnitude
+- file: db/filter.sql
+  line: 1
+  message: 'db/filter.sql:1: WHERE filters public.readings.magnitude, which is generated from abs(id); consider using id directly with a bound or ordering that preserves the generation expression''s semantics and uses an appropriate index'
+  rule: postgres-generated-column-predicates
+  target: magnitude
+skills:
+- name: postgresql-rules
+  rules:
+  - postgres-generated-column-predicates
+warnings: []
+```
+
+The live catalog identifies `readings.magnitude` in `WHERE magnitude > 10`
+and makes the manual entry for `public.samples.magnitude` redundant.
+Remove that entry when using this catalog. To preserve the predicate for
+negative IDs, use `id < -10 OR id > 10`. The separate query in
+`db/source.sql` selects `magnitude` but filters on `id`, so it passes both
+checks. Drop the example database with `dropdb voucha_tmp_7963`.

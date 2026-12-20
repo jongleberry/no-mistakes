@@ -52,10 +52,11 @@ pub(super) fn scan(
     } else {
         Vec::new()
     };
-    for path in files
-        .iter()
-        .filter(|path| crate::codebase::dependencies::extract::is_indexable(path))
-    {
+    for path in files.iter().filter(|path| {
+        crate::codebase::dependencies::extract::is_indexable(path)
+            || (!facts.is_low_sql()
+                && crate::codebase::postgres::prepared::rust_sql::supports(path, &policy.embedded))
+    }) {
         let embedded = prepared.embedded_sql(path, &policy.embedded)?;
         let rel = sql_rel(root, path);
         let statements = prepared.postgres_statements(path, Some(&policy.embedded))?;

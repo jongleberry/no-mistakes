@@ -7,35 +7,49 @@ impl PreparedTestProjects {
         root: &std::path::Path,
         catalog: &crate::codebase::ts_resolver::TsConfigCatalog,
         visible_paths: &[std::path::PathBuf],
+        workspace: &crate::codebase::workspaces::IndexedWorkspaceMap,
     ) {
-        let Some(Ok(projects)) = self.projects.get_mut(&TestRunner::Vitest) else {
+        let runners = [TestRunner::Vitest, TestRunner::Bun];
+        if !runners.into_iter().any(|runner| {
+            self.projects
+                .get(&runner)
+                .and_then(|projects| projects.as_ref().ok())
+                .is_some_and(|projects| projects.iter().any(|p| !p.vitest_setup.is_empty()))
+        }) {
             return;
-        };
+        }
         let visible: crate::fx::PathSet = visible_paths.iter().cloned().collect();
-        let resolver = crate::codebase::ts_resolver::ScopedImportResolver::from_visible(
-            catalog, &visible,
+        let scoped =
+            crate::codebase::ts_resolver::ScopedImportResolver::from_visible(catalog, &visible);
+        let resolver = crate::codebase::ts_resolver::WorkspaceFallbackResolver::new(
+            &scoped, workspace, &visible,
         );
-        for project in projects {
-            let fallback_root = project
-                .scope
-                .as_deref()
-                .map(|scope| crate::config::resolve(root, std::path::Path::new(scope)))
-                .unwrap_or_else(|| root.to_path_buf());
-            for setup in &mut project.vitest_setup {
-                // Explicit policies intentionally clear the project scope.
-                // Parsed setup declarations retain their original effective
-                // root, which is the only sound base for a re-resolution.
-                let resolution_base = if setup.resolution_base.as_os_str().is_empty() {
-                    fallback_root.clone()
-                } else {
-                    setup.resolution_base.clone()
-                };
-                crate::integration_tests::resolve_setup_dependencies(
-                    std::iter::once(setup),
-                    &resolution_base,
-                    root,
-                    &resolver,
-                );
+        for runner in runners {
+            let Some(Ok(projects)) = self.projects.get_mut(&runner) else {
+                continue;
+            };
+            for project in projects {
+                let fallback_root = project
+                    .scope
+                    .as_deref()
+                    .map(|scope| crate::config::resolve(root, std::path::Path::new(scope)))
+                    .unwrap_or_else(|| root.to_path_buf());
+                for setup in &mut project.vitest_setup {
+                    // Explicit policies intentionally clear the project scope.
+                    // Parsed setup declarations retain their original effective
+                    // root, which is the only sound base for a re-resolution.
+                    let resolution_base = if setup.resolution_base.as_os_str().is_empty() {
+                        fallback_root.clone()
+                    } else {
+                        setup.resolution_base.clone()
+                    };
+                    crate::integration_tests::resolve_setup_dependencies(
+                        std::iter::once(setup),
+                        &resolution_base,
+                        root,
+                        &resolver,
+                    );
+                }
             }
         }
     }

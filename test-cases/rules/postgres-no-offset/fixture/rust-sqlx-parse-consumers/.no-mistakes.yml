@@ -24,6 +24,7 @@ rules:
     options:
       importSpecifier: sqlx
       include: ['src/**/*']
+      exclude: ['src/unconsumed.rs']
       executorNames: [query]
       bannedStatements: [TRUNCATE]
       unanalyzableSql: ignore

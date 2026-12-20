@@ -1,0 +1,61 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "policies": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/queries.rs",
+          "line": 5,
+          "message": "src/queries.rs:5: postgres-required-predicates application #0 has unresolved SQL for relation:accounts:column:id: opaque-sql-tail, unresolved-sql-fragment",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "::sqlx::query(dynamic).fetch_all(db).await?;",
+          "target": "relation:accounts:column:id"
+        },
+        {
+          "file": "src/queries.rs",
+          "line": 5,
+          "message": "src/queries.rs:5: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail, unresolved-sql-fragment",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "::sqlx::query(dynamic).fetch_all(db).await?;",
+          "target": "statement:TRUNCATE"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/queries.rs",
+          "import": "accounts.id",
+          "line": 3,
+          "message": "src/queries.rs:3: SELECT on accounts does not constrain required column id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "::sqlx::query(\"SELECT email FROM accounts\").fetch_all(db).await?;",
+          "target": "accounts"
+        },
+        {
+          "file": "src/queries.rs",
+          "line": 2,
+          "message": "src/queries.rs:2: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "::sqlx::query(\"TRUNCATE accounts\").execute(db).await?;",
+          "target": "TRUNCATE"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates",
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

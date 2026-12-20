@@ -14,6 +14,7 @@ pub struct CheckFactPlan {
     #[doc(hidden)]
     pub nested_control_paths: Arc<std::collections::BTreeSet<PathBuf>>,
     /// Exact configured files whose AST comments are requested.
+    pub csharp_attribute_paths: Arc<std::collections::BTreeSet<PathBuf>>,
     pub lint_suppression_paths: Arc<std::collections::BTreeSet<PathBuf>>,
     #[doc(hidden)]
     pub vitest_default_exclude_paths: Arc<std::collections::BTreeSet<PathBuf>>,
@@ -130,6 +131,7 @@ pub struct CheckFactPlan {
     pub embedded_sql_rule_ids: crate::codebase::postgres_analysis::scans::EmbeddedSqlRuleScans,
     /// Repository-relative schema snapshots loaded once at the request boundary.
     pub postgres_schema_catalog_paths: Vec<String>,
+    pub postgres_held_scans: Vec<Arc<crate::codebase::postgres_analysis::scans::HeldClientScan>>,
     pub postgres_dml: bool,
     /// Demand concrete alternatives for rules that retain legacy direct SQL handling.
     pub postgres_variants: bool,

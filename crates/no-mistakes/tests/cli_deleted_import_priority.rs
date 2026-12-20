@@ -101,7 +101,40 @@ fn deleted_workspace_subpath_selects_a_direct_test_importer() {
     assert_deleted_plan(&root, Some("bun"), "value.test.ts");
 }
 
+#[test]
+fn deleted_module_selects_tests_imported_through_other_tests() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/impacted-checks/deleted-test-chain-relative");
+    assert_deleted_plan_files(
+        &root,
+        Some("vitest"),
+        "deleted-value.diff",
+        &["cycle.test.ts", "first.test.ts", "second.test.ts"],
+    );
+}
+
+#[test]
+fn deleted_workspace_export_selects_tests_imported_through_other_tests() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/impacted-checks/deleted-conditions-chain");
+    assert_deleted_plan_files(
+        &root,
+        Some("vitest"),
+        "deleted-bun.diff",
+        &[
+            "bun-app/chain-cycle.test.ts",
+            "bun-app/chain-first.test.ts",
+            "bun-app/chain-second.test.ts",
+            "bun-app/main.test.ts",
+        ],
+    );
+}
+
 fn assert_deleted_plan(root: &Path, framework: Option<&str>, expected: &str) {
+    assert_deleted_plan_files(root, framework, "deleted-bun.diff", &[expected]);
+}
+
+fn assert_deleted_plan_files(root: &Path, framework: Option<&str>, diff: &str, expected: &[&str]) {
     let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
         .args(["--lock-timeout", "0", "tests", "plan"])
         .args(framework)
@@ -109,7 +142,7 @@ fn assert_deleted_plan(root: &Path, framework: Option<&str>, expected: &str) {
         .arg("--root")
         .arg(root)
         .args(["--diff-stdin", "--format", "json"])
-        .stdin(File::open(root.join("deleted-bun.diff")).unwrap())
+        .stdin(File::open(root.join(diff)).unwrap())
         .output()
         .unwrap();
     assert!(
@@ -119,8 +152,28 @@ fn assert_deleted_plan(root: &Path, framework: Option<&str>, expected: &str) {
     );
     let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
     assert_eq!(report["fallback_triggered"], false, "{report}");
-    let selected = report["selected_tests"].as_array().unwrap();
-    assert_eq!(selected.len(), 1, "{report}");
-    assert_eq!(selected[0]["test_file"], expected);
-    assert_eq!(selected[0]["reasons"][0]["changed_file"], "kit/bun.ts");
+    let mut actual: Vec<_> = report["selected_tests"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|test| test["test_file"].as_str().unwrap())
+        .collect();
+    actual.sort_unstable();
+    assert_eq!(actual, expected, "{report}");
+    if diff == "deleted-bun.diff" {
+        assert!(
+            report["selected_tests"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|test| {
+                    test["reasons"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .any(|reason| reason["changed_file"] == "kit/bun.ts")
+                }),
+            "{report}"
+        );
+    }
 }

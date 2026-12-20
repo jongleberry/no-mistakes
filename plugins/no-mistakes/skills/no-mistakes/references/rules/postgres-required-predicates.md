@@ -1,5 +1,7 @@
 # `postgres-required-predicates`
 
+For Rust SQLx, see [executor configuration](../docs/configuration/rules.md#rust-sqlx-executors).
+
 `executorNames` replaces the default `[query, read, write]` list; it does not
 extend it. Use `extraExecutorNames: [readPool, writePool]` to keep the defaults
 and add names. Setting both options is a configuration error. When a replacement

@@ -137,7 +137,7 @@ fn generate_plan_with_prepared_inner(
             &mut warnings_seen,
         );
 
-        for test in deleted_import_tests(prepared, None)? {
+        for test in deleted_import_tests(prepared, None, false)? {
             merge_selected_by_test_file(root, &mut selected_map, &test);
         }
 

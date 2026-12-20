@@ -52,7 +52,7 @@ pub(super) fn configured_embedded_sql_scans(
                 let reads_non_ts = config.effective_rule_analysis(rule)?.effort
                     != crate::config::v2::Effort::Low
                     && (scans::supports_non_ts(rule_id)
-                        || no_mistakes_postgres_engine::profiles::admits_rust_transaction_rules(
+                        || no_mistakes_postgres_engine::profiles::admits_sqlx_rule(
                             rule_id, &profile,
                         ));
                 scans::record(

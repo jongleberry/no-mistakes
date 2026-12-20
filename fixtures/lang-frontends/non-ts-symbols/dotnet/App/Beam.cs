@@ -8,6 +8,7 @@ public class Beam
         var sample = """some "Quoted()" text""";
         lamp.shine();
         gleam();
+        @event();
         bulb.glow();
     }
 }

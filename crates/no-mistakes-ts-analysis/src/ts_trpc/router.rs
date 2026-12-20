@@ -58,6 +58,8 @@ impl<'a> Visit<'a> for RouterModule {
             }
             if !shape.procedures.is_empty() || !shape.references.is_empty() {
                 self.bindings.insert(name.to_string(), shape);
+            } else {
+                self.visit_expression(value);
             }
         }
     }
@@ -70,9 +72,6 @@ impl<'a> Visit<'a> for RouterModule {
             walk::walk_call_expression(self, call);
         }
     }
-    fn visit_function(&mut self, _: &oxc_ast::ast::Function<'a>, _: oxc_syntax::scope::ScopeFlags) {
-    }
-    fn visit_arrow_function_expression(&mut self, _: &oxc_ast::ast::ArrowFunctionExpression<'a>) {}
 }
 
 fn collect_router(call: &CallExpression<'_>, prefix: &str, out: &mut RouterShape) -> bool {

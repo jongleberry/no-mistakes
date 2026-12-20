@@ -253,6 +253,13 @@ fn trpc_composed_routes_follow_exports_and_reject_unrelated_hooks() {
     );
     for (client, expected) in [
         (
+            "factory",
+            vec![
+                "src/router.ts#procedure:user.get",
+                "src/router.ts#procedure:user.list",
+            ],
+        ),
+        (
             "client",
             vec![
                 "src/branch.ts#procedure:market.fruit.list",

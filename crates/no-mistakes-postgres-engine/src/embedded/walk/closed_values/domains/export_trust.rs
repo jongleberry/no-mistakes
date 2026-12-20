@@ -22,6 +22,24 @@ pub(super) fn literal_as_const(item: &VariableDeclarator<'_>) -> bool {
     item.type_annotation.is_none() && array.elements.iter().all(literal_element)
 }
 
+/// A tuple whose declared element type is exactly its strings: an element cast
+/// such as `'a' as string` widens the type though the value stays.
+pub(super) fn declared_literal_tuple(item: &VariableDeclarator<'_>) -> bool {
+    let Some(Expression::ArrayExpression(array)) = item.init.as_ref().map(unwrap_ts_wrappers)
+    else {
+        return false;
+    };
+    literal_as_const(item)
+        && array.elements.iter().all(|element| {
+            element.as_expression().is_some_and(|value| {
+                matches!(
+                    unwrap_const_preserving(value).0,
+                    Expression::StringLiteral(_)
+                )
+            })
+        })
+}
+
 fn literal_element(element: &ArrayExpressionElement<'_>) -> bool {
     match element.as_expression().map(unwrap_ts_wrappers) {
         Some(Expression::StringLiteral(_)) => true,

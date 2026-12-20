@@ -405,6 +405,38 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "widened-element-query.mts",
+          "line": 5,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return read(`SELECT id FROM ${table} ORDER BY id LIMIT 1`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "widened-element-query.mts",
+          "line": 5,
+          "message": "widened-element-query.mts:5: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return read(`SELECT id FROM ${table} ORDER BY id LIMIT 1`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "widened-element-type.mts",
+          "line": 5,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return read(`SELECT id FROM ${table} ORDER BY id LIMIT 1`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "widened-element-type.mts",
+          "line": 5,
+          "message": "widened-element-type.mts:5: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return read(`SELECT id FROM ${table} ORDER BY id LIMIT 1`)",
+          "target": "unanalyzable"
+        },
+        {
           "file": "widened-filter.mts",
           "line": 8,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
@@ -419,6 +451,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-lock-inventory",
           "sourceLine": "return write(`UPDATE ${table} AS entity SET updated_at = NOW()",
           "target": "unanalyzable"
+        },
+        {
+          "file": "written-kept-type.mts",
+          "line": 5,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return read(`SELECT id FROM ${table} ORDER BY id LIMIT 1`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "written-kept-type.mts",
+          "line": 5,
+          "message": "written-kept-type.mts:5: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return read(`SELECT id FROM ${table} ORDER BY id LIMIT 1`)",
+          "target": "unanalyzable"
         }
       ],
       "skills": [
@@ -431,7 +479,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "sqlSkippedStatements": {
-        "postgres-no-offset": 9
+        "postgres-no-offset": 12
       },
       "sqlVerdicts": [
         {
@@ -1521,6 +1569,122 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "application": {
             "index": 0
           },
+          "file": "widened-element-query.mts",
+          "knownPrefix": "SELECT id FROM sql_placeholder_1 ORDER BY id LIMIT 1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            147,
+            198
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "widened-element-query.mts",
+          "knownPrefix": "SELECT id FROM sql_placeholder_1 ORDER BY id LIMIT 1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            147,
+            198
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "widened-element-type.mts",
+          "knownPrefix": "SELECT id FROM sql_placeholder_1 ORDER BY id LIMIT 1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            131,
+            182
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "widened-element-type.mts",
+          "knownPrefix": "SELECT id FROM sql_placeholder_1 ORDER BY id LIMIT 1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            131,
+            182
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
           "file": "widened-filter.mts",
           "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n    WHERE entity.id = ANY($1::uuid[])\n    sql_placeholder_2\n    RETURNING entity.id",
           "profile": {
@@ -1628,6 +1792,64 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "span": [
             266,
             461
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "written-kept-type.mts",
+          "knownPrefix": "SELECT id FROM sql_placeholder_1 ORDER BY id LIMIT 1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            128,
+            179
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "written-kept-type.mts",
+          "knownPrefix": "SELECT id FROM sql_placeholder_1 ORDER BY id LIMIT 1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            128,
+            179
           ],
           "status": "abstain",
           "subcheck": "offset"

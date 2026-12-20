@@ -1,7 +1,8 @@
 //! What one exporting module says an exported name's members are.
 mod all;
+mod declared;
 use super::super::derived::{Ctx, Vals};
-use super::super::export_trust::literal_as_const;
+use super::super::export_trust::{declared_literal_tuple, literal_as_const};
 use super::super::filtered::{self, strings};
 use super::super::{BindingPattern, Declaration, Program, Statement};
 use super::ImportKind;
@@ -11,8 +12,7 @@ use no_mistakes_ts_facts::ast::{js_literal, module_export_name};
 use no_mistakes_ts_facts::derived_arrays::{array_values, Val};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
-    Expression, ImportDeclarationSpecifier, TSType, TSTypeAliasDeclaration, TSTypeQueryExprName,
-    VariableDeclarator,
+    Expression, ImportDeclarationSpecifier, TSTypeAliasDeclaration, VariableDeclarator,
 };
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -132,29 +132,6 @@ impl<'p, 'a> Module<'p, 'a> {
             .find(|(known, _)| known == name)
             .map(|(_, values)| values)
     }
-
-    fn alias(&self, program: &Program<'_>, source: &str, ty: &TSType<'_>) -> Option<Vec<String>> {
-        if let Some(values) = crate::embedded::walk::closed_values::types::inline_strings(ty) {
-            return Some(values);
-        }
-        let TSType::TSIndexedAccessType(indexed) = ty else {
-            return None;
-        };
-        if !matches!(indexed.index_type, TSType::TSNumberKeyword(_)) {
-            return None;
-        }
-        let mut object = &indexed.object_type;
-        while let TSType::TSParenthesizedType(inner) = object {
-            object = &inner.type_annotation;
-        }
-        let TSType::TSTypeQuery(query) = object else {
-            return None;
-        };
-        let TSTypeQueryExprName::IdentifierReference(name) = &query.expr_name else {
-            return None;
-        };
-        self.list(program, source, name.name.as_str())
-    }
 }
 
 /// The members of `name` as exported by `program`, for one kind of use.
@@ -189,7 +166,10 @@ fn literals(
             if local != name {
                 return None;
             }
-            if !literal_as_const(module.consts.get(local.as_str())?) {
+            let item = module.consts.get(local.as_str())?;
+            // A query names the declared type; a filter reads the values.
+            if !literal_as_const(item) || kind == ImportKind::Query && !declared_literal_tuple(item)
+            {
                 return None;
             }
             module.list(program, source, local)?

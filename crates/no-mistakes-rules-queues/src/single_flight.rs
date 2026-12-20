@@ -46,20 +46,8 @@ pub(crate) fn key(
     crate::extract_helpers::literal_expr(property(ordering, "key")?, strings)
 }
 
-pub(crate) fn terminates(stmt: &oxc_ast::ast::Statement<'_>) -> bool {
-    use oxc_ast::ast::Statement;
-    match stmt {
-        Statement::BreakStatement(_)
-        | Statement::ContinueStatement(_)
-        | Statement::ThrowStatement(_)
-        | Statement::ReturnStatement(_) => true,
-        Statement::BlockStatement(block) => block.body.iter().any(terminates),
-        Statement::IfStatement(branch) => {
-            terminates(&branch.consequent) && branch.alternate.as_ref().is_some_and(terminates)
-        }
-        _ => false,
-    }
-}
+mod case_flow;
+pub(crate) use case_flow::terminates;
 
 pub(crate) fn note(visitor: &mut QueueVisitor<'_>, call: &CallExpression<'_>) {
     if visitor.roles.single_flight.is_empty()

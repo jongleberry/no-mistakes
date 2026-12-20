@@ -483,3 +483,16 @@ fn extracts_from_default_exports_and_jsx_edge_shapes() {
     let refs = extract_route_refs(cases[2].0, "ignored.tsx");
     assert!(refs.is_empty());
 }
+
+#[test]
+fn mounted_http_clients_require_local_static_targets() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/routes/mounted/fixture/web");
+    let refs =
+        |file: &str| extract_route_refs(&std::fs::read_to_string(root.join(file)).unwrap(), file);
+    let hits = refs("client.ts");
+    assert_eq!(hits.len(), 2);
+    assert_eq!(hits[0].pattern, "/api/v2/birds/song");
+    assert_eq!(hits[1].pattern, "/feed/seed");
+    assert_eq!(refs("misses.ts").len(), 2);
+}

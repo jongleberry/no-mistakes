@@ -40,6 +40,7 @@ pub struct SourceStore {
     reads: Vec<OnceLock<SourceReadOutcome>>,
     pub(crate) rust_scans:
         OnceLock<crate::codebase::rules::test_no_live_repository_scan::rust::RustScans>,
+    rust_test_skips: OnceLock<rust_parses::TestSkipSlots>,
     ports: OnceLock<ports::Slots>,
     go: OnceLock<go::Slots>,
     rust_complexity: OnceLock<rust_complexity::Slots>,
@@ -80,6 +81,7 @@ impl SourceStore {
             observer,
             reads,
             rust_scans: OnceLock::new(),
+            rust_test_skips: OnceLock::new(),
             ports: OnceLock::new(),
             go: OnceLock::new(),
             rust_complexity: OnceLock::new(),

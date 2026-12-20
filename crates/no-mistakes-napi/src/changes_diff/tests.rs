@@ -55,4 +55,16 @@ fn changes_diff_binding_shares_library_reports_and_requires_roots() {
         let error = changes_diff_json_impl(options).unwrap_err();
         assert!(error.reason.contains(message), "{}", error.reason);
     }
+
+    let unified = root.join("unified-formats");
+    let output = changes_diff_json_impl(json!({
+        "baseRoot": unified.join("base"),
+        "headRoot": unified.join("head")
+    }))
+    .unwrap();
+    let parsed: serde_json::Value = serde_json::from_str(&output).unwrap();
+    assert_eq!(parsed["complete"], true);
+    for category in ["cargo", "yarn", "bun", "xcstrings", "stringsdict"] {
+        assert_eq!(parsed[category]["changed"], json!(["alpha"]), "{category}");
+    }
 }

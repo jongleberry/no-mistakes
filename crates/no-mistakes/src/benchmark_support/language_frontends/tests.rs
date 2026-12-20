@@ -1,15 +1,15 @@
 use super::*;
 
-const EXPECTED_FILES: usize = 244;
+const EXPECTED_FILES: usize = 252;
 const EXPECTED_PARSED: usize = 71;
 // The renamed self::mail::Welcome and its re-export share one source path.
 const EXPECTED_IMPORTS: usize = 66;
 const EXPECTED_ENQUEUES: usize = 7;
 const EXPECTED_WORKERS: usize = 6;
 const EXPECTED_ROUTES: usize = 89;
-const EXPECTED_EDGES: usize = 369;
-const EXPECTED_QUEUE_EDGES: usize = 154;
-const EXPECTED_GLOB_MATCHES: usize = 244;
+const EXPECTED_EDGES: usize = 481;
+const EXPECTED_QUEUE_EDGES: usize = 266;
+const EXPECTED_GLOB_MATCHES: usize = 252;
 
 #[test]
 fn language_frontend_adapters_drive_production_collectors() {

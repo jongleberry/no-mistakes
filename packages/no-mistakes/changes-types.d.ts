@@ -12,7 +12,19 @@ export interface KeyChanges {
   attributePaths?: FixtureAttributePaths;
 }
 
-export type KeyedDiffFormat = "pnpm" | "npm" | "swift" | "nuget" | "json" | "strings" | "resx";
+export type KeyedDiffFormat =
+  | "pnpm"
+  | "npm"
+  | "cargo"
+  | "yarn"
+  | "bun"
+  | "swift"
+  | "nuget"
+  | "json"
+  | "strings"
+  | "xcstrings"
+  | "stringsdict"
+  | "resx";
 
 export interface KeyedDiffOptions {
   format: KeyedDiffFormat;

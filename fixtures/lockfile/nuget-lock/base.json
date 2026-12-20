@@ -1,0 +1,22 @@
+{
+  "version": 2,
+  "dependencies": {
+    "net8.0": {
+      "Alpha": {
+        "type": "Direct",
+        "requested": "[1.0.0, )",
+        "resolved": "1.0.0",
+        "contentHash": "hash-1",
+        "tags": ["net8", "synthetic"]
+      },
+      "Local": {
+        "type": "Project"
+      },
+      "Removed": {
+        "type": "Direct",
+        "requested": "[1.0.0, )",
+        "resolved": "1.0.0"
+      }
+    }
+  }
+}

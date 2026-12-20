@@ -1,0 +1,40 @@
+{
+  "pins": [
+    {
+      "identity": "alpha-git",
+      "kind": "remoteSourceControl",
+      "location": "https://example.invalid/alpha-git.git",
+      "state": {
+        "version": "1.0.0",
+        "revision": "rev-1"
+      }
+    },
+    {
+      "identity": "beta-reg",
+      "kind": "registry",
+      "location": "https://example.invalid/beta-reg",
+      "state": {
+        "version": "2.0.0",
+        "checksum": "chk-1"
+      }
+    },
+    {
+      "identity": "gamma-other",
+      "kind": "customKind",
+      "location": "https://example.invalid/gamma",
+      "state": {
+        "version": "1.0.0"
+      }
+    },
+    {
+      "identity": "removed-pkg",
+      "kind": "remoteSourceControl",
+      "location": "https://example.invalid/removed.git",
+      "state": {
+        "version": "1.0.0",
+        "revision": "rev-removed"
+      }
+    }
+  ],
+  "version": 3
+}

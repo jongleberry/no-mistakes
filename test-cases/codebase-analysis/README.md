@@ -42,5 +42,5 @@ file whenever you add a new fixture so orphans are immediately visible.
 | `test-framework/` | `src/dependencies/graph/tests.rs`; `src/dependencies/tests.rs` — Vitest/Playwright globs |
 | `test-no-unmocked-dynamic-imports/` | `src/codebase/rules/test_no_unmocked_dynamic_imports/tests.rs`; `tests/cli_extra.rs` |
 | `test-no-unmocked-dynamic-imports-mock-cut/` | `src/codebase/rules/test_no_unmocked_dynamic_imports/tests.rs`; `tests/cli_extra.rs` |
-| `native-kafka-support/` | Manual audit (#8097), no owning test yet. Compare Kafka topic edges for Rust and TypeScript with C# and Swift SDK calls. |
+| `native-kafka-support/` | `cli_codebase_acceptance::queue_virtual::native_kafka_support_projects_csharp_and_swift_edges` (#8097). Compare Kafka topic edges for Rust, TypeScript, C#, and Swift SDK calls. |
 | `rust-use-layout/` | Manual audit (#7936), no owning test yet. Compare compact and multiline re-exports with an unrelated module. |

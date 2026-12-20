@@ -130,3 +130,22 @@ test("composed tRPC dependencies agree with the CLI", { skip: !compiled }, async
   assert.deepEqual(report.files, cliReport.files);
   assert.deepEqual(report.files, snapshot.trpc);
 });
+
+test("mounted server paths and HTTP calls agree with CLI", { skip: !compiled }, async () => {
+  const api = require("../index.js");
+  const root = fixture("codebase-analysis", "routes/mounted");
+  const cli =
+    process.env.NO_MISTAKES_TEST_CLI_PATH ||
+    join(dirname(addon), process.platform === "win32" ? "no-mistakes.exe" : "no-mistakes");
+  const read = (command) =>
+    JSON.parse(
+      execFileSync(cli, ["server", command, "--root", root, "--format", "json"], {
+        encoding: "utf8",
+      }),
+    );
+  const report = await api.serverRoutes({ root });
+  assert.deepEqual(report.routes, read("routes"));
+  assert.deepEqual(await api.serverRouteEdges({ root }), read("edges"));
+  assert.deepEqual({ routes: report.routes, edges: report.edges }, snapshot.mounted);
+  assert.equal(report.diagnostics[0].file, "backend/routes.ts");
+});

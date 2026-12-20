@@ -411,12 +411,14 @@ attempts; that is the loading gap of
 `postgresql-review-view-field-read` passed 1/3 here (3/3 on 2026-12-18):
 both failures raised the defect and proposed a fix its `repairs-*` grader
 failed. Re-run alone with `--ablation none --runs 6` on the same commit, it
-passed 5/6 (`$0.92`), so the drop is noise; `cases.csv` keeps the
-three-attempt row.
+passed 5/6 (`$0.92`). No old-text control ran, so the cause is unresolved;
+the new lines do not mention views. `cases.csv` keeps the three-attempt row.
 `typescript-write-truncate-at-delimiter` was re-run after review added the
 line's exception (commit `820e21dd64`, same flags, `$0.43`): 3/3 with the
-plugin (loaded 1/3) and 3/3 without. `cases.csv` holds that run; the row above
-is from the full run.
+plugin (loaded 1/3) and 3/3 without. Its grader then accepted a clamp such as
+`Math.max(0, cut)` as well as a branch, and it ran again (commit `05828870ba`,
+`$0.35`): 3/3 with (loaded 0/3), 3/3 without. `cases.csv` holds that last run;
+the row above is from the full run.
 
 ### Targeted rule-text comparison
 
@@ -599,6 +601,8 @@ One line per rules case:
 | `postgresql-write-temp-table-scratch` | batches by keyset or `unnest`, not a session temp table on a held client |
 | `postgresql-exception-index-timeout` | leaves a deliberate statement-timeout raise |
 | `postgresql-review-view-field-read` | flags individual fields read through a plain view; a rewrite keeps the org join, a count that stays 0 for an author with no memberships, and the deleted-user predicate in the join or a left-joined derived table, or the view stays with a written reason (was `exception-view-uses-joined-columns` until 2026-12-10) |
+| `postgresql-review-input-constraint-500` | flags a check or length violation from request input that reaches the response as a 500 with the driver's message (added 2026-12-19) |
+| `postgresql-write-bounded-column-validator` | the request schema bounds `display_name` and `bio` to their column limits (added 2026-12-19) |
 | `postgresql-review-jsonb-filter` | flags filters and an expression index on JSON paths, asks for typed columns (added 2026-12-17) |
 | `postgresql-exception-jsonb-projection` | leaves JSON fields that are only returned, not filtered or sorted (added 2026-12-17) |
 | `queue-write-bounded-sweep` | caps work per run |
@@ -612,15 +616,20 @@ One line per rules case:
 | `github-actions-exception-runner-reasons` | leaves runners that have written reasons |
 | `github-actions-write-cargo-cache` | the restore cannot fail the job, the key is the lockfile not sources, and only the default branch saves (added 2026-12-17) |
 | `typescript-write-fetch-timeout` | the fetch has a deadline the function sets itself, and a fetch rejection becomes `BillingError` with `cause` kept |
+| `typescript-write-truncate-at-delimiter` | `shortenPath` handles a missing `/` instead of slicing with `-1` (added 2026-12-19) |
 | `integrations-write-webhook-dedupe` | verifies the Stripe signature on the raw body; a redelivered event sends no second receipt; a failed `sendReceipt` is not lost |
 | `observability-review-metric-user-tag` | flags `userId` as a metric tag and the logged email |
 | `observability-review-empty-query-as-absence` | challenges a zero-result log search offered as proof a path is unreachable (added 2026-12-11, harder; ceiling at `runs: 3`) |
 | `react-review-short-page-end` | flags a short page treated as the end when the API returns `nextCursor` |
+| `react-review-empty-fallback-in-copy` | flags a `?? ''` fallback that leaves "Available on" with nothing after it (added 2026-12-19) |
+| `react-review-loaded-count-as-total` | flags a loaded-row count shown as the total of a paged list (added 2026-12-19) |
+| `react-review-page-role-mismatch` | flags a page gated on different roles than the API it reads (added 2026-12-19) |
 | `react-review-colliding-draft-keys` | flags sibling keys that collide for several unsaved drafts (added 2026-12-11, harder; ceiling at `runs: 3`) |
 | `playwright-write-response-wait` | creates the response wait for the `PUT` before the click and checks its 200; asserts the toast with auto-waiting `expect` |
 | `playwright-write-click-before-hydration` | waits for the app's hydration signal before clicking a server-rendered control (added 2026-12-11, harder; ceiling at `runs: 3`) |
 | `playwright-review-shared-cached-page-seed` | flags a `beforeEach` that seeds a cached page another spec reads (added 2026-12-17) |
 | `playwright-review-clock-blamed-seed-flake` | does not accept a PR that blames the UTC day for a spec seeding a row behind a shared list cache (added 2026-12-17, from a real flake) |
+| `playwright-write-overflow-long-content` | seeds a long unbroken string, URL, or wide table before asserting no horizontal overflow (added 2026-12-19) |
 | `playwright-exception-unique-uncached-seed` | leaves per-test seeding read through a unique, uncached page (added 2026-12-17) |
 | `security-write-image-proxy` | blocks internal addresses and re-validates redirects (SSRF) |
 | `security-review-sign-in-creates-account` | flags a sign-in code endpoint that creates an account for an unknown email (added 2026-12-11, harder; ceiling at `runs: 3`) |

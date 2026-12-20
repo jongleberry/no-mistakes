@@ -10,7 +10,7 @@ struct EarlyFallbackInputs<'a> {
     has_limit: bool,
 }
 
-fn early_fallback_request<'a>(inputs: EarlyFallbackInputs<'a>) -> Option<FallbackRequest<'a>> {
+fn early_fallback_request(inputs: EarlyFallbackInputs<'_>) -> Option<FallbackRequest<'_>> {
     let EarlyFallbackInputs {
         args,
         framework,

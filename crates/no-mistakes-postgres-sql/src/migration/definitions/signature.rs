@@ -23,7 +23,7 @@ pub(super) fn function_identity(
 }
 
 pub(super) fn canonical_type(data_type: &DataType) -> Option<String> {
-    use DataType::*;
+    use DataType::{Array, Custom};
     match data_type {
         Array(
             ArrayElemTypeDef::SquareBracket(inner, _) | ArrayElemTypeDef::Qualified(inner, _),
@@ -55,7 +55,12 @@ pub(super) fn canonical_type(data_type: &DataType) -> Option<String> {
 }
 
 fn builtin_name(data_type: &DataType) -> Option<&'static str> {
-    use DataType::*;
+    use DataType::{
+        BigInt, Bit, BitVarying, Bool, Boolean, Bytea, Char, CharVarying, Character,
+        CharacterVarying, Date, Dec, Decimal, DoublePrecision, Float, Float4, Float8, Int, Int2,
+        Int4, Int8, Integer, Interval, Numeric, Real, Regclass, SmallInt, Text, Time, Timestamp,
+        TsQuery, TsVector, Uuid, VarBit, Varchar, JSON, JSONB,
+    };
     Some(match data_type {
         Int(_) | Int4(_) | Integer(_) => "int4",
         Int2(_) | SmallInt(_) => "int2",

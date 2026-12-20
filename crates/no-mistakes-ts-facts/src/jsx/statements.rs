@@ -69,7 +69,7 @@ fn walk_statement(stmt: &Statement, v: &mut dyn Visitor) {
                 walk_function_body(f.body.as_deref(), v);
             }
             ExportDefaultDeclarationKind::ClassDeclaration(class) => {
-                walk_class_body(&class.body, v)
+                walk_class_body(&class.body, v);
             }
             other => {
                 walk_optional_expression(other.as_expression(), v);

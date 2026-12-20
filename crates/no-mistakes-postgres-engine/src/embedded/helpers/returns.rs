@@ -15,7 +15,7 @@ pub(crate) fn collect<'a>(
         match statement {
             Statement::FunctionDeclaration(function) => function_returns(function, &mut found),
             Statement::VariableDeclaration(declaration) => {
-                variable_returns(declaration, &mut found)
+                variable_returns(declaration, &mut found);
             }
             Statement::ExportDefaultDeclaration(export) => {
                 if let ExportDefaultDeclarationKind::FunctionDeclaration(function) =
@@ -26,7 +26,7 @@ pub(crate) fn collect<'a>(
             }
             Statement::ExportDeclaration(export) => match &export.declaration {
                 Declaration::FunctionDeclaration(function) => {
-                    function_returns(function, &mut found)
+                    function_returns(function, &mut found);
                 }
                 Declaration::VariableDeclaration(declaration) => {
                     variable_returns(declaration, &mut found);

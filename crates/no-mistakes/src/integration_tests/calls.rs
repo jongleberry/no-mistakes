@@ -87,10 +87,10 @@ pub(super) fn collect_calls(argument: &Argument<'_>) -> Vec<CallTarget> {
     let mut collector = CallCollector::default();
     match argument {
         Argument::ArrowFunctionExpression(arrow) => {
-            collector.visit_arrow_function_expression(arrow)
+            collector.visit_arrow_function_expression(arrow);
         }
         Argument::FunctionExpression(function) => {
-            collector.visit_function(function, oxc_syntax::scope::ScopeFlags::empty())
+            collector.visit_function(function, oxc_syntax::scope::ScopeFlags::empty());
         }
         _ => {}
     }

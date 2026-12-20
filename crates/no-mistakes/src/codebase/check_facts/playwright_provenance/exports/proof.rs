@@ -11,7 +11,7 @@ enum Binding<'a> {
     Playwright(Option<(&'a Path, u32)>),
 }
 
-impl<'a> Binding<'a> {
+impl Binding<'_> {
     fn join(self, other: Self) -> Self {
         match (self, other) {
             (Self::Missing, result) | (result, Self::Missing) => result,

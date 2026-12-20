@@ -52,8 +52,8 @@ fn collect(
     }
 }
 
-fn queue_factory_facts<'a>(
-    program: &Program<'a>,
+fn queue_factory_facts(
+    program: &Program<'_>,
     path: &Path,
     source: &str,
     plan: TsFactPlan,

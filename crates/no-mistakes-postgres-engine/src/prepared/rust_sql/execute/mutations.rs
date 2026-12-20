@@ -2,20 +2,12 @@ use std::collections::BTreeSet;
 use syn::visit::Visit;
 use syn::{Expr, ExprClosure, ImplItemFn, Item, PatIdent, TraitItemFn};
 
-// Destructuring assignments can write several places at once.
-struct Targets<'a>(&'a mut BTreeSet<String>);
+use super::targets::Targets;
 
-impl Visit<'_> for Targets<'_> {
-    fn visit_expr_index(&mut self, index: &syn::ExprIndex) {
-        // Only the indexed collection is written. The index expression is a read.
-        self.visit_expr(&index.expr);
-    }
-
-    fn visit_expr_path(&mut self, path: &syn::ExprPath) {
-        if let Some(ident) = path.path.get_ident() {
-            self.0.insert(ident.to_string());
-        }
-    }
+pub(super) fn bindings(pattern: &syn::Pat) -> BTreeSet<String> {
+    let mut names = BTreeSet::new();
+    Bindings(&mut names).visit_pat(pattern);
+    names
 }
 
 #[derive(Default)]
@@ -58,7 +50,7 @@ impl Names {
             Expr::Field(field) => self.borrow_place(&field.base),
             Expr::Unary(unary) if matches!(unary.op, syn::UnOp::Deref(_)) => {
                 // A computed reference can still point into its receiver.
-                Targets(&mut self.0).visit_expr(&unary.expr)
+                Targets(&mut self.0).visit_expr(&unary.expr);
             }
             _ => {}
         }
@@ -133,8 +125,7 @@ impl Visit<'_> for Names {
     fn visit_arm(&mut self, arm: &syn::Arm) {
         let mut local = Self::default();
         syn::visit::visit_arm(&mut local, arm);
-        let mut shadowed = BTreeSet::new();
-        Bindings(&mut shadowed).visit_pat(&arm.pat);
+        let shadowed = bindings(&arm.pat);
         self.0.extend(local.0.difference(&shadowed).cloned());
     }
 
@@ -172,6 +163,17 @@ impl Visit<'_> for Names {
     fn visit_item(&mut self, _: &Item) {}
     fn visit_impl_item_fn(&mut self, _: &ImplItemFn) {}
     fn visit_trait_item_fn(&mut self, _: &TraitItemFn) {}
+    fn visit_expr_call(&mut self, call: &syn::ExprCall) {
+        syn::visit::visit_expr_call(self, call);
+        if let Expr::Closure(closure) = super::place::peel_paren(&call.func) {
+            if closure.asyncness.is_none() && closure.capture.is_none() {
+                let shadowed = closure.inputs.iter().flat_map(bindings).collect();
+                let mut local = Self::default();
+                local.visit_expr(&closure.body);
+                self.0.extend(local.0.difference(&shadowed).cloned());
+            }
+        }
+    }
     fn visit_expr_closure(&mut self, _: &ExprClosure) {}
 }
 

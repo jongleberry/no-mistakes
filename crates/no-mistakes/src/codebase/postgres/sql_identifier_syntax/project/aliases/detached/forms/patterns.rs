@@ -76,7 +76,7 @@ impl Collector<'_> {
             };
             match pattern {
                 BindingPattern::BindingIdentifier(alias) => {
-                    self.add(alias, profile, source, form, exact && immutable, uses)
+                    self.add(alias, profile, source, form, exact && immutable, uses);
                 }
                 BindingPattern::ObjectPattern(_) if matches!(form, Form::Copy) => {
                     for (alias, plain) in

@@ -54,7 +54,7 @@ fn contains_expanding_call(expr: &Expr, scope: &super::Scope) -> bool {
     }
     let mut found = false;
     visit_child_exprs(expr, &mut |child| {
-        found |= contains_expanding_call(child, scope)
+        found |= contains_expanding_call(child, scope);
     });
     found
 }
@@ -193,7 +193,7 @@ fn contains_projection_call(expr: &Expr, test: &impl Fn(&Function) -> bool) -> b
     }
     let mut found = false;
     visit_child_exprs(expr, &mut |child| {
-        found = found || contains_projection_call(child, test)
+        found = found || contains_projection_call(child, test);
     });
     found
 }

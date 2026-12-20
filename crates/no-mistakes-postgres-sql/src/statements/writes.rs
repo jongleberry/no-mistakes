@@ -79,7 +79,7 @@ pub(crate) fn collect_statement(
                 match &clause.action {
                     MergeAction::Update(update) => match &update.kind {
                         MergeUpdateKind::Set(values) => {
-                            out.push(assignments(&table, values, line, column, assignment_keys))
+                            out.push(assignments(&table, values, line, column, assignment_keys));
                         }
                         MergeUpdateKind::Wildcard => out.push(SqlWriteFact {
                             table: table.clone(),

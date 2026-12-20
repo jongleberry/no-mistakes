@@ -9,7 +9,7 @@ pub enum Proof<'a> {
     Modules(Vec<&'a str>),
 }
 
-impl<'a> Proof<'a> {
+impl Proof<'_> {
     pub fn covers(&self, module: &str) -> bool {
         match self {
             Self::None => false,

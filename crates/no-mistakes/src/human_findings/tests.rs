@@ -52,6 +52,31 @@ fn location_preview_hides_locations_after_ten() {
 }
 
 #[test]
+fn location_preview_points_lock_sites_at_the_inventory() {
+    let locations = (1..=11).collect::<Vec<_>>();
+    let refs = locations.iter().collect::<Vec<_>>();
+    let lock_preview =
+        super::locations_preview_with_inventory(&refs, |line| line.to_string(), true);
+    assert!(
+        lock_preview.starts_with("1, 2, 3, 4, 5, 6, 7, 8, 9, 10, and 1 more (see all with "),
+        "{lock_preview}"
+    );
+    assert!(
+        lock_preview.contains(
+            "; see lock sites in the configured inventory scope, including baselined entries, with `no-mistakes postgres lock-inventory`"
+        ),
+        "{lock_preview}"
+    );
+    assert!(lock_preview.ends_with(')'), "{lock_preview}");
+    let queue_preview =
+        super::locations_preview_with_inventory(&refs, |line| line.to_string(), false);
+    assert!(
+        !queue_preview.contains("postgres lock-inventory"),
+        "{queue_preview}"
+    );
+}
+
+#[test]
 fn summary_pluralizes_counts() {
     assert_eq!(
         super::outcome_summary("check", true, 1, 2),
@@ -78,6 +103,13 @@ fn json_command_quotes_scope_and_replaces_format() {
         "rule",
         "--format=human",
     ];
+    assert_eq!(
+        super::inventory_command(args.into_iter().map(Into::into)),
+        r"`no-mistakes postgres lock-inventory --root 'a b'\''s' --config=x`"
+    );
+    assert!(
+        super::inventory_command(["--root=a\nb"].into_iter().map(Into::into)).contains("same root")
+    );
     assert_eq!(
         super::json_command(args.into_iter().map(Into::into)),
         r"no-mistakes check --root 'a b'\''s' --config=x --only rule --format json"

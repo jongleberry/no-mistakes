@@ -3,7 +3,7 @@ use super::{
     TSExternalModuleDeclaration, TSModuleReference,
 };
 
-pub(super) fn visit<'a>(collector: &mut Collector<'_>, module: &TSExternalModuleDeclaration<'a>) {
+pub(super) fn visit(collector: &mut Collector<'_>, module: &TSExternalModuleDeclaration<'_>) {
     let prior = collector
         .external_module
         .replace(no_mistakes_ts_facts::ast::js_literal(&module.id).into_owned());

@@ -349,15 +349,15 @@ fn explicit_file_rule_exemptions_preserve_output_and_allow_audits_borrow_sources
                     serde_yaml::to_value(&config.rules[0].include).unwrap();
             }
             "no-raw-ephemeral-port" => {
-                config.rules[0].options["allow"] = serde_yaml::to_value(["**"]).unwrap()
+                config.rules[0].options["allow"] = serde_yaml::to_value(["**"]).unwrap();
             }
             "github-actions-pinned-hash" => {
                 config.rules[0].options["excludePaths"] =
-                    serde_yaml::to_value([".github/**"]).unwrap()
+                    serde_yaml::to_value([".github/**"]).unwrap();
             }
             "structured-config-policy" => {
                 config.rules[0].options["policies"] =
-                    serde_yaml::to_value(Vec::<String>::new()).unwrap()
+                    serde_yaml::to_value(Vec::<String>::new()).unwrap();
             }
             _ => {
                 let prefix = config.rules[0].include[0]

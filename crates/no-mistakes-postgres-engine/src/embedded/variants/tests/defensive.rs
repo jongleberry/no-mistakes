@@ -34,7 +34,7 @@ fn known_binding_values_and_derived_predicates_preserve_reachable_paths() {
         ["SELECT 19", "SELECT 20"],
     ]) {
         let mut actual = texts(call);
-        actual.sort();
+        actual.sort_unstable();
         assert_eq!(actual, expected);
     }
     assert_eq!(texts(&calls[8]), ["SELECT 8"]);
@@ -89,7 +89,7 @@ fn lazy_fallbacks_recover_the_right_operand_only_on_its_actual_left_paths() {
         ["SELECT 5 ", "SELECT 5 LIMIT 1"],
     ]) {
         let mut actual = texts(call);
-        actual.sort();
+        actual.sort_unstable();
         assert_eq!(actual, expected);
     }
 }
@@ -115,7 +115,7 @@ fn branch_snapshots_keep_only_bindings_possible_on_their_immutable_condition_pat
         vec!["SELECT 0", "SELECT 10", "SELECT 19", "SELECT 2", "SELECT 9"],
     ]) {
         let mut actual = texts(call);
-        actual.sort();
+        actual.sort_unstable();
         assert_eq!(actual, expected);
     }
 }

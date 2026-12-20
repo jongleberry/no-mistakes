@@ -83,7 +83,7 @@ pub(super) fn scan(
             if let Some(views) = &views {
                 views.report(&rel, statement, |event| match event {
                     ViewEvent::Finding(site, finding) => {
-                        dedup.push(&mut findings, statement, site, source.as_deref(), finding)
+                        dedup.push(&mut findings, statement, site, source.as_deref(), finding);
                     }
                     ViewEvent::Advice(site, line, reason) => {
                         if let Some(advice) = view_advice.as_mut() {

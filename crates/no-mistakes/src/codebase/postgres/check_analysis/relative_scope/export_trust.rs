@@ -71,7 +71,7 @@ pub(super) fn written_exporters(
             continue;
         };
         // Every edge spells one of these words.
-        if !["import", "export", "require("]
+        if !["import", "export", "require"]
             .iter()
             .any(|word| source.contains(word))
         {
@@ -82,7 +82,7 @@ pub(super) fn written_exporters(
         let listed = files
             .get(path)
             .map(|file| &file.ts.imports)
-            .filter(|imports| !imports.is_empty() && !source.contains("require("));
+            .filter(|imports| !imports.is_empty() && !source.contains("require"));
         let found: Option<BTreeSet<PathBuf>> = listed.map(|imports| {
             imports
                 .iter()

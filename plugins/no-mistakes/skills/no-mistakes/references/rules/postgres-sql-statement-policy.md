@@ -110,8 +110,31 @@ intersections (a property on any member counts; an `any` member abstains), and
 a workspace package's declared `types`/`exports` entry, such as `dist/*.d.mts`.
 For `input.query(sql)` with `input: { query: QueryExecutor }`, declare a call
 signature on the configured executor type. For an arrow callback, declare
-its parameter type in the helper signature. For `await using tx = await begin()`,
-declare the factory return type, for example `() => Promise<{ client: Client }>`.
+its parameter type in the helper signature. For a transaction handle from a
+factory, bind the factory's result in the file and declare the factory's return
+type, including the async disposal method `await using` needs:
+
+```ts
+// @scope/psql declares:
+export interface Transaction {
+  client: Client
+  [Symbol.asyncDispose](): Promise<void>
+}
+export declare function makeBegin(options: object): () => Promise<Transaction>
+
+// caller.ts
+import { makeBegin } from '@scope/psql'
+const begin = makeBegin({})
+await using tx = await begin()
+await tx.client.query(sql) // proven: Client is in executorTypeNames
+```
+
+The proof reads `begin`'s type from the `makeBegin(...)` call it is bound to. A
+`begin` imported directly (`import { begin } from '@scope/psql'`) is not proven,
+even when its declaration returns the same `Transaction`. Its query is listed in
+`unprovenMemberQuerySites`, and adding `begin` to `executorFactoryNames` or
+`Transaction` to `executorTypeNames` does not change that. Bind the handle from
+the factory, as above.
 An inline `(await pool.connect()).query(sql)` or a `const client = await pool.connect()` takes the declared return type of
 `connect` on the type of `pool`, read from the package's declaration (for
 example `@types/pg`). It abstains on an overloaded or undeclared method, an
@@ -637,10 +660,17 @@ binding must be a closed array in that module whose final elements are strings:
 elements may be string literals or spreads of bindings that are themselves
 closed, in the same file or imported through a relative path, tsconfig alias
 or workspace package. A binding may also be a pure derivation over closed
-arrays with `.map`, `.flatMap` and `.filter`, including nesting. Each callback
-is an arrow expression over its element and the elements it closes over, using
-only literals, template literals of literals and closed fields, conditionals,
-`===`/`!==`, `!`, `&&` and `||`. Intermediate arrays may hold object rows
+arrays with `.map`, `.flatMap` and `.filter`, including
+nested calls. Call these methods on a module-scope `const` array name or
+chain them on another derivation call. A nested call can also use an
+array-valued callback parameter. Inline arrays such as `["ok"].map(id => id)`
+work with or without parentheses, `as const` or `satisfies`. Array-valued row
+fields such as `row.tags.map(...)` are unsupported.
+Use arrow expressions over the element and captured elements with literals,
+closed fields, conditionals, `===`/`!==`, `!`, `&&` and `||`. Interpolate only
+strings in templates. Use booleans and numbers in comparisons or conditions,
+for example `row => row.live ? "live" : "draft"`.
+Intermediate arrays may hold object rows
 whose fields feed the projection. Each import uses the importing file’s
 project unless `--tsconfig` forces one config.
 For a conditional workspace package export, Node16/NodeNext uses the importing
@@ -661,7 +691,14 @@ call on any array in the chain, such as `IDS[0] = "new"` or `IDS.push("new")`,
 is the same incomplete result. This includes a nested row-field write or
 delete, a nested mutating call, handing part of the array to another function,
 a computed mutating member, a computed member whose name cannot be determined
-statically, and a type-wrapped receiver. The check does not run the mutation.
+statically, a type-wrapped receiver, and a type-wrapped mutating member callee
+(static or computed, such as `(LEAF.pop as () => string)()` or
+`(LEAF["pop"] as () => string)()`). Type-wrapped call arguments (such as
+`receive(LEAF as readonly string[])`) and type-wrapped member writes (such as
+`(LEAF as string[]).length = 0`) are intentionally rejected conservatively as
+incomplete because the analyzer cannot prove that a callee leaves the array
+unchanged or that a member write does not alter it. The check does not run the
+mutation.
 An impure derivation callback is the same incomplete result and names that
 callback.
 Those bindings, an id outside the

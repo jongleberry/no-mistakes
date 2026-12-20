@@ -14,7 +14,7 @@ fn package_runner_options_keep_the_script_path_or_report_a_directory_override() 
         .commands
         .iter()
         .map(
-            |command| match interpreter_script_arg("pnpm", &command.words, 1) {
+            |command| match interpreter_script_arg(&command.words[0].text, &command.words, 1) {
                 Some(ScriptArg::Path(word)) => ("script", word.text.as_str()),
                 Some(ScriptArg::DirectoryFlag(word)) => ("directory", word.text.as_str()),
                 None => ("none", ""),
@@ -31,6 +31,11 @@ fn package_runner_options_keep_the_script_path_or_report_a_directory_override() 
             ("none", ""),
             ("script", "scripts/silent.mjs"),
             ("directory", "--dir"),
+            ("script", "scripts/unit.test.ts"),
+            ("script", "scripts/lint.ts"),
+            ("script", "scripts/format.ts"),
+            ("script", "scripts/entry.ts"),
+            ("none", ""),
         ]
     );
 }

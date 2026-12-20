@@ -8,9 +8,19 @@ exit on `!row` before using its fields. A literal union, `(typeof rows)[number]`
 or `(typeof rows)[number]['table']` can also describe a closed identifier.
 For indexed types, preserve the literal types with `as const`. An inferred
 `string[]` permits arbitrary caller values even when the array never changes.
+
+Assign `.map`, `.flatMap` or `.filter` directly to a module-level `const`,
+as in `const tables = ROWS.map(row => row.table)`. You can also map or
+filter an array field such as `row.tables.filter(name => name !== "old")`.
+Select a row with `cond ? ROWS[0] : ROWS[1]` or a literal key with
+`ROWS.find(row => row.id === (cond ? "a" : "b"))`. Keep the missing-row
+guard after the lookup.
+
 A list may also be built with spreads of `.map`, `.flatMap` and `.filter` over
 closed lists, including pure nested chains, when each callback is an arrow
-function with an expression body that uses only its element and the elements it
+function. A method receiver may be an inline array literal, parenthesized or
+not and with or without `as const` or `satisfies`. The callback body must be an
+expression that uses only its element and the elements it
 closes over: literals, template literals of literals and element fields, `===`
 and `!==` comparisons, `!`, `&&`, `||` and conditionals on those fields. Any
 other callback (a call, a read of outer state, a block body) abstains; the

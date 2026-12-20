@@ -53,7 +53,7 @@ impl FlowIndex {
         }
     }
 
-    pub(in crate::ts) fn walk_cursor_switch<'a>(&mut self, stmt: &SwitchStatement<'a>) {
+    pub(in crate::ts) fn walk_cursor_switch(&mut self, stmt: &SwitchStatement<'_>) {
         self.visit_expression(&stmt.discriminant);
         self.push();
         self.cursor_switches.push(CursorSwitch {
@@ -120,7 +120,7 @@ impl FlowIndex {
         }
     }
 
-    fn walk_cursor_case<'a>(&mut self, statements: &[Statement<'a>]) -> Option<State> {
+    fn walk_cursor_case(&mut self, statements: &[Statement<'_>]) -> Option<State> {
         let mut continues = true;
         for statement in statements {
             // A declaration's body can run through an earlier call even when

@@ -62,7 +62,7 @@ impl<F: Fn(&str, &Path) -> Option<PathBuf>> Evaluator<'_, F> {
                 ids.insert(*id);
             }
             Value::Promise(value) | Value::Evaluated(value, _) => {
-                self.collect_builder_value(value, ids, visited, visit)
+                self.collect_builder_value(value, ids, visited, visit);
             }
             Value::Aggregate(values)
             | Value::References(values)

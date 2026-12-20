@@ -2,7 +2,7 @@ use super::model::{ArgExpr, FileId, ImportKind, PoolId};
 use super::pools::{ExportResolution, PoolResolver};
 use rustc_hash::FxHashSet;
 
-impl<'a> PoolResolver<'a> {
+impl PoolResolver<'_> {
     pub(super) fn resolve_module_binding(
         &self,
         file_id: FileId,

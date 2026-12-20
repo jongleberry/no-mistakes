@@ -72,7 +72,7 @@ impl<'a> oxc_ast_visit::Visit<'a> for PlaywrightSelectorVisitor<'a, '_> {
             collect_function_scope_declarations(&body.statements, &mut shadowed);
         }
         self.with_shadow_scope(shadowed, |visitor| {
-            walk::walk_function(visitor, function, flags)
+            walk::walk_function(visitor, function, flags);
         });
     }
 
@@ -91,7 +91,7 @@ impl<'a> oxc_ast_visit::Visit<'a> for PlaywrightSelectorVisitor<'a, '_> {
             collect_function_scope_declarations(statements, &mut shadowed);
         }
         self.with_shadow_scope(shadowed, |visitor| {
-            walk::walk_arrow_function_expression(visitor, arrow)
+            walk::walk_arrow_function_expression(visitor, arrow);
         });
     }
 
@@ -99,7 +99,7 @@ impl<'a> oxc_ast_visit::Visit<'a> for PlaywrightSelectorVisitor<'a, '_> {
         let mut shadowed = HashSet::new();
         collect_direct_lexical_declarations(&block.body, &mut shadowed);
         self.with_shadow_scope(shadowed, |visitor| {
-            walk::walk_block_statement(visitor, block)
+            walk::walk_block_statement(visitor, block);
         });
     }
 
@@ -126,7 +126,7 @@ impl<'a> oxc_ast_visit::Visit<'a> for PlaywrightSelectorVisitor<'a, '_> {
             collect_direct_lexical_declarations(&case.consequent, &mut shadowed);
         }
         self.with_shadow_scope(shadowed, |visitor| {
-            visitor.visit_switch_cases(&switch.cases)
+            visitor.visit_switch_cases(&switch.cases);
         });
     }
 
@@ -136,7 +136,7 @@ impl<'a> oxc_ast_visit::Visit<'a> for PlaywrightSelectorVisitor<'a, '_> {
             collect_lexical_variable_names(declaration, &mut shadowed);
         }
         self.with_shadow_scope(shadowed, |visitor| {
-            walk::walk_for_statement(visitor, statement)
+            walk::walk_for_statement(visitor, statement);
         });
     }
 
@@ -146,7 +146,7 @@ impl<'a> oxc_ast_visit::Visit<'a> for PlaywrightSelectorVisitor<'a, '_> {
             collect_lexical_variable_names(declaration, &mut shadowed);
         }
         self.with_shadow_scope(shadowed, |visitor| {
-            walk::walk_for_in_statement(visitor, statement)
+            walk::walk_for_in_statement(visitor, statement);
         });
     }
 
@@ -156,12 +156,12 @@ impl<'a> oxc_ast_visit::Visit<'a> for PlaywrightSelectorVisitor<'a, '_> {
             collect_lexical_variable_names(declaration, &mut shadowed);
         }
         self.with_shadow_scope(shadowed, |visitor| {
-            walk::walk_for_of_statement(visitor, statement)
+            walk::walk_for_of_statement(visitor, statement);
         });
     }
 }
 
-impl<'a, 'r> StatusAwareVisitor<'a> for PlaywrightSelectorVisitor<'a, 'r> {
+impl<'a> StatusAwareVisitor<'a> for PlaywrightSelectorVisitor<'a, '_> {
     fn current_status(&self) -> playwright_tests::TestStatus {
         self.status
     }

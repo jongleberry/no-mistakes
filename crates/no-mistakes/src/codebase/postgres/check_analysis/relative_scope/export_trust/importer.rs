@@ -4,6 +4,8 @@
 use super::reads::{only_reads, only_reads_symbol};
 use crate::ast::js_literal;
 use crate::codebase::rules::postgres_sql_statement_policy::manifest::mutated_bindings;
+use no_mistakes_ts_facts::extract::static_import_specifier;
+use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
     CallExpression, Expression, ImportDeclarationSpecifier, ImportExpression, Program, Statement,
     TSImportEqualsDeclaration, TSModuleReference,
@@ -103,8 +105,8 @@ fn loads(program: &Program<'_>, reaches: &impl Fn(&str) -> bool) -> bool {
     }
     impl<F: Fn(&str) -> bool> Loads<'_, F> {
         fn note(&mut self, specifier: &Expression<'_>) {
-            if let Expression::StringLiteral(literal) = specifier {
-                self.found |= (self.reaches)(&js_literal(literal));
+            if let Some(specifier) = static_import_specifier(specifier) {
+                self.found |= (self.reaches)(&specifier);
             }
         }
     }
@@ -114,7 +116,7 @@ fn loads(program: &Program<'_>, reaches: &impl Fn(&str) -> bool) -> bool {
             walk::walk_import_expression(self, expr);
         }
         fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
-            if call.callee.is_specific_id("require") {
+            if unwrap_ts_wrappers(&call.callee).is_specific_id("require") {
                 if let Some(first) = call.arguments.first().and_then(|a| a.as_expression()) {
                     self.note(first);
                 }

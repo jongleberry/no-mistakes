@@ -39,9 +39,9 @@ fn defer_decorated_static<'ast, 'node>(
     }
 }
 
-fn visit_deferred_decorated_static<'a>(
+fn visit_deferred_decorated_static(
     collector: &mut ImportCollector,
-    pending: Vec<DeferredDecoratedStatic<'a, '_>>,
+    pending: Vec<DeferredDecoratedStatic<'_, '_>>,
 ) {
     for initializer in pending {
         match initializer {
@@ -53,7 +53,7 @@ fn visit_deferred_decorated_static<'a>(
     }
 }
 
-fn walk_anonymous_member_decorated_class<'a>(collector: &mut ImportCollector, class: &Class<'a>) {
+fn walk_anonymous_member_decorated_class(collector: &mut ImportCollector, class: &Class<'_>) {
     walk::walk_decorators(collector, &class.decorators);
     if let Some(parameters) = &class.type_parameters {
         collector.visit_ts_type_parameter_declaration(parameters);

@@ -127,10 +127,10 @@ impl View<'_> {
             while let Some(value) = values.pop() {
                 match value {
                     Value::Function(function, path, env) => {
-                        functions.push((path.as_path(), *env, function))
+                        functions.push((path.as_path(), *env, function));
                     }
                     Value::Arguments(id) | Value::Array(id) => {
-                        self.snapshot_argument(*id, &mut found, &mut values)
+                        self.snapshot_argument(*id, &mut found, &mut values);
                     }
                     Value::Prefix(_, _, Some(id)) => {
                         if let Some(value) = self.updates.get(id) {

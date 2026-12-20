@@ -37,7 +37,7 @@ fn grouping_roots_are_opt_in_and_leave_unrelated_facts_unchanged() {
         .flat_map(|query| &query.sites)
         .copied()
         .collect();
-    sites.sort();
+    sites.sort_unstable();
     assert_eq!(sites, [(2, 3), (4, 3), (6, 1), (7, 15), (11, 17)]);
     for (query, fact) in with.grouping_queries.iter().enumerate() {
         for (select, &(line, column)) in fact.sites.iter().enumerate() {

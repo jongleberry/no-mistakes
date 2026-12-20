@@ -36,6 +36,7 @@ fn scan_with_projects(
     let model = parse_workflow_value(&workflow, ".github/workflows/test.yml");
     let triggers = CompiledTriggers::for_event(&model, "push").unwrap();
     let context = ScanContext {
+        references: None,
         workflows: Default::default(),
         tracked: &tracked,
         visible_paths: BTreeSet::from([".".to_string()]),

@@ -10,9 +10,9 @@ use oxc_ast::ast::{
 };
 use oxc_ast_visit::{walk, Visit};
 
-pub(super) fn walk_function_with_body_bindings<'a>(
+pub(super) fn walk_function_with_body_bindings(
     collector: &mut ImportCollector,
-    function: &oxc_ast::ast::Function<'a>,
+    function: &oxc_ast::ast::Function<'_>,
     owner_entered: bool,
 ) {
     let enclosing_unreachable_binding_after = collector
@@ -51,9 +51,9 @@ pub(super) fn walk_function_with_body_bindings<'a>(
     }
 }
 
-pub(super) fn walk_arrow_function_with_body_bindings<'a>(
+pub(super) fn walk_arrow_function_with_body_bindings(
     collector: &mut ImportCollector,
-    arrow: &oxc_ast::ast::ArrowFunctionExpression<'a>,
+    arrow: &oxc_ast::ast::ArrowFunctionExpression<'_>,
     owner_entered: bool,
 ) {
     collector.note_arrow_scope();
@@ -97,9 +97,9 @@ pub(super) fn walk_arrow_function_with_body_bindings<'a>(
     }
 }
 
-pub(super) fn predeclare_hoisted_var_bindings<'a>(
+pub(super) fn predeclare_hoisted_var_bindings(
     collector: &mut ImportCollector,
-    statements: &[Statement<'a>],
+    statements: &[Statement<'_>],
 ) {
     let mut names = fx_set();
     let mut visitor = HoistedVarBindingCollector { names: &mut names };
@@ -112,7 +112,7 @@ pub(super) fn predeclare_hoisted_var_bindings<'a>(
     }
 }
 
-pub(super) fn has_hoisted_var_binding<'a>(statements: &[Statement<'a>], name: &str) -> bool {
+pub(super) fn has_hoisted_var_binding(statements: &[Statement<'_>], name: &str) -> bool {
     let mut names = fx_set();
     let mut visitor = HoistedVarBindingCollector { names: &mut names };
     for statement in statements {
@@ -142,9 +142,9 @@ impl<'ast> Visit<'ast> for HoistedVarBindingCollector<'_> {
     fn visit_ts_module_block(&mut self, _: &TSModuleBlock<'ast>) {}
 }
 
-pub(super) fn predeclare_function_declarations<'a>(
+pub(super) fn predeclare_function_declarations(
     collector: &mut ImportCollector,
-    statements: &[Statement<'a>],
+    statements: &[Statement<'_>],
 ) {
     collector.predeclare_bounded_scope(statements);
     for statement in statements {

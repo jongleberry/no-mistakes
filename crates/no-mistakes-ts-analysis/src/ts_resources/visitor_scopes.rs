@@ -5,7 +5,7 @@ use oxc_ast::ast::{
     VariableDeclarationKind,
 };
 
-impl<'a> ResourceVisitor<'a> {
+impl ResourceVisitor<'_> {
     pub(super) fn current_scope(&self) -> Option<String> {
         self.function_stack.last().cloned()
     }
@@ -110,12 +110,12 @@ impl<'a> ResourceVisitor<'a> {
         for statement in statements {
             match statement {
                 Statement::VariableDeclaration(declaration) => {
-                    self.predeclare_variable_declaration(declaration)
+                    self.predeclare_variable_declaration(declaration);
                 }
                 Statement::FunctionDeclaration(function) => self.predeclare_function(function),
                 Statement::ClassDeclaration(class) => self.predeclare_class(class),
                 Statement::ExportDeclaration(export) => {
-                    self.predeclare_declaration(&export.declaration)
+                    self.predeclare_declaration(&export.declaration);
                 }
                 _ => {}
             }
@@ -147,7 +147,7 @@ impl<'a> ResourceVisitor<'a> {
     pub(super) fn predeclare_declaration(&mut self, declaration: &Declaration<'_>) {
         match declaration {
             Declaration::VariableDeclaration(declaration) => {
-                self.predeclare_variable_declaration(declaration)
+                self.predeclare_variable_declaration(declaration);
             }
             Declaration::FunctionDeclaration(function) => self.predeclare_function(function),
             Declaration::ClassDeclaration(class) => self.predeclare_class(class),

@@ -28,6 +28,11 @@ fn tsconfig_gate_coverage_json_matches_snapshot() {
     // helpers that never call check stay in the unit tests.
     let mut cases = vec![
         (
+            "bun",
+            gate_root("bun"),
+            gate_root("bun").join(".no-mistakes.yml"),
+        ),
+        (
             "missing_ci",
             gate_root("missing-ci"),
             config("missing-ci.yml"),

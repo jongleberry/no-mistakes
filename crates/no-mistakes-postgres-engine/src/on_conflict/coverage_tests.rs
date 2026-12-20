@@ -3,7 +3,7 @@ use crate::statements::extract_sql_statement_facts;
 use crate::types::{SqlColumnMetadata, SqlCreateTableMetadata, SqlSchemaFileFacts};
 use no_mistakes_postgres_sql::statement_facts::{SqlStatementFileFacts, SqlValueForm};
 
-fn catalog<'a>(schema: &'a [SqlSchemaFileFacts]) -> Catalog<'a> {
+fn catalog(schema: &[SqlSchemaFileFacts]) -> Catalog<'_> {
     Catalog {
         schema,
         triggers: &[],

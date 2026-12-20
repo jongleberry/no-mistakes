@@ -16,7 +16,7 @@ impl Scope {
                         ids.insert(*id);
                     }
                     Value::Promise(value) | Value::Evaluated(value, _) => {
-                        collect(value, ids, visited)
+                        collect(value, ids, visited);
                     }
                     Value::Aggregate(values)
                     | Value::References(values)

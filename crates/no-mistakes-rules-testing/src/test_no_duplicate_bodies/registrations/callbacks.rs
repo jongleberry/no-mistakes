@@ -34,6 +34,7 @@ pub(super) fn registered_callback<'a>(
                 Some(callback) => callback_with_timeout(callback, last),
                 None => inline_callback(last),
             },
+            Runner::Bun => inline_callback(second),
             Runner::Jest => callback_with_timeout(inline_callback(second)?, last),
         },
         _ => None,

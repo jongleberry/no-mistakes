@@ -15,7 +15,7 @@ impl Values {
                         environments.insert(*env);
                     }
                     Value::Promise(value) | Value::Evaluated(value, _) => {
-                        collect(value, environments)
+                        collect(value, environments);
                     }
                     Value::Aggregate(values)
                     | Value::References(values)

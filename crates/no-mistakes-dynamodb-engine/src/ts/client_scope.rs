@@ -30,7 +30,7 @@ impl BranchSnapshot {
     }
 }
 
-impl<'a> TsCollector<'a> {
+impl TsCollector<'_> {
     pub(super) fn snapshot_at_depth(
         &self,
         const_depth: usize,

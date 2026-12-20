@@ -14,7 +14,7 @@ pub(super) fn lower(scope: &mut Scope<'_, '_>, expr: &Expression<'_>) -> Expr {
             node,
             no_mistakes_ts_facts::ast::js_literal(literal).into_owned(),
         ),
-        Expression::NumericLiteral(_) => Expr::Num,
+        Expression::NumericLiteral(n) => Expr::Number(n.value.to_bits()),
         Expression::BooleanLiteral(literal) => Expr::Bool(literal.value),
         Expression::NullLiteral(_) => Expr::Null,
         Expression::Identifier(ident) => identifier(ident.name.as_str()),

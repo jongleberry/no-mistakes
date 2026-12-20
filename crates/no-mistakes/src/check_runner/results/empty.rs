@@ -47,6 +47,7 @@ pub fn empty_results(warnings: [Option<String>; 1]) -> CheckResults {
         analysis_warning_count: 0,
         analysis_fallbacks: Vec::new(),
         advisories: Vec::new(),
+        postgres_lock_inventory_configured_once: false,
         sql_verdicts: Vec::new(),
         sql_skipped_statements: Default::default(),
         include_sql_verdicts: false,
@@ -68,6 +69,10 @@ impl CheckResults {
         empty
             .analysis_fallbacks
             .clone_from(&config.analysis_fallbacks);
+        empty.postgres_lock_inventory_configured_once = config
+            .rule_applications(no_mistakes::codebase::rules::POSTGRES_LOCK_INVENTORY)
+            .len()
+            == 1;
         empty.skipped_rules.clone_from(&config.skipped_rules);
         empty
     }

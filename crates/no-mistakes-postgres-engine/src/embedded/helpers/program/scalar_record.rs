@@ -28,7 +28,12 @@ pub(super) fn fields(params: &[Param], body: &[Stmt]) -> Vec<String> {
 
 fn scalar(value: &Expr, params: &[Param]) -> bool {
     match value {
-        Expr::Lit(_) | Expr::Bool(_) | Expr::Null | Expr::Undefined | Expr::Num => true,
+        Expr::Lit(_)
+        | Expr::Bool(_)
+        | Expr::Null
+        | Expr::Undefined
+        | Expr::Num
+        | Expr::Number(_) => true,
         Expr::Ident(name) => params.iter().any(|param| param.name == *name),
         Expr::Cond(test, yes, no) => {
             scalar(test, params) && scalar(yes, params) && scalar(no, params)

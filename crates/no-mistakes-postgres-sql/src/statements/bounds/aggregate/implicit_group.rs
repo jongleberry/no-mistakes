@@ -80,7 +80,7 @@ pub(super) fn contains_plain_aggregate(expr: &Expr) -> bool {
     }
     let mut found = false;
     visit_child_exprs(expr, &mut |child| {
-        found = found || contains_plain_aggregate(child)
+        found = found || contains_plain_aggregate(child);
     });
     found
 }

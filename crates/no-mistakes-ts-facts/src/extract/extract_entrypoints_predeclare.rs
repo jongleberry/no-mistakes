@@ -1,4 +1,4 @@
-fn predeclare_program_value_bindings<'a>(collector: &mut ImportCollector, program: &Program<'a>) {
+fn predeclare_program_value_bindings(collector: &mut ImportCollector, program: &Program<'_>) {
     for statement in &program.body {
         predeclare_hoisted_function_identity(collector, statement);
     }
@@ -165,9 +165,9 @@ fn predeclare_default_export_binding(
     }
 }
 
-fn predeclare_export_declaration_binding<'a>(
+fn predeclare_export_declaration_binding(
     collector: &mut ImportCollector,
-    declaration: &Declaration<'a>,
+    declaration: &Declaration<'_>,
 ) {
     match declaration {
         Declaration::FunctionDeclaration(function) => {

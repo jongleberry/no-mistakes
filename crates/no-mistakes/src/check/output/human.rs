@@ -2,7 +2,7 @@ use super::text::{diagnostic_line, print_baseline, print_skipped_rules_human};
 use super::SafeText;
 use crate::check_runner::{self, CheckResults};
 use crate::human_findings::{
-    group_by, locations_preview, outcome_summary, without_location_prefix,
+    group_by, locations_preview_with_inventory, outcome_summary, without_location_prefix,
 };
 use no_mistakes::codebase::rules::RuleFinding;
 use no_mistakes::codebase::unique_exports::UniqueExportFinding;
@@ -39,7 +39,10 @@ pub(super) fn print_check_human(results: &CheckResults) {
     if advisories > 0 {
         diagnostic_line!("advisories ({advisories}):");
     }
-    print_advisories_human(&results.advisories);
+    print_advisories_human(
+        &results.advisories,
+        results.postgres_lock_inventory_configured_once,
+    );
     print_skipped_rules_human(&results.skipped_rules);
     print_skill_pointers(results);
     if failed || advisories > 0 || baseline_has_output || !results.skipped_rules.is_empty() {
@@ -151,17 +154,17 @@ fn print_codebase_human(findings: &[UniqueExportFinding]) {
     }
 }
 
-fn print_advisories_human(findings: &[RuleFinding]) {
+fn print_advisories_human(findings: &[RuleFinding], postgres_lock_inventory_configured_once: bool) {
     for group in group_by(findings, |f| (f.rule.as_str(), advisory_message(f))) {
         if let [finding] = group.as_slice() {
             print_rule(finding, true);
         } else {
-            print_advisory_group(&group);
+            print_advisory_group(&group, postgres_lock_inventory_configured_once);
         }
     }
 }
 
-fn print_advisory_group(group: &[&RuleFinding]) {
+fn print_advisory_group(group: &[&RuleFinding], postgres_lock_inventory_configured_once: bool) {
     let first = group[0];
     diagnostic_line!(
         "advisory {} ({} occurrences): {}",
@@ -169,12 +172,15 @@ fn print_advisory_group(group: &[&RuleFinding]) {
         group.len(),
         SafeText(advisory_message(first))
     );
-    let locations = locations_preview(group, |finding| {
+    let location = |finding: &RuleFinding| {
         let message = without_location_prefix(&finding.file, finding.line, &finding.message);
         match message.column {
             Some(column) => format!("{}:{}:{}", SafeText(&finding.file), finding.line, column),
             None => format!("{}:{}", SafeText(&finding.file), finding.line),
         }
-    });
+    };
+    let include_lock_inventory =
+        first.rule.starts_with("postgres-lock-") && postgres_lock_inventory_configured_once;
+    let locations = locations_preview_with_inventory(group, location, include_lock_inventory);
     diagnostic_line!("  locations: {locations}");
 }

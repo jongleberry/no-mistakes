@@ -64,7 +64,7 @@ pub(super) fn has_unordered_use(semantic: &Semantic<'_>, node: NodeId, decl: Nod
             .any(|body| !per_iteration || !body.span().contains_inclusive(decl_span))
 }
 
-fn loop_body<'a>(kind: AstKind<'a>) -> Option<&'a Statement<'a>> {
+fn loop_body(kind: AstKind<'_>) -> Option<&Statement<'_>> {
     match kind {
         AstKind::ForStatement(loop_) => Some(&loop_.body),
         AstKind::ForInStatement(loop_) => Some(&loop_.body),

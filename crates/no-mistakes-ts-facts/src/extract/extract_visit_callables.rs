@@ -1,6 +1,6 @@
-fn visit_function_with_value_flow_scope<'a>(
+fn visit_function_with_value_flow_scope(
     collector: &mut ImportCollector,
-    function: &Function<'a>,
+    function: &Function<'_>,
 ) {
     let enclosing_unreachable_binding_after = collector
         .collect_value_flow

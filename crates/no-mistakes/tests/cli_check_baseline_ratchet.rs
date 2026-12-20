@@ -1,5 +1,7 @@
 #[path = "cli_check_baseline_ratchet/allow_growth.rs"]
 mod allow_growth;
+#[path = "cli_check_baseline_ratchet/guarded_offset.rs"]
+mod guarded_offset;
 #[path = "cli_check_baseline_ratchet/json_lines.rs"]
 mod json_lines;
 #[path = "cli_check_baseline_ratchet/validation.rs"]

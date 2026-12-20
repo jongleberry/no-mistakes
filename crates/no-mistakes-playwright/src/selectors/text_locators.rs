@@ -6,7 +6,7 @@ use no_mistakes_ts_analysis::text::byte_offset_to_line;
 use oxc_ast::ast::CallExpression;
 use oxc_ast_visit::Visit;
 
-impl<'ast, 'source> StatusAwareVisitor<'ast> for PlaywrightTextLocatorVisitor<'source> {
+impl StatusAwareVisitor<'_> for PlaywrightTextLocatorVisitor<'_> {
     fn current_status(&self) -> playwright_tests::TestStatus {
         self.status
     }
@@ -51,7 +51,7 @@ struct PlaywrightTextLocatorVisitor<'a> {
     describe_stack: Vec<String>,
 }
 
-impl<'ast, 'source> Visit<'ast> for PlaywrightTextLocatorVisitor<'source> {
+impl<'ast> Visit<'ast> for PlaywrightTextLocatorVisitor<'_> {
     fn visit_call_expression(&mut self, call: &CallExpression<'ast>) {
         if let Some(locator) = extract_text_locator_call(call, self.source) {
             self.locators.push(playwright_tests::TestOccurrence {

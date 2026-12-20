@@ -136,6 +136,7 @@ impl EmbeddedSqlCall {
                             helper_definition: self.helper_definition,
                             lock_helper: self.lock_helper.clone(),
                             local_lock_helper_offset: self.local_lock_helper_offset,
+                            candidate_transactions: self.candidate_transactions.clone(),
                             transaction_id: self.transaction_id,
                             caller_transaction_id: self.caller_transaction_id,
                             transaction_line: self.transaction_line,

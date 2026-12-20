@@ -1,12 +1,36 @@
 use super::check_json_snapshot::{assert_saved_fixture_report, rules_path};
 
-const RULE: &str = no_mistakes::codebase::rules::postgres_sql_statement_policy::RULE_ID;
+pub(super) const RULE: &str = no_mistakes::codebase::rules::postgres_sql_statement_policy::RULE_ID;
 
 #[test]
 fn postgres_sql_statement_policy_scenario_manifests() {
     assert_eq!(RULE, "postgres-sql-statement-policy");
     let root = rules_path(RULE, "fixture", "scenario-manifest");
     let cases = [
+        "scan-alias-length",
+        "scan-copy-length",
+        "scan-alias-fields",
+        "scan-copy-fields",
+        "scan-project-call",
+        "scan-project-new",
+        "scan-project-reduce",
+        "scan-project-held",
+        "scan-project-fields",
+        "scan-wrapper-fields",
+        "scan-short-reattach",
+        "scan-freeze",
+        "scan-groups",
+        "scan-flat",
+        "scan-wrap",
+        "scan-reduce-sequence",
+        "scan-reduce-array",
+        "scan-reduce-index",
+        "scan-reduce-object",
+        "scan-reduce-meta",
+        "scan-reduce-scalar",
+        "scan-reduce-or",
+        "scan-reduce-and",
+        "scan-reduce-nullish",
         "scan-nested",
         "scan-reduce-row",
         "scan-alias-push",
@@ -48,6 +72,8 @@ fn postgres_sql_statement_policy_scenario_manifests() {
         "computed",
         "mutated",
         "spread",
+        "default",
+        "default-invalid",
         "spread-chain",
         "spread-chain-unknown",
         "derived",
@@ -57,6 +83,10 @@ fn postgres_sql_statement_policy_scenario_manifests() {
         "derived-callback-mutated",
         "derived-callback-read",
         "derived-impure",
+        "inline-wrapped",
+        "inline-bare",
+        "inline-nested",
+        "inline-impure",
         "spread-call",
         "spread-cycle",
         "spread-unresolved",
@@ -69,7 +99,17 @@ fn postgres_sql_statement_policy_scenario_manifests() {
         "spread-computed-call",
         "spread-computed-dynamic",
         "spread-computed-at",
-        "spread-wrapped-call",
+        "spread-wrapped-as",
+        "spread-wrapped-nonnull",
+        "spread-wrapped-parentheses",
+        "spread-wrapped-satisfies",
+        "spread-wrapped-read",
+        "spread-wrapped-argument",
+        "spread-wrapped-member-write",
+        "spread-wrapped-member-read",
+        "spread-wrapped-member-callee",
+        "spread-wrapped-static-callee",
+        "spread-wrapped-callee-read",
         "spread-assign",
         "spread-import-mutated",
         "spread-init",
@@ -94,6 +134,30 @@ fn postgres_sql_statement_policy_scenario_manifests() {
         &[],
         &[],
     );
+    assert_eq!(reports["scan-alias-length"]["exitCode"], 0);
+    assert_eq!(reports["scan-copy-length"]["exitCode"], 0);
+    assert_eq!(reports["scan-alias-fields"]["exitCode"], 0);
+    assert_eq!(reports["scan-copy-fields"]["exitCode"], 0);
+    assert_eq!(reports["scan-project-call"]["exitCode"], 1);
+    assert_eq!(reports["scan-project-new"]["exitCode"], 1);
+    assert_eq!(reports["scan-project-reduce"]["exitCode"], 1);
+    assert_eq!(reports["scan-project-held"]["exitCode"], 1);
+    assert_eq!(reports["scan-project-fields"]["exitCode"], 0);
+    assert_eq!(reports["scan-wrapper-fields"]["exitCode"], 0);
+    assert_eq!(reports["scan-short-reattach"]["exitCode"], 1);
+    assert_eq!(reports["scan-freeze"]["exitCode"], 1);
+    assert_eq!(reports["scan-groups"]["exitCode"], 1);
+    assert_eq!(reports["scan-flat"]["exitCode"], 1);
+    assert_eq!(reports["scan-wrap"]["exitCode"], 1);
+    assert_eq!(reports["scan-reduce-sequence"]["exitCode"], 1);
+    assert_eq!(reports["scan-reduce-array"]["exitCode"], 1);
+    assert_eq!(reports["scan-reduce-index"]["exitCode"], 1);
+    assert_eq!(reports["scan-reduce-object"]["exitCode"], 1);
+    assert_eq!(reports["scan-reduce-meta"]["exitCode"], 1);
+    assert_eq!(reports["scan-reduce-scalar"]["exitCode"], 0);
+    assert_eq!(reports["scan-reduce-or"]["exitCode"], 1);
+    assert_eq!(reports["scan-reduce-and"]["exitCode"], 1);
+    assert_eq!(reports["scan-reduce-nullish"]["exitCode"], 1);
     assert_eq!(reports["scan-nested"]["exitCode"], 1);
     assert_eq!(reports["scan-reduce-row"]["exitCode"], 1);
     assert_eq!(reports["scan-alias-push"]["exitCode"], 1);
@@ -128,6 +192,11 @@ fn postgres_sql_statement_policy_scenario_manifests() {
     assert_eq!(reports["scan-default"]["exitCode"], 1);
     assert_eq!(reports["scan-rest"]["exitCode"], 1);
     assert_eq!(reports["scan-scalar"]["exitCode"], 0);
+    let invalid = incomplete_message(&reports["default-invalid"]);
+    assert!(
+        invalid.contains("binding ids in default-dynamic.mts"),
+        "{invalid}"
+    );
     assert_eq!(reports["known"]["exitCode"], 0);
     assert!(reports["known"]["report"]["rules"]
         .as_array()
@@ -179,14 +248,21 @@ fn postgres_sql_statement_policy_scenario_manifests() {
     }
     for name in [
         "spread",
+        "default",
         "spread-chain",
         "spread-diamond",
         "spread-shadow",
         "spread-project",
         "spread-computed-at",
+        "spread-wrapped-read",
+        "spread-wrapped-member-read",
+        "spread-wrapped-callee-read",
         "derived",
         "derived-import",
         "derived-callback-read",
+        "inline-wrapped",
+        "inline-bare",
+        "inline-nested",
     ] {
         assert_eq!(reports[name]["exitCode"], 0, "{name}");
         assert!(reports[name]["report"]["incomplete"]
@@ -197,6 +273,15 @@ fn postgres_sql_statement_policy_scenario_manifests() {
     assert!(impure.contains("callback `(scale) =>"), "{impure}");
     assert!(impure.contains("suffix()"), "{impure}");
     assert!(impure.contains("it calls a function"), "{impure}");
+    let inline_impure = incomplete_message(&reports["inline-impure"]);
+    assert!(
+        inline_impure.contains("callback `(name) => `${name}-${suffix()}``"),
+        "{inline_impure}"
+    );
+    assert!(
+        inline_impure.contains("it calls a function"),
+        "{inline_impure}"
+    );
     let unknown_spread = reports["spread-chain-unknown"]["report"]["rules"]
         .as_array()
         .unwrap();
@@ -237,8 +322,43 @@ fn postgres_sql_statement_policy_scenario_manifests() {
             "changed after its declaration",
         ),
         (
-            "spread-wrapped-call",
-            "spread-wrapped-call-ids.mts",
+            "spread-wrapped-as",
+            "spread-wrapped-as-ids.mts",
+            "changed after its declaration",
+        ),
+        (
+            "spread-wrapped-nonnull",
+            "spread-wrapped-nonnull-ids.mts",
+            "changed after its declaration",
+        ),
+        (
+            "spread-wrapped-parentheses",
+            "spread-wrapped-parentheses-ids.mts",
+            "changed after its declaration",
+        ),
+        (
+            "spread-wrapped-satisfies",
+            "spread-wrapped-satisfies-ids.mts",
+            "changed after its declaration",
+        ),
+        (
+            "spread-wrapped-argument",
+            "spread-wrapped-argument-ids.mts",
+            "changed after its declaration",
+        ),
+        (
+            "spread-wrapped-member-write",
+            "spread-wrapped-member-write-ids.mts",
+            "changed after its declaration",
+        ),
+        (
+            "spread-wrapped-member-callee",
+            "spread-wrapped-member-callee-ids.mts",
+            "changed after its declaration",
+        ),
+        (
+            "spread-wrapped-static-callee",
+            "spread-wrapped-static-callee-ids.mts",
             "changed after its declaration",
         ),
         (
@@ -296,98 +416,11 @@ fn postgres_sql_statement_policy_scenario_manifests() {
         .contains("plan scenario `beta`")));
 }
 
-fn incomplete_message(report: &serde_json::Value) -> String {
+pub(super) fn incomplete_message(report: &serde_json::Value) -> String {
     assert_eq!(report["exitCode"], 1);
     assert!(report["report"]["rules"].as_array().unwrap().is_empty());
     let incomplete = report["report"]["incomplete"].as_array().unwrap();
     assert_eq!(incomplete.len(), 1);
     assert_eq!(incomplete[0]["consumer"], RULE);
     incomplete[0]["message"].as_str().unwrap().to_owned()
-}
-
-#[test]
-fn scenario_manifests_follow_scoped_imports() {
-    let root = rules_path(RULE, "fixture", "scenario-manifest");
-    let sibling = root.join("project/app");
-    let sibling_format = rules_path(RULE, "fixture", "scenario-manifest-format").join("app");
-    let reports = assert_saved_fixture_report(
-        "postgres_sql_statement_policy_manifest_sibling",
-        &[
-            ("sibling", sibling.clone(), sibling.join("sibling.yml")),
-            (
-                "sibling-esm",
-                sibling_format.clone(),
-                sibling_format.join("sibling-esm.yml"),
-            ),
-        ],
-        &[],
-        &[],
-    );
-    assert_eq!(reports["sibling"]["exitCode"], 0, "{reports}");
-    assert_eq!(reports["sibling-esm"]["exitCode"], 0, "{reports}");
-    for (case, args) in [
-        ("local", &[][..]),
-        ("esm", &[][..]),
-        ("commonjs", &[][..]),
-        ("forced", &["--tsconfig", "forced.json"][..]),
-    ] {
-        let reports = assert_saved_fixture_report(
-            &format!("postgres_sql_statement_policy_manifest_{case}"),
-            &[(case, root.clone(), root.join(format!("{case}-query.yml")))],
-            &[],
-            args,
-        );
-        assert_eq!(reports[case]["exitCode"], 0, "{reports}");
-    }
-}
-
-#[test]
-fn scenario_manifests_preserve_redirect_alias_ownership() {
-    let root = rules_path(RULE, "fixture", "scenario-manifest");
-    let reports = assert_saved_fixture_report(
-        "postgres_sql_statement_policy_manifest_redirects",
-        &["redirect-only", "redirect-mixed"]
-            .map(|case| (case, root.clone(), root.join(format!("{case}.yml")))),
-        &[],
-        &[],
-    );
-    assert_eq!(reports["redirect-only"], reports["redirect-mixed"]);
-    assert_eq!(
-        reports["redirect-only"]["report"]["rules"][0]["file"],
-        "invalid.ts"
-    );
-}
-
-#[test]
-fn scenario_manifests_respect_broken_child_config() {
-    let root = rules_path(RULE, "fixture", "scenario-manifest");
-    let reports = assert_saved_fixture_report(
-        "postgres_sql_statement_policy_manifest_broken_child",
-        &[("broken", root.clone(), root.join("broken-child.yml"))],
-        &[],
-        &[],
-    );
-    let message = incomplete_message(&reports["broken"]);
-    assert!(
-        message.contains("project/shared/child/ids.mts"),
-        "{message}"
-    );
-    assert!(message.contains("@plans/local"), "{message}");
-}
-
-#[test]
-fn linked_projects_manifest_check_json_snapshot() {
-    let root = rules_path(RULE, "fixture", "scenario-manifest").join("linked");
-    let reports = assert_saved_fixture_report(
-        "postgres_linked_projects_manifest",
-        &[("linked", root.clone(), root.join("case.yml"))],
-        &[],
-        &[],
-    );
-    let findings = reports["linked"]["report"]["rules"].as_array().unwrap();
-    assert_eq!(findings.len(), 1);
-    assert!(findings[0]["message"]
-        .as_str()
-        .unwrap()
-        .contains("plan scenario `shared-id`"));
 }

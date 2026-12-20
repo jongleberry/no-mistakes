@@ -62,18 +62,18 @@ pub fn collect(semantic: &Semantic<'_>, source: &str, tokens: &[Token]) -> Vec<T
                 .iter()
                 .map(|directive| {
                     segment(source, tokens, directive.span, |shape| {
-                        shape.visit_directive(directive)
+                        shape.visit_directive(directive);
                     })
                 })
                 .chain(body.statements.iter().map(|statement| {
                     segment(source, tokens, statement.span(), |shape| {
-                        shape.visit_statement(statement)
+                        shape.visit_statement(statement);
                     })
                 }))
                 .collect::<Vec<_>>()
         } else if let Some(expression) = expression {
             vec![segment(source, tokens, expression.span(), |shape| {
-                shape.visit_expression(expression)
+                shape.visit_expression(expression);
             })]
         } else {
             continue;

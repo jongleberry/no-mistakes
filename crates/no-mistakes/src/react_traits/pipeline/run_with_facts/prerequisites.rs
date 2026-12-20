@@ -62,7 +62,7 @@ pub(super) fn accept(
                     file: Some(file.clone()),
                     property: None,
                     message: format!("failed to parse {}: {message}", file.display()),
-                })
+                });
             }
             _ => anyhow::bail!("failed to parse {}: {message}", file.display()),
         }

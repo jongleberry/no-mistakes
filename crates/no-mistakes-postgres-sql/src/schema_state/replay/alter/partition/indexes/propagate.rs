@@ -42,7 +42,7 @@ pub(in crate::schema_state::replay::alter::partition) fn attach_indexes(
         );
         match attachment {
             CopyIndex::Created(name) => {
-                propagate(state, child, name, &children, &mut occupied, provenance)
+                propagate(state, child, name, &children, &mut occupied, provenance);
             }
             CopyIndex::Unknown => mark_descendants_unknown(
                 state,

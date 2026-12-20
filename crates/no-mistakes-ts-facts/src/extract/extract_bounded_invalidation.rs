@@ -115,7 +115,7 @@ impl ImportCollector {
         for argument in arguments {
             match argument {
                 Argument::SpreadElement(spread) => {
-                    self.invalidate_bounded_expression(&spread.argument)
+                    self.invalidate_bounded_expression(&spread.argument);
                 }
                 argument => {
                     if let Some(expression) = argument.as_expression() {

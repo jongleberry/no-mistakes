@@ -1,6 +1,6 @@
 use super::Tok;
 
-impl<'a> Tok<'a> {
+impl Tok<'_> {
     pub(super) fn quoted_single(&mut self) -> bool {
         if self.quote != Some('\'') {
             return false;

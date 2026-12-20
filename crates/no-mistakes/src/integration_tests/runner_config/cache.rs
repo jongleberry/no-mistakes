@@ -127,7 +127,7 @@ impl PreparedIntegrationRunnerConfigs {
                 caches.borrow_mut().push(RequestCache::new(
                     fact_plan,
                     sources.or_else(|| self.sources.clone()),
-                ))
+                ));
             });
             let result = collect();
             let helper_facts = REQUEST_CACHES.with(|caches| {

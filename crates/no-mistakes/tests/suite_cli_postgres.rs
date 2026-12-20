@@ -44,6 +44,8 @@ mod cli_postgres_snapshot_transported_executors;
 
 #[path = "cli_postgres_snapshot_spread_executor_escape.rs"]
 mod cli_postgres_snapshot_spread_executor_escape;
+#[path = "cli_postgres_snapshot_unresolved_inputs_full_list.rs"]
+mod cli_postgres_snapshot_unresolved_inputs_full_list;
 
 #[path = "cli_postgres_snapshot_indexed_identifier.rs"]
 mod cli_postgres_snapshot_indexed_identifier;
@@ -84,6 +86,9 @@ mod cli_postgres_held_client_imported_calls;
 
 #[path = "cli_postgres_snapshot_sql_statement_policy_manifest.rs"]
 mod cli_postgres_snapshot_sql_statement_policy_manifest;
+
+#[path = "cli_postgres_snapshot_sql_statement_policy_manifest_projects.rs"]
+mod cli_postgres_snapshot_sql_statement_policy_manifest_projects;
 
 #[path = "cli_postgres_snapshot_inheritance_siblings.rs"]
 mod cli_postgres_snapshot_inheritance_siblings;
@@ -212,4 +217,33 @@ fn imported_element_type_check_json_snapshot() {
         &[],
         &["--include-sql-verdicts"],
     );
+}
+
+#[test]
+fn postgres_lock_reason_order_check_json_snapshot() {
+    use no_mistakes::postgres_lock_inventory::{run, PostgresLockInventoryOptions};
+    let root = check_json_snapshot::rules_path("postgres-lock-reason", "fixture", "order");
+    let cases = [("order", root.clone(), root.join(".no-mistakes.yml"))];
+    let reports = check_json_snapshot::assert_saved_fixture_report(
+        "postgres_lock_reason_order",
+        &cases,
+        &[],
+        &[],
+    );
+    let findings = reports["order"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(findings.len(), 2, "{reports:?}");
+    assert_eq!(findings[0]["line"], 4);
+    assert_eq!(findings[1]["line"], 6);
+    let report = run(&PostgresLockInventoryOptions {
+        config: Some(root.join("inventory.yml")),
+        root,
+        write_baseline: false,
+    })
+    .unwrap();
+    assert_eq!(report.reason_counts["order"], 3);
+    assert_eq!(report.reason_counts["ux"], 1);
+    assert_eq!(report.sites[0].other.as_deref(), Some("fn_project"));
+    assert_eq!(report.sites[1].other, None);
+    assert_eq!(report.sites[2].other, None);
+    assert_eq!(report.counts["for-update"], 4);
 }

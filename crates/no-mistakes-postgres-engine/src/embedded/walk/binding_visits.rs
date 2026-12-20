@@ -7,25 +7,26 @@ impl<'a> ScopeVisitor<'a> {
         &mut self,
         target: &ast::SimpleAssignmentTarget<'a>,
     ) {
+        if let Some(member) = Self::write_member(target) {
+            self.walk_builder_write_member(member);
+        }
+    }
+
+    pub(super) fn write_member<'b>(
+        target: &'b ast::SimpleAssignmentTarget<'a>,
+    ) -> Option<&'b ast::MemberExpression<'a>> {
         let wrapped = match target {
-            ast::SimpleAssignmentTarget::AssignmentTargetIdentifier(_) => return,
+            ast::SimpleAssignmentTarget::AssignmentTargetIdentifier(_) => return None,
             ast::SimpleAssignmentTarget::TSAsExpression(value) => Some(&value.expression),
             ast::SimpleAssignmentTarget::TSSatisfiesExpression(value) => Some(&value.expression),
             ast::SimpleAssignmentTarget::TSNonNullExpression(value) => Some(&value.expression),
             ast::SimpleAssignmentTarget::TSTypeAssertion(value) => Some(&value.expression),
             _ => None,
         };
-        let member = match wrapped {
-            Some(expression) => {
-                // Wrapped name writes also replace a reference without escaping it.
-                let Some(member) = expression.get_inner_expression().as_member_expression() else {
-                    return;
-                };
-                member
-            }
-            None => target.to_member_expression(),
-        };
-        self.walk_builder_write_member(member);
+        match wrapped {
+            Some(expression) => expression.get_inner_expression().as_member_expression(),
+            None => target.as_member_expression(),
+        }
     }
 
     pub(super) fn walk_unary_write_expression(&mut self, unary: &ast::UnaryExpression<'a>) {
@@ -39,11 +40,15 @@ impl<'a> ScopeVisitor<'a> {
     }
 
     fn walk_builder_write_member(&mut self, member: &ast::MemberExpression<'a>) {
-        self.walk_write_reference(member);
-        self.apply_member_write(member);
+        let path = self.walk_write_reference(member);
+        self.apply_member_write(member, path);
     }
 
-    fn apply_member_write(&mut self, member: &ast::MemberExpression<'a>) {
+    pub(super) fn apply_member_write(
+        &mut self,
+        member: &ast::MemberExpression<'a>,
+        path: Option<(u32, Vec<String>)>,
+    ) {
         self.poison_stable_member_write(member);
         let object = match member {
             ast::MemberExpression::StaticMemberExpression(value) => Some(&value.object),
@@ -55,8 +60,8 @@ impl<'a> ScopeVisitor<'a> {
         {
             self.invalidate_record_object(id.name.as_str());
         }
-        if let Some(receiver) = object {
-            self.revoke_parameter_property(receiver, member);
+        if let Some(path) = path {
+            self.revoke_parameter_property(path, member);
         }
         match member {
             ast::MemberExpression::StaticMemberExpression(value)
@@ -88,9 +93,14 @@ impl<'a> ScopeVisitor<'a> {
         }
     }
 
-    fn walk_write_reference(&mut self, member: &ast::MemberExpression<'a>) {
-        // The ordinary .text read projection must not exempt a write/delete
-        // receiver. Walk each receiver/key once, including computed effects.
+    pub(super) fn walk_write_reference(
+        &mut self,
+        member: &ast::MemberExpression<'a>,
+    ) -> Option<(u32, Vec<String>)> {
+        // A computed key or RHS can rebind the variable before the store.
+        let path = (!self.executor_options.executor_type_names.is_empty())
+            .then(|| self.parameter_path(member.object()))
+            .flatten();
         match member {
             ast::MemberExpression::StaticMemberExpression(member) => {
                 walk::walk_static_member_expression(self, member);
@@ -102,6 +112,7 @@ impl<'a> ScopeVisitor<'a> {
                 walk::walk_private_field_expression(self, member);
             }
         }
+        path
     }
 
     pub(super) fn walk_variable_declarator_bindings(

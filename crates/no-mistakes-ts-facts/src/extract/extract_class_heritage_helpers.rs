@@ -126,9 +126,9 @@ fn record_inline_anonymous_subclass_new(
     true
 }
 
-fn visit_anonymous_subclass_expression<'a>(
+fn visit_anonymous_subclass_expression(
     collector: &mut ImportCollector,
-    class: &Class<'a>,
+    class: &Class<'_>,
 ) -> bool {
     let Some(heritage) = class.heritage_expression() else {
         return false;

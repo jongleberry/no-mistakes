@@ -111,7 +111,7 @@ struct Application<'a> {
     dotnet_subjects: &'a FxHashMap<PathBuf, PathBuf>,
 }
 
-impl<'a> Application<'a> {
+impl Application<'_> {
     fn package<'p>(&'p self, file: &'p Path) -> Option<&'p Path> {
         match self.layout.options.language {
             Language::Rust => self.graph.rust_test_facts.owner(file),

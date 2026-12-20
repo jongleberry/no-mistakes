@@ -173,7 +173,7 @@ fn static_pipeline_failure(segment: &str) -> Option<bool> {
         match static_group_outcome(command, None) {
             GroupOutcome::Success | GroupOutcome::Exit(false) => {}
             GroupOutcome::Failure { .. } | GroupOutcome::Return | GroupOutcome::Exit(true) => {
-                failed = true
+                failed = true;
             }
             GroupOutcome::Unknown => unknown = true,
         }

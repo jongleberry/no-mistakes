@@ -149,17 +149,17 @@ impl<'a> Visit<'a> for Syntax {
     }
     fn visit_property_definition(&mut self, value: &PropertyDefinition<'a>) {
         self.context(Context::default(), |this| {
-            walk::walk_property_definition(this, value)
+            walk::walk_property_definition(this, value);
         });
     }
     fn visit_accessor_property(&mut self, value: &AccessorProperty<'a>) {
         self.context(Context::default(), |this| {
-            walk::walk_accessor_property(this, value)
+            walk::walk_accessor_property(this, value);
         });
     }
     fn visit_static_block(&mut self, value: &StaticBlock<'a>) {
         self.context(Context::default(), |this| {
-            walk::walk_static_block(this, value)
+            walk::walk_static_block(this, value);
         });
     }
     fn visit_for_statement(&mut self, value: &ForStatement<'a>) {

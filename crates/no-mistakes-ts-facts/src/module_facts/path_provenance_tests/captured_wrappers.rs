@@ -14,7 +14,7 @@ fn captured_member_wrappers_allow_only_unchanged_forwarding_and_readonly_inspect
             )
         })
         .collect();
-    forwarded.sort();
+    forwarded.sort_unstable();
     assert_eq!(
         forwarded,
         [

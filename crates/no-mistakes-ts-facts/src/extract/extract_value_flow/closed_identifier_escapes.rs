@@ -46,7 +46,7 @@ impl super::super::super::ImportCollector {
             Expression::UnaryExpression(unary)
                 if unary.operator == oxc_syntax::operator::UnaryOperator::LogicalNot =>
             {
-                mark_read(self, &unary.argument)
+                mark_read(self, &unary.argument);
             }
             Expression::CallExpression(call) => mark_spreads(self, &call.arguments),
             Expression::NewExpression(new) => mark_spreads(self, &new.arguments),

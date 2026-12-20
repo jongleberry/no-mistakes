@@ -76,7 +76,7 @@ fn concurrent_writers_keep_only_ten_per_pass() {
                     &PathBuf::from(format!("file-{index}.ts")),
                     index,
                     || (),
-                )
+                );
             });
         }
     });
@@ -137,16 +137,16 @@ fn nested_requests_never_inherit_another_observers_file() {
             with_observer(Some(inner.clone()), || {
                 trace_current(FilePass::ValueFlowExtract, 1, || ());
                 with_file(Path::new("inner.ts"), || {
-                    trace_current(FilePass::ValueFlowExtract, 2, || ())
+                    trace_current(FilePass::ValueFlowExtract, 2, || ());
                 });
             });
             with_observer(None, || {
                 with_file(Path::new("disabled.ts"), || {
-                    trace_current(FilePass::ValueFlowExtract, 1, || ())
+                    trace_current(FilePass::ValueFlowExtract, 1, || ());
                 });
             });
             trace_current(FilePass::ValueFlowExtract, 3, || ());
-        })
+        });
     });
     assert_eq!(inner.hot_file_block().lines().count(), 1);
     assert!(inner.hot_file_block().contains("inner.ts"));

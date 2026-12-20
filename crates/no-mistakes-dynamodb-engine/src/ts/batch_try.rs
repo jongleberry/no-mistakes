@@ -4,7 +4,7 @@ use oxc_ast::ast::{AssignmentTarget, Expression, Statement, TryStatement};
 use oxc_ast_visit::Visit;
 
 impl FlowIndex {
-    pub(super) fn walk_batch_try<'a>(&mut self, stmt: &TryStatement<'a>) {
+    pub(super) fn walk_batch_try(&mut self, stmt: &TryStatement<'_>) {
         if let Some(scope) = self.active() {
             scope.protected_depth += 1;
             scope.retry |= stmt.handler.is_some();

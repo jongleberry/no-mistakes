@@ -1,6 +1,6 @@
 use super::{Collector, Expression, NewExpression, Value};
 
-impl<'s, 'a> Collector<'s, 'a> {
+impl<'a> Collector<'_, 'a> {
     pub(super) fn url(&self, created: &NewExpression<'a>) -> Option<Value> {
         if !self.global(&created.callee, "URL") {
             return None;

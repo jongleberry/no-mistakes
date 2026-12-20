@@ -174,10 +174,10 @@ impl ScopeVisitor<'_> {
                     .closed
                     .has(&self.scopes, id.name.as_str()) =>
             {
-                self.exempt_literal_read(init)
+                self.exempt_literal_read(init);
             }
             Expression::StaticMemberExpression(_) | Expression::ComputedMemberExpression(_) => {
-                self.literal_objects.member_uses.push(init.span())
+                self.literal_objects.member_uses.push(init.span());
             }
             _ => {}
         }

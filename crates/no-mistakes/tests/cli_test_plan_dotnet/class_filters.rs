@@ -9,6 +9,7 @@ fn native_class_filters() {
         ("swift", "suite/Tests/OrbitChecks/Pair.swift"),
         ("swift", "suite/Tests/OrbitChecks/More.swift"),
         ("swift", "suite/Tests/OrbitChecks/Mixed.swift"),
+        ("swift", "suite/Tests/OrbitChecks/Unnamed.swift"),
         ("swift", "suite/Tests/OrbitChecks/Shared.swift"),
         ("dotnet", "managed/Pair.cs"),
         ("dotnet", "managed/Shared.cs"),
@@ -79,57 +80,130 @@ fn oversized_group_retains_project_command() {
     ]);
     assert!(output.status.success(), "{output:?}");
     let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
+    let mut east_classes: Vec<String> = (0..165)
+        .map(|index| format!("EastRegionalIntegrationScenario{index}"))
+        .collect();
+    east_classes.sort();
+    let east_filter = east_classes
+        .iter()
+        .map(|name| format!("FullyQualifiedName~{name}"))
+        .collect::<Vec<_>>()
+        .join("|");
+    let mut linked_classes = east_classes;
+    linked_classes.push("NorthRegionalIntegrationScenario".into());
+    linked_classes.sort();
+    let linked_group_filter = linked_classes
+        .iter()
+        .map(|name| format!("FullyQualifiedName~{name}"))
+        .collect::<Vec<_>>()
+        .join("|");
+
     let tests = plan["selected_tests"].as_array().unwrap();
     assert_eq!(tests.len(), 3);
-    for test in tests.iter().filter(|test| {
-        matches!(
-            test["test_file"].as_str(),
-            Some("managed/East.cs" | "managed/West.cs")
-        )
-    }) {
-        assert_eq!(test["full_suite"], true);
-        assert_eq!(
-            test["full_suite_reason"],
-            "VSTest filter exceeds the command budget"
-        );
-    }
     let north = tests
         .iter()
         .find(|test| test["test_file"] == "managed/North.cs")
         .unwrap();
     assert_eq!(north["full_suite"], false);
+    assert_eq!(north["full_suite_reason"], Value::Null);
     assert_eq!(north["targets"].as_array().unwrap().len(), 1);
-    assert!(north["targets"][0]["runner_args"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .any(|arg| arg.as_str().unwrap() == "FullyQualifiedName~NorthRegionalIntegrationScenario"));
+    assert_eq!(north["targets"][0]["config"], "managed/LinkedChecks.csproj");
+    assert_eq!(north["targets"][0]["project"], "LinkedChecks");
     assert_eq!(
-        plan["execution_targets"][0]["runner_args"],
-        json!(["managed/Checks.csproj", "--no-restore"])
+        north["targets"][0]["runner_args"],
+        json!([
+            "managed/LinkedChecks.csproj",
+            "--no-restore",
+            "--filter",
+            "FullyQualifiedName~NorthRegionalIntegrationScenario"
+        ])
     );
+
     let east = tests
         .iter()
         .find(|test| test["test_file"] == "managed/East.cs")
         .unwrap();
-    assert_eq!(east["targets"].as_array().unwrap().len(), 2);
-    let linked = east["targets"]
-        .as_array()
-        .unwrap()
+    assert_eq!(east["full_suite"], true);
+    assert_eq!(
+        east["full_suite_reason"],
+        "VSTest filter exceeds the command budget"
+    );
+    let east_targets = east["targets"].as_array().unwrap();
+    assert_eq!(east_targets.len(), 2);
+    let east_managed = east_targets
+        .iter()
+        .find(|target| target["config"] == "managed/Checks.csproj")
+        .unwrap();
+    assert_eq!(east_managed["project"], "Checks");
+    assert_eq!(
+        east_managed["runner_args"],
+        json!(["managed/Checks.csproj", "--no-restore"])
+    );
+    let east_linked = east_targets
         .iter()
         .find(|target| target["config"] == "managed/LinkedChecks.csproj")
         .unwrap();
-    let linked_args = linked["runner_args"].as_array().unwrap();
-    assert!(linked_args.iter().any(|arg| arg == "--filter"), "{linked}");
-    assert!(linked_args.iter().any(|arg| arg
-        .as_str()
-        .unwrap()
-        .contains("EastRegionalIntegrationScenario0")));
+    assert_eq!(east_linked["project"], "LinkedChecks");
+    assert_eq!(
+        east_linked["runner_args"],
+        json!([
+            "managed/LinkedChecks.csproj",
+            "--no-restore",
+            "--filter",
+            east_filter
+        ])
+    );
+
     let west = tests
         .iter()
         .find(|test| test["test_file"] == "managed/West.cs")
         .unwrap();
+    assert_eq!(west["full_suite"], true);
+    assert_eq!(
+        west["full_suite_reason"],
+        "VSTest filter exceeds the command budget"
+    );
     assert_eq!(west["targets"].as_array().unwrap().len(), 1);
+    assert_eq!(west["targets"][0]["config"], "managed/Checks.csproj");
+    assert_eq!(west["targets"][0]["project"], "Checks");
+    assert_eq!(
+        west["targets"][0]["runner_args"],
+        json!(["managed/Checks.csproj", "--no-restore"])
+    );
+
+    let execution_targets = plan["execution_targets"].as_array().unwrap();
+    assert_eq!(execution_targets.len(), 2);
+    let checks_group = execution_targets
+        .iter()
+        .find(|target| target["config"] == "managed/Checks.csproj")
+        .unwrap();
+    assert_eq!(checks_group["project"], "Checks");
+    assert_eq!(
+        checks_group["test_files"],
+        json!(["managed/East.cs", "managed/West.cs"])
+    );
+    assert_eq!(
+        checks_group["runner_args"],
+        json!(["managed/Checks.csproj", "--no-restore"])
+    );
+    let linked_group = execution_targets
+        .iter()
+        .find(|target| target["config"] == "managed/LinkedChecks.csproj")
+        .unwrap();
+    assert_eq!(linked_group["project"], "LinkedChecks");
+    assert_eq!(
+        linked_group["test_files"],
+        json!(["managed/East.cs", "managed/North.cs"])
+    );
+    assert_eq!(
+        linked_group["runner_args"],
+        json!([
+            "managed/LinkedChecks.csproj",
+            "--no-restore",
+            "--filter",
+            linked_group_filter
+        ])
+    );
 }
 
 #[test]

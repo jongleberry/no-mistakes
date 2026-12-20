@@ -68,10 +68,10 @@ fn read_object_retention(
             ObjectPropertyKind::MethodProperty(property) => {
                 match no_mistakes_ts_facts::ast::property_key_name(&property.key).as_deref() {
                     Some("removeOnComplete") => {
-                        out.set(JobRetentionKey::RemoveOnComplete, RetentionValue::Unknown)
+                        out.set(JobRetentionKey::RemoveOnComplete, RetentionValue::Unknown);
                     }
                     Some("removeOnFail") => {
-                        out.set(JobRetentionKey::RemoveOnFail, RetentionValue::Unknown)
+                        out.set(JobRetentionKey::RemoveOnFail, RetentionValue::Unknown);
                     }
                     Some(_) => {}
                     None => out.invalidate_unset(),

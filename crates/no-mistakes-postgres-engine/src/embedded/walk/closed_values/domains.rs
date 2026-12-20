@@ -4,7 +4,7 @@ use crate::embedded::walk::domain_guards::DomainGuard;
 use crate::fx::{FxHashMap, FxHashSet};
 use derived::Vals;
 use destructure::binding_names;
-use no_mistakes_ts_facts::syntax_helpers::static_property_key_name;
+use no_mistakes_ts_facts::syntax_helpers::cooked_property_key_name;
 use oxc_ast::ast::{
     ArrayExpression, ArrayExpressionElement, BinaryOperator, BindingIdentifier, BindingPattern,
     CallExpression, Declaration, Expression, ForOfStatement, ForStatementLeft, FormalParameter,
@@ -17,16 +17,16 @@ mod assigned;
 mod column;
 mod derived;
 mod destructure;
-mod export_trust;
+pub(super) mod export_trust;
 mod filtered;
 mod find;
 pub mod imported;
 mod key_guards;
+mod missing;
 mod refine;
 mod rows;
 mod types;
 mod uses;
-pub(in crate::embedded) use export_trust::eligible_exports;
 
 type Row = FxHashMap<String, String>;
 #[derive(Clone)]
@@ -49,6 +49,7 @@ struct RefinedDomain {
 }
 #[derive(Default)]
 pub(in crate::embedded::walk) struct Domains {
+    const_strings: FxHashMap<std::num::NonZeroU32, String>,
     // An entry proves the tuple shape. Its set lists fields widened by assertions.
     widened_fields: FxHashMap<String, FxHashSet<String>>,
     exported: FxHashSet<String>,
@@ -68,8 +69,7 @@ pub(in crate::embedded::walk) struct Domains {
     pub(in crate::embedded::walk) domain_guards: Vec<DomainGuard>,
     // The evaluated rows of every closed module-level const array.
     values: Vals,
-    // Names assigned anywhere in the file: an equality with one proves nothing.
-    reassigned: FxHashSet<String>,
+    reassigned: assigned::Assigned,
     missing: Vec<FxHashMap<String, String>>,
 }
 impl Domains {
@@ -117,32 +117,6 @@ impl ScopeVisitor<'_> {
                 || (in_function && self.domains().exported.contains(name))
         })
     }
-    fn missing_domain(&mut self, name: &str, reason: String) {
-        if let Some(frame) = self.literal_objects.closed.domains.missing.last_mut() {
-            frame.insert(name.to_owned(), reason);
-        }
-    }
-    pub(in crate::embedded::walk) fn missing_identifier(
-        &self,
-        expr: &Expression<'_>,
-    ) -> Option<String> {
-        let id = match unwrap_ts_wrappers(expr) {
-            Expression::Identifier(id) => id,
-            Expression::StaticMemberExpression(m) => {
-                let Expression::Identifier(id) = unwrap_ts_wrappers(&m.object) else {
-                    return None;
-                };
-                id
-            }
-            _ => return None,
-        };
-        let name = id.name.as_str();
-        self.domains()
-            .missing
-            .get(self.domain_scope(name)?)?
-            .get(name)
-            .cloned()
-    }
     fn domain_bind(&mut self, name: &str, domain: Domain) {
         if let Some(frame) = self.literal_objects.closed.domains.frames.last_mut() {
             frame.insert(name.to_owned(), domain);
@@ -152,19 +126,34 @@ impl ScopeVisitor<'_> {
         let ForStatementLeft::VariableDeclaration(decl) = &stmt.left else {
             return;
         };
-        let Expression::Identifier(xs) = unwrap_ts_wrappers(&stmt.right) else {
-            return;
-        };
-
         let [item] = decl.declarations.as_slice() else {
             return;
         };
-        let Some(rows) = self.array_rows(xs.name.as_str()) else {
-            let reason = self.unclosed(xs.name.as_str());
-            for name in binding_names(&item.id) {
-                self.missing_domain(name, reason.clone());
+        let rows = match unwrap_ts_wrappers(&stmt.right) {
+            Expression::Identifier(xs) => {
+                let Some(rows) = self.array_rows(xs.name.as_str()) else {
+                    let reason = self.unclosed(xs.name.as_str());
+                    for name in binding_names(&item.id) {
+                        self.missing_domain(name, reason.clone());
+                    }
+                    return;
+                };
+                rows
             }
-            return;
+            // Inline strings cannot escape by reference. Objects need the named array use scan.
+            Expression::ArrayExpression(array)
+                if array
+                    .elements
+                    .iter()
+                    .all(|element| matches!(element, ArrayExpressionElement::StringLiteral(_))) =>
+            {
+                let Some((rows, _)) = rows::rows(array, &self.literal_objects.closed.domains)
+                else {
+                    return;
+                };
+                Arc::new(rows)
+            }
+            _ => return,
         };
         if !decl.kind.is_const() || stmt.r#await {
             return;
@@ -181,7 +170,7 @@ impl ScopeVisitor<'_> {
     fn bind_row_pattern(&mut self, pattern: &BindingPattern<'_>, domain: Domain) {
         match pattern {
             BindingPattern::BindingIdentifier(binding) => {
-                self.domain_bind(binding.name.as_str(), domain)
+                self.domain_bind(binding.name.as_str(), domain);
             }
             BindingPattern::ObjectPattern(pattern) => self.bind_pattern_fields(pattern, &domain),
             _ => {}

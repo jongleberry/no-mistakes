@@ -134,7 +134,7 @@ impl<'a> Visit<'a> for CallContextVisitor<'a> {
         self.visit_expression(&expression.left);
         let status = status_for_if_branch(self.status);
         self.with_status(status, |visitor| {
-            visitor.visit_expression(&expression.right)
+            visitor.visit_expression(&expression.right);
         });
     }
 

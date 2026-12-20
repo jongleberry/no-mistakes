@@ -27,6 +27,8 @@ crate-type = ["rlib"]
 
 [features]
 default = []
+# The core query-reached-per-item rule proves bounded keyset pagination.
+keyset-sql = ["dep:sqlparser"]
 parse-count = []
 test-instrumentation = ["parse-count"]
 
@@ -46,7 +48,7 @@ rustc-hash = "2.1.3"
 self_cell = "1.2.2"
 serde = { version = "1", features = ["derive", "rc"] }
 serde_json = { version = "1", features = ["raw_value"] }
-sqlparser = { version = "0.64", features = ["visitor", "serde"] }
+sqlparser = { version = "0.64", optional = true }
 
 [dev-dependencies]
 ignore = "0.4"

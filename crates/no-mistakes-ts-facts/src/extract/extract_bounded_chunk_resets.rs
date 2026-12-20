@@ -23,7 +23,7 @@ enum ScalarResult<'a> {
 }
 
 fn scalar_result<'a>(expression: &'a Expression<'a>) -> Option<ScalarResult<'a>> {
-    use Expression::*;
+    use Expression::{StringLiteral, TemplateLiteral, NumericLiteral, BigIntLiteral, BooleanLiteral, NullLiteral, UnaryExpression};
     let expression = crate::syntax_helpers::unwrap_ts_wrappers(expression);
     Some(match expression {
         StringLiteral(literal) => ScalarResult::String(literal.value),

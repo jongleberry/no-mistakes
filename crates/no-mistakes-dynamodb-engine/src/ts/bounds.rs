@@ -75,7 +75,7 @@ pub(super) fn increment<'a>(expr: &'a Expression<'_>) -> Option<&'a str> {
 }
 
 impl FlowIndex {
-    pub(super) fn counted_loop<'a>(&mut self, stmt: &ForStatement<'a>) {
+    pub(super) fn counted_loop(&mut self, stmt: &ForStatement<'_>) {
         self.push();
         if let Some(init) = &stmt.init {
             self.visit_for_statement_init(init);

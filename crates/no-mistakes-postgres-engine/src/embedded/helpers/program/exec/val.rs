@@ -20,6 +20,8 @@ pub(super) struct Obj {
 pub(super) enum Val {
     Str(Text),
     Bool(bool),
+    /// IEEE bits keep structural equality for path state.
+    Num(u64),
     Null,
     Undef,
     /// A scalar the call site passed whose value is not known (never SQL).

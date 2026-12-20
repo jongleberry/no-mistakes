@@ -165,7 +165,7 @@ impl<'a> Visit<'a> for TsCollector<'a> {
     fn visit_while_statement(&mut self, stmt: &oxc_ast::ast::WhileStatement<'a>) {
         let always_true = super::branch_flow::is_unconditional_test(Some(&stmt.test));
         self.with_loop_scope(stmt.span, always_true, |this| {
-            walk::walk_while_statement(this, stmt)
+            walk::walk_while_statement(this, stmt);
         });
     }
     fn visit_do_while_statement(&mut self, stmt: &oxc_ast::ast::DoWhileStatement<'a>) {

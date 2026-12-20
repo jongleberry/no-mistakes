@@ -3,20 +3,6 @@
 use super::scope::{self, Handle};
 use std::collections::{BTreeMap, BTreeSet};
 
-pub(super) fn changed_names(
-    before: &[BTreeMap<String, Handle>],
-    after: &[BTreeMap<String, Handle>],
-) -> BTreeSet<String> {
-    let mut names = BTreeSet::new();
-    for scopes in [before, after] {
-        for scope in scopes {
-            names.extend(scope.keys().cloned());
-        }
-    }
-    names.retain(|name| scope::lookup(before, name) != scope::lookup(after, name));
-    names
-}
-
 pub(super) fn stacks(
     left: &[BTreeMap<String, Handle>],
     right: &[BTreeMap<String, Handle>],
@@ -39,7 +25,7 @@ fn join_level(
                 joined.insert(name.clone(), before.clone());
             }
             (before, after) => {
-                let (handle, _) = replacement(before, after);
+                let handle = replacement(before, after);
                 joined.insert(name.clone(), handle);
             }
         }
@@ -48,14 +34,12 @@ fn join_level(
 }
 
 /// Disagreement never deletes the slot. Query origins stay so the await is visible.
-pub(super) fn replacement(left: Option<&Handle>, right: Option<&Handle>) -> (Handle, Vec<u32>) {
-    let ids = changed_transactions(left, right);
-    let handle = match (left, right) {
+fn replacement(left: Option<&Handle>, right: Option<&Handle>) -> Handle {
+    match (left, right) {
         (Some(handle), None) | (None, Some(handle)) => weaken(handle),
         (Some(left), Some(right)) => disagree(left, right),
         (None, None) => Handle::Unknown,
-    };
-    (handle, ids)
+    }
 }
 
 fn weaken(handle: &Handle) -> Handle {
@@ -96,24 +80,6 @@ fn disagree(left: &Handle, right: &Handle) -> Handle {
         Handle::Unknown
     } else {
         Handle::Ambiguous { ids }
-    }
-}
-
-fn changed_transactions(left: Option<&Handle>, right: Option<&Handle>) -> Vec<u32> {
-    let left_ids: BTreeSet<u32> = left
-        .map(scope::transaction_ids)
-        .unwrap_or_default()
-        .into_iter()
-        .collect();
-    let right_ids: BTreeSet<u32> = right
-        .map(scope::transaction_ids)
-        .unwrap_or_default()
-        .into_iter()
-        .collect();
-    if left_ids == right_ids {
-        Vec::new()
-    } else {
-        left_ids.union(&right_ids).copied().collect()
     }
 }
 

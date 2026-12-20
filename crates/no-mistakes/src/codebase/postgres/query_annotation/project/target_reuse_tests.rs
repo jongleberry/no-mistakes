@@ -175,7 +175,7 @@ fn targets_do_not_escape_their_resolver_projection() {
     // Reproject the exact retained facts. A previous successful target must
     // never answer a query owned by this new resolver/catalog projection.
     with_observer(Some(Arc::clone(&observer)), || {
-        project(&mut files, |_, _| None)
+        project(&mut files, |_, _| None);
     });
     assert!(observer.snapshot().work["postgres.annotation.target_resolutions"] > 0);
     assert_eq!(

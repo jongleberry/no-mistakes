@@ -140,7 +140,7 @@ impl Inputs<'_, '_, '_> {
                     for args in [&function.parameters, &function.args] {
                         if let FunctionArguments::List(list) = args {
                             visit_function_args(&list.args, &mut |arg| {
-                                self.walk(arg, Some(transform))
+                                self.walk(arg, Some(transform));
                             });
                         }
                     }

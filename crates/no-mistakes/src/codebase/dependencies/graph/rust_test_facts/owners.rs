@@ -162,8 +162,13 @@ pub(super) fn owned_files<'a>(
 }
 
 fn parse(file: &Path, sources: &SourceStore) -> Option<syntax::Parsed> {
-    sources
-        .read_path(file)
-        .ok()
-        .and_then(|source| syntax::parse(&source).ok())
+    let source = sources.read_path(file).ok()?;
+    let syntax = syn::parse_file(&source);
+    if let Some(plan) = sources.rust_scans.get() {
+        plan.project(file, syntax.as_ref());
+    }
+    syntax.ok().as_ref().map(syntax::project)
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod tests;

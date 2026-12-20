@@ -1,8 +1,8 @@
 include!("extract_expression_statement_walk.rs");
 
-fn visit_block_statement_with_scope<'a>(
+fn visit_block_statement_with_scope(
     collector: &mut ImportCollector,
-    block: &BlockStatement<'a>,
+    block: &BlockStatement<'_>,
 ) {
     let pushed = collector.push_lexical_scope();
     collector.note_uncalled_closures_in_block(&block.body);
@@ -11,9 +11,9 @@ fn visit_block_statement_with_scope<'a>(
     collector.pop_lexical_scope(pushed);
 }
 
-fn visit_switch_statement_with_scope<'a>(
+fn visit_switch_statement_with_scope(
     collector: &mut ImportCollector,
-    switch: &oxc_ast::ast::SwitchStatement<'a>,
+    switch: &oxc_ast::ast::SwitchStatement<'_>,
 ) {
     // Case consequents share one lexical environment, while the discriminant
     // is evaluated outside it.
@@ -46,21 +46,22 @@ fn visit_switch_statement_with_scope<'a>(
     collector.pop_lexical_scope(pushed);
 }
 
-fn visit_catch_clause_with_scope<'a>(collector: &mut ImportCollector, clause: &CatchClause<'a>) {
+fn visit_catch_clause_with_scope(collector: &mut ImportCollector, clause: &CatchClause<'_>) {
     let pushed = collector.push_lexical_scope();
     if let Some(param) = &clause.param {
         collector.add_binding_names(&param.pattern);
     }
     with_conditional_execution(collector, true, |collector| {
-        walk::walk_catch_clause(collector, clause)
+        walk::walk_catch_clause(collector, clause);
     });
     collector.pop_lexical_scope(pushed);
 }
 
-fn visit_while_statement_per_item<'a>(
+fn visit_while_statement_per_item(
     collector: &mut ImportCollector,
-    statement: &oxc_ast::ast::WhileStatement<'a>,
+    statement: &oxc_ast::ast::WhileStatement<'_>,
 ) {
+    #[cfg(feature = "keyset-sql")]
     collector.record_keyset_page_reads(statement);
     collector.record_per_item_range(
         statement.body.span(),
@@ -84,9 +85,9 @@ fn visit_while_statement_per_item<'a>(
         },
     );
 }
-fn visit_do_while_statement_per_item<'a>(
+fn visit_do_while_statement_per_item(
     collector: &mut ImportCollector,
-    statement: &oxc_ast::ast::DoWhileStatement<'a>,
+    statement: &oxc_ast::ast::DoWhileStatement<'_>,
 ) {
     collector.record_per_item_range(statement.body.span(), collector.current_function_id(), "do");
     with_conditional_receiver_write(collector, |collector| {

@@ -365,6 +365,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "aliased.mts",
+          "line": 14,
+          "message": "aliased.mts:14: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await write(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "aliased.mts",
+          "line": 14,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await write(",
+          "target": "unanalyzable"
+        },
+        {
           "file": "annotated.mts",
           "line": 14,
           "message": "annotated.mts:14: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
@@ -765,6 +781,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "spaced.mts",
+          "line": 14,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await write(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "spaced.mts",
+          "line": 14,
+          "message": "spaced.mts:14: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await write(",
+          "target": "unanalyzable"
+        },
+        {
           "file": "spread.mts",
           "line": 17,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
@@ -795,6 +827,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-offset",
           "sourceLine": "await write(",
           "target": "unanalyzable"
+        },
+        {
+          "file": "templated.mts",
+          "line": 14,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await write(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "templated.mts",
+          "line": 14,
+          "message": "templated.mts:14: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await write(",
+          "target": "unanalyzable"
         }
       ],
       "skills": [
@@ -807,7 +855,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "sqlSkippedStatements": {
-        "postgres-no-offset": 21
+        "postgres-no-offset": 24
       },
       "sqlVerdicts": [
         {
@@ -1023,6 +1071,64 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "application": {
             "index": 0
           },
+          "file": "aliased.mts",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            465,
+            672
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "aliased.mts",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            465,
+            672
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
           "file": "annotated.mts",
           "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
           "profile": {
@@ -2125,6 +2231,64 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "application": {
             "index": 0
           },
+          "file": "spaced.mts",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            465,
+            672
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "spaced.mts",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            465,
+            672
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
           "file": "spread.mts",
           "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
           "profile": {
@@ -2213,6 +2377,64 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "index": 0
           },
           "file": "starred.mts",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            465,
+            672
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "templated.mts",
+          "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            465,
+            672
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "templated.mts",
           "knownPrefix": "UPDATE sql_placeholder_1 AS entity SET updated_at = NOW()\n     WHERE entity.id = ANY($1::uuid[]) AND NOT EXISTS (\n       SELECT 1 FROM links m WHERE m.sql_placeholder_2 = entity.id)",
           "profile": {
             "executorFactoryNames": [],

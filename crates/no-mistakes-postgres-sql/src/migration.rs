@@ -173,7 +173,7 @@ pub(in crate::migration) fn extract_parsed_migration_facts(
                 );
             }
             Statement::AlterTable(alter) => {
-                constraints::collect_alter_table(line, alter, &mut facts)
+                constraints::collect_alter_table(line, alter, &mut facts);
             }
             _ => {}
         }

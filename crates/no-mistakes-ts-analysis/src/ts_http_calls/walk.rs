@@ -10,8 +10,8 @@ use oxc_ast_visit::{walk, Visit};
 
 const HTTP_VERBS: &[&str] = &["get", "post", "put", "patch", "delete", "head", "options"];
 
-pub(super) fn extract_http_calls_from_program<'a>(
-    program: &Program<'a>,
+pub(super) fn extract_http_calls_from_program(
+    program: &Program<'_>,
     source: &str,
     prefixes: &[&str],
 ) -> Vec<HttpCall> {

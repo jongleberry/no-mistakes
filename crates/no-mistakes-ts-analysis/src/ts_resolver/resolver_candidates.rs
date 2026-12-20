@@ -1,4 +1,4 @@
-impl<'a> ImportResolver<'a> {
+impl ImportResolver<'_> {
     /// Return every local path this resolver policy may resolve to, without
     /// checking whether the path currently exists. Callers that need to
     /// account for deleted files can use this instead of reimplementing

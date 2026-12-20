@@ -22,7 +22,7 @@ fn qualified_moves_skip_old_global_and_local_gaps_but_keep_imports() {
         let visits = Cell::new(0_usize);
         for _ in 0..size {
             inherit_inventory_gaps(&mut state, Some(&source), None, true, "dest", || {
-                visits.set(visits.get() + 1)
+                visits.set(visits.get() + 1);
             });
         }
         assert_eq!(
@@ -60,7 +60,7 @@ fn unknown_source_indexes_imported_gaps_once() {
         }
         let visits = Cell::new(0);
         inherit_inventory_gaps(&mut state, None, None, false, "dest", || {
-            visits.set(visits.get() + 1)
+            visits.set(visits.get() + 1);
         });
         assert_eq!(
             state.routine_inventory_imports["dest"],

@@ -59,7 +59,7 @@ pub(super) fn collect_alter_table(
                     TableConstraint::ForeignKey(fk) => {
                         facts
                             .foreign_keys
-                            .push(fk_metadata(&table_name, None, fk, line))
+                            .push(fk_metadata(&table_name, None, fk, line));
                     }
                     TableConstraint::Unique(unique) => {
                         facts

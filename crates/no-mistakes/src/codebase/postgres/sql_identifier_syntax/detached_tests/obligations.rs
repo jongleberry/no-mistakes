@@ -59,7 +59,7 @@ fn reference_obligations_follow_each_configured_executor_name() {
 #[test]
 fn unrelated_and_erased_references_never_become_sql_obligations() {
     obligations("controls.test.ts", |facts, _| {
-        assert!(facts.profiles[0].1.is_empty())
+        assert!(facts.profiles[0].1.is_empty());
     });
 }
 
@@ -73,7 +73,7 @@ fn exact_destructuring_retains_known_sql_and_erased_uses_stay_clear() {
             .all(|call| matches!(call.input, Input::Sql { .. })));
     });
     obligations("type-uses.test.ts", |facts, _| {
-        assert!(facts.profiles[0].1.is_empty())
+        assert!(facts.profiles[0].1.is_empty());
     });
 }
 

@@ -81,7 +81,7 @@ impl Visitor for Roots<'_> {
                     if args.duplicate_treatment == Some(DuplicateTreatment::Distinct));
             }
             Expr::Value(value) => {
-                self.zero |= matches!(&value.value, Value::Number(number, _) if number == "0")
+                self.zero |= matches!(&value.value, Value::Number(number, _) if number == "0");
             }
             _ => {}
         }

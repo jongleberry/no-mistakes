@@ -142,7 +142,7 @@ impl<'a> ScopeVisitor<'a> {
             self.revoke_query_receiver(result);
         }
         self.with_function_control_flow(|visitor| {
-            walk::walk_arrow_function_expression(visitor, arrow)
+            walk::walk_arrow_function_expression(visitor, arrow);
         });
         if let Some(result) = arrow.body.as_expression() {
             self.note_returned_builder_fragments(result);
@@ -165,12 +165,14 @@ impl<'a> ScopeVisitor<'a> {
         let outer_if_depth = std::mem::take(&mut self.transaction_options.if_depth);
         let outer_caught_effect_depth = std::mem::take(&mut self.caught_effect_depth);
         let outer_try = self.caught_try.take();
-        // A guard dominates the statements after it in its own body, not a
-        // nested function the caller can invoke before it: a hoisted
-        // declaration runs above the guard, so the body is walked without
-        // the enclosing narrowing.
-        let outer_domain_guards =
-            std::mem::take(&mut self.literal_objects.closed.domains.domain_guards);
+        // Only a synchronous literal callee must run under the enclosing guard.
+        let proof = &self.member_query_proof;
+        let immediate = proof
+            .function_ids
+            .last()
+            .is_some_and(|id| proof.immediate_owners.contains_key(id));
+        let outer_domain_guards = (!immediate)
+            .then(|| std::mem::take(&mut self.literal_objects.closed.domains.domain_guards));
         walk(self);
         self.execution_loop = outer_loop;
         self.loop_depth = outer_loop_depth;
@@ -178,6 +180,8 @@ impl<'a> ScopeVisitor<'a> {
         self.transaction_options.if_depth = outer_if_depth;
         self.caught_effect_depth = outer_caught_effect_depth;
         self.caught_try = outer_try;
-        self.literal_objects.closed.domains.domain_guards = outer_domain_guards;
+        if let Some(guards) = outer_domain_guards {
+            self.literal_objects.closed.domains.domain_guards = guards;
+        }
     }
 }

@@ -80,7 +80,7 @@ impl Collector<'_, '_> {
                 SelectItem::UnnamedExpr(expr)
                 | SelectItem::ExprWithAlias { expr, .. }
                 | SelectItem::ExprWithAliases { expr, .. } => {
-                    self.nonpredicate(expr, scope, PostgresSqlQueryClause::Projection, env)
+                    self.nonpredicate(expr, scope, PostgresSqlQueryClause::Projection, env);
                 }
                 SelectItem::Wildcard(_) | SelectItem::QualifiedWildcard(_, _) => {}
             }

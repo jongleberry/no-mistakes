@@ -91,7 +91,7 @@ pub(super) fn collect_output_labels(
         };
         match wildcard_owner(scopes.clone(), &key) {
             Some(WildcardOwner::Binding(scope)) => {
-                scope.collect_wildcard(&key, &mut aliases, &mut relations)
+                scope.collect_wildcard(&key, &mut aliases, &mut relations);
             }
             Some(WildcardOwner::DefaultSchema) => relations.peers.push(key),
             None => relations.opaque_peer = true,

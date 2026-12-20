@@ -136,7 +136,7 @@ fn run_root(
         evaluator.modules.shared = shared.clone();
         evaluator.modules.sources = SourceDependencies::new(Arc::clone(failed_sources));
         super::super::progress::trace("postgres.annotation.root", path, None, || {
-            evaluator.run(path)
+            evaluator.run(path);
         });
         (evaluator.events, evaluator.modules.sources.failures())
     })

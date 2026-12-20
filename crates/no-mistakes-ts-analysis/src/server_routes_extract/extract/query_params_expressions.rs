@@ -75,13 +75,13 @@ fn collect_query_params_from_expression(
             }
         }
         Expression::AwaitExpression(expr) => {
-            collect_query_params_from_expression(&expr.argument, params, named_handlers, state)
+            collect_query_params_from_expression(&expr.argument, params, named_handlers, state);
         }
         Expression::ParenthesizedExpression(expr) => {
             collect_query_params_from_expression(&expr.expression, params, named_handlers, state);
         }
         Expression::TSAsExpression(expr) => {
-            collect_query_params_from_expression(&expr.expression, params, named_handlers, state)
+            collect_query_params_from_expression(&expr.expression, params, named_handlers, state);
         }
         Expression::TSTypeAssertion(expr) => {
             collect_query_params_from_expression(&expr.expression, params, named_handlers, state);

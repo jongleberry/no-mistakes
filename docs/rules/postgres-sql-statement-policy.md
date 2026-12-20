@@ -48,10 +48,16 @@ lists module paths and exported bindings. Each binding must be a closed array
 whose final elements are strings. Elements may be string literals or spreads
 of bindings that are themselves closed. A binding may also be a pure
 derivation over closed arrays with `.map`, `.flatMap` and `.filter`, including
-nesting: each callback is an arrow expression over its element and the
-elements it closes over, using literals, template literals of literals and
-closed fields, conditionals, `===`/`!==`, `!`, `&&` and `||`. Intermediate
-arrays may hold object rows whose fields feed the projection. Relative
+nested calls. The checker needs a finite source for each call so it can
+enumerate scenario IDs without executing the module. It follows a module-scope
+`const` array name or another derivation call as the receiver. Nested calls
+can also use an array-valued callback parameter. Closed inline arrays are
+also valid, with optional parentheses, `as const` or `satisfies`. Array-valued
+row fields such as `row.tags` are unsupported receivers. Arrow callbacks can use literals,
+closed fields, conditionals, `===`/`!==`, `!`, `&&` and `||`. Template
+interpolation accepts only strings to avoid implicit conversion of numbers
+and booleans, which can still appear in comparisons and conditions.
+Intermediate arrays may hold object rows whose fields feed the projection. Relative
 imports, tsconfig aliases and workspace packages resolve recursively from
 each importing file (`as const`, `satisfies` and type annotations are
 allowed). For a conditional workspace package export, Node16/NodeNext uses
@@ -64,9 +70,15 @@ computed binding outside that form, including `Object.values(...).flat()`,
 another call, a member access, a `let` or reassigned binding, an import that
 does not resolve, a cycle between bindings, a re-export, or a mutation of an
 array in the chain, including a nested row-field write or delete, a nested
-mutating call, handing part of the array to another function, or a mutating
-computed or type-wrapped receiver, is reported as incomplete and the message
-names the file and binding. An impure callback is the same configuration error
+mutating call, handing part of the array to another function, a mutating
+computed or type-wrapped receiver, or a type-wrapped mutating member callee
+(such as `(LEAF["pop"] as () => string)()` or `(LEAF.pop as () => string)()`),
+is reported as incomplete and the message names the file and binding.
+Type-wrapped call arguments (such as `receive(LEAF as readonly string[])`) and
+type-wrapped member writes (such as `(LEAF as string[]).length = 0`) are
+intentionally rejected conservatively as incomplete because the analyzer cannot
+prove that a callee leaves the array unchanged or that a member write does not
+alter it. An impure callback is the same configuration error
 and names that callback. A matching shape with no leading marker, or a marker
 whose id is not in the union, is a finding.
 Two markers on one shared statement are separate findings. A marker the

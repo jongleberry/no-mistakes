@@ -1,3 +1,7 @@
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+
 disallowed-methods = [
   { path = "sqlparser::ast::Visit::visit", reason = "Use the shared erased SQL AST walk to avoid generating a walk per visitor." },
   { path = "sqlparser::ast::VisitMut::visit", reason = "Use the shared erased SQL AST walk to avoid generating a walk per visitor." },

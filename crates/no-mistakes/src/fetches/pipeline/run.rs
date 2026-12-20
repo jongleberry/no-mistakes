@@ -184,7 +184,7 @@ fn verify_targets_matched(
         .filter(|target| !matched_targets.contains(*target))
         .collect();
     if !unmatched.is_empty() {
-        unmatched.sort();
+        unmatched.sort_unstable();
         return Err(anyhow::anyhow!("Error: targets not found: {:?}", unmatched));
     }
     Ok(())

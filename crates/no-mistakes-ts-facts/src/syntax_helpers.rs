@@ -158,3 +158,14 @@ pub fn byte_offset_to_line(source: &str, offset: usize) -> u32 {
         .count()
         + 1) as u32
 }
+
+/// Runtime property names for comparisons with cooked string values.
+/// An unpaired surrogate has no Rust string representation.
+pub fn cooked_property_key_name<'a>(key: &'a PropertyKey<'a>) -> Option<std::borrow::Cow<'a, str>> {
+    match key {
+        PropertyKey::StaticStringLiteral(s) | PropertyKey::StringLiteral(s) => {
+            s.value.as_str().map(std::borrow::Cow::Borrowed)
+        }
+        _ => static_property_key_name(key),
+    }
+}

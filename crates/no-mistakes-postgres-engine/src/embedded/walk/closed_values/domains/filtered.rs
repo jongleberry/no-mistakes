@@ -35,7 +35,7 @@ fn sees_only_elements(call: &CallExpression<'_>) -> bool {
 }
 
 /// The list a chain of only `.filter` calls starts from.
-fn root<'p, 'a>(mut expr: &'p Expression<'a>) -> Option<&'p str> {
+fn root<'p>(mut expr: &'p Expression<'_>) -> Option<&'p str> {
     let mut filtered = false;
     while let Expression::CallExpression(call) = unwrap_ts_wrappers(expr) {
         let Expression::StaticMemberExpression(member) = unwrap_ts_wrappers(&call.callee) else {

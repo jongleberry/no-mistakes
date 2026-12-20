@@ -14,10 +14,10 @@ pub(super) fn merge_property(
         match name.as_deref() {
             Some("sequence") => options.concurrent = super::concurrent::sequence(value, ctx),
             Some("testTimeout") => {
-                options.deadlines.case = Some(deadlines::declaration(value, ctx.path))
+                options.deadlines.case = Some(deadlines::declaration(value, ctx.path));
             }
             Some("hookTimeout") => {
-                options.deadlines.hook = Some(deadlines::declaration(value, ctx.path))
+                options.deadlines.hook = Some(deadlines::declaration(value, ctx.path));
             }
             _ => {}
         }
@@ -27,7 +27,7 @@ pub(super) fn merge_property(
         Some("name") => options.name = static_project_name(resolved, ctx.source),
         Some("root") => {
             options.root =
-                shared::optional_string(resolved, ctx.source).map(std::path::PathBuf::from)
+                shared::optional_string(resolved, ctx.source).map(std::path::PathBuf::from);
         }
         Some("extends") => {
             options.extends = match crate::codebase::ts_source::unwrap_ts_wrappers(resolved) {

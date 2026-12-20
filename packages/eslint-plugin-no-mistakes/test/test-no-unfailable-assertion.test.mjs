@@ -161,7 +161,7 @@ describe(rule, () => {
     ).toEqual(Array(7).fill("defined-by-type"));
     expect(byName["same-value (typed)"]).toEqual(byName["same-value (untyped)"]);
     expect(byName["same-value (typed)"].map((f) => f.messageId)).toEqual(
-      Array(13).fill("same-value"),
+      Array(15).fill("same-value"),
     );
     expect(byName["truthy-by-type (typed)"].map((f) => f.messageId)).toEqual(
       Array(18).fill("truthy-by-type"),
@@ -385,7 +385,7 @@ describe(rule, () => {
       JSON.parse(result.stdout).diagnostics.filter((item) => item.code?.includes(rule)),
     );
     const countFor = (name) => diagnostics.filter((item) => item.file.endsWith(name)).length;
-    expect(countFor("same-value.test.ts")).toBe(13);
+    expect(countFor("same-value.test.ts")).toBe(15);
     expect(countFor("non-negative-bound.test.ts")).toBe(9);
     expect(countFor("render-container.test.ts")).toBe(9);
     expect(countFor("null-returning-query.test.ts")).toBe(10);

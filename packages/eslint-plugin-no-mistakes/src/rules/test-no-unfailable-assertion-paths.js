@@ -67,6 +67,15 @@ const COMPARISON_OPERATORS = new Set(["===", "!==", "==", "!=", "<", "<=", ">", 
 function canonicalValue(node, context) {
   const current = unwrapExpression(node);
   if (current.type === "Literal" && !current.regex) return { literal: current.value };
+  if (current.type === "TemplateLiteral" && current.expressions.length === 0)
+    return { literal: current.quasis[0].value.cooked };
+  if (current.type === "UnaryExpression" && ["+", "-"].includes(current.operator)) {
+    const arg = unwrapExpression(current.argument);
+    if (arg.type !== "Literal") return null;
+    if (typeof arg.value === "number")
+      return { literal: current.operator === "-" ? -arg.value : arg.value };
+    if (typeof arg.value === "bigint" && current.operator === "-") return { literal: -arg.value };
+  }
   if (current.type === "BinaryExpression" && COMPARISON_OPERATORS.has(current.operator)) {
     const left = canonicalValue(current.left, context);
     const right = canonicalValue(current.right, context);

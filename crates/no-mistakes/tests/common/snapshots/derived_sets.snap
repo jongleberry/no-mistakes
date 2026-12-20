@@ -174,7 +174,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "edges.ts",
           "line": 203,
-          "message": "edges.ts:203: ALIAS_ROOT is not a resolved, unchanged module-level const array of literals",
+          "message": "edges.ts:203: cannot resolve found because ALIAS_ROOT is not a resolved, unchanged module-level const array of literals",
           "rule": "postgres-bounded-statements",
           "sourceLine": "await query(`SELECT 1 FROM ${found.table}`)",
           "target": "unanalyzable"
@@ -270,7 +270,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "edges.ts",
           "line": 241,
-          "message": "edges.ts:241: A is not a resolved, unchanged module-level const array of literals",
+          "message": "edges.ts:241: cannot resolve found because A is not a resolved, unchanged module-level const array of literals",
           "rule": "postgres-bounded-statements",
           "sourceLine": "await query(`SELECT 1 FROM ${found.table}`)",
           "target": "unanalyzable"
@@ -558,7 +558,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "edges.ts",
           "line": 325,
-          "message": "edges.ts:325: NESTED_ESCAPE is not a resolved, unchanged module-level const array of literals",
+          "message": "edges.ts:325: cannot resolve hit because NESTED_ESCAPE is not a resolved, unchanged module-level const array of literals",
           "rule": "postgres-bounded-statements",
           "sourceLine": "await query(`SELECT 1 FROM ${hit.table}`)",
           "target": "unanalyzable"
@@ -1030,7 +1030,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "edges.ts",
           "line": 95,
-          "message": "edges.ts:95: ROOT is not a resolved, unchanged module-level const array of literals",
+          "message": "edges.ts:95: cannot resolve hit because ROOT is not a resolved, unchanged module-level const array of literals",
           "rule": "postgres-bounded-statements",
           "sourceLine": "await query(`SELECT 1 FROM ${hit.table}`)",
           "target": "unanalyzable"
@@ -1190,7 +1190,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sites.ts",
           "line": 65,
-          "message": "sites.ts:65: CALLED is not a closed set: callback `c => ({ table: renamed(c.voteTable), entityColumn: c.entityIdColumn })` is not pure: it calls a function",
+          "message": "sites.ts:65: cannot resolve table because CALLED is not a closed set: callback `c => ({ table: renamed(c.voteTable), entityColumn: c.entityIdColumn })` is not pure: it calls a function",
           "rule": "postgres-bounded-statements",
           "sourceLine": "for (const { table, entityColumn } of CALLED) await query(`SELECT old.id FROM ${table} old WHERE old.${entityColumn} = $1`, [id])",
           "target": "unanalyzable"
@@ -1198,7 +1198,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sites.ts",
           "line": 67,
-          "message": "sites.ts:67: MUTABLE is not a closed set: callback `c => ({ table: outer, entityColumn: c.entityIdColumn })` is not pure: it reads `outer`, which is not its element",
+          "message": "sites.ts:67: cannot resolve table because MUTABLE is not a closed set: callback `c => ({ table: outer, entityColumn: c.entityIdColumn })` is not pure: it reads `outer`, which is not its element",
           "rule": "postgres-bounded-statements",
           "sourceLine": "for (const { table, entityColumn } of MUTABLE) await query(`SELECT old.id FROM ${table} old WHERE old.${entityColumn} = $1`, [id])",
           "target": "unanalyzable"
@@ -1206,7 +1206,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sites.ts",
           "line": 69,
-          "message": "sites.ts:69: BLOCK is not a closed set: callback `c => { outer = c.voteTable; return { table: c.voteTable, entityColumn: c.entityI…` is not pure: it has a block body",
+          "message": "sites.ts:69: cannot resolve table because BLOCK is not a closed set: callback `c => { outer = c.voteTable; return { table: c.voteTable, entityColumn: c.entityI…` is not pure: it has a block body",
           "rule": "postgres-bounded-statements",
           "sourceLine": "for (const { table, entityColumn } of BLOCK) await query(`SELECT old.id FROM ${table} old WHERE old.${entityColumn} = $1`, [id])",
           "target": "unanalyzable"

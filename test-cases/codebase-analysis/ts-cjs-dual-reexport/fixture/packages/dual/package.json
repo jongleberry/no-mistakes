@@ -1,0 +1,9 @@
+{
+  "name": "@dual/pkg",
+  "exports": {
+    ".": {
+      "import": "./src/esm.mts",
+      "require": "./src/cjs.cjs"
+    }
+  }
+}

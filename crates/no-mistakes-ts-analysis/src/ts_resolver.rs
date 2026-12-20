@@ -85,6 +85,10 @@ mod catalog_effective_config_tests;
 #[path = "ts_resolver/catalog_matcher_tests.rs"]
 mod catalog_matcher_tests;
 
+#[cfg(test)]
+#[path = "ts_resolver/jsconfig_and_suffix_tests.rs"]
+mod jsconfig_and_suffix_tests;
+
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 #[path = "ts_resolver/parallel_catalog_tests.rs"]
 mod parallel_catalog_tests;

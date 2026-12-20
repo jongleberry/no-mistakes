@@ -1,6 +1,5 @@
 ---
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
-assertion_line: 152
 ---
 {
   "default": {
@@ -68,6 +67,64 @@ assertion_line: 152
           "sourceLine": "queue.add(\"daily\", {}, { ordering: { key: \"cleanup\", concurrency: 1 } });"
         }
       ],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "local-break": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [
+        {
+          "file": "jobs.ts",
+          "job": null,
+          "kind": "single-flight-ordering",
+          "line": 5,
+          "message": "@fixture/maintenance#sweep can run concurrently under ordering keys \"cleanup\" at jobs.ts:5 and \"retention\" at jobs.ts:6. Use one ordering key for both enqueues.",
+          "queueFile": null,
+          "queueName": null,
+          "sourceLine": "queue.add(\"daily\", {}, { ordering: { key: \"cleanup\", concurrency: 1 } });"
+        }
+      ],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "nested-break": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [
+        {
+          "file": "jobs.ts",
+          "job": null,
+          "kind": "single-flight-ordering",
+          "line": 5,
+          "message": "@fixture/maintenance#sweep can run concurrently under ordering keys \"cleanup\" at jobs.ts:5 and \"retention\" at jobs.ts:6. Use one ordering key for both enqueues.",
+          "queueFile": null,
+          "queueName": null,
+          "sourceLine": "queue.add(\"daily\", {}, { ordering: { key: \"cleanup\", concurrency: 1 } });"
+        }
+      ],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "outer-break": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
       "react": [],
       "rules": [],
       "warnings": []

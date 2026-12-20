@@ -39,6 +39,7 @@ fn value_alias_exports_ignore_unrelated_imports() {
         local: "formatDate".to_string(),
         line: 1,
         is_type_only: false,
+        is_require: false,
     }];
 
     assert!(!impact::value_alias_export(

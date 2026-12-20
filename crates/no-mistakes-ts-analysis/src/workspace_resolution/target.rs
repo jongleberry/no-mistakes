@@ -140,7 +140,10 @@ impl IndexedWorkspaceMap {
                 // produces a node: URL, which only the ESM loader accepts here.
                 .filter(|target| load != WorkspaceLoadKind::Require || !is_builtin_redirect(target))
                 .and_then(|target| external_package_name(&target))
-                .is_some_and(|name| self.package_by_name(&name).is_none())
+                .is_some_and(|name| {
+                    self.package_by_name(&name).is_none()
+                        && self.self_referencing_package(&name, Some(importer)).is_none()
+                })
     }
 }
 

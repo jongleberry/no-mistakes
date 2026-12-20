@@ -58,6 +58,7 @@ const NATIVE_MARKDOWN_PREFIXES = [
   "fixtures/check/aggregate-agents-md-max-size/",
   "fixtures/check-runner/empty/",
   "fixtures/test-plan/dotnet-linked-filters/",
+  "fixtures/test-plan/dotnet-linked-filters-over-budget/",
   "fixtures/test-plan/native-class-filters/",
   "fixtures/test-plan/test-runner-selector-grouping/",
   "fixtures/tsconfig/paths-precedence/",

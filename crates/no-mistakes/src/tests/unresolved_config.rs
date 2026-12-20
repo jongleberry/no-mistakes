@@ -164,7 +164,7 @@ impl PreparedTestPlanRequest {
         let fallback_project_indices = plan
             .selected_tests
             .iter()
-            .flat_map(|test| {
+            .filter_map(|test| {
                 discovered
                     .matcher_fallback_projects_by_path
                     .get(&self.root.join(&test.test_file))

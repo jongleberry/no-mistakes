@@ -82,6 +82,7 @@ fn namespace_target_helpers_handle_defensive_paths() {
             local: "dates".to_string(),
             line: 1,
             is_type_only: false,
+            is_require: false,
         });
     assert!(namespace_tail_applies(
         &facts,

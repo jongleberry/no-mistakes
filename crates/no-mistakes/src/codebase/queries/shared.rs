@@ -60,6 +60,12 @@ impl Target {
         })
     }
 
+    pub(crate) fn workspace(
+        &self,
+    ) -> Arc<crate::codebase::workspace_resolution::IndexedWorkspaceMap> {
+        self.dataset.workspace()
+    }
+
     pub(crate) fn config(
         &self,
         path: Option<&Path>,

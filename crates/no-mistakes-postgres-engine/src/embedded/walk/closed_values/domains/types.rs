@@ -29,7 +29,7 @@ impl ScopeVisitor<'_> {
             return Some(values);
         }
         if matches!(ty, TSType::TSTypeReference(_) | TSType::TSLiteralType(_)) {
-            return super::super::types::strings(self, ty, 8, true);
+            return super::super::types::limited_strings(self, ty, 8, true, 64);
         }
         None
     }

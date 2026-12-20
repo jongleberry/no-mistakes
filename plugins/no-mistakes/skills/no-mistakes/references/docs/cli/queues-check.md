@@ -468,9 +468,10 @@ Run `no-mistakes queues check --format json`. For `single-flight-ordering`,
 use one queue and one ordering key for both enqueues or separate the state they own.
 The check matches direct named or default imports, including aliases, in
 inline processors inside named `switch (job.name)` cases, including fall-through.
-Relative specifiers match exactly where they are written for the first configured import.
-Once that import establishes a resolved module, other spellings of the same file and export join
-the group; identical relative specifiers in different directories remain independent.
+A relative specifier still selects the exact import spelling it names. Once such
+an import establishes a resolved module, other spellings of the same file and
+export join the group; identical relative specifiers in different directories
+remain independent.
 
 The ordering lane is glide-mq's `ordering` job option. BullMQ has no `ordering`
 option, so the check does not interpret ordering-shaped options on a queue proven

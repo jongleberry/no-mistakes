@@ -1,6 +1,6 @@
 use crate::extract_helpers::static_string;
-use crate::extract_model::OrderingKey;
 use crate::extract_job_id::referenced_symbol;
+use crate::extract_model::OrderingKey;
 use crate::extract_visitor::QueueVisitor;
 use no_mistakes_ts_facts::fx::FxHashMap;
 use oxc_ast::ast::{
@@ -165,10 +165,7 @@ pub(crate) fn finish(visitor: &mut QueueVisitor<'_>) {
     }
 }
 
-fn resolve(
-    bindings: &FxHashMap<SymbolId, Binding>,
-    mut current: SymbolId,
-) -> Option<OrderingKey> {
+fn resolve(bindings: &FxHashMap<SymbolId, Binding>, mut current: SymbolId) -> Option<OrderingKey> {
     let mut seen = Vec::new();
     while !seen.contains(&current) {
         seen.push(current);

@@ -3,7 +3,7 @@ use crate::extract_model::{FileFacts, OrderingKey, QueueLibrary};
 use crate::graph_model::{CheckFinding, InternalProducer, InternalWorker};
 use crate::source::relative_string;
 use crate::types::JobKey;
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 
 fn location(root: &Path, site: &ProducerSite) -> String {
@@ -12,7 +12,7 @@ fn location(root: &Path, site: &ProducerSite) -> String {
 
 type Lane = (PathBuf, String, OrderingKey);
 type LaneSites<'a> = BTreeMap<Lane, &'a ProducerSite>;
-type ModuleGroups<'a> = BTreeMap<(&'a str, &'a str), (&'a str, LaneSites<'a>, bool)>;
+type ModuleGroups<'a> = BTreeMap<(&'a str, &'a str), (&'a str, LaneSites<'a>)>;
 
 pub(crate) fn findings(
     root: &Path,
@@ -22,12 +22,21 @@ pub(crate) fn findings(
     tests: &dyn crate::TestScopeMatcher,
 ) -> Vec<CheckFinding> {
     let mut groups: ModuleGroups<'_> = BTreeMap::new();
+    let mut configured_groups = BTreeSet::new();
     for worker in workers {
         let path = &worker.site.file;
         if worker.site.sweep_calls.is_empty() || tests.is_match(root, path) {
             continue;
         }
         for sweep in &worker.site.sweep_calls {
+            let identity = if sweep.identity.is_empty() {
+                sweep.module.as_str()
+            } else {
+                sweep.identity.as_str()
+            };
+            if sweep.configured {
+                configured_groups.insert((identity, sweep.export.as_str()));
+            }
             for (job, _) in worker.job_keys() {
                 if sweep.case != job.job {
                     continue;
@@ -43,15 +52,9 @@ pub(crate) fn findings(
                     if tests.is_match(root, &site.file) {
                         continue;
                     }
-                    let identity = if sweep.identity.is_empty() {
-                        sweep.module.as_str()
-                    } else {
-                        sweep.identity.as_str()
-                    };
                     let group = groups
                         .entry((identity, sweep.export.as_str()))
-                        .or_insert_with(|| (sweep.module.as_str(), BTreeMap::new(), false));
-                    group.2 |= sweep.configured;
+                        .or_insert_with(|| (sweep.module.as_str(), BTreeMap::new()));
                     group
                         .1
                         .entry((job.queue_file.clone(), job.queue_name.clone(), key.clone()))
@@ -67,8 +70,8 @@ pub(crate) fn findings(
     }
     groups
         .into_iter()
-        .filter(|(_, (_, _, configured))| *configured)
-        .filter_map(|((_, export), (module, sites, _))| finding(root, module, export, sites))
+        .filter(|(key, _)| configured_groups.contains(key))
+        .filter_map(|((_, export), (module, sites))| finding(root, module, export, sites))
         .collect()
 }
 

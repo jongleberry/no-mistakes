@@ -140,6 +140,7 @@ fn type_imports_in_exported_symbol_scopes_are_reachable() {
                      is_require: false,
                 }],
                 imports: vec![],
+                incomplete_cjs_exports: false,
             },
         )),
         ..Default::default()

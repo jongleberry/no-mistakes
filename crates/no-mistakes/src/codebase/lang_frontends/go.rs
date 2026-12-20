@@ -69,6 +69,7 @@ fn parse_go_file(
         queue_enqueues: extract_named(&text, asynq_task_re(), &in_code),
         queue_workers: extract_named(&text, asynq_handle_re(), &in_code),
         mods: Vec::new(),
+        ..Default::default()
     })
 }
 

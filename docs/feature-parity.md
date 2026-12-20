@@ -512,8 +512,15 @@ v1 is the Swift/.NET bar plus the named key feature for each stack: a module
 graph, `tests plan`, and either HTTP routes or queues. SwiftPM and NuGet
 dependency artifacts participate in semantic native test planning. `symbols`,
 `call-sites`, and `dead-exports` answer from those language facts for Swift,
-.NET, Python, Go, Rust, Rails, PHP, Java, Kotlin, Elixir, and Dart. Symbols use
-declaration locations, and call sites use one row per proven referencing file.
+.NET, Python, Go, Rust, Rails, PHP, Java, Kotlin, Elixir, and Dart across the
+CLI, standalone N-API, and batched `analyzeProject()`. Symbols use declaration
+locations, and call sites use one row per proven referencing file. For Rust,
+Swift, and .NET, `symbols` reports accurate declaration kinds (supporting
+`--kind` filtering), masks string literals so literal text never creates false
+references, extracts lowercase function/method/call references (plus Rust
+`pub const`/`pub static`/`pub use`/`macro_rules!`, Swift `macro`, and C#
+`delegate`/members), and supports `symbols --mode signature-impact`. `effects`
+explicitly rejects non-TS/JS entry files.
 Playwright, React, Next.js fetches, and applying every remaining rule family to every language it
 can (beyond the 6 shipped Rust SQLx and 4 shipped Python psycopg PostgreSQL rules, tracked in
 [#4740](https://github.com/jongleberry/no-mistakes/issues/4740)) are later work. Aside from the
@@ -649,7 +656,9 @@ graphs. Use `dependents --relationship <lang>` for those.
 `symbols`, `exports-of`, `dead-exports`, and `call-sites`. For Swift, .NET,
 Python, Go, Rust, Rails, PHP, Java, Kotlin, Elixir, and Dart, `symbols`,
 `call-sites`, and `dead-exports` answer from the same language reference facts
-that build the canonical graph. `exports-of` and `importers` stay TypeScript.
+that build the canonical graph across CLI, N-API, and batched `analyzeProject()`.
+Rust, Swift, and .NET emit accurate declaration kinds for `--kind` filtering and
+support `--mode signature-impact`. `exports-of` and `importers` stay TypeScript.
 Aside from the shipped `no-mistakes swift importers|test-targets` CLI, no
 additional per-language CLIs are planned.
 
@@ -866,6 +875,12 @@ Go support is the language frontend. Asynq is the queue extractor. Configured
 | Queues           | BullMQ job name     | Asynq `NewTask("mail:welcome", …)` / `HandleFunc("mail:welcome", …)`; Kafka static topics |
 | Lockfile         | npm-family          | `go.mod` require directives (`lockfile diff`; not `go.sum`)                               |
 
+The transaction rule checks direct Go Asynq submissions inside configured
+inline transaction callbacks. A local `asynq.NewClient` and a literal
+`client.Enqueue(asynq.NewTask("mail", payload))` establish a submission.
+Task creation alone still contributes only graph evidence. Deferred calls,
+wrappers, dynamic names, and retry and worker options remain outside this check.
+
 Asynq task type strings are the virtual job identity, same as a BullMQ job
 name. A producer file gets `queue-enqueue`; the handler file gets
 `queue-worker`.
@@ -972,8 +987,11 @@ identity.
 Rust v1 is a language frontend at the Swift/.NET bar: configured
 `tests.rust.packages` emit `rust-use` / `rust-mod` / `rust-package` edges,
 `tests plan cargo` selects crate tests, and static Axum / Actix / Rocket
-registrations emit `route` edges. `symbols`, `call-sites`, and `dead-exports`
-answer from those `rust-use` facts. `Cargo.lock` diffs participate in
+registrations emit `route` edges. `symbols`, `call-sites`, `dead-exports`,
+and `symbols --mode signature-impact` answer from `syn`-backed declarations and
+references (with syntax-masked fallback when a file fails to parse), covering
+lowercase `pub fn`, `pub const`, `pub static`, `pub use`, and `macro_rules!`
+while excluding string literals and doc comments. `Cargo.lock` diffs participate in
 `lockfile diff`. Six PostgreSQL rules (`postgres-bounded-statements`,
 `postgres-explicit-columns`, `postgres-no-offset`,
 `postgres-no-transformed-uuid-predicates`, `postgres-lock-written-rows-only`,
@@ -1712,6 +1730,13 @@ check reports share the same static Oxlint and ESLint configuration support.
 [`test-correspondence`](rules/test-correspondence.md) checks test location and subject through CLI and asynchronous Node check reports. It supports Rust, TS/JS, Python, Go, Ruby, PHP, Java, Kotlin, Elixir, Dart, Swift, and C#.
 
 The opt-in [`dynamodb-access-safety`](rules/dynamodb-access-safety.md) rule, [`dynamodb analyze`](cli/dynamodb-analyze.md), and async `analyzeDynamodb()` share static AWS SDK DynamoDB fact extraction and validation across Rust (`aws-sdk-dynamodb`) and TypeScript/JavaScript (`@aws-sdk/client-dynamodb`, `@aws-sdk/lib-dynamodb`) without requiring live AWS credentials.
+
+Go SDK v2 support covers direct `Scan`, `Query`, and `GetItem` calls on local
+clients built with `dynamodb.New` or `NewFromConfig`. Inline input literals
+supply table, index, key condition, filter, limit and consistency facts.
+Go requires explicit rule selection. The check flags an unbounded `HasMorePages`
+loop whose only statement fetches the next page. Other loops and wrappers
+do not establish safety. Other native SDKs remain unsupported.
 
 The opt-in [`dynamodb-access-budgets`](rules/dynamodb-access-budgets.md) rule, [`dynamodb budgets`](cli/dynamodb-budgets.md), and async `dynamodbBudgets()` evaluate sanitized synthetic and runtime metrics against cost, amplification, capacity, and fault-resilience budgets without live AWS credentials.
 

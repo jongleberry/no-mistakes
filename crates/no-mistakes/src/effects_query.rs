@@ -93,6 +93,17 @@ fn runtime_edges() -> HashSet<EdgeKind> {
     ])
 }
 
+fn ensure_ts_entry(root: &Path, entry: &Path) -> Result<()> {
+    if let Some(lang) = crate::codebase::queries::lang_refs::language_label(entry) {
+        let entry_abs = crate::config::resolve(root, entry);
+        bail!(
+            "effects only analyzes TypeScript/JavaScript entry files; {} is a {lang} file",
+            relative_slash_path(root, &entry_abs)
+        );
+    }
+    Ok(())
+}
+
 /// Run the `effects <kind>` query.
 pub fn run(
     root: &Path,
@@ -105,6 +116,7 @@ pub fn run(
 ) -> Result<EffectsReport> {
     let root = normalize_path(root);
     let root = root.canonicalize().unwrap_or(root);
+    ensure_ts_entry(&root, entry)?;
     let entry_abs = crate::config::resolve(&root, entry);
     let allowed = runtime_edges();
     let crate::codebase::dependencies::query::PreparedQueryGraph {

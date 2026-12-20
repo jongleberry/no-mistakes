@@ -240,20 +240,29 @@ fn nextjs_no_interrupt_below_loading_factory_snapshot() {
         &[],
         &["--include-suppressed"],
     );
-    let incomplete = &reports["factory"]["report"]["incomplete"];
+    let incomplete = reports["factory"]["report"]["incomplete"]
+        .as_array()
+        .unwrap();
+    let files: Vec<_> = incomplete
+        .iter()
+        .map(|entry| entry["file"].as_str().unwrap())
+        .collect();
     assert_eq!(
-        incomplete[0]["file"], "web/app/account/page.tsx",
-        "{incomplete}"
+        files,
+        vec![
+            "web/app/account/page.tsx",
+            "web/app/imported-factory/page.tsx",
+            "web/app/reexport-factory/page.tsx",
+        ]
     );
-    assert!(incomplete[0]["message"]
-        .as_str()
-        .unwrap()
-        .contains("makePage"));
-    assert_eq!(incomplete.as_array().unwrap().len(), 1);
+    for entry in incomplete {
+        assert!(entry["message"].as_str().unwrap().contains("makePage"));
+    }
     let suppressed = &reports["factory"]["report"]["suppressed"];
-    assert_eq!(suppressed.as_array().unwrap().len(), 1);
+    assert_eq!(suppressed.as_array().unwrap().len(), 2);
     assert_eq!(suppressed[0]["domain"], "incomplete");
     assert_eq!(suppressed[0]["rule"], "nextjs-no-interrupt-below-loading");
     assert_eq!(suppressed[0]["file"], "web/app/disabled/page.tsx");
+    assert_eq!(suppressed[1]["file"], "web/app/suppressed/page.tsx");
     assert_eq!(suppressed[0]["directive"]["kind"], "file");
 }

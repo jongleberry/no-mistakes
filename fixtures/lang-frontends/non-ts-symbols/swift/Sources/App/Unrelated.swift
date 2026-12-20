@@ -1,0 +1,3 @@
+struct Unrelated {
+    func unusedSwiftFunc() {}
+}

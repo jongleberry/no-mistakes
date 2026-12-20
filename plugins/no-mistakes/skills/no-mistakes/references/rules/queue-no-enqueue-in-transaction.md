@@ -341,3 +341,11 @@ Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an anal
 
 [`no-single-enqueue-in-loop`](no-single-enqueue-in-loop.md) checks for
 per-item publishes that should use a bulk API.
+
+## Go Asynq
+
+Use publisher module `github.com/hibiken/asynq` and export `Enqueue`.
+Set `transactions` to the imported transaction package path, exported
+function and zero-based callback argument. The check follows a local
+`NewClient` into an inline callback with a literal `NewTask` argument passed directly or through a stable local.
+Move the submission after commit or use a transactional outbox.

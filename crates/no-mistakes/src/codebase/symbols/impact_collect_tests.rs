@@ -32,6 +32,7 @@ fn exported_symbol_for_local_skips_re_exports_and_type_exports() {
             },
         ],
         imports: vec![],
+        incomplete_cjs_exports: false,
     };
 
     assert_eq!(
@@ -66,6 +67,7 @@ fn target_local_names_skips_type_only_imports_and_empty_export_sets() {
             is_type_only: true,
             is_require: false,
         }],
+        incomplete_cjs_exports: false,
     };
     let mut target_symbols =
         BTreeMap::from([(target.clone(), BTreeSet::from(["parseDate".to_string()]))]);

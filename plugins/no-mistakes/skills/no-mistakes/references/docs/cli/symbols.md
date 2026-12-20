@@ -60,11 +60,15 @@ Node API: `symbols(options)`.
 
 For a configured Swift, .NET, Python, Go, Rust, Rails, PHP, Java, Kotlin,
 Elixir, or Dart file, `symbols` lists declarations from the same language facts
-that build the canonical graph. Each export is `kind: "declaration"` with the
-line where the frontend recorded the declaration. `--include imports` lists recorded
-import specifiers, not named bindings. `--kind` stays a TypeScript filter, so a
-language file passed with `--kind` has no exports. `--mode signature-impact`
-stays TypeScript and errors on a language file. Pass only language files, or
-only TypeScript files, in one call. The file must sit in the configured
-`tests.*.packages`, `modules`, `apps`, or `dotnet.projects` list.
-`Package.swift` is not a symbol target. A language file outside that list errors.
+that build the canonical graph across CLI, standalone N-API, and batched
+`analyzeProject()`. Rust, Swift, and .NET emit accurate declaration kinds
+(`function`, `struct`, `class`, `enum`, `interface`, `type`, `const`, `let`,
+`var`, `module`, `macro`, `property`, `delegate`, `re-export`) so `--kind`
+filtering works on them, and support `--mode signature-impact` using language
+reference facts. Other language frontends still emit `kind: "declaration"` (so
+`--kind` returns no exports for them) and reject `--mode signature-impact`.
+`--include imports` lists recorded import specifiers, not named bindings. Pass
+only language files, or only TypeScript files, in one call. The file must sit
+in the configured `tests.*.packages`, `modules`, `apps`, or `dotnet.projects`
+list. `Package.swift` is not a symbol target. A language file outside that list
+errors.

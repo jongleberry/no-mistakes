@@ -19,7 +19,7 @@ fn process_export_default_declaration(
         ExportDefaultDeclarationKind::Identifier(id) => id.name.as_str().to_string(),
         _ => "default".to_string(),
     };
-    push_default_export_dedup(out, name, line, is_type_only);
+    push_default_export_dedup(&mut out.exports, name, line, is_type_only);
 }
 
 fn process_ts_import_equals(
@@ -62,16 +62,17 @@ fn process_ts_export_assignment(
     assign: &TSExportAssignment<'_>,
     source: &str,
     shadowed: &ShadowedCjs,
-    out: &mut FileSymbols,
+    cjs: &mut CjsExportState,
 ) {
     let line = byte_offset_to_line(source, assign.span.start as usize);
     let rhs = assign.expression.get_inner_expression();
     if let Expression::ObjectExpression(obj) = rhs {
-        if push_object_exports(obj, line, shadowed, out) {
+        let outcome = push_object_exports(obj, line, shadowed, cjs);
+        if outcome.emitted || outcome.unenumerable {
             return;
         }
     }
-    push_default_export_dedup(out, default_expr_name(rhs), line, false);
+    push_default_export_dedup(&mut cjs.exports, default_expr_name(rhs), line, false);
 }
 
 fn process_export_all_declaration(

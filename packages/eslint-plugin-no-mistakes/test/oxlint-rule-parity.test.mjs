@@ -187,3 +187,20 @@ it("checks client methods by imported binding under the configured root", async 
   }
   await expect(snapshotDocument(findings)).toMatchFileSnapshot("snapshots/client-methods.snap");
 });
+
+it("matches ESLint and Oxlint on configured sequential await gates", async () => {
+  const rule = "no-sequential-independent-awaits";
+  const cwd = resolve(fixtures, "eslint-snippets", "fixture", rule);
+  const file = "custom.mjs";
+  const config = "oxlint-custom.json";
+  const { rules } = JSON.parse(readFileSync(resolve(cwd, config), "utf8"));
+  const oxlint = lintWithOxlint([file], cwd, config);
+  const source = readFileSync(resolve(cwd, file), "utf8");
+  const eslint = pluginFindings(source, rule, rules[`no-mistakes/${rule}`][1], file);
+  expect(oxlint.map(({ line, message }) => [line, message])).toEqual(
+    eslint.map(({ line, message }) => [line, message]),
+  );
+  await expect(snapshotDocument(oxlint)).toMatchFileSnapshot(
+    "snapshots/oxlint-diagnostics/no-sequential-independent-awaits-custom.snap",
+  );
+});

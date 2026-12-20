@@ -163,7 +163,9 @@ pub(super) fn finalize(
     })?;
     let failures = inputs.session.check_failures();
     for failure in &failures {
-        if failure.consumer == no_mistakes::codebase::rules::finite_set_consistency::RULE_ID {
+        if failure.consumer == no_mistakes::codebase::rules::finite_set_consistency::RULE_ID
+            || failure.message == no_mistakes::codebase::dependencies::extract::VALUE_FLOW_EXCLUDED
+        {
             if let Some(file) = &failure.file {
                 results.warnings.push(format!(
                     "{} `{}`: {}",

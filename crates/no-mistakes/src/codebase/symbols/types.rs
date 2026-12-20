@@ -30,9 +30,38 @@ pub enum ExportKindArg {
     Enum,
     Default,
     ReExport,
+    Struct,
+    Module,
+    Macro,
+    Property,
+    Delegate,
 }
 
 impl ExportKindArg {
+    pub(crate) fn as_str(self) -> &'static str {
+        match self {
+            Self::Function => "function",
+            Self::Class => "class",
+            Self::Const => "const",
+            Self::Let => "let",
+            Self::Var => "var",
+            Self::Type => "type",
+            Self::Interface => "interface",
+            Self::Enum => "enum",
+            Self::Default => "default",
+            Self::ReExport => "re-export",
+            Self::Struct => "struct",
+            Self::Module => "module",
+            Self::Macro => "macro",
+            Self::Property => "property",
+            Self::Delegate => "delegate",
+        }
+    }
+
+    pub(crate) fn matches_lang_kind(self, kind: &str) -> bool {
+        self.as_str() == kind
+    }
+
     /// Returns `true` iff this arg matches the given `ExportKind` extracted from a file.
     fn matches(&self, k: &ExportKind) -> bool {
         matches!(

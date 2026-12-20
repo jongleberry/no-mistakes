@@ -12,6 +12,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "consumer": "nextjs-no-interrupt-below-loading",
           "file": "web/app/account/page.tsx",
           "message": "Cannot analyze the default component returned by makePage(). Export a function component directly so navigation interrupts can be traced."
+        },
+        {
+          "consumer": "nextjs-no-interrupt-below-loading",
+          "file": "web/app/imported-factory/page.tsx",
+          "message": "Cannot analyze the default component returned by makePage(). Export a function component directly so navigation interrupts can be traced."
+        },
+        {
+          "consumer": "nextjs-no-interrupt-below-loading",
+          "file": "web/app/reexport-factory/page.tsx",
+          "message": "Cannot analyze the default component returned by makePage(). Export a function component directly so navigation interrupts can be traced."
         }
       ],
       "integration": [],
@@ -29,6 +39,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "reason": "Cannot analyze the default component returned by makePage(). Export a function component directly so navigation interrupts can be traced.",
           "rule": "nextjs-no-interrupt-below-loading",
           "sourceFile": "web/app/disabled/page.tsx"
+        },
+        {
+          "directive": {
+            "kind": "file",
+            "line": 1
+          },
+          "domain": "incomplete",
+          "file": "web/app/suppressed/page.tsx",
+          "reason": "Cannot analyze the default component returned by makePage(). Export a function component directly so navigation interrupts can be traced.",
+          "rule": "nextjs-no-interrupt-below-loading",
+          "sourceFile": "web/app/suppressed/page.tsx"
         }
       ],
       "warnings": []

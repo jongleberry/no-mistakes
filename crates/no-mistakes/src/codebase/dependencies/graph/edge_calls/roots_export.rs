@@ -25,6 +25,23 @@ impl DepGraph {
         }
     }
 
+    pub(crate) fn resolve_exported_value_binding(
+        &self,
+        file: &std::path::Path,
+        symbol: &str,
+    ) -> Option<(&std::path::Path, &str)> {
+        let key = (
+            crate::codebase::ts_resolver::normalize_path(file),
+            symbol.to_owned(),
+        );
+        match self.callable_export_resolutions.get(&key)? {
+            ExportedCallableResolution::Value(target_file, local) => {
+                Some((target_file.as_path(), local.as_str()))
+            }
+            _ => None,
+        }
+    }
+
     fn unique_callable_node(
         &self,
         file: &std::path::Path,

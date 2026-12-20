@@ -44,7 +44,7 @@ no-mistakes symbols src/api.mts --symbol handler --mode signature-impact --json
 | --------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `--root <PATH>`       | cwd                          | Project root                                                                                                                                            |
 | `--tsconfig <FILE>`   | discovered config, else root | Force one tsconfig. Omit it to use the config that owns each file among the discovered configs; otherwise the root tsconfig                             |
-| `--kind <KIND>`       | all                          | Only include exports of this kind (repeatable). Values: `function`, `class`, `const`, `let`, `var`, `type`, `interface`, `enum`, `default`, `re-export` |
+| `--kind <KIND>`       | all                          | Only include exports of this kind (repeatable). Values: `function`, `class`, `const`, `let`, `var`, `type`, `interface`, `enum`, `default`, `re-export`, `struct`, `module`, `macro`, `property`, `delegate` |
 | `--include <SECTION>` | `exports`                    | What to emit: `exports`, `imports`, or `both`                                                                                                           |
 | `--mode <MODE>`       | `list`                       | `list` keeps the normal symbol listing; `signature-impact` reports definition, exports, callers, and suggested tests for one symbol                     |
 | `--symbol <SYMBOL>`   | none                         | Required with `--mode signature-impact`                                                                                                                 |
@@ -105,7 +105,7 @@ src/queues.mts:3:withRetry
 - For imports, `resolved` is similarly project-relative when resolvable; absent for bare specifiers
 - Default `--include` is `exports` because the most common question is "what does this module expose?"
 - `--kind` filter only applies to exports, not imports
-- `--mode signature-impact` requires exactly one file and one exported symbol
+- `--mode signature-impact` requires exactly one file and one exported symbol (supported for TypeScript, Rust, Swift, and .NET)
 - Source text is decoded lossily before parsing. Signature-impact JSON includes
   `unanalyzed: [{ file, reason }]` and an `unanalyzed-files` warning for unrelated
   failures with retained source. Failures that could change the target result are errors:

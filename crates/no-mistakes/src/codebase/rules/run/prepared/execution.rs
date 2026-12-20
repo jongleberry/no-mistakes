@@ -18,6 +18,7 @@ mod helpers;
 mod independent;
 mod independent_collect;
 mod outcomes;
+pub use outcomes::partial_graph_plan;
 mod source_store;
 use helpers::{required_graph_facts, suppress_findings};
 use no_mistakes_rule_kernel::run::finalize_findings;
@@ -91,11 +92,8 @@ pub(super) fn run(
     {
         graph_plan = Prerequisite::Failed(failures);
     }
-    if matches!(graph_plan, Prerequisite::Failed(_))
-        && session.partial_checks_enabled()
-        && session.check_consumer_ready(FORBIDDEN_DEPENDENCIES)
-    {
-        if let Some(plan) = forbidden_dependencies::eligible_partial_graph_plan(config) {
+    if matches!(graph_plan, Prerequisite::Failed(_)) {
+        if let Some(plan) = outcomes::partial_graph_plan(config, &session) {
             graph_plan = Prerequisite::Ready(Some(plan));
         }
     }

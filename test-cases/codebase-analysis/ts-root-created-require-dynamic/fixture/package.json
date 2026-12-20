@@ -1,0 +1,12 @@
+{
+  "name": "root-dyn",
+  "exports": {
+    "./target": {
+      "require": "./src/target.cjs",
+      "import": "./src/target.mjs"
+    }
+  },
+  "imports": {
+    "#self": "root-dyn/target"
+  }
+}

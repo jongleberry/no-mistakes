@@ -76,17 +76,13 @@ pub fn analyze(options: &DynamodbAnalyzeOptions) -> Result<DynamodbAnalyzeReport
     let mut rust_files = Vec::new();
     for path in files {
         let rel = relative_slash_path(&root, &path);
-        let is_rs = path.extension().and_then(|e| e.to_str()) == Some("rs");
+        let language = ddb::language(&path);
         let source = match sources.read_source_path(&path) {
             Ok(src) => src,
             Err(error) => {
                 extracted.push(DynamoFileFacts {
                     file: rel,
-                    language: if is_rs {
-                        DynamoLanguage::Rust
-                    } else {
-                        DynamoLanguage::TypeScript
-                    },
+                    language,
                     operations: Vec::new(),
                     unresolved_send_lines: Vec::new(),
                     parse_error: Some(format!("{error:#}")),
@@ -94,13 +90,17 @@ pub fn analyze(options: &DynamodbAnalyzeOptions) -> Result<DynamodbAnalyzeReport
                 continue;
             }
         };
-        if is_rs {
+        if language == DynamoLanguage::Go {
+            let facts = sources.go_dynamo(&path, &rel, &source);
+            if facts.has_evidence() {
+                extracted.push(facts);
+            }
+        } else if language == DynamoLanguage::Rust {
             rust_files.push((rel, source));
         } else if no_mistakes_dynamodb_engine::ts::has_ts_dynamodb_hint(&source, &wrappers) {
             ts_scans.insert(path, vec![wrappers.clone()]);
         }
     }
-
     let rust_extracted: Vec<DynamoFileFacts> = rust_files
         .into_par_iter()
         .map(|(rel, source)| {

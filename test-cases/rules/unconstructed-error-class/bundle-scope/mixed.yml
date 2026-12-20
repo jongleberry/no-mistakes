@@ -1,0 +1,13 @@
+version: 2
+rules:
+  - rule: unconstructed-error-class
+    scope: repository
+    include: ["src/**", "dist/**"]
+  - rule: forbidden-dependencies
+    scope: repository
+    include: ["src/**", "dist/**"]
+    options:
+      roots: ["dist/vendor.min.js"]
+      forbiddenFiles: ["src/app.mts"]
+      relationships: [import]
+valueFlowExclude: ["dist/vendor.min.js"]

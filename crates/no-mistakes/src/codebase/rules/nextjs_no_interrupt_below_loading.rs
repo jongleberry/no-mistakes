@@ -132,7 +132,13 @@ pub(crate) fn check(
                 .unwrap_or_default();
             if entries.is_empty() {
                 prerequisites::check_factory(
-                    root, shared, file, sources, session, &mut suppressed,
+                    root,
+                    graph,
+                    shared,
+                    file,
+                    sources,
+                    session,
+                    &mut suppressed,
                 )?;
             }
             let message = rule.message.as_deref().unwrap_or(

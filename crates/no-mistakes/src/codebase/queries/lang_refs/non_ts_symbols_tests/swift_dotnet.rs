@@ -1,0 +1,137 @@
+use super::{
+    call_val, caller_files, dead_row, dead_val, export_kind, export_names, impact_val, root,
+    symbols_val,
+};
+use crate::codebase::symbols::ExportKindArg;
+
+#[test]
+fn swift_kinds_masked_strings_macro_lowercase_calls_and_impact() {
+    let root = root();
+    let file = "swift/Sources/App/Greeter.swift";
+    let syms = symbols_val(&root, file, Vec::new());
+    for (name, kind) in [
+        ("Greeter", "struct"),
+        ("GreeterClient", "class"),
+        ("GreetingProtocol", "interface"),
+        ("GreetingTone", "enum"),
+        ("GreetingAlias", "type"),
+        ("formatGreeting", "function"),
+        ("defaultPrefix", "let"),
+        ("currentTone", "var"),
+        ("greetingMacro", "macro"),
+    ] {
+        assert_eq!(export_kind(&syms, name), kind, "{name}");
+    }
+    let macros = symbols_val(&root, file, vec![ExportKindArg::Macro]);
+    assert_eq!(export_names(&macros), vec!["greetingMacro"]);
+
+    let dead = dead_val(
+        &root,
+        file,
+        &[
+            "formatGreeting",
+            "greetingMacro",
+            "Greeter",
+            "stringOnlySwiftFunc",
+            "unusedSwiftFunc",
+        ],
+    );
+    assert_eq!(dead_row(&dead, "formatGreeting")["referenced"], true);
+    assert_eq!(dead_row(&dead, "greetingMacro")["referenced"], true);
+    assert_eq!(dead_row(&dead, "Greeter")["referenced"], true);
+    assert_eq!(dead_row(&dead, "stringOnlySwiftFunc")["referenced"], false);
+    assert_eq!(dead_row(&dead, "unusedSwiftFunc")["referenced"], false);
+
+    let impact = impact_val(&root, file, "formatGreeting");
+    assert_eq!(
+        caller_files(&impact["productionCallers"]),
+        vec!["swift/Sources/App/Caller.swift"]
+    );
+    assert_eq!(
+        caller_files(&impact["testCallers"]),
+        vec!["swift/Tests/AppTests/GreeterTests.swift"]
+    );
+    assert_eq!(
+        caller_files(&impact["suggestedTests"]),
+        vec!["swift/Tests/AppTests/GreeterTests.swift"]
+    );
+}
+
+#[test]
+fn dotnet_kinds_members_private_exclusion_string_mask_and_impact() {
+    let root = root();
+    let file = "dotnet/App/Greeter.cs";
+    let syms = symbols_val(&root, file, Vec::new());
+    for (name, kind) in [
+        ("Greeter", "class"),
+        ("GreetingBadge", "struct"),
+        ("IGreetingService", "interface"),
+        ("GreetingMode", "enum"),
+        ("GreetingFormatter", "delegate"),
+        ("DefaultGreeting", "const"),
+        ("GreetingPrefix", "property"),
+        ("Items", "property"),
+        ("FormatGreeting", "function"),
+        ("FetchPairAsync", "function"),
+        ("UnusedMethod", "function"),
+    ] {
+        assert_eq!(export_kind(&syms, name), kind, "{name}");
+    }
+    assert!(!export_names(&syms).contains(&"PrivateHelper"));
+    let delegates = symbols_val(&root, file, vec![ExportKindArg::Delegate]);
+    assert_eq!(export_names(&delegates), vec!["GreetingFormatter"]);
+
+    let dead = dead_val(
+        &root,
+        file,
+        &["FormatGreeting", "Items", "FetchPairAsync", "UnusedMethod"],
+    );
+    assert_eq!(dead_row(&dead, "FormatGreeting")["referenced"], true);
+    assert_eq!(dead_row(&dead, "Items")["referenced"], true);
+    assert_eq!(dead_row(&dead, "FetchPairAsync")["referenced"], true);
+    assert_eq!(dead_row(&dead, "UnusedMethod")["referenced"], false);
+
+    let pair_impact = impact_val(&root, file, "FetchPairAsync");
+    assert_eq!(
+        caller_files(&pair_impact["productionCallers"]),
+        vec!["dotnet/App/Caller.cs"]
+    );
+
+    let impact = impact_val(&root, file, "FormatGreeting");
+    assert_eq!(
+        caller_files(&impact["productionCallers"]),
+        vec!["dotnet/App/Caller.cs"]
+    );
+    assert_eq!(
+        caller_files(&impact["testCallers"]),
+        vec!["dotnet/App.Tests/GreeterTests.cs"]
+    );
+    assert_eq!(
+        caller_files(&impact["suggestedTests"]),
+        vec!["dotnet/App.Tests/GreeterTests.cs"]
+    );
+
+    let a_dead = dead_val(&root, "dotnet/App/RunnerA.cs", &["Run"]);
+    assert_eq!(dead_row(&a_dead, "Run")["referenced"], false);
+    assert_eq!(dead_row(&a_dead, "Run")["importerCount"], 0);
+    assert!(call_val(&root, "dotnet/App/RunnerA.cs", "Run")["callSites"]
+        .as_array()
+        .unwrap()
+        .is_empty());
+    assert!(
+        caller_files(&impact_val(&root, "dotnet/App/RunnerA.cs", "Run")["productionCallers"])
+            .is_empty()
+    );
+
+    let b_dead = dead_val(&root, "dotnet/App/RunnerB.cs", &["Run"]);
+    assert_eq!(dead_row(&b_dead, "Run")["referenced"], true);
+    assert_eq!(dead_row(&b_dead, "Run")["importerCount"], 1);
+    assert_eq!(
+        caller_files(&call_val(&root, "dotnet/App/RunnerB.cs", "Run")["callSites"]),
+        vec!["dotnet/App/RunnerCaller.cs"]
+    );
+    assert_eq!(
+        caller_files(&impact_val(&root, "dotnet/App/RunnerB.cs", "Run")["productionCallers"]),
+        vec!["dotnet/App/RunnerCaller.cs"]
+    );
+}

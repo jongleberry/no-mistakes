@@ -64,7 +64,16 @@ fn saved_single_flight_fixtures_report_their_configured_targets() {
         ("loop-outer-break", &[]),
         ("module-distinct", &[]),
         ("module-reexport", &["shared/maintenance.ts#sweep"]),
+        ("module-reexport-alias", &["shared/maintenance.ts#sweep"]),
+        ("module-reexport-alias-counter", &[]),
         ("module-reexport-counter", &[]),
+        (
+            "module-reexport-default",
+            &["shared/maintenance.ts#default"],
+        ),
+        ("module-reexport-default-counter", &[]),
+        ("module-reexport-unresolved", &[]),
+        ("module-reexport-unresolved-counter", &[]),
         ("module-same", &["shared/maintenance.ts#sweep"]),
         ("nested-break", &["@fixture/maintenance#sweep"]),
         ("outer-break", &[]),
@@ -117,4 +126,32 @@ fn queue_library_provenance_covers_aliases_imports_and_factories() {
             "{fixture}: {libraries:?}"
         );
     }
+}
+
+#[test]
+fn unresolved_reexport_origin_reports_only_configured_abstention() {
+    use no_mistakes_rules_queues::types::DiagnosticKind;
+
+    let unresolved = analyze_project(&fixture("module-reexport-unresolved"), None, &[]).unwrap();
+    let abstentions: Vec<_> = unresolved
+        .diagnostics
+        .iter()
+        .filter(|diag| diag.kind == DiagnosticKind::CheckAbstention)
+        .collect();
+    assert_eq!(abstentions.len(), 1, "{abstentions:?}");
+    assert_eq!(abstentions[0].file, "b/family.ts");
+    assert_eq!(abstentions[0].line, 9);
+    assert!(
+        abstentions[0].message.contains("shared/index.ts#sweep"),
+        "{abstentions:?}"
+    );
+
+    let counter =
+        analyze_project(&fixture("module-reexport-unresolved-counter"), None, &[]).unwrap();
+    let counter_abstentions: Vec<_> = counter
+        .diagnostics
+        .iter()
+        .filter(|diag| diag.kind == DiagnosticKind::CheckAbstention)
+        .collect();
+    assert!(counter_abstentions.is_empty(), "{counter_abstentions:?}");
 }

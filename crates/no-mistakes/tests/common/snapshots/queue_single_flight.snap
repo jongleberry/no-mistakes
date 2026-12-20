@@ -425,7 +425,103 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "module-reexport-alias": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [
+        {
+          "file": "a/daily.ts",
+          "job": null,
+          "kind": "single-flight-ordering",
+          "line": 5,
+          "message": "shared/maintenance.ts#sweep can run concurrently under ordering keys \"cleanup\" at a/daily.ts:5 and \"retention\" at b/family.ts:5. Use one ordering key for both enqueues.",
+          "queueFile": null,
+          "queueName": null,
+          "sourceLine": "queue.add(\"daily\", {}, { ordering: { key: \"cleanup\", concurrency: 1 } });"
+        }
+      ],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "module-reexport-alias-counter": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "module-reexport-counter": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "module-reexport-default": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [
+        {
+          "file": "a/daily.ts",
+          "job": null,
+          "kind": "single-flight-ordering",
+          "line": 5,
+          "message": "shared/maintenance.ts#default can run concurrently under ordering keys \"cleanup\" at a/daily.ts:5 and \"retention\" at b/family.ts:5. Use one ordering key for both enqueues.",
+          "queueFile": null,
+          "queueName": null,
+          "sourceLine": "queue.add(\"daily\", {}, { ordering: { key: \"cleanup\", concurrency: 1 } });"
+        }
+      ],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "module-reexport-default-counter": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "module-reexport-unresolved": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "queues-check: b/family.ts:9 single-flight-ordering was not judged for `shared/index.ts#sweep` because its defining export did not resolve"
+      ]
+    }
+  },
+  "module-reexport-unresolved-counter": {
     "exitCode": 0,
     "report": {
       "advisories": [],

@@ -32,8 +32,10 @@ pub fn build_report_and_relationships<S: TestScopeMatcher>(
     let worker_index = checks::index_workers(&workers);
     let wildcards = checks::wildcard_queues(&workers);
     let mut relationships = Vec::new();
-    let mut check = crate::single_flight::findings(root, &producer_index, &workers, test_scope);
+    let (mut check, single_flight_diagnostics) =
+        crate::single_flight::findings(root, &producer_index, &workers, test_scope);
     let mut report_diagnostics = diagnostics(root, facts, &producers, &workers, test_scope);
+    report_diagnostics.extend(single_flight_diagnostics);
     for (job, producers_for_job) in &producer_index {
         let workers_for_job = worker_index.get(job).cloned().unwrap_or_default();
         if workers_for_job.is_empty() && !wildcards.contains(&checks::queue_key(job)) {

@@ -125,3 +125,40 @@ fn batch_check_fact_collection_handles_native_suppressions_without_oxc() {
     assert!(findings.iter().any(|f| f.file == "Sources/App.swift"));
     assert_eq!(observer.snapshot().work.get("parse.files"), None);
 }
+
+#[test]
+fn batch_preserves_both_native_payloads_alongside_supplemental_typescript() {
+    use crate::codebase::check_facts::{
+        collect_check_fact_batch_with_session, BatchCheckFactRequest, FamilyPathScope,
+    };
+    let root = native_fixture().canonicalize().unwrap();
+    let native = root.join("src/Overlap.cs");
+    let extra = crate::test_support::rule_fixture_root(RULE_ID)
+        .join("src/quoted.ts")
+        .canonicalize()
+        .unwrap();
+    let sources = super::super::source_store_for_files(&[native.clone(), extra.clone()]);
+    let paths = Arc::new([native.clone()].into_iter().collect());
+    let session = crate::codebase::analysis_session::AnalysisSession::disabled();
+    let maps = collect_check_fact_batch_with_session(
+        &session,
+        vec![BatchCheckFactRequest {
+            root,
+            files: vec![native.clone()],
+            graph_files: Vec::new(),
+            plan: CheckFactPlan {
+                production_import_paths: Arc::clone(&paths),
+                lint_suppression_paths: paths,
+                nested_control_paths: Arc::new([extra.clone()].into_iter().collect()),
+                ..Default::default()
+            },
+            integration_discovery: FamilyPathScope::All,
+            playwright: None,
+            sources,
+        }],
+    );
+    let facts = maps[0].ts.get(&native).unwrap();
+    assert!(facts.production_imports.is_some());
+    assert!(facts.lint_suppressions.is_some());
+    assert!(maps[0].ts.contains_key(&extra));
+}

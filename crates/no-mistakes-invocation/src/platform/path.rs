@@ -182,5 +182,7 @@ pub const fn metadata_proves_path_spelling() -> bool {
     cfg!(not(any(windows, target_os = "macos")))
 }
 
+pub mod canonical_prefix;
+
 #[cfg(test)]
 mod tests;

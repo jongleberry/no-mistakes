@@ -37,6 +37,38 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "identity.rs",
+          "line": 30,
+          "message": "Rust test `reexported_actix_rt` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "identity.rs",
+          "line": 34,
+          "message": "Rust test `reexported_async_std` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "identity.rs",
+          "line": 38,
+          "message": "Rust test `reexported_rstest` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "identity.rs",
+          "line": 42,
+          "message": "Rust test `reexported_tokio` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "identity.rs",
           "line": 7,
           "message": "Rust test `ignored_actix_rt` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
           "rule": "test-no-skips",

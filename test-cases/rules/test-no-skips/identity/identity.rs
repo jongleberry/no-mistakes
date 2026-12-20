@@ -18,3 +18,34 @@ fn ignored_rstest() {}
 #[tokio::test]
 #[ignore]
 async fn ignored_tokio() {}
+
+mod shim {
+    pub use actix_rt;
+    pub use async_std;
+    pub use rstest;
+    pub use tokio;
+}
+
+#[shim::actix_rt::test]
+#[ignore]
+async fn reexported_actix_rt() {}
+
+#[shim::async_std::test]
+#[ignore]
+async fn reexported_async_std() {}
+
+#[shim::rstest]
+#[ignore]
+fn reexported_rstest() {}
+
+#[shim::tokio::test]
+#[ignore]
+async fn reexported_tokio() {}
+
+mod private_shim {
+    use tokio;
+}
+
+#[private_shim::tokio::test]
+#[ignore]
+async fn inaccessible_tokio() {}

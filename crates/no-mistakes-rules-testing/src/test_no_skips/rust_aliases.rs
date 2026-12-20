@@ -79,8 +79,9 @@ impl ModuleUseIndex {
             .and_then(|bindings| bindings.get(head))
         {
             for (index, (target, exported)) in alternatives.iter().enumerate() {
-                // A direct import such as `use tokio;` leaves the attribute path unchanged.
-                if target.as_slice() == std::slice::from_ref(head) {
+                // A local identity import changes nothing. Across a module boundary,
+                // expanding a visible re-export turns the lookup into a local one.
+                if !require_exported && target.as_slice() == std::slice::from_ref(head) {
                     continue;
                 }
                 if !require_exported || *exported || caller_mod.starts_with(current_mod) {

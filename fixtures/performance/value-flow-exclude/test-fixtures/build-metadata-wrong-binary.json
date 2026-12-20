@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "baseline": {
     "sourceRevision": "1111111111111111111111111111111111111111",
-    "binarySha256": "742afce4e004841a8199e62fa9657af1f5174bb758d6ad49210505cf5d0ede6b",
+    "binarySha256": "513637eafc52665f32ed8f4a05d714852657e9de226bf54b83c382fc26370d27",
     "builtAt": "2026-01-01T00:00:00Z",
     "host": {
       "platform": "synthetic-linux-x86_64",

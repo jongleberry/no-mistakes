@@ -1,6 +1,6 @@
 "use strict";
 const { ruleSuppression } = require("../rule-suppression");
-const { logicalCall } = require("./module-mock-helpers");
+const { logicalCall, memberPropertyName } = require("./module-mock-helpers");
 const { hasBannedName } = require("./no-banned-import-outside-allowed-paths-config");
 const { tagForExpression } = require("./no-banned-import-outside-allowed-paths-tags");
 
@@ -21,6 +21,17 @@ function createInvocationChecker(context, config, activeAliases) {
     const invoked =
       !direct && logicalCall(node, (callee) => tagForExpression(callee, context, aliases, config));
     const tag = direct || (invoked && tagForExpression(invoked.callee, context, aliases, config));
+    // Only an invocation uses the receiver's capability. A property read
+    // must not tag the property itself as an alias of the import.
+    if (
+      !tag &&
+      invoked?.callee?.type === "MemberExpression" &&
+      memberPropertyName(invoked.callee)
+    ) {
+      const receiver = tagForExpression(invoked.callee.object, context, aliases, config);
+      if (receiver?.kind === "direct") reportCall(node.callee, receiver.module, receiver.name);
+      return;
+    }
     if (tag?.kind === "direct") {
       reportCall(node.callee, tag.module, tag.name);
       return;

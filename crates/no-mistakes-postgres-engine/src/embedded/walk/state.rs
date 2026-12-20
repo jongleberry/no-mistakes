@@ -7,7 +7,7 @@ use super::resolve;
 use crate::embedded::{EmbeddedSqlCall, EmbeddedSqlFragment, EmbeddedSqlKind};
 use std::collections::{BTreeMap, HashMap, HashSet};
 mod collect;
-use collected::CollectedCalls;
+pub(crate) use collected::CollectedCalls;
 mod fragment;
 pub(crate) use collect::collect_calls;
 #[derive(Clone)]

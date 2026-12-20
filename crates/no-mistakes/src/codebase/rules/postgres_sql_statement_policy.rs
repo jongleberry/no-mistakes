@@ -5,7 +5,7 @@ use anyhow::Result;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::{Path, PathBuf};
 
-pub(super) mod manifest;
+pub(crate) mod manifest;
 
 #[doc(hidden)]
 pub fn needs_manifest_imports(config: &NoMistakesConfig) -> bool {

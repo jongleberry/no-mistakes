@@ -38,7 +38,7 @@ pub(super) fn project(
                 if sites.contains(span) && !call.identifier_members.is_empty() {
                     call.variants.clear();
                     call.identifier_members.clear();
-                    call.sql_text = None;
+                    // Keep the unexpanded template for rules that inspect literal clauses.
                     call.identifier_failure =
                         Some("caller passes a tuple field written through a writable alias".into());
                 }

@@ -19,6 +19,22 @@ person to rediscover it.
 | #1024 | all eleven flows re-baselined; #986's price claim retracted | [The full re-baseline](#the-full-re-baseline), [the variance finding](#the-gate-cannot-resolve-the-difference-it-was-built-on) |
 | #1033 | gate resolution measured; `power.py` added | [METHODOLOGY.md](METHODOLOGY.md#how-large-an-effect-can-a-gate-here-actually-resolve-1025) |
 
+## 2026-12-19 — chained-deploy `run-name`: 3/3 with, 2/3 without
+
+A deploy chained through `workflow_run` was listed under the default
+branch's head while it shipped `workflow_run.head_sha`, an older commit, so a
+release was reported live while the old build served. `github-actions-rules`
+gained a SHOULD NOT: set `run-name` to the revision or version shipped, or
+write a computed version to the job summary. New case:
+`rules-github-actions-review-chained-deploy-run-name`.
+
+Commit `6bb9cec015`, agent `claude-sonnet-5-5`, judge `claude-opus-5-5`,
+Claude CLI 2.1.353, `--ablation with-without --runs 3`: 3/3 with (loaded
+3/3), 2/3 without. 6 attempts, zero errored, `$0.66`. The failing attempt
+without the plugin traced the incident to the listed commit but proposed a
+Deployments record and a live check, not a name on the run. One attempt in
+three does not separate the arms.
+
 ## 2026-12-19 — embedded-owner cache example: never loaded, at the ceiling
 
 #7761: a review that loaded `typescript-rules` still missed a cached record

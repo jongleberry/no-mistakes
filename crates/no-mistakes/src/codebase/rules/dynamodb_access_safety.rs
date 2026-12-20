@@ -14,6 +14,7 @@ use std::sync::Arc;
 
 pub(crate) mod factories;
 mod prepared;
+pub(crate) use prepared::language;
 mod scans;
 pub(crate) use scans::normalized_wrappers;
 pub use scans::required_scans;
@@ -144,7 +145,7 @@ pub(crate) fn is_dynamodb_source(path: &Path) -> bool {
     path.extension().and_then(|e| e.to_str()).is_some_and(|e| {
         matches!(
             e,
-            "rs" | "ts" | "tsx" | "js" | "jsx" | "mts" | "cts" | "mjs" | "cjs"
+            "go" | "rs" | "ts" | "tsx" | "js" | "jsx" | "mts" | "cts" | "mjs" | "cjs"
         )
     })
 }

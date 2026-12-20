@@ -1,0 +1,12 @@
+rules:
+  - rule: queue-no-enqueue-in-transaction
+    scope: repository
+    options:
+      unanalyzable: advise
+      transactions:
+        - module: example.org/db
+          export: Within
+          callbackArgument: 0
+      publishers:
+        - module: github.com/hibiken/asynq
+          export: Enqueue

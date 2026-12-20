@@ -8,6 +8,14 @@ fn postgres_sql_statement_policy_scenario_manifests() {
     let root = rules_path(RULE, "fixture", "scenario-manifest");
     let cases = [
         "scan-assigned",
+        "scan-rest-target-slot",
+        "scan-rest-target",
+        "scan-rest-slot",
+        "scan-rest-row",
+        "scan-target-read",
+        "scan-nested-target",
+        "scan-object-target",
+        "scan-array-target",
         "scan-callback-alias",
         "scan-bound-row",
         "scan-selected",
@@ -148,6 +156,14 @@ fn postgres_sql_statement_policy_scenario_manifests() {
         &[],
         &[],
     );
+    assert_eq!(reports["scan-array-target"]["exitCode"], 1);
+    assert_eq!(reports["scan-object-target"]["exitCode"], 1);
+    assert_eq!(reports["scan-nested-target"]["exitCode"], 1);
+    assert_eq!(reports["scan-target-read"]["exitCode"], 0);
+    assert_eq!(reports["scan-rest-row"]["exitCode"], 1);
+    assert_eq!(reports["scan-rest-slot"]["exitCode"], 0);
+    assert_eq!(reports["scan-rest-target"]["exitCode"], 1);
+    assert_eq!(reports["scan-rest-target-slot"]["exitCode"], 0);
     assert_eq!(reports["scan-assigned"]["exitCode"], 1);
     assert_eq!(reports["scan-callback-alias"]["exitCode"], 1);
     assert_eq!(reports["scan-bound-row"]["exitCode"], 1);

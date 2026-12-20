@@ -322,3 +322,52 @@ fn dynamodb_cursor_and_retry_check_json_snapshot() {
     .collect();
     crate::check_json_snapshot::assert_saved_fixture("dynamodb_cursor_and_retry", &cases);
 }
+
+#[test]
+fn go_native_check_json_snapshot() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/dynamodb-access-safety/fixture/go-native");
+    let config = root.join(".no-mistakes.yml");
+    let path = root.join("main.go");
+    let source = std::fs::read_to_string(&path).unwrap();
+    let expected =
+        no_mistakes_dynamodb_engine::extract_file_facts(&path, "main.go", &source, &[]).unwrap();
+    let report =
+        no_mistakes::dynamodb_api::analyze(&no_mistakes::dynamodb_api::DynamodbAnalyzeOptions {
+            root: Some(root.clone()),
+            ..Default::default()
+        })
+        .unwrap();
+    assert_eq!(report.operations_count, 6);
+    assert_eq!(report.files, [expected]);
+    crate::check_json_snapshot::assert_saved_fixture("go_native", &[("go-native", root, config)]);
+}
+
+#[test]
+fn go_scopes_check_json_snapshot() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/dynamodb-access-safety/fixture/go-scopes");
+    let config = root.join(".no-mistakes.yml");
+    let path = root.join("main.go");
+    let source = std::fs::read_to_string(&path).unwrap();
+    let facts =
+        no_mistakes_dynamodb_engine::extract_file_facts(&path, "main.go", &source, &[]).unwrap();
+    let loop_lines: Vec<_> = facts
+        .operations
+        .iter()
+        .filter(|op| op.in_loop)
+        .map(|op| op.line)
+        .collect();
+    assert_eq!(loop_lines, [18, 22, 53, 69, 95, 105, 115]);
+    let init = facts.operations.iter().find(|op| op.line == 131).unwrap();
+    assert_eq!(init.table.known().map(String::as_str), Some("orders"));
+    crate::check_json_snapshot::assert_saved_fixture("go_scopes", &[("go-scopes", root, config)]);
+}
+
+#[test]
+fn asynq_input_check_json_snapshot() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/queue-no-enqueue-in-transaction/go-input");
+    let config = root.join(".no-mistakes.yml");
+    crate::check_json_snapshot::assert_saved_fixture("asynq_input", &[("go", root, config)]);
+}

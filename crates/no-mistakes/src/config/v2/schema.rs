@@ -67,6 +67,8 @@ pub struct NoMistakesConfig {
     #[doc(hidden)]
     #[serde(rename = "ignoreRoutes", skip_serializing)]
     pub legacy_ignore_routes: serde::de::IgnoredAny,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub value_flow_exclude: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub effort: Option<super::Effort>,
     #[serde(skip_serializing_if = "Option::is_none")]

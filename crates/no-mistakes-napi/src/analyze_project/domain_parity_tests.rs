@@ -81,6 +81,8 @@ include!("domain_parity_tests/postgres_writes.rs");
 include!("domain_parity_tests/effects_provenance.rs");
 
 include!("domain_parity_tests/lang_frontend_shared_session.rs");
+include!("domain_parity_tests/non_ts_parity.rs");
+include!("domain_parity_tests/non_ts_batch.rs");
 
 include!("domain_parity_tests/resolver_projection_parity.rs");
 

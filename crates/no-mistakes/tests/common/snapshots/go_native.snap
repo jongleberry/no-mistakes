@@ -1,0 +1,92 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "go-native": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "main.go",
+          "import": "Enqueue",
+          "line": 21,
+          "message": "Asynq task `mail` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "client.Enqueue(asynq.NewTask(\"mail\", nil), asynq.MaxRetry(2))",
+          "target": "mail"
+        },
+        {
+          "file": "main.go",
+          "import": "Enqueue",
+          "line": 78,
+          "message": "Asynq task `bound` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "client.Enqueue(task, asynq.MaxRetry(1))",
+          "target": "bound"
+        },
+        {
+          "file": "main.go",
+          "line": 13,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "store.Scan(ctx, &dynamodb.ScanInput{TableName: aws.String(\"orders\")})",
+          "target": "scan"
+        },
+        {
+          "file": "main.go",
+          "line": 44,
+          "message": "Cannot verify dynamodb-access-safety: unresolved key condition expression. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "store.Query(ctx, &dynamodb.QueryInput{",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "main.go",
+          "line": 44,
+          "message": "Index `missing` is not declared on DynamoDB table `orders`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "store.Query(ctx, &dynamodb.QueryInput{",
+          "target": "invalid-index"
+        },
+        {
+          "file": "main.go",
+          "line": 50,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "store.Scan(ctx, dynamicInput)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "main.go",
+          "line": 66,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "pages.NextPage(ctx)",
+          "target": "scan"
+        },
+        {
+          "file": "main.go",
+          "line": 66,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "pages.NextPage(ctx)",
+          "target": "unbounded-paginator"
+        }
+      ],
+      "skills": [
+        {
+          "name": "queue-rules",
+          "rules": [
+            "queue-no-enqueue-in-transaction"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

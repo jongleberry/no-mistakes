@@ -34,7 +34,7 @@ pub(super) fn record_enqueue(
             job,
             job_import,
             worker_index: None,
-            ordering_key: crate::single_flight::key(call, 2, consts),
+            ordering_key: None,
             self_dedup: false,
             priority,
         });

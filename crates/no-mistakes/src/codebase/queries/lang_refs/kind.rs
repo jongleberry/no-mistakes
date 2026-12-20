@@ -1,5 +1,6 @@
 use std::path::Path;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Frontend {
     Python,
     Go,
@@ -15,7 +16,7 @@ pub(super) enum Frontend {
 }
 
 impl Frontend {
-    pub(super) fn label(&self) -> &'static str {
+    pub(super) fn label(self) -> &'static str {
         match self {
             Self::Python => "python",
             Self::Go => "go",
@@ -29,6 +30,26 @@ impl Frontend {
             Self::Swift => "swift",
             Self::Dotnet => "dotnet",
         }
+    }
+
+    pub(super) fn ref_edge_label(self) -> &'static str {
+        match self {
+            Self::Rust => "rust-use",
+            Self::Swift => "swift-ref",
+            Self::Dotnet => "dotnet-ref",
+            Self::Python => "python-ref",
+            Self::Go => "go-ref",
+            Self::Ruby => "ruby-ref",
+            Self::Php => "php-use",
+            Self::Java => "java-ref",
+            Self::Kotlin => "kotlin-ref",
+            Self::Elixir => "elixir-ref",
+            Self::Dart => "dart-ref",
+        }
+    }
+
+    pub(super) fn supports_signature_impact(self) -> bool {
+        matches!(self, Self::Rust | Self::Swift | Self::Dotnet)
     }
 }
 
@@ -59,20 +80,21 @@ mod tests {
     #[test]
     fn every_frontend_label_is_stable() {
         let cases = [
-            (Frontend::Python, "python"),
-            (Frontend::Go, "go"),
-            (Frontend::Rust, "rust"),
-            (Frontend::Ruby, "rails"),
-            (Frontend::Php, "php"),
-            (Frontend::Java, "java"),
-            (Frontend::Kotlin, "kotlin"),
-            (Frontend::Elixir, "elixir"),
-            (Frontend::Dart, "dart"),
-            (Frontend::Swift, "swift"),
-            (Frontend::Dotnet, "dotnet"),
+            (Frontend::Python, "python", "python-ref"),
+            (Frontend::Go, "go", "go-ref"),
+            (Frontend::Rust, "rust", "rust-use"),
+            (Frontend::Ruby, "rails", "ruby-ref"),
+            (Frontend::Php, "php", "php-use"),
+            (Frontend::Java, "java", "java-ref"),
+            (Frontend::Kotlin, "kotlin", "kotlin-ref"),
+            (Frontend::Elixir, "elixir", "elixir-ref"),
+            (Frontend::Dart, "dart", "dart-ref"),
+            (Frontend::Swift, "swift", "swift-ref"),
+            (Frontend::Dotnet, "dotnet", "dotnet-ref"),
         ];
-        for (frontend, label) in cases {
+        for (frontend, label, edge) in cases {
             assert_eq!(frontend.label(), label);
+            assert_eq!(frontend.ref_edge_label(), edge);
         }
     }
 

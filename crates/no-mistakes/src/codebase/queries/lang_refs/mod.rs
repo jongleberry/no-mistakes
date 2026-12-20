@@ -2,14 +2,18 @@ mod kind;
 mod lines;
 mod load;
 mod native;
+mod signature_impact;
 mod symbols;
 mod view;
+mod view_meta;
 
 use crate::cli::Format;
+use crate::codebase::queries::diagnostics::QueryDiagnostics;
 use crate::codebase::symbols::{SymbolsArgs, SymbolsMode};
 use anyhow::{bail, Result};
 use std::path::Path;
 
+pub use load::PreparedLangContext;
 pub(crate) use symbols::run_symbols;
 
 pub(crate) struct DeadExportRow {
@@ -35,10 +39,16 @@ pub(crate) struct CallSiteRows {
     pub diagnostics: crate::codebase::queries::diagnostics::QueryDiagnostics,
 }
 
-pub(crate) fn requests_language_file(files: &[impl AsRef<Path>]) -> bool {
-    files
-        .iter()
-        .any(|file| load::frontend(file.as_ref()).is_some())
+pub fn is_language_file(path: &Path) -> bool {
+    load::frontend(path).is_some()
+}
+
+pub fn language_label(path: &Path) -> Option<&'static str> {
+    load::frontend(path).map(kind::Frontend::label)
+}
+
+pub fn requests_language_file(files: &[impl AsRef<Path>]) -> bool {
+    files.iter().any(|file| is_language_file(file.as_ref()))
 }
 
 pub(crate) fn language_dead_rows(
@@ -50,7 +60,22 @@ pub(crate) fn language_dead_rows(
     let Some(view) = load::prepare_file(file, root, config)? else {
         return Ok(None);
     };
-    let mut wanted: Vec<String> = if names.is_empty() {
+    Ok(Some(build_dead_rows(&view, names)))
+}
+
+pub(crate) fn language_dead_rows_with_prepared(
+    file: &Path,
+    names: &[String],
+    prepared: PreparedLangContext<'_>,
+) -> Result<Option<DeadExportRows>> {
+    let Some(view) = load::prepare_file_with_prepared(file, prepared)? else {
+        return Ok(None);
+    };
+    Ok(Some(build_dead_rows(&view, names)))
+}
+
+fn build_dead_rows(view: &view::View, names: &[String]) -> DeadExportRows {
+    let mut wanted = if names.is_empty() {
         view.declarations.clone()
     } else {
         names.to_vec()
@@ -68,15 +93,12 @@ pub(crate) fn language_dead_rows(
             }
         })
         .collect();
-    let diagnostics = crate::codebase::queries::diagnostics::QueryDiagnostics::operational_gaps(
-        &view.root,
-        &view.unread_files(),
-    );
-    Ok(Some(DeadExportRows {
-        file: view.rel_file,
+    let diagnostics = QueryDiagnostics::operational_gaps(&view.root, &view.unread_files());
+    DeadExportRows {
+        file: view.rel_file.clone(),
         rows,
         diagnostics,
-    }))
+    }
 }
 
 pub(crate) fn language_call_rows(
@@ -88,6 +110,21 @@ pub(crate) fn language_call_rows(
     let Some(view) = load::prepare_file(file, root, config)? else {
         return Ok(None);
     };
+    build_call_rows(&view, export_name).map(Some)
+}
+
+pub(crate) fn language_call_rows_with_prepared(
+    file: &Path,
+    export_name: &str,
+    prepared: PreparedLangContext<'_>,
+) -> Result<Option<CallSiteRows>> {
+    let Some(view) = load::prepare_file_with_prepared(file, prepared)? else {
+        return Ok(None);
+    };
+    build_call_rows(&view, export_name).map(Some)
+}
+
+fn build_call_rows(view: &view::View, export_name: &str) -> Result<CallSiteRows> {
     if !view.declarations.iter().any(|name| name == export_name) {
         bail!("`{export_name}` is not a declaration of {}", view.rel_file);
     }
@@ -100,23 +137,34 @@ pub(crate) fn language_call_rows(
         })
         .collect();
     sites.sort_by(|left, right| (&left.file, left.line).cmp(&(&right.file, right.line)));
-    let diagnostics = crate::codebase::queries::diagnostics::QueryDiagnostics::operational_gaps(
-        &view.root,
-        &view.unread_files(),
-    );
-    Ok(Some(CallSiteRows {
-        file: view.rel_file,
+    let diagnostics = QueryDiagnostics::operational_gaps(&view.root, &view.unread_files());
+    Ok(CallSiteRows {
+        file: view.rel_file.clone(),
         sites,
         diagnostics,
-    }))
+    })
 }
 
 pub(crate) fn symbols_json(args: &SymbolsArgs) -> Result<Option<String>> {
+    symbols_json_inner(args, None)
+}
+
+pub fn symbols_json_with_prepared(
+    args: &SymbolsArgs,
+    prepared: PreparedLangContext<'_>,
+) -> Result<Option<String>> {
+    symbols_json_inner(args, Some(prepared))
+}
+
+fn symbols_json_inner(
+    args: &SymbolsArgs,
+    prepared: Option<PreparedLangContext<'_>>,
+) -> Result<Option<String>> {
     if !requests_language_file(&args.files) {
         return Ok(None);
     }
     let mut output = Vec::new();
-    symbols::write_symbols(args, Format::Json, &mut output)?;
+    symbols::write_symbols_with_prepared(args, prepared, Format::Json, &mut output)?;
     Ok(Some(
         String::from_utf8(output).expect("language symbols JSON is UTF-8"),
     ))
@@ -124,9 +172,7 @@ pub(crate) fn symbols_json(args: &SymbolsArgs) -> Result<Option<String>> {
 
 pub(crate) fn ensure_list_mode(args: &SymbolsArgs) -> Result<()> {
     if args.mode == SymbolsMode::SignatureImpact {
-        bail!(
-            "signature-impact reads TypeScript exports; language files have name references only"
-        );
+        bail!("signature-impact requires a supported language or TypeScript file");
     }
     if args.files.iter().any(|file| load::frontend(file).is_none()) {
         bail!("pass only language files, or only TypeScript files, to symbols");
@@ -142,6 +188,8 @@ mod fixture_lines_tests;
 mod lines_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod native_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod non_ts_symbols_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod reference_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

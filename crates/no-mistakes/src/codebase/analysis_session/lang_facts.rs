@@ -9,6 +9,9 @@ use std::sync::{Arc, OnceLock};
 
 use super::AnalysisSession;
 
+#[path = "native_facts.rs"]
+mod native_facts;
+
 type Facts = crate::codebase::lang_frontends::CollectedLangFacts;
 type FactsCell = Arc<OnceLock<Arc<Facts>>>;
 
@@ -20,6 +23,7 @@ type FactsCell = Arc<OnceLock<Arc<Facts>>>;
 /// successful extraction; per-file read failures stay inside that map.
 pub(super) struct LangFactsCache {
     entries: DashMap<LangFactsKey, FactsCell, FxBuildHasher>,
+    native: native_facts::NativeFactsCache,
 }
 
 struct LangFactsKey {
@@ -54,6 +58,7 @@ impl LangFactsCache {
     pub(super) fn new() -> Self {
         Self {
             entries: DashMap::with_hasher(FxBuildHasher),
+            native: native_facts::NativeFactsCache::new(),
         }
     }
 
@@ -93,6 +98,30 @@ impl AnalysisSession {
     ) -> Arc<Facts> {
         self.lang_facts
             .get_or_compute(self, root, files, config, sources)
+    }
+
+    pub(crate) fn swift_facts(
+        &self,
+        root: &Path,
+        files: &Arc<Vec<PathBuf>>,
+        packages: &[String],
+        sources: &Arc<SourceStore>,
+    ) -> Arc<crate::codebase::swift::SwiftFactMap> {
+        self.lang_facts
+            .native
+            .swift(self, root, files, packages, sources)
+    }
+
+    pub(crate) fn dotnet_facts(
+        &self,
+        root: &Path,
+        files: &Arc<Vec<PathBuf>>,
+        projects: &[crate::codebase::dotnet::DotnetConfigProject],
+        sources: &Arc<SourceStore>,
+    ) -> Arc<crate::codebase::dotnet::DotnetFactMap> {
+        self.lang_facts
+            .native
+            .dotnet(self, root, files, projects, sources)
     }
 }
 

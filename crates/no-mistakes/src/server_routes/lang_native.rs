@@ -1,5 +1,4 @@
 use crate::codebase::lang_frontends::{LangFileFacts, NativeHttpCallFact};
-use crate::codebase::testing_analysis::test_filter::TestFileFilter;
 use crate::config::v2::ConfigView;
 use crate::server_routes::graph::{build_filter, PreparedServerAnalysis};
 use crate::server_routes::model::FileFacts;
@@ -31,7 +30,7 @@ pub(super) fn merge_dotnet_routes(
     let config_route_filter = build_filter(&ConfigView::new(config).server_route_globs())
         .ok()
         .flatten();
-    let test_filter = TestFileFilter::new(&prepared.root, config);
+    let test_filter = prepared.session.test_file_filter(&prepared.root, config);
     let mut native_calls = native_calls;
     for file in collected.files.values() {
         let lang_file = LangFileFacts {
@@ -83,7 +82,7 @@ pub(super) fn merge_swift_routes(
         &config.tests.swift.packages,
         Some(&sources),
     );
-    let test_filter = TestFileFilter::new(&prepared.root, config);
+    let test_filter = prepared.session.test_file_filter(&prepared.root, config);
     let mut native_calls = native_calls;
     for file in collected.files.values() {
         // Swift server routes are strictly opt-in via configured projects.*.routes globs.

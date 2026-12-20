@@ -16,12 +16,20 @@ pub(super) fn register_value_flow_failures(
         .iter()
         .chain(shared.graph_file_universe())
         .collect();
+    // A sibling report can require full extraction even for files excluded from check.
+    let excluded: std::collections::BTreeSet<_> = config
+        .value_flow_exclude
+        .iter()
+        .map(|path| crate::invocation::RepoPath::resolve_os_path(root, path))
+        .collect();
     for file in files {
-        let Some(reason) = shared
-            .ts
-            .get(file)
-            .and_then(|facts| facts.ts.value_flow.incomplete_reason.as_ref())
-        else {
+        let Some(reason) = shared.ts.get(file).and_then(|facts| {
+            if excluded.contains(file) {
+                Some(crate::codebase::dependencies::extract::VALUE_FLOW_EXCLUDED)
+            } else {
+                facts.ts.value_flow.incomplete_reason.as_deref()
+            }
+        }) else {
             continue;
         };
         exhausted.push((file, reason));
@@ -45,7 +53,7 @@ pub(super) fn register_value_flow_failures(
                 consumer: consumer.into(),
                 file: Some(file.clone()),
                 property: None,
-                message: reason.clone(),
+                message: reason.to_owned(),
             });
         }
         session.record_application_failure_analysis_gaps(

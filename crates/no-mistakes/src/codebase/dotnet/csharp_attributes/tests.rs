@@ -1,4 +1,9 @@
-use super::{candidates, collect_attribute_flags, AttributeFacts};
+use super::{candidates, collect_attribute_flags_from_tree, AttributeFacts, AttributeFlags};
+
+fn collect_attribute_flags(source: &str) -> AttributeFlags {
+    let tree = super::super::csharp_declarations::parse_csharp_tree(source);
+    collect_attribute_flags_from_tree(&tree, source)
+}
 
 fn imports(path: &str) -> AttributeFacts {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))

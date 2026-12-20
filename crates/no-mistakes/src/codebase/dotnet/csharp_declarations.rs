@@ -1,0 +1,199 @@
+use crate::codebase::lang_frontends::declaration_lines::DeclarationRecords;
+use std::collections::{BTreeMap, BTreeSet};
+use std::ops::Range;
+use tree_sitter::{Node, Tree};
+
+pub(super) struct CSharpDeclarations {
+    pub records: DeclarationRecords,
+    pub member_owners: BTreeMap<String, BTreeSet<String>>,
+    pub masked_source: String,
+}
+
+pub(super) fn parse_csharp_tree(source: &str) -> Tree {
+    let mut parser = tree_sitter::Parser::new();
+    parser
+        .set_language(&tree_sitter_c_sharp::LANGUAGE.into())
+        .expect("compatible C# grammar");
+    parser
+        .parse(source, None)
+        .expect("tree-sitter-c-sharp produces a syntax tree")
+}
+
+#[derive(Default)]
+struct DeclSink {
+    records: BTreeMap<String, (u8, u32, &'static str)>,
+    member_owners: BTreeMap<String, BTreeSet<String>>,
+    mask_ranges: Vec<Range<usize>>,
+}
+
+pub(super) fn extract_csharp_declarations(tree: &Tree, source: &str) -> CSharpDeclarations {
+    let mut sink = DeclSink::default();
+    let mut stack = vec![tree.root_node()];
+
+    while let Some(node) = stack.pop() {
+        if let Some((kind, priority, mask)) = classify_declaration(node, source) {
+            record_named(node, source, kind, priority, mask, &mut sink);
+        } else if node.kind() == "field_declaration"
+            && is_accessible(node, source)
+            && has_modifier(node, source, "const")
+        {
+            collect_const_declarators(node, source, &mut sink);
+        }
+
+        let mut cursor = node.walk();
+        for child in node.named_children(&mut cursor) {
+            stack.push(child);
+        }
+    }
+
+    let records = sink
+        .records
+        .into_iter()
+        .map(|(name, (_, line, kind))| (name, (line, kind)))
+        .collect();
+    let masked_source = mask_ranges_in_source(source, &sink.mask_ranges);
+    CSharpDeclarations {
+        records,
+        member_owners: sink.member_owners,
+        masked_source,
+    }
+}
+
+fn classify_declaration(node: Node<'_>, source: &str) -> Option<(&'static str, u8, bool)> {
+    match node.kind() {
+        "class_declaration" => Some(("class", 0, false)),
+        "struct_declaration" => Some(("struct", 0, false)),
+        "interface_declaration" => Some(("interface", 0, false)),
+        "enum_declaration" => Some(("enum", 0, false)),
+        "record_declaration" => {
+            let kind = if has_token(node, "struct") {
+                "struct"
+            } else {
+                "class"
+            };
+            Some((kind, 0, false))
+        }
+        "delegate_declaration" => Some(("delegate", 0, false)),
+        "method_declaration" if is_accessible(node, source) => Some(("function", 1, true)),
+        "property_declaration" if is_accessible(node, source) => Some(("property", 1, true)),
+        _ => None,
+    }
+}
+
+fn record_named(
+    node: Node<'_>,
+    source: &str,
+    kind: &'static str,
+    priority: u8,
+    mask: bool,
+    sink: &mut DeclSink,
+) {
+    let Some(name_node) = node.child_by_field_name("name") else {
+        return;
+    };
+    let range = name_node.byte_range();
+    let raw = &source[range.clone()];
+    let name = raw.strip_prefix('@').unwrap_or(raw);
+    if name.is_empty() {
+        return;
+    }
+    let line = name_node.start_position().row as u32 + 1;
+    sink.records
+        .entry(name.to_string())
+        .and_modify(|(prev_prio, prev_line, prev_kind)| {
+            if priority < *prev_prio || (priority == *prev_prio && line < *prev_line) {
+                *prev_prio = priority;
+                *prev_line = line;
+                *prev_kind = kind;
+            }
+        })
+        .or_insert((priority, line, kind));
+    if priority == 1 {
+        if let Some(owner) = enclosing_type_name(node, source) {
+            sink.member_owners
+                .entry(name.to_string())
+                .or_default()
+                .insert(owner);
+        }
+    }
+    if mask {
+        sink.mask_ranges.push(range);
+    }
+}
+
+fn enclosing_type_name(mut node: Node<'_>, source: &str) -> Option<String> {
+    while let Some(parent) = node.parent() {
+        if matches!(
+            parent.kind(),
+            "class_declaration"
+                | "struct_declaration"
+                | "interface_declaration"
+                | "record_declaration"
+        ) {
+            let name_node = parent.child_by_field_name("name")?;
+            let name = source[name_node.byte_range()]
+                .strip_prefix('@')
+                .unwrap_or(&source[name_node.byte_range()]);
+            if !name.is_empty() {
+                return Some(name.to_string());
+            }
+        }
+        node = parent;
+    }
+    None
+}
+
+fn collect_const_declarators(field_node: Node<'_>, source: &str, sink: &mut DeclSink) {
+    let mut cursor = field_node.walk();
+    for child in field_node.named_children(&mut cursor) {
+        if child.kind() != "variable_declaration" {
+            continue;
+        }
+        let mut decl_cursor = child.walk();
+        for decl in child.named_children(&mut decl_cursor) {
+            if decl.kind() == "variable_declarator" {
+                record_named(decl, source, "const", 1, true, sink);
+            }
+        }
+    }
+}
+
+fn is_accessible(node: Node<'_>, source: &str) -> bool {
+    let mut cursor = node.walk();
+    let found = node.named_children(&mut cursor).any(|child| {
+        child.kind() == "modifier"
+            && matches!(
+                &source[child.byte_range()],
+                "public" | "internal" | "protected"
+            )
+    });
+    found
+}
+
+fn has_modifier(node: Node<'_>, source: &str, expected: &str) -> bool {
+    let mut cursor = node.walk();
+    let found = node
+        .named_children(&mut cursor)
+        .any(|child| child.kind() == "modifier" && &source[child.byte_range()] == expected);
+    found
+}
+
+fn has_token(node: Node<'_>, expected: &str) -> bool {
+    let mut cursor = node.walk();
+    let found = node
+        .children(&mut cursor)
+        .any(|child| child.kind() == expected);
+    found
+}
+
+fn mask_ranges_in_source(source: &str, ranges: &[Range<usize>]) -> String {
+    let mut masked = source.as_bytes().to_vec();
+    for range in ranges {
+        for byte in &mut masked[range.clone()] {
+            if !matches!(*byte, b'\n' | b'\r') {
+                *byte = b' ';
+            }
+        }
+    }
+    String::from_utf8(masked).expect("masking replaces UTF-8 identifier ranges with ASCII spaces")
+}

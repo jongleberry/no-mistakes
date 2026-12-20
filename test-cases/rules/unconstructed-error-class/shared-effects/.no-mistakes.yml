@@ -1,0 +1,8 @@
+version: 2
+rules:
+  - rule: unconstructed-error-class
+    scope: repository
+    include: ["**/*.ts"]
+valueFlowExclude: ["entry.ts"]
+effects:
+  postgres: {functions: [query]}

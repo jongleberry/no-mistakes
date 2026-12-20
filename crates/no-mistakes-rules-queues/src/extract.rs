@@ -120,6 +120,7 @@ fn extract_queue_facts<'a>(
         active_processor: None,
         current_case: None,
         sweep_labels: Vec::new(),
+        single_flight: Default::default(),
         namespace_imports: HashMap::new(),
         processor_spans: index.processor_spans,
         dispatch_dynamic_workers: HashSet::new(),
@@ -135,6 +136,7 @@ fn extract_queue_facts<'a>(
     };
     super::number_scope::seed_program(&mut visitor, program);
     visitor.visit_program(program);
+    super::single_flight::finish(&mut visitor);
     if !visitor.non_queue_declarations.is_empty() {
         // Job options and producer edges must agree on proven non-queue receivers.
         visitor.facts.job_option_sites.retain(|site| {

@@ -67,6 +67,17 @@ pub(super) fn collect(program: &Program<'_>, enabled: bool) -> Evidence {
     facts
 }
 
+fn direct_call<'a, 'b>(expr: &'a Expression<'b>) -> Option<&'a oxc_ast::ast::CallExpression<'b>> {
+    let mut value = expr;
+    while let Expression::AwaitExpression(wait) = value {
+        value = &wait.argument;
+    }
+    match value {
+        Expression::CallExpression(call) => Some(call),
+        _ => None,
+    }
+}
+
 impl Evidence {
     fn record_calls(
         &mut self,
@@ -103,7 +114,7 @@ impl Evidence {
                     writes.insert((*row, member.property.name.as_str()));
                 }
             }
-            let Expression::CallExpression(call) = &stmt.expression else {
+            let Some(call) = direct_call(&stmt.expression) else {
                 continue;
             };
             let Some((source, export)) = name(&call.callee).and_then(|id| imports.get(id)) else {
@@ -128,10 +139,12 @@ impl Evidence {
             return;
         };
         for statement in &body.statements {
-            let Statement::ExpressionStatement(stmt) = statement else {
-                continue;
+            let expression = match statement {
+                Statement::ExpressionStatement(stmt) => Some(&stmt.expression),
+                Statement::ReturnStatement(stmt) => stmt.argument.as_ref(),
+                _ => None,
             };
-            let Expression::CallExpression(call) = &stmt.expression else {
+            let Some(call) = expression.and_then(direct_call) else {
                 continue;
             };
             let Some(Expression::TemplateLiteral(sql)) =

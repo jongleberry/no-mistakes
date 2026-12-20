@@ -1,4 +1,4 @@
-use super::declaration_lines::named_declarations;
+use super::declaration_lines::unzip_declaration_records;
 use super::facts::{
     configured_roots, files_under, owning_package, rust_module_from_path, LangFactMap,
     LangFileFacts,
@@ -6,11 +6,15 @@ use super::facts::{
 use super::strip::strip_comments_keep_strings_rust;
 #[path = "rust_http.rs"]
 mod http;
+#[path = "rust_fallback.rs"]
+mod rust_fallback;
 #[path = "rust_path.rs"]
 mod rust_path;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 #[path = "rust_path_tests.rs"]
 mod rust_path_tests;
+#[path = "rust_syn.rs"]
+mod rust_syn;
 #[path = "rust_use.rs"]
 mod rust_use;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
@@ -60,10 +64,25 @@ fn parse_rust_file(
     let module = src_root
         .as_ref()
         .and_then(|pkg| rust_module_from_path(pkg, path));
-    let symbols = super::syntax_mask::rust(&source);
-    let declaration_lines = named_declarations(&symbols, rust_decl_re());
-    let (declarations, declaration_lines) = declaration_lines.into_iter().unzip();
     let parsed_rs = syn::parse_file(&source).ok();
+    let (records, re_exports, references, path_modules) = if let Some(file) = parsed_rs.as_ref() {
+        let parsed = rust_syn::extract_rust_syn(file, module.as_deref());
+        (
+            parsed.declarations,
+            parsed.re_exports,
+            parsed.references,
+            parsed.path_modules,
+        )
+    } else {
+        let masked = super::syntax_mask::rust(&source);
+        (
+            rust_fallback::fallback_declarations(&masked),
+            Vec::new(),
+            rust_fallback::fallback_references(&masked),
+            Vec::new(),
+        )
+    };
+    let (declarations, declaration_lines, declaration_kinds) = unzip_declaration_records(records);
     let routes = parsed_rs
         .as_ref()
         .map(http::extract_from_file)
@@ -79,9 +98,12 @@ fn parse_rust_file(
         package,
         module: module.clone(),
         imports: rust_imports(&text, module.as_deref()),
+        path_modules,
         declarations,
         declaration_lines,
-        references: extract_named(&text, rust_ref_re()),
+        declaration_kinds,
+        re_exports,
+        references,
         route_handlers,
         routes,
         http_calls,
@@ -171,19 +193,4 @@ fn rust_use_re() -> &'static Regex {
         Regex::new(r"(?m)^\s*(?:pub(?:\([^)]+\))?\s+)?use\s+(crate|super|self)::(.+?)\s*;")
             .expect("use")
     })
-}
-
-fn rust_decl_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| {
-        Regex::new(
-            r"(?m)^\s*pub(?:\([^)]+\))?\s+(?:async\s+)?(?:fn|struct|enum|trait|type|mod)\s+([A-Za-z_]\w*)",
-        )
-        .expect("decl")
-    })
-}
-
-fn rust_ref_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| Regex::new(r"\b([A-Z][A-Za-z0-9_]*)\b").expect("ref"))
 }

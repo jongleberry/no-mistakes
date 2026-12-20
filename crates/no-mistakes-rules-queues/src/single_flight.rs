@@ -3,51 +3,14 @@ use crate::extract_visitor::QueueVisitor;
 use crate::graph_model::{CheckFinding, InternalProducer, InternalWorker};
 use crate::source::relative_string;
 use crate::types::JobKey;
-use oxc_ast::ast::{Argument, CallExpression, Expression, ObjectPropertyKind};
+use oxc_ast::ast::{CallExpression, Expression};
 use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
 
-fn property<'a>(expr: &'a Expression<'a>, name: &str) -> Option<&'a Expression<'a>> {
-    let Expression::ObjectExpression(object) = expr.get_inner_expression() else {
-        return None;
-    };
-    for item in object.properties.iter().rev() {
-        let ObjectPropertyKind::ObjectProperty(prop) = item else {
-            return None;
-        };
-        if prop.key.is_computed() {
-            return None;
-        }
-        if prop.key.static_name()? == name {
-            return Some(&prop.value);
-        }
-    }
-    None
-}
-
-pub(crate) fn key(
-    call: &CallExpression<'_>,
-    index: usize,
-    strings: &HashMap<String, String>,
-) -> Option<String> {
-    if call
-        .arguments
-        .iter()
-        .take(index)
-        .any(|a| matches!(a, Argument::SpreadElement(_)))
-    {
-        return None;
-    }
-    let ordering = property(call.arguments.get(index)?.as_expression()?, "ordering")?;
-    if !matches!(property(ordering, "concurrency")?.get_inner_expression(), Expression::NumericLiteral(n) if n.value == 1.0)
-    {
-        return None;
-    }
-    crate::extract_helpers::literal_expr(property(ordering, "key")?, strings)
-}
-
 mod case_flow;
 pub(crate) use case_flow::terminates;
+mod ordering_key;
+pub(crate) use ordering_key::{finish, note_ordering_key, note_variable, State};
 
 pub(crate) fn note(visitor: &mut QueueVisitor<'_>, call: &CallExpression<'_>) {
     if visitor.roles.single_flight.is_empty()

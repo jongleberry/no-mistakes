@@ -54,6 +54,7 @@ fn parse_ruby_file(
         queue_enqueues: queue::extract_enqueues(&text),
         queue_workers: queue::extract_workers(&text),
         mods: Vec::new(),
+        ..Default::default()
     })
 }
 

@@ -47,6 +47,9 @@ impl PreparedScope {
         let raw = super::symbols_options(request, options)?;
         let parsed: crate::options::SymbolOptions = serde_json::from_str(&raw)?;
         let args = crate::codebase::build_symbols_args(parsed)?;
+        if no_mistakes::codebase::queries::lang_refs::requests_language_file(&args.files) {
+            return self.lang_symbols_report(&args);
+        }
         if args.mode == no_mistakes::codebase::symbols::SymbolsMode::SignatureImpact {
             let output = self.traversal.signature_impact_json(&args)?;
             return json_raw_text(output);
@@ -136,6 +139,9 @@ impl PreparedScope {
         );
         let root = self.traversal.root();
         let file = authoritative_path(root, PathBuf::from(parsed.file));
+        if no_mistakes::codebase::queries::lang_refs::is_language_file(&file) {
+            return self.lang_call_sites_report(&file, &parsed.export_name);
+        }
         let stored = self
             .facts
             .ts

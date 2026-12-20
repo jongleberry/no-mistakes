@@ -54,6 +54,7 @@ impl<'a> QueueVisitor<'a> {
                 crate::extract_debounce::check_bulk_call(self, call);
             } else {
                 note_self_dedup(self, call, recorded);
+                crate::single_flight::note_ordering_key(self, call, 2, recorded);
             }
         }
         self.stamp_worker(recorded);

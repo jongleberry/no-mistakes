@@ -141,6 +141,67 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "bun_catalogs_fail": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "package.json",
+          "line": 1,
+          "message": "package.json: \"top-file\": \"file:../vendor/top-file\" is not allowed (only npm registry / workspace: / catalog: / npm: aliases permitted)",
+          "rule": "package-json-registry-only",
+          "sourceLine": "{"
+        },
+        {
+          "file": "package.json",
+          "line": 1,
+          "message": "package.json: \"top-git\": \"github:example/top-git\" is not allowed (only npm registry / workspace: / catalog: / npm: aliases permitted)",
+          "rule": "package-json-registry-only",
+          "sourceLine": "{"
+        },
+        {
+          "file": "package.json",
+          "line": 1,
+          "message": "package.json: \"ws-link\": \"link:../local-util\" is not allowed (only npm registry / workspace: / catalog: / npm: aliases permitted)",
+          "rule": "package-json-registry-only",
+          "sourceLine": "{"
+        },
+        {
+          "file": "package.json",
+          "line": 1,
+          "message": "package.json: \"ws-url\": \"https://example.invalid/pkg.tgz\" is not allowed (only npm registry / workspace: / catalog: / npm: aliases permitted)",
+          "rule": "package-json-registry-only",
+          "sourceLine": "{"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "package-json-registry-only"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "bun_catalogs_pass": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "excluded_admin_advise": {
     "exitCode": 0,
     "report": {

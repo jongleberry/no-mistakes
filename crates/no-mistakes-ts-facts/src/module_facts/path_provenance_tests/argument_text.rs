@@ -9,7 +9,7 @@ fn argument_text_truncation_stops_before_multibyte_characters() {
         .values()
         .map(|arguments| arguments[0].text.as_str())
         .collect::<Vec<_>>();
-    texts.sort();
+    texts.sort_unstable();
     assert_eq!(
         texts,
         [

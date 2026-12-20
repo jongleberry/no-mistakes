@@ -15,6 +15,11 @@ fn postgres_unresolved_inputs_full_list_check_json_snapshot() {
                 root.clone(),
                 root.join(".no-mistakes.yml"),
             ),
+            (
+                "narrow_inventory",
+                root.clone(),
+                root.join("narrow inventory.yml"),
+            ),
             ("no_inventory", root.clone(), root.join("no-inventory.yml")),
             (
                 "multiple_inventory",
@@ -25,7 +30,12 @@ fn postgres_unresolved_inputs_full_list_check_json_snapshot() {
         &[],
         &[],
     );
-    for case in ["single_inventory", "no_inventory", "multiple_inventory"] {
+    for case in [
+        "single_inventory",
+        "narrow_inventory",
+        "no_inventory",
+        "multiple_inventory",
+    ] {
         let advisories = report[case]["report"]["advisories"].as_array().unwrap();
         assert_eq!(advisories.len(), 12, "{case}: {report}");
         assert!(advisories.iter().all(|advisory| {

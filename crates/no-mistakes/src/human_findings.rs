@@ -3,7 +3,7 @@ use std::hash::Hash;
 pub(crate) const SHOWN_LOCATIONS: usize = 10;
 
 const POSTGRES_LOCK_INVENTORY_POINTER: &str =
-    "see lock sites in the configured inventory scope, including baselined entries, with `no-mistakes postgres lock-inventory`";
+    "see lock sites in the configured inventory scope, including baselined entries, with";
 
 pub(crate) fn group_by<'a, T, K>(findings: &'a [T], key: impl Fn(&'a T) -> K) -> Vec<Vec<&'a T>>
 where
@@ -89,6 +89,8 @@ pub(crate) fn locations_preview_with_inventory<T>(
         if include_lock_inventory {
             pointer.push_str("; ");
             pointer.push_str(POSTGRES_LOCK_INVENTORY_POINTER);
+            pointer.push(' ');
+            pointer.push_str(&inventory_command(std::env::args_os().skip(1)));
         }
         format!("{shown}, and {hidden} more ({pointer})")
     }
@@ -110,21 +112,43 @@ fn json_command(args: impl Iterator<Item = std::ffi::OsString>) -> String {
         if value.starts_with("--format=") {
             continue;
         }
-        command.push(' ');
-        if !value.is_empty()
-            && value
-                .bytes()
-                .all(|b| b.is_ascii_alphanumeric() || b"-_./=,:@".contains(&b))
-        {
-            command.push_str(value);
-        } else {
-            command.push('\'');
-            command.push_str(&value.replace('\'', "'\\''"));
-            command.push('\'');
-        }
+        push_argument(&mut command, value);
     }
     command.push_str(" --format json");
     command
+}
+
+// Inventory has its own selection semantics. Only replay the shared scope.
+fn inventory_command(args: impl Iterator<Item = std::ffi::OsString>) -> String {
+    let mut command = String::from("`no-mistakes postgres lock-inventory");
+    let mut path_expected = false;
+    for arg in args {
+        let value = arg.to_string_lossy();
+        if path_expected || matches!(value.split('=').next(), Some("--root" | "--config")) {
+            if arg.to_str().is_none() || value.contains(char::is_control) {
+                return "`postgres lock-inventory` using the same root and config".into();
+            }
+            push_argument(&mut command, &value);
+            path_expected = !path_expected && !value.contains('=');
+        }
+    }
+    command.push('`');
+    command
+}
+
+fn push_argument(command: &mut String, value: &str) {
+    command.push(' ');
+    if !value.is_empty()
+        && value
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"-_./=,:@".contains(&b))
+    {
+        command.push_str(value);
+    } else {
+        command.push('\'');
+        command.push_str(&value.replace('\'', "'\\''"));
+        command.push('\'');
+    }
 }
 
 pub(crate) fn outcome_summary(

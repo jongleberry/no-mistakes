@@ -22,7 +22,7 @@ fn declaration_ancestry_audit_preserves_suppressed_channel() {
         );
         assert_eq!(
             report["suppressed"].as_array().unwrap().len(),
-            if config == "ignore.yml" { 0 } else { 1 },
+            usize::from(config != "ignore.yml"),
             "{config}: {report}"
         );
     }

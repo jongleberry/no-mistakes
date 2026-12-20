@@ -63,7 +63,7 @@ fn lock_classifier_preserves_existing_command_errors_under_shared_deadlines() {
             let now = Instant::now();
             let deadline = Deadline {
                 expires_at: if expired {
-                    now - Duration::from_secs(1)
+                    now.checked_sub(Duration::from_secs(1)).unwrap()
                 } else {
                     now + Duration::from_secs(30)
                 },

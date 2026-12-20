@@ -36,6 +36,21 @@ impl ScopeVisitor<'_> {
                 continue;
             }
             fact.lock_scope_analysis = true;
+            // Only the inventory excludes configured callback transport. Other
+            // transaction checks still need the unknown receiver escape.
+            fact.callback_transport = executor == 0
+                && call.arguments.len() == 2
+                && self.scoped.factories.contains(name)
+                && self.binding(name).is_none()
+                && matches!(
+                    call.arguments[1]
+                        .as_expression()
+                        .map(super::unwrap_ts_wrappers),
+                    Some(
+                        super::Expression::ArrowFunctionExpression(_)
+                            | super::Expression::FunctionExpression(_)
+                    )
+                );
             fact.track_share_lock_writes = self.executor_options.track_share_lock_writes;
             super::super::transaction::annotate_execution_location(
                 self,

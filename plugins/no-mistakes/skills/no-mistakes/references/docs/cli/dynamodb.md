@@ -4,7 +4,7 @@ DynamoDB static access analysis and sanitized runtime budget commands.
 
 ## `dynamodb analyze`
 
-[Inspect static DynamoDB operations](dynamodb-analyze.md) across Rust and
+[Inspect static DynamoDB operations](dynamodb-analyze.md) across Rust, Go SDK v2 and
 TypeScript/JavaScript files without contacting live AWS endpoints.
 
 ## `dynamodb budgets`

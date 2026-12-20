@@ -6,6 +6,16 @@ Enable `postgres-lock-inventory` only for explicitly selected executors, helper
 names, and SQL files. `baselineFile` defaults to
 `.no-mistakes/postgres-locks.json`; `helpers` defaults to an empty list.
 
+For a trusted registration wrapper imported from the configured module, include
+its export in `executorFactoryNames` alongside the transaction factory. For
+example, `[beginTransaction, registerAfterCommit]` excludes the registration
+`registerAfterCommit(query, () => refresh())` from unresolved SQL. Only use this
+for wrappers that transport the executor. Calls inside the callback still count.
+
+Result type arguments on unresolved calls no longer contribute to their keys.
+When upgrading, review paired removed and added keys for previously baselined
+generic calls and replace the old keys after verifying the runtime arguments.
+
 Inspect the structured inventory before changing a baseline:
 
 ```sh
@@ -31,13 +41,14 @@ accept an intentional addition, copy its `file`, `category`, and `key` from
 `added` as a compact JSON line in key order for review. When unresolved executor
 SQL prevents strict baseline creation, either narrow `include`/`exclude`/`sqlInclude`
 or opt into `baselineUnanalyzed: true` to ratchet resolved sites and
-fingerprint-keyed unresolved allowances. Line-only edits preserve keys; new or
-grown unresolved inputs fail, and unused allowances are reported in
-`unanalyzedRemoved` and fail `check` with `stale-baseline` once no unresolved
-growth or scan failure remains. Opt-in reports list growth in `unanalyzedAdded` and
-unused allowances in `unanalyzedRemoved`. Set both `include` and `sqlInclude` to
-`["migrations/**/*.sql"]` to inventory static locks in SQL and PL/pgSQL routine
-definitions. Review any remaining procedural gaps before accepting a baseline. Omit per-rule `effort` and
+fingerprint-keyed unresolved allowances. Line-only edits preserve keys.
+New or grown unresolved inputs appear in `unanalyzedAdded` and fail `check`.
+When the scan completes, unused allowances appear in `unanalyzedRemoved` and
+fail `check` with `stale-baseline`, even when the same scan reports growth.
+
+Set both `include` and `sqlInclude` to `["migrations/**/*.sql"]` to inventory
+static locks in SQL and PL/pgSQL routine definitions. Review any remaining
+procedural gaps before accepting a baseline. Omit per-rule `effort` and
 uncertainty options.
 
 Use `await postgresLockInventory({ root, config, writeBaseline: false })` for
@@ -129,8 +140,8 @@ When `baselineUnanalyzed: true`, the baseline records resolved site keys in
 ordinal in `unanalyzed`, keeping line numbers for diagnostics only. Line-only
 edits preserve unresolved keys and pass without baseline changes. Added
 resolved sites and new or grown unresolved inputs fail. Unused unresolved
-allowances are reported as stale (`stale-baseline`) once no unresolved growth
-or scan failure remains, so a resolved call's allowance cannot be silently
+allowances are reported as stale (`stale-baseline`) when the scan completes,
+even alongside growth, so a resolved call's allowance cannot be silently
 reused by a new unresolved call. Reasons remain available in the baseline and
 the inventory report. Whole-file scan failures prevent a baseline rewrite. A
 native or embedded SQL parse error also blocks a rewrite when a reviewed lock

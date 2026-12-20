@@ -1,0 +1,66 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "go": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "broken.go",
+          "line": 1,
+          "message": "Cannot verify dynamodb-access-safety: Could not parse Go source",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "package records",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "client.go",
+          "line": 7,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "client.Query(ctx, input)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "client.go",
+          "line": 8,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "storage.Client.Scan(ctx, input)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "client.go",
+          "line": 9,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "storage.Open().GetItem(ctx, input)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "mixed.go",
+          "line": 11,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "client.Query(ctx, &ddb.QueryInput{})",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "mixed.go",
+          "line": 13,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "local.Scan(ctx, input)",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

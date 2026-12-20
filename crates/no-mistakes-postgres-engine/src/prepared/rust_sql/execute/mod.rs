@@ -4,6 +4,7 @@ mod deferred;
 mod helpers;
 mod index;
 mod join;
+mod loops;
 mod mutations;
 mod origin;
 mod place;
@@ -35,6 +36,7 @@ pub(super) fn attach<'a>(
         function: 0,
         in_fn: false,
         depth: 0,
+        probing: false,
         dead: false,
         may_exit: false,
         returns: None,
@@ -52,6 +54,7 @@ struct Flow<'a> {
     function: u32,
     in_fn: bool,
     depth: u32,
+    probing: bool,
     dead: bool,
     /// A path to this point can leave the function before a later write runs.
     may_exit: bool,

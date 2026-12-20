@@ -30,6 +30,9 @@ function containsIgnoredGate(expression, context, ignored) {
   if (!ignored.length) return false;
   const node = unwrapExpression(expression);
   if (!node) return false;
+  if (node.type === "AwaitExpression") {
+    return containsIgnoredGate(node.argument, context, ignored);
+  }
   if (isIgnoredCall(node, context, ignored)) return true;
   if (node.type === "ConditionalExpression") {
     return (

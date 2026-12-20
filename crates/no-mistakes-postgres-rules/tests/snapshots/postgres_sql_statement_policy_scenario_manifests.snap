@@ -1348,6 +1348,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "scan-selected-copy": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "scan-short-reattach": {
     "exitCode": 1,
     "report": {
@@ -1399,6 +1411,60 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "postgres-sql-statement-policy",
           "message": "postgres-sql-statement-policy option planEvidence.scenarioManifests: binding ROWS in scan-spread.mts is not a static array of string literals: it is changed after its declaration (reached from binding EXPLAIN_SCENARIO_IDS in scan-spread.mts)"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "scan-spread-bound": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-sql-statement-policy",
+          "message": "postgres-sql-statement-policy option planEvidence.scenarioManifests: binding ROWS in scan-spread-bound.mts is not a static array of string literals: it is changed after its declaration (reached from binding EXPLAIN_SCENARIO_IDS in scan-spread-bound.mts)"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "scan-spread-find": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-sql-statement-policy",
+          "message": "postgres-sql-statement-policy option planEvidence.scenarioManifests: binding ROWS in scan-spread-find.mts is not a static array of string literals: it is changed after its declaration (reached from binding EXPLAIN_SCENARIO_IDS in scan-spread-find.mts)"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "scan-spread-index": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-sql-statement-policy",
+          "message": "postgres-sql-statement-policy option planEvidence.scenarioManifests: binding ROWS in scan-spread-index.mts is not a static array of string literals: it is changed after its declaration (reached from binding EXPLAIN_SCENARIO_IDS in scan-spread-index.mts)"
         }
       ],
       "integration": [],

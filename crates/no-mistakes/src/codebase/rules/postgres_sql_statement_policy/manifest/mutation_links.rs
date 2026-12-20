@@ -1,5 +1,5 @@
 use super::{projection, targets::target_identifier, unwrap_ts_wrappers, Mutations};
-use oxc_ast::ast::{BindingPattern, Expression, VariableDeclarator};
+use oxc_ast::ast::{ArrayExpressionElement, BindingPattern, Expression, VariableDeclarator};
 use oxc_ast_visit::Visit;
 use oxc_semantic::{Scoping, SymbolId};
 use std::collections::{HashMap, HashSet};
@@ -84,7 +84,9 @@ impl Links {
                 return;
             };
             // Selecting a single element crosses the shallow copy boundary.
-            if matches!(m.property.name.as_str(), "find" | "findLast" | "at") {
+            if matches!(kind, Link::Alias)
+                && matches!(m.property.name.as_str(), "find" | "findLast" | "at")
+            {
                 kind = Link::Row;
             } else if projection::copy_receiver(value) && matches!(kind, Link::Alias) {
                 kind = Link::Copy;
@@ -99,6 +101,18 @@ impl Links {
                 self.connect(dest, &member.object, Link::Row, scope);
                 return;
             }
+        }
+        if let (Link::Row, Expression::ArrayExpression(array)) = (kind, value) {
+            // A spread copies slots but preserves the selected row's identity.
+            for element in &array.elements {
+                if let ArrayExpressionElement::SpreadElement(spread) = element {
+                    self.connect(dest, &spread.argument, Link::Row, scope);
+                } else {
+                    self.nested(dest, scope)
+                        .visit_array_expression_element(element);
+                }
+            }
+            return;
         }
         let Some((root, depth)) = target_identifier(value, 0) else {
             oxc_ast_visit::walk::walk_expression(&mut self.nested(dest, scope), value);

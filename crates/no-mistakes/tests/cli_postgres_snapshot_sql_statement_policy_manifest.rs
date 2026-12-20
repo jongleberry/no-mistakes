@@ -11,6 +11,10 @@ fn postgres_sql_statement_policy_scenario_manifests() {
         "scan-callback-alias",
         "scan-bound-row",
         "scan-selected",
+        "scan-spread-index",
+        "scan-spread-find",
+        "scan-spread-bound",
+        "scan-selected-copy",
         "scan-find-copy",
         "scan-double-copy",
         "scan-bound-read",
@@ -148,6 +152,10 @@ fn postgres_sql_statement_policy_scenario_manifests() {
     assert_eq!(reports["scan-callback-alias"]["exitCode"], 1);
     assert_eq!(reports["scan-bound-row"]["exitCode"], 1);
     assert_eq!(reports["scan-selected"]["exitCode"], 1);
+    assert_eq!(reports["scan-spread-index"]["exitCode"], 1);
+    assert_eq!(reports["scan-spread-find"]["exitCode"], 1);
+    assert_eq!(reports["scan-spread-bound"]["exitCode"], 1);
+    assert_eq!(reports["scan-selected-copy"]["exitCode"], 0);
     assert_eq!(reports["scan-find-copy"]["exitCode"], 1);
     assert_eq!(reports["scan-double-copy"]["exitCode"], 0);
     assert_eq!(reports["scan-bound-read"]["exitCode"], 0);

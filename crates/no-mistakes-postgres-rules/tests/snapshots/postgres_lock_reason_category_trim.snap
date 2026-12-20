@@ -1,0 +1,83 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "category-trim": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "pipe-separator.sql",
+          "line": 6,
+          "message": "pipe-separator.sql:6: cannot verify postgres-lock-reason (transaction isolation for the UX lock is unknown). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "SELECT * FROM sessions FOR UPDATE;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "trailing-period.sql",
+          "line": 4,
+          "message": "trailing-period.sql:4: cannot verify postgres-lock-reason (transaction isolation for the UX lock is unknown). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "SELECT * FROM carts FOR UPDATE;",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "pipe-separator.sql",
+          "line": 4,
+          "message": "pipe-separator.sql:4: PostgreSQL for-update lock has a `lock-reason:` order reason missing `other:`. Name the upstream lock so reviewers can tell when this lock can be removed, for example `other: fn_project`.",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "SELECT * FROM accounts FOR UPDATE;",
+          "target": "for-update"
+        },
+        {
+          "file": "surrounding-punctuation.sql",
+          "line": 2,
+          "message": "surrounding-punctuation.sql:2: PostgreSQL for-update lock has a `lock-reason:` order reason missing `other:`. Name the upstream lock so reviewers can tell when this lock can be removed, for example `other: fn_project`.",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "SELECT * FROM invoices FOR UPDATE;",
+          "target": "for-update"
+        },
+        {
+          "file": "surrounding-punctuation.sql",
+          "line": 4,
+          "message": "surrounding-punctuation.sql:4: PostgreSQL for-update lock has a `lock-reason:` order reason missing `other:`. Name the upstream lock so reviewers can tell when this lock can be removed, for example `other: fn_project`.",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "SELECT * FROM payments FOR UPDATE;",
+          "target": "for-update"
+        },
+        {
+          "file": "surrounding-punctuation.sql",
+          "line": 6,
+          "message": "surrounding-punctuation.sql:6: PostgreSQL for-update lock has a `lock-reason:` order reason missing `other:`. Name the upstream lock so reviewers can tell when this lock can be removed, for example `other: fn_project`.",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "SELECT * FROM refunds FOR UPDATE;",
+          "target": "for-update"
+        },
+        {
+          "file": "trailing-period.sql",
+          "line": 2,
+          "message": "trailing-period.sql:2: PostgreSQL for-update lock has a `lock-reason:` order reason missing `other:`. Name the upstream lock so reviewers can tell when this lock can be removed, for example `other: fn_project`.",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "SELECT * FROM children FOR UPDATE;",
+          "target": "for-update"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-reason"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

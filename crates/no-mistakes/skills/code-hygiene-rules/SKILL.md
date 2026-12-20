@@ -10,7 +10,7 @@ MUST NOT is a defect. SHOULD NOT needs a stated reason.
 ## Suppressions
 
 - MUST NOT add an inline lint, type-check, or static-analysis suppression (`eslint-disable`, `oxlint-disable`, `biome-ignore`, `@ts-ignore`, `@ts-expect-error`, `# noqa`, `# type: ignore`, `# shellcheck disable`, `/* istanbul ignore */`, `/* c8 ignore */`) without a specific reason beside it that says why the rule does not apply there. "False positive" or "to make lint pass" alone is not a reason. Rust lint attributes follow `rust-rules`.
-- SHOULD NOT suppress a finding that a code change could fix. Fix the code, or say why the fix is out of scope and link where it is tracked.
+- SHOULD NOT suppress a finding that a code change could fix. Fix the code, or say why the fix is out of scope and link where it is tracked. A cast or `any` that silences the same check is not a fix; do not ask to swap a reasoned suppression for one.
 - SHOULD NOT turn a rule off or exclude a path in lint, type-check, or coverage config without a reason beside the entry. A link to where the team recorded the decision is a reason.
 - SHOULD NOT suppress more than the finding: a file-level or block disable when a next-line one works, or one directive that disables several rules or every rule.
 

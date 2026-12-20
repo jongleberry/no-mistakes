@@ -132,7 +132,7 @@ fn ruby_tracks_lexical_module_namespaces() {
 
 #[test]
 fn rust_syntax_links_ignore_strings_and_follow_grouped_reexports() {
-    let root = fixture("rust-syntax");
+    let root = fixture("../rust-syntax");
     let files = all_files(&root);
     let facts = collect_rust_facts(&root, &files, &[".".into()], &store_for(&files));
     let file = |name: &str| {

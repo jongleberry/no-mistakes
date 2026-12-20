@@ -51,7 +51,7 @@ fn unprepared_rust_scan_re_parses_selected_files() {
 #[test]
 fn ordinary_then_cargo_consumes_each_projection_once() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures/lang-frontends/rust-syntax")
+        .join("../../fixtures/rust-syntax")
         .canonicalize()
         .unwrap();
     let snapshot = VisiblePathSnapshot::new(&root);

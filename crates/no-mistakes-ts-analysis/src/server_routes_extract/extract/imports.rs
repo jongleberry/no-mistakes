@@ -33,6 +33,12 @@ impl ServerRouteVisitor<'_> {
     ) {
         let (local, imported) = import_names(specifier);
         match source {
+            "bun" if imported == "serve" => {
+                self.bun.bun_serve_names.insert(local.clone());
+            }
+            "bun" if imported == "default" || imported == "*" => {
+                self.bun.bun_module_names.insert(local.clone());
+            }
             "express" if imported == "default" || imported == "Router" || imported == "*" => {
                 self.express_names.insert(local.clone());
             }
@@ -58,6 +64,7 @@ impl ServerRouteVisitor<'_> {
         if is_client_http_module(source) {
             self.client_http_names.insert(local.clone());
         }
+        self.bun.note_binding(&local);
         self.facts.imports.push(ImportBinding {
             local,
             imported,
@@ -67,6 +74,9 @@ impl ServerRouteVisitor<'_> {
 
     pub(super) fn record_commonjs_module(&mut self, local: &str, source: &str) {
         match source {
+            "bun" => {
+                self.bun.bun_module_names.insert(local.to_string());
+            }
             "express" => {
                 self.express_names.insert(local.to_string());
             }
@@ -108,6 +118,9 @@ impl ServerRouteVisitor<'_> {
                         source: source.to_string(),
                     });
                 }
+                if source == "bun" && key.as_ref() == "serve" {
+                    self.bun.bun_serve_names.insert(local.clone());
+                }
                 if is_client_http_module(source) {
                     self.client_http_names.insert(local);
                 }
@@ -148,6 +161,7 @@ impl ServerRouteVisitor<'_> {
         if is_client_http_module(source.as_ref()) {
             self.client_http_names.insert(local.to_string());
         }
+        self.bun.note_binding(local);
         self.facts.imports.push(ImportBinding {
             local: local.to_string(),
             imported: "default".to_string(),

@@ -137,3 +137,19 @@ impl no_mistakes_ts_analysis::source_access::SourceAccess for SourceStore {
         )
     }
 }
+
+impl super::SourceStore {
+    #[doc(hidden)]
+    pub fn physical_read_count(&self) -> usize {
+        self.physical_reads
+            .load(std::sync::atomic::Ordering::Relaxed)
+    }
+    pub(super) fn record_source_read(&self, path: &Path) {
+        self.physical_reads
+            .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        self.increment("source.reads", 1);
+        if let Some(observer) = &self.observer {
+            observer.record_source_read(path);
+        }
+    }
+}

@@ -4,7 +4,12 @@ pub fn resolve_entry_file_from_shell(
     file_path: &Path,
     root: &Path,
 ) -> Option<PathBuf> {
-    resolve_entry_file_from_shell_inner(cmd, cwd, file_path, root, None)
+    resolve_entry_file(
+        shell_entry_token(cmd.split_whitespace())?,
+        cwd,
+        file_path,
+        root,
+    )
 }
 
 pub fn resolve_entry_file_from_shell_from_visible(
@@ -14,7 +19,13 @@ pub fn resolve_entry_file_from_shell_from_visible(
     root: &Path,
     visible_files: &dyn crate::ts_resolver::VisiblePathLookup,
 ) -> Option<PathBuf> {
-    resolve_entry_file_from_shell_inner(cmd, cwd, file_path, root, Some(visible_files))
+    resolve_entry_file_from_visible(
+        shell_entry_token(cmd.split_whitespace())?,
+        cwd,
+        file_path,
+        root,
+        visible_files,
+    )
 }
 
 fn resolve_entry_file_from_shell_inner(
@@ -24,9 +35,12 @@ fn resolve_entry_file_from_shell_inner(
     root: &Path,
     visible_files: Option<&dyn crate::ts_resolver::VisiblePathLookup>,
 ) -> Option<PathBuf> {
-    let tokens: Vec<&str> = cmd.split_whitespace().collect();
-    let file_token = tokens
-        .iter()
+    let token = shell_entry_token(cmd.split_whitespace())?;
+    resolve_entry_file_inner(token, cwd, file_path, root, visible_files)
+}
+
+fn shell_entry_token<'a>(tokens: impl Iterator<Item = &'a str>) -> Option<&'a str> {
+    tokens
         .skip_while(|t| {
             // Skip env var assignments like VAR=value or VAR=
             if t.contains('=') {
@@ -34,13 +48,11 @@ fn resolve_entry_file_from_shell_inner(
             }
             // Skip runtime/tool prefixes
             matches!(
-                **t,
+                *t,
                 "node" | "tsx" | "npx" | "pnpm" | "npm" | "yarn" | "bunx" | "bun" | "run"
             )
         })
-        .find(|t| looks_like_file_path(t))?;
-
-    resolve_entry_file_inner(file_token, cwd, file_path, root, visible_files)
+        .find(|t| looks_like_file_path(t))
 }
 
 /// Resolve a file path token against `cwd ?? config_dir ?? root`.
@@ -86,10 +98,9 @@ fn resolve_entry_file_inner(
     }
 
     // Also try relative to root
-    let root_candidate =
-        crate::ts_resolver::normalize_path(&no_mistakes_invocation::RepoPath::resolve_os_path(
-            root, token,
-        ));
+    let root_candidate = crate::ts_resolver::normalize_path(
+        &no_mistakes_invocation::RepoPath::resolve_os_path(root, token),
+    );
     if path_is_visible_file(&root_candidate, visible_files) {
         return Some(root_candidate);
     }

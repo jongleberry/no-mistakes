@@ -1,0 +1,10 @@
+tests:
+  go: { modules: [app] }
+  python: { packages: [studio] }
+rules:
+  - rule: postgres-no-offset
+    scope: repository
+    options:
+      include: ['studio/*.py']
+      importSpecifier: psycopg
+      executorNames: [execute]

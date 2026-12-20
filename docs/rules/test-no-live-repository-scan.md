@@ -376,3 +376,9 @@ files using `tree-sitter-go`, `tree-sitter-c-sharp`, or `tree-sitter-swift`:
   roots through the Vitest catalog.
 
 Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/test-no-live-repository-scan.md).
+
+With analyzer commands configured, an unresolved executable in Bun or Node
+`spawn` or `spawnSync` leaves the scan unanalyzable. A known, unrelated
+executable stays quiet. In Bun shell templates, interpolated strings are
+arguments. For example, a semicolon inside an interpolated string cannot
+start a second analyzer command.

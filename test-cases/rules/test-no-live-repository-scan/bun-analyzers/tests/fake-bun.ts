@@ -6,3 +6,4 @@ export const Bun = {
     SAFE_DIR: "fixtures",
   },
 };
+export const command = ["widget-preview", "serve"];

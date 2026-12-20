@@ -208,6 +208,28 @@
         "messageId": "manualTransaction",
         "ruleId": "no-mistakes/postgres-no-manual-transaction",
         "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 24,
+        "endLine": 14,
+        "file": "test-cases/eslint-snippets/fixture/postgres-manual-sql-chain/tagged.ts",
+        "line": 14,
+        "message": "Cannot check this raw SQL for manual transaction control. Pass a SQL literal or a const initialized with a SQL literal.",
+        "messageId": "unanalyzableSql",
+        "ruleId": "no-mistakes/postgres-no-manual-transaction",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 22,
+        "endLine": 16,
+        "file": "test-cases/eslint-snippets/fixture/postgres-manual-sql-chain/tagged.ts",
+        "line": 16,
+        "message": "Cannot check this raw SQL for manual transaction control. Pass a SQL literal or a const initialized with a SQL literal.",
+        "messageId": "unanalyzableSql",
+        "ruleId": "no-mistakes/postgres-no-manual-transaction",
+        "severity": 2
       }
     ],
     "kind": "invalid",

@@ -1512,7 +1512,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes"
-version = "0.112.0"
+version = "0.113.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -1603,7 +1603,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-coverage"
-version = "0.112.0"
+version = "0.113.0"
 dependencies = [
  "insta",
  "serde",
@@ -1612,7 +1612,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-dynamodb-engine"
-version = "0.112.0"
+version = "0.113.0"
 dependencies = [
  "anyhow",
  "globset",
@@ -1635,7 +1635,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-impacted-checks"
-version = "0.112.0"
+version = "0.113.0"
 dependencies = [
  "anyhow",
  "globset",
@@ -1648,7 +1648,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-invocation"
-version = "0.112.0"
+version = "0.113.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -1667,7 +1667,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-lockfile"
-version = "0.112.0"
+version = "0.113.0"
 dependencies = [
  "anyhow",
  "base64",
@@ -1687,7 +1687,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-metrics"
-version = "0.112.0"
+version = "0.113.0"
 dependencies = [
  "cpd-core",
  "insta",
@@ -1708,7 +1708,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-napi"
-version = "0.112.0"
+version = "0.113.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -1732,7 +1732,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-playwright"
-version = "0.112.0"
+version = "0.113.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -1762,7 +1762,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-postgres-engine"
-version = "0.112.0"
+version = "0.113.0"
 dependencies = [
  "anyhow",
  "dashmap",
@@ -1795,7 +1795,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-postgres-rules"
-version = "0.112.0"
+version = "0.113.0"
 dependencies = [
  "anyhow",
  "dashmap",
@@ -1820,7 +1820,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-postgres-sql"
-version = "0.112.0"
+version = "0.113.0"
 dependencies = [
  "anyhow",
  "insta",
@@ -1837,7 +1837,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-rule-kernel"
-version = "0.112.0"
+version = "0.113.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -1859,7 +1859,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-rules-actions"
-version = "0.112.0"
+version = "0.113.0"
 dependencies = [
  "anyhow",
  "globset",
@@ -1881,7 +1881,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-rules-quality"
-version = "0.112.0"
+version = "0.113.0"
 dependencies = [
  "anyhow",
  "globset",
@@ -1926,7 +1926,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-rules-queues"
-version = "0.112.0"
+version = "0.113.0"
 dependencies = [
  "anyhow",
  "globset",
@@ -1950,7 +1950,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-rules-testing"
-version = "0.112.0"
+version = "0.113.0"
 dependencies = [
  "anyhow",
  "dashmap",
@@ -1991,7 +1991,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-rules-tsconfig-gate"
-version = "0.112.0"
+version = "0.113.0"
 dependencies = [
  "globset",
  "ignore",
@@ -2008,7 +2008,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-ts-analysis"
-version = "0.112.0"
+version = "0.113.0"
 dependencies = [
  "anyhow",
  "dashmap",
@@ -2035,7 +2035,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-ts-facts"
-version = "0.112.0"
+version = "0.113.0"
 dependencies = [
  "anyhow",
  "ignore",
@@ -2060,7 +2060,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-workflow-topology"
-version = "0.112.0"
+version = "0.113.0"
 dependencies = [
  "anyhow",
  "git2",

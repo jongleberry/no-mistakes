@@ -392,3 +392,16 @@ fn forbidden_calls_selected_provider_keeps_outside_incoming_caller_support() {
         )],
     );
 }
+
+#[test]
+fn forbidden_calls_bun_members_json_matches_snapshot() {
+    let fixture = root("bun-members");
+    assert_saved_fixture(
+        "forbidden_calls_bun_members",
+        &[(
+            "configured",
+            fixture.clone(),
+            fixture.join(".no-mistakes.yml"),
+        )],
+    );
+}

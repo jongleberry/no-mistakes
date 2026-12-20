@@ -63,7 +63,7 @@ fn go_symbols(root: Node<'_>, source: &str) -> Option<SubjectSymbols> {
                 }
             }
             "type_switch_statement" => {
-                for alias in node.child_by_field_name("alias").into_iter() {
+                if let Some(alias) = node.child_by_field_name("alias") {
                     for body in children(node)
                         .filter(|child| matches!(child.kind(), "type_case" | "default_case"))
                         .filter_map(|case| {
@@ -77,9 +77,8 @@ fn go_symbols(root: Node<'_>, source: &str) -> Option<SubjectSymbols> {
             "short_var_declaration" | "receive_statement" | "range_clause"
                 if node.kind() == "short_var_declaration" || declares_range_variables(node) =>
             {
-                for (scope, left) in local_go_scope(node)
-                    .zip(node.child_by_field_name("left"))
-                    .into_iter()
+                if let Some((scope, left)) =
+                    local_go_scope(node).zip(node.child_by_field_name("left"))
                 {
                     bind_identifiers(&mut bindings, scope, left, source, node.end_byte());
                 }

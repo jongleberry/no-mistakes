@@ -61,7 +61,7 @@ pub(super) fn collect<const WARM: bool>(
                 if let Some(edges) = cached {
                     extend(&mut found, edges);
                 } else {
-                    for value in slots.iter() {
+                    for value in slots {
                         record_raw_slot!();
                         found.value(value);
                     }

@@ -1,6 +1,6 @@
 use super::{CompiledOptions, RULE_ID};
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::ts_source::relative_slash_path;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::cell::Cell;
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -29,7 +29,11 @@ pub(super) fn check_file_with_prefilter(
     prefilter: bool,
 ) -> Vec<RuleFinding> {
     let rel = relative_slash_path(root, path);
-    if !is_tuple_bind_source(path) && !is_js_ts(path) {
+    let native = matches!(
+        path.extension().and_then(|ext| ext.to_str()),
+        Some("rs" | "cs" | "swift")
+    );
+    if !native && !is_tuple_bind_source(path) && !is_js_ts(path) {
         return Vec::new();
     }
     let source = match super::super::source_access::checked_source(sources, path, root, RULE_ID) {
@@ -42,7 +46,27 @@ pub(super) fn check_file_with_prefilter(
             }
         }
     };
-    let (mut findings, checked) = collect_port_findings(path, &rel, &source, opts, prefilter);
+    let (mut findings, checked) = if native {
+        let mut findings = Vec::new();
+        let mut seen = BTreeSet::new();
+        let (lines, checked) = sources.native_port_lines(path, &source);
+        for line in lines {
+            push_finding(&mut findings, &mut seen, &rel, line, &opts.message);
+        }
+        if !checked && !opts.allow.is_match(&rel) {
+            findings.push(RuleFinding {
+                target: Some("unanalyzable".into()),
+                ..finding(
+                    &rel,
+                    1,
+                    "cannot check socket binds completely; fix invalid source syntax",
+                )
+            });
+        }
+        (findings, checked)
+    } else {
+        collect_port_findings(path, &rel, &source, opts, prefilter)
+    };
     if checked {
         opts.allow.checked(path);
     }
@@ -106,7 +130,11 @@ fn push_finding(
     if !seen.insert(line) {
         return;
     }
-    findings.push(RuleFinding {
+    findings.push(finding(rel, line, message));
+}
+
+fn finding(rel: &str, line: usize, message: &str) -> RuleFinding {
+    RuleFinding {
         causes: Vec::new(),
         uncovered_lines: Vec::new(),
         rule: RULE_ID.to_string(),
@@ -115,7 +143,7 @@ fn push_finding(
         message: message.to_string(),
         import: None,
         target: None,
-    });
+    }
 }
 
 fn is_tuple_bind_source(path: &Path) -> bool {

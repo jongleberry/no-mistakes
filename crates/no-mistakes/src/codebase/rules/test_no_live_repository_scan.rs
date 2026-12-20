@@ -77,6 +77,7 @@ pub(crate) fn check_with_graph(
         scope.links = std::sync::Arc::new(links::Links::collect(graph, &scope, facts));
         let reachable = &scope.sources;
         let fixture_dirs = options.fixture_dirs();
+        let policy = config.effective_rule_analysis(application)?.unanalyzable;
         let analyzers = subprocess::Gate::new(&root, application, facts, &options, &fixture_dirs);
         let mut sites = requires::Sites::default();
         let owners = std::cell::OnceCell::new();
@@ -90,7 +91,7 @@ pub(crate) fn check_with_graph(
         }
         trace("test-no-live-repository-scan.evaluate", || {
             for site in selected {
-                analyzers.note(&mut diagnostics, site);
+                analyzers.note(&mut diagnostics, site, policy);
                 let loads =
                     node_loaders::findings(&root, application, site, facts, &options.enumerators);
                 findings::unresolved_findings(&mut diagnostics, options.unresolved_root)

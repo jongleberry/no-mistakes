@@ -162,6 +162,9 @@ pub(super) fn owned_files<'a>(
 }
 
 fn parse(file: &Path, sources: &SourceStore) -> Option<syntax::Parsed> {
+    if let Some(parsed) = sources.take_rust_projection(file) {
+        return parsed.map(|projection| projection.0);
+    }
     let source = sources.read_path(file).ok()?;
     sources.record_rust_parse();
     let syntax = syn::parse_file(&source);

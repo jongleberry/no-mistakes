@@ -569,6 +569,84 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "native": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Socket.cs",
+          "line": 1,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "var listener = new System.Net.Sockets.TcpListener(IPAddress.Loopback, 0);"
+        },
+        {
+          "file": "Socket.swift",
+          "line": 1,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "let listener = bootstrap.bind(host: \"localhost\", port: 0)"
+        },
+        {
+          "file": "socket.rs",
+          "line": 2,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "std::net::TcpListener::bind((\"localhost\", 0));"
+        },
+        {
+          "file": "socket.rs",
+          "line": 3,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "UdpSocket::bind(\"127.0.0.1:0\");"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "native_invalid": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "broken.cs",
+          "line": 1,
+          "message": "cannot check socket binds completely; fix invalid source syntax",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "func broken( {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "broken.rs",
+          "line": 1,
+          "message": "cannot check socket binds completely; fix invalid source syntax",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "func broken( {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "broken.swift",
+          "line": 1,
+          "message": "cannot check socket binds completely; fix invalid source syntax",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "func broken( {",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "next_line_disable": {
     "exitCode": 0,
     "report": {

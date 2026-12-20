@@ -85,6 +85,17 @@ fn collect_from_statement(
             }
             _ => {}
         },
+        Statement::ExportDefaultDeclaration(export) => {
+            if let Some(expr) = export.declaration.as_expression() {
+                collect_from_expression(
+                    expr,
+                    source,
+                    register_object,
+                    register_object_in_scope,
+                    results,
+                );
+            }
+        }
         _ => {}
     }
 }
@@ -122,18 +133,20 @@ fn collect_from_expression(
     results: &mut Vec<(String, u32)>,
 ) {
     if let Expression::CallExpression(call) = expr {
-        if let Some(member) = call.callee.as_member_expression().filter(|member| {
-            no_mistakes_ts_facts::ast::member_property_name(member)
-                .is_some_and(|verb| HTTP_VERBS.contains(&verb.as_ref()))
-        }) {
-            let line = byte_offset_to_line(source, call.span.start as usize);
-            if register_object_in_scope {
-                if let Some(route_pattern) =
-                    direct_route_arg(call, member.object(), register_object)
-                        .or_else(|| extract_route_from_chain(member.object(), register_object))
-                {
-                    results.push((route_pattern, line));
+        if let Some(member) = call.callee.as_member_expression() {
+            let prop = no_mistakes_ts_facts::ast::member_property_name(member);
+            if prop.as_deref().is_some_and(|verb| HTTP_VERBS.contains(&verb)) {
+                let line = byte_offset_to_line(source, call.span.start as usize);
+                if register_object_in_scope {
+                    if let Some(route_pattern) =
+                        direct_route_arg(call, member.object(), register_object)
+                            .or_else(|| extract_route_from_chain(member.object(), register_object))
+                    {
+                        results.push((route_pattern, line));
+                    }
                 }
+            } else if register_object_in_scope && prop.as_deref() == Some("serve") {
+                collect_bun_serve_routes(call, member.object(), register_object, source, results);
             }
             collect_from_expression(
                 member.object(),

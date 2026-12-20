@@ -1,0 +1,216 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "bun-redis": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/orders.ts",
+          "import": "Bun.redis.get",
+          "line": 11,
+          "message": "This awaited call runs while a pooled client is checked out. Move it outside the transaction or release the client first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await Bun.redis.get(`order:${orderId}`);",
+          "target": "external-call"
+        },
+        {
+          "file": "src/orders.ts",
+          "import": "bunClient.get",
+          "line": 17,
+          "message": "This awaited call runs while a pooled client is checked out. Move it outside the transaction or release the client first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await bunClient.get(`client:${orderId}`);",
+          "target": "external-call"
+        },
+        {
+          "file": "src/orders.ts",
+          "import": "bunDefault.redis.get",
+          "line": 26,
+          "message": "This awaited call runs while a pooled client is checked out. Move it outside the transaction or release the client first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await bunDefault.redis.get(`default:${orderId}`);",
+          "target": "external-call"
+        },
+        {
+          "file": "src/orders.ts",
+          "import": "bunRuntime.redis.get",
+          "line": 23,
+          "message": "This awaited call runs while a pooled client is checked out. Move it outside the transaction or release the client first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await bunRuntime.redis.get(`ns:${orderId}`);",
+          "target": "external-call"
+        },
+        {
+          "file": "src/orders.ts",
+          "import": "globalBunClient.get",
+          "line": 19,
+          "message": "This awaited call runs while a pooled client is checked out. Move it outside the transaction or release the client first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await globalBunClient.get(`global-client:${orderId}`);",
+          "target": "external-call"
+        },
+        {
+          "file": "src/orders.ts",
+          "import": "globalThis.Bun.redis.set",
+          "line": 12,
+          "message": "This awaited call runs while a pooled client is checked out. Move it outside the transaction or release the client first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await globalThis.Bun.redis.set(`order:${orderId}`, \"open\");",
+          "target": "external-call"
+        },
+        {
+          "file": "src/orders.ts",
+          "import": "importedClient.get",
+          "line": 22,
+          "message": "This awaited call runs while a pooled client is checked out. Move it outside the transaction or release the client first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await importedClient.get(`imported:${orderId}`);",
+          "target": "external-call"
+        },
+        {
+          "file": "src/orders.ts",
+          "import": "nsClient.get",
+          "line": 25,
+          "message": "This awaited call runs while a pooled client is checked out. Move it outside the transaction or release the client first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await nsClient.get(`ns-client:${orderId}`);",
+          "target": "external-call"
+        },
+        {
+          "file": "src/orders.ts",
+          "import": "readGlobalCache",
+          "line": 27,
+          "message": "Imported helper performs an external call while a pooled client is checked out. Move the external call outside the transaction or release the client first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await readGlobalCache(orderId);",
+          "target": "external-call"
+        },
+        {
+          "file": "src/orders.ts",
+          "import": "readImportedCache",
+          "line": 28,
+          "message": "Imported helper performs an external call while a pooled client is checked out. Move the external call outside the transaction or release the client first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await readImportedCache(orderId);",
+          "target": "external-call"
+        },
+        {
+          "file": "src/orders.ts",
+          "import": "redis.get",
+          "line": 20,
+          "message": "This awaited call runs while a pooled client is checked out. Move it outside the transaction or release the client first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await redis.get(`named:${orderId}`);",
+          "target": "external-call"
+        },
+        {
+          "file": "src/orders.ts",
+          "import": "sessionCache.get",
+          "line": 15,
+          "message": "This awaited call runs while a pooled client is checked out. Move it outside the transaction or release the client first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await sessionCache.get(`session:${orderId}`);",
+          "target": "external-call"
+        },
+        {
+          "file": "src/orders.ts",
+          "import": "sharedCache.get",
+          "line": 14,
+          "message": "This awaited call runs while a pooled client is checked out. Move it outside the transaction or release the client first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await sharedCache.get(`shared:${orderId}`);",
+          "target": "external-call"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-held-client-imported-calls"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "bun-redis-allow": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "bun-redis-allow-npm-redis": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/orders.ts",
+          "import": "Bun.redis.get",
+          "line": 12,
+          "message": "This awaited call runs while a pooled client is checked out. Move it outside the transaction or release the client first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await Bun.redis.get(`global:${orderId}`);",
+          "target": "external-call"
+        },
+        {
+          "file": "src/orders.ts",
+          "import": "bunRedis.get",
+          "line": 13,
+          "message": "This awaited call runs while a pooled client is checked out. Move it outside the transaction or release the client first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await bunRedis.get(`bun:${orderId}`);",
+          "target": "external-call"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-held-client-imported-calls"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "bun-redis-allow-stale": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".no-mistakes.yml",
+          "import": "postgres-held-client-imported-calls",
+          "line": 9,
+          "message": "stale postgres-held-client-imported-calls allowModules entry `bun` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- \"bun\"",
+          "target": "bun"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

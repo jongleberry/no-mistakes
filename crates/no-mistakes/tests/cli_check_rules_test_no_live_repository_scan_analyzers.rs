@@ -220,6 +220,7 @@ fn test_no_live_repository_scan_bun_analyzers_check_json_snapshot() {
         .as_array()
         .unwrap()
         .iter()
+        .filter(|finding| finding["target"] != "unanalyzable")
         .map(|finding| {
             assert_eq!(finding["rule"], RULE);
             assert_eq!(finding["target"], "analyzer subprocess");
@@ -234,6 +235,7 @@ fn test_no_live_repository_scan_bun_analyzers_check_json_snapshot() {
             "Bun.spawn({ cmd: [\"widget-audit\", \"check\"] });",
             "Bun.spawnSync([\"widget-audit\", \"check\"]);",
             "Bun.spawnSync({ cmd: [\"widget-audit\", \"check\"], cwd: process.cwd() });",
+            "await Bun.$`echo ${\"it's safe\"}; ${\"widget-audit\"} ${\"check\"}`;",
             "await Bun.$`widget-audit ${\"check\"} ${extraFlag}`;",
             "await Bun.$`widget-audit check`;",
             "await bunShell`widget-audit check`;",

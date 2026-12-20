@@ -8,7 +8,7 @@ Use this rule when graph queries should connect a literal route reference to the
 
 ## What it requires
 
-Route edges are collected only when at least one of these is true: the project has server-route globs, both `backendPattern` and `backendRegisterObject` are non-empty, or `frontendRoot` is non-empty. Backend definitions come from files matching `backendPattern` that register a literal path on `backendRegisterObject`. An invalid `backendPattern` contributes no backend definitions. `frontendRoot` adds page files under that directory. Configured rewrites add virtual definitions for those same patterns.
+Route edges are collected only when at least one of these is true: the project has server-route globs, both `backendPattern` and `backendRegisterObject` are non-empty, or `frontendRoot` is non-empty. Backend definitions come from files matching `backendPattern` that register a literal path on `backendRegisterObject` or a static key in `<backendRegisterObject>.serve({ routes: { ... } })` (such as `Bun.serve({ routes })`). Project server routes also recognize `Bun.serve({ routes })`. An invalid `backendPattern` contributes no backend definitions. `frontendRoot` adds page files under that directory. Configured rewrites add virtual definitions for those same patterns.
 
 `scanPatterns` selects the files whose route references are walked. When `backendPrefixes` or `backendExactPaths` is non-empty and `frontendRoot` is empty, a referenced pattern is kept only when it starts with a prefix or equals an exact path. With `frontendRoot` set, that filter does not drop references.
 

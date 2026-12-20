@@ -96,3 +96,42 @@ export const worker = new Worker("widgets", async () => {
         .iter()
         .any(|site| matches!(site.kind, RateLimitSiteKind::Unresolved)));
 }
+
+#[test]
+fn note_export_default_records_values_and_identifier_aliases_but_skips_interfaces() {
+    let roles = Default::default();
+    for (source, has_default, alias) in [
+        ("export default function sweep() {}", true, None),
+        ("export default class Sweeper {}", true, None),
+        ("export default () => {};", true, None),
+        ("export default interface SweepShape {}", false, None),
+        (
+            "function sweep() {}\nexport default sweep;",
+            false,
+            Some("sweep"),
+        ),
+    ] {
+        let allocator = Allocator::default();
+        let parsed = Parser::new(&allocator, source, SourceType::ts()).parse();
+        assert!(parsed.diagnostics.is_empty(), "{source}");
+        let visitor = extract_queue_facts(
+            Path::new("default-export.ts"),
+            source,
+            &parsed.program,
+            &[],
+            &roles,
+            false,
+            None,
+        );
+        assert_eq!(
+            visitor.facts.exported_values.contains("default"),
+            has_default,
+            "{source}"
+        );
+        assert_eq!(
+            visitor.facts.default_export_alias.as_deref(),
+            alias,
+            "{source}"
+        );
+    }
+}

@@ -1,0 +1,58 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "order": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "query.ts",
+          "line": 10,
+          "message": "query.ts:10: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": ";(() => options.client.query('SELECT id FROM repeated OFFSET 1'))()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "query.ts",
+          "line": 16,
+          "message": "query.ts:16: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "const later = () => options.client.query('SELECT id FROM deferred OFFSET 1')",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "query.ts",
+          "line": 23,
+          "message": "query.ts:23: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "options.client.query('SELECT id FROM inner_write OFFSET 1')",
+          "target": "offset#2"
+        },
+        {
+          "file": "query.ts",
+          "line": 4,
+          "message": "query.ts:4: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": ";(() => options.client.query('SELECT id FROM completed OFFSET 1'))()",
+          "target": "offset"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

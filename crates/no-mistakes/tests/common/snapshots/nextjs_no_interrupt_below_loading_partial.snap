@@ -10,6 +10,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "incomplete": [
         {
           "consumer": "nextjs-no-interrupt-below-loading",
+          "file": "web/broken-jsx.tsx",
+          "message": "parsing web/broken-jsx.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `}` but found `EOF`\", labels: [LabeledSpan { label: Some(\"`}` expected\"), span: Span { start: 31, end: 31 }, primary: true }, LabeledSpan { label: Some(\"Opened here\"), span: Span { start: 29, end: 30 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+        },
+        {
+          "consumer": "nextjs-no-interrupt-below-loading",
+          "file": "web/broken-reexport.tsx",
+          "message": "parsing web/broken-reexport.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `}` but found `EOF`\", labels: [LabeledSpan { label: Some(\"`}` expected\"), span: Span { start: 39, end: 39 }, primary: true }, LabeledSpan { label: Some(\"Opened here\"), span: Span { start: 37, end: 38 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+        },
+        {
+          "consumer": "nextjs-no-interrupt-below-loading",
           "file": "web/broken.ts",
           "message": "parsing web/broken.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `}` but found `EOF`\", labels: [LabeledSpan { label: Some(\"`}` expected\"), span: Span { start: 24, end: 24 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
         }

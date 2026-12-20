@@ -212,4 +212,4 @@ function* candidates(entries, read, live, context, ancestors, variable, iteratio
   yield null;
 }
 
-module.exports = { reachingWrites };
+module.exports = { reachingWrites, definite };

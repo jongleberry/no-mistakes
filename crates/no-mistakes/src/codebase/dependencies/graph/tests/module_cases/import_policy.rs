@@ -276,3 +276,35 @@ fn import_meta_glob_uses_visible_files_and_preserves_load_kind() {
             .all(|entry| entry.node.as_file().is_none())
     );
 }
+
+#[test]
+fn import_meta_glob_expands_tsconfig_aliases_and_skips_unknown_aliases() {
+    let fixture = crate::test_support::materialize_saved_fixture(
+        &Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/import-meta-glob-alias"),
+    );
+    let root = fixture.path();
+    let tsconfig =
+        crate::codebase::ts_resolver::load_tsconfig(&root.join("tsconfig.json")).unwrap();
+    let graph = build_graph(root, &tsconfig);
+    let dependencies = |file: &str| graph.deps_of(&[NodeId::file(root.join(file))], None, None);
+
+    let alias_deps = dependencies("src/alias.ts");
+    assert!(alias_deps.iter().any(|entry| {
+        entry.node == NodeId::file(root.join("src/routes/public.ts"))
+            && entry.via.contains(&EdgeKind::Import)
+    }));
+    assert!(!alias_deps
+        .iter()
+        .any(|entry| entry.node == NodeId::file(root.join("src/routes/private.ts"))));
+
+    let base_deps = dependencies("src/alias-base.ts");
+    assert!(base_deps.iter().any(|entry| {
+        entry.node == NodeId::file(root.join("src/routes/public.ts"))
+            && entry.via.contains(&EdgeKind::ConditionalDynamicImport)
+    }));
+    assert!(!base_deps
+        .iter()
+        .any(|entry| entry.node == NodeId::file(root.join("src/routes/private.ts"))));
+
+    assert!(dependencies("src/unknown-alias.ts").is_empty());
+}

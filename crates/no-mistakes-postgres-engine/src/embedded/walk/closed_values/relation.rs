@@ -48,20 +48,17 @@ pub(super) fn indexed_array_strings(
     let TSTypeQueryExprName::IdentifierReference(name) = &query.expr_name else {
         return None;
     };
+    // An import binds no value scope; its members sit in the module frame.
     let i = visitor
         .scopes
         .iter()
-        .rposition(|scope| scope.contains_key(name.name.as_str()))?;
+        .rposition(|scope| scope.contains_key(name.name.as_str()))
+        .unwrap_or(0);
     visitor
         .literal_objects
         .closed
-        .const_literal_arrays
-        .get(i)?
-        .get(name.name.as_str())
-        .filter(|values| !values.is_empty())
-        .cloned()
+        .members(i, name.name.as_str())
 }
-
 pub(super) fn note_const_relation_and_array(
     visitor: &mut ScopeVisitor<'_>,
     type_annotation: Option<&TSTypeAnnotation<'_>>,

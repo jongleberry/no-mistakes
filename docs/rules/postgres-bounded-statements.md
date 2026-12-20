@@ -229,6 +229,13 @@ When an arrow callback cannot run because its receiver is open, the finding
 names that callback; a callback that is not an arrow function (`map(toTable)`)
 gets the non-arrow reason without a name.
 
+A type annotation is a static fact, so an imported element type expands to its
+declared members. A filtered list's element type still names every member of the
+source list, but the statement is checked for the members the filter keeps: a
+caller can pass an excluded member and still compile, which the check does not
+model. Filtering an imported list reads another module's runtime value, so it
+needs the same proof that no importer writes it.
+
 An exported list is another module's to write, so inside a function it stays
 open unless it is a literal `as const` list and every importer in the checked
 tree only reads it. `as const` alone is a type: a cast, or a row handed to a

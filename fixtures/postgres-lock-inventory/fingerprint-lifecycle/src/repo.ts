@@ -1,6 +1,6 @@
 import { query } from "@example/db";
 
 export function run(firstSql: string, secondSql: string) {
-  void query(firstSql);
+  void query<Row>(firstSql);
   return query(secondSql);
 }

@@ -147,6 +147,8 @@ impl EmbeddedSqlCall {
                             execution_loop: self.execution_loop,
                             execution_scope: self.execution_scope,
                             execution_range: self.execution_range,
+                            result_type_range: self.result_type_range,
+                            callback_transport: self.callback_transport,
                             execution_try: self.execution_try,
                             bound_parameters: self.bound_parameters.clone(),
                             bound_value_origins: self.bound_value_origins.clone(),

@@ -1,0 +1,8 @@
+projects:
+  events:
+    type: server
+    root: .
+    queues:
+      cluster: sample
+      enqueues: [Producer.cs, Producer.swift, producer.rs, producer.ts]
+      workers: [Consumer.cs, Consumer.swift, consumer.rs, consumer.ts]

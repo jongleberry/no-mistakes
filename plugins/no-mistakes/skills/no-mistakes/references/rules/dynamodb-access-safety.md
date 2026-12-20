@@ -5,6 +5,8 @@ Static AST analysis for Rust (`aws-sdk-dynamodb`) and TypeScript/JavaScript
 
 Add `go` to `options.languages` for direct AWS SDK v2 Scan, Query and GetItem
 calls using inline input literals on local New or NewFromConfig clients.
+If a read is unanalyzable, expose the SDK constructor and input in the same
+function. Go parse failures are reported only for files mentioning the SDK path.
 
 ## Setup
 

@@ -80,7 +80,7 @@ pub(super) fn compare_unanalyzed(
         }
     }
     report.unanalyzed_added.sort();
-    if report.unanalyzed_added.is_empty() && report.failed_scans.is_empty() {
+    if report.failed_scans.is_empty() {
         for (key, allowance) in previous {
             let current_count = current.get(&key).map_or(0, Vec::len);
             if current_count < allowance.count {

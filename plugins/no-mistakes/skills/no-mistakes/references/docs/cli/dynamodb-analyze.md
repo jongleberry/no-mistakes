@@ -3,6 +3,8 @@
 Extract static DynamoDB operation facts (operations, tables, indexes,
 key conditions, batch/transaction targets, pagination, and retries) from Rust
 and TypeScript/JavaScript sources without live AWS credentials.
+For Go, include `**/*.go` to inspect AWS SDK v2 Query, Scan and GetItem calls
+and simple paginator loops. Indirect clients yield unresolved lines.
 
 ```sh
 no-mistakes dynamodb analyze --root . --format json

@@ -670,7 +670,7 @@ graph exists. Full-suite fallback remains explicit opt-in.
 `server contracts` list configured TS/JS route definitions and static client
 calls. Language v1 extractors emit `route` edges into `DepGraph` for Django,
 Flask, FastAPI, Go HTTP, Rails, Laravel, Symfony, Rust Axum/Actix/Rocket,
-ASP.NET `MapGet` / `[HttpGet]`, and Spring `@RequestMapping` / `@GetMapping`
+ASP.NET `MapGet` / `[HttpGet]`, Swift Vapor/Hummingbird, and Spring `@RequestMapping` / `@GetMapping`
 in configured Java and Kotlin packages;
 query those with
 `dependents --relationship route`. `server routes|edges|related` also project
@@ -708,7 +708,8 @@ configured TypeScript routes, while configured Python (`requests` / `httpx`), Go
 `.uri`), Elixir (`HTTPoison` / `Req` / `Tesla`), and .NET (`GetAsync` /
 `HttpRequestMessage`) literals match configured non-TS routes via
 `--relationship http`. `server edges` merges TS, .NET, and configured
-language-frontend routes and reports their static client calls as `client-call`
+language-frontend routes and reports their static client calls, including Swift
+`URLRequest` calls with a literal URL and method, as `client-call`
 (Swift `Endpoint` and Dart `Uri.parse` / `http.*` literals are not merged into
 `server edges`; query them with `dependents --relationship http`). Computed,
 concatenated, and interpolated URLs stay non-edges.
@@ -774,9 +775,14 @@ leading `/`) emit `route` edges from the registration file to the file that
 declares the handler method. Handler names are the bare method ident after an
 optional type qualifier (`UserHandlers.ListUsers` → `ListUsers`).
 
-Computed paths, lambdas, `[HttpGet]` with no template, `[HttpGet(Name = …)]`,
-`MapGroup` prefixes, and conventional `{controller}/{action}` routing produce
-no edge. Same-file controller attributes still appear in `server routes`.
+Literal `MapGroup` prefixes compose across nested groups and registration
+helpers. For example, a helper registering `/orders` under `/api` and `/v1`
+produces `/api/v1/orders`. MVC controllers can supply multiple `[Route]`
+prefixes. A verb without a template inherits the route, while a template
+starting with `~/` overrides the controller prefix. Same-file registrations
+appear in `server routes` even when no cross-file handler edge is needed.
+Computed group prefixes and conventional `{controller}/{action}` routing
+do not establish a literal route.
 
 Static `client.GetAsync("/users")`, `PostAsync`, `PutAsync`, `PatchAsync`,
 `DeleteAsync`, `GetFromJsonAsync`, `PostAsJsonAsync`, `PutAsJsonAsync`,
@@ -801,6 +807,7 @@ producer or worker (the shared Kafka scanner does not match C# Kafka SDKs).
 ASP.NET route literals stay the HTTP surface. A method-name
 pattern would invent a framework these docs do not name. Shipped C# check rules
 include [`coverage-patch`](rules/coverage-patch.md),
+[`complexity`](rules/complexity.md), [`crap`](rules/crap.md),
 [`csharp-max-lines-per-file`](rules/csharp-max-lines-per-file.md),
 [`csharp-no-async-void-delegate`](rules/csharp-no-async-void-delegate.md),
 [`duplication`](rules/duplication.md),
@@ -876,10 +883,11 @@ Go support is the language frontend. Asynq is the queue extractor. Configured
 | Lockfile         | npm-family          | `go.mod` require directives (`lockfile diff`; not `go.sum`)                               |
 
 The transaction rule checks direct Go Asynq submissions inside configured
-inline transaction callbacks. A local `asynq.NewClient` and a literal
+inline transaction callbacks. A local `asynq.NewClient` and a direct
 `client.Enqueue(asynq.NewTask("mail", payload))` establish a submission.
+`EnqueueContext` and tasks with dynamic names also count.
 Task creation alone still contributes only graph evidence. Deferred calls,
-wrappers, dynamic names, and retry and worker options remain outside this check.
+wrappers and retry and worker options remain outside this check.
 
 Asynq task type strings are the virtual job identity, same as a BullMQ job
 name. A producer file gets `queue-enqueue`; the handler file gets
@@ -1301,6 +1309,7 @@ The CLI and async Node check APIs share the opt-in
 [`swift-no-raw-print`](rules/swift-no-raw-print.md), and
 [`swift-viewmodel-main-actor`](rules/swift-viewmodel-main-actor.md) rules for
 Swift sources, alongside [`coverage-patch`](rules/coverage-patch.md),
+[`complexity`](rules/complexity.md), [`crap`](rules/crap.md),
 [`duplication`](rules/duplication.md),
 [`test-correspondence`](rules/test-correspondence.md), and
 [`query-reached-per-item`](rules/query-reached-per-item.md).

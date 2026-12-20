@@ -30,6 +30,26 @@ fn no_raw_ephemeral_port_json_matches_snapshot() {
                 rules_path(RULE, "fixture", "pass-bun-serve"),
                 empty.clone(),
             ),
+            (
+                "bun_binding_fail",
+                rules_path(RULE, "fixture", "fail-bun-binding"),
+                empty.clone(),
+            ),
+            (
+                "bun_binding_pass",
+                rules_path(RULE, "fixture", "pass-bun-binding"),
+                empty.clone(),
+            ),
+            (
+                "options_variable_fail",
+                rules_path(RULE, "fixture", "fail-options-variable"),
+                empty.clone(),
+            ),
+            (
+                "options_variable_pass",
+                rules_path(RULE, "fixture", "pass-options-variable"),
+                empty.clone(),
+            ),
             ("pass", rules_path(RULE, "fixture", "pass"), empty.clone()),
             (
                 "allow_binder",

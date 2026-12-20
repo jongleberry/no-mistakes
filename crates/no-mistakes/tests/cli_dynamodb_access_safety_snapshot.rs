@@ -371,3 +371,11 @@ fn asynq_input_check_json_snapshot() {
     let config = root.join(".no-mistakes.yml");
     crate::check_json_snapshot::assert_saved_fixture("asynq_input", &[("go", root, config)]);
 }
+
+#[test]
+fn go_indirect_check_json_snapshot() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/dynamodb-access-safety/fixture/go-indirect");
+    let config = root.join(".no-mistakes.yml");
+    crate::check_json_snapshot::assert_saved_fixture("go_indirect", &[("go", root, config)]);
+}

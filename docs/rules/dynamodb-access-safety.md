@@ -5,7 +5,8 @@ Rust, Go and TypeScript without making live AWS calls.
 
 Go SDK v2 reads use the same table and index checks. A direct scan on a
 local SDK client is evidence. A method called `Scan` on an unrelated client
-is insufficient.
+is insufficient. A call shaped like an SDK read with an untraced receiver
+is reported as unanalyzable because the table and read limits cannot be verified.
 
 ## Why and when
 

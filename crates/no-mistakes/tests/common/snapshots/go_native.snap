@@ -39,6 +39,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "main.go",
+          "line": 28,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "store.Scan(ctx, &dynamodb.ScanInput{TableName: aws.String(\"fake\")})",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "main.go",
           "line": 44,
           "message": "Cannot verify dynamodb-access-safety: unresolved key condition expression. Use explicit SDK bindings and statically known inputs.",
           "rule": "dynamodb-access-safety",
@@ -63,6 +71,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "main.go",
+          "line": 55,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "store.Scan(ctx, dynamicInput)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "main.go",
           "line": 66,
           "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
           "rule": "dynamodb-access-safety",
@@ -76,6 +92,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "dynamodb-access-safety",
           "sourceLine": "pages.NextPage(ctx)",
           "target": "unbounded-paginator"
+        },
+        {
+          "file": "main.go",
+          "line": 85,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "unknown.Scan(ctx, dynamicInput)",
+          "target": "unanalyzable"
         }
       ],
       "skills": [

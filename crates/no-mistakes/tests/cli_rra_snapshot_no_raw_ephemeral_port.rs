@@ -20,6 +20,16 @@ fn no_raw_ephemeral_port_json_matches_snapshot() {
                 rules_path(RULE, "fixture", "fail-listen"),
                 empty.clone(),
             ),
+            (
+                "bun_serve_zero",
+                rules_path(RULE, "fixture", "fail-bun-serve"),
+                empty.clone(),
+            ),
+            (
+                "bun_serve_pass",
+                rules_path(RULE, "fixture", "pass-bun-serve"),
+                empty.clone(),
+            ),
             ("pass", rules_path(RULE, "fixture", "pass"), empty.clone()),
             (
                 "allow_binder",

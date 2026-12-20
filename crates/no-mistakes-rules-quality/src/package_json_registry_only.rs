@@ -48,31 +48,57 @@ pub fn check_package_json_value(
     let file = relative_slash_path(root, path);
     let mut findings = Vec::new();
     for field in DEP_FIELDS {
-        let Some(deps) = json.get(field).and_then(|v| v.as_object()) else {
-            continue;
-        };
-        let mut sorted: Vec<_> = deps.iter().collect();
+        if let Some(deps) = json.get(field).and_then(|v| v.as_object()) {
+            check_dep_map(&file, deps, &mut findings);
+        }
+    }
+    check_catalog_maps(&file, json, &mut findings);
+    if let Some(workspaces) = json.get("workspaces") {
+        check_catalog_maps(&file, workspaces, &mut findings);
+    }
+    findings
+}
+
+fn check_catalog_maps(file: &str, container: &serde_json::Value, findings: &mut Vec<RuleFinding>) {
+    if let Some(catalog) = container.get("catalog").and_then(|v| v.as_object()) {
+        check_dep_map(file, catalog, findings);
+    }
+    if let Some(catalogs) = container.get("catalogs").and_then(|v| v.as_object()) {
+        let mut sorted: Vec<_> = catalogs.iter().collect();
         sorted.sort_by_key(|(k, _)| k.as_str());
-        for (dep, val) in sorted {
-            let spec = val.as_str().unwrap_or("");
-            if is_blocked_specifier(spec) {
-                findings.push(RuleFinding {
-                    causes: Vec::new(),
-                    uncovered_lines: Vec::new(),
-                    rule: RULE_ID.to_string(),
-                    file: file.clone(),
-                    line: 1,
-                    message: format!(
-                        "{file}: \"{dep}\": \"{spec}\" is not allowed \
-                        (only npm registry / workspace: / catalog: / npm: aliases permitted)"
-                    ),
-                    import: None,
-                    target: None,
-                });
+        for (_, group) in sorted {
+            if let Some(deps) = group.as_object() {
+                check_dep_map(file, deps, findings);
             }
         }
     }
-    findings
+}
+
+fn check_dep_map(
+    file: &str,
+    deps: &serde_json::Map<String, serde_json::Value>,
+    findings: &mut Vec<RuleFinding>,
+) {
+    let mut sorted: Vec<_> = deps.iter().collect();
+    sorted.sort_by_key(|(k, _)| k.as_str());
+    for (dep, val) in sorted {
+        let spec = val.as_str().unwrap_or("");
+        if is_blocked_specifier(spec) {
+            findings.push(RuleFinding {
+                causes: Vec::new(),
+                uncovered_lines: Vec::new(),
+                rule: RULE_ID.to_string(),
+                file: file.to_string(),
+                line: 1,
+                message: format!(
+                    "{file}: \"{dep}\": \"{spec}\" is not allowed \
+                    (only npm registry / workspace: / catalog: / npm: aliases permitted)"
+                ),
+                import: None,
+                target: None,
+            });
+        }
+    }
 }
 pub fn check_resolutions(
     file: String,

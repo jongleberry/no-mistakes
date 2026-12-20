@@ -43,6 +43,7 @@ fn push_segment(segments: &mut Vec<String>, current: &mut String) {
 
 const VALUE_FLAGS: &[&str] = &[
     "-o",
+    "-c",
     "--outfile",
     "--outdir",
     "--out-dir",
@@ -77,8 +78,14 @@ pub(super) fn positional_entries(segment: &str) -> Vec<String> {
             continue;
         }
         // Explicit config inputs consume the module even outside bundler commands.
-        if matches!(word.as_str(), "--config" | "-c") || (bundler && word == "--inject") {
+        if word == "--config" || (bundler && word == "--inject") {
             input_value = true;
+            continue;
+        }
+        if let Some(path) = word.strip_prefix("--config=") {
+            if is_code_path(path) {
+                entries.push(path.to_owned());
+            }
             continue;
         }
         if !bundler {

@@ -7,9 +7,11 @@ instead of Git, local paths, or unapproved URLs.
 
 ## What it catches
 
-It reports `package.json` and configured `pnpm-lock.yaml` lockfile sources that
-do not match the configured registry policy (`options.lockfile` parses
-`pnpm-lock.yaml` only).
+It reports `package.json` dependency fields (`dependencies`, `devDependencies`,
+`peerDependencies`, `optionalDependencies`), Bun `package.json` catalog maps
+(`catalog`, `catalogs`, `workspaces.catalog`, `workspaces.catalogs`), and
+configured `pnpm-lock.yaml` lockfile sources that do not match the configured
+registry policy (`options.lockfile` parses `pnpm-lock.yaml` only).
 
 ## Valid example
 

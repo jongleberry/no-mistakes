@@ -1,0 +1,4 @@
+{
+  "extracting": "\u001b[32;1m  Extracting\u001b[0m 2 binaries",
+  "snapshot": "cargo-nextest nextest list --archive-file tests.tar.zst\n/target/suite_a --list --format terse\nbash /target/suite_b --ignored --list\n"
+}

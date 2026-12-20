@@ -3,6 +3,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { closeSync, mkdirSync, openSync, readFileSync, readSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
+import { stripVTControlCharacters } from "node:util";
 import timings from "./fixtures/rust-coverage-timings.json" with { type: "json" };
 import { filterArgs, isActiveTestCase, shards } from "./rust-coverage-partition.mts";
 import { parseCoveragePackages } from "./rust-crate-scope.mts";
@@ -208,21 +209,30 @@ function weightedPartition(inventory, index, total, group, filtered = false) {
 
 // Linux queue runners extract the archive and launch libtest children under cargo.
 // Snapshot executable names before killing the whole group, even if nextest is silent.
-function listingProcesses(pid) {
-  const result = spawnSync("ps", ["-s", String(pid), "-o", "args="], {
+function listingProcesses(pid, stderr) {
+  const result = spawnSync("ps", ["-ww", "-s", String(pid), "-o", "args="], {
     encoding: "utf8",
     timeout: 2000,
   });
-  return (
-    result.stdout
-      ?.trim()
-      .split("\n")
-      .map((line) => {
-        const [executable, script] = line.trim().split(/\s+/);
-        return basename(executable === "bash" && script ? script : executable);
-      })
-      .join(", ") || "cargo nextest"
-  );
+  return listingStatus(stderr, result.stdout);
+}
+
+// nextest colors both archive milestones in CI. Inspect complete stderr so a
+// chunk boundary cannot hide the transition, even between short-lived children.
+function listingStatus(stderr, snapshot) {
+  const diagnostics = stripVTControlCharacters(stderr);
+  const processes = snapshot?.trim().split("\n").filter(Boolean) ?? [];
+  const names = processes.map((line) => {
+    const [executable, script] = line.trim().split(/\s+/);
+    const name = basename(executable === "bash" && script ? script : executable);
+    return /(?:^|\s)--list(?:\s|$)/.test(line) ? name + " --list" : name;
+  });
+  let phase = "startup";
+  if (/^\s*Extracting\s/m.test(diagnostics)) phase = "archive extraction";
+  if (/^\s*Extracted\s/m.test(diagnostics) || names.some((name) => name.endsWith(" --list"))) {
+    phase = "test discovery";
+  }
+  return phase + "; processes: " + (names.join(", ") || "unavailable");
 }
 
 async function listCargo(args, env, timeoutMs = 120_000, log = process.stderr) {
@@ -239,7 +249,7 @@ async function listCargo(args, env, timeoutMs = 120_000, log = process.stderr) {
     stderr += chunk;
   });
   const timer = setTimeout(() => {
-    stuck = listingProcesses(child.pid);
+    stuck = listingProcesses(child.pid, stderr);
     // A child outside the group must not keep the listing pipes open indefinitely.
     child.stdout.destroy();
     child.stderr.destroy();
@@ -369,6 +379,7 @@ if (import.meta.main) {
 }
 
 export {
+  listingStatus,
   listCargo,
   archive,
   captureCargo,

@@ -4,7 +4,7 @@
 
 Consecutive independent awaits serialize work that may be able to run concurrently or execute in one request.
 
-Only awaited calls count. Awaiting an existing value such as `params` starts no new work. A configured authorization gate also ends the run so the rule never suggests starting a protected read alongside that gate.
+Awaiting an identifier or member read such as `params` or `route.params` ends a run. Tagged queries and dynamic imports can start work and count toward the run. A configured authorization gate also ends the run so the rule never suggests starting a protected read alongside that gate.
 
 ## Disallowed
 
@@ -28,7 +28,7 @@ async function load() {
 
 ## Options
 
-Enable this rule explicitly. The optional integer `minRun` defaults to `3` and accepts values of at least `2`. It counts awaited calls in expression statements, single variable declarations initialized by an await, and direct assignments to local bindings. A different statement form or a write inside an await operand ends a run. The rule leaves a run alone if a statement uses an earlier result binding or a non-leading await has a conditional or short-circuit expression.
+Enable this rule explicitly. The optional integer `minRun` defaults to `3` and accepts values of at least `2`. It counts qualifying awaits in expression statements, single variable declarations initialized by an await, and direct assignments to local bindings. A different statement form or a write inside an await operand ends a run. The rule leaves a run alone if a statement uses an earlier result binding or a non-leading await has a conditional or short-circuit expression.
 
 Use `ignoreCallees` (default `[]`) to end a run before an awaited gate and resume counting after it. Match the exact module specifier (`source`) and exported name (`imported`) (use `default` for a default import). Import aliases match. Shadowed bindings and other modules do not.
 

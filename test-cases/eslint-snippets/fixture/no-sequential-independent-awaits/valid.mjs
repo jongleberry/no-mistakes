@@ -60,3 +60,8 @@ async function route(params) {
   await read();
   await refresh();
 }
+async function member(route) {
+  await first();
+  await route.params;
+  await second();
+}

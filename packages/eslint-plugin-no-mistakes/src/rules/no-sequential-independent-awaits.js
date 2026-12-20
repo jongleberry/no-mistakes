@@ -9,10 +9,11 @@ const { importSelectorSchema, matchesRuntimeImport } = require("./configured-run
 function awaitedStatement(statement, context, ignored) {
   function counts(awaited) {
     if (awaited?.type !== "AwaitExpression") return false;
-    const call = unwrapExpression(awaited.argument);
+    const operand = unwrapExpression(awaited.argument);
+    if (operand.type === "Identifier" || operand.type === "MemberExpression") return false;
     return (
-      call?.type === "CallExpression" &&
-      !ignored.some((selector) => matchesRuntimeImport(call.callee, selector, context))
+      operand.type !== "CallExpression" ||
+      !ignored.some((selector) => matchesRuntimeImport(operand.callee, selector, context))
     );
   }
   if (statement.type === "VariableDeclaration" && statement.declarations.length === 1) {

@@ -147,6 +147,8 @@ pub struct Hooks {
     pub count_unproven: CountUnproven,
     pub unproven_sites: UnprovenSites,
     pub needs_import_support: fn(&CheckFileFacts) -> bool,
+    pub needs_importer_evidence: fn(&CheckFileFacts) -> bool,
+    pub literal_import_specifiers: fn(&CheckFileFacts, bool) -> Vec<String>,
     pub configure_profiles: ConfigurePlan,
     pub configure_plan: ConfigurePlan,
     pub configure_helper_scope: ConfigureScope,

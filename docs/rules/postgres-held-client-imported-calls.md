@@ -304,3 +304,10 @@ An `allowModules` entry is used when it suppresses a proven external-call
 finding while a pooled client is held, including calls reached through a helper.
 Calls outside the held window leave the entry unused. A complete check reports
 stale entries as `unused-allow-entry`.
+
+## Drivers with explicit reservations
+
+A pool may check out a client through `reserve()` or hold it for the duration
+of a `begin` callback. Calling an imported helper that queries that same pool
+can exhaust available connections. Passing the reserved client into the helper
+or calling it after release avoids the second checkout.

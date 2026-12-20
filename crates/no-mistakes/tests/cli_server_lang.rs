@@ -110,3 +110,49 @@ fn queues_edges_json_lists_celery_jobs() {
         .iter()
         .any(|edge| { edge["kind"] == "queue-enqueue" || edge["kind"] == "queue-worker" }));
 }
+
+#[test]
+fn native_reference_edges_isolate_delegate_calls_macros_and_strings() {
+    let root = lang_fixture("non-ts-symbols");
+    for (file, via, expected) in [
+        (
+            "dotnet/App/Callback.cs",
+            "dotnet-ref",
+            vec!["dotnet/App/Relay.cs"],
+        ),
+        (
+            "swift/Sources/App/Signals.swift",
+            "swift-ref",
+            vec![
+                "swift/Sources/App/Tagged.swift",
+                "swift/Sources/App/Transmit.swift",
+            ],
+        ),
+        ("swift/Sources/Orbit/Orbit.swift", "swift-ref", vec![]),
+    ] {
+        let output = run(&[
+            "dependents",
+            "--root",
+            root.to_str().unwrap(),
+            file,
+            "--format",
+            "json",
+        ]);
+        assert!(output.status.success(), "{}", stdout(&output));
+        let json: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+        let paths: Vec<_> = json["files"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|row| {
+                row["via"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .any(|kind| kind == via)
+            })
+            .map(|row| row["path"].as_str().unwrap())
+            .collect();
+        assert_eq!(paths, expected, "{file}");
+    }
+}

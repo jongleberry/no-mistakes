@@ -10,6 +10,7 @@ use use_exports::{collect_use_exports, record_ident as record};
 pub(super) struct RustSynFacts {
     pub declarations: DeclarationRecords,
     pub re_exports: Vec<ReExportAlias>,
+    pub capture_lines: std::collections::BTreeMap<String, u32>,
     pub references: Vec<String>,
     pub path_modules: Vec<String>,
 }
@@ -20,10 +21,12 @@ pub(super) fn extract_rust_syn(file: &syn::File, module: Option<&str>) -> RustSy
     for item in &file.items {
         collect_item_declaration(item, module, &mut declarations, &mut re_exports);
     }
-    let (references, path_modules) = refs::collect_references(file, module);
+    let mut capture_lines = Default::default();
+    let (references, path_modules) = refs::collect_references(file, module, &mut capture_lines);
     RustSynFacts {
         declarations,
         re_exports,
+        capture_lines,
         references,
         path_modules,
     }
@@ -100,28 +103,12 @@ pub(super) fn is_rust_keyword_or_primitive(ident: &str) -> bool {
     IGNORED.contains(&ident)
 }
 
-pub(super) fn is_format_macro(path: &Path) -> bool {
-    const FORMAT_MACROS: &[&str] = &[
-        "format",
-        "format_args",
-        "print",
-        "println",
-        "eprint",
-        "eprintln",
-        "write",
-        "writeln",
-        "panic",
-        "todo",
-        "unimplemented",
-        "unreachable",
-        "assert",
-        "assert_eq",
-        "assert_ne",
-        "debug_assert",
-        "debug_assert_eq",
-        "debug_assert_ne",
-    ];
-    path.segments
-        .last()
-        .is_some_and(|seg| FORMAT_MACROS.contains(&seg.ident.to_string().as_str()))
+pub(super) fn template_index(path: &Path) -> Option<usize> {
+    match path.segments.last()?.ident.to_string().as_str() {
+        "write" | "writeln" | "assert" | "debug_assert" => Some(1),
+        "assert_eq" | "assert_ne" | "debug_assert_eq" | "debug_assert_ne" => Some(2),
+        "format" | "format_args" | "print" | "println" | "eprint" | "eprintln" | "panic"
+        | "todo" | "unimplemented" | "unreachable" => Some(0),
+        _ => None,
+    }
 }

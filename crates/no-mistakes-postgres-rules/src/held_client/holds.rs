@@ -91,7 +91,7 @@ pub(super) fn collect_held_checkouts(
             let ArgExpr::Member(receiver, prop) = &site.callee_expr else {
                 return None;
             };
-            if prop != "connect" {
+            if !pools.options.checkout(prop) {
                 return None;
             }
             let ExprResolution::Pool(pool_id) =
@@ -123,29 +123,43 @@ pub(super) fn collect_held_callbacks(
     let file = project.file(file_id);
     let mut held: FxHashMap<u32, FxHashSet<PoolId>> = FxHashMap::default();
     for site in &file.call_sites {
-        let Some(slots) = helpers.resolve(project, file_id, site) else {
-            continue;
-        };
-        if site
-            .spread_at
-            .is_some_and(|s| s <= slots.callback_argument || s <= slots.pool_argument)
-        {
-            continue;
-        }
-        let Some(ArgExpr::Callable(callback_id)) = site.arguments.get(slots.callback_argument)
+        let Some((pool_arg, ArgExpr::Callable(callback_id))) =
+            transaction_arguments(project, helpers, pools, file_id, site)
         else {
             continue;
         };
         if file.generator_callables.contains(callback_id) {
             continue;
         }
-        if let Some(pool_arg) = site.arguments.get(slots.pool_argument) {
-            if let ExprResolution::Pool(pool_id) =
-                pools.resolve_expr(file_id, site.caller_id, pool_arg)
-            {
-                held.entry(*callback_id).or_default().insert(pool_id);
-            }
+        if let ExprResolution::Pool(pool_id) = pools.resolve_expr(file_id, site.caller_id, pool_arg)
+        {
+            held.entry(*callback_id).or_default().insert(pool_id);
         }
     }
     held
+}
+
+fn transaction_arguments<'a>(
+    project: &ProjectProjection,
+    helpers: &HelperResolver,
+    pools: &PoolResolver<'_>,
+    file_id: FileId,
+    site: &'a CallSite,
+) -> Option<(&'a ArgExpr, &'a ArgExpr)> {
+    if let ArgExpr::Member(receiver, method) = &site.callee_expr {
+        if pools.options.transaction_methods.contains(method) && site.spread_at.is_none() {
+            return Some((receiver, site.arguments.last()?));
+        }
+    }
+    let slots = helpers.resolve(project, file_id, site)?;
+    if site
+        .spread_at
+        .is_some_and(|s| s <= slots.callback_argument || s <= slots.pool_argument)
+    {
+        return None;
+    }
+    Some((
+        site.arguments.get(slots.pool_argument)?,
+        site.arguments.get(slots.callback_argument)?,
+    ))
 }

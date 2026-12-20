@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 #[derive(Debug, Clone, Default)]
 pub struct TsFactContext {
+    pub checkout_methods: Arc<[String]>,
     pub(crate) literal_targets:
         Arc<HashMap<PathBuf, crate::codebase::ts_source::facts::literal_sets::Targets>>,
     pub value_flow_exclude: Arc<std::collections::BTreeSet<PathBuf>>,

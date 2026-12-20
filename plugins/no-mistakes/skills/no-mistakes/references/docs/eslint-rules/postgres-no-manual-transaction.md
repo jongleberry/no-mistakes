@@ -48,6 +48,12 @@ query wrapper supports recovery; the owner must preserve that wrapper's contract
 
 ## Options
 
+`taggedExecutorNames` selects named imports that execute parameterized templates.
+`rawQueryMethods` selects methods on those tags whose first argument is SQL.
+Both lists default to empty. Leave the tag out of `executorNames` when direct
+calls build fragments. Set `transactionHelper` to the helper name to recommend
+instead of the default `withTransaction / withTransactionOptions`.
+
 ```js
 {
   "no-mistakes/postgres-no-manual-transaction": [

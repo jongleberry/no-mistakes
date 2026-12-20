@@ -110,7 +110,7 @@ fn sole_return<'a>(body: &'a FunctionBody<'a>) -> Option<&'a Expression<'a>> {
 
 /// `const m = await import("x")` read only as `m.Name`, or a destructuring
 /// `const { Name } = await import("x")`.
-fn awaited(
+pub(super) fn awaited(
     await_id: NodeId,
     semantic: &Semantic<'_>,
     calls: &mut Vec<String>,

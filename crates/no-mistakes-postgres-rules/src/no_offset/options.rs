@@ -16,6 +16,8 @@ pub struct Options {
     pub extra_executor_names: Option<Vec<String>>,
     pub exclude_executor_names: Vec<String>,
     pub executor_factory_names: Vec<String>,
+    #[serde(default)]
+    pub executor_syntax: no_mistakes_postgres_engine::options::ExecutorSyntax,
     pub executor_type_names: Vec<String>,
     pub trusted_sql_tags: Vec<no_mistakes_postgres_engine::TrustedSqlTag>,
     pub unanalyzable_sql: String,
@@ -63,6 +65,7 @@ pub fn compile_options(opts: &Options) -> Result<CompiledOptions> {
         embedded: EmbeddedSqlOptions::configured(&opts.import_specifier, &opts.executor_names)
             .with_extra_executor_names(opts.extra_executor_names.as_deref())
             .with_exclude_executor_names(&opts.exclude_executor_names)
+            .with_executor_syntax(&opts.executor_syntax)
             .with_scoped_executors(&opts.executor_factory_names, &opts.executor_type_names)
             .with_trusted_sql_tags(&opts.trusted_sql_tags),
         fail_unanalyzable: fail_unanalyzable_sql(RULE_ID, &opts.unanalyzable_sql)?,

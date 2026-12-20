@@ -1,0 +1,12 @@
+rules:
+  - rule: postgres-no-offset
+    scope: repository
+    options:
+      importSpecifier: "@example/driver"
+      executorNames: [sql]
+      executorFactoryNames: [SQL]
+      executorSyntax:
+        taggedTemplates: true
+        globalExecutors: [Runtime.sql]
+        rawQueryMethods: [unsafe]
+        transactionMethods: [begin]

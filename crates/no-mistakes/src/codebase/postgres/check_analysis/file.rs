@@ -102,3 +102,40 @@ pub(crate) fn needs_import_support(file: &CheckFileFacts) -> bool {
         })
     })
 }
+
+pub(crate) fn needs_importer_evidence(file: &CheckFileFacts) -> bool {
+    use no_mistakes_postgres_engine::embedded::ImportKind;
+    file.postgres_if_present().is_some_and(|file| {
+        file.embedded_sql.iter().any(|(_, facts)| {
+            facts.pending_relative.export_trust.is_some()
+                || facts.pending_relative.imports.as_ref().is_some_and(|d| {
+                    d.requests
+                        .iter()
+                        .any(|r| matches!(r.kind, ImportKind::Filter | ImportKind::Find))
+                })
+        })
+    })
+}
+
+pub(crate) fn literal_import_specifiers(
+    file: &CheckFileFacts,
+    follow_reexports: bool,
+) -> Vec<String> {
+    let Some(postgres) = file.postgres_if_present() else {
+        return Vec::new();
+    };
+    let mut specifiers = Vec::new();
+    for (_, facts) in &postgres.embedded_sql {
+        if let Some(demand) = &facts.pending_relative.imports {
+            specifiers.extend(demand.requests.iter().map(|r| r.specifier.clone()));
+        }
+    }
+    if follow_reexports {
+        if let Some(evidence) = &postgres.importer_evidence {
+            specifiers.extend(evidence.literals.follow_specifiers());
+        }
+    }
+    specifiers.sort();
+    specifiers.dedup();
+    specifiers
+}

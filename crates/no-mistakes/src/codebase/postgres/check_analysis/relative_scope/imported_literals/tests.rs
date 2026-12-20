@@ -64,3 +64,28 @@ fn only_importing_files_are_parsed_again() {
 fn a_run_without_pending_imports_has_nothing_to_join() {
     assert!(!super::has_candidates(&FileIdMap::default()));
 }
+
+#[test]
+fn followup_exporters_are_parsed_once() {
+    let parsed = parses("imported-element-type-followups");
+    for importer in [
+        "queries/find-string.mts",
+        "queries/find-object.mts",
+        "queries/scoped-type.mts",
+        "queries/big-union.mts",
+        "queries/indexed-read-filter.mts",
+    ] {
+        assert_eq!(parsed.get(importer), Some(&2), "{importer}: {parsed:?}");
+    }
+    for exporter in [
+        "shared/providers.mts",
+        "shared/barrel.mts",
+        "shared/targets.mts",
+        "shared/big-union.mts",
+        "shared/indexed-read-tables.mts",
+        "other/read-index.mts",
+        "other/unrelated.mts",
+    ] {
+        assert_eq!(parsed.get(exporter), Some(&1), "{exporter}: {parsed:?}");
+    }
+}

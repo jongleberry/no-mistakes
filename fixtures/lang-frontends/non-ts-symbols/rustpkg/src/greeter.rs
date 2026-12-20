@@ -54,3 +54,4 @@ pub fn unused_greeting() -> String {
 pub fn string_only_fn() -> &'static str {
     "never called"
 }
+pub const SAMPLE_LIMIT: usize = 20;

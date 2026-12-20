@@ -56,10 +56,12 @@ pub(super) fn factory_hit(
     if let Expression::AwaitExpression(awaited) = init {
         init = unwrap_ts_wrappers(&awaited.argument);
     }
-    let Expression::CallExpression(call) = init else {
-        return NameHit::miss();
+    let callee = match init {
+        Expression::CallExpression(call) => &call.callee,
+        Expression::NewExpression(call) => &call.callee,
+        _ => return NameHit::miss(),
     };
-    match unwrap_ts_wrappers(&call.callee) {
+    match unwrap_ts_wrappers(callee) {
         Expression::Identifier(ident) => name_hit(factories, provisional, ident.name.as_str()),
         _ => NameHit::miss(),
     }

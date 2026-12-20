@@ -24,7 +24,7 @@ pub(crate) fn parse_csharp_file_with_sources(
     let csharp_decls = extract_csharp_declarations(&tree, &source);
     let (declarations, declaration_lines, declaration_kinds) =
         unzip_declaration_records(csharp_decls.records);
-    let refs_source = strip_comments_and_strings(&csharp_decls.masked_source);
+    let refs_source = crate::codebase::rules::csharp_code_mask(&csharp_decls.masked_source);
     let references = extract_references(&refs_source);
     let member_refs = extract_csharp_member_refs(&tree, &source, &references);
     let attributes = collect_attribute_flags_from_tree(&tree, &source);
@@ -114,6 +114,7 @@ pub(super) fn csharp_reference_keywords() -> &'static HashSet<&'static str> {
             "ValueTask",
         ]
         .into_iter()
+        .chain("abstract as base bool break byte case catch char checked class const continue decimal default delegate do double else enum event explicit extern false finally fixed float for foreach goto if implicit in int interface internal is lock long namespace new null object operator out override params private protected public readonly ref return sbyte sealed short sizeof stackalloc static string struct switch this throw true try typeof uint ulong unchecked unsafe ushort using virtual void volatile while".split_whitespace())
         .collect()
     })
 }
@@ -153,7 +154,7 @@ fn csharp_method_regex() -> &'static Regex {
 
 pub(super) fn csharp_reference_regex() -> &'static Regex {
     CSHARP_REFERENCE_REGEX
-        .get_or_init(|| Regex::new(r"\b[A-Z][A-Za-z0-9_]*\b").expect("valid regex"))
+        .get_or_init(|| Regex::new(r"\b[\p{L}_][\p{L}\p{N}_]*\b").expect("valid regex"))
 }
 
 fn sorted_unique<I>(values: I) -> Vec<String>

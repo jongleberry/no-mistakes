@@ -53,3 +53,12 @@ query(`SELECT id FROM posts ORDER BY id DESC`);
 ```
 
 Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-require-query-annotation.md).
+
+## Drivers that execute tagged SQL
+
+A single driver can execute a tagged template and use a regular call to
+construct a fragment. With tagged execution selected, `` sql`SELECT 1` ``
+runs a statement while `sql(ids)` only prepares part of one. A configured
+global, constructed client, or transaction callback can run the same queries.
+A method such as `client.unsafe(text)` executes the supplied SQL only when
+the rule recognizes both the client and the method.

@@ -2,11 +2,50 @@
 //! its source and the list itself may be written, so only a tuple answers.
 use super::Module;
 use crate::embedded::walk::closed_values::domains::export_trust::declared_literal_tuple;
-use oxc_ast::ast::{TSType, TSTypeQueryExprName};
+use no_mistakes_ts_facts::syntax_helpers::{cooked_property_key_name, unwrap_ts_wrappers};
+use oxc_ast::ast::{Expression, ObjectPropertyKind, TSLiteral, TSType, TSTypeQueryExprName};
+use std::collections::BTreeMap;
+
+/// Identifier expansion allows 64 string-union members (see `domains/types.rs`).
+const IDENTIFIER_LIMIT: usize = 64;
+
+fn inline_strings_limited(ty: &TSType<'_>, limit: usize) -> Option<Vec<String>> {
+    let mut values = Vec::new();
+    collect_inline_strings(ty, limit, &mut values)?;
+    (!values.is_empty()).then_some(values)
+}
+
+fn collect_inline_strings(ty: &TSType<'_>, limit: usize, out: &mut Vec<String>) -> Option<()> {
+    match ty {
+        TSType::TSParenthesizedType(inner) => {
+            collect_inline_strings(&inner.type_annotation, limit, out)
+        }
+        TSType::TSLiteralType(literal) => {
+            let TSLiteral::StringLiteral(value) = &literal.literal else {
+                return None;
+            };
+            let text = value.value.as_str()?;
+            if !out.iter().any(|existing| existing == text) {
+                out.push(text.to_owned());
+                if out.len() > limit {
+                    return None;
+                }
+            }
+            Some(())
+        }
+        TSType::TSUnionType(union) => {
+            for arm in &union.types {
+                collect_inline_strings(arm, limit, out)?;
+            }
+            Some(())
+        }
+        _ => None,
+    }
+}
 
 impl Module<'_, '_> {
     pub(super) fn alias(&self, source: &str, ty: &TSType<'_>) -> Option<Vec<String>> {
-        if let Some(values) = crate::embedded::walk::closed_values::types::inline_strings(ty) {
+        if let Some(values) = inline_strings_limited(ty, IDENTIFIER_LIMIT) {
             return Some(values);
         }
         let TSType::TSIndexedAccessType(indexed) = ty else {
@@ -30,5 +69,41 @@ impl Module<'_, '_> {
             return None;
         }
         self.list(source, name.name.as_str())
+    }
+
+    /// Plain object rows of a top-level `[ { ... }, ... ] as const`.
+    /// Callers check `literal_as_const`, so elements are literals or objects with
+    /// non-computed string-literal properties.
+    pub(super) fn object_rows(&self, name: &str) -> Option<Vec<BTreeMap<String, String>>> {
+        let item = self.consts.get(name)?;
+        let Expression::ArrayExpression(array) = unwrap_ts_wrappers(item.init.as_ref()?) else {
+            return None;
+        };
+        let mut rows = Vec::new();
+        for element in &array.elements {
+            let Expression::ObjectExpression(object) = unwrap_ts_wrappers(element.as_expression()?)
+            else {
+                return None;
+            };
+            let mut row = BTreeMap::new();
+            for property in &object.properties {
+                let ObjectPropertyKind::ObjectProperty(prop) = property else {
+                    return None;
+                };
+                let key = cooked_property_key_name(&prop.key)?;
+                let Expression::StringLiteral(value) = unwrap_ts_wrappers(&prop.value) else {
+                    return None;
+                };
+                if key == "__proto__" || key.is_empty() {
+                    return None;
+                }
+                row.insert(key.into_owned(), value.value.as_str()?.to_owned());
+            }
+            if row.is_empty() {
+                return None;
+            }
+            rows.push(row);
+        }
+        (!rows.is_empty() && rows.len() <= IDENTIFIER_LIMIT).then_some(rows)
     }
 }

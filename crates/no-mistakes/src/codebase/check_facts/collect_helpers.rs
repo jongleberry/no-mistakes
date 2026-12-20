@@ -90,6 +90,7 @@ pub(super) fn collect_fact_entries_with_sources(
         crate::codebase::ts_source::deduplicate_analysis_paths(files.iter().filter(|path| {
             is_indexable(path)
                 || plan.production_import_paths.contains(*path)
+                || plan.has_lint_suppression_path(path)
                 || (plan.storybook && super::is_mdx_file(path))
         }));
     let cache = crate::ast::current_request_parse_cache().filter(|cache| cache.entry_count() > 0);
@@ -145,6 +146,7 @@ pub(super) fn collect_fact_map_sequential_with_sources(
         crate::codebase::ts_source::deduplicate_analysis_paths(files.iter().filter(|path| {
             is_indexable(path)
                 || plan.production_import_paths.contains(*path)
+                || plan.has_lint_suppression_path(path)
                 || (plan.storybook && super::is_mdx_file(path))
         }));
     let collected: Vec<(PathBuf, CheckFileFacts)> = files

@@ -30,12 +30,12 @@ fn mixed_batch_reuses_language_extractions_and_guards_effects() {
     );
     assert_eq!(
         counts[1],
-        Some(4),
+        Some(9),
         "swift files must be extracted once per batch"
     );
     assert_eq!(
         counts[2],
-        Some(6),
+        Some(10),
         "dotnet files must be extracted once per batch"
     );
 

@@ -94,7 +94,7 @@ pub(super) fn collect_block_segments(
     segments
 }
 
-pub(crate) fn csharp_attr_resolver(source: &str, root: Node<'_>) -> CsharpUsings {
+pub fn csharp_attr_resolver(source: &str, root: Node<'_>) -> CsharpUsings {
     let mut usings = CsharpUsings::default();
     let mut stack = vec![root];
     while let Some(node) = stack.pop() {
@@ -128,13 +128,13 @@ pub(crate) fn csharp_attr_resolver(source: &str, root: Node<'_>) -> CsharpUsings
 }
 
 #[derive(Default)]
-pub(crate) struct CsharpUsings {
-    pub(crate) aliases: Vec<(String, String)>,
-    pub(crate) namespaces: Vec<String>,
+pub struct CsharpUsings {
+    aliases: Vec<(String, String)>,
+    namespaces: Vec<String>,
 }
 
 impl CsharpUsings {
-    pub(crate) fn resolve_attr(&self, raw: &str) -> Vec<String> {
+    pub fn resolve_attr(&self, raw: &str) -> Vec<String> {
         let name = normalize_cs_name(raw);
         let name = name.strip_prefix("global::").unwrap_or(&name);
         let mut out = Vec::new();

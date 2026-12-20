@@ -47,6 +47,8 @@ pub struct EmbeddedSqlRuleOptions {
     pub extra_executor_names: Option<Vec<String>>,
     pub exclude_executor_names: Vec<String>,
     pub executor_factory_names: Vec<String>,
+    #[serde(default)]
+    pub executor_syntax: crate::options::ExecutorSyntax,
     pub executor_type_names: Vec<String>,
     pub transaction_executor_type_names: Vec<String>,
     pub executor_option_properties: Vec<String>,
@@ -86,6 +88,7 @@ pub fn base_profile(options: &EmbeddedSqlRuleOptions) -> EmbeddedSqlOptions {
     )
     .with_extra_executor_names(options.extra_executor_names.as_deref())
     .with_exclude_executor_names(&options.exclude_executor_names)
+    .with_executor_syntax(&options.executor_syntax)
     .with_scoped_executors(
         &options.executor_factory_names,
         &options.executor_type_names,

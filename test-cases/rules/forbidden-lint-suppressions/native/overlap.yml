@@ -1,0 +1,11 @@
+version: 2
+rules:
+  - rule: production-dependency-declarations
+    scope: repository
+    options:
+      workspaceRoots: [src]
+  - rule: forbidden-lint-suppressions
+    scope: repository
+    options:
+      files: ['src/Overlap.cs']
+      ruleIds: ['CA1001']

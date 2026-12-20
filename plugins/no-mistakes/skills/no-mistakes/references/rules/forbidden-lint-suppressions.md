@@ -27,10 +27,26 @@ separate scripts that mistake strings or examples for actual comments.
 
 ## What it catches
 
-The check reads real comments from the shared TS/JS AST fact pass. It recognizes
-line and block comments, comma-separated rule lists, and the same-line and
-next-line variants. Quoted rule IDs are matched without their surrounding quotes. Strings, template text, regex literals, JSX text, and JSX attribute
-values are not comment directives.
+The check reads real comments from the shared TS/JS AST fact pass, C# `#pragma
+warning disable` directives and `[SuppressMessage]` attributes from tree-sitter
+C# ASTs, and Swift `swiftlint:disable*` comments from tree-sitter Swift ASTs.
+Rust inline allowances are checked by [`rust-no-inline-allows`](rust-no-inline-allows.md).
+
+For TS/JS it recognizes line and block comments, comma-separated rule lists, and
+the same-line and next-line variants. Quoted rule IDs are matched without their
+surrounding quotes. Strings, template text, regex literals, JSX text, and JSX
+attribute values are not comment directives.
+
+For C# it checks `#pragma warning disable` (stripping trailing comments, ignoring
+`#pragma warning restore`) and `[SuppressMessage]` attributes resolved to
+`System.Diagnostics.CodeAnalysis.SuppressMessage` (or unqualified implicit
+usings, rejecting foreign namespaces and aliases). Non-static or empty `checkId`
+values and syntax errors fail closed in `incomplete`.
+
+For Swift it checks `swiftlint:disable`, `swiftlint:disable:this`,
+`swiftlint:disable:next`, and `swiftlint:disable:previous` in line and block
+comments (ignoring `swiftlint:enable`, prose, strings, and unknown suffixes).
+Syntax errors fail closed in `incomplete`.
 
 Each finding reports the source file, the directive's line, and one forbidden
 rule ID in `target`. A directive that names multiple forbidden IDs produces one
@@ -53,15 +69,20 @@ implicit whole-repository file selection.
 | `files`             | Required nonempty list of repository-relative source-file globs.                                             |
 | `ruleIds`           | Exact forbidden lint rule IDs; default `[]`.                                                                 |
 | `rulePrefixes`      | Literal forbidden lint rule ID prefixes; default `[]`.                                                       |
-| `directives`        | Selected directive names; defaults to the six lint forms below.                                              |
-| `banBlanketDisable` | Reject selected lint directives with no listed IDs; default `false`.                                         |
+| `directives`        | Selected directive names; defaults to the twelve lint forms below.                                           |
+| `banBlanketDisable` | Reject selected lint directives with no listed IDs (and `swiftlint:disable all`); default `false`.           |
 | `message`           | Optional custom explanation; by default the diagnostic names the forbidden suppression and how to remove it. |
 
 The default directive names are `eslint-disable`, `eslint-disable-line`,
-`eslint-disable-next-line`, `oxlint-disable`, `oxlint-disable-line`, and
-`oxlint-disable-next-line`. A configured `directives` list replaces that default; `[]` selects no directives.
+`eslint-disable-next-line`, `oxlint-disable`, `oxlint-disable-line`,
+`oxlint-disable-next-line`, `#pragma warning disable`, `SuppressMessage`,
+`swiftlint:disable`, `swiftlint:disable:this`, `swiftlint:disable:next`, and
+`swiftlint:disable:previous`. A configured `directives` list replaces that default; `[]` selects no directives.
 An unrelated allowed rule ID does not produce a finding. An empty lint rule
-list produces a finding with target `*` only when `banBlanketDisable` is enabled.
+list (such as `/* eslint-disable */`, `#pragma warning disable`, or
+`// swiftlint:disable`), or `swiftlint:disable all` when `"all"` is not matched
+by `ruleIds`/`rulePrefixes`, produces a finding with target `*` only when
+`banBlanketDisable` is enabled.
 That option does not widen `files` or enable this check by itself.
 
 TypeScript's `@ts-ignore` and `@ts-expect-error` are opt-in. For example, this

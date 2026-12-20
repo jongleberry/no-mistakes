@@ -48,27 +48,34 @@ Inside a function, an exported list is expanded only when it is declared
 `export const NAME = [...] as const` with no type annotation and no spread, its
 elements are string literals or objects with string literal values, and no file
 in the checked tree can write it. An importer may read `NAME.length`, read
-`NAME[i].field`, call `every`, `findIndex`, `forEach`, `map` or `some` with one
-inline arrow whose single parameter is only read as `row.field`, and name
-its type with a TypeScript type query such as `(typeof NAME)[number]`. A
-runtime `typeof NAME` expression is not one of these reads. A field that is assigned, updated, deleted or called is not a
-read, even through a cast. Anything else keeps the list open: `for...of`, `find`, `filter`,
-destructuring, passing or returning a row, a cast, a default or namespace
-import, a re-export, `import()`, `require`, or any module in the checked tree
-that does not parse. One failing importer refuses every such list in the exporting file, and `check`
-is the only entry point that reads importers. To fix an abstention, import the
-type only, move the list into the querying file without `export`, or rewrite the
-importer to one of the reads above. A specifier that does not resolve is not
-seen as an importer.
+`NAME[i].field` (or `NAME[0]` for a string list when not assigned, updated,
+deleted, or called), use a safe local non-exported `const row = NAME.find(...)`
+whose row is only read via `!row`, `row.field`, or plain destructuring (or any
+inline one-parameter `.find` on a string list), call `every`, `findIndex`,
+`forEach`, `map` or `some` with one inline arrow whose single parameter is only
+read as `row.field`, and name its type with a TypeScript type query such as
+`(typeof NAME)[number]`. A runtime `typeof NAME` expression is not one of these
+reads. A field that is assigned, updated, deleted or called is not a read, even
+through a cast. Anything else keeps the list open: `for...of`, `filter` (except
+on string lists), escaping `.find` results, indexed writes or dynamic keys,
+destructuring the list, passing or returning a row, a cast, a default or
+namespace import, a re-export, `import()`, `require`, or any module in the
+checked tree that does not parse. One failing importer refuses every such list
+in the exporting file, and `check` is the only entry point that reads
+importers. To fix an abstention, import the type only, move the list into the
+querying file without `export`, or rewrite the importer to one of the reads
+above. A specifier that does not resolve is not seen as an importer.
 `(typeof list)[number]` also expands when `list` is a module-level, unannotated,
 unexported `const` built only by `.filter` over a list of strings; it expands to
 the members the filter keeps, not to every member of the source list.
 From another module, `check` resolves a named import of an exported type alias
-(a literal union, or `(typeof X)[number]` over an `as const` or filtered list),
-of an `as const` list used in `typeof`, and follows named re-exports. A list
-you `.filter` after importing also needs every importer to only read it: `.length`,
-`includes`, `[i]`, or an inline callback for `every`, `filter`, `findIndex`,
-`forEach`, `map` or `some`. To fix an abstention, export the list `as const`,
+(a literal union up to 64 members, or `(typeof X)[number]` over an `as const`
+or filtered list), of an `as const` list used in `typeof`, and follows named
+re-exports (including under `options.include` scoping). A list you `.filter`
+or query with a guarded `.find` after importing also needs every importer to
+only read it: `.length`, `includes`, numeric `[0]` (for string lists), safe
+`.find`, or an inline callback for `every`, `filter`, `findIndex`, `forEach`,
+`map` or `some`. To fix an abstention, export the list `as const`,
 re-export by name instead of `export *`, give the type a name no value export
 shares, or remove the write. Default and namespace imports stay open.
 Keep independent combinations within 64. Split larger sets into smaller queries.

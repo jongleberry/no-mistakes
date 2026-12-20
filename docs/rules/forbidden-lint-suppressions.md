@@ -11,10 +11,28 @@ separate scripts that mistake strings or examples for actual comments.
 
 ## What it catches
 
-The check reads real comments from the shared TS/JS AST fact pass. It recognizes
-line and block comments, comma-separated rule lists, and the same-line and
-next-line variants. Quoted rule IDs are matched without their surrounding quotes. Strings, template text, regex literals, JSX text, and JSX attribute
-values are not comment directives.
+The check reads real comments from the shared TS/JS AST fact pass, C# `#pragma
+warning disable` directives and `[SuppressMessage]` attributes from tree-sitter
+C# ASTs, and Swift `swiftlint:disable*` comments from tree-sitter Swift ASTs.
+Rust inline allowances are checked by [`rust-no-inline-allows`](rust-no-inline-allows.md).
+
+For TS/JS it recognizes line and block comments, comma-separated rule lists, and
+the same-line and next-line variants. Quoted rule IDs are matched without their
+surrounding quotes. Strings, template text, regex literals, JSX text, and JSX
+attribute values are not comment directives.
+
+For C# it checks `#pragma warning disable` (stripping trailing comments, ignoring
+`#pragma warning restore`) and `[SuppressMessage]` attributes resolved to
+`System.Diagnostics.CodeAnalysis.SuppressMessage` (or unqualified implicit
+usings, rejecting foreign namespaces and aliases). It extracts the rule ID
+before `:` from static string literals in positional or named `checkId:`
+arguments. Non-static or empty `checkId` values and C# syntax errors fail closed
+in `incomplete`.
+
+For Swift it checks `swiftlint:disable`, `swiftlint:disable:this`,
+`swiftlint:disable:next`, and `swiftlint:disable:previous` in line and block
+comments (ignoring `swiftlint:enable`, prose, strings, and unknown suffixes).
+Swift syntax errors fail closed in `incomplete`.
 
 An explicit include can select tests under normally skipped directories such
 as `build` and `fixtures`. That lets a team protect its own build scripts

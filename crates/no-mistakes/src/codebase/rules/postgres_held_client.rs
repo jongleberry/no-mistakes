@@ -12,15 +12,24 @@ use std::path::{Path, PathBuf};
 
 mod project;
 mod project_bound;
-mod project_calls;
-mod project_facts;
-mod project_facts_bun;
 #[cfg(test)]
 mod project_bound_tests;
+mod project_calls;
 #[cfg(test)]
 mod project_calls_tests;
+mod project_facts;
+mod project_facts_bun;
 
 pub use no_mistakes_postgres_rules::held_client::RULE_ID;
+
+/// Collect checkout candidates once for all configured held-client rule instances.
+pub fn checkout_methods(config: &NoMistakesConfig) -> std::sync::Arc<[String]> {
+    config
+        .rule_applications(RULE_ID)
+        .iter()
+        .flat_map(|rule| rule.rule_options::<Options>().checkout_methods)
+        .collect()
+}
 
 pub(crate) fn validate_options(rule: &RuleDef) -> Result<()> {
     let options = rule.strict_rule_options::<Options>()?;
@@ -40,7 +49,8 @@ pub(crate) fn check(
         return Ok(diagnostics);
     }
     let root = normalize_path(root);
-    let sources = session.and_then(|session| session.existing_sources_for(&root))
+    let sources = session
+        .and_then(|session| session.existing_sources_for(&root))
         .unwrap_or_else(|| super::source_store_for_files(facts.graph_file_universe()));
     let projected = project::project_graph(&root, graph, facts);
     for application in applications {
@@ -52,7 +62,12 @@ pub(crate) fn check(
             register_failed_helper_inputs(graph, facts, &selected_paths, session);
         }
         let audit = super::allow_audit::ExceptionAudit::new(
-            &root, config, application, &sources, "allowModules", &options.allow_modules,
+            &root,
+            config,
+            application,
+            &sources,
+            "allowModules",
+            &options.allow_modules,
         );
         let selected_ids: FxHashSet<_> = selected_paths
             .iter()
@@ -74,7 +89,11 @@ pub(crate) fn check(
                 }
             }
             diagnostics.findings.extend(audit.finish_application(
-                &root, config, application, &sources, session,
+                &root,
+                config,
+                application,
+                &sources,
+                session,
                 crate::codebase::dependencies::extract::is_indexable,
             )?);
         }
@@ -104,7 +123,8 @@ fn register_failed_helper_inputs(
             failed.push(file);
             continue;
         }
-        if let (Some(tf), Some(targets)) = (facts.get_ts_facts(&file), graph.import_targets.get(&file))
+        if let (Some(tf), Some(targets)) =
+            (facts.get_ts_facts(&file), graph.import_targets.get(&file))
         {
             let runtime_specs = tf
                 .imported_bindings
@@ -112,7 +132,11 @@ fn register_failed_helper_inputs(
                 .chain(tf.value_flow.commonjs_imported_bindings.iter())
                 .filter(|b| !b.is_type_only)
                 .map(|b| b.specifier.as_str())
-                .chain(tf.exported_bindings.iter().filter_map(|e| e.specifier.as_deref()))
+                .chain(
+                    tf.exported_bindings
+                        .iter()
+                        .filter_map(|e| e.specifier.as_deref()),
+                )
                 .chain(tf.star_reexport_specifiers.iter().map(String::as_str));
             for spec in runtime_specs {
                 if let Some(ImportTarget::File(next)) = targets.get(spec) {

@@ -14,12 +14,19 @@ pub(super) fn dynamic(value: &ImportExpression<'_>, facts: &mut TypeScriptModule
         unsupported(facts, value.span, "Non-literal dynamic import specifier");
     }
 }
-pub(super) fn require<'a>(
-    value: &CallExpression<'a>,
+include!("require_selectors.rs");
+
+fn require<'s, 'a>(
+    value: &'s CallExpression<'a>,
     semantic: &Semantic<'_>,
-    loaders: &mut super::super::node_loaders::Collector<'_, 'a>,
+    loaders: &mut super::super::node_loaders::Collector<'s, 'a>,
     facts: &mut TypeScriptModuleFacts,
 ) {
+    if matches!(value.callee.get_inner_expression(), Expression::CallExpression(factory) if loaders.inline_require(factory))
+    {
+        created_call(value, false, facts);
+        return;
+    }
     let Expression::Identifier(callee) = value.callee.get_inner_expression() else {
         return;
     };

@@ -1,5 +1,5 @@
 //! Directive syntax is interpreted only within Oxc's actual comment records.
-use super::options::DEFAULT_DIRECTIVES;
+use super::options::TS_LINT_DIRECTIVES;
 use oxc_ast::ast::Program;
 mod syntax;
 
@@ -36,7 +36,7 @@ pub(crate) fn collect(program: &Program<'_>, source: &str) -> Vec<Suppression> {
                 .any(|name| text.starts_with(name));
             if inline
                 || (suspicious
-                    && !DEFAULT_DIRECTIVES
+                    && !TS_LINT_DIRECTIVES
                         .iter()
                         .any(|name| syntax::header(text, name)))
             {
@@ -53,7 +53,7 @@ pub(crate) fn collect(program: &Program<'_>, source: &str) -> Vec<Suppression> {
                     line: lines.partition_point(|start| *start <= at),
                 });
             }
-            let lint = DEFAULT_DIRECTIVES
+            let lint = TS_LINT_DIRECTIVES
                 .iter()
                 .copied()
                 .find(|name| syntax::header(text, name));

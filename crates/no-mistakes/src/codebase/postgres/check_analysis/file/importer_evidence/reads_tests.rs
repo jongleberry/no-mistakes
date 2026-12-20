@@ -1,0 +1,133 @@
+use super::only_reads;
+use oxc_ast::ast::{ImportDeclarationSpecifier, Statement};
+use oxc_semantic::SemanticBuilder;
+use std::path::Path;
+
+fn is_only_read(source: &str, name: &str, strings: bool) -> bool {
+    crate::ast::with_program(Path::new("case.mts"), source, |program, _| {
+        let semantic = SemanticBuilder::new()
+            .with_build_nodes(true)
+            .build(program)
+            .semantic;
+        let binding = program.body.iter().find_map(|stmt| {
+            let Statement::ImportDeclaration(import) = stmt else {
+                return None;
+            };
+            import
+                .specifiers
+                .iter()
+                .flatten()
+                .find_map(|spec| match spec {
+                    ImportDeclarationSpecifier::ImportSpecifier(named)
+                        if named.local.name.as_str() == name =>
+                    {
+                        Some(&named.local)
+                    }
+                    _ => None,
+                })
+        });
+        binding.is_some_and(|binding| only_reads(&semantic, binding, strings))
+    })
+    .unwrap()
+}
+
+#[test]
+fn numeric_index_reads_allowed_only_on_string_lists() {
+    let read = "import { TABLES } from './tables.mjs';\nexport const first = TABLES[0];\n";
+    let paren = "import { TABLES } from './tables.mjs';\nexport const first = TABLES[(0)];\n";
+    let method =
+        "import { TABLES } from './tables.mjs';\nexport const upper = TABLES[0].toUpperCase();\n";
+    assert!(is_only_read(read, "TABLES", true));
+    assert!(is_only_read(paren, "TABLES", true));
+    assert!(is_only_read(method, "TABLES", true));
+    assert!(!is_only_read(read, "TABLES", false));
+
+    for bad in [
+        "import { TABLES } from './tables.mjs';\nTABLES[0] = 'delta';\n",
+        "import { TABLES } from './tables.mjs';\n(TABLES[0] as any) = 'delta';\n",
+        "import { TABLES } from './tables.mjs';\nTABLES[0]++;\n",
+        "import { TABLES } from './tables.mjs';\ndelete TABLES[0];\n",
+        "import { TABLES } from './tables.mjs';\n[TABLES[0]] = ['delta'];\n",
+        "import { TABLES } from './tables.mjs';\nexport const p = (i: number) => TABLES[i];\n",
+        "import { TABLES } from './tables.mjs';\nexport const p = TABLES['push'];\n",
+    ] {
+        assert!(!is_only_read(bad, "TABLES", true), "expected refuse: {bad}");
+    }
+}
+
+#[test]
+fn find_reads_allow_safe_uses_and_refuse_escapes_or_writes() {
+    let str_find = "import { PROVIDERS } from './p.mjs';\nexport const p = (x: string) => PROVIDERS.find(item => item === x);\n";
+    assert!(is_only_read(str_find, "PROVIDERS", true));
+
+    let safe_obj = "\
+import { TARGETS } from './t.mjs';
+export function run(name: string) {
+  const row = TARGETS.find(entry => entry.table === name);
+  if (!row) return;
+  const { table, column } = row;
+  return `${row.table}:${table}:${column}`;
+}
+";
+    assert!(is_only_read(safe_obj, "TARGETS", false));
+
+    for bad in [
+        "\
+import { TARGETS } from './t.mjs';
+export function run(name: string) {
+  const row = TARGETS.find(entry => entry.table === name);
+  if (row) row.table = 'delta';
+}
+",
+        "\
+import { TARGETS } from './t.mjs';
+export const row = TARGETS.find(entry => entry.table === 'alpha');
+",
+        "\
+import { TARGETS } from './t.mjs';
+export function run(name: string) {
+  const row = TARGETS.find(entry => entry.table === name);
+  return row;
+}
+",
+        "\
+import { TARGETS } from './t.mjs';
+declare function sink(v: unknown): void;
+export function run(name: string) {
+  const row = TARGETS.find(entry => entry.table === name);
+  sink(row);
+}
+",
+        "\
+import { TARGETS } from './t.mjs';
+export function run(name: string) {
+  let row = TARGETS.find(entry => entry.table === name);
+  if (!row) return;
+  return row.table;
+}
+",
+        "\
+import { TARGETS } from './t.mjs';
+export function run(name: string) {
+  const row = TARGETS.find(entry => entry.table === name);
+  if (!row) return;
+  const { ...rest } = row;
+  return rest;
+}
+",
+        "\
+import { TARGETS } from './t.mjs';
+export function run(name: string) {
+  const row = TARGETS.find(entry => entry.table === name);
+  if (!row) return;
+  const { table } = (row ? row : row);
+  return table;
+}
+",
+    ] {
+        assert!(
+            !is_only_read(bad, "TARGETS", false),
+            "expected refuse: {bad}"
+        );
+    }
+}

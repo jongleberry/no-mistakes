@@ -418,3 +418,19 @@ finding while a pooled client is held, including calls reached through a helper.
 Calls outside the held window leave the entry unused. A complete check reports
 stale entries as `unused-allow-entry`. Set `reportUnusedAllowEntries: report` to
 fail the check on stale entries.
+
+## Additional pool shapes
+
+```yaml
+extraModules: ["@example/driver"]
+poolConstructors: [SQL]
+globalPools: [Runtime.sql]
+checkoutMethods: [reserve]
+transactionMethods: [begin]
+rawQueryMethods: [unsafe]
+```
+
+These optional lists extend the defaults. Constructor names apply to pool
+modules. A global pool uses a static root and property. Await the checkout
+and call `release()` on the client. A transaction method holds its receiver
+inside its last inline callback. Raw methods count as pool queries.

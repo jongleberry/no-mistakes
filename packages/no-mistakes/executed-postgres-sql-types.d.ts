@@ -1,3 +1,10 @@
+export interface PostgresExecutorSyntax {
+  taggedTemplates?: boolean;
+  globalExecutors?: string[];
+  rawQueryMethods?: string[];
+  transactionMethods?: string[];
+}
+
 export interface ExecutedPostgresSource {
   fileName: string;
   source: string;
@@ -24,6 +31,7 @@ export interface ExecutedPostgresSqlOptions<Diagnostics extends boolean = false>
   extraExecutorNames?: string[];
   /** Removes names after replacement/defaults and extras are selected. */
   excludeExecutorNames?: string[];
+  executorSyntax?: PostgresExecutorSyntax;
   executorFactoryNames?: string[];
   executorTypeNames?: string[];
   trustedSqlTags?: ExecutedPostgresTrustedSqlTag[];

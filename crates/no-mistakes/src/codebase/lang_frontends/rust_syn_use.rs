@@ -77,14 +77,9 @@ pub(super) fn record_ident(out: &mut DeclarationRecords, ident: &Ident, kind: &'
 }
 
 fn record_str(out: &mut DeclarationRecords, name: &str, line: u32, kind: &'static str) {
-    out.entry(name.to_string())
-        .and_modify(|(prev_line, prev_kind)| {
-            if line < *prev_line {
-                *prev_line = line;
-                *prev_kind = kind;
-            }
-        })
-        .or_insert((line, kind));
+    out.entry((name.to_string(), kind))
+        .and_modify(|old| *old = (*old).min(line))
+        .or_insert(line);
 }
 
 fn qualify_use_prefix(prefix: &[String], module: Option<&str>) -> Option<String> {

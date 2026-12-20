@@ -40,7 +40,7 @@ fn direct_pool(
     let ArgExpr::Member(receiver, prop) = &site.callee_expr else {
         return false;
     };
-    if prop != "query" && prop != "connect" {
+    if !pools.options.pool_method(prop) {
         return false;
     }
     let ExprResolution::Pool(pool_id) = pools.resolve_expr(file_id, site.caller_id, receiver)

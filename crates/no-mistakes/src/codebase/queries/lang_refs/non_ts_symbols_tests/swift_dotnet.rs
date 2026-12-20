@@ -159,3 +159,38 @@ fn dotnet_interface_visibility_and_partial_this_owner() {
         vec!["dotnet/App/SignalCaller.cs"]
     );
 }
+
+#[test]
+fn sibling_library_and_distinct_kinds() {
+    let root = root();
+    let file = "swift/Sources/Orbit/Orbit.swift";
+    for (kind, line) in [(ExportKindArg::Function, 3), (ExportKindArg::Var, 6)] {
+        let report = symbols_val(&root, file, vec![kind]);
+        let rows = report["files"][0]["exports"].as_array().unwrap();
+        assert_eq!(
+            rows.iter().find(|r| r["name"] == "status").unwrap()["line"],
+            line
+        );
+    }
+    assert_eq!(
+        dead_row(&dead_val(&root, file, &[]), "formatGreeting")["referenced"],
+        false
+    );
+}
+
+#[test]
+fn implicit_interface_and_lowercase_member_calls_exclude_raw_examples() {
+    let root = root();
+    let file = "dotnet/App/Lamp.cs";
+    let syms = symbols_val(&root, file, vec![]);
+    assert_eq!(export_kind(&syms, "brightness"), "property");
+    assert!(!export_names(&syms).contains(&"hide"));
+    let report = dead_val(&root, file, &[]);
+    assert_eq!(dead_row(&report, "Quoted")["referenced"], false);
+    for name in ["shine", "gleam", "glow"] {
+        assert_eq!(
+            caller_files(&impact_val(&root, file, name)["productionCallers"]),
+            vec!["dotnet/App/Beam.cs"]
+        );
+    }
+}

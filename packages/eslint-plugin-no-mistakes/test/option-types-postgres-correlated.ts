@@ -12,3 +12,10 @@ export const invalidCorrelatedSqlBuilderOptions: PostgresNoCorrelatedSqlBuilderO
   // @ts-expect-error Fluent method names must be strings.
   fluentMethods: [1],
 };
+
+export const manualTransaction: pluginRequire.PostgresNoManualTransactionOptions = {
+  importSpecifier: "@example/driver",
+  taggedExecutorNames: ["sql"],
+  rawQueryMethods: ["unsafe"],
+  transactionHelper: "sql.begin",
+};

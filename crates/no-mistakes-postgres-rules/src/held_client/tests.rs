@@ -84,6 +84,7 @@ fn compile_options_validates_entries() {
         extra_modules: vec!["@example/pg".to_owned()],
         external_modules: vec!["@example/metrics".to_owned(), "pg".to_owned()],
         allow_modules: vec!["openai".to_owned()],
+        ..Default::default()
     };
     let compiled = compile_options(&valid).expect("valid options");
     assert!(compiled.is_pool_module("pg"));

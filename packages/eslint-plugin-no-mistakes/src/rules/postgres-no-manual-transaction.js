@@ -61,6 +61,9 @@ module.exports = Object.assign(
       },
       schema: [
         executorOptionSchema({
+          taggedExecutorNames: { type: "array", items: { type: "string" } },
+          rawQueryMethods: { type: "array", items: { type: "string" } },
+          transactionHelper: { type: "string", minLength: 1 },
           owners: { type: "array", items: { type: "string" } },
         }),
       ],
@@ -68,7 +71,7 @@ module.exports = Object.assign(
         unanalyzable:
           "This query executor is not a static import, require, or import-equals binding. Write the module specifier as a string literal so a manual transaction can be judged. A dynamic module is not a clean result.",
         manualTransaction:
-          "Do not execute BEGIN, START TRANSACTION, COMMIT, or ROLLBACK through a query executor. Use withTransaction / withTransactionOptions so the owner helper owns transaction lifecycle.",
+          "Do not execute BEGIN, START TRANSACTION, COMMIT, or ROLLBACK through a query executor. Use {{helper}} so the owner helper owns transaction lifecycle.",
       },
     },
     (context) => {
@@ -78,7 +81,30 @@ module.exports = Object.assign(
       let bindings = new Set();
       let statements = new Map();
 
+      const config = context.options?.[0] ?? {};
+      function taggedExecutor(expression) {
+        const name = unwrapTs(expression);
+        if (name?.type !== "Identifier" || !config.taggedExecutorNames?.length) return false;
+        const def = resolveVariable(name, context)?.defs[0];
+        return (
+          def?.node.type === "ImportSpecifier" &&
+          def.node.importKind !== "type" &&
+          def.parent.importKind !== "type" &&
+          (!options.importSpecifier || def.parent.source.value === options.importSpecifier) &&
+          config.taggedExecutorNames.includes(def.node.imported.name)
+        );
+      }
+      function reportManual(node, text) {
+        if (!isManualTransactionText(text)) return;
+        const helper = config.transactionHelper ?? "withTransaction / withTransactionOptions";
+        context.report({ node, messageId: "manualTransaction", data: { helper } });
+      }
+
       return {
+        TaggedTemplateExpression(node) {
+          if (suppressed(node) || !taggedExecutor(node.tag)) return;
+          reportManual(node, executedQueryText(node.quasi, statements, context));
+        },
         Program(node) {
           // Transaction control must not disappear when a selected query receiver is unknown.
           bindings = executorBindings(node, options, context.filename, context, true);
@@ -86,6 +112,20 @@ module.exports = Object.assign(
         },
         CallExpression(node) {
           if (suppressed(node)) return;
+          const callee = unwrapTs(node.callee);
+          if (
+            callee.type === "MemberExpression" &&
+            !callee.computed &&
+            config.rawQueryMethods?.includes(callee.property.name) &&
+            taggedExecutor(callee.object)
+          ) {
+            const sql = node.arguments[0];
+            reportManual(
+              node,
+              executedQueryText(sql, statements, context) ?? constChainText(sql, context),
+            );
+            return;
+          }
           const disposition = callDisposition(node, bindings);
           const argument = firstCallArgument(node, bindings);
           const text =
@@ -96,8 +136,7 @@ module.exports = Object.assign(
             return;
           }
           if (disposition !== "call") return;
-          if (!isManualTransactionText(text)) return;
-          context.report({ node, messageId: "manualTransaction" });
+          reportManual(node, text);
         },
       };
     },

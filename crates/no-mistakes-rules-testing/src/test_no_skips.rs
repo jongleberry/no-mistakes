@@ -7,7 +7,11 @@ mod csharp_attrs;
 mod go;
 mod rust;
 mod rust_aliases;
+mod rust_mod_files;
 mod swift;
+
+pub use rust::{parse_file_facts as parse_rust_file_facts, RustFileFacts};
+pub use rust_mod_files::{RustModuleFactsLoader, RustModuleLoadError, RustModuleLoadOutcome};
 
 pub const RULE_ID: &str = "test-no-skips";
 
@@ -62,17 +66,31 @@ pub fn scan_source(
     options: &Options,
 ) -> Result<Vec<RuleFinding>, String> {
     let raw = match path.extension().and_then(|ext| ext.to_str()) {
-        Some("rs") => rust::scan(display, source)?,
+        Some("rs") => rust::scan(display, path, source)?,
         Some("cs") => csharp::scan(display, source)?,
         Some("swift") => swift::scan(display, source)?,
         Some("go") => go::scan(display, source)?,
         _ => Vec::new(),
     };
-    Ok(raw
-        .into_iter()
+    Ok(filter_findings(raw, options))
+}
+
+pub fn scan_rust_facts(
+    display: &str,
+    path: &Path,
+    facts: &RustFileFacts,
+    options: &Options,
+    load_facts: RustModuleFactsLoader<'_>,
+) -> Result<Vec<RuleFinding>, String> {
+    let raw = rust::scan_facts(display, path, facts, load_facts)?;
+    Ok(filter_findings(raw, options))
+}
+
+fn filter_findings(raw: Vec<(AllowKind, RuleFinding)>, options: &Options) -> Vec<RuleFinding> {
+    raw.into_iter()
         .filter(|(kind, _)| !options.allow.contains(kind))
         .map(|(_, finding)| finding)
-        .collect())
+        .collect()
 }
 
 pub(super) fn make_finding(

@@ -4,12 +4,16 @@ mod gemfile;
 mod gemfile_fields;
 mod gomod;
 mod pipfile;
+mod swift_nuget;
 mod toml_lock;
 
 pub(crate) use composer::{parse as parse_composer, parse_checked as parse_composer_checked};
 pub(crate) use gemfile::{parse as parse_gemfile, parse_checked as parse_gemfile_checked};
 pub(crate) use gomod::{parse as parse_gomod, parse_checked as parse_gomod_checked};
 pub(crate) use pipfile::{parse as parse_pipfile, parse_checked as parse_pipfile_checked};
+pub(crate) use swift_nuget::{
+    parse_nuget, parse_nuget_checked, parse_swift, parse_swift_checked, NugetLockValidationError,
+};
 pub(crate) use toml_lock::{parse as parse_toml, parse_checked as parse_toml_checked, TomlKind};
 
 #[cfg(test)]

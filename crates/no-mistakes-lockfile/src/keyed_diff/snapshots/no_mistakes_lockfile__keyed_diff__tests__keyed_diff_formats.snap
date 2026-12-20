@@ -3,6 +3,80 @@ source: crates/no-mistakes-lockfile/src/keyed_diff/tests.rs
 expression: rendered
 ---
 {
+  "bun": {
+    "edited": {
+      "changed": [
+        "alpha"
+      ],
+      "added": [
+        "added"
+      ],
+      "removed": [
+        "removed"
+      ]
+    },
+    "moved_only": {
+      "changed": [],
+      "added": [],
+      "removed": []
+    },
+    "added_file": {
+      "changed": [],
+      "added": [
+        "added",
+        "alpha",
+        "moving"
+      ],
+      "removed": []
+    },
+    "removed_file": {
+      "changed": [],
+      "added": [],
+      "removed": [
+        "alpha",
+        "moving",
+        "removed"
+      ]
+    },
+    "malformed": "could not parse head content: invalid bun lockfile: Malformed"
+  },
+  "cargo": {
+    "edited": {
+      "changed": [
+        "alpha"
+      ],
+      "added": [
+        "added"
+      ],
+      "removed": [
+        "removed"
+      ]
+    },
+    "moved_only": {
+      "changed": [],
+      "added": [],
+      "removed": []
+    },
+    "added_file": {
+      "changed": [],
+      "added": [
+        "added",
+        "alpha",
+        "moving"
+      ],
+      "removed": []
+    },
+    "removed_file": {
+      "changed": [],
+      "added": [],
+      "removed": [
+        "alpha",
+        "moving",
+        "removed"
+      ]
+    },
+    "malformed": "could not parse head content: invalid Cargo lockfile"
+  },
   "json-array": {
     "edited": {
       "changed": [
@@ -266,6 +340,43 @@ expression: rendered
     },
     "malformed": "could not parse head content: unclosed quoted strings entry"
   },
+  "stringsdict": {
+    "edited": {
+      "changed": [
+        "alpha"
+      ],
+      "added": [
+        "added"
+      ],
+      "removed": [
+        "removed"
+      ]
+    },
+    "moved_only": {
+      "changed": [],
+      "added": [],
+      "removed": []
+    },
+    "added_file": {
+      "changed": [],
+      "added": [
+        "added",
+        "alpha",
+        "moving"
+      ],
+      "removed": []
+    },
+    "removed_file": {
+      "changed": [],
+      "added": [],
+      "removed": [
+        "alpha",
+        "moving",
+        "removed"
+      ]
+    },
+    "malformed": "could not parse head content: invalid stringsdict XML: expected 'dict' tag, not 'plist' at 1:57"
+  },
   "swift": {
     "edited": {
       "changed": [
@@ -302,5 +413,79 @@ expression: rendered
       ]
     },
     "malformed": "could not parse head content: invalid Swift lockfile: Malformed"
+  },
+  "xcstrings": {
+    "edited": {
+      "changed": [
+        "alpha"
+      ],
+      "added": [
+        "added"
+      ],
+      "removed": [
+        "removed"
+      ]
+    },
+    "moved_only": {
+      "changed": [],
+      "added": [],
+      "removed": []
+    },
+    "added_file": {
+      "changed": [],
+      "added": [
+        "added",
+        "alpha",
+        "moving"
+      ],
+      "removed": []
+    },
+    "removed_file": {
+      "changed": [],
+      "added": [],
+      "removed": [
+        "alpha",
+        "moving",
+        "removed"
+      ]
+    },
+    "malformed": "could not parse head content: duplicate key \"alpha\""
+  },
+  "yarn": {
+    "edited": {
+      "changed": [
+        "alpha"
+      ],
+      "added": [
+        "added"
+      ],
+      "removed": [
+        "removed"
+      ]
+    },
+    "moved_only": {
+      "changed": [],
+      "added": [],
+      "removed": []
+    },
+    "added_file": {
+      "changed": [],
+      "added": [
+        "added",
+        "alpha",
+        "moving"
+      ],
+      "removed": []
+    },
+    "removed_file": {
+      "changed": [],
+      "added": [],
+      "removed": [
+        "alpha",
+        "moving",
+        "removed"
+      ]
+    },
+    "malformed": "could not parse head content: invalid yarn lockfile: Malformed"
   }
 }

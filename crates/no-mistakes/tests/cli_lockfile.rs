@@ -418,3 +418,79 @@ fn lockfile_diff_bun_manager() {
     let arr: Vec<serde_json::Value> = serde_json::from_str(&stdout(&output)).unwrap();
     assert_eq!(arr[0]["manager"], "bun");
 }
+
+#[test]
+fn lockfile_diff_swift_and_nuget_variant_and_malformed_skip() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    git_init(root);
+    let fixtures = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/lockfile");
+    std::fs::copy(
+        fixtures.join("swift-resolved/base.resolved"),
+        root.join("Package.resolved"),
+    )
+    .unwrap();
+    std::fs::copy(
+        fixtures.join("nuget-lock/base.json"),
+        root.join("packages.net8.0.lock.json"),
+    )
+    .unwrap();
+    git_commit(root, &["-A"], "base");
+    std::fs::copy(
+        fixtures.join("swift-resolved/head.resolved"),
+        root.join("Package.resolved"),
+    )
+    .unwrap();
+    std::fs::copy(
+        fixtures.join("nuget-lock/head.json"),
+        root.join("packages.net8.0.lock.json"),
+    )
+    .unwrap();
+
+    let swift = run(&[
+        "lockfile",
+        "diff",
+        "--root",
+        root.to_str().unwrap(),
+        "--base",
+        "HEAD",
+    ]);
+    assert!(swift.status.success());
+    let arr: Vec<serde_json::Value> = serde_json::from_str(&stdout(&swift)).unwrap();
+    assert_eq!(arr.len(), 1);
+    assert_eq!(arr[0]["manager"], "swift");
+    assert_eq!(arr[0]["changed"], serde_json::json!(["alpha-git"]));
+
+    let nuget = run(&[
+        "lockfile",
+        "diff",
+        "--root",
+        root.to_str().unwrap(),
+        "--base",
+        "HEAD",
+        "--lockfile",
+        "packages.net8.0.lock.json",
+    ]);
+    assert!(nuget.status.success());
+    let arr: Vec<serde_json::Value> = serde_json::from_str(&stdout(&nuget)).unwrap();
+    assert_eq!(arr[0]["manager"], "nuget");
+    assert_eq!(arr[0]["changed"], serde_json::json!(["net8.0:Alpha"]));
+
+    std::fs::copy(
+        fixtures.join("swift-resolved/malformed.resolved"),
+        root.join("Package.resolved"),
+    )
+    .unwrap();
+    let bad = run(&[
+        "lockfile",
+        "diff",
+        "--root",
+        root.to_str().unwrap(),
+        "--base",
+        "HEAD",
+        "--lockfile",
+        "Package.resolved",
+    ]);
+    assert!(bad.status.success());
+    assert!(String::from_utf8_lossy(&bad.stderr).contains("malformed Package.resolved content"));
+}

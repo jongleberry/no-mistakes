@@ -539,21 +539,21 @@ per-language surface when those stacks are configured.
 
 ## Current Status
 
-| Domain                  | Module graph                                   | Test plan                                                                | HTTP routes                                                                                         | Queues                                                                            | Status                           |
-| ----------------------- | ---------------------------------------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | -------------------------------- |
-| TypeScript / JavaScript | yes                                            | Vitest, Playwright, Jest, Bun, Node                                      | Express, Hono, Koa, Fastify, NestJS, Bun, Next.js, Remix file routes                                | BullMQ, glide-mq; Kafka static topics                                             | shipped (tRPC procedures opt-in) |
-| Swift                   | `swift-import`, `swift-ref`, `swift-package`   | `tests plan swift`, semantic `Package.swift` / `Package.resolved` impact | opt-in Vapor/Hummingbird routes (`projects.*.routes`); client `http` edges                          | declined: no documented language-specific producer or worker                      | shipped (v1 + HTTP + test lint)  |
-| .NET / C#               | `dotnet-using`, `dotnet-ref`, `dotnet-project` | `tests plan dotnet`, semantic project / central NuGet / lock impact      | ASP.NET minimal APIs (`MapGroup`, helpers) + `[Route]`/`[HttpGet]` AST + `HttpClient` AST           | declined: no documented language-specific producer or worker                      | shipped (v1 + HTTP + test lint)  |
-| Python, Django, Celery  | `python-import`, `python-ref`                  | `tests plan python`                                                      | Django `path(`, Flask, FastAPI                                                                      | Celery `.delay(` / `@shared_task`                                                 | shipped (v1 extractors + plan)   |
+| Domain                  | Module graph                                   | Test plan                                                                | HTTP routes                                                                             | Queues                                                                            | Status                           |
+| ----------------------- | ---------------------------------------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | -------------------------------- |
+| TypeScript / JavaScript | yes                                            | Vitest, Playwright, Jest, Bun, Node                                      | Express, Hono, Koa, Fastify, NestJS, Bun, Next.js, Remix file routes                    | BullMQ, glide-mq; Kafka static topics                                             | shipped (tRPC procedures opt-in) |
+| Swift                   | `swift-import`, `swift-ref`, `swift-package`   | `tests plan swift`, semantic `Package.swift` / `Package.resolved` impact | opt-in Vapor/Hummingbird routes (`projects.*.routes`); client `http` edges | declined: no documented language-specific producer or worker; Kafka static topics | shipped (v1 + HTTP + test lint)  |
+| .NET / C#               | `dotnet-using`, `dotnet-ref`, `dotnet-project` | `tests plan dotnet`, semantic project / central NuGet / lock impact      | ASP.NET minimal APIs (`MapGroup`, helpers) + `[Route]`/`[HttpGet]` AST + `HttpClient` AST | declined: no documented language-specific producer or worker; Kafka static topics | shipped (v1 + HTTP + test lint)  |
+| Python, Django, Celery  | `python-import`, `python-ref`                  | `tests plan python`                                                      | Django `path(`, Flask, FastAPI                                                          | Celery `.delay(` / `@shared_task`                                                 | shipped (v1 extractors + plan)   |
 | Go, Asynq               | `go-import`, `go-ref`, `go-implements`         | `tests plan go`                                                          | net/http (incl. Go 1.22 verbs), Chi `.Route`/`.Mount`, Gin, Echo, Fiber AST + `net/http` client AST | Asynq `NewTask` / `HandleFunc`; Kafka static topics                               | shipped (v1 + HTTP + test lint)  |
-| Kafka                   | n/a                                            | n/a                                                                      | n/a                                                                                                 | static topic produce/consume                                                      | shipped (v1 extractors)          |
-| Rust                    | `rust-use`, `rust-mod`, `rust-package`         | `tests plan cargo`                                                       | Axum `.nest`/`.merge`, Actix `web::scope`, Rocket `.mount` AST + `reqwest` AST                      | declined: no Rust job facts; Kafka static topics                                  | shipped (v1 + HTTP + test lint)  |
-| Ruby on Rails           | `ruby-require`, `ruby-ref`                     | `tests plan rails`                                                       | `routes.rb` `to:` / `resources`                                                                     | Active Job `perform_later`, Sidekiq `perform_async`; Kafka static topics          | shipped (v1 extractors + plan)   |
-| PHP                     | `php-use`, `php-package`                       | `tests plan php`                                                         | Laravel `Route::` / static resource and `apiResources` forms, or Symfony attribute/YAML             | Laravel `::dispatch` / `ShouldQueue` or Symfony Messenger; Kafka static topics    | shipped (v1 extractors + plan)   |
-| Java, Spring            | `java-import`, `java-ref`                      | `tests plan java`                                                        | Spring `@RequestMapping` / `@GetMapping` literals                                                   | declined: no documented language-specific producer or worker; Kafka static topics | shipped (v1 extractors + plan)   |
-| Kotlin, Spring          | `kotlin-import`, `kotlin-ref`                  | `tests plan kotlin`                                                      | Spring `@RequestMapping` / `@GetMapping` literals on `.kt`                                          | declined: no documented language-specific producer or worker; Kafka static topics | shipped (v1 extractors + plan)   |
-| Elixir, Phoenix         | `elixir-import`, `elixir-ref`                  | `tests plan elixir`                                                      | Phoenix verb literals, literal `scope` prefixes, and static `resources`                             | declined: no documented language-specific producer or worker; Kafka static topics | shipped (v1 extractors + plan)   |
-| Dart / Flutter          | `dart-import`, `dart-ref`                      | `tests plan dart`                                                        | no Dart server graph; `tree-sitter-dart` client `http` edges to TS routes                           | declined: no documented language-specific producer or worker; Kafka static topics | shipped (v1 + AST client)        |
+| Kafka                   | n/a                                            | n/a                                                                      | n/a                                                                                     | static topic produce/consume                                                      | shipped (v1 extractors)          |
+| Rust                    | `rust-use`, `rust-mod`, `rust-package`          | `tests plan cargo`                                                       | Axum `.nest`/`.merge`, Actix `web::scope`, Rocket `.mount` AST + `reqwest` AST          | declined: no Rust job facts; Kafka static topics                                  | shipped (v1 + HTTP + test lint)  |
+| Ruby on Rails           | `ruby-require`, `ruby-ref`                     | `tests plan rails`                                                       | `routes.rb` `to:` / `resources`                                                         | Active Job `perform_later`, Sidekiq `perform_async`; Kafka static topics          | shipped (v1 extractors + plan)   |
+| PHP                     | `php-use`, `php-package`                       | `tests plan php`                                                         | Laravel `Route::` / static resource and `apiResources` forms, or Symfony attribute/YAML | Laravel `::dispatch` / `ShouldQueue` or Symfony Messenger; Kafka static topics    | shipped (v1 extractors + plan)   |
+| Java, Spring            | `java-import`, `java-ref`                      | `tests plan java`                                                        | Spring `@RequestMapping` / `@GetMapping` literals                                       | declined: no documented language-specific producer or worker; Kafka static topics | shipped (v1 extractors + plan)   |
+| Kotlin, Spring          | `kotlin-import`, `kotlin-ref`                  | `tests plan kotlin`                                                      | Spring `@RequestMapping` / `@GetMapping` literals on `.kt`                              | declined: no documented language-specific producer or worker; Kafka static topics | shipped (v1 extractors + plan)   |
+| Elixir, Phoenix         | `elixir-import`, `elixir-ref`                  | `tests plan elixir`                                                      | Phoenix verb literals, literal `scope` prefixes, and static `resources`                 | declined: no documented language-specific producer or worker; Kafka static topics | shipped (v1 extractors + plan)   |
+| Dart / Flutter          | `dart-import`, `dart-ref`                      | `tests plan dart`                                                        | no Dart server graph; `tree-sitter-dart` client `http` edges to TS routes               | declined: no documented language-specific producer or worker; Kafka static topics | shipped (v1 + AST client)        |
 
 CI workflows and Terraform/OpenTofu are adjacent graph domains, not language
 frontends. They stay available to every language once files are tracked.
@@ -673,7 +673,9 @@ graph exists. Full-suite fallback remains explicit opt-in.
 
 **HTTP routes.** `server routes`, `server edges`, `server related`, and
 `server contracts` list configured TS/JS route definitions and static client
-calls. NestJS contracts include static keys from named `@Query` parameters.
+calls. NestJS controller aliases and local URI mounts preserve named `@Query` keys.
+Fastify inline plugins contribute prefixed routes. Local Axios option objects
+and same-origin fetch URL constructors contribute client references.
 Language v1 extractors emit `route` edges into `DepGraph` for Django,
 Flask, FastAPI, Go HTTP, Rails, Laravel, Symfony, Rust Axum/Actix/Rocket,
 ASP.NET `MapGet` / `[HttpGet]`, Swift Vapor/Hummingbird, and Spring `@RequestMapping` / `@GetMapping`
@@ -697,8 +699,8 @@ those language edges into the existing report. They do not get private graph
 shapes. Swift, .NET, Java, Kotlin, Elixir, Dart, and Rust frontends
 record no language-specific queue jobs. The shared Kafka scanner still
 checks files under configured globs for the documented literal shapes below
-(Java, Kotlin, Go, Rust, Ruby, PHP, Elixir, Dart, and JS/Python `.send(...)` /
-`subscribe(...)`; it does not match C# or Swift Kafka SDK APIs).
+(Java, Kotlin, Go, Rust, Ruby, PHP, Elixir, Dart, C#, Swift, and JS/Python
+`.send(...)` / `subscribe(...)`).
 
 Configured TypeScript queue enqueue wrappers support object-argument property
 selectors, immutable returned-callable aliases with per-call options, and
@@ -721,14 +723,15 @@ language-frontend routes and reports their static client calls, including Swift
 concatenated, and interpolated URLs stay non-edges.
 
 **Lockfiles.** `lockfile diff` parses npm-family lockfiles and `poetry.lock`,
-`uv.lock`, `Pipfile.lock`, `go.mod`, `Cargo.lock`, `Gemfile.lock`, and
-`composer.lock`. The diff is package name, version, fingerprint, and
-resolution kind. `go.sum` is not parsed; Go package-change impact reads
-require directives from `go.mod`. `pom.xml`, Gradle lockfiles, `mix.lock`,
-and `pubspec.yaml` stay native fallback only. Test planning also understands
-SwiftPM `Package.resolved` pins and NuGet `packages.lock.json` (including
-TFM/RID variants), project `PackageReference`, and central `PackageVersion`
-changes.
+`uv.lock`, `Pipfile.lock`, `go.mod`, `Cargo.lock`, `Gemfile.lock`,
+`composer.lock`, SwiftPM `Package.resolved`, and NuGet `packages.lock.json`
+(including `packages.<variant>.lock.json` when named explicitly). The diff is
+package name, version, fingerprint, and resolution kind. `go.sum` is not parsed;
+Go package-change impact reads require directives from `go.mod`. `pom.xml`,
+Gradle lockfiles, `mix.lock`, and `pubspec.yaml` stay native fallback only.
+Test planning also understands SwiftPM `Package.resolved` pins and NuGet
+`packages.lock.json` (including TFM/RID variants), project `PackageReference`,
+and central `PackageVersion` changes.
 
 **Checks, CLI, and N-API.** Every stable CLI capability needs an async N-API
 equivalent, fixture-backed tests, and docs. CLI `--format json` emits compact
@@ -809,7 +812,8 @@ public object GetOrders() => new object();
 Configure projects through `tests.dotnet.projects` the same way `tests plan
 dotnet` already does. Empty project lists disable the extractor; there is no
 hardcoded `Controllers/` glob. Queues are declined: no documented static
-producer or worker (the shared Kafka scanner does not match C# Kafka SDKs).
+language-specific producer or worker; Kafka static topics still match under
+configured `projects.*.queues` globs (see [Kafka](#kafka)).
 ASP.NET route literals stay the HTTP surface. A method-name
 pattern would invent a framework these docs do not name. Shipped C# check rules
 include [`coverage-patch`](rules/coverage-patch.md),
@@ -1003,6 +1007,19 @@ consumer.subscribe(listOf("mail.welcome"))
 ```dart
 producer.produce(topic: "mail.welcome", messages: messages);
 consumer.subscribe(["mail.welcome"]);
+```
+
+```csharp
+using Confluent.Kafka;
+producer.ProduceAsync("mail.welcome", message);
+consumer.Subscribe("mail.welcome");
+consumer.Subscribe(new[] { "mail.welcome" });
+```
+
+```swift
+import Kafka
+try producer.send(KafkaProducerMessage(topic: "mail.welcome", value: payload))
+try await consumer.subscribe(topics: ["mail.welcome"])
 ```
 
 Topic names built at runtime, regex subscriptions, and broker admin APIs are
@@ -1437,9 +1454,8 @@ Go, Rust, Rails, PHP, Java, Kotlin, Elixir, and Dart packages. Named route
 extractors are shipped where the status table names them. Named queue
 extractors are shipped for TypeScript, Python, Go, Kafka, Rails, and PHP.
 Swift, .NET, Java, Kotlin, Elixir, Dart, and Rust have declined
-language-specific queue cells. Java, Kotlin, Elixir, Dart, and Rust files
-remain eligible for shared Kafka literal scanning under configured globs
-(the shared Kafka scanner does not match C# or Swift Kafka SDKs).
+language-specific queue cells; all seven remain eligible for shared Kafka
+literal scanning under configured globs.
 One invocation covers every configured language. Use `dependents --relationship <lang|route|queue|http>` and
 `tests plan swift|dotnet|python|go|cargo|rails|php|java|kotlin|elixir|dart` for the shipped
 questions instead of `rg`.
@@ -1770,10 +1786,11 @@ See the [rule](rules/test-no-live-repository-scan.md) for the supported bounds.
 Categorized local changes have CLI and async Node parity:
 [`changes diff`](cli/changes-diff.md) maps to `changesDiff()`, and
 [`tests plan --changes`](../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/tests-plan.md#semantic-change-reports) maps to
-`testsPlan({ changes })`. The shared engine supports pnpm and npm package locks
-(not yarn or bun), SwiftPM versions 1–3, NuGet framework keys, JSON, legacy
-Apple `.strings` files (not `.xcstrings` or `.stringsdict`), and `.NET` `.resx`
-resource catalogs. Unsafe report input selects the full test suite.
+`testsPlan({ changes })`. The shared engine supports pnpm, npm, Cargo, yarn, and
+bun package locks, SwiftPM versions 1–3, NuGet framework keys, JSON, legacy
+Apple `.strings` files, `.xcstrings` String Catalogs, `.stringsdict` XML
+property lists, and `.NET` `.resx` resource catalogs. Unsafe report input
+selects the full test suite.
 
 The [`lint-rule-enforcement`](rules/lint-rule-enforcement.md) check verifies
 error-level lint prerequisites for JavaScript and TypeScript. CLI and Node

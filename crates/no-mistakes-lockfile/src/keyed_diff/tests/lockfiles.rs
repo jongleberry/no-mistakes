@@ -116,3 +116,57 @@ fn keyed_pnpm_rejects_nonmapping_package_records() {
         )],
     );
 }
+
+#[test]
+fn keyed_cargo_yarn_and_bun_reject_malformed_inputs_and_diff_classic_yarn() {
+    let cargo = KeyOptions {
+        format: KeyFormat::Cargo,
+        array: None,
+        id_field: None,
+    };
+    assert_rejected_fixtures(
+        &cargo,
+        "cargo",
+        "lock",
+        &[
+            ("malformed", "invalid Cargo lockfile"),
+            ("bad-version", "invalid Cargo lockfile"),
+        ],
+    );
+
+    let yarn = KeyOptions {
+        format: KeyFormat::Yarn,
+        array: None,
+        id_field: None,
+    };
+    assert_rejected_fixtures(
+        &yarn,
+        "yarn",
+        "lock",
+        &[("malformed", "invalid yarn lockfile")],
+    );
+    let classic_base = fixture("yarn", "classic-base", "lock");
+    let classic_head = fixture("yarn", "classic-head", "lock");
+    assert_eq!(
+        diff(&yarn, Some(&classic_base), Some(&classic_head))
+            .unwrap()
+            .changed,
+        ["alpha"]
+    );
+
+    let bun = KeyOptions {
+        format: KeyFormat::Bun,
+        array: None,
+        id_field: None,
+    };
+    assert_rejected_fixtures(
+        &bun,
+        "bun",
+        "lock",
+        &[
+            ("malformed", "invalid bun lockfile"),
+            ("invalid-workspaces", "invalid bun lockfile"),
+            ("invalid-overrides", "invalid bun lockfile"),
+        ],
+    );
+}

@@ -13,6 +13,8 @@ pub(super) mod http_routes;
 mod java;
 mod jvm;
 mod kafka;
+mod kafka_csharp;
+mod kafka_csharp_types;
 mod kafka_go_record;
 mod kafka_literals;
 mod kafka_match;
@@ -21,6 +23,8 @@ mod kafka_ruby_keywords;
 mod kafka_rust_records;
 mod kafka_string_literals;
 mod kafka_subscription;
+mod kafka_swift;
+mod kafka_swift_parse;
 mod kafka_topic_text;
 mod kotlin;
 pub(super) mod native_bases;
@@ -50,6 +54,8 @@ mod tests_kafka;
 mod tests_kafka_boundaries;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests_kafka_edge_cases;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod tests_kafka_native;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests_more;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]

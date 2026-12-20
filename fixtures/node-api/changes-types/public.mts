@@ -10,6 +10,19 @@ const config: ChangesConfig = {
       match: 'load("{id}")',
       fallback: "full-suite",
     },
+    lockfiles: {
+      rules: [
+        { paths: ["Cargo.lock"], id: { keysOf: "cargo" } },
+        { paths: ["yarn.lock"], id: { keysOf: "yarn" } },
+        { paths: ["bun.lock"], id: { keysOf: "bun" } },
+      ],
+    },
+    catalogs: {
+      rules: [
+        { paths: ["Localizable.xcstrings"], id: { keysOf: "xcstrings" } },
+        { paths: ["Localizable.stringsdict"], id: { keysOf: "stringsdict" } },
+      ],
+    },
   },
 };
 void config;

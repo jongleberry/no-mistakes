@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0">
+<dict>
+  <key>moving</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>moving</string>
+  </dict>
+  <key>alpha</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@items@</string>
+    <key>items</key>
+    <dict>
+      <key>one</key>
+      <string>one alpha</string>
+      <key>other</key>
+      <string>%d alphas</string>
+    </dict>
+  </dict>
+  <key>added</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>added</string>
+  </dict>
+</dict>
+</plist>

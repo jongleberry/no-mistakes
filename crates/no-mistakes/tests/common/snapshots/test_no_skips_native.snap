@@ -117,6 +117,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "rust_tests.rs",
+          "line": 101,
+          "message": "Rust test `ignored_path_attr_reexport` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "rust_tests.rs",
           "line": 11,
           "message": "Rust test `ignored_reason` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
           "rule": "test-no-skips",
@@ -151,6 +159,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "rust_tests.rs",
           "line": 7,
           "message": "Rust test `ignored_bare` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "rust_tests.rs",
+          "line": 74,
+          "message": "Rust test `ignored_file_reexport` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "rust_tests.rs",
+          "line": 78,
+          "message": "Rust test `ignored_nested_file_reexport` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "rust_tests.rs",
+          "line": 93,
+          "message": "Rust test `ignored_dir_mod_reexport` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
           "rule": "test-no-skips",
           "sourceLine": "#[ignore]",
           "target": "ignore"
@@ -322,6 +354,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "rust_tests.rs",
+          "line": 101,
+          "message": "Rust test `ignored_path_attr_reexport` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "rust_tests.rs",
           "line": 11,
           "message": "Rust test `ignored_reason` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
           "rule": "test-no-skips",
@@ -372,6 +412,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "rust_tests.rs",
           "line": 7,
           "message": "Rust test `ignored_bare` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "rust_tests.rs",
+          "line": 74,
+          "message": "Rust test `ignored_file_reexport` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "rust_tests.rs",
+          "line": 78,
+          "message": "Rust test `ignored_nested_file_reexport` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "rust_tests.rs",
+          "line": 93,
+          "message": "Rust test `ignored_dir_mod_reexport` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
           "rule": "test-no-skips",
           "sourceLine": "#[ignore]",
           "target": "ignore"
@@ -438,12 +502,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "consumer": "test-no-skips",
           "file": "broken.rs",
           "message": "failed to parse Rust file: cannot parse string into token stream. Repair this file so test-no-skips can check it."
+        },
+        {
+          "consumer": "test-no-skips",
+          "file": "broken_mod_tests.rs",
+          "message": "failed to parse Rust module `broken`: cannot parse string into token stream. Repair this file so test-no-skips can check it."
+        },
+        {
+          "consumer": "test-no-skips",
+          "file": "missing_mod_tests.rs",
+          "message": "cannot resolve Rust test attribute through missing module `missing_shim`. Repair this file so test-no-skips can check it."
         }
       ],
       "integration": [],
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": "rust_tests.rs",
+          "line": 101,
+          "message": "Rust test `ignored_path_attr_reexport` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
         {
           "file": "rust_tests.rs",
           "line": 11,
@@ -496,6 +578,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "rust_tests.rs",
           "line": 7,
           "message": "Rust test `ignored_bare` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "rust_tests.rs",
+          "line": 74,
+          "message": "Rust test `ignored_file_reexport` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "rust_tests.rs",
+          "line": 78,
+          "message": "Rust test `ignored_nested_file_reexport` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "rust_tests.rs",
+          "line": 93,
+          "message": "Rust test `ignored_dir_mod_reexport` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
           "rule": "test-no-skips",
           "sourceLine": "#[ignore]",
           "target": "ignore"

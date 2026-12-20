@@ -1,6 +1,6 @@
 use super::csharp_attrs::{has_skip_arg, is_ignore_attr, is_test_attr};
 use super::{make_finding, AllowKind};
-use crate::test_no_duplicate_bodies::native::{csharp_attr_resolver, CsharpUsings};
+use crate::test_no_duplicate_bodies::native::CsharpUsings;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use tree_sitter::{Node, Parser};
 
@@ -15,9 +15,9 @@ pub(super) fn scan(display: &str, source: &str) -> Result<Vec<(AllowKind, RuleFi
     if tree.root_node().has_error() {
         return Err("incomplete or invalid C# syntax tree".to_string());
     }
-    let usings = csharp_attr_resolver(source, tree.root_node());
+    let mut usings = CsharpUsings::default();
     let mut out = Vec::new();
-    walk(tree.root_node(), display, source, &usings, &mut out);
+    walk(tree.root_node(), display, source, &mut usings, &mut out);
     Ok(out)
 }
 
@@ -25,9 +25,10 @@ fn walk(
     node: Node<'_>,
     display: &str,
     source: &str,
-    usings: &CsharpUsings,
+    usings: &mut CsharpUsings,
     out: &mut Vec<(AllowKind, RuleFinding)>,
 ) {
+    let mark = usings.enter_if_scope(node, source);
     match node.kind() {
         "class_declaration" => {
             scan_attrs(node, display, source, usings, false, out);
@@ -38,6 +39,7 @@ fn walk(
                     scan_body_skips(body, display, source, out);
                 }
             }
+            usings.leave_if_scope(mark);
             return;
         }
         _ => {}
@@ -46,6 +48,7 @@ fn walk(
     for child in node.named_children(&mut cursor) {
         walk(child, display, source, usings, out);
     }
+    usings.leave_if_scope(mark);
 }
 
 fn scan_attrs(

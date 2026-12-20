@@ -153,3 +153,24 @@ fn cooked_keys_select_the_runtime_tables() {
         ]
     );
 }
+
+#[test]
+fn cooked_escaped_destructure_keys_allow_primitive_tag_reads() {
+    let name = "cooked-destructure-tags.ts";
+    let options = EmbeddedSqlOptions::configured("@example/db", &[]);
+    let facts = extract_embedded_sql_from_source(&fixture(name), &read_fixture(name), &options);
+    assert_eq!(facts.calls.len(), 4, "{:#?}", facts.calls);
+    for call in &facts.calls[..2] {
+        assert!(!call.is_unanalyzable(), "{call:#?}");
+        let texts: Vec<_> = call
+            .variants
+            .iter()
+            .map(|variant| variant.sql_text.as_str())
+            .collect();
+        assert_eq!(texts, ["SELECT a_id FROM users", "SELECT b_id FROM posts"]);
+    }
+    for call in &facts.calls[2..] {
+        assert!(call.is_unanalyzable(), "{call:#?}");
+        assert!(call.variants.is_empty(), "{call:#?}");
+    }
+}

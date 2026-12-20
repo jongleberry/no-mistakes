@@ -145,19 +145,34 @@ impl ScopeVisitor<'_> {
         let ForStatementLeft::VariableDeclaration(decl) = &stmt.left else {
             return;
         };
-        let Expression::Identifier(xs) = unwrap_ts_wrappers(&stmt.right) else {
-            return;
-        };
-
         let [item] = decl.declarations.as_slice() else {
             return;
         };
-        let Some(rows) = self.array_rows(xs.name.as_str()) else {
-            let reason = self.unclosed(xs.name.as_str());
-            for name in binding_names(&item.id) {
-                self.missing_domain(name, reason.clone());
+        let rows = match unwrap_ts_wrappers(&stmt.right) {
+            Expression::Identifier(xs) => {
+                let Some(rows) = self.array_rows(xs.name.as_str()) else {
+                    let reason = self.unclosed(xs.name.as_str());
+                    for name in binding_names(&item.id) {
+                        self.missing_domain(name, reason.clone());
+                    }
+                    return;
+                };
+                rows
             }
-            return;
+            // Inline strings cannot escape by reference. Objects need the named array use scan.
+            Expression::ArrayExpression(array)
+                if array
+                    .elements
+                    .iter()
+                    .all(|element| matches!(element, ArrayExpressionElement::StringLiteral(_))) =>
+            {
+                let Some((rows, _)) = rows::rows(array, &self.literal_objects.closed.domains)
+                else {
+                    return;
+                };
+                Arc::new(rows)
+            }
+            _ => return,
         };
         if !decl.kind.is_const() || stmt.r#await {
             return;

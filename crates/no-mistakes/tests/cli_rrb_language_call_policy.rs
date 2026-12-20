@@ -433,42 +433,36 @@ fn query_reached_per_item_rust_await_opaque_blocks() {
 
 #[test]
 fn queue_single_flight_check_json_snapshot() {
-    super::super::check_json_snapshot::assert_saved_fixture(
-        "queue_single_flight",
-        &[
-            rule(
-                "different",
-                "queue-single-flight/different",
-                ".no-mistakes.yml",
-            ),
-            rule(
-                "fallthrough",
-                "queue-single-flight/fallthrough",
-                ".no-mistakes.yml",
-            ),
-            rule("default", "queue-single-flight/default", ".no-mistakes.yml"),
-            rule("queues", "queue-single-flight/queues", ".no-mistakes.yml"),
-            rule(
-                "outer-break",
-                "queue-single-flight/outer-break",
-                ".no-mistakes.yml",
-            ),
-            rule(
-                "local-break",
-                "queue-single-flight/local-break",
-                ".no-mistakes.yml",
-            ),
-            rule(
-                "nested-break",
-                "queue-single-flight/nested-break",
-                ".no-mistakes.yml",
-            ),
-            rule("shared", "queue-single-flight/shared", ".no-mistakes.yml"),
-            rule(
-                "disabled",
-                "queue-single-flight/different",
-                "../disabled.yml",
-            ),
-        ],
-    );
+    let mut rules: Vec<_> = [
+        "different",
+        "fallthrough",
+        "default",
+        "queues",
+        "outer-break",
+        "local-break",
+        "nested-break",
+        "loop-outer-break",
+        "loop-local-break",
+        "loop-do-continue",
+        "key-reassigned",
+        "key-param-shadow",
+        "key-template-shadow",
+        "key-binding",
+        "shared",
+    ]
+    .into_iter()
+    .map(|name| {
+        rule(
+            name,
+            &format!("queue-single-flight/{name}"),
+            ".no-mistakes.yml",
+        )
+    })
+    .collect();
+    rules.push(rule(
+        "disabled",
+        "queue-single-flight/different",
+        "../disabled.yml",
+    ));
+    super::super::check_json_snapshot::assert_saved_fixture("queue_single_flight", &rules);
 }

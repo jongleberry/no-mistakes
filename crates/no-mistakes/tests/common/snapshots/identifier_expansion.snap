@@ -174,7 +174,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "open.ts",
           "line": 26,
-          "message": "open.ts:26: changed is not a resolved, unchanged module-level const array of literals",
+          "message": "open.ts:26: cannot resolve item because changed is not a resolved, unchanged module-level const array of literals",
           "rule": "postgres-bounded-statements",
           "sourceLine": "query(`SELECT 1 FROM ${item.table}`)",
           "target": "unanalyzable"
@@ -318,7 +318,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "open.ts",
           "line": 91,
-          "message": "open.ts:91: delayedRows is not a resolved, unchanged module-level const array of literals",
+          "message": "open.ts:91: cannot resolve delayedHit because delayedRows is not a resolved, unchanged module-level const array of literals",
           "rule": "postgres-bounded-statements",
           "sourceLine": "query(`SELECT 1 FROM ${delayedHit.table}`)",
           "target": "unanalyzable"
@@ -663,6 +663,83 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-bounded-statements",
           "sourceLine": "query(`SELECT ${column} FROM ${table} ${table === 'a_votes' ? 'LIMIT 1' : ''}`)",
           "target": "table:b_votes"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "refine": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "refine.ts",
+          "line": 10,
+          "message": "refine.ts:10: cannot resolve target because escaped is not a resolved, unchanged module-level const array of literals",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const { table: target } of escaped) query(`SELECT 1 FROM ${target}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "refine.ts",
+          "line": 104,
+          "message": "refine.ts:104: executed SQL is not statically recoverable for bounded statements",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${mode}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "refine.ts",
+          "line": 14,
+          "message": "refine.ts:14: cannot resolve hit because escaped is not a resolved, unchanged module-level const array of literals",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${hit.table}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "refine.ts",
+          "line": 6,
+          "message": "refine.ts:6: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (table = 'a_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const table of tables) query(`SELECT 1 FROM ${table}`)",
+          "target": "table:a_votes"
+        },
+        {
+          "file": "refine.ts",
+          "line": 88,
+          "message": "refine.ts:88: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (match.table = 'a_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${match.table}`)",
+          "target": "table:a_votes"
+        },
+        {
+          "file": "refine.ts",
+          "line": 94,
+          "message": "refine.ts:94: fallback.find may return undefined before maybe is used",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${maybe.table}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "refine.ts",
+          "line": 99,
+          "message": "refine.ts:99: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (table = 'a_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${table}`)",
+          "target": "table:a_votes"
         }
       ],
       "skills": [

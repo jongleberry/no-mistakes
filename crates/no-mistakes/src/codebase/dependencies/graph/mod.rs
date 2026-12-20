@@ -100,7 +100,7 @@ include!("edge_import_reachability_scopes.rs");
 include!("edge_import_reachability.rs");
 #[path = "edge_import_operations.rs"]
 mod edge_import_operations;
-use edge_import_operations::{for_each_import_operation, import_kind_for_type_only};
+use edge_import_operations::for_each_import_operation;
 include!("edge_imports.rs");
 include!("edge_calls.rs");
 include!("root_mocks.rs");

@@ -1,0 +1,5 @@
+{
+  "name": "ts-cjs-dual-reexport-fixture",
+  "private": true,
+  "workspaces": ["packages/*"]
+}

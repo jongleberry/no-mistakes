@@ -161,8 +161,7 @@ impl<'a> CatalogBuilder<'a> {
     pub fn candidates(&self) -> Vec<PathBuf> {
         let mut paths = BTreeSet::new();
         for root in &self.candidate_roots {
-            let candidate = tsconfig_candidate(&normalize_path(root));
-            if self.visible.contains(&candidate) {
+            if let Some(candidate) = project_config_candidate(root, |path| self.visible.contains(path)) {
                 paths.insert(candidate);
             }
         }
@@ -170,28 +169,18 @@ impl<'a> CatalogBuilder<'a> {
     }
 
     // Only direct candidate roots seed ownership. An automatic directory root
-    // selects its primary `tsconfig.json`; sibling `tsconfig.*.json` files are
-    // auxiliary until a project reference selects them. Explicit callers use
-    // the forced catalog to deliberately select a non-primary config.
+    // selects its primary `tsconfig.json` (or `jsconfig.json` when absent);
+    // sibling `tsconfig.*.json` files are auxiliary until a project reference
+    // selects them. Explicit callers use the forced catalog to deliberately
+    // select a non-primary config.
     fn seeded_configs(&self) -> BTreeSet<PathBuf> {
         self.candidate_roots
             .iter()
-            .filter_map(|root| {
-                let config = tsconfig_candidate(root);
-                self.is_visible(&config).then_some(normalize_path(&config))
-            })
+            .filter_map(|root| project_config_candidate(root, |path| self.is_visible(path)))
             .collect()
     }
 
     fn is_visible(&self, path: &Path) -> bool {
         self.visible.contains(path) || self.visible_real.contains(path)
-    }
-}
-
-fn tsconfig_candidate(root: &Path) -> PathBuf {
-    if root.extension() == Some(std::ffi::OsStr::new("json")) {
-        root.to_path_buf()
-    } else {
-        RepoPath::resolve_os_path(root, "tsconfig.json")
     }
 }

@@ -52,6 +52,8 @@ pub(super) fn note_enqueue<'a>(
         job_import,
         raw_job,
         worker_index: visitor.worker_stack.last().copied(),
+        ordering_key: options
+            .and_then(|i| crate::single_flight::key(call, i, &visitor.const_strings)),
         self_dedup: false,
         priority,
     });
@@ -108,6 +110,7 @@ pub(super) fn note_worker(
         jobs: Vec::new(),
         processor_specifier: processor_binding(visitor, call, processor_index),
         processor_file: None,
+        sweep_calls: Vec::new(),
         wildcard: true,
     });
     let index = visitor.facts.workers.len() - 1;

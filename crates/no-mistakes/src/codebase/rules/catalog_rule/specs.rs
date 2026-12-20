@@ -90,6 +90,7 @@ pub(crate) const CATALOG_RULE_SPECS: &[CatalogRuleSpec] = &[
         ..spec("postgres-required-predicates", CompletePartitions)
     },
     spec("postgres-explicit-columns", CompleteColumns),
+    spec("postgres-generated-column-predicates", Ordering),
     spec("postgres-no-generated-column-writes", Ordering),
     spec("postgres-bounded-statements", QuerySchema),
     CatalogRuleSpec {

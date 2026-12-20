@@ -1,0 +1,34 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "archive",
+  "tables": {
+    "events": {
+      "relationKind": "table",
+      "columns": {
+        "id": {
+          "dataType": "uuid",
+          "nullable": false,
+          "ordinalPosition": 1
+        },
+        "created_at": {
+          "dataType": "timestamp with time zone",
+          "ordinalPosition": 2,
+          "generated": "stored",
+          "generatedExpression": "uuid_extract_timestamp(id)"
+        },
+        "other_at": {
+          "dataType": "timestamp with time zone",
+          "ordinalPosition": 3,
+          "generated": "stored",
+          "generatedExpression": "now()"
+        }
+      },
+      "primaryKey": {
+        "columns": [
+          "id"
+        ]
+      }
+    }
+  }
+}

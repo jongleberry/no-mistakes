@@ -31,6 +31,7 @@ pub mod queue_no_enqueue_in_transaction;
 pub mod queue_rate_limit_error_delay;
 mod rate_limit;
 pub mod resolve;
+mod single_flight;
 pub mod source;
 pub mod types;
 pub mod worker_rate_limit;

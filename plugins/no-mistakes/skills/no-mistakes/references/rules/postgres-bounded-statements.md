@@ -1,5 +1,10 @@
 # `postgres-bounded-statements`
 
+A limited page can identify rows across partitions or inheritance children
+with `target.tableoid = page.tableoid AND target.ctid = page.ctid`.
+A tuple address can repeat in different physical tables, so matching only
+`ctid` is insufficient when the target spans multiple tables.
+
 For interpolated identifiers, use a module-level `const` array of literal
 strings or objects with literal string fields. Keep the array unchanged.
 Spreads can combine these arrays. Iterate with `for (const row of rows)`
@@ -34,10 +39,11 @@ elements are string literals or objects with string literal values, and no file
 in the checked tree can write it. An importer may read `NAME.length`, read
 `NAME[i].field`, call `every`, `findIndex`, `forEach`, `map` or `some` with one
 inline arrow whose single parameter is only read as `row.field`, and use
-`typeof NAME`. Anything else keeps the list open: `for...of`, `find`, `filter`,
+`typeof NAME`. A field that is assigned, updated, deleted or called is not a
+read, even through a cast. Anything else keeps the list open: `for...of`, `find`, `filter`,
 destructuring, passing or returning a row, a cast, a default or namespace
-import, a re-export, `import()`, `require`, or an importer that does not parse.
-One failing importer refuses every such list in the exporting file, and `check`
+import, a re-export, `import()`, `require`, or any module in the checked tree
+that does not parse. One failing importer refuses every such list in the exporting file, and `check`
 is the only entry point that reads importers. To fix an abstention, import the
 type only, move the list into the querying file without `export`, or rewrite the
 importer to one of the reads above. A specifier that does not resolve is not

@@ -2,8 +2,9 @@
 //! file again with their members. Type annotations are static facts. A list
 //! filtered at runtime also needs every importer to leave it unwritten.
 
-use super::export_trust::{self, importer, written_exporters};
+use super::export_trust::{self, written_exporters};
 use super::CheckFileFacts;
+use crate::codebase::postgres::check_analysis::file::importer_evidence::writes_own;
 use crate::codebase::postgres::embedded::{
     exported_literals, extract_with_scope_demand, retain_unproven_spans, scoped_bindings,
     EmbeddedSqlFileFacts, ExportedLiterals, ImportDemand, ImportKind, ImportRequest,
@@ -130,7 +131,7 @@ fn read_export(
     // A filtered list is a runtime value, which its own module may write.
     let written = kind == ImportKind::Filter
         && matches!(exported, ExportedLiterals::Values(_))
-        && importer::writes_own(path, &source, name);
+        && writes_own(path, &source, name);
     (!written).then_some(exported)
 }
 

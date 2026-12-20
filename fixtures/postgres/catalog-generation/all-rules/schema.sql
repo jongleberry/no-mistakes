@@ -70,7 +70,8 @@ CREATE TABLE orders (
   total_cents integer NOT NULL,
   total_dollars numeric GENERATED ALWAYS AS (total_cents / 100.0) VIRTUAL,
   total_is_even boolean GENERATED ALWAYS AS (total_cents % 2 = 0) STORED,
-  updated_at timestamptz NOT NULL DEFAULT now()
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  created_at timestamptz GENERATED ALWAYS AS (uuid_extract_timestamp(id)) STORED
 );
 CREATE INDEX orders_account_id_idx ON orders (account_id) WHERE state <> 'paid';
 CREATE INDEX orders_id_vacuous_idx ON orders (id)

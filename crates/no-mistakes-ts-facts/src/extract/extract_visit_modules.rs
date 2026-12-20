@@ -179,3 +179,4 @@ fn visit_ts_import_type_with_scope(collector: &mut ImportCollector, import: &TSI
     );
     walk::walk_ts_import_type(collector, import);
 }
+include!("extract_import_meta_glob.rs");

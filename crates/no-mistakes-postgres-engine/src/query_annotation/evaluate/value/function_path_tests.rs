@@ -71,3 +71,29 @@ fn function_path_sharing_preserves_structural_equality_and_copy_on_write() {
     assert!(value != snapshot);
     assert!(path.ends_with("helper-tracing-callback-profile/reads.mts"));
 }
+
+#[test]
+fn shared_records_keep_captured_frames_distinct_after_remapping() {
+    use super::super::temporaries::TransientRoot::{Argument, Builder, Environment};
+    let function = saved_function();
+    let mut remapped = function.clone();
+    let Value::Function(_, _, frame) = &mut remapped else {
+        unreachable!()
+    };
+    *frame = 9;
+    let shared = Value::Object(
+        vec![
+            function,
+            Value::Arguments(7),
+            Value::Prefix("SELECT".into(), true, Some(7)),
+        ]
+        .into(),
+    );
+    let mixed = Value::Aggregate(vec![shared.clone(), shared, remapped].into());
+    let mut roots = Vec::new();
+    super::super::temporaries::retain(&mixed, &mut roots);
+    assert_eq!(
+        roots,
+        [Environment(7), Argument(7), Builder(7), Environment(9)]
+    );
+}

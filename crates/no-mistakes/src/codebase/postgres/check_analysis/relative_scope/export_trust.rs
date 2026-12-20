@@ -1,13 +1,11 @@
 //! Accept a file's trusted projection only when no importer can write its
-//! exported literal lists. A file that cannot be read or parsed refuses.
+//! exported literal lists. A module without evidence, such as one that does
+//! not parse, refuses.
 
 use super::CheckFileFacts;
 use crate::codebase::ts_source::{FileIdMap, SourceStore};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
-
-pub(super) mod importer;
-mod reads;
 
 pub(super) fn has_candidates(files: &FileIdMap<CheckFileFacts>) -> bool {
     files.into_iter().any(|(_, file)| {
@@ -53,7 +51,8 @@ pub(super) fn project(
     }
 }
 
-/// Exporters with at least one importer not proven to leave the lists alone.
+/// Exporters with at least one importer not proven to leave the lists alone. A
+/// module the fact pass gathered no evidence for could be any of them.
 pub(super) fn written_exporters(
     files: &FileIdMap<CheckFileFacts>,
     sources: &SourceStore,
@@ -66,38 +65,23 @@ pub(super) fn written_exporters(
         if !crate::codebase::dependencies::extract::is_indexable(path) {
             continue;
         }
-        let Ok(source) = sources.read_source_path(path) else {
+        let evidence = files
+            .get(path)
+            .and_then(|file| file.postgres().importer_evidence.as_ref());
+        let Some(hazards) = evidence else {
             written.extend(exporters.keys().cloned());
             continue;
         };
-        // Every edge spells one of these words.
-        if !["import", "export", "require"]
-            .iter()
-            .any(|word| source.contains(word))
-        {
-            continue;
-        }
-        // The parsed specifier list narrows the files to parse again. An empty
-        // list can mean the facts failed, and it can omit `require` forms.
-        let listed = files
-            .get(path)
-            .map(|file| &file.ts.imports)
-            .filter(|imports| !imports.is_empty() && !source.contains("require"));
-        let found: Option<BTreeSet<PathBuf>> = listed.map(|imports| {
-            imports
-                .iter()
-                .filter_map(|import| resolve(&import.specifier, path))
-                .collect()
-        });
-        let targets: Vec<importer::Exporter<'_>> = exporters
-            .iter()
-            .filter(|(target, _)| *target != path)
-            .filter(|(target, _)| found.as_ref().is_none_or(|found| found.contains(*target)))
-            .collect();
-        if !targets.is_empty() {
-            written.extend(importer::written_by(
-                path, &source, &targets, strings, resolve,
-            ));
+        for hazard in hazards.iter().filter(|h| !strings || h.strings_too) {
+            let Some(target) = resolve(&hazard.specifier, path) else {
+                continue;
+            };
+            let reached = exporters
+                .get(&target)
+                .is_some_and(|names| hazard.name.as_ref().is_none_or(|name| names.contains(name)));
+            if reached && target != *path {
+                written.insert(target);
+            }
         }
     }
     written

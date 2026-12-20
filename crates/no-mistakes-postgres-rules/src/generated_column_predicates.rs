@@ -25,6 +25,8 @@ pub struct ExtraGeneratedColumn {
 pub struct Options {
     pub include: Vec<String>,
     pub exclude: Vec<String>,
+    pub schema_catalog_path: String,
+    pub schema_catalog_paths: Vec<String>,
     sql_include: Vec<String>,
     #[serde(default)]
     sql_include_locked: bool,
@@ -43,6 +45,7 @@ pub struct Options {
 }
 
 pub struct CompiledOptions {
+    pub schema_catalog_paths: Vec<String>,
     pub schema: PostgresSchemaOptions,
     pub embedded: EmbeddedSqlOptions,
     pub fail_unanalyzable: bool,

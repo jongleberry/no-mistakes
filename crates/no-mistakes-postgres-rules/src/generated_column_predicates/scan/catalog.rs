@@ -8,7 +8,9 @@ mod live;
 pub use live::applied_moves;
 pub(super) use live::LiveEntry;
 mod tracked;
-pub(super) use live::{has_tracked_temporary_tables, replay_schema, TemporaryCursor};
+pub(super) use live::{
+    has_tracked_temporary_tables, replay_schema, snapshot_tables, TemporaryCursor,
+};
 pub(super) use tracked::tracked_columns;
 
 #[derive(Clone)]

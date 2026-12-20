@@ -75,7 +75,7 @@ impl<'ast> Visit<'ast> for Flow<'_> {
 
     fn visit_expr_await(&mut self, expr: &'ast ExprAwait) {
         if let Expr::Async(future) = peel(&expr.base) {
-            return super::control::run_body(self, |flow| flow.visit_block(&future.block));
+            return self.run_body(|flow| flow.visit_block(&future.block));
         }
         if let Expr::MethodCall(call) = peel(&expr.base) {
             if matches!(call.method.to_string().as_str(), "commit" | "rollback") {
@@ -103,6 +103,9 @@ impl<'ast> Visit<'ast> for Flow<'_> {
 
     fn visit_expr_return(&mut self, expr: &'ast ExprReturn) {
         syn::visit::visit_expr_return(self, expr);
+        if let Some(returns) = &mut self.returns {
+            returns.record(&self.scopes);
+        }
         self.dead = true;
     }
 
@@ -175,7 +178,7 @@ impl<'ast> Visit<'ast> for Flow<'_> {
 
     fn visit_expr_async(&mut self, expr: &'ast ExprAsync) {
         super::control::isolate(self, |flow| {
-            super::control::run_body(flow, |flow| flow.visit_block(&expr.block));
+            flow.run_body(|flow| flow.visit_block(&expr.block));
         });
     }
 

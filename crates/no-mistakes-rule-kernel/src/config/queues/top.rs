@@ -79,6 +79,8 @@ pub struct QueuesTopLevelConfig {
         serialize_with = "serialize_factories"
     )]
     pub factories: QueueFactoryRoles,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub single_flight: BTreeMap<String, Vec<String>>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub required_job_options: Vec<String>,
     /// A present key replaces `required_job_options` for that queue, including `[]`.

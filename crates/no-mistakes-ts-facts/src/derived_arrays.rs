@@ -37,6 +37,7 @@ const MAX_INVOCATIONS: usize = 65_536;
 
 pub struct Ctx<'a> {
     vals: &'a Vals,
+    reads: std::cell::RefCell<FxHashMap<u32, String>>,
     source: &'a str,
     /// Set when a result may hold an object of its root array.
     shared: Cell<bool>,
@@ -45,9 +46,14 @@ pub struct Ctx<'a> {
 }
 
 impl<'a> Ctx<'a> {
+    /// Module receivers reached during evaluation, excluding callback bindings.
+    pub fn receiver_reads(self) -> impl Iterator<Item = (u32, String)> {
+        self.reads.into_inner().into_iter()
+    }
     pub fn new(vals: &'a Vals, source: &'a str) -> Self {
         Self {
             vals,
+            reads: Default::default(),
             source,
             shared: Default::default(),
             budget: Cell::new(MAX_INVOCATIONS),

@@ -17,6 +17,7 @@ pub mod nested_controls;
 pub(crate) mod cross_module;
 pub mod nextjs_no_api_routes;
 pub mod nextjs_no_caching;
+pub mod nextjs_no_interrupt_below_loading;
 pub mod nextjs_redirect_destinations;
 pub mod no_empty_or_comments_only_files;
 pub mod no_git_identity_mutation;

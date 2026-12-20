@@ -79,6 +79,17 @@ fn collect_call_edges_for_core(
                     output.sites.push(site);
                 }
                 output.sites.extend(resolution.unknown_sites(file));
+                // Resolve JSX against the same lexical and export indexes as calls,
+                // without treating rendered components as ordinary invocations.
+                if plan.jsx_renders {
+                    for &(reference, offset) in &file.value_flow.callbacks.jsx_renders {
+                        let mut render = file.symbol_references[reference].clone();
+                        render.offset = offset;
+                        if let (Some((from, to, _)), _) = resolution.resolve(&render) {
+                            output.edges.push((from, to, EdgeKind::ReactRender));
+                        }
+                    }
+                }
                 if plan.assertion_owners {
                     output.assertion_sites.sites.extend(file.value_flow.inline_accessor_calls.iter()
                         .map(|call| ResolvedCallSite::unresolved_inline_accessor(path, call)));

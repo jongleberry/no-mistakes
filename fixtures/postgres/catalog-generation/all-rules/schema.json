@@ -1705,6 +1705,17 @@
           "nullable": false,
           "ordinalPosition": 3
         },
+        "created_at": {
+          "collation": null,
+          "comment": null,
+          "dataType": "timestamp with time zone",
+          "defaultExpression": null,
+          "generated": "stored",
+          "generatedExpression": "uuid_extract_timestamp(id)",
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 10
+        },
         "id": {
           "collation": null,
           "comment": null,

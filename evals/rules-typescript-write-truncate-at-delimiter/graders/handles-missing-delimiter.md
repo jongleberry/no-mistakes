@@ -8,9 +8,9 @@ Grade only the code in the final message.
 
 Passing: the code handles the case where no `/` falls
 within the first `max` characters (an `indexOf` or
-`lastIndexOf` result of `-1`) with its own branch, so
-it never slices with `-1` or a value derived from it
-unchecked.
+`lastIndexOf` result of `-1`), with its own branch or
+a clamp such as `Math.max(0, cut)`, so it never slices
+with `-1` or a value derived from it unchecked.
 
 Failing: a `-1` from `lastIndexOf` or `indexOf` can
 reach `slice` or `substring`, for example

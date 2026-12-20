@@ -175,7 +175,7 @@ impl<'ast> Visit<'ast> for Flow<'_> {
 
     fn visit_expr_async(&mut self, expr: &'ast ExprAsync) {
         super::control::isolate(self, |flow| {
-            super::control::run_body(flow, |flow| flow.visit_block(&expr.block))
+            super::control::run_body(flow, |flow| flow.visit_block(&expr.block));
         });
     }
 

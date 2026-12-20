@@ -1,6 +1,6 @@
 //! Binding a callback's parameter pattern to one element of a closed set.
 use super::Val;
-use crate::syntax_helpers::static_property_key_name;
+use crate::syntax_helpers::cooked_property_key_name;
 use oxc_ast::ast::BindingPattern;
 
 /// Bind a parameter pattern to an element: a plain name, or an object or array
@@ -20,7 +20,7 @@ pub(super) fn bind(
                 return Err("its parameter has a rest pattern".into());
             }
             for property in &object.properties {
-                let key = static_property_key_name(&property.key)
+                let key = cooked_property_key_name(&property.key)
                     .filter(|_| !property.key.is_computed())
                     .ok_or("its parameter has a computed key")?;
                 let (_, field) = fields

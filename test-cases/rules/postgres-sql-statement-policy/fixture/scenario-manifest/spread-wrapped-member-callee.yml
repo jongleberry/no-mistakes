@@ -9,5 +9,5 @@ rules:
       planEvidence:
         shapes: [distinct]
         scenarioManifests:
-          - file: spread-wrapped-call-ids.mts
+          - file: spread-wrapped-member-callee-ids.mts
             binding: EXPLAIN_SCENARIO_IDS

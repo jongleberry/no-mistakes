@@ -2,7 +2,6 @@
 //! and a conditional over the same row both use the same mixed-radix digit.
 use super::{piece, unwrap_ts_wrappers, Expression, GetSpan, ScopeVisitor};
 use crate::embedded::{EmbeddedSqlCall, EmbeddedSqlKind};
-use no_mistakes_ts_facts::ast::js_literal;
 use oxc_ast::ast::BinaryOperator;
 
 const LIMIT: usize = 64;
@@ -96,15 +95,21 @@ pub(in crate::embedded::walk) fn expand(
                 visitor.source[span.start as usize..span.end as usize].to_owned(),
                 values.clone(),
             ));
+            let Some(key) = key.value.as_str() else {
+                return false;
+            };
             for value in &mut values {
-                let matched = *value == js_literal(key);
-                let arm = if matched == (b.operator == BinaryOperator::StrictEquality) {
+                let matched = value == key;
+                let branch = if matched == (b.operator == BinaryOperator::StrictEquality) {
                     yes
                 } else {
                     no
                 };
-                arms.push(arm.span);
-                *value = js_literal(arm).into_owned();
+                let Some(text) = branch.value.as_str() else {
+                    return false;
+                };
+                arms.push(branch.span);
+                *value = text.to_owned();
             }
             None
         } else {

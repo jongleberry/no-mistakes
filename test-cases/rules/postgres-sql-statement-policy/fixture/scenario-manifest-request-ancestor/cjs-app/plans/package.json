@@ -1,0 +1,1 @@
+{"name":"@fixture/nested-plans","exports":{".":{"import":"./index.ts","require":"./require.cts"}}}

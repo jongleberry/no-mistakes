@@ -139,6 +139,9 @@ pub struct TypeScriptModuleFacts {
     /// the importer rule reads them; public `loads` is unchanged.
     #[serde(skip)]
     pub created_requires: Vec<ModuleLoad>,
+    /// Selected properties by literal require offset. An escaping module consumes all exports.
+    #[serde(skip)]
+    pub require_selectors: crate::fx::FxHashMap<u32, Vec<String>>,
     /// Start offset and message of created-loader uses the importer rule
     /// cannot follow (escaping references, non-literal specifiers).
     #[serde(skip)]

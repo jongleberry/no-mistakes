@@ -1,4 +1,5 @@
 include!("edge_symbol_import_selectors_unknown.rs");
+include!("selector_requires.rs");
 
 #[derive(Default)]
 struct ExportedSymbols {

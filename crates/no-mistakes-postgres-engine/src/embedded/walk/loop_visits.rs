@@ -10,7 +10,7 @@ pub(super) fn for_in_statement<'a>(visitor: &mut ScopeVisitor<'a>, statement: &F
         oxc_span::GetSpan::span(&statement.right),
     );
     visitor.with_append_loop(statement.span.start, |visitor| {
-        walk::walk_for_in_statement(visitor, statement)
+        walk::walk_for_in_statement(visitor, statement);
     });
     visitor.pop_scope();
 }

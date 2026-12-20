@@ -69,10 +69,7 @@ impl ImportCollector {
         }
     }
 
-    pub(in super::super) fn visit_value_tagged<'a>(
-        &mut self,
-        tagged: &TaggedTemplateExpression<'a>,
-    ) {
+    pub(in super::super) fn visit_value_tagged(&mut self, tagged: &TaggedTemplateExpression<'_>) {
         self.record_value_tagged(tagged);
         let before = self.function_calls.len();
         visit_tagged_template_expression_with_imports(self, tagged);

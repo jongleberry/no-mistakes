@@ -66,19 +66,19 @@ fn lower(statements: &[Statement<'_>], source: &str, destructured: bool) -> Vec<
         match statement {
             Statement::FunctionDeclaration(value) => bind_function(value, source, &mut steps),
             Statement::VariableDeclaration(value) => {
-                bind_variables(value, source, destructured, &mut steps)
+                bind_variables(value, source, destructured, &mut steps);
             }
             Statement::ExportDeclaration(value) => match &value.declaration {
                 Declaration::FunctionDeclaration(value) => bind_function(value, source, &mut steps),
                 Declaration::VariableDeclaration(value) => {
-                    bind_variables(value, source, destructured, &mut steps)
+                    bind_variables(value, source, destructured, &mut steps);
                 }
                 Declaration::TSTypeAliasDeclaration(_) | Declaration::TSInterfaceDeclaration(_) => {
                 }
                 _ => steps.push(Step::Unsupported),
             },
             Statement::ExportDefaultDeclaration(value) => {
-                steps.extend(super::exports::default_steps(value, source))
+                steps.extend(super::exports::default_steps(value, source));
             }
             Statement::ExpressionStatement(value) => {
                 let expr = expression(&value.expression, source);

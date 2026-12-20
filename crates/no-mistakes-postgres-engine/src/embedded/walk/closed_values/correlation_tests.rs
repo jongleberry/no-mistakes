@@ -102,3 +102,58 @@ fn unsupported_find_predicates_do_not_prove_a_lock_target() {
     assert!(call.variants.is_empty(), "{call:#?}");
     assert!(call.is_unanalyzable(), "{call:#?}");
 }
+
+#[test]
+fn key_exits_preserve_pairs_after_find() {
+    assert_eq!(
+        super::fixture::texts("key-exits.ts", 0),
+        [
+            "SELECT a_id FROM a_votes FOR UPDATE",
+            "SELECT c_id FROM c_votes FOR UPDATE"
+        ]
+    );
+}
+
+#[test]
+fn key_exits_preserve_pairs_between_finds() {
+    assert_eq!(
+        super::fixture::texts("key-exits.ts", 1),
+        [
+            "SELECT a_id FROM a_votes FOR UPDATE",
+            "SELECT c_id FROM c_votes FOR UPDATE"
+        ]
+    );
+}
+
+#[test]
+fn key_exits_preserve_union_guard_between_finds() {
+    assert_eq!(
+        super::fixture::texts("key-exits.ts", 2),
+        [
+            "SELECT id FROM a_votes FOR UPDATE",
+            "SELECT id FROM c_votes FOR UPDATE"
+        ]
+    );
+}
+
+#[test]
+fn key_exits_preserve_union_exclusion_between_finds() {
+    assert_eq!(
+        super::fixture::texts("key-exits.ts", 3),
+        [
+            "SELECT id FROM a_votes FOR UPDATE",
+            "SELECT id FROM c_votes FOR UPDATE"
+        ]
+    );
+}
+
+#[test]
+fn key_exits_use_each_domains_field_between_finds() {
+    assert_eq!(
+        super::fixture::texts("key-exits.ts", 4),
+        [
+            "SELECT id FROM a_votes FOR UPDATE",
+            "SELECT id FROM c_votes FOR UPDATE"
+        ]
+    );
+}

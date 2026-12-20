@@ -95,7 +95,7 @@ fn overlapping_independent_serial_siblings_omit_both_resource_records() {
             observer.trace("first", TimingKind::Serial, || {
                 barrier.wait();
                 barrier.wait();
-            })
+            });
         });
         barrier.wait();
         observer.trace("second", TimingKind::Serial, || {
@@ -125,7 +125,7 @@ fn serial_envelope_keeps_parallel_workers_and_their_serial_children() {
                     observer.trace("worker", TimingKind::Parallel, || {
                         barrier.wait();
                         observer.trace("child", TimingKind::Serial, || ());
-                    })
+                    });
                 });
             }
         });

@@ -15,21 +15,21 @@ impl ImportCollector {
         }
         match statement {
             Statement::VariableDeclaration(declaration) => {
-                self.predeclare_bounded_variables(declaration)
+                self.predeclare_bounded_variables(declaration);
             }
             Statement::TSTypeAliasDeclaration(declaration) => {
-                self.predeclare_bounded_type(declaration)
+                self.predeclare_bounded_type(declaration);
             }
             Statement::TSEnumDeclaration(declaration) => self.record_bounded_enum(declaration),
             Statement::ExportDeclaration(export) => match &export.declaration {
                 Declaration::VariableDeclaration(declaration) => {
-                    self.predeclare_bounded_variables(declaration)
+                    self.predeclare_bounded_variables(declaration);
                 }
                 Declaration::TSTypeAliasDeclaration(declaration) => {
-                    self.predeclare_bounded_type(declaration)
+                    self.predeclare_bounded_type(declaration);
                 }
                 Declaration::TSEnumDeclaration(declaration) => {
-                    self.record_bounded_enum(declaration)
+                    self.record_bounded_enum(declaration);
                 }
                 _ => {}
             },

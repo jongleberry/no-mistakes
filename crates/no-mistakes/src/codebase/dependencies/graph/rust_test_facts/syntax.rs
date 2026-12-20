@@ -78,17 +78,16 @@ pub(super) struct Inline {
     pub(super) paths: Vec<ScopedPath>,
 }
 
-pub(super) fn parse(source: &str) -> syn::Result<Parsed> {
-    let syntax = syn::parse_file(source)?;
+pub(super) fn project(syntax: &syn::File) -> Parsed {
     let mut parsed = Parsed {
         test_only: syntax.attrs.iter().any(cfg_test),
         glob: imports::globs(syntax.items.iter()),
         ..Parsed::default()
     };
-    parsed.visit_file(&syntax);
-    libtest::record_names(&mut parsed, &syntax);
+    parsed.visit_file(syntax);
+    libtest::record_names(&mut parsed, syntax);
     macros::check_shadowing(&mut parsed);
-    Ok(parsed)
+    parsed
 }
 
 impl<'ast> Visit<'ast> for Parsed {
@@ -119,12 +118,12 @@ impl<'ast> Visit<'ast> for Parsed {
     }
     fn visit_impl_item(&mut self, i: &'ast syn::ImplItem) {
         self.visit_associated_generics(generics::impl_generics(i), |p| {
-            visit::visit_impl_item(p, i)
+            visit::visit_impl_item(p, i);
         });
     }
     fn visit_trait_item(&mut self, i: &'ast syn::TraitItem) {
         self.visit_associated_generics(generics::trait_generics(i), |p| {
-            visit::visit_trait_item(p, i)
+            visit::visit_trait_item(p, i);
         });
     }
     fn visit_block(&mut self, block: &'ast syn::Block) {

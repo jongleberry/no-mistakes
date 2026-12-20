@@ -23,14 +23,14 @@ pub(super) fn is_bind_guard(expr: &Expr, recovered_placeholder_positions: &[(u32
             }
             match expr {
                 Expr::Value(value) if matches!(value.value, Value::Placeholder(_)) => {
-                    self.bind = true
+                    self.bind = true;
                 }
                 Expr::QualifiedWildcard(..) => self.row_dependent = true,
                 Expr::Identifier(_) if self.field_labels.contains(&(expr as *const Expr)) => {}
                 Expr::Identifier(ident)
                     if is_recovered_placeholder(ident, self.recovered_placeholder_positions) =>
                 {
-                    self.bind = true
+                    self.bind = true;
                 }
                 Expr::Identifier(_)
                 | Expr::CompoundIdentifier(_)

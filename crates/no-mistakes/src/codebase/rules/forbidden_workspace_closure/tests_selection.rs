@@ -4,14 +4,6 @@ use crate::config::v2::schema::{RuleDef, RuleScope};
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
-fn fixture_root(name: &str) -> PathBuf {
-    crate::codebase::ts_resolver::normalize_path(
-        &Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../../test-cases/rules/forbidden-workspace-closure")
-            .join(name),
-    )
-}
-
 fn observed_sources(
     files: &[PathBuf],
 ) -> (SourceStore, Arc<crate::diagnostics::InvocationObserver>) {

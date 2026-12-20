@@ -34,7 +34,7 @@ fn multiple_invalid_cache_options_are_reported_sorted() {
     let lines: Vec<_> = error.lines().collect();
     assert_eq!(lines.len(), 4, "{error}");
     let mut sorted = lines.clone();
-    sorted.sort();
+    sorted.sort_unstable();
     assert_eq!(lines, sorted, "{error}");
     assert!(error.contains("options.caches[].lockfile"), "{error}");
     assert!(error.contains("options.caches[].keyParts"), "{error}");

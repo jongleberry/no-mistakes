@@ -279,24 +279,25 @@ unchanged native and archived Rust test artifacts reusable across fresh checkout
 without hiding source changes. Dependency caches remain reusable when Rust source
 changes. A cold or changed native library still requires compilation. Rust target
 caches are saved on main, and a manual dispatch with `seed_coverage_cache` can
-publish a coverage cache. Pull requests only restore target caches. Other
+publish a coverage cache. Pull requests normally only restore target caches, with the cold coverage exception below. Other
 multi-job pipelines share their newly built outputs through artifacts, while
 fresh Windows and macOS Native API PR builds use their binaries directly on the
 build runner and skip `Upload native-runtime`.
 
 On pull requests, main pushes, and manual runs, Rust coverage prefers the exact
 source key, falls back to a trimmed v3 archive with the same runner platform,
-compiler, Rust flags, manifests, and lockfile, and can also fall back across
-manifest changes when the compiler and Rust flags match. The saved
-compiler-input hashes let the restore step backdate unchanged files while
-leaving changed files fresh for Cargo to rebuild. The three-minute restore
-deadline bounds download and extraction. If the restore fails or the
-compiler-input manifest is missing or rejected, the producer discards the
-cached target and builds with the registry cache available. Allowing the
-manifest-free fallback on pull requests avoids full target rebuilds on
-`Cargo.toml` edits (such as run `47515120112`, which missed a cache saved on
-`main` seven minutes earlier and took 403 s for `Build instrumented Rust tests
-(lib)`).
+full compiler identity, Rust flags, manifests, lockfile, compiler wrapper and
+archive driver. Both producers restore independently. Only unchanged files
+verified against the saved input hashes regain their old timestamps. Cargo
+checks the selected units' features, profiles and dependencies. A failed
+restore or rejected manifest discards the target before compilation.
+
+When no compatible entry exists, the integration producer seeds the PR's
+isolated cache after uploading its archive. It removes test and profile
+executables first. Later runs on that PR can reuse the same dependencies
+in both producers without adding a dependency between the jobs. A source
+fallback never triggers another save. The first cold run still compiles
+both selections independently and pays the seed upload cost.
 
 The library producer removes test executables from the workspace archive before
 saving it on main or during an explicit seed dispatch. It can restore the
@@ -521,8 +522,10 @@ share source-only registry caches per platform, including system-crate source
 timestamps needed to avoid unnecessary build-script recompilation. Registry
 contents are independent of compiler flags; compiled artifacts remain isolated
 in their workspace families. Workspace crates are excluded from the remaining
-dependency-only caches. PRs never save target caches; each producer uploads its build archive
-once for its test consumers. pnpm store snapshots also save on main only; the
+dependency-only caches. Each producer uploads its build archive once for its
+test consumers. On a complete coverage workspace miss, a seed saved by the
+integration producer on a PR is scoped to that PR for subsequent builds.
+pnpm store snapshots save on main only. The
 action may still write its separate small lockfile-verification records.
 
 The cache-retention workflow removes closed-PR caches, retired workspace
@@ -550,7 +553,8 @@ later job fails, so cleanup also runs after unsuccessful completions.
 After deduplication it removes a coverage library executable that does not
 belong to the newest coverage workspace, or whose workspace is evicted in the
 same plan ([#5489](https://github.com/jongleberry/no-mistakes/issues/5489)),
-then evicts main workspace snapshots until the inventory fits an 8 GiB budget.
+then evicts open PR coverage seeds least recently accessed first. If the
+inventory still exceeds 8 GiB, cleanup evicts main workspace snapshots.
 macOS and Windows native jobs run on pull requests and in the merge queue, so
 no platform goes first. Eviction follows queue minutes saved per GiB held,
 lowest first: Linux runtime and consumer-check workspaces (`linux-runtime-workspace-v2-*` and `consumer-check-workspace-v1-*`; cold Linux producers still finish before
@@ -558,7 +562,7 @@ the coverage and native chains, and `consumer-check` is post-merge advisory), th
 workspace and executable, and macOS native caches last;
 least recently accessed first within each rank. A cold macOS or Windows producer
 costs 15m versus 3m and 9m versus 2.5m (runs `43389713210` and `43393167734`).
-Open PRs, unknown
+Other open PR records, unknown
 families, release dependencies, and active benchmark handoffs also remain
 protected. If protected entries alone exceed the budget, cleanup reports the
 remaining excess. Individual uploads can briefly precede their cleanup jobs,

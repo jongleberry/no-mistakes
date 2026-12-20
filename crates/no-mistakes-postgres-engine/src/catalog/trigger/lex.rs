@@ -1,6 +1,6 @@
 use super::cursor::{is_ident_char, is_ident_start, Cursor};
 
-impl<'a> Cursor<'a> {
+impl Cursor<'_> {
     pub(super) fn take_qualified(&mut self) -> Result<String, String> {
         self.take_qualified_parts()
             .map(|mut parts| parts.pop().unwrap_or_default())

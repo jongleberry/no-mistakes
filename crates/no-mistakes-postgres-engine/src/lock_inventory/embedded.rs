@@ -55,10 +55,12 @@ pub fn record_embedded_calls(
                     *previous = (*previous).max(count);
                 }
                 if let (Some(marker), Some(positions)) = (reason_marker, positions.as_ref()) {
-                    for (line, column) in super::reasons::sql_markers(positions.sql(), marker) {
+                    for (line, column, reason) in
+                        super::reasons::sql_markers(positions.sql(), marker)
+                    {
                         let (source_file, source_line, _, _) = positions.origin(line, column);
                         if source_file.is_none() {
-                            row.reason_lines.insert(source_line);
+                            row.reason_lines.insert(source_line, reason);
                         }
                     }
                 }

@@ -115,7 +115,7 @@ impl CheckFactMap {
                 proof.alternatives.iter().map(|sql| sql.sql.as_str()),
             ),
             Input::Reference(_) | Input::Unknown => {
-                self.record_baseline_sql_gap(path, call.span, call.line, (profile, true), [])
+                self.record_baseline_sql_gap(path, call.span, call.line, (profile, true), []);
             }
         }
     }

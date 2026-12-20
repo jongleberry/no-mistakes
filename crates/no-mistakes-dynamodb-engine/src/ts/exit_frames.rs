@@ -27,7 +27,7 @@ pub(super) struct BreakExitFrame {
     pub(super) continue_exits: Vec<BranchSnapshot>,
 }
 
-impl<'a> TsCollector<'a> {
+impl TsCollector<'_> {
     fn push_exit_frame_into(&self, stack: &mut Vec<ExitFrame>) {
         stack.push((
             self.const_shadow_scopes.len(),

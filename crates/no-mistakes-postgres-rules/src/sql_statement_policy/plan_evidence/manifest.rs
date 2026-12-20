@@ -42,7 +42,7 @@ pub(super) fn compile_entries(entries: Option<&[Export]>) -> Result<Vec<Manifest
     let mut manifests = Vec::new();
     for entry in entries {
         ensure!(
-            js_binding(&entry.binding),
+            oxc_syntax::identifier::is_identifier_name(&entry.binding),
             "{option}: invalid binding `{}` in {}",
             entry.binding,
             entry.file
@@ -118,13 +118,4 @@ impl Compiled {
             uncovered_lines: Vec::new(),
         })
     }
-}
-
-fn js_binding(name: &str) -> bool {
-    let mut chars = name.chars();
-    match chars.next() {
-        Some(ch) if ch == '_' || ch == '$' || ch.is_ascii_alphabetic() => {}
-        _ => return false,
-    }
-    chars.all(|ch| ch == '_' || ch == '$' || ch.is_ascii_alphanumeric())
 }

@@ -105,7 +105,7 @@ fn value_reaches<'a>(
                 reachable,
                 &nested,
                 !scopes.is_empty(),
-            )
+            );
         }
         _ => (),
     }
@@ -130,10 +130,10 @@ fn returns_reach<'a>(
         Step::Branch(test, left, right) if !blocked(steps) && !blocked(left) && !blocked(right) => {
             match test {
                 Expr::Boolean(false) | Expr::Number(0) => {
-                    returns_reach(globals, right, reachable, scopes, true)
+                    returns_reach(globals, right, reachable, scopes, true);
                 }
                 Expr::Boolean(true) | Expr::Number(_) => {
-                    returns_reach(globals, left, reachable, scopes, true)
+                    returns_reach(globals, left, reachable, scopes, true);
                 }
                 _ => {
                     returns_reach(globals, left, reachable, scopes, true);

@@ -1,8 +1,7 @@
 use super::{
-    static_property_key_name, unwrap_ts_wrappers, ArrayExpression, ArrayExpressionElement, Domains,
+    cooked_property_key_name, unwrap_ts_wrappers, ArrayExpression, ArrayExpressionElement, Domains,
     Expression, FxHashSet, ObjectPropertyKind, Row, Rows,
 };
-use no_mistakes_ts_facts::ast::js_literal;
 
 // Assertions erase at runtime but may widen the type of a spread, a row,
 // or a single field. Keep the runtime value and revoke only type evidence.
@@ -44,14 +43,14 @@ pub(super) fn rows(
             let source = domains.arrays.get(id.name.as_str())?;
             rows.count = rows.count.saturating_add(source.count);
             if rows.count <= 64 {
-                rows.items.extend_from_slice(&source.items)
+                rows.items.extend_from_slice(&source.items);
             }
             continue;
         }
         let expression = element.as_expression()?;
         let row = match runtime(expression, &mut exact_elements) {
             Expression::StringLiteral(s) => {
-                Row::from_iter([(String::new(), js_literal(s).into_owned())])
+                Row::from_iter([(String::new(), s.value.as_str()?.to_owned())])
             }
             Expression::ObjectExpression(o) => {
                 let contextual = contextual(expression);
@@ -66,14 +65,14 @@ pub(super) fn rows(
                     else {
                         return None;
                     };
-                    let key = static_property_key_name(&p.key)?;
+                    let key = cooked_property_key_name(&p.key)?;
                     if p.key.is_computed() || key == "__proto__" || key.is_empty() {
                         return None;
                     }
                     if !exact_field {
                         widened.insert(key.to_string());
                     }
-                    row.insert(key.to_string(), js_literal(value).into_owned());
+                    row.insert(key.to_string(), value.value.as_str()?.to_owned());
                 }
                 row
             }
@@ -81,7 +80,7 @@ pub(super) fn rows(
         };
         rows.count = rows.count.saturating_add(1);
         if rows.count <= 64 {
-            rows.items.push(row)
+            rows.items.push(row);
         }
     }
     (rows.count > 0).then_some((rows, exact_elements.then_some(widened)))

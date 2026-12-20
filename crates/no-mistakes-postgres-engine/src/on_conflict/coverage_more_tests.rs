@@ -6,7 +6,7 @@ use no_mistakes_postgres_sql::statement_facts::{
     SqlValueForm,
 };
 
-fn catalog<'a>(schema: &'a [SqlSchemaFileFacts]) -> Catalog<'a> {
+fn catalog(schema: &[SqlSchemaFileFacts]) -> Catalog<'_> {
     Catalog {
         schema,
         triggers: &[],

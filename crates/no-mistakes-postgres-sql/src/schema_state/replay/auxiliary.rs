@@ -71,7 +71,7 @@ pub(super) fn apply(
             conditional,
         } => domains::drop(state, name, *cascade, *conditional, at),
         Event::CreateView(view) if view.conditional => {
-            views::conditional_view(state, event, &view.name, at)
+            views::conditional_view(state, event, &view.name, at);
         }
         Event::CreateView(view) => views::create(state, view, at, known_path),
         Event::RenameFunction {

@@ -12,13 +12,13 @@ fn static_callable_field(property: &PropertyDefinition<'_>) -> Option<(String, C
     Some((name, id))
 }
 
-fn walk_static_callable_field_with_scope<'a>(
+fn walk_static_callable_field_with_scope(
     collector: &mut ImportCollector,
     class_name: &str,
     class_id: CallableId,
     name: &str,
     callable_id: CallableId,
-    property: &PropertyDefinition<'a>,
+    property: &PropertyDefinition<'_>,
 ) {
     walk_decorators_as_invocations(collector, &property.decorators);
     collector.visit_property_key(&property.key);
@@ -82,12 +82,12 @@ fn class_method_callable_id(class: &Class<'_>, method: &MethodDefinition<'_>) ->
         .unwrap_or(CallableId(method.value.span.start))
 }
 
-fn walk_class_method_with_scope<'a>(
+fn walk_class_method_with_scope(
     collector: &mut ImportCollector,
     class_name: &str,
     class_id: CallableId,
     method_id: CallableId,
-    method: &MethodDefinition<'a>,
+    method: &MethodDefinition<'_>,
 ) {
     walk_decorators_as_invocations(collector, &method.decorators);
     walk::walk_property_key(collector, &method.key);

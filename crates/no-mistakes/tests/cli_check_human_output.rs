@@ -86,6 +86,136 @@ fn check_human_groups_repeated_advisories_after_blocking_findings() {
 }
 
 #[test]
+fn check_human_lock_advisory_overflow_points_at_lock_inventory() {
+    let root =
+        test_case("rules/postgres-lock-written-rows-only/fixture/unresolved-inputs-full-list");
+    let selected =
+        check_human_with_args(root.clone(), &["--only", "postgres-lock-written-rows-only"]);
+    assert!(selected.status.success(), "{selected:?}");
+    assert!(
+        stdout(&selected).contains("postgres lock-inventory"),
+        "{selected:?}"
+    );
+    let output = check_human_with_args(root.clone(), &[]);
+
+    assert_eq!(output.status.code(), Some(0));
+    let stdout = stdout(&output);
+    assert!(
+        stdout.contains("advisory postgres-lock-written-rows-only (12 occurrences): postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable"),
+        "unresolved lock inputs must collapse into one advisory group: {stdout}"
+    );
+    assert!(
+        stdout.contains("and 2 more (see all with no-mistakes --jobs 1 check --root"),
+        "the collapsed locations must name the invocation-scoped JSON listing: {stdout}"
+    );
+    assert!(
+        stdout.contains(&format!("--format json; see lock sites in the configured inventory scope, including baselined entries, with `no-mistakes postgres lock-inventory --root {}`", root.display())),
+        "the collapsed locations must name the complete listings: {stdout}"
+    );
+    assert!(
+        stdout.ends_with("check passed: 0 blocking findings, 12 advisories\n"),
+        "summary must be last: {stdout}"
+    );
+
+    let json = check_human_with_args(root.clone(), &["--format", "json"]);
+    assert_eq!(json.status.code(), Some(0));
+    let report: serde_json::Value = serde_json::from_slice(&json.stdout).unwrap();
+    let advisories = report["advisories"].as_array().unwrap();
+    let lines = advisories
+        .iter()
+        .map(|advisory| advisory["line"].as_u64().unwrap())
+        .collect::<Vec<_>>();
+    assert_eq!(lines.len(), 12);
+    assert!(lines.contains(&28) && lines.contains(&30), "{lines:?}");
+
+    let inventory = bin()
+        .args(["postgres", "lock-inventory", "--root"])
+        .arg(&root)
+        .output()
+        .unwrap();
+    assert_eq!(inventory.status.code(), Some(0));
+    let inventory_report: serde_json::Value = serde_json::from_slice(&inventory.stdout).unwrap();
+    assert_eq!(inventory_report["baselineFile"], "lock-baseline.json");
+    assert!(inventory_report["added"].as_array().unwrap().is_empty());
+    let sites = inventory_report["sites"].as_array().unwrap();
+    let site_lines = sites
+        .iter()
+        .map(|site| site["line"].as_u64().unwrap())
+        .collect::<Vec<_>>();
+    assert_eq!(site_lines.len(), 12);
+    assert!(
+        site_lines.contains(&28) && site_lines.contains(&30),
+        "{site_lines:?}"
+    );
+}
+
+#[test]
+fn check_human_lock_inventory_pointer_scopes_the_baselined_claim() {
+    let root =
+        test_case("rules/postgres-lock-written-rows-only/fixture/unresolved-inputs-full-list");
+    let config = root.join("narrow inventory.yml");
+    let config = config.to_str().unwrap();
+    let output = check_human_with_args(root.clone(), &["--config", config]);
+    assert_eq!(output.status.code(), Some(0));
+    let stdout = stdout(&output);
+    assert!(
+        stdout.contains(&format!("see lock sites in the configured inventory scope, including baselined entries, with `no-mistakes postgres lock-inventory --root {} --config '{config}'`", root.display())),
+        "the pointer must scope its inventory claim: {stdout}"
+    );
+    assert!(
+        !stdout.contains("all lock sites"),
+        "the pointer must not overstate a narrower inventory scope: {stdout}"
+    );
+
+    let inventory = bin()
+        .args(["postgres", "lock-inventory", "--root"])
+        .arg(&root)
+        .arg("--config")
+        .arg(config)
+        .output()
+        .unwrap();
+    assert_eq!(inventory.status.code(), Some(0));
+    let report: serde_json::Value = serde_json::from_slice(&inventory.stdout).unwrap();
+    assert!(report["sites"].as_array().unwrap().is_empty());
+}
+
+#[test]
+fn check_human_lock_advisory_overflow_uses_json_without_one_inventory_application() {
+    let root =
+        test_case("rules/postgres-lock-written-rows-only/fixture/unresolved-inputs-full-list");
+    for config_name in ["no-inventory.yml", "multiple-inventory.yml"] {
+        let config = root.join(config_name);
+        let config = config.to_str().unwrap();
+        let output = check_human_with_args(root.clone(), &["--config", config]);
+        assert_eq!(output.status.code(), Some(0));
+        let stdout = stdout(&output);
+        assert!(
+            stdout.contains("and 2 more (see all with no-mistakes --jobs 1 check --root"),
+            "{config_name} must use the always-runnable JSON listing: {stdout}"
+        );
+        assert!(
+            !stdout.contains("postgres lock-inventory"),
+            "{config_name} must not advertise an inventory command that cannot run: {stdout}"
+        );
+
+        let json = check_human_with_args(root.clone(), &["--config", config, "--format", "json"]);
+        assert_eq!(json.status.code(), Some(0));
+        let report: serde_json::Value = serde_json::from_slice(&json.stdout).unwrap();
+        let lines = report["advisories"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|advisory| advisory["line"].as_u64().unwrap())
+            .collect::<Vec<_>>();
+        assert_eq!(lines.len(), 12, "{config_name}: {lines:?}");
+        assert!(
+            lines.contains(&28) && lines.contains(&30),
+            "{config_name}: {lines:?}"
+        );
+    }
+}
+
+#[test]
 fn check_human_advisory_only_still_reports_pass() {
     let output = check_human_with_args(fixture("queue-job-state-config/default-on"), &[]);
     assert_eq!(output.status.code(), Some(0));

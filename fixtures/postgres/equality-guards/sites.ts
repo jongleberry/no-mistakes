@@ -147,8 +147,8 @@ export async function unionGuardIntersection(voteTable: NarrowVoteTable) {
      ORDER BY old.id LIMIT 10 ${voteTable === 'zzz' ? 'OFFSET 1' : ''}`, [id])
 }
 
-// Control: a second independent narrowing of the same key poisons the overlay.
-export async function doubleGuardConflict(voteTable: string) {
+// Successive exits narrow the same key to their intersection, so OFFSET runs for a_votes.
+export async function successiveKeyGuards(voteTable: string) {
   if (voteTable !== 'a_votes' && voteTable !== 'b_votes') throw new RangeError(voteTable)
   if (voteTable !== 'a_votes') throw new RangeError(voteTable)
   await query(`SELECT old.id FROM ${voteTable} old WHERE old.id = $1
@@ -166,4 +166,18 @@ export async function switchDefaultBreak(voteTable: string) {
   }
   await query(`SELECT old.id FROM ${voteTable} old WHERE old.id = $1
      ORDER BY old.id LIMIT 10 ${voteTable === 'a_votes' ? 'OFFSET 1' : ''}`, [id])
+}
+
+export async function suppressedConditional(voteTable: string) {
+  if (voteTable !== 'a_votes' && voteTable !== 'b_votes') throw new RangeError(voteTable)
+  await query(`SELECT old.id FROM a_votes old WHERE old.id = $1
+     ORDER BY old.id LIMIT 10 ${voteTable === 'a_votes' ? 'OFFSET 1' : ''}`, [id]) // no-mistakes-disable-line postgres-no-offset
+}
+
+export async function splitConditional(voteTable: string) {
+  if (voteTable !== 'a_votes' && voteTable !== 'b_votes') throw new RangeError(voteTable)
+  await query(`SELECT old.id FROM a_votes old WHERE old.id = $1
+     ORDER BY old.id LIMIT 10 ${voteTable === 'a_votes'
+       ? 'OFFSET 1'
+       : 'OFFSET 2'}`, [id])
 }

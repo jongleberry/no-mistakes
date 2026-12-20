@@ -66,17 +66,9 @@ impl SegmentMatcher {
             (reference, [segment, rest @ ..]) if !rest.is_empty() && is_optional(segment) => {
                 self.matches_optional(reference, rest)
             }
-            ([ref_head, ref_rest @ ..], defined)
-                if (*ref_head == "**" || *ref_head == "*") && ref_rest.is_empty() =>
-            {
-                if *ref_head == "**" {
-                    true
-                } else if let [segment] = defined {
-                    is_dynamic_definition_segment(segment)
-                } else {
-                    false
-                }
-            }
+            (["**"], _) => true,
+            (["*"], [segment]) => is_dynamic_definition_segment(segment),
+            (["*"], _) => false,
             (reference, ["**", def_rest @ ..]) => {
                 def_rest.is_empty()
                     || self.matches(reference, def_rest)

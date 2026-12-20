@@ -72,17 +72,17 @@ pub fn collect_identifier_references(program: &oxc_ast::ast::Program<'_>) -> Has
     collector.identifiers
 }
 
-pub fn collect_runtime_imports_from_program<'a>(
+pub fn collect_runtime_imports_from_program(
     abs_path: &Path,
-    program: &oxc_ast::ast::Program<'a>,
+    program: &oxc_ast::ast::Program<'_>,
     referenced_identifiers: &HashSet<String>,
 ) -> Vec<PathBuf> {
     collect_runtime_imports_from_program_inner(abs_path, program, referenced_identifiers, None)
 }
 
-pub fn collect_runtime_imports_from_program_from_visible<'a>(
+pub fn collect_runtime_imports_from_program_from_visible(
     abs_path: &Path,
-    program: &oxc_ast::ast::Program<'a>,
+    program: &oxc_ast::ast::Program<'_>,
     referenced_identifiers: &HashSet<String>,
     visible_files: &crate::fx::PathSet,
 ) -> Vec<PathBuf> {
@@ -94,9 +94,9 @@ pub fn collect_runtime_imports_from_program_from_visible<'a>(
     )
 }
 
-fn collect_runtime_imports_from_program_inner<'a>(
+fn collect_runtime_imports_from_program_inner(
     abs_path: &Path,
-    program: &oxc_ast::ast::Program<'a>,
+    program: &oxc_ast::ast::Program<'_>,
     referenced_identifiers: &HashSet<String>,
     visible_files: Option<&crate::fx::PathSet>,
 ) -> Vec<PathBuf> {

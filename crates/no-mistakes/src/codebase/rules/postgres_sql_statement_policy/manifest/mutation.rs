@@ -16,6 +16,8 @@ mod links;
 mod params;
 #[path = "mutation_projection.rs"]
 mod projection;
+#[path = "mutation_shape.rs"]
+mod shape;
 #[path = "mutation_targets.rs"]
 mod targets;
 
@@ -64,10 +66,7 @@ struct Scan<'s> {
     mutations: Mutations,
     links: links::Links,
     copied: HashMap<SymbolId, u32>,
-    /// The module binding each callback row parameter iterates. A method
-    /// callback is handed the array's own row objects, so a write to the
-    /// parameter's members writes a row the receiver binding shares, whichever
-    /// method invoked the callback.
+    // Parameter provenance survives transformations independently of shape.
     row_params: HashMap<SymbolId, SymbolId>,
     /// The module binding behind each callback array parameter, which is the
     /// receiver array itself, so writes use the receiver's own depth rule.
@@ -83,6 +82,9 @@ impl Scan<'_> {
         let Some(symbol) = reference.symbol_id() else {
             return;
         };
+        if !shared || depth > 0 {
+            self.links.shapes.remove(&symbol);
+        }
         // A subsequent assignment may reattach the original receiver.
         if depth == 0
             && !shared
@@ -103,10 +105,6 @@ impl Scan<'_> {
                 self.mutations.shared.insert(name);
             }
         } else if depth > 0 || shared {
-            // Reassigning the parameter itself writes nothing the array holds.
-            // A row parameter shares its row object, so any member write is
-            // shared; an array parameter is the receiver array itself and uses
-            // the receiver's own depth rule.
             let row = self.row_params.get(&symbol);
             if let Some(&receiver) = row.or_else(|| self.array_params.get(&symbol)) {
                 let shared = shared || row.is_some();
@@ -125,21 +123,6 @@ impl Scan<'_> {
                     self.mutations.shared.insert(name);
                 }
             }
-        }
-    }
-
-    fn escape(&mut self, argument: &Argument<'_>) {
-        let expr = match argument {
-            Argument::SpreadElement(spread)
-                if self.links.scalar_array(&spread.argument, self.scoping) =>
-            {
-                return
-            }
-            Argument::SpreadElement(spread) => &spread.argument,
-            _ => argument.to_expression(),
-        };
-        if !self.links.scalar_read(expr, self.scoping, &self.row_params) {
-            self.note(target_identifier(expr, 0), true);
         }
     }
 }
@@ -161,6 +144,15 @@ impl<'a> Visit<'a> for Scan<'_> {
         let target = target(left);
         self.note(target, target.is_some_and(|(_, depth)| depth > 1));
         oxc_ast_visit::walk::walk_assignment_target(self, left);
+    }
+
+    // Oxc represents ({ rows } = value) without an AssignmentTarget for rows.
+    fn visit_assignment_target_property_identifier(
+        &mut self,
+        property: &oxc_ast::ast::AssignmentTargetPropertyIdentifier<'a>,
+    ) {
+        self.note(Some((&property.binding, 0)), false);
+        oxc_ast_visit::walk::walk_assignment_target_property_identifier(self, property);
     }
 
     fn visit_update_expression(&mut self, expr: &UpdateExpression<'a>) {

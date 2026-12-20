@@ -83,7 +83,7 @@ struct VarBindingVisitor<'a> {
     names: &'a mut HashSet<String>,
 }
 
-impl<'a, 'b> Visit<'a> for VarBindingVisitor<'b> {
+impl<'a> Visit<'a> for VarBindingVisitor<'_> {
     fn visit_variable_declaration(&mut self, declaration: &oxc_ast::ast::VariableDeclaration<'a>) {
         if declaration.kind == VariableDeclarationKind::Var {
             for declarator in &declaration.declarations {

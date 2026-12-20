@@ -166,7 +166,7 @@ pub(super) fn extract_attr_s(val: &StaticExpr) -> Option<String> {
                 match entry {
                     ObjectEntry::DynamicSpread => last_s = None,
                     ObjectEntry::Prop(k, StaticExpr::Str(s)) if k == "S" => {
-                        last_s = Some(s.clone())
+                        last_s = Some(s.clone());
                     }
                     ObjectEntry::Prop(k, _) if k == "S" => last_s = None,
                     ObjectEntry::Prop(_, _) => {}

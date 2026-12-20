@@ -1,6 +1,6 @@
-fn visit_statement_with_type_binding<'a>(
+fn visit_statement_with_type_binding(
     collector: &mut ImportCollector,
-    statement: &Statement<'a>,
+    statement: &Statement<'_>,
 ) {
     #[cfg(all(test, feature = "test-instrumentation"))]
     if collector.statement_mode.original() {
@@ -33,9 +33,9 @@ fn visit_statement_with_type_binding<'a>(
     }
 }
 
-fn visit_expression_with_annex_b_initializer<'a>(
+fn visit_expression_with_annex_b_initializer(
     collector: &mut ImportCollector,
-    expression: &Expression<'a>,
+    expression: &Expression<'_>,
 ) {
     collector.mark_closed_registry_allowance(expression);
     if let Some((_, outer_conditional, outer_receiver_conditional, outer_receiver_depth)) = collector

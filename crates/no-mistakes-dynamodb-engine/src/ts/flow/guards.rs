@@ -5,7 +5,7 @@ use oxc_ast_visit::Visit;
 use oxc_syntax::operator::LogicalOperator;
 
 impl FlowIndex {
-    pub(in crate::ts) fn visit_guarded_loop_body<'a>(&mut self, stmt: &ForStatement<'a>) {
+    pub(in crate::ts) fn visit_guarded_loop_body(&mut self, stmt: &ForStatement<'_>) {
         if let Some(test) = &stmt.test {
             self.visit_expression(test);
             self.set_body_truthy_guard(test, stmt);

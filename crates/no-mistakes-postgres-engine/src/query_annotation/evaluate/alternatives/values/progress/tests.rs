@@ -9,7 +9,7 @@ fn disabled_walk_creates_no_diagnostic_state() {
     assert!(observer.snapshot().work.is_empty());
     let progress_only = crate::query_annotation::test_observer::with_progress(false, true);
     with_observer(Some(progress_only.clone()), || {
-        assert!(Walk::new().is_none())
+        assert!(Walk::new().is_none());
     });
     assert!(progress_only.snapshot().work.is_empty());
 }

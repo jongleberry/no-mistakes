@@ -48,9 +48,9 @@ pub(super) fn matrix_combination_count(axes: &SimpleMatrixAxes<'_>) -> u32 {
 
 /// Convert validated values only for the dynamic expansion path, which needs
 /// owned replacement strings for each matrix combination.
-pub(super) fn matrix_axis_values<'a>(
-    axes: SimpleMatrixAxes<'a>,
-) -> Option<BTreeMap<&'a str, Vec<String>>> {
+pub(super) fn matrix_axis_values(
+    axes: SimpleMatrixAxes<'_>,
+) -> Option<BTreeMap<&str, Vec<String>>> {
     let mut values_by_axis = BTreeMap::new();
     for (axis, items) in axes {
         let values = items

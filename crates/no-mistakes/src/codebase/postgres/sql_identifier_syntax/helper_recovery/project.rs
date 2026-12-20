@@ -104,7 +104,7 @@ pub(crate) fn project(
                         match value {
                             Value::Sql(text) | Value::Text(text) => {
                                 recovered.residual |= !text.valid_binds();
-                                recovered.alternatives.push(text.raw)
+                                recovered.alternatives.push(text.raw);
                             }
                             _ => recovered.residual = true,
                         }

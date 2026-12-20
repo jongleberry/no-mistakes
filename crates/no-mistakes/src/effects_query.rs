@@ -152,7 +152,7 @@ pub fn run(
             configure_context:
                 |selection: &EffectsSelection,
                  context: &mut crate::codebase::ts_source::facts::TsFactContext| {
-                    context.effect_functions = selection.names.clone()
+                    context.effect_functions = selection.names.clone();
                 },
             selection: std::marker::PhantomData,
         },

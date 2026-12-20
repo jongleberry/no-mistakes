@@ -38,6 +38,8 @@ pub struct SourceStore {
     inferred_roots: roots::InferredRootSlots,
     observer: Option<Arc<crate::diagnostics::InvocationObserver>>,
     reads: Vec<OnceLock<SourceReadOutcome>>,
+    pub(crate) rust_scans:
+        OnceLock<crate::codebase::rules::test_no_live_repository_scan::rust::RustScans>,
     rust_complexity: OnceLock<rust_complexity::Slots>,
     duplication_tokens: OnceLock<duplication::Slots>,
     json_parses: JsonParseSlots,
@@ -62,7 +64,6 @@ impl SourceStore {
     pub fn new(inventory: Arc<FileInventory>) -> Self {
         Self::new_observed(inventory, None)
     }
-
     #[doc(hidden)]
     pub fn new_observed(
         inventory: Arc<FileInventory>,
@@ -75,6 +76,7 @@ impl SourceStore {
             inferred_roots: OnceLock::new(),
             observer,
             reads,
+            rust_scans: OnceLock::new(),
             rust_complexity: OnceLock::new(),
             duplication_tokens: OnceLock::new(),
             json_parses: DashMap::new(),
@@ -95,7 +97,6 @@ impl SourceStore {
             yaml_parse_count: AtomicUsize::new(0),
         }
     }
-
     pub(crate) fn with_complete_inventory(mut self) -> Self {
         self.complete_inventory = true;
         self
@@ -110,7 +111,6 @@ impl SourceStore {
     pub(crate) fn observer(&self) -> Option<&Arc<crate::diagnostics::InvocationObserver>> {
         self.observer.as_ref()
     }
-
     #[doc(hidden)]
     pub fn read(&self, id: FileId) -> Option<SourceReadOutcome> {
         let path = self.inventory.path(id)?;
@@ -138,7 +138,6 @@ impl SourceStore {
         }
         Some(result)
     }
-
     #[doc(hidden)]
     pub fn read_path(&self, path: &Path) -> SourceReadOutcome {
         if let Some(id) = self.inventory.id_for_normalized_path(path) {
@@ -176,12 +175,10 @@ impl SourceStore {
         }
         result
     }
-
     #[doc(hidden)]
     pub fn physical_read_count(&self) -> usize {
         self.physical_reads.load(Ordering::Relaxed)
     }
-
     fn record_source_read(&self, path: &Path) {
         self.physical_reads.fetch_add(1, Ordering::Relaxed);
         self.increment("source.reads", 1);
@@ -189,7 +186,6 @@ impl SourceStore {
             observer.record_source_read(path);
         }
     }
-
     fn increment(&self, metric: &'static str, amount: u64) {
         if let Some(observer) = &self.observer {
             observer.increment(metric, amount);

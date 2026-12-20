@@ -4,10 +4,9 @@ use super::{
     unwrap_ts_wrappers, BinaryOperator, BindingPattern, CallExpression, Expression, Statement,
     UnaryOperator,
 };
-use no_mistakes_ts_facts::ast::js_literal;
 type FindShape<'a> = ((u32, u32), &'a str, &'a str, Option<String>);
-pub(super) fn shape<'a, 'b>(
-    c: &'a CallExpression<'b>,
+pub(super) fn shape<'a>(
+    c: &'a CallExpression<'_>,
     resolve: impl FnOnce(&str) -> Option<String>,
 ) -> Option<FindShape<'a>> {
     let Expression::StaticMemberExpression(m) = unwrap_ts_wrappers(&c.callee) else {
@@ -48,7 +47,7 @@ pub(super) fn shape<'a, 'b>(
         xs.name.as_str(),
         field.property.name.as_str(),
         match &b.right {
-            Expression::StringLiteral(key) => Some(js_literal(key).into_owned()),
+            Expression::StringLiteral(key) => Some(key.value.as_str()?.to_owned()),
             Expression::Identifier(key) if key.name != id.name => resolve(key.name.as_str()),
             Expression::Identifier(_) => None,
             _ => return None,

@@ -34,7 +34,7 @@ impl FlowIndex {
                     take || response.take
                         || (fact.language == crate::facts::DynamoLanguage::TypeScript
                             && scope.bounded),
-                )
+                );
             }
             DynamoOpKind::Query | DynamoOpKind::Scan => {
                 fact.ambiguous_pagination_response =
@@ -138,7 +138,7 @@ impl Response {
             "Items" | "items" => self.items = true,
             "LastEvaluatedKey" | "last_evaluated_key" => self.token = true,
             "UnprocessedKeys" | "UnprocessedItems" | "unprocessed_keys" | "unprocessed_items" => {
-                self.unprocessed = true
+                self.unprocessed = true;
             }
             _ => {}
         }

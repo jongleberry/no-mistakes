@@ -37,7 +37,7 @@ pub fn record_sql_policy_verdicts(
         checks,
         advisory,
         judge,
-    )
+    );
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

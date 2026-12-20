@@ -92,7 +92,7 @@ fn first_non_skipped_row(
     None
 }
 
-pub(super) fn named_children<'tree>(node: Node<'tree>) -> Vec<Node<'tree>> {
+pub(super) fn named_children(node: Node<'_>) -> Vec<Node<'_>> {
     let mut cursor = node.walk();
     node.named_children(&mut cursor).collect()
 }

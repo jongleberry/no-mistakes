@@ -89,7 +89,7 @@ pub(super) fn extend_expression_exclusions(
                 let key = format!("excl-binding:{}:{}:{}", name, s.start, s.end);
                 if ctx.local_seen.insert(key.clone()) {
                     ctx.with_binding_scope(name, binding, |s| {
-                        extend_expression_exclusions(binding, s, excluded)
+                        extend_expression_exclusions(binding, s, excluded);
                     });
                     ctx.local_seen.remove(&key);
                 }

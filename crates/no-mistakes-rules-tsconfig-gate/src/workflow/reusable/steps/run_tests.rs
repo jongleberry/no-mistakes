@@ -26,6 +26,7 @@ fn invoke(
     let tracked = BTreeSet::new();
     let source_inputs = ProjectSourceInputs::new();
     let context = ScanContext {
+        references: None,
         workflows: Default::default(),
         tracked: &tracked,
         visible_paths: BTreeSet::from([".".to_string()]),

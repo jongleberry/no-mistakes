@@ -7,17 +7,17 @@ fn process_statement(
     match stmt {
         Statement::ImportDeclaration(import) => process_import_declaration(import, source, out),
         Statement::ExportNamedDeclaration(export) => {
-            process_export_named_declaration(export, source, local_type_names, out)
+            process_export_named_declaration(export, source, local_type_names, out);
         }
         Statement::ExportDeclaration(export) => process_export_declaration(export, source, out),
         Statement::ExportFromDeclaration(export) => {
-            process_export_from_declaration(export, source, out)
+            process_export_from_declaration(export, source, out);
         }
         Statement::ExportDefaultDeclaration(export) => {
-            process_export_default_declaration(export, source, out)
+            process_export_default_declaration(export, source, out);
         }
         Statement::ExportAllDeclaration(export) => {
-            process_export_all_declaration(export, source, out)
+            process_export_all_declaration(export, source, out);
         }
         _ => {}
     }

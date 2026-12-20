@@ -98,7 +98,7 @@ pub fn execute_rule_snippets(pages: &super::RulePages, rule_id: &str) -> Vec<Str
                 )),
                 Ok(_) => {}
                 Err(err) => {
-                    failures.push(format!("{}: {label}[{index}] run error: {err}", page.file))
+                    failures.push(format!("{}: {label}[{index}] run error: {err}", page.file));
                 }
             }
         }

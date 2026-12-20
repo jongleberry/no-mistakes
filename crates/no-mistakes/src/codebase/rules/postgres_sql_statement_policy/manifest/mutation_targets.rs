@@ -32,7 +32,7 @@ pub(super) fn simple_target<'a, 'b>(
 pub(super) fn call_receiver<'a, 'b>(
     call: &'b CallExpression<'a>,
 ) -> Option<(&'b IdentifierReference<'a>, usize)> {
-    match &call.callee {
+    match unwrap_ts_wrappers(&call.callee) {
         Expression::StaticMemberExpression(member) => mutating_member(member.property.name.as_str())
             .then(|| target_identifier(&member.object, 0))
             .flatten(),

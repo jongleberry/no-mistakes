@@ -26,11 +26,7 @@ fn findings(config: &str) -> Vec<(String, String)> {
     let report: Value = serde_json::from_slice(&output.stdout).expect("check JSON report");
     assert_eq!(
         output.status.code(),
-        Some(if config.ends_with("cte-valid.yml") {
-            0
-        } else {
-            1
-        }),
+        Some(i32::from(!config.ends_with("cte-valid.yml"))),
         "{report}"
     );
     assert_eq!(report["warnings"], serde_json::json!([]), "{report}");

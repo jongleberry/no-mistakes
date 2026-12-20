@@ -28,7 +28,7 @@ fn fact_panic_in_prepared_runner_helper_is_promoted_to_new_check_session() {
     let source = std::fs::read_to_string(&path).unwrap();
     let (_, mut helpers) = crate::codebase::fact_panic::tests::with_injected_panic(&path, || {
         prepared.with_request_cache(Some(fact_plan), || {
-            with_program(&path, &source, |_, _| ()).unwrap()
+            with_program(&path, &source, |_, _| ()).unwrap();
         })
     });
     let failed = helpers

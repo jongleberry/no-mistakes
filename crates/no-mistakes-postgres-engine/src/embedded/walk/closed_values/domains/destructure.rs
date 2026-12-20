@@ -1,5 +1,5 @@
 use super::{
-    static_property_key_name, unwrap_ts_wrappers, BindingPattern, Domain, Expression, ScopeVisitor,
+    cooked_property_key_name, unwrap_ts_wrappers, BindingPattern, Domain, Expression, ScopeVisitor,
     VariableDeclarator,
 };
 use oxc_ast::ast::ObjectPattern;
@@ -21,7 +21,7 @@ impl ScopeVisitor<'_> {
                 continue;
             }
             if let (Some(field), BindingPattern::BindingIdentifier(binding)) =
-                (static_property_key_name(&prop.key), &prop.value)
+                (cooked_property_key_name(&prop.key), &prop.value)
             {
                 self.domain_bind(
                     binding.name.as_str(),
@@ -62,17 +62,31 @@ impl ScopeVisitor<'_> {
     }
 }
 
-pub(super) fn binding_names<'a>(pattern: &'a BindingPattern<'_>) -> Vec<&'a str> {
+pub(super) fn binding_fields<'a>(
+    pattern: &'a BindingPattern<'_>,
+) -> Vec<(&'a str, Option<String>)> {
     match pattern {
-        BindingPattern::BindingIdentifier(id) => vec![id.name.as_str()],
+        BindingPattern::BindingIdentifier(id) => vec![(id.name.as_str(), None)],
         BindingPattern::ObjectPattern(object) => object
             .properties
             .iter()
             .filter_map(|prop| match &prop.value {
-                BindingPattern::BindingIdentifier(id) => Some(id.name.as_str()),
+                BindingPattern::BindingIdentifier(id) => Some((
+                    id.name.as_str(),
+                    (!prop.key.is_computed())
+                        .then(|| cooked_property_key_name(&prop.key).map(Into::into))
+                        .flatten(),
+                )),
                 _ => None,
             })
             .collect(),
         _ => vec![],
     }
+}
+
+pub(super) fn binding_names<'a>(pattern: &'a BindingPattern<'_>) -> Vec<&'a str> {
+    binding_fields(pattern)
+        .into_iter()
+        .map(|(name, _)| name)
+        .collect()
 }

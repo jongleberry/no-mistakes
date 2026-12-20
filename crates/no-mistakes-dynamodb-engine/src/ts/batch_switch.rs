@@ -15,7 +15,7 @@ impl FlowIndex {
         }
     }
 
-    pub(super) fn walk_batch_switch<'a>(&mut self, stmt: &SwitchStatement<'a>) {
+    pub(super) fn walk_batch_switch(&mut self, stmt: &SwitchStatement<'_>) {
         if self.current.is_none() {
             self.walk_cursor_switch(stmt);
             return;

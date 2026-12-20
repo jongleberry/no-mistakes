@@ -39,10 +39,10 @@ fn json_asset_ordered_alias_failures_and_reverse_patterns() {
         for row in report["imports"].as_array().unwrap() {
             match row["specifier"].as_str().unwrap() {
                 "#sync" | "#addons" | "#escaped" => {
-                    assert_eq!(row["resolved"], "catalog/normalize.ts")
+                    assert_eq!(row["resolved"], "catalog/normalize.ts");
                 }
                 "@fixture/dual-catalog/specific/x" => {
-                    assert_eq!(row["resolved"], "catalog/unrelated.ts")
+                    assert_eq!(row["resolved"], "catalog/unrelated.ts");
                 }
                 _ => assert_eq!(row["status"], "unresolved"),
             }

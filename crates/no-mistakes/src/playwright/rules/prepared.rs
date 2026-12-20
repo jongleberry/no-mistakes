@@ -66,7 +66,7 @@ pub(super) fn prepare_with_settings(
         };
         match settings {
             Ok(settings) => {
-                prepared_settings.push((selection, partial::normalize_settings(root, settings)))
+                prepared_settings.push((selection, partial::normalize_settings(root, settings)));
             }
             Err(error) if options.partial => {
                 let failed = partial::selection_failures(&selection, None, &error);

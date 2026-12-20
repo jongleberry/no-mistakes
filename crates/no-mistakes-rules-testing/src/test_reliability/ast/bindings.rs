@@ -8,12 +8,7 @@ use oxc_semantic::{Semantic, SymbolId};
 use rustc_hash::FxHashMap;
 use std::borrow::Cow;
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub(super) enum Runner {
-    Vitest,
-    Playwright,
-    Jest,
-}
+pub(super) use crate::test_module::Runner;
 
 pub(super) struct Bindings<'scope, 'ast> {
     pub(super) semantic: &'scope Semantic<'ast>,
@@ -40,10 +35,8 @@ impl<'scope, 'ast> Bindings<'scope, 'ast> {
             }
             let source = js_literal(&import.source);
             let runner = match source.as_ref() {
-                "vitest" | "vitest/config" | "vite" => Some(Runner::Vitest),
-                "@playwright/test" => Some(Runner::Playwright),
-                "@jest/globals" => Some(Runner::Jest),
-                _ => None,
+                "vitest/config" | "vite" => Some(Runner::Vitest),
+                source => Runner::from_module(source),
             };
             if runner.is_none() && !collect_fixture_imports {
                 continue;
@@ -57,6 +50,11 @@ impl<'scope, 'ast> Bindings<'scope, 'ast> {
                     }
                     ImportDeclarationSpecifier::ImportNamespaceSpecifier(binding) => {
                         (&binding.local, None)
+                    }
+                    ImportDeclarationSpecifier::ImportDefaultSpecifier(binding)
+                        if runner == Some(Runner::Node) =>
+                    {
+                        (&binding.local, Some(Cow::Borrowed("test")))
                     }
                     ImportDeclarationSpecifier::ImportDefaultSpecifier(binding)
                         if runner.is_none() =>

@@ -1,11 +1,12 @@
 pub const DEFAULT_MARKER: &str = "lock-reason";
-const PREVENTS: &str = "prevents:";
-const CATEGORY: &str = "category:";
-const WRITER: &str = "writer:";
-
+use no_mistakes_postgres_engine::lock_inventory::reasons::fields::{
+    category, find_label, has_content, next_label_boundary, other, CATEGORY, OTHER, PREVENTS,
+    WRITER,
+};
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ReasonStatus {
     Absent,
+    MissingOther,
     MissingBoth,
     MissingPrevents,
     MissingWriter,
@@ -18,6 +19,7 @@ impl ReasonStatus {
         match (self, other) {
             (Self::Ux, _) | (_, Self::Ux) => Self::Ux,
             (Self::Valid, _) | (_, Self::Valid) => Self::Valid,
+            (Self::MissingOther, _) | (_, Self::MissingOther) => Self::MissingOther,
             (Self::MissingPrevents, _) | (_, Self::MissingPrevents) => Self::MissingPrevents,
             (Self::MissingWriter, _) | (_, Self::MissingWriter) => Self::MissingWriter,
             (Self::MissingBoth, _) | (_, Self::MissingBoth) => Self::MissingBoth,
@@ -57,7 +59,15 @@ fn parse_after_tag(text: &str, lower: &str) -> ReasonStatus {
         has_content(&text[val_start..val_end])
     });
     match (has_prevents, has_writer) {
-        (true, true) if is_ux(text, lower) => ReasonStatus::Ux,
+        (true, true) if category(text, lower).is_some_and(|c| c.eq_ignore_ascii_case("ux")) => {
+            ReasonStatus::Ux
+        }
+        (true, true)
+            if category(text, lower).is_some_and(|c| c.eq_ignore_ascii_case("order"))
+                && other(text, lower).is_none() =>
+        {
+            ReasonStatus::MissingOther
+        }
         (true, true) => ReasonStatus::Valid,
         (false, true) => ReasonStatus::MissingPrevents,
         (true, false) => ReasonStatus::MissingWriter,
@@ -65,55 +75,14 @@ fn parse_after_tag(text: &str, lower: &str) -> ReasonStatus {
     }
 }
 
-fn next_label_boundary(lower: &str, after: usize) -> usize {
-    [PREVENTS, WRITER, CATEGORY]
-        .into_iter()
-        .filter_map(|label| find_label(&lower[after..], label))
-        .min()
-        .map_or(lower.len(), |offset| after + offset)
-}
-
-fn is_ux(text: &str, lower: &str) -> bool {
-    find_label(lower, CATEGORY).is_some_and(|offset| {
-        let start = offset + CATEGORY.len();
-        text[start..next_label_boundary(lower, start)]
-            .trim_start()
-            .split([';', ',', '\n'])
-            .next()
-            .is_some_and(|category| category.trim_end().eq_ignore_ascii_case("ux"))
-    })
-}
-
-fn has_content(slice: &str) -> bool {
-    let trimmed = slice
-        .trim_matches(|ch: char| ch.is_whitespace() || matches!(ch, ';' | ',' | '-' | ':' | '|'));
-    trimmed.chars().any(char::is_alphanumeric)
-}
-
 fn next_marker(body: &str, tag: &str) -> Option<usize> {
     let first = find_label(body, tag)?;
-    if matches!(tag, PREVENTS | WRITER | CATEGORY) && !body[..first].ends_with('\n') {
+    if matches!(tag, PREVENTS | WRITER | CATEGORY | OTHER) && !body[..first].ends_with('\n') {
         let start = first + tag.len();
         find_label(&body[start..], tag).map(|next| start + next)
     } else {
         Some(first)
     }
-}
-
-fn find_label(lower: &str, label: &str) -> Option<usize> {
-    let bytes = lower.as_bytes();
-    let first_char_bytes = label.chars().next()?.len_utf8();
-    let mut start = 0;
-    while let Some(relative) = lower[start..].find(label) {
-        let pos = start + relative;
-        let boundary =
-            pos == 0 || !matches!(bytes[pos - 1], b'a'..=b'z' | b'0'..=b'9' | b'_' | b'-');
-        if boundary {
-            return Some(pos);
-        }
-        start = pos + first_char_bytes;
-    }
-    None
 }
 
 fn strip_block_stars(body: &str, tag: &str) -> String {
@@ -145,6 +114,7 @@ pub fn reason_message(
     marker: &str,
 ) -> String {
     match status {
+        ReasonStatus::MissingOther => format!("{file}:{line}: PostgreSQL {category} lock has a `{marker}:` order reason missing `other:`. Name the upstream lock so reviewers can tell when this lock can be removed, for example `other: fn_project`."),
         ReasonStatus::MissingPrevents => format!(
             "{file}:{line}: PostgreSQL {category} lock has a `{marker}:` comment missing `prevents:`. Name the outcome the lock prevents alongside `writer:`, for example: `{marker}: prevents: <outcome>; writer: <competing writer>`"
         ),

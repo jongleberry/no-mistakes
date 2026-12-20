@@ -22,7 +22,7 @@ pub(super) fn object_findings(
                 findings.push((
                     prop.span.start,
                     "Next.js cacheComponents config is disabled; remove static caching".to_string(),
-                ))
+                ));
             }
             "cacheLife" | "cacheHandlers" => {
                 findings.push((prop.span.start, next_config_message(&name)));

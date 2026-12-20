@@ -25,7 +25,7 @@ impl MapperReads<'_, '_> {
         self.identifier_binding(value).and_then(|binding| self.tracked_origin(binding))
     }
 
-    fn handle_assignment<'a>(&mut self, assignment: &AssignmentExpression<'a>) {
+    fn handle_assignment(&mut self, assignment: &AssignmentExpression<'_>) {
         if !self.nested && assignment.operator == oxc_ast::ast::AssignmentOperator::Assign {
             if let oxc_ast::ast::AssignmentTarget::AssignmentTargetIdentifier(target) =
                 &assignment.left

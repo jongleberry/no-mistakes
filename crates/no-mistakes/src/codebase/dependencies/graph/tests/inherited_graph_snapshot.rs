@@ -12,7 +12,7 @@ fn quote(value: &str) -> String {
             '\r' => result.push_str("\\r"),
             '\t' => result.push_str("\\t"),
             character if character.is_control() => {
-                result.push_str(&format!("\\u{:04x}", character as u32))
+                result.push_str(&format!("\\u{:04x}", character as u32));
             }
             character => result.push(character),
         }

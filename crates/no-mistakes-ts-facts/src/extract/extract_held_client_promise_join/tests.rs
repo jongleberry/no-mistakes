@@ -35,7 +35,7 @@ fn scans_branches_once_per_producer() {
         if let Declaration::FunctionDeclaration(function) = &export.declaration {
             let body = function.body.as_ref().unwrap();
             JoinScan::run(&mut collector, &body.statements, || {
-                visits.set(visits.get() + 1)
+                visits.set(visits.get() + 1);
             });
         }
     }

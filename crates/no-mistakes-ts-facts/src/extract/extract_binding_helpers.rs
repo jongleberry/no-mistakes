@@ -1,9 +1,9 @@
 #[path = "extract_binding_names.rs"]
 mod extract_binding_names;
 use extract_binding_names::{assignment_target_names, binding_names};
-fn visit_binding_defaults_for_name<'a>(
+fn visit_binding_defaults_for_name(
     collector: &mut ImportCollector,
-    pattern: &BindingPattern<'a>,
+    pattern: &BindingPattern<'_>,
     name: &str,
 ) {
     match pattern {
@@ -13,7 +13,7 @@ fn visit_binding_defaults_for_name<'a>(
                 .any(|binding| binding == name)
             {
                 with_conditional_receiver_write(collector, |collector| {
-                    collector.visit_expression(&assignment.right)
+                    collector.visit_expression(&assignment.right);
                 });
             }
             visit_binding_defaults_for_name(collector, &assignment.left, name);
@@ -42,18 +42,18 @@ fn exported_top_level_binding(collector: &ImportCollector, name: Option<&String>
         && collector.function_stack.is_empty()
 }
 
-fn walk_variable_type_annotation<'a>(
+fn walk_variable_type_annotation(
     collector: &mut ImportCollector,
-    declarator: &VariableDeclarator<'a>,
+    declarator: &VariableDeclarator<'_>,
 ) {
     if let Some(type_annotation) = &declarator.type_annotation {
         walk::walk_ts_type_annotation(collector, type_annotation);
     }
 }
 
-fn push_variable_function_scope<'a>(
+fn push_variable_function_scope(
     collector: &mut ImportCollector,
-    declarator: &VariableDeclarator<'a>,
+    declarator: &VariableDeclarator<'_>,
     name: Option<String>,
     callable_id: CallableId,
 ) {
@@ -80,9 +80,9 @@ fn push_variable_function_scope<'a>(
     }
 }
 
-fn visit_exported_variable_declarator_reference<'a>(
+fn visit_exported_variable_declarator_reference(
     collector: &mut ImportCollector,
-    declarator: &VariableDeclarator<'a>,
+    declarator: &VariableDeclarator<'_>,
     name: Option<String>,
 ) {
     let source_owner = matches!(
@@ -110,9 +110,9 @@ fn visit_exported_variable_declarator_reference<'a>(
     collector.pop_syntactic_caller(pushed_syntactic_caller);
 }
 
-fn visit_variable_declarator_references_for_bindings<'a>(
+fn visit_variable_declarator_references_for_bindings(
     collector: &mut ImportCollector,
-    declarator: &VariableDeclarator<'a>,
+    declarator: &VariableDeclarator<'_>,
 ) -> bool {
     let names = binding_names(&declarator.id);
     if names.is_empty() {

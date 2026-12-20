@@ -1,7 +1,25 @@
 use super::callbacks::{array_parameter, param_symbols, row_parameter, seeded_accumulator_is_row};
-use super::{chain_root, projection, unwrap_ts_wrappers, CallExpression, Expression, Scan};
+use super::{
+    chain_root, projection, target_identifier, unwrap_ts_wrappers, Argument, CallExpression,
+    Expression, Scan,
+};
 
 impl Scan<'_> {
+    pub(super) fn escape(&mut self, argument: &Argument<'_>) {
+        let expr = match argument {
+            Argument::SpreadElement(spread)
+                if self.links.scalar_array(&spread.argument, self.scoping) =>
+            {
+                return
+            }
+            Argument::SpreadElement(spread) => &spread.argument,
+            _ => argument.to_expression(),
+        };
+        if !self.links.scalar_read(expr, self.scoping) {
+            self.note(target_identifier(expr, 0), true);
+        }
+    }
+
     // Only an unconditional statement in this callback can detach its array.
     // The right hand side still reads the old receiver.
     fn rebound(
@@ -68,6 +86,14 @@ impl Scan<'_> {
                 _ => continue,
             };
             let symbols = param_symbols(params);
+            let array = self.links.shape(&member.object, self.scoping);
+            let element = array.element();
+            let reducer = matches!(method, "reduce" | "reduceRight");
+            if reducer {
+                if let Some(Some(id)) = symbols.get(1) {
+                    self.links.shapes.insert(*id, element.clone());
+                }
+            }
             let seeded = call.arguments.len() > 1;
             for (index, param) in params.items.iter().enumerate() {
                 for id in param.pattern.get_binding_identifiers() {
@@ -80,6 +106,7 @@ impl Scan<'_> {
                         } else if let Some(end) = body.and_then(|body| self.rebound(body, symbol)) {
                             self.copied.insert(symbol, end);
                         }
+                        self.links.shapes.insert(symbol, array.clone());
                         self.array_params.insert(symbol, receiver);
                         continue;
                     }
@@ -90,17 +117,25 @@ impl Scan<'_> {
                                 body,
                                 self.scoping,
                                 symbols.get(1).copied().flatten(),
+                                &self.links,
+                                receiver,
                             )
                         }
                         _ => row_parameter(method, index, seeded),
                     };
-                    if row
-                        && !(matches!(
-                            unwrap_ts_wrappers(&member.object),
-                            Expression::Identifier(_)
-                        ) && self.links.scalar_param(receiver, &param.pattern, symbol))
-                    {
-                        self.row_params.insert(symbol, receiver);
+                    if row {
+                        let value = if reducer && index == 0 {
+                            expression
+                                .map(|e| self.links.shape(e, self.scoping))
+                                .unwrap_or_default()
+                        } else {
+                            element.clone()
+                        };
+                        let binding = value.binding(&param.pattern, symbol);
+                        if !binding.scalar() {
+                            self.row_params.insert(symbol, receiver);
+                        }
+                        self.links.shapes.insert(symbol, binding);
                     }
                 }
             }

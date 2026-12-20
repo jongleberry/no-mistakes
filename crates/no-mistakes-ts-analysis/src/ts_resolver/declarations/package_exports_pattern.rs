@@ -7,7 +7,7 @@ pub(super) struct Selection<'a> {
     pub(super) capture: Option<String>,
 }
 
-pub(super) fn exact<'a>(value: &'a Value) -> Selection<'a> {
+pub(super) fn exact(value: &Value) -> Selection<'_> {
     Selection {
         value,
         capture: None,

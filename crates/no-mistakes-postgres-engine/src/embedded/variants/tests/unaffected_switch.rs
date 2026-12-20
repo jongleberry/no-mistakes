@@ -30,10 +30,10 @@ fn unrelated_switches_preserve_existing_versions_and_single_value_parity() {
 fn changed_switch_bindings_keep_correlations_and_the_real_version_cap() {
     let calls = calls("variants-unaffected-switch.ts");
     let mut correlated = texts(&calls[6]);
-    correlated.sort();
+    correlated.sort_unstable();
     assert_eq!(correlated, ["SELECT 0", "SELECT 61", "SELECT 72"]);
     let mut fallthrough = texts(&calls[7]);
-    fallthrough.sort();
+    fallthrough.sort_unstable();
     assert_eq!(fallthrough, ["SELECT 3", "SELECT 83", "SELECT 94"]);
     assert_eq!(calls[8].variants.len(), MAX_EMBEDDED_SQL_VARIANTS);
     assert!(calls[9].is_unanalyzable(), "{:#?}", calls[9]);

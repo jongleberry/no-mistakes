@@ -175,7 +175,7 @@ impl ChunkCalls<'_, '_> {
     // The root visitor skips member writes. Require every leaf to be a known
     // local before relying on it to propagate the default's item provenance.
     fn local_default_target(&self, target: &AssignmentTarget<'_>) -> bool {
-        use oxc_ast::ast::AssignmentTargetProperty::*;
+        use oxc_ast::ast::AssignmentTargetProperty::{AssignmentTargetPropertyIdentifier, AssignmentTargetPropertyProperty};
         let local = |id: &IdentifierReference<'_>| self.mutable_items.contains_key(id.name.as_str());
         match target {
             AssignmentTarget::AssignmentTargetIdentifier(id) => local(id),

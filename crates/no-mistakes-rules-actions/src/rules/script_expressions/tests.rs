@@ -61,10 +61,8 @@ fn unreadable_selected_sources_route_policy_without_reclassifying_expressions() 
                     2
                 } else if prefix == "suppressed-" {
                     3
-                } else if prefix == "unrelated-" {
-                    0
                 } else {
-                    1
+                    usize::from(prefix != "unrelated-")
                 }
             );
         }

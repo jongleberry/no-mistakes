@@ -103,5 +103,65 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [],
       "warnings": []
     }
+  },
+  "shared": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/broken.rs",
+          "line": 1,
+          "message": "failed to parse Rust file for test-no-live-repository-scan: cannot parse string into token stream",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "fn broken(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/broken.rs",
+          "line": 1,
+          "message": "src/broken.rs: could not parse Rust test correspondence source",
+          "rule": "test-correspondence",
+          "sourceLine": "fn broken(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/excluded.rs",
+          "line": 1,
+          "message": "src/excluded.rs: inline test module must use its parent module",
+          "rule": "test-correspondence",
+          "sourceLine": "#[cfg(test)]"
+        },
+        {
+          "file": "src/lib.rs",
+          "line": 1,
+          "message": "src/lib.rs: inline test module must use its parent module",
+          "rule": "test-correspondence",
+          "sourceLine": "#[cfg(test)]"
+        },
+        {
+          "file": "src/lib.rs",
+          "line": 13,
+          "message": "test passes live repository path (CARGO_MANIFEST_DIR) to analysis entrypoint `PreparedGenericChecks::new` — pass a saved fixture directory under configured `fixtureDirs` or a temporary workspace instead",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "PreparedGenericChecks::new(&root, &[]);",
+          "target": "entrypoint:PreparedGenericChecks::new"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-correspondence",
+            "test-no-live-repository-scan"
+          ]
+        }
+      ],
+      "warnings": []
+    }
   }
 }

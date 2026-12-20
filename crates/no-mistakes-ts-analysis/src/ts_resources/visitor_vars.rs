@@ -37,7 +37,7 @@ fn var_binding_names(statements: &[Statement<'_>]) -> Vec<String> {
     collector.names
 }
 
-impl<'a> ResourceVisitor<'a> {
+impl ResourceVisitor<'_> {
     /// `var` is function-scoped even when it appears in an `if`, `try`, or
     /// loop body. Predeclare it before the first call in that function (or
     /// program) so hoisted local bindings cannot be mistaken for imports.

@@ -11,6 +11,8 @@ rules:
       - "tests/**/*.{test,spec}.ts"
 ```
 
+Named `bun:test` imports and default or named `node:test` imports are recognized.
+
 ## Options and defaults
 
 Set the required rule-level `include` to the JavaScript and TypeScript test

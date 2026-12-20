@@ -73,7 +73,7 @@ impl ScopeVisitor<'_> {
         };
         if assignment.operator != AssignmentOperator::Assign {
             return None;
-        };
+        }
         self.record_builder_aliases(id.name.as_str(), &assignment.right);
         (self.control_depth == 0 && self.loop_depth == 0)
             .then(|| self.builder_identity_for_init(&assignment.right))
@@ -134,13 +134,13 @@ impl ScopeVisitor<'_> {
             match unwrap_ts_wrappers(expression) {
                 Expression::Identifier(parent) => names.push(parent.name.to_string()),
                 Expression::ConditionalExpression(branch) => {
-                    pending.extend([&branch.consequent, &branch.alternate])
+                    pending.extend([&branch.consequent, &branch.alternate]);
                 }
                 Expression::LogicalExpression(branch) => {
-                    pending.extend([&branch.left, &branch.right])
+                    pending.extend([&branch.left, &branch.right]);
                 }
                 Expression::SequenceExpression(sequence) => {
-                    pending.extend(sequence.expressions.last())
+                    pending.extend(sequence.expressions.last());
                 }
                 Expression::AssignmentExpression(assignment)
                     if assignment.operator == AssignmentOperator::Assign =>
@@ -150,7 +150,7 @@ impl ScopeVisitor<'_> {
                     pending.push(&assignment.right);
                 }
                 Expression::CallExpression(call) if !self.fresh_builder_call(call) => {
-                    pending.extend(self.returned_builder_argument(call))
+                    pending.extend(self.returned_builder_argument(call));
                 }
                 _ => {}
             }

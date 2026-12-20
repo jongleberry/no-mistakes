@@ -7,7 +7,7 @@ fn parse_sql_without_fetch(c: &mut Criterion) {
             black_box(no_mistakes::codebase::postgres::parse_postgres_sql(
                 black_box(sql),
             ))
-        })
+        });
     });
 }
 

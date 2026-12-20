@@ -77,10 +77,10 @@ pub(super) fn scan_outputs_with_parser(
                 let mut candidate = vec![finding.clone()];
                 match sources {
                     Some(sources) => {
-                        super::super::suppress_rule_findings_for_path(sources, path, &mut candidate)
+                        super::super::suppress_rule_findings_for_path(sources, path, &mut candidate);
                     }
                     None => {
-                        super::super::suppress_rule_findings_with_source(&mut candidate, content)
+                        super::super::suppress_rule_findings_with_source(&mut candidate, content);
                     }
                 }
                 !candidate.is_empty()

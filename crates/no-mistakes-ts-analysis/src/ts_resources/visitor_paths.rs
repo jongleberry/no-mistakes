@@ -4,7 +4,7 @@ use super::paths::{static_new_module_url, static_string};
 use super::{ResourcePath, ResourcePathBase, ResourceVisitor};
 use oxc_ast::ast::{Argument, CallExpression, Expression};
 
-impl<'a> ResourceVisitor<'a> {
+impl ResourceVisitor<'_> {
     pub(super) fn static_resource_path(&self, arg: &Argument<'_>) -> Option<ResourcePath> {
         static_string(arg)
             .map(|value| ResourcePath {

@@ -361,3 +361,98 @@ const TUPLE_COPY: readonly ['a_votes'] = [...TUPLE_DERIVED]
 export async function tupleParam(table: (typeof TUPLE_COPY)[number]) {
   await query(`SELECT 1 FROM ${table}`)
 }
+
+const SWITCH_ROWS = [{ table: 'a_votes', column: 'a_id' }, { table: 'b_votes', column: 'b_id' }] as const
+for (const row of SWITCH_ROWS) {
+  switch (row.table) {
+    case 'a_votes':
+      query(`SELECT ${row.column} FROM ${row.table}`)
+      break
+  }
+}
+
+declare function inspectRow(row: object): string
+const ESCAPING_ROWS = [{ table: 'a_votes' }]
+for (const row of ESCAPING_ROWS) {
+  switch (inspectRow(row)) {
+    case 'a_votes':
+      query(`SELECT 1 FROM ${row.table}`)
+      break
+  }
+}
+
+const GUARDED_TABLES = ['a_votes', 'b_votes'] as const
+for (const table of GUARDED_TABLES) {
+  if (table === 'a_votes') {
+    ;(() => query(`SELECT 1 FROM ${table}`))()
+    ;(function () { query(`SELECT 1 FROM ${table}`) })()
+    const deferred = () => query(`SELECT 1 FROM ${table}`)
+    deferred()
+  }
+}
+
+declare function relay(strings: TemplateStringsArray, value: unknown): void
+const TAGGED_ROOT = [{ table: 'a_votes' }]
+for (const row of TAGGED_ROOT) relay`${row}`
+for (const r of TAGGED_ROOT) query(`SELECT 1 FROM ${r.table}`)
+const TAGGED_COPY = [...TAGGED_ROOT.map(c => ({ table: c.table }))]
+for (const r of TAGGED_COPY) query(`SELECT 1 FROM ${r.table}`)
+
+const FIELD_ROOT = [{ table: 'a_votes' }]
+for (const row of FIELD_ROOT) relay`${row.table}`
+for (const r of FIELD_ROOT) query(`SELECT 1 FROM ${r.table}`)
+
+for (const table of ['a_votes', 'b_votes'] as const) {
+  if (table === 'a_votes') {
+    ;(() => query(`SELECT 1 FROM ${table}`))()
+  }
+}
+for (const row of [{ table: 'a_votes' }]) {
+  relay`${row}`
+  query(`SELECT 1 FROM ${row.table}`)
+}
+
+const DESTRUCTURED_TAG_ROWS = [{ table: 'a_votes', column: 'a_id' }, { table: 'b_votes', column: 'b_id' }] as const
+for (const { table, column } of DESTRUCTURED_TAG_ROWS) {
+  relay`${column}`
+  query(`SELECT ${column} FROM ${table}`)
+}
+
+const DERIVED_TAG_STRINGS = [...DESTRUCTURED_TAG_ROWS.map(r => r.table)]
+for (const table of DERIVED_TAG_STRINGS) {
+  relay`${table}`
+  query(`SELECT 1 FROM ${table}`)
+}
+
+const NESTED_TAG_ROOT = [{ key: 'x', cfg: { table: 'a_votes' } }]
+for (const { cfg } of NESTED_TAG_ROOT) relay`${cfg}`
+const NESTED_TAG_COPY = [...NESTED_TAG_ROOT.map(r => r.cfg.table)]
+for (const name of NESTED_TAG_COPY) query(`SELECT 1 FROM ${name}`)
+
+const NESTED_MEMBER_TAG_ROOT = [{ key: 'x', cfg: { table: 'a_votes' } }]
+for (const row of NESTED_MEMBER_TAG_ROOT) relay`${row.cfg}`
+const NESTED_MEMBER_TAG_COPY = [...NESTED_MEMBER_TAG_ROOT.map(r => r.cfg.table)]
+for (const name of NESTED_MEMBER_TAG_COPY) query(`SELECT 1 FROM ${name}`)
+
+const FIND_TAG_ROWS = [{ table: 'a_votes', column: 'a_id' }] as const
+export async function findTagField(name: string) {
+  const hit = FIND_TAG_ROWS.find(c => c.table === name)
+  if (!hit) return
+  const { table, column } = hit
+  relay`${column}`
+  await query(`SELECT ${column} FROM ${table}`)
+}
+
+for (const table of ['a_votes', 'b_votes']) {
+  query(`SELECT 1 FROM ${table}`)
+}
+
+export async function nestedLet(name: string, flag: boolean) {
+  const hit = FOUND.find(c => c.table === name)
+  if (!hit) return
+  if (flag) {
+    let { table } = hit
+    void `${table}`
+  }
+  await query(`SELECT 1 FROM ${hit.table}`)
+}

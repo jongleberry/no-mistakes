@@ -49,7 +49,7 @@ impl Receivers {
         ))
     }
 
-    fn visit_initializing_call<'a>(&mut self, call: &oxc_ast::ast::CallExpression<'a>) {
+    fn visit_initializing_call(&mut self, call: &oxc_ast::ast::CallExpression<'_>) {
         let Some((origin, kind, index)) = self.initializing_callback(call) else {
             return walk::walk_call_expression(self, call);
         };
@@ -63,10 +63,10 @@ impl Receivers {
         self.with_initialization_context(true, kind == "describe", |this| {
             match &call.arguments[index] {
                 oxc_ast::ast::Argument::ArrowFunctionExpression(function) => {
-                    walk::walk_arrow_function_expression(this, function)
+                    walk::walk_arrow_function_expression(this, function);
                 }
                 oxc_ast::ast::Argument::FunctionExpression(function) => {
-                    walk::walk_function(this, function, oxc_syntax::scope::ScopeFlags::Function)
+                    walk::walk_function(this, function, oxc_syntax::scope::ScopeFlags::Function);
                 }
                 _ => unreachable!("callback argument is a function"),
             }

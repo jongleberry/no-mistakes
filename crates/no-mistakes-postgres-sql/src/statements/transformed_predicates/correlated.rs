@@ -119,7 +119,7 @@ impl super::Collector<'_, '_> {
                     match from {
                         sqlparser::ast::UpdateTableFromKind::BeforeSet(from)
                         | sqlparser::ast::UpdateTableFromKind::AfterSet(from) => {
-                            tables.extend(from.iter())
+                            tables.extend(from.iter());
                         }
                     }
                 }

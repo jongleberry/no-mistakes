@@ -3,7 +3,6 @@ use super::{
     unwrap_ts_wrappers, Arc, Domain, FxHashMap, FxHashSet, RefinedDomain, Row, Rows, ScopeVisitor,
 };
 use crate::embedded::walk::domain_guards::arm_exits;
-use no_mistakes_ts_facts::ast::js_literal;
 use oxc_ast::ast::{BinaryOperator, Expression, IfStatement, LogicalOperator, Statement};
 use oxc_span::GetSpan;
 mod switch;
@@ -68,7 +67,10 @@ impl ScopeVisitor<'_> {
         };
         if literals.is_empty()
             || literals.len() > LIMIT
-            || self.domains().reassigned.contains(key.as_str())
+            || self
+                .domains()
+                .reassigned
+                .contains(key.as_str(), statement.span().start)
         {
             return;
         }
@@ -79,26 +81,22 @@ impl ScopeVisitor<'_> {
         if scope + 1 != self.scopes.len() {
             return;
         }
-        // Constrain the shared decision so every projection sees the same rows.
-        if let Some(domain) = self
-            .domains()
-            .frames
-            .get(scope)
-            .and_then(|frame| frame.get(&key))
-            .filter(|domain| domain.rows.count == domain.rows.items.len())
-        {
-            let guard = super::DomainGuard {
-                domain: domain.id,
-                key: domain.field.clone().unwrap_or_default(),
-                literals,
+        // Constrain the active refinement and declared domain so a later find
+        // discarding the refinement cannot restore excluded rows.
+        let targets = self.complete_key_targets(scope, &key, statement.span().start);
+        if !targets.is_empty() {
+            let guards = targets.into_iter().map(|(domain, key)| super::DomainGuard {
+                domain,
+                key,
+                literals: literals.clone(),
                 include: true,
                 runtime_proof: true,
-            };
+            });
             self.literal_objects
                 .closed
                 .domains
                 .domain_guards
-                .push(guard);
+                .extend(guards);
             return;
         }
         let count = literals.len();
@@ -177,7 +175,7 @@ fn literal_comparison<'a>(
 
 fn string(expression: &Expression<'_>) -> Option<String> {
     if let Expression::StringLiteral(value) = unwrap_ts_wrappers(expression) {
-        Some(js_literal(value).into_owned())
+        Some(value.value.as_str()?.to_owned())
     } else {
         None
     }

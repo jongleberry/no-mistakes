@@ -128,7 +128,7 @@ impl IndexedWorkspaceMap {
     }
 
     pub fn recognizes_specifier_from(&self, specifier: &str, importing_file: &Path) -> bool {
-        if specifier.starts_with("#") {
+        if specifier.starts_with('#') {
             return self.nearest_package(importing_file).is_some_and(|package| {
                 package
                     .imports

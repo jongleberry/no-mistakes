@@ -2,6 +2,8 @@
 
 ## Why
 
+An explicit parameter type imported as Playwright’s `Locator` identifies a shortcut target even outside a test callback. Import aliases work too.
+
 A shortcut that uses Command on macOS often uses Control on Linux and Windows.
 A test that sends Meta everywhere can miss the action on CI even when the
 application handles the native shortcut correctly.
@@ -34,7 +36,7 @@ while a page takes a selector first. A stable `const p = flag ? page : other`
 counts when both branches are traced pages, so `p.keyboard.press` and
 `p.locator(...).press` are checked. Mixed or unknown branches are skipped.
 It skips standalone keys, computed strings and receivers it cannot trace to
-a Playwright fixture. Platform-specific suites can keep native shortcuts.
+a Playwright fixture or explicitly typed Locator parameter. Platform-specific suites can keep native shortcuts.
 
 ## Related rules
 

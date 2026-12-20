@@ -21,7 +21,7 @@ pub(super) fn collect(statement: &Statement) -> Vec<Write> {
             line: origin.0,
             at: position,
             columns,
-        })
+        });
     };
     match statement {
         Statement::Insert(insert) => {

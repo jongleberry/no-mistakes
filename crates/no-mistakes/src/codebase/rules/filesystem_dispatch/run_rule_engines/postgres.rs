@@ -1,5 +1,4 @@
-use super::super as rules;
-use super::super::{Result, RuleFinding};
+use super::super::{self as rules, Result, RuleFinding};
 use crate::codebase::{check_facts::CheckFactMap, ts_source::SourceStore};
 use crate::config::v2::NoMistakesConfig;
 use std::{
@@ -10,13 +9,12 @@ mod duplicate_keyed_lookups;
 mod generated_predicates;
 mod grouping;
 mod lock_inventory;
-mod naming;
 mod no_offset;
 mod prepared_schema;
 mod schema;
 mod shapes;
 mod statement_policy;
-use naming::{
+use prepared_schema::{
     array_columns, bounded_statements, column_naming, explicit_columns, finite_text, object_naming,
     required_predicates, status_lifecycle, table_shape,
 };

@@ -77,16 +77,16 @@ pub fn audit_test_selection(
     for (_, trace) in classified {
         match trace {
             Some(classify::ClassifiedTrace::Selected(evidence)) => {
-                report.selected_observed_tests.push(evidence)
+                report.selected_observed_tests.push(evidence);
             }
             Some(classify::ClassifiedTrace::Missed(evidence)) => {
-                report.missed_observed_tests.push(evidence)
+                report.missed_observed_tests.push(evidence);
             }
             Some(classify::ClassifiedTrace::WithoutExecution(evidence)) => {
-                report.selected_without_observed_execution.push(evidence)
+                report.selected_without_observed_execution.push(evidence);
             }
             Some(classify::ClassifiedTrace::Incomplete(file)) => {
-                report.selected_with_incomplete_traces.push(file)
+                report.selected_with_incomplete_traces.push(file);
             }
             None => {}
         }

@@ -1,6 +1,6 @@
-fn visit_static_member_expression_with_getters<'a>(
+fn visit_static_member_expression_with_getters(
     collector: &mut ImportCollector,
-    member: &StaticMemberExpression<'a>,
+    member: &StaticMemberExpression<'_>,
     reads_value: bool,
 ) {
     collector.note_sql_fragment_member(&member.object, Some(member.property.name.as_str()));
@@ -15,9 +15,9 @@ fn visit_static_member_expression_with_getters<'a>(
     }
     walk::walk_static_member_expression(collector, member);
 }
-fn visit_computed_member_expression_with_getters<'a>(
+fn visit_computed_member_expression_with_getters(
     collector: &mut ImportCollector,
-    member: &ComputedMemberExpression<'a>,
+    member: &ComputedMemberExpression<'_>,
     reads_value: bool,
 ) {
     if reads_value {
@@ -131,9 +131,9 @@ fn record_static_setter_assignment(
     true
 }
 
-fn visit_assignment_expression_with_calls<'a>(
+fn visit_assignment_expression_with_calls(
     collector: &mut ImportCollector,
-    assignment: &AssignmentExpression<'a>,
+    assignment: &AssignmentExpression<'_>,
 ) {
     if collector
         .transparent_receiver_writes
@@ -175,9 +175,9 @@ fn visit_assignment_expression_with_calls<'a>(
     });
 }
 
-fn walk_assignment_lhs_without_written_getter<'a>(
+fn walk_assignment_lhs_without_written_getter(
     collector: &mut ImportCollector,
-    target: &AssignmentTarget<'a>,
+    target: &AssignmentTarget<'_>,
     reads_value: bool,
 ) {
     let previous = std::mem::replace(&mut collector.metadata_rows.writing, true);

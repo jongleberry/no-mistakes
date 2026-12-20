@@ -2,8 +2,8 @@ use crate::download_integrity::words::{self, Word};
 mod options;
 use options::{
     directory_flag, noop_directory_flag, NODE_INLINE_FLAGS, NODE_VAL_FLAGS, PERL_VAL_FLAGS,
-    PYTHON_VAL_FLAGS, RUBY_VAL_FLAGS, SHELL_INLINE_FLAGS, SHELL_VAL_FLAGS, SUBCMD_VAL_FLAGS,
-    TSX_INLINE_FLAGS, TSX_VAL_FLAGS, TS_NODE_VAL_FLAGS,
+    PYTHON_VAL_FLAGS, RUBY_VAL_FLAGS, SHELL_INLINE_FLAGS, SHELL_VAL_FLAGS, TSX_INLINE_FLAGS,
+    TSX_VAL_FLAGS, TS_NODE_VAL_FLAGS,
 };
 
 pub(super) enum ScriptArg<'a> {
@@ -50,27 +50,8 @@ pub(super) fn interpreter_script_arg<'a>(
     }
 }
 
-fn unwrap_subcommand_runner<'a>(name: &str, words: &'a [Word], start: usize) -> Option<&'a Word> {
-    let mut idx = start;
-    while let Some(word) = words.get(idx) {
-        let text = word.text.as_str();
-        if text == "--" {
-            return words.get(idx + 1);
-        }
-        if matches!(text, "-e" | "--eval") {
-            return None;
-        }
-        if text.starts_with('-') {
-            idx += 1 + usize::from(matches!(text, "--cwd" | "--config" | "-c" | "--env-file"));
-            continue;
-        }
-        if text == "run" || (name == "bun" && text == "x") {
-            return first_script_arg(words, idx + 1, SUBCMD_VAL_FLAGS, &["-e", "--eval"]);
-        }
-        return Some(word);
-    }
-    None
-}
+mod subcommand;
+use subcommand::unwrap_subcommand_runner;
 
 fn unwrap_package_runner<'a>(name: &str, words: &'a [Word], start: usize) -> Option<ScriptArg<'a>> {
     let mut idx = start;
@@ -111,7 +92,7 @@ fn unwrap_package_runner<'a>(name: &str, words: &'a [Word], start: usize) -> Opt
 
 const TS_NODE_BOOL_FLAGS: &str = "pHTshiv";
 
-fn unwrap_ts_node<'a>(words: &'a [Word], mut index: usize) -> Option<ScriptArg<'a>> {
+fn unwrap_ts_node(words: &[Word], mut index: usize) -> Option<ScriptArg<'_>> {
     let mut dir_flag = None;
     while let Some(word) = words.get(index) {
         let text = word.text.as_str();

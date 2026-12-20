@@ -7,6 +7,7 @@ mod csharp_attrs;
 mod go;
 mod rust;
 mod rust_aliases;
+mod rust_mod_files;
 mod swift;
 
 pub const RULE_ID: &str = "test-no-skips";
@@ -61,8 +62,18 @@ pub fn scan_source(
     source: &str,
     options: &Options,
 ) -> Result<Vec<RuleFinding>, String> {
+    scan_source_with_loader(display, path, source, options, &mut |_| None)
+}
+
+pub fn scan_source_with_loader(
+    display: &str,
+    path: &Path,
+    source: &str,
+    options: &Options,
+    load_file: &mut dyn FnMut(&Path) -> Option<Result<String, String>>,
+) -> Result<Vec<RuleFinding>, String> {
     let raw = match path.extension().and_then(|ext| ext.to_str()) {
-        Some("rs") => rust::scan(display, source)?,
+        Some("rs") => rust::scan(display, path, source, load_file)?,
         Some("cs") => csharp::scan(display, source)?,
         Some("swift") => swift::scan(display, source)?,
         Some("go") => go::scan(display, source)?,

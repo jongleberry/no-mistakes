@@ -66,3 +66,39 @@ use test_case::test_case;
 #[test_case(1)]
 #[ignore]
 fn external_same_name_macro() {}
+
+mod ext_shim;
+use ext_shim::{deep_t, ext_not_a_test, ext_private_t, ext_t};
+
+#[ext_t]
+#[ignore]
+async fn ignored_file_reexport() {}
+
+#[deep_t]
+#[ignore]
+async fn ignored_nested_file_reexport() {}
+
+#[ext_not_a_test]
+#[ignore]
+async fn ignored_file_reexport_non_test() {}
+
+#[ext_private_t]
+#[ignore]
+async fn ignored_file_private_reexport() {}
+
+mod dir_shim;
+use dir_shim::dir_t;
+
+#[dir_t]
+#[ignore]
+async fn ignored_dir_mod_reexport() {}
+
+#[path = "custom_shim_file.rs"]
+mod custom_shim;
+use custom_shim::path_t;
+
+#[path_t]
+#[ignore]
+async fn ignored_path_attr_reexport() {}
+
+mod absent_unused;

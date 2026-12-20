@@ -5,3 +5,5 @@ rules:
     include:
       - rust_tests.rs
       - broken.rs
+      - missing_mod_tests.rs
+      - broken_mod_tests.rs

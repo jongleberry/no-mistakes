@@ -1,21 +1,44 @@
+use super::rust_mod_files::{load_external_module, ModuleFileLoader};
 use std::collections::{HashMap, HashSet};
+use std::path::{Path, PathBuf};
 use syn::{Item, UseTree, Visibility};
 
 type ModuleBindings = HashMap<String, (Vec<String>, bool)>;
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) enum TestPathResolution {
+    Test,
+    NotTest,
+    UnresolvedModule(String),
+}
+
 #[derive(Default)]
 pub(super) struct ModuleUseIndex {
     modules: HashMap<Vec<String>, ModuleBindings>,
+    unresolved_modules: HashSet<Vec<String>>,
 }
 
 impl ModuleUseIndex {
-    pub(super) fn build(items: &[Item]) -> Self {
+    pub(super) fn build(
+        root_file: &Path,
+        items: &[Item],
+        load_file: ModuleFileLoader<'_>,
+    ) -> Result<Self, String> {
         let mut index = Self::default();
-        index.collect_module(Vec::new(), items);
-        index
+        let mut visited = HashSet::from([root_file.to_path_buf()]);
+        index.collect_module(Vec::new(), root_file, &[], items, load_file, &mut visited)?;
+        Ok(index)
     }
 
-    fn collect_module(&mut self, mod_path: Vec<String>, items: &[Item]) {
+    fn collect_module(
+        &mut self,
+        mod_path: Vec<String>,
+        current_file: &Path,
+        inline_trail: &[String],
+        items: &[Item],
+        load_file: ModuleFileLoader<'_>,
+        visited: &mut HashSet<PathBuf>,
+    ) -> Result<(), String> {
         let mut bindings = ModuleBindings::new();
         for item in items {
             if let Item::Use(import) = item {
@@ -25,17 +48,31 @@ impl ModuleUseIndex {
         }
         self.modules.insert(mod_path.clone(), bindings);
         for item in items {
-            if let Item::Mod(module) = item {
-                if let Some((_, inner)) = &module.content {
-                    let mut child = mod_path.clone();
-                    child.push(module.ident.to_string());
-                    self.collect_module(child, inner);
-                }
+            let Item::Mod(module) = item else {
+                continue;
+            };
+            let mut child = mod_path.clone();
+            child.push(module.ident.to_string());
+            if let Some((_, inner)) = &module.content {
+                let mut child_trail = inline_trail.to_vec();
+                child_trail.push(module.ident.to_string());
+                self.collect_module(child, current_file, &child_trail, inner, load_file, visited)?;
+            } else if let Some((file_path, parsed)) =
+                load_external_module(current_file, inline_trail, module, load_file, visited)?
+            {
+                self.collect_module(child, &file_path, &[], &parsed.items, load_file, visited)?;
+            } else {
+                self.unresolved_modules.insert(child);
             }
         }
+        Ok(())
     }
 
-    pub(super) fn is_test_path(&self, current_mod: &[String], segs: &[String]) -> bool {
+    pub(super) fn resolve_test_path(
+        &self,
+        current_mod: &[String],
+        segs: &[String],
+    ) -> TestPathResolution {
         self.resolve_test(current_mod, segs, false, &mut HashSet::new())
     }
 
@@ -45,28 +82,32 @@ impl ModuleUseIndex {
         segs: &[String],
         require_exported: bool,
         seen_bindings: &mut HashSet<(Vec<String>, String)>,
-    ) -> bool {
+    ) -> TestPathResolution {
         if known_test(segs) {
-            return true;
+            return TestPathResolution::Test;
         }
         let Some((head, tail)) = segs.split_first() else {
-            return false;
+            return TestPathResolution::NotTest;
         };
         if head == "self" {
             return self.resolve_test(current_mod, tail, require_exported, seen_bindings);
         }
         if head == "super" {
-            return !current_mod.is_empty()
-                && self.resolve_test(
+            return if current_mod.is_empty() {
+                TestPathResolution::NotTest
+            } else {
+                self.resolve_test(
                     &current_mod[..current_mod.len() - 1],
                     tail,
                     false,
                     seen_bindings,
-                );
+                )
+            };
         }
         if head == "crate" {
             return self.resolve_test(&[], tail, false, seen_bindings);
         }
+        let mut unresolved = None;
         if let Some((target, exported)) = self
             .modules
             .get(current_mod)
@@ -77,8 +118,10 @@ impl ModuleUseIndex {
             {
                 let mut expanded = target.clone();
                 expanded.extend_from_slice(tail);
-                if self.resolve_test(current_mod, &expanded, false, seen_bindings) {
-                    return true;
+                match self.resolve_test(current_mod, &expanded, false, seen_bindings) {
+                    TestPathResolution::Test => return TestPathResolution::Test,
+                    TestPathResolution::UnresolvedModule(name) => unresolved = Some(name),
+                    TestPathResolution::NotTest => {}
                 }
             }
         }
@@ -88,8 +131,14 @@ impl ModuleUseIndex {
             if self.modules.contains_key(&child_mod) {
                 return self.resolve_test(&child_mod, tail, true, seen_bindings);
             }
+            if self.unresolved_modules.contains(&child_mod) {
+                return TestPathResolution::UnresolvedModule(child_mod.join("::"));
+            }
         }
-        false
+        unresolved.map_or(
+            TestPathResolution::NotTest,
+            TestPathResolution::UnresolvedModule,
+        )
     }
 }
 

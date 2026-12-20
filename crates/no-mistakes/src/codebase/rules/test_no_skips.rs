@@ -4,7 +4,9 @@ use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
 use no_mistakes_rule_kernel::finding::RuleFinding;
-pub use no_mistakes_rules_testing::test_no_skips::{is_native_source, scan_source, Options, RULE_ID};
+pub use no_mistakes_rules_testing::test_no_skips::{
+    is_native_source, scan_source, scan_source_with_loader, Options, RULE_ID,
+};
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 
@@ -41,14 +43,35 @@ pub(super) fn check_prepared(
             is_native_source,
             |_, _, _| Ok(()),
         )?;
+        let normalized_root = crate::codebase::ts_resolver::normalize_path(root);
         let per_file: Vec<Result<Vec<RuleFinding>>> = selected
             .par_iter()
             .map(|path| {
                 let file = relative_slash_path(root, path);
+                let mut load_file = |candidate: &Path| {
+                    let normalized = crate::codebase::ts_resolver::normalize_path(candidate);
+                    if !normalized.starts_with(&normalized_root) {
+                        return None;
+                    }
+                    match sources.read_path(&normalized) {
+                        Ok(text) => Some(Ok((*text).to_string())),
+                        Err(err)
+                            if matches!(
+                                err.kind(),
+                                std::io::ErrorKind::NotFound | std::io::ErrorKind::NotADirectory
+                            ) =>
+                        {
+                            None
+                        }
+                        Err(err) => Some(Err(err.to_string())),
+                    }
+                };
                 let result = sources
                     .read_path(path)
                     .map_err(|err| format!("{err}"))
-                    .and_then(|source| scan_source(&file, path, &source, &options));
+                    .and_then(|source| {
+                        scan_source_with_loader(&file, path, &source, &options, &mut load_file)
+                    });
                 match result {
                     Ok(mut file_findings) => {
                         if let Some(message) = &rule.message {

@@ -396,3 +396,36 @@ fn partial_locks_check_json_snapshot() {
         &[("partial", root.clone(), root.join(".no-mistakes.yml"))],
     );
 }
+
+#[test]
+fn conditional_export_trust_check_json_snapshot() {
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres/conditional-export-trust");
+    let control = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres/conditional-export-trust-control");
+    let reports = check_json_snapshot::assert_saved_fixture_report(
+        "conditional_export_trust",
+        &[
+            ("conditional", root.clone(), root.join(".no-mistakes.yml")),
+            ("control", control.clone(), control.join(".no-mistakes.yml")),
+        ],
+        &[],
+        &["--include-sql-verdicts"],
+    );
+    let files = |label: &str| {
+        reports[label]["report"]["rules"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|finding| finding["target"] == "unanalyzable")
+            .map(|finding| finding["file"].as_str().unwrap())
+            .collect::<Vec<_>>()
+    };
+    assert!(files("conditional").contains(&"kit/bun.mts"), "{reports}");
+    assert!(
+        !files("conditional").contains(&"kit/standard.mts"),
+        "{reports}"
+    );
+    assert!(files("control").contains(&"kit/standard.mts"), "{reports}");
+    assert!(!files("control").contains(&"kit/bun.mts"), "{reports}");
+}

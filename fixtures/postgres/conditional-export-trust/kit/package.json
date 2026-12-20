@@ -1,0 +1,1 @@
+{"name":"@fixture/conditional-sql","exports":{".":{"bun":"./bun.mts","default":"./standard.mts"}}}

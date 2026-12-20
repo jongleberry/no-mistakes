@@ -1,0 +1,6 @@
+diff --git a/src/value.ts b/src/value.ts
+deleted file mode 100644
+--- a/src/value.ts
++++ /dev/null
+@@ -1 +0,0 @@
+-export const value = "relative";

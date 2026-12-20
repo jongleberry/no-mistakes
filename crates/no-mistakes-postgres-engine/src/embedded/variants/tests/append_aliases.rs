@@ -71,7 +71,7 @@ fn switch_label_calls_keep_direct_entry_sql_and_bodies_keep_fallthrough_sql() {
     assert_eq!(texts(&calls[2]), ["SELECT id FROM accounts"]);
     assert!(texts(&calls[1]).contains(&"SELECT id FROM users OFFSET 1"));
     let mut body = texts(&calls[3]);
-    body.sort();
+    body.sort_unstable();
     assert_eq!(
         body,
         [

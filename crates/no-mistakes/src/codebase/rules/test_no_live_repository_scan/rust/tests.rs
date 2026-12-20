@@ -37,7 +37,7 @@ fn rust_fail_fixture_reports_live_scans_and_respects_suppression() {
         .iter()
         .map(|f| (f.file.as_str(), f.target.as_deref().unwrap_or("")))
         .collect();
-    keys.sort();
+    keys.sort_unstable();
     assert_eq!(
         keys,
         vec![
@@ -70,7 +70,7 @@ fn rust_baseline_fixture_suppresses_matched_and_flags_new_and_stale() {
         .iter()
         .map(|f| (f.file.as_str(), f.target.as_deref().unwrap_or(""), f.line))
         .collect();
-    summary.sort();
+    summary.sort_unstable();
     assert_eq!(
         summary,
         vec![

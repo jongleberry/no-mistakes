@@ -240,7 +240,7 @@ fn invalid_rule_options_fail_early_with_exit_2_and_empty_stdout() {
             .lines()
             .collect();
         let mut sorted = lines.clone();
-        sorted.sort();
+        sorted.sort_unstable();
         assert_eq!(lines, sorted, "{name}: {stderr}");
         diagnostics.insert(
             name.trim_end_matches(".yml").to_string(),

@@ -9,7 +9,7 @@ fn equivalent_physical_branch_values_do_not_consume_the_concrete_version_cap() {
         ["SELECT 1 /* same */ /* same */ /* same */ /* same */ /* same */"]
     );
     let mut correlated = texts(&calls[1]);
-    correlated.sort();
+    correlated.sort_unstable();
     assert_eq!(
         correlated,
         [
@@ -18,7 +18,7 @@ fn equivalent_physical_branch_values_do_not_consume_the_concrete_version_cap() {
         ]
     );
     let mut distinct = texts(&calls[2]);
-    distinct.sort();
+    distinct.sort_unstable();
     assert_eq!(
         distinct,
         [
@@ -31,7 +31,7 @@ fn equivalent_physical_branch_values_do_not_consume_the_concrete_version_cap() {
         ["SELECT 4 /* same */ /* same */ /* same */ /* same */ /* same */"]
     );
     let mut recovered_guard = texts(&calls[4]);
-    recovered_guard.sort();
+    recovered_guard.sort_unstable();
     assert_eq!(
         recovered_guard,
         [

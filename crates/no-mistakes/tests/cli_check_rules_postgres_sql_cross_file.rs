@@ -80,7 +80,7 @@ fn exact_locations(rule: &str, scenario: &str, expected: &[(u64, &str)]) {
         .collect();
     assert_eq!(
         out.status.code(),
-        Some(if expected.is_empty() { 0 } else { 1 }),
+        Some(i32::from(!expected.is_empty())),
         "{scenario}: {report}"
     );
     let actual = findings

@@ -10,7 +10,7 @@ fn references(value: &Value, callbacks: &mut Vec<Environment>, arguments: &mut V
         Value::Function(_, _, env) => callbacks.push(*env),
         Value::Arguments(id) => arguments.push(*id),
         Value::Promise(value) | Value::Evaluated(value, _) => {
-            references(value, callbacks, arguments)
+            references(value, callbacks, arguments);
         }
         Value::Aggregate(values)
         | Value::References(values)

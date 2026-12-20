@@ -124,31 +124,31 @@ impl<'a> Visit<'a> for Census<'_> {
     }
     fn visit_identifier_reference(&mut self, id: &ast::IdentifierReference<'a>) {
         if matches!(id.name.as_str(), "eval" | "arguments") {
-            self.valid = false
+            self.valid = false;
         }
         if id.name == self.name {
-            self.references.push(id.span.start)
+            self.references.push(id.span.start);
         }
     }
     fn visit_binding_identifier(&mut self, id: &ast::BindingIdentifier<'a>) {
         if id.name == self.name {
-            self.valid = false
+            self.valid = false;
         }
     }
     fn visit_assignment_expression(&mut self, _: &ast::AssignmentExpression<'a>) {
-        self.valid = false
+        self.valid = false;
     }
     fn visit_update_expression(&mut self, _: &ast::UpdateExpression<'a>) {
-        self.valid = false
+        self.valid = false;
     }
     fn visit_function(&mut self, _: &ast::Function<'a>, _: ScopeFlags) {
-        self.valid = false
+        self.valid = false;
     }
     fn visit_arrow_function_expression(&mut self, _: &ast::ArrowFunctionExpression<'a>) {
-        self.valid = false
+        self.valid = false;
     }
     fn visit_class(&mut self, _: &ast::Class<'a>) {
-        self.valid = false
+        self.valid = false;
     }
 }
 

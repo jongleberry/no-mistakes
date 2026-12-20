@@ -43,7 +43,7 @@ impl<'a> Visit<'a> for Uses {
             for operand in [&expression.left, &expression.right] {
                 match unwrap_ts_wrappers(operand) {
                     Expression::StaticMemberExpression(member) if !member.optional => {
-                        self.allow_field(&member.object)
+                        self.allow_field(&member.object);
                     }
                     Expression::Identifier(_) => self.allow_field(operand),
                     _ => {}

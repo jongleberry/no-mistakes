@@ -73,10 +73,10 @@ fn visit_if<'a, const TRACK: bool>(visitor: &mut ScopeVisitor<'a>, statement: &I
             Some(true) => transaction_left.restore(visitor),
             Some(false) => transaction_right.restore(visitor),
             None if exits(&statement.consequent) => {
-                transaction_before.resume_after(&transaction_left, &transaction_right, visitor)
+                transaction_before.resume_after(&transaction_left, &transaction_right, visitor);
             }
             None if statement.alternate.as_ref().is_some_and(exits) => {
-                transaction_before.resume_after(&transaction_right, &transaction_left, visitor)
+                transaction_before.resume_after(&transaction_right, &transaction_left, visitor);
             }
             None => transaction_left.join(&transaction_right, visitor),
         }
@@ -91,7 +91,7 @@ fn visit_if<'a, const TRACK: bool>(visitor: &mut ScopeVisitor<'a>, statement: &I
             .as_ref()
             .is_some_and(|arm| abrupt::throws(arm)) =>
         {
-            select(visitor, &left, &right)
+            select(visitor, &left, &right);
         }
         None => visitor.join_variants(&left, &right, id, (truth_arm, 1 - truth_arm)),
     }

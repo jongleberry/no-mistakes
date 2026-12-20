@@ -32,8 +32,8 @@ pub fn extract_http_calls(source: &str, prefixes: &[&str]) -> Vec<HttpCall> {
     extract_http_calls_from_program(&ret.program, source, prefixes)
 }
 
-pub fn extract_http_calls_from_program<'a>(
-    program: &Program<'a>,
+pub fn extract_http_calls_from_program(
+    program: &Program<'_>,
     source: &str,
     prefixes: &[&str],
 ) -> Vec<HttpCall> {

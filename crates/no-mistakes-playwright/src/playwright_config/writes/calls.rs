@@ -7,7 +7,7 @@ use oxc_ast::ast::{
 };
 use oxc_span::GetSpan;
 
-impl<'a> Writes<'_, 'a> {
+impl Writes<'_, '_> {
     pub(super) fn unknown_arguments(&mut self, arguments: &[Argument<'_>]) {
         for arg in arguments {
             if let Argument::SpreadElement(spread) = arg {

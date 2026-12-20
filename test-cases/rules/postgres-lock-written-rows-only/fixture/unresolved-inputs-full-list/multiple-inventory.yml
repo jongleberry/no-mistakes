@@ -1,0 +1,31 @@
+version: 2
+unanalyzable: advise
+rules:
+  - rule: postgres-lock-written-rows-only
+    scope: repository
+    options:
+      include: [locks.mts]
+      importSpecifier: '@example/db'
+      executorNames: [query]
+      executorFactoryNames: [runWithTransaction]
+      checks:
+        row-lock-unwritten-relation: fail
+        row-lock-outside-transaction: fail
+  - rule: postgres-lock-inventory
+    scope: repository
+    options:
+      include: [locks.mts]
+      baselineFile: lock-baseline.json
+      baselineUnanalyzed: true
+      importSpecifier: '@example/db'
+      executorNames: [query]
+      executorFactoryNames: [runWithTransaction]
+  - rule: postgres-lock-inventory
+    scope: repository
+    options:
+      include: [locks.mts]
+      baselineFile: lock-baseline-two.json
+      baselineUnanalyzed: true
+      importSpecifier: '@example/db'
+      executorNames: [query]
+      executorFactoryNames: [runWithTransaction]

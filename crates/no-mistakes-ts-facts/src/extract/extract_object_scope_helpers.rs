@@ -1,7 +1,7 @@
-fn walk_object_values_with_parent_scope<'a>(
+fn walk_object_values_with_parent_scope(
     collector: &mut ImportCollector,
     parent: &str,
-    object: &ObjectExpression<'a>,
+    object: &ObjectExpression<'_>,
 ) {
     record_object_spread_getters(collector, object);
     for property in &object.properties {
@@ -26,10 +26,10 @@ fn walk_object_values_with_parent_scope<'a>(
     }
 }
 
-fn walk_object_property_value_with_parent_scope<'a>(
+fn walk_object_property_value_with_parent_scope(
     collector: &mut ImportCollector,
     parent: &str,
-    property: &ObjectProperty<'a>,
+    property: &ObjectProperty<'_>,
 ) {
     match &property.value {
         Expression::FunctionExpression(function) => {

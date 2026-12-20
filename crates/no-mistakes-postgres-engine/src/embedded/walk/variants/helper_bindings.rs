@@ -134,13 +134,13 @@ impl ScopeVisitor<'_> {
             match unwrap_ts_wrappers(expression) {
                 Expression::Identifier(parent) => names.push(parent.name.to_string()),
                 Expression::ConditionalExpression(branch) => {
-                    pending.extend([&branch.consequent, &branch.alternate])
+                    pending.extend([&branch.consequent, &branch.alternate]);
                 }
                 Expression::LogicalExpression(branch) => {
-                    pending.extend([&branch.left, &branch.right])
+                    pending.extend([&branch.left, &branch.right]);
                 }
                 Expression::SequenceExpression(sequence) => {
-                    pending.extend(sequence.expressions.last())
+                    pending.extend(sequence.expressions.last());
                 }
                 Expression::AssignmentExpression(assignment)
                     if assignment.operator == AssignmentOperator::Assign =>
@@ -150,7 +150,7 @@ impl ScopeVisitor<'_> {
                     pending.push(&assignment.right);
                 }
                 Expression::CallExpression(call) if !self.fresh_builder_call(call) => {
-                    pending.extend(self.returned_builder_argument(call))
+                    pending.extend(self.returned_builder_argument(call));
                 }
                 _ => {}
             }

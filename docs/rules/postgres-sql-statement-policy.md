@@ -70,9 +70,15 @@ computed binding outside that form, including `Object.values(...).flat()`,
 another call, a member access, a `let` or reassigned binding, an import that
 does not resolve, a cycle between bindings, a re-export, or a mutation of an
 array in the chain, including a nested row-field write or delete, a nested
-mutating call, handing part of the array to another function, or a mutating
-computed or type-wrapped receiver, is reported as incomplete and the message
-names the file and binding. An impure callback is the same configuration error
+mutating call, handing part of the array to another function, a mutating
+computed or type-wrapped receiver, or a type-wrapped mutating member callee
+(such as `(LEAF["pop"] as () => string)()` or `(LEAF.pop as () => string)()`),
+is reported as incomplete and the message names the file and binding.
+Type-wrapped call arguments (such as `receive(LEAF as readonly string[])`) and
+type-wrapped member writes (such as `(LEAF as string[]).length = 0`) are
+intentionally rejected conservatively as incomplete because the analyzer cannot
+prove that a callee leaves the array unchanged or that a member write does not
+alter it. An impure callback is the same configuration error
 and names that callback. A matching shape with no leading marker, or a marker
 whose id is not in the union, is a finding.
 Two markers on one shared statement are separate findings. A marker the

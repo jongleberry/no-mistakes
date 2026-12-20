@@ -17,7 +17,7 @@ impl CandidateKind {
     }
 }
 
-impl<'a> ImportResolver<'a> {
+impl ImportResolver<'_> {
     fn resolve_uncached(&self, specifier: &str, importing_file: &Path) -> Option<PathBuf> {
         self.resolve_matching(specifier, importing_file, &mut |path, kind| {
             kind.matches(self, path)

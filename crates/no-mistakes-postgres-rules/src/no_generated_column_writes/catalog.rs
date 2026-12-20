@@ -109,7 +109,7 @@ pub(super) fn stale_trigger_findings(
                 ),
                 Some(column.clone()),
                 Some(column.clone()),
-            )
+            );
         });
 }
 
@@ -148,7 +148,7 @@ pub(super) fn stale_extra_findings_from_tables(
                 ),
                 Some(format!("{}.{}", extra.table, extra.column)),
                 Some(extra.column.clone()),
-            )
+            );
         });
 }
 

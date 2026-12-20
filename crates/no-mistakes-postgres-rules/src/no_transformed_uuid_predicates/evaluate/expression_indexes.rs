@@ -11,7 +11,7 @@ pub(super) type IndexCache = dashmap::DashMap<
     rustc_hash::FxBuildHasher,
 >;
 
-impl<'a> Columns<'a> {
+impl Columns<'_> {
     pub(super) fn expression_index(
         &self,
         use_: &SqlTransformedColumnUseFact,

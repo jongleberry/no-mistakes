@@ -107,14 +107,14 @@ fn apply_accessor(
                 DeadlineUnknownReason::Accessor,
                 ctx.path,
                 Some(property.span()),
-            ))
+            ));
         }
         Some("hookTimeout") if !nested_test => {
             options.deadlines.hook = Some(deadlines::unknown(
                 DeadlineUnknownReason::Accessor,
                 ctx.path,
                 Some(property.span()),
-            ))
+            ));
         }
         Some("test") => {
             options.concurrent = Some(true);
@@ -131,7 +131,7 @@ fn apply_accessor(
             options.extends = Some(Extends::Unknown {
                 path: ctx.path.to_path_buf(),
                 span: Some((property.span.start, property.span.end)),
-            })
+            });
         }
         _ => {}
     }

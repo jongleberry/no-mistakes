@@ -195,7 +195,7 @@ fn parallel_workers_share_the_live_dispatch_ancestor() {
                     assert!(snapshot.active.iter().any(|span| {
                         span.phase == ["invocation.dispatch", "worker"] && span.parallel
                     }));
-                })
+                });
             }
         })
         .join()

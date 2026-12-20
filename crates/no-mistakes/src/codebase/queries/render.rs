@@ -41,7 +41,7 @@ where
             writeln!(output).context("writing query JSON")?;
         }
         Format::Yml => {
-            serde_yaml::to_writer(&mut output, report).context("serializing query YAML")?
+            serde_yaml::to_writer(&mut output, report).context("serializing query YAML")?;
         }
         Format::Human => report
             .write_human(&mut output)

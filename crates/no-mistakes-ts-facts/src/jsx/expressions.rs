@@ -100,7 +100,7 @@ fn walk_object_props(props: &[ObjectPropertyKind], v: &mut dyn Visitor) {
         match prop {
             ObjectPropertyKind::ObjectProperty(p) => walk_expression(&p.value, v),
             ObjectPropertyKind::MethodProperty(p) => {
-                walk_function_body(p.value.body.as_deref(), v)
+                walk_function_body(p.value.body.as_deref(), v);
             }
             ObjectPropertyKind::SpreadProperty(s) => walk_expression(&s.argument, v),
         }

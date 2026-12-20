@@ -2,6 +2,9 @@ use std::hash::Hash;
 
 pub(crate) const SHOWN_LOCATIONS: usize = 10;
 
+const POSTGRES_LOCK_INVENTORY_POINTER: &str =
+    "see lock sites in the configured inventory scope, including baselined entries, with `no-mistakes postgres lock-inventory`";
+
 pub(crate) fn group_by<'a, T, K>(findings: &'a [T], key: impl Fn(&'a T) -> K) -> Vec<Vec<&'a T>>
 where
     K: Eq + Hash,
@@ -63,6 +66,14 @@ fn column_prefix(rest: &str) -> Option<(usize, &str)> {
 }
 
 pub(crate) fn locations_preview<T>(findings: &[&T], location: impl Fn(&T) -> String) -> String {
+    locations_preview_with_inventory(findings, location, false)
+}
+
+pub(crate) fn locations_preview_with_inventory<T>(
+    findings: &[&T],
+    location: impl Fn(&T) -> String,
+    include_lock_inventory: bool,
+) -> String {
     let shown = findings
         .iter()
         .take(SHOWN_LOCATIONS)
@@ -74,7 +85,12 @@ pub(crate) fn locations_preview<T>(findings: &[&T], location: impl Fn(&T) -> Str
         shown
     } else {
         let command = json_command(std::env::args_os().skip(1));
-        format!("{shown}, and {hidden} more (see all with {command})")
+        let mut pointer = format!("see all with {command}");
+        if include_lock_inventory {
+            pointer.push_str("; ");
+            pointer.push_str(POSTGRES_LOCK_INVENTORY_POINTER);
+        }
+        format!("{shown}, and {hidden} more ({pointer})")
     }
 }
 

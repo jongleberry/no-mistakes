@@ -14,7 +14,7 @@ pub(crate) fn project(
     files: &mut FileIdMap<CheckFileFacts>,
     resolve: impl Fn(&str, &Path) -> Option<PathBuf>,
 ) {
-    no_mistakes_postgres_engine::query_annotation::heads::project(files, resolve)
+    no_mistakes_postgres_engine::query_annotation::heads::project(files, resolve);
 }
 
 fn view(file: &CheckFileFacts) -> HeadFile<'_> {
@@ -40,7 +40,7 @@ impl HeadHost for FileIdMap<CheckFileFacts> {
             .map(Arc::make_mut)
     }
     fn record(&mut self, path: &Path, span: Span, failures: std::collections::BTreeSet<PathBuf>) {
-        record_failures::record(self, path, span, failures)
+        record_failures::record(self, path, span, failures);
     }
 }
 pub(crate) fn collect_prepared(

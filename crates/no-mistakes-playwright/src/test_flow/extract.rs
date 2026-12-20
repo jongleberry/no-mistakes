@@ -69,13 +69,13 @@ struct Collector<'a, 'ast> {
 impl<'ast> Visit<'ast> for Collector<'_, 'ast> {
     fn visit_function(&mut self, function: &Function<'ast>, flags: ScopeFlags) {
         self.in_named_suite(function.node_id(), |visitor| {
-            walk::walk_function(visitor, function, flags)
+            walk::walk_function(visitor, function, flags);
         });
     }
 
     fn visit_arrow_function_expression(&mut self, function: &ArrowFunctionExpression<'ast>) {
         self.in_named_suite(function.node_id(), |visitor| {
-            walk::walk_arrow_function_expression(visitor, function)
+            walk::walk_arrow_function_expression(visitor, function);
         });
     }
 

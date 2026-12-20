@@ -120,9 +120,9 @@ impl LoaderResolver {
         self.symbol_origin(semantic, symbol)
     }
 
-    pub(super) fn symbol_origin<'a>(
+    pub(super) fn symbol_origin(
         &mut self,
-        semantic: &Semantic<'a>,
+        semantic: &Semantic<'_>,
         symbol: SymbolId,
     ) -> Option<LoaderOrigin> {
         if let Some(cached) = self.bindings.get(&symbol) {

@@ -48,7 +48,7 @@ fn fact_panic_batch_check_matches_standalone_with_independent_findings() {
                     usize::from(config == ".no-mistakes.yml")
                 );
             }
-        })
+        });
     });
 }
 

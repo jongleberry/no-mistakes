@@ -1,8 +1,8 @@
-fn walk_class_with_scoped_methods<'a>(
+fn walk_class_with_scoped_methods(
     collector: &mut ImportCollector,
     class_name: &str,
     class_id: CallableId,
-    class: &Class<'a>,
+    class: &Class<'_>,
     decorated_members: bool,
 ) {
     if class.r#abstract {
@@ -157,11 +157,11 @@ fn record_class_computed_key_symbol_reference(
     });
 }
 
-fn walk_instance_property_with_class_scope<'a>(
+fn walk_instance_property_with_class_scope(
     collector: &mut ImportCollector,
     class_name: &str,
     class_id: CallableId,
-    property: &PropertyDefinition<'a>,
+    property: &PropertyDefinition<'_>,
 ) {
     walk_decorators_as_invocations(collector, &property.decorators);
     collector.visit_property_key(&property.key);
@@ -178,9 +178,9 @@ fn walk_instance_property_with_class_scope<'a>(
     collector.pop_function_scope(true);
 }
 
-fn visit_class_static_block_with_scope<'a>(
+fn visit_class_static_block_with_scope(
     collector: &mut ImportCollector,
-    block: &StaticBlock<'a>,
+    block: &StaticBlock<'_>,
 ) {
     begin_static_decorator_applications(collector, block.span.start);
     let pushed = collector.push_lexical_scope();

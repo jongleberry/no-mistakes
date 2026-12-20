@@ -52,7 +52,7 @@ fn assign_in_scopes<T>(scopes: &mut [FxHashMap<String, Option<T>>], name: &str, 
     }
 }
 
-impl<'a> RustCollector<'a> {
+impl RustCollector<'_> {
     pub(super) fn push_block_scopes(&mut self) {
         self.local_builder_scopes.push(BuilderScope::default());
         self.local_vec_scopes.push(FxHashMap::default());

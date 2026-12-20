@@ -32,7 +32,7 @@ pub(super) fn check_query<'a>(
             let linked = cte_delete_check(query, positions);
             let linked_delete = linked.is_some();
             out.extend(linked);
-            super::check_write(stmt, &visible, positions, modes, linked_delete, out)
+            super::check_write(stmt, &visible, positions, modes, linked_delete, out);
         }
         SetExpr::Query(inner) => check_query(inner, &visible, positions, modes, out),
         _ => {}

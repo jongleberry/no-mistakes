@@ -8,7 +8,7 @@ use oxc_ast::ast::{
 };
 use std::collections::HashMap;
 
-impl<'a> ResourceVisitor<'a> {
+impl ResourceVisitor<'_> {
     pub(super) fn register_import(&mut self, import: &ImportDeclaration<'_>) {
         let module = no_mistakes_ts_facts::ast::js_literal(&import.source);
         let Some(specifiers) = &import.specifiers else {

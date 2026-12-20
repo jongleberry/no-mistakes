@@ -1,6 +1,6 @@
 use super::{AstKind, Expression, GetSpan, NodeId, Projector, SymbolId};
 
-impl<'a> Projector<'a, '_> {
+impl Projector<'_, '_> {
     pub(super) fn callback_root_uses(
         &mut self,
         symbol: SymbolId,

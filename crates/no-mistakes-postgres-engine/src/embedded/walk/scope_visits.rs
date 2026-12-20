@@ -142,7 +142,7 @@ impl<'a> ScopeVisitor<'a> {
             self.revoke_query_receiver(result);
         }
         self.with_function_control_flow(|visitor| {
-            walk::walk_arrow_function_expression(visitor, arrow)
+            walk::walk_arrow_function_expression(visitor, arrow);
         });
         if let Some(result) = arrow.body.as_expression() {
             self.note_returned_builder_fragments(result);

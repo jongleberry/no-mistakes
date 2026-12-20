@@ -30,7 +30,7 @@ fn prefixes<'a>(
             found.insert(*id, (text, *complete));
         }
         Value::Promise(value) | Value::Evaluated(value, _) => {
-            prefixes(value, arena, visited, found, definite)
+            prefixes(value, arena, visited, found, definite);
         }
         Value::Aggregate(values)
         | Value::References(values)

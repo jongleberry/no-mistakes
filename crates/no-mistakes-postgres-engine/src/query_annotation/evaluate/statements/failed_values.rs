@@ -75,10 +75,10 @@ impl<F: Fn(&str, &Path) -> Option<PathBuf>> Evaluator<'_, F> {
         while let Some(value) = pending.pop() {
             match value {
                 Value::Array(id) | Value::Arguments(id) if seen.insert(id) => {
-                    pending.extend(self.live_callbacks(id))
+                    pending.extend(self.live_callbacks(id));
                 }
                 Value::Record(values, _) | Value::Object(values) | Value::References(values) => {
-                    pending.extend(values)
+                    pending.extend(values);
                 }
                 Value::Function(mut function, owner, captured) => {
                     std::sync::Arc::make_mut(&mut function).supported = false;

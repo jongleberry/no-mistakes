@@ -9,7 +9,7 @@ use oxc_ast::ast::{
 };
 use oxc_ast_visit::{walk, Visit};
 
-impl<'a> ResourceVisitor<'a> {
+impl ResourceVisitor<'_> {
     fn push_loop_lexical_scope(&mut self, declaration: Option<&VariableDeclaration<'_>>) {
         self.push_lexical_scope();
         let Some(declaration) = declaration else {

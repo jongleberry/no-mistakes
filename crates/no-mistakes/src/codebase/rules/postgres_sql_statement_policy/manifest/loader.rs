@@ -132,7 +132,7 @@ impl<'a> Loader<'a> {
                         match item {
                             Item::Literal(id) => values.push(Val::Str(id)),
                             Item::Spread(target) => {
-                                values.extend(self.spread_values(path, file, name, &facts, &target)?)
+                                values.extend(self.spread_values(path, file, name, &facts, &target)?);
                             }
                         }
                     }

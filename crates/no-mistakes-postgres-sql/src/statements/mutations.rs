@@ -160,7 +160,7 @@ impl Collector<'_, '_, '_> {
                 );
             }
             Statement::Merge(statement) => {
-                merge::collect(self.sql, statement, ctes, self.selects, self.positions)
+                merge::collect(self.sql, statement, ctes, self.selects, self.positions);
             }
             _ => {}
         }

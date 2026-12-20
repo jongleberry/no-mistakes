@@ -82,7 +82,7 @@ pub fn collect_from_optional_expr(
     out: &mut Vec<SpawnEdge>,
 ) {
     let _ = expr.map(|expr| {
-        collect_from_expr(expr, source, file_path, root, visible_files, out)
+        collect_from_expr(expr, source, file_path, root, visible_files, out);
     });
 }
 

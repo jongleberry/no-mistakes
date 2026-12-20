@@ -24,7 +24,7 @@ pub(super) fn extract(
                 "`{target}` is unanalyzable: {reason}. Provide a top-level {expected}."
             ),
             target: Some(target.clone()),
-        })
+        });
     };
     let Some(file) = inputs.literal_set(path, &key) else {
         report(1, "missing prepared TypeScript facts");

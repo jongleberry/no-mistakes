@@ -18,7 +18,7 @@ struct ReturnProperty {
 }
 
 impl FlowIndex {
-    pub(super) fn visit_flow_return<'a>(&mut self, stmt: &ReturnStatement<'a>) {
+    pub(super) fn visit_flow_return(&mut self, stmt: &ReturnStatement<'_>) {
         self.record_batch_return(stmt);
         if let Some(value) = &stmt.argument {
             if !self.forwards_selected_cursor(value) {
@@ -31,7 +31,7 @@ impl FlowIndex {
         }
     }
 
-    fn visit_return_value<'a>(&mut self, value: &Expression<'a>) {
+    fn visit_return_value(&mut self, value: &Expression<'_>) {
         let Expression::ObjectExpression(object) = unwrap_ast(value) else {
             let property = self.visit_return_property_value(value);
             self.reconcile_cursors(std::iter::once(&property));
@@ -49,9 +49,9 @@ impl FlowIndex {
         }
     }
 
-    fn capture_return_properties<'a>(
+    fn capture_return_properties(
         &mut self,
-        object: &ObjectExpression<'a>,
+        object: &ObjectExpression<'_>,
         properties: &mut FxHashMap<String, ReturnProperty>,
     ) -> bool {
         let mut may_supply_cursor = false;

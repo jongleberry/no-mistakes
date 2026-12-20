@@ -45,7 +45,7 @@ impl PhaseWalk<'_> {
         }
         self.cursor = end;
     }
-    pub(super) fn expression<'a>(&mut self, expression: &Expression<'a>) {
+    pub(super) fn expression(&mut self, expression: &Expression<'_>) {
         let cursor = self.cursor;
         self.cursor = expression.span().start;
         self.visit_expression(expression);

@@ -33,13 +33,13 @@ pub(super) fn shadow(ty: &mut Type, start: u32, shadows: &[(String, oxc_span::Sp
                 .iter()
                 .any(|(key, span)| key == name && span.start <= start && start < span.end) =>
         {
-            *ty = Type::Generic("generic or shadowed type")
+            *ty = Type::Generic("generic or shadowed type");
         }
         Type::Union(types) | Type::Intersection(types) => {
-            types.iter_mut().for_each(|ty| shadow(ty, start, shadows))
+            types.iter_mut().for_each(|ty| shadow(ty, start, shadows));
         }
         Type::Project(inner, _) | Type::Promise(inner) | Type::Call(inner, ..) => {
-            shadow(inner, start, shadows)
+            shadow(inner, start, shadows);
         }
         Type::Object(fields, ..) => fields
             .values_mut()

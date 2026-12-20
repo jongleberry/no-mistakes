@@ -2303,6 +2303,17 @@ jobs:
           cache-workspace-crates: false
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
+      - &coverage-compiler
+        name: Identify coverage compiler
+        id: coverage-compiler
+        env:
+          COVERAGE_TOOLS: &coverage-tool-versions cargo-llvm-cov@0.9.0,cargo-nextest@0.9.151
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          set -euo pipefail
+          digest=$({ rustc -vV && printf '%s\n' "$COVERAGE_TOOLS" "$CARGO_INCREMENTAL"; } | sha256sum | cut -d' ' -f1)
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
       - name: Cache coverage workspace artifacts by source
         id: coverage-workspace-cache
         continue-on-error: true
@@ -2310,12 +2321,9 @@ jobs:
         timeout-minutes: 3
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with: &coverage-cache
-          key: coverage-workspace-v3-${{ runner.os }}-${{ runner.arch }}-${{ steps.coverage-rust-toolchain.outputs.cachekey }}-${{ env.RUSTFLAGS }}-${{ hashFiles('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.cargo/config.toml', 'crates/**/Cargo.toml') }}-${{ hashFiles('crates/**/*.rs') }}
-          # PRs and main runs can reuse trimmed v3 artifacts across source and manifest changes
-          # with matching runner platform, compiler, and RUSTFLAGS; Cargo invalidates changed crates.
-          restore-keys: |-
-            coverage-workspace-v3-${{ runner.os }}-${{ runner.arch }}-${{ steps.coverage-rust-toolchain.outputs.cachekey }}-${{ env.RUSTFLAGS }}-${{ hashFiles('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.cargo/config.toml', 'crates/**/Cargo.toml') }}-
-            coverage-workspace-v3-${{ runner.os }}-${{ runner.arch }}-${{ steps.coverage-rust-toolchain.outputs.cachekey }}-${{ env.RUSTFLAGS }}-
+          key: coverage-workspace-v3-${{ runner.os }}-${{ runner.arch }}-${{ steps.coverage-rust-toolchain.outputs.cachekey }}-${{ steps.coverage-compiler.outputs.digest }}-${{ env.RUSTFLAGS }}-${{ hashFiles('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.cargo/config.toml', 'crates/**/Cargo.toml') }}-${{ hashFiles('.github/scripts/coverage-rustc.sh', '.github/scripts/rust-coverage-shards.mts') }}-${{ hashFiles('crates/**/*.rs') }}
+          # Only source may vary. Cargo validates each unit after input verification.
+          restore-keys: coverage-workspace-v3-${{ runner.os }}-${{ runner.arch }}-${{ steps.coverage-rust-toolchain.outputs.cachekey }}-${{ steps.coverage-compiler.outputs.digest }}-${{ env.RUSTFLAGS }}-${{ hashFiles('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.cargo/config.toml', 'crates/**/Cargo.toml') }}-${{ hashFiles('.github/scripts/coverage-rustc.sh', '.github/scripts/rust-coverage-shards.mts') }}-
           path: |
             target/coverage/target/debug
             target/coverage/target/.rustc_info.json
@@ -2347,7 +2355,7 @@ jobs:
         timeout-minutes: 5
         uses: ./.github/actions/install-cargo-tools
         with: &coverage-tools
-          tool: cargo-llvm-cov@0.9.0,cargo-nextest@0.9.151
+          tool: *coverage-tool-versions
       - name: Identify restored coverage input manifest
         id: coverage-library-key
         if: >-
@@ -2396,6 +2404,7 @@ jobs:
           fi
           printf 'Instrumented RUSTFLAGS=%s\n' "$RUSTFLAGS"
           bash .github/scripts/with-resource-samples.sh node .github/scripts/rust-coverage-shards.mts archive target/coverage-bundle
+          if [[ -f "$RUNNER_TEMP/nm-coverage-units" ]]; then cat "$RUNNER_TEMP/nm-coverage-units"; fi
           if [[ "$GITHUB_EVENT_NAME" != pull_request && "$CACHE_HIT" != true ]]; then
             node .github/scripts/cargo-cache-inputs.mts capture "$GITHUB_WORKSPACE" "$RUNNER_TEMP/nm-coverage-cargo-inputs"
           fi
@@ -2440,7 +2449,7 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           key: ${{ steps.coverage-workspace-cache.outputs.cache-primary-key }}
-          path: |
+          path: &coverage-paths |
             target/coverage/target/debug
             target/coverage/target/.rustc_info.json
             ${{ runner.temp }}/nm-coverage-cargo-inputs
@@ -2510,6 +2519,7 @@ jobs:
         timeout-minutes: 3
         uses: Swatinem/rust-cache@df37377b3192c40600c03a34012e0a8131f55926 # v2
         with: *coverage-registry
+      - *coverage-compiler
       - name: Cache coverage workspace artifacts by source
         id: coverage-workspace-cache
         continue-on-error: true
@@ -2544,6 +2554,7 @@ jobs:
           source <(cargo llvm-cov show-env --sh)
           printf 'Instrumented RUSTFLAGS=%s\n' "$RUSTFLAGS"
           bash .github/scripts/with-resource-samples.sh node .github/scripts/rust-coverage-shards.mts archive target/coverage-bundle
+          if [[ -f "$RUNNER_TEMP/nm-coverage-units" ]]; then cat "$RUNNER_TEMP/nm-coverage-units"; fi
       - name: Upload instrumented Rust tests
         id: upload
         if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
@@ -2555,6 +2566,29 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 1
+      # A PR with a new lockfile cannot use main's build. Seed once in the
+      # isolated PR ref so subsequent pushes can warm both parallel producers.
+      - name: Prepare shared coverage dependencies on a cold miss
+        id: prepare-coverage-dependencies
+        if: >-
+          ${{ success() && env.COLD_BUILD != 'true' && steps.build-artifact-source.outputs.reuse != 'true' &&
+              steps.coverage-workspace-cache.outcome == 'success' &&
+              steps.coverage-workspace-cache.outputs.cache-primary-key &&
+              !steps.coverage-workspace-cache.outputs.cache-matched-key }}
+        continue-on-error: true
+        timeout-minutes: 2
+        run: |
+          bash .github/scripts/drop-rust-test-executables.sh "$CARGO_TARGET_DIR" --include-profile-binaries
+          node .github/scripts/cargo-cache-inputs.mts capture "$GITHUB_WORKSPACE" "$RUNNER_TEMP/nm-coverage-cargo-inputs"
+      - name: Seed shared coverage dependencies for this PR
+        id: seed-coverage-dependencies
+        if: ${{ steps.prepare-coverage-dependencies.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 3
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          key: ${{ steps.coverage-workspace-cache.outputs.cache-primary-key }}
+          path: *coverage-paths
       - name: Diagnose Rust disk usage after failure
         if: ${{ (failure()) && steps.build-artifact-source.outputs.reuse != 'true' }}
         timeout-minutes: 2
@@ -2782,7 +2816,7 @@ jobs:
         timeout-minutes: 5
         uses: ./.github/actions/install-cargo-tools
         with:
-          tool: cargo-llvm-cov@0.9.0,cargo-nextest@0.9.151
+          tool: *coverage-tool-versions
       - name: Download instrumented Rust tests
         if: ${{ needs.changes.outputs.rust == 'true' && env.COVERAGE_SPLIT != 'true' }}
         timeout-minutes: 5
@@ -2853,6 +2887,15 @@ jobs:
             node .github/scripts/export-tests-dir-lcov.mts --scoped \
               "$CARGO_LLVM_COV_TARGET_DIR" "$GITHUB_WORKSPACE" \
               target/llvm-cov/nextest-objects.json target/llvm-cov/lcov.info
+          fi
+
+          # Keep raw bytes and the normalized line-hit inventory independently comparable.
+          if [[ "$COVERAGE_SPLIT" == true ]]; then
+            for report in target/llvm-cov/{lcov.info,tests-dir.lcov}; do
+              sha256sum "$report"
+              awk -F '[:,]' '/^SF:/ {file=substr($0,4)} /^DA:/ {print file, $2, ($3 > 0)}' "$report" |
+                LC_ALL=C sort | sha256sum | sed "s|  -$|  $report line hits|"
+            done
           fi
 
       - name: Require Rust tests-command patch coverage

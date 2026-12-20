@@ -40,7 +40,7 @@ impl<'a> Visit<'a> for DefaultExportIdentifierCollector {
 /// Foo;` or `export default memo(Foo);` — keep its dynamic import reachable even
 /// though the binding is visited first. Function/class/arrow defaults create
 /// their own scope and are handled by the visitor, so they are skipped here.
-fn later_default_export_value_names<'a>(program: &Program<'a>) -> Vec<String> {
+fn later_default_export_value_names(program: &Program<'_>) -> Vec<String> {
     let Some(export) = program.body.iter().find_map(|statement| match statement {
         Statement::ExportDefaultDeclaration(export) => Some(export),
         _ => None,
@@ -67,8 +67,8 @@ fn later_default_export_value_names<'a>(program: &Program<'a>) -> Vec<String> {
     collector.names
 }
 
-fn later_named_value_exports<'a>(
-    program: &Program<'a>,
+fn later_named_value_exports(
+    program: &Program<'_>,
     local_type_names: &FxHashSet<String>,
 ) -> Vec<String> {
     let mut exports = Vec::new();
@@ -98,8 +98,8 @@ fn later_named_value_exports<'a>(
     exports
 }
 
-fn later_named_type_exports<'a>(
-    program: &Program<'a>,
+fn later_named_type_exports(
+    program: &Program<'_>,
     local_type_names: &FxHashSet<String>,
 ) -> Vec<String> {
     let mut exports = Vec::new();
@@ -122,7 +122,7 @@ fn later_named_type_exports<'a>(
     exports
 }
 
-fn local_type_declaration_names<'a>(program: &Program<'a>) -> FxHashSet<String> {
+fn local_type_declaration_names(program: &Program<'_>) -> FxHashSet<String> {
     program
         .body
         .iter()

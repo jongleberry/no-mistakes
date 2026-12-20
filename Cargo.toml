@@ -60,7 +60,17 @@ undocumented_unsafe_blocks = "warn"
 allow_attributes = "warn"
 allow_attributes_without_reason = "warn"
 disallowed_methods = "warn"
-wildcard_imports = "warn"
+wildcard_imports = "deny"
+elidable_lifetime_names = "deny"
+semicolon_if_nothing_returned = "deny"
+enum_glob_use = "deny"
+dbg_macro = "deny"
+todo = "deny"
+unimplemented = "deny"
+fallible_impl_from = "deny"
+unused_result_ok = "deny"
+unused_async = "deny"
+large_futures = "deny"
 
 # Keep local, CI, and release validation artifacts small. Debug assertions remain enabled.
 # Use CARGO_PROFILE_DEV_DEBUG=2 / CARGO_PROFILE_TEST_DEBUG=2 for debugger symbols.

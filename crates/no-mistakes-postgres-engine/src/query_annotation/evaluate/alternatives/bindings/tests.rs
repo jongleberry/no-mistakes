@@ -135,5 +135,5 @@ fn unchanged_binding_joins_keep_the_shared_scope_snapshot() {
 }
 
 fn join(joined: &mut [Scope], current: &[Scope], original: &[Scope]) {
-    super::join_with_sql(joined, current, original, false)
+    super::join_with_sql(joined, current, original, false);
 }

@@ -163,7 +163,7 @@ fn apply_event<'a>(
         } => state.record_created_schema(name, provenance.replay_step),
         Kind::OpaqueTypeInventory => state.fresh_type_schemas.clear(),
         Kind::Auxiliary(aux) => {
-            auxiliary::apply(state, aux, &provenance, top_level, !tx.unknown_path)
+            auxiliary::apply(state, aux, &provenance, top_level, !tx.unknown_path);
         }
         Kind::UnknownSearchPath { local } => tx.set_unknown_path(state, *local),
         Kind::OpaqueAlter { .. } => possible_tables::opaque_alter(state, &event.kind, &provenance),
@@ -190,10 +190,10 @@ fn apply_event<'a>(
             }
         }
         Kind::AddColumn { .. } | Kind::AddConstraint { .. } => {
-            pending.apply_or_defer(state, &event.kind, &provenance, tx.unknown_path)
+            pending.apply_or_defer(state, &event.kind, &provenance, tx.unknown_path);
         }
         Kind::ValidateConstraint { table, name, only } => {
-            pending.defer_validation(table, name, *only)
+            pending.defer_validation(table, name, *only);
         }
         _ => dispatch::apply_object_event(state, event, ctx, tx, &provenance),
     }

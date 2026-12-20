@@ -67,7 +67,7 @@ pub trait ImportResolverFacade: Sync {
 // local `ImportResolution` context structs.
 pub use ImportResolverFacade as ImportResolution;
 
-impl<'a> ImportResolverFacade for ImportResolver<'a> {
+impl ImportResolverFacade for ImportResolver<'_> {
     fn resolve(&self, specifier: &str, importing_file: &Path) -> Option<PathBuf> {
         ImportResolver::resolve(self, specifier, importing_file)
     }

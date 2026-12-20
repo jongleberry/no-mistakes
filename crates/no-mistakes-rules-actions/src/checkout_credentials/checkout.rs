@@ -68,7 +68,7 @@ pub fn analyze_with_default_branch(
             RefRisk::Head => {
                 diagnostics
                     .findings
-                    .push(reference(rel, line, &checkout.job, checkout.step, true))
+                    .push(reference(rel, line, &checkout.job, checkout.step, true));
             }
             RefRisk::Unknown => diagnostics.unanalyzable(
                 policy,

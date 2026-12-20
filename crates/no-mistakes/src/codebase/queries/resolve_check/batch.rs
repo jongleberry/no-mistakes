@@ -8,8 +8,6 @@ use crate::codebase::ts_resolver::ImportResolver;
 use anyhow::Result;
 use rayon::prelude::*;
 use serde::Serialize;
-use std::collections::BTreeSet;
-use std::io::{self, Write};
 use std::process::ExitCode;
 
 /// The additive batch response. A one-file request retains the historical
@@ -26,17 +24,13 @@ pub struct BatchResolveCheckReport {
 fn compute_target(
     target: &super::super::shared::Target,
     imports: &[ExtractedImport],
+    resolver: &ImportResolver<'_>,
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
 ) -> Result<ResolveCheckReport> {
-    let resolver = ImportResolver::new_in_session(
-        target.tsconfig()?,
-        Some(target.visible_files()),
-        &target.session,
-    );
     let mut rows = Vec::new();
     for imp in imports {
         rows.extend(classify_resolution_operations(imp, |operation| {
-            classify(operation, target, &resolver, workspace)
+            classify(operation, target, resolver, workspace)
         }));
     }
     let imports: Vec<ImportRow> = rows;
@@ -100,9 +94,43 @@ pub(super) fn compute_many(args: &ResolveCheckArgs) -> Result<Vec<ResolveCheckRe
     }
     let facts = super::super::reverse::collect_target_import_facts(&targets[0], &targets);
     let workspace = targets[0].session.workspace(&targets[0].root);
+    let first = &targets[0];
+    let visible = first.session.prepared_visible(first.visible_files());
+    let mut policies = crate::fx::fx_map();
+    let mut resolvers = Vec::new();
+    let mut assignments = Vec::with_capacity(targets.len());
+    for target in &targets {
+        // Without a config the importer itself defines the fallback directory.
+        let key = args
+            .tsconfig
+            .clone()
+            .or_else(|| {
+                crate::codebase::ts_resolver::find_tsconfig_from_normalized_visible(
+                    &target.abs_file,
+                    first.visible_files(),
+                )
+            })
+            .unwrap_or_else(|| target.abs_file.clone());
+        let index = *policies.entry(key).or_insert_with(|| {
+            resolvers.push(target.tsconfig().map(|config| {
+                ImportResolver::new_in_session(config, Some(visible.as_ref()), &first.session)
+            }));
+            resolvers.len() - 1
+        });
+        assignments.push(index);
+    }
+    let resolvers = resolvers.into_iter().collect::<Result<Vec<_>>>()?;
     let mut reports = targets
         .par_iter()
-        .map(|target| compute_target(target, target_imports(target, &facts)?, &workspace))
+        .zip(assignments)
+        .map(|(target, index)| {
+            compute_target(
+                target,
+                target_imports(target, &facts)?,
+                &resolvers[index],
+                &workspace,
+            )
+        })
         .collect::<Result<Vec<_>>>()?;
     reports.sort_by(|left, right| left.file.cmp(&right.file));
     Ok(reports)
@@ -135,53 +163,6 @@ impl BatchResolveCheckReport {
     }
 }
 
-impl Report for BatchResolveCheckReport {
-    fn write_human(&self, w: &mut dyn Write) -> io::Result<()> {
-        for (index, result) in self.results.iter().enumerate() {
-            if index > 0 {
-                writeln!(w)?;
-            }
-            result.write_human(w)?;
-        }
-        Ok(())
-    }
-
-    fn write_md(&self, w: &mut dyn Write) -> io::Result<()> {
-        for (index, result) in self.results.iter().enumerate() {
-            if index > 0 {
-                writeln!(w)?;
-            }
-            writeln!(w, "## {}", result.file)?;
-            for row in &result.imports {
-                match (row.status, &row.resolved) {
-                    (Status::Resolved, Some(target)) => {
-                        writeln!(w, "- ok: `{}` → `{target}`", row.specifier)?;
-                    }
-                    (Status::Unresolved, _) => writeln!(w, "- **MISSING:** `{}`", row.specifier)?,
-                    _ => writeln!(w, "- external: `{}`", row.specifier)?,
-                }
-            }
-        }
-        Ok(())
-    }
-
-    fn write_paths(&self, w: &mut dyn Write) -> io::Result<()> {
-        let paths: BTreeSet<&str> = self
-            .results
-            .iter()
-            .flat_map(|result| {
-                result
-                    .imports
-                    .iter()
-                    .filter_map(|row| row.resolved.as_deref())
-            })
-            .collect();
-        for path in paths {
-            writeln!(w, "{path}")?;
-        }
-        Ok(())
-    }
-}
-
+mod render;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;

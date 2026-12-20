@@ -92,7 +92,7 @@ pub(super) fn run(
     }
 }
 
-impl<'a> Scan<'a> {
+impl Scan<'_> {
     fn step(&mut self) -> bool {
         let ch = self.chars[self.index];
         if self.line_continue(ch)

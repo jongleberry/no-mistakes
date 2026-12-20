@@ -1,8 +1,8 @@
 // This is the normal block walk, with a transient token for consecutive plain
 // assignment statements. No child statement can lend certainty to its parent.
-fn visit_guarded_receiver_arm<'a>(
+fn visit_guarded_receiver_arm(
     collector: &mut ImportCollector,
-    statement: &Statement<'a>,
+    statement: &Statement<'_>,
     guarded: bool,
 ) {
     let Statement::BlockStatement(block) = statement else {

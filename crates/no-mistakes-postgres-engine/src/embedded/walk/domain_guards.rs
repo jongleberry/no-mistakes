@@ -3,7 +3,6 @@
 //! switch case label. Domain bindings are immutable by construction, so a row
 //! excluded on every path to the call can never be the expanded member.
 use super::ScopeVisitor;
-use no_mistakes_ts_facts::ast::js_literal;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{BinaryOperator, Expression, Statement, UnaryOperator};
 use oxc_ast_visit::Visit;
@@ -160,9 +159,11 @@ fn literal_comparison<'a, 'b>(
     }
 }
 
+// Compare cooked values with domain rows. Lone surrogates cannot be represented
+// in a Rust String, so skip narrowing instead of comparing legacy markers.
 pub(super) fn string(expression: &Expression<'_>) -> Option<String> {
     if let Expression::StringLiteral(value) = unwrap_ts_wrappers(expression) {
-        Some(js_literal(value).into_owned())
+        Some(value.value.as_str()?.to_owned())
     } else {
         None
     }

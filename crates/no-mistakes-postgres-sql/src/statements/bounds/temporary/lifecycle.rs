@@ -17,7 +17,7 @@ impl TemporaryRelations {
                 self.savepoints.clear();
             }
             Statement::Savepoint { name } => {
-                self.savepoints.push((ident_key(name), self.state.clone()))
+                self.savepoints.push((ident_key(name), self.state.clone()));
             }
             Statement::ReleaseSavepoint { name } => self.release_savepoint(name),
             Statement::Rollback {
@@ -86,7 +86,7 @@ impl TemporaryRelations {
                 ObjectType::Table | ObjectType::View | ObjectType::MaterializedView
             ) =>
             {
-                self.drop_relations(object_type, names, *cascade, catalog)
+                self.drop_relations(object_type, names, *cascade, catalog);
             }
             Statement::Drop {
                 object_type: ObjectType::Schema,

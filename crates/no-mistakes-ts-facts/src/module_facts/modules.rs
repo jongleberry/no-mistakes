@@ -57,7 +57,7 @@ pub(super) fn collect(semantic: &Semantic<'_>, facts: &mut TypeScriptModuleFacts
         }
         match node.kind() {
             AstKind::ImportDeclaration(value) if root_module => {
-                imports::collect(value, semantic, facts)
+                imports::collect(value, semantic, facts);
             }
             AstKind::TSImportType(value) => facts.imports.push(ModuleImport {
                 specifier: crate::ast::js_literal(&value.source).into_owned(),
@@ -70,10 +70,10 @@ pub(super) fn collect(semantic: &Semantic<'_>, facts: &mut TypeScriptModuleFacts
             AstKind::ExportFromDeclaration(value) if root_module => exports::from(value, facts),
             AstKind::ExportAllDeclaration(value) if root_module => exports::all(value, facts),
             AstKind::ExportNamedDeclaration(value) if root_module => {
-                exports::named(value, semantic, facts)
+                exports::named(value, semantic, facts);
             }
             AstKind::ExportDeclaration(value) if root_module => {
-                exports::inline(value, &inline_bindings, facts)
+                exports::inline(value, &inline_bindings, facts);
             }
             AstKind::ExportDefaultDeclaration(value) if root_module => {
                 exports::default(value, semantic, facts);
@@ -107,7 +107,7 @@ pub(super) fn collect(semantic: &Semantic<'_>, facts: &mut TypeScriptModuleFacts
             AstKind::IdentifierReference(value) => {
                 loads::indirect(value, node.id(), semantic, facts);
                 loads::created_escape(value, node.id(), semantic, &mut node_loaders, facts);
-                exports::commonjs_reference(value, node.id(), semantic, &mut assignments, facts)
+                exports::commonjs_reference(value, node.id(), semantic, &mut assignments, facts);
             }
             AstKind::TSExternalModuleDeclaration(_)
             | AstKind::TSNamespaceDeclaration(_)

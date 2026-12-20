@@ -10,7 +10,7 @@ impl MapperReads<'_, '_> {
         }
     }
 
-    fn visit_mapper_statements<'a>(&mut self, statements: &[Statement<'a>]) {
+    fn visit_mapper_statements(&mut self, statements: &[Statement<'_>]) {
         let mut previous = None;
         for statement in statements {
             if !previous.is_some_and(|prev| fresh_local_write(prev, statement)) {

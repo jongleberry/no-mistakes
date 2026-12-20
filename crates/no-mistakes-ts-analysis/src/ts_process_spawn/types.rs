@@ -50,8 +50,8 @@ pub fn extract_spawn_edges_from_visible(
     )
 }
 
-pub fn extract_spawn_edges_from_program<'a>(
-    program: &Program<'a>,
+pub fn extract_spawn_edges_from_program(
+    program: &Program<'_>,
     source: &str,
     file_path: &Path,
     root: &Path,
@@ -59,8 +59,8 @@ pub fn extract_spawn_edges_from_program<'a>(
     extract_spawn_edges_from_program_inner(program, source, file_path, root, None)
 }
 
-pub fn extract_spawn_edges_from_program_from_visible<'a>(
-    program: &Program<'a>,
+pub fn extract_spawn_edges_from_program_from_visible(
+    program: &Program<'_>,
     source: &str,
     file_path: &Path,
     root: &Path,
@@ -69,8 +69,8 @@ pub fn extract_spawn_edges_from_program_from_visible<'a>(
     extract_spawn_edges_from_program_inner(program, source, file_path, root, Some(visible_files))
 }
 
-fn extract_spawn_edges_from_program_inner<'a>(
-    program: &Program<'a>,
+fn extract_spawn_edges_from_program_inner(
+    program: &Program<'_>,
     source: &str,
     file_path: &Path,
     root: &Path,

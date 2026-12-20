@@ -82,7 +82,7 @@ impl FlowIndex {
         }
     }
 
-    pub(super) fn delete_field<'a>(&mut self, expr: &Expression<'a>) -> bool {
+    pub(super) fn delete_field(&mut self, expr: &Expression<'_>) -> bool {
         match unwrap_ast(expr) {
             Expression::StaticMemberExpression(m) => {
                 self.visit_expression(&m.object);
@@ -98,7 +98,7 @@ impl FlowIndex {
         true
     }
 
-    pub(super) fn replace_field<'a>(&mut self, expr: &AssignmentExpression<'a>) -> bool {
+    pub(super) fn replace_field(&mut self, expr: &AssignmentExpression<'_>) -> bool {
         let (object, field, computed) = match &expr.left {
             AssignmentTarget::StaticMemberExpression(m) => {
                 (&m.object, mask(&m.property.name), None)

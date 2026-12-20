@@ -21,7 +21,7 @@ impl FlowIndex {
             })
     }
 
-    pub(super) fn visit_if_flow<'a>(&mut self, stmt: &IfStatement<'a>) {
+    pub(super) fn visit_if_flow(&mut self, stmt: &IfStatement<'_>) {
         if self.in_cursor_switch()
             || (self.tracks_expression_paths()
                 && (has_expression_paths(&stmt.test) || self.has_joined_response()))
@@ -42,7 +42,7 @@ impl FlowIndex {
             })
     }
 
-    fn visit_expression_branches<'a>(&mut self, stmt: &IfStatement<'a>) {
+    fn visit_expression_branches(&mut self, stmt: &IfStatement<'_>) {
         let guard = self.leftovers_guard(&stmt.test);
         let mut test = self.expression_value(&stmt.test, false);
         let on_false = self.false_outcome(&mut test);
@@ -71,10 +71,10 @@ impl FlowIndex {
         }
     }
 
-    fn expression_arm<'a>(
+    fn expression_arm(
         &mut self,
         incoming: Option<State>,
-        stmt: &IfStatement<'a>,
+        stmt: &IfStatement<'_>,
         guard: &LeftoversGuard,
         consequent: bool,
     ) -> Option<State> {
@@ -91,13 +91,13 @@ impl FlowIndex {
         Some(self.expression_state())
     }
 
-    fn arm<'a>(&mut self, stmt: &Statement<'a>) {
+    fn arm(&mut self, stmt: &Statement<'_>) {
         self.push();
         self.visit_statement(stmt);
         self.pop();
     }
 
-    pub(super) fn visit_branches<'a>(&mut self, stmt: &IfStatement<'a>) {
+    pub(super) fn visit_branches(&mut self, stmt: &IfStatement<'_>) {
         // Start both arms with the same evidence, including the implicit else.
         let before = self.mutations.clone();
         let incoming = self.loop_arm_entry();

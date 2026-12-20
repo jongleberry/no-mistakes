@@ -1,0 +1,9 @@
+rules:
+  - rule: postgres-held-client-imported-calls
+    scope: repository
+    reportUnusedAllowEntries: report
+    include:
+      - "src/**/*.ts"
+    options:
+      allowModules:
+        - "redis"

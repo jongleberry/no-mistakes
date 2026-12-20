@@ -71,6 +71,7 @@ pub enum EnqueuePriority {
 #[derive(Debug, Clone)]
 pub struct SweepCall {
     pub case: String,
+    pub line: usize,
     /// Import specifier shown in findings. Resolution rewrites local imports to their module path.
     pub module: String,
     pub export: String,
@@ -78,6 +79,12 @@ pub struct SweepCall {
     pub identity: String,
     /// Whether the import specifier and export matched the configuration before resolution.
     pub configured: bool,
+    /// Whether the imported export name appeared in any `queues.singleFlight` entry.
+    pub matches_configured_name: bool,
+    /// Whether resolving a local module's defining export failed.
+    pub origin_unresolved: bool,
+    /// Export names encountered before resolution failed.
+    pub unresolved_exports: Vec<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -127,6 +134,10 @@ pub struct FileFacts {
     pub queue_exports: HashMap<String, String>,
     /// Values exported directly by a declaration in this module.
     pub exported_values: HashSet<String>,
+    /// Identifier initializers keyed by exported variable, resolved after all imports are known.
+    pub exported_initializers: HashMap<String, String>,
+    /// Local identifier referenced by `export default <ident>`.
+    pub default_export_alias: Option<String>,
     pub producers: Vec<ProducerSite>,
     pub workers: Vec<WorkerSite>,
     pub diagnostics: Vec<(usize, String)>,

@@ -1,8 +1,8 @@
 use crate::extract::ProducerSite;
 use crate::extract_model::{OrderingKey, QueueLibrary};
-use crate::graph_model::{CheckFinding, InternalProducer, InternalWorker};
+use crate::graph_model::{dedup_sorted, CheckFinding, InternalProducer, InternalWorker};
 use crate::source::relative_string;
-use crate::types::JobKey;
+use crate::types::{Diagnostic, DiagnosticKind, JobKey, Severity};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 
@@ -19,15 +19,20 @@ pub(crate) fn findings(
     producers: &HashMap<JobKey, Vec<&InternalProducer>>,
     workers: &[InternalWorker],
     tests: &dyn crate::TestScopeMatcher,
-) -> Vec<CheckFinding> {
+) -> (Vec<CheckFinding>, Vec<Diagnostic>) {
     let mut groups: ModuleGroups<'_> = BTreeMap::new();
     let mut configured_groups = BTreeSet::new();
+    let mut unresolved_sweeps = Vec::new();
     for worker in workers {
         let path = &worker.site.file;
         if worker.site.sweep_calls.is_empty() || tests.is_match(root, path) {
             continue;
         }
         for sweep in &worker.site.sweep_calls {
+            if sweep.origin_unresolved {
+                unresolved_sweeps.push((path, sweep));
+                continue;
+            }
             let identity = if sweep.identity.is_empty() {
                 sweep.module.as_str()
             } else {
@@ -67,11 +72,39 @@ pub(crate) fn findings(
             }
         }
     }
-    groups
+    let configured_exports: BTreeSet<&str> = configured_groups
+        .iter()
+        .map(|(_, export)| *export)
+        .collect();
+    let diagnostics = dedup_sorted(
+        unresolved_sweeps
+            .into_iter()
+            .filter(|(_, sweep)| {
+                sweep.configured
+                    || sweep.matches_configured_name
+                    || sweep
+                        .unresolved_exports
+                        .iter()
+                        .any(|name| configured_exports.contains(name.as_str()))
+            })
+            .map(|(path, sweep)| Diagnostic {
+                kind: DiagnosticKind::CheckAbstention,
+                severity: Severity::Warning,
+                file: relative_string(root, path),
+                line: sweep.line,
+                message: format!(
+                    "single-flight-ordering was not judged for `{}#{}` because its defining export did not resolve",
+                    sweep.module, sweep.export
+                ),
+            })
+            .collect(),
+    );
+    let findings = groups
         .into_iter()
         .filter(|(key, _)| configured_groups.contains(key))
         .filter_map(|((_, export), (module, sites))| finding(root, module, export, sites))
-        .collect()
+        .collect();
+    (findings, diagnostics)
 }
 
 fn finding(root: &Path, module: &str, export: &str, sites: LaneSites<'_>) -> Option<CheckFinding> {

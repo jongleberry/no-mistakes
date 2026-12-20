@@ -6,13 +6,14 @@ use sqlparser::tokenizer::{Location, Span};
 pub struct InventoryLockFact {
     pub category: String,
     pub fingerprint: String,
+    pub legacy_fingerprint: Option<String>,
     pub line: usize,
     pub column: usize,
     pub statement_start_line: usize,
     pub statement_start_column: usize,
     pub statement_end_line: usize,
     pub(crate) in_stored_routine: bool,
-    pub(crate) routine_origins: std::sync::Arc<[(usize, usize)]>,
+    pub routine_lock_line: usize,
     pub routine_statement: Option<(std::sync::Arc<str>, usize, usize, usize)>,
 }
 
@@ -21,21 +22,16 @@ impl InventoryLockFact {
         Self {
             category: category.to_owned(),
             fingerprint: format!("{category}:{statement}"),
+            legacy_fingerprint: None,
             line: at.line as usize,
             column: at.column as usize,
             statement_start_line: span.start.line as usize,
             statement_start_column: span.start.column as usize,
             statement_end_line: span.end.line as usize,
             in_stored_routine: false,
+            routine_lock_line: 0,
             routine_statement: None,
-            routine_origins: Default::default(),
         }
-    }
-
-    pub fn marker_line(&self, line: usize, column: usize) -> usize {
-        self.routine_statement.as_ref().map_or(line, |(sql, ..)| {
-            Self::source_line(sql, &self.routine_origins, line, column)
-        })
     }
 
     pub(crate) fn source_line(

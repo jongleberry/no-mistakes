@@ -60,7 +60,7 @@ fn collect_namespace(
             let name = node
                 .child_by_field_name("alias")
                 .or_else(|| children(node).next());
-            for name in name.into_iter() {
+            if let Some(name) = name {
                 let name = text(name, source);
                 let name = name.rsplit_once('\\').map_or(name, |(_, last)| last);
                 imported.insert(name.to_ascii_lowercase());
@@ -75,7 +75,7 @@ fn collect_namespace(
                 | "trait_declaration"
                 | "enum_declaration"
         ) {
-            for name in node.child_by_field_name("name").into_iter() {
+            if let Some(name) = node.child_by_field_name("name") {
                 symbols
                     .declarations
                     .insert(qualified(namespace, text(name, source)));

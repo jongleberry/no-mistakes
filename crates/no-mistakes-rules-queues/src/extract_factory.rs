@@ -1,10 +1,6 @@
-use crate::extract_helpers::{binding_name, export_name, static_string};
 use crate::extract_model::LocalQueue;
 use crate::extract_visitor::QueueVisitor;
-use oxc_ast::ast::{
-    Argument, CallExpression, Declaration, ExportAllDeclaration, ExportDeclaration,
-    ExportFromDeclaration, ExportNamedDeclaration, Expression,
-};
+use oxc_ast::ast::{Argument, CallExpression, Expression};
 pub(super) fn note_named_import(
     visitor: &mut QueueVisitor<'_>,
     imported: &str,
@@ -70,88 +66,6 @@ pub(super) fn note_queue_binding<'a>(
     );
     true
 }
-pub(super) fn note_export(visitor: &mut QueueVisitor<'_>, decl: &ExportNamedDeclaration<'_>) {
-    if decl.export_kind.is_type() {
-        return;
-    }
-    for spec in &decl.specifiers {
-        if spec.export_kind.is_type() {
-            continue;
-        }
-        let local = export_name(&spec.local);
-        let exported = export_name(&spec.exported);
-        if visitor.facts.queue_bindings.contains_key(&local) {
-            if let Some(queue_name) = visitor.facts.queue_bindings.get(&local).cloned() {
-                visitor
-                    .facts
-                    .queue_exports
-                    .insert(exported.clone(), queue_name);
-            }
-            visitor.facts.reexports.push((exported, local));
-            continue;
-        }
-        visitor.facts.reexports.push((exported, local));
-    }
-}
-pub(super) fn note_export_from(visitor: &mut QueueVisitor<'_>, decl: &ExportFromDeclaration<'_>) {
-    if decl.export_kind.is_type() {
-        return;
-    }
-    let specifier = no_mistakes_ts_facts::ast::js_literal(&decl.source);
-    for spec in &decl.specifiers {
-        if spec.export_kind.is_type() {
-            continue;
-        }
-        let imported = export_name(&spec.local);
-        let exported = export_name(&spec.exported);
-        // The exported name is not a local binding. Lookup follows it through `specifier`.
-        visitor
-            .facts
-            .export_from
-            .insert(exported.clone(), (specifier.to_string(), imported));
-        visitor.facts.reexports.push((exported.clone(), exported));
-    }
-}
-pub(super) fn note_export_all(visitor: &mut QueueVisitor<'_>, decl: &ExportAllDeclaration<'_>) {
-    // `export type *` and `export * as ns` do not re-export value names.
-    if decl.export_kind.is_type() || decl.exported.is_some() {
-        return;
-    }
-    visitor
-        .facts
-        .star_exports
-        .push(no_mistakes_ts_facts::ast::js_literal(&decl.source).into_owned());
-}
-pub(super) fn note_exported_declaration(
-    visitor: &mut QueueVisitor<'_>,
-    decl: &ExportDeclaration<'_>,
-) {
-    match &decl.declaration {
-        Declaration::VariableDeclaration(var_decl) => {
-            for declarator in &var_decl.declarations {
-                let Some(name) = binding_name(&declarator.id) else {
-                    continue;
-                };
-                visitor.facts.exported_values.insert(name.clone());
-                if let Some(value) = declarator.init.as_ref().and_then(static_string) {
-                    visitor.facts.exported_strings.insert(name, value);
-                }
-            }
-        }
-        Declaration::FunctionDeclaration(function) => {
-            if let Some(id) = &function.id {
-                visitor.facts.exported_values.insert(id.name.to_string());
-            }
-        }
-        Declaration::ClassDeclaration(class) => {
-            if let Some(id) = &class.id {
-                visitor.facts.exported_values.insert(id.name.to_string());
-            }
-        }
-        _ => {}
-    }
-}
-
 fn queue_name_index(visitor: &QueueVisitor<'_>, imported: &str) -> Option<usize> {
     if let Some(spec) = visitor
         .roles
@@ -178,6 +92,8 @@ pub(crate) fn identifier_arg(arg: &Argument<'_>) -> Option<String> {
 mod calls;
 #[path = "extract_factory_dedup.rs"]
 mod dedup;
+#[path = "extract_factory_exports.rs"]
+mod exports;
 #[path = "extract_factory_index.rs"]
 #[doc(hidden)]
 pub mod index;
@@ -188,6 +104,9 @@ mod scope;
 
 pub(super) use calls::{note_factory_call, note_wait, scheduler_factories};
 pub(super) use dedup::{dedup_id_token, note_self_dedup, visit_variable_declaration};
+pub(super) use exports::{
+    note_export, note_export_all, note_export_default, note_export_from, note_exported_declaration,
+};
 pub(super) use index::queue_index;
 pub(super) use job_scope::{visit_arrow, visit_function, visit_switch};
 pub(super) use scope::{visit_block, visit_body, visit_catch, visit_class};

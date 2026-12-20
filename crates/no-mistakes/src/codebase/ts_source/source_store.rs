@@ -2,7 +2,7 @@ use super::{FileId, FileInventory};
 use dashmap::{DashMap, DashSet};
 use std::cell::Cell;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::AtomicUsize;
 use std::sync::{Arc, OnceLock};
 mod config_locations;
 mod disable_comments;
@@ -12,6 +12,7 @@ mod json;
 pub use json::{JsonLoadError, JsonParseOutcome};
 mod go;
 mod optional;
+mod ports;
 mod positional_yaml;
 mod read;
 mod regular_paths;
@@ -29,10 +30,7 @@ use validation::ValidatedPathCache;
 type JsonParseSlots = DashMap<PathBuf, Arc<OnceLock<JsonParseOutcome>>>;
 type YamlDocumentSlots = DashMap<(PathBuf, yaml::YamlProjection), Arc<OnceLock<yaml::CachedYaml>>>;
 type SupplementalReadSlots = DashMap<PathBuf, Arc<OnceLock<SourceReadOutcome>>>;
-/// Lazy request-scoped source storage for a frozen file inventory.
-///
-/// Each logical file is read at most once. Successful text and failures are
-/// both retained until the request is dropped.
+/// Request-local inventory retaining successful reads and failures until drop.
 #[doc(hidden)]
 pub struct SourceStore {
     inventory: Arc<FileInventory>,
@@ -42,6 +40,7 @@ pub struct SourceStore {
     reads: Vec<OnceLock<SourceReadOutcome>>,
     pub(crate) rust_scans:
         OnceLock<crate::codebase::rules::test_no_live_repository_scan::rust::RustScans>,
+    ports: OnceLock<ports::Slots>,
     go: OnceLock<go::Slots>,
     rust_complexity: OnceLock<rust_complexity::Slots>,
     duplication_tokens: OnceLock<duplication::Slots>,
@@ -59,7 +58,7 @@ pub struct SourceStore {
     guarded_workflows: DashSet<PathBuf>,
     trusted_regular_paths: DashSet<PathBuf>,
     physical_reads: AtomicUsize,
-    rust_parse_count: AtomicUsize,
+    rust_parses: rust_parses::RustParses,
     json_parse_count: AtomicUsize,
     yaml_parse_count: AtomicUsize,
 }
@@ -81,6 +80,7 @@ impl SourceStore {
             observer,
             reads,
             rust_scans: OnceLock::new(),
+            ports: OnceLock::new(),
             go: OnceLock::new(),
             rust_complexity: OnceLock::new(),
             duplication_tokens: OnceLock::new(),
@@ -98,7 +98,7 @@ impl SourceStore {
             guarded_workflows: DashSet::new(),
             trusted_regular_paths: DashSet::new(),
             physical_reads: AtomicUsize::new(0),
-            rust_parse_count: AtomicUsize::new(0),
+            rust_parses: Default::default(),
             json_parse_count: AtomicUsize::new(0),
             yaml_parse_count: AtomicUsize::new(0),
         }
@@ -180,17 +180,6 @@ impl SourceStore {
             self.increment("source.cache_hits", 1);
         }
         result
-    }
-    #[doc(hidden)]
-    pub fn physical_read_count(&self) -> usize {
-        self.physical_reads.load(Ordering::Relaxed)
-    }
-    fn record_source_read(&self, path: &Path) {
-        self.physical_reads.fetch_add(1, Ordering::Relaxed);
-        self.increment("source.reads", 1);
-        if let Some(observer) = &self.observer {
-            observer.record_source_read(path);
-        }
     }
     fn increment(&self, metric: &'static str, amount: u64) {
         if let Some(observer) = &self.observer {

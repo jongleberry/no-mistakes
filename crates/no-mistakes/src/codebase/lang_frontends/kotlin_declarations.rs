@@ -5,13 +5,13 @@ pub(super) fn declarations(root: Node<'_>, source: &str, symbols: &mut KotlinSym
     for child in named_children(root) {
         match child.kind() {
             "package_header" => {
-                for namespace in named_children(child).into_iter().next().into_iter() {
+                if let Some(namespace) = named_children(child).into_iter().next() {
                     symbols.namespace = qualified_name(namespace, source);
                 }
             }
             "import" if !has_token(child, "*") => {
                 let children = named_children(child);
-                for (path, alias) in children.split_first().into_iter() {
+                if let Some((path, alias)) = children.split_first() {
                     let qualified = qualified_name(*path, source);
                     let (namespace, symbol) =
                         qualified.rsplit_once('.').unwrap_or(("", &qualified));
@@ -23,7 +23,7 @@ pub(super) fn declarations(root: Node<'_>, source: &str, symbols: &mut KotlinSym
                 }
             }
             "import" => {
-                for path in named_children(child).first().into_iter() {
+                if let Some(path) = named_children(child).first() {
                     symbols.star_imports.insert(qualified_name(*path, source));
                 }
             }

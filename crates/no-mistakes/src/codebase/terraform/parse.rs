@@ -25,7 +25,7 @@ pub(super) fn parse_source(source: &str, path: &Path) -> Option<TerraformFileFac
 
     let mut blocks = Vec::new();
     let mut references = Vec::new();
-    for structure in body.iter() {
+    for structure in &body {
         if let Structure::Block(block) = structure {
             handle_block(block, path, &module_dir, &mut blocks, &mut references);
         }
@@ -109,7 +109,7 @@ fn handle_block(
             collect_body_refs(&block.body, path, &addr, references, &[]);
         }
         "locals" => {
-            for structure in block.body.iter() {
+            for structure in &block.body {
                 if let Structure::Attribute(attr) = structure {
                     let addr = format!("local.{}", attr.key.as_str());
                     blocks.push(TerraformBlock {
@@ -132,7 +132,7 @@ fn handle_block(
 /// Resolve a `module` block's `source` to a local directory, if it is a relative
 /// or absolute filesystem path (registry/remote sources return `None`).
 fn module_source(body: &Body, module_dir: &Path) -> Option<PathBuf> {
-    for structure in body.iter() {
+    for structure in body {
         if let Structure::Attribute(attr) = structure {
             if attr.key.as_str() == "source" {
                 if let Expression::String(source) = &attr.expr {
@@ -152,7 +152,7 @@ fn module_source(body: &Body, module_dir: &Path) -> Option<PathBuf> {
 
 /// Addresses referenced by an `output` block's `value` attribute.
 fn value_refs(body: &Body) -> Vec<TfAddr> {
-    for structure in body.iter() {
+    for structure in body {
         if let Structure::Attribute(attr) = structure {
             if attr.key.as_str() == "value" {
                 let mut sink = Vec::new();

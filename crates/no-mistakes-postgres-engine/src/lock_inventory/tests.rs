@@ -20,7 +20,7 @@ fn report(scenario: &str, file: &str) -> LockInventoryReport {
     );
     let mut row = FileInventory::default();
     let helpers = LockHelperNames::new(["reserveJob".into()].into());
-    record_sql_statement(&mut row, &facts, &helpers, Some(&sql));
+    record_sql_statement(&mut row, &facts, &helpers, Some(&sql), None);
     build_report("baseline.json", false, None, vec![(file.to_owned(), row)])
 }
 
@@ -135,7 +135,7 @@ fn native_parse_failure_without_occurrences_uses_statement_origin() {
     };
     let mut row = FileInventory::default();
     let helpers = LockHelperNames::new(Default::default());
-    record_sql_statement(&mut row, &facts, &helpers, None);
+    record_sql_statement(&mut row, &facts, &helpers, None, None);
     assert!(row.native_scan_failed);
     assert_eq!(row.parse_failure_lines.into_iter().collect::<Vec<_>>(), [4]);
     assert_eq!(
@@ -170,7 +170,7 @@ fn wrapped_call_and_multiline_sql_gap_fingerprints_are_stable_and_distinct() {
             false,
         );
         let mut row = FileInventory::default();
-        record_sql_statement(&mut row, &facts, &helpers, Some(sql));
+        record_sql_statement(&mut row, &facts, &helpers, Some(sql), None);
         row.gaps[0].fingerprint.clone()
     };
     assert_ne!(collect_gap(first_sql), collect_gap(second_sql));
@@ -199,7 +199,7 @@ fn wrapped_call_and_multiline_sql_gap_fingerprints_are_stable_and_distinct() {
             false,
         );
         let mut row = FileInventory::default();
-        record_sql_statement(&mut row, &facts, &helpers, Some(sql));
+        record_sql_statement(&mut row, &facts, &helpers, Some(sql), None);
         row.gaps
             .into_iter()
             .find(|gap| gap.reason == ROUTINE_GAP)

@@ -5,7 +5,7 @@ use crate::extract_model::{
     WorkerSite,
 };
 use crate::graph_model::{InternalProducer, InternalWorker};
-use crate::types::{JobKey, QueueKey};
+use crate::types::{DiagnosticKind, JobKey, QueueKey};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
@@ -58,7 +58,7 @@ fn producer(root: &Path, job: &str, key: &str, line: usize) -> InternalProducer 
     }
 }
 
-fn worker(root: &Path, queue: &QueueKey, job: &str, configured: bool) -> InternalWorker {
+fn worker_with_sweep(root: &Path, queue: &QueueKey, job: &str, sweep: SweepCall) -> InternalWorker {
     InternalWorker {
         site: WorkerSite {
             file: root.join(format!("{job}.worker.ts")),
@@ -68,18 +68,31 @@ fn worker(root: &Path, queue: &QueueKey, job: &str, configured: bool) -> Interna
             jobs: vec![job.to_string()],
             processor_specifier: None,
             processor_file: None,
-            sweep_calls: vec![SweepCall {
-                case: job.to_string(),
-                module: "shared/maintenance.ts".to_string(),
-                export: "sweep".to_string(),
-                identity: "file:/shared/maintenance.ts".to_string(),
-                configured,
-            }],
+            sweep_calls: vec![sweep],
             wildcard: false,
         },
         queue: Some(queue.clone()),
         reachable_files: HashSet::new(),
     }
+}
+
+fn worker(root: &Path, queue: &QueueKey, job: &str, configured: bool) -> InternalWorker {
+    worker_with_sweep(
+        root,
+        queue,
+        job,
+        SweepCall {
+            case: job.to_string(),
+            line: 1,
+            module: "shared/maintenance.ts".to_string(),
+            export: "sweep".to_string(),
+            identity: "file:/shared/maintenance.ts".to_string(),
+            configured,
+            matches_configured_name: configured,
+            origin_unresolved: false,
+            unresolved_exports: Vec::new(),
+        },
+    )
 }
 
 #[test]
@@ -103,8 +116,87 @@ fn one_configured_sweep_anchors_resolved_module_outside_ordering_lanes() {
         worker(root, &queue, "family", false),
     ];
 
-    let report = findings(root, &producers, &workers, &EmptyTestScope);
+    let (report, diagnostics) = findings(root, &producers, &workers, &EmptyTestScope);
 
     assert_eq!(report.len(), 1);
     assert!(report[0].message.contains("shared/maintenance.ts#sweep"));
+    assert!(diagnostics.is_empty());
+}
+
+#[test]
+fn unresolved_origin_emits_abstention_only_for_configured_matches() {
+    let root = Path::new("/repo");
+    let queue = QueueKey {
+        queue_file: root.join("queue.ts"),
+        queue_name: "maintenance".to_string(),
+    };
+    let daily = producer(root, "daily", "cleanup", 1);
+    let family = producer(root, "family", "retention", 1);
+    let key = |job: &str| JobKey {
+        queue_file: queue.queue_file.clone(),
+        queue_name: queue.queue_name.clone(),
+        job: job.to_string(),
+    };
+    let producers = HashMap::from([(key("daily"), vec![&daily]), (key("family"), vec![&family])]);
+    let workers = vec![
+        worker_with_sweep(
+            root,
+            &queue,
+            "daily",
+            SweepCall {
+                case: "daily".to_string(),
+                line: 4,
+                module: "shared/index.ts".to_string(),
+                export: "sweep".to_string(),
+                identity: "unresolved-origin:shared/index.ts:sweep".to_string(),
+                configured: true,
+                matches_configured_name: true,
+                origin_unresolved: true,
+                unresolved_exports: vec!["sweep".to_string()],
+            },
+        ),
+        worker_with_sweep(
+            root,
+            &queue,
+            "family",
+            SweepCall {
+                case: "family".to_string(),
+                line: 8,
+                module: "shared/alias.ts".to_string(),
+                export: "tidy".to_string(),
+                identity: "unresolved-origin:shared/alias.ts:tidy".to_string(),
+                configured: false,
+                matches_configured_name: false,
+                origin_unresolved: true,
+                unresolved_exports: vec!["sweep".to_string(), "tidy".to_string()],
+            },
+        ),
+        worker_with_sweep(
+            root,
+            &queue,
+            "other",
+            SweepCall {
+                case: "other".to_string(),
+                line: 12,
+                module: "shared/helper.ts".to_string(),
+                export: "log".to_string(),
+                identity: "unresolved-origin:shared/helper.ts:log".to_string(),
+                configured: false,
+                matches_configured_name: false,
+                origin_unresolved: true,
+                unresolved_exports: vec!["log".to_string(), "missing".to_string()],
+            },
+        ),
+        worker(root, &queue, "anchor", true),
+    ];
+
+    let (report, diagnostics) = findings(root, &producers, &workers, &EmptyTestScope);
+
+    assert!(report.is_empty());
+    assert_eq!(diagnostics.len(), 2);
+    assert!(diagnostics
+        .iter()
+        .all(|diag| diag.kind == DiagnosticKind::CheckAbstention));
+    assert!(diagnostics[0].message.contains("shared/index.ts#sweep"));
+    assert!(diagnostics[1].message.contains("shared/alias.ts#tidy"));
 }

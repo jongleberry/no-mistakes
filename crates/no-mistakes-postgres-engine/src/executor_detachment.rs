@@ -33,7 +33,7 @@ pub fn invoked_reference<'e, 'a>(call: &'e CallExpression<'a>) -> Option<&'e Exp
 pub fn tag_references<'e, 'a>(tag: &'e Expression<'a>, out: &mut Vec<&'e Expression<'a>>) {
     match tag.get_inner_expression() {
         Expression::SequenceExpression(sequence) => {
-            for last in sequence.expressions.last().into_iter() {
+            if let Some(last) = sequence.expressions.last() {
                 tag_references(last, out);
             }
         }

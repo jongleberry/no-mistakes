@@ -12,6 +12,16 @@ struct QueryParamState {
 }
 
 impl ServerRouteVisitor<'_> {
+    pub(super) fn query_params_from_handler(&self, expr: &Expression<'_>) -> Vec<String> {
+        let mut params = BTreeSet::new();
+        collect_query_params_from_handler_expression(
+            expr,
+            &mut params,
+            &self.named_handler_query_params,
+        );
+        params.into_iter().collect()
+    }
+
     pub(super) fn query_params_from_call(
         &self,
         call: &oxc_ast::ast::CallExpression<'_>,

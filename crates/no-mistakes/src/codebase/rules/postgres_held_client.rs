@@ -19,6 +19,7 @@ mod project_calls;
 #[cfg(test)]
 mod project_calls_tests;
 mod project_facts;
+mod project_facts_bun;
 
 pub use self::options::checkout_methods;
 pub(crate) use self::options::validate_options;

@@ -10,7 +10,13 @@ Use this rule when HTTP call edges should bind to a different route module than 
 
 When `backendPattern` and `registerObject` are both non-empty, HTTP route extraction uses those values instead of `route-consistency`'s `backendPattern` and `backendRegisterObject`. If either field is empty, HTTP extraction keeps the `route-consistency` value for that field. An invalid glob installs no extractor from this rule.
 
-Definitions are literal verb registrations on `registerObject` in files that match the glob, the same shape `route-consistency` reads. A non-literal path contributes no definition. Next `route.ts` handlers are still taken from `route-consistency`'s `frontendRoot` when that field is set. `route` edges ignore this rule and keep reading `route-consistency`.
+Definitions are literal verb registrations on `registerObject`, or static keys
+in `<registerObject>.serve({ routes: { ... } })` (such as `Bun.serve({ routes })`
+with `registerObject: Bun`), in files that match the glob — the same shape
+`route-consistency` reads. A non-literal path contributes no definition. Next
+`route.ts` handlers are still taken from `route-consistency`'s `frontendRoot`
+when that field is set. `route` edges ignore this rule and keep reading
+`route-consistency`.
 
 ## Valid example
 

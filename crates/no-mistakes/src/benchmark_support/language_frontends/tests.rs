@@ -2,7 +2,8 @@ use super::*;
 
 const EXPECTED_FILES: usize = 244;
 const EXPECTED_PARSED: usize = 71;
-const EXPECTED_IMPORTS: usize = 67;
+// The renamed self::mail::Welcome and its re-export share one source path.
+const EXPECTED_IMPORTS: usize = 66;
 const EXPECTED_ENQUEUES: usize = 7;
 const EXPECTED_WORKERS: usize = 6;
 const EXPECTED_ROUTES: usize = 89;

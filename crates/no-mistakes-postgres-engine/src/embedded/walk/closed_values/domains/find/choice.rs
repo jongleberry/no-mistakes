@@ -67,7 +67,7 @@ impl ScopeVisitor<'_> {
                     column
                         .values
                         .iter()
-                        .any(|s| (s == &key) == (i == 0))
+                        .any(|s| (s == key) == (i == 0))
                         .then_some(value)
                 })
                 .collect(),

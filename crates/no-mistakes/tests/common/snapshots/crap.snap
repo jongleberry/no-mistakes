@@ -124,7 +124,31 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "src/Branch.cs",
-          "line": 4,
+          "line": 10,
+          "message": "function `Branch::operator+` has CRAP score 4.12 (complexity 3, 50.0% line coverage), above limit 2; add tests or simplify branching",
+          "rule": "crap",
+          "sourceLine": "public static Branch operator +(Branch left, Branch right) {",
+          "target": "Branch::operator+"
+        },
+        {
+          "file": "src/Branch.cs",
+          "line": 14,
+          "message": "function `Branch::operator int` has CRAP score 4.12 (complexity 3, 50.0% line coverage), above limit 2; add tests or simplify branching",
+          "rule": "crap",
+          "sourceLine": "public static explicit operator int(Branch value) {",
+          "target": "Branch::operator int"
+        },
+        {
+          "file": "src/Branch.cs",
+          "line": 18,
+          "message": "function `Branch::~Branch` has CRAP score 3.00 (complexity 3, 100.0% line coverage), above limit 2; add tests or simplify branching",
+          "rule": "crap",
+          "sourceLine": "~Branch() {",
+          "target": "Branch::~Branch"
+        },
+        {
+          "file": "src/Branch.cs",
+          "line": 5,
           "message": "function `Branch::Pick` has CRAP score 4.12 (complexity 3, 50.0% line coverage), above limit 2; add tests or simplify branching",
           "rule": "crap",
           "sourceLine": "int Pick(string value) {",

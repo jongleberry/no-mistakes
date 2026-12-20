@@ -22,3 +22,36 @@ func preparedOnly() {
     var request = URLRequest(url: URL(string: "/unsent")!)
     request.httpMethod = "POST"
 }
+func branchedMethods(_ isCreate: Bool) async throws {
+    var request = URLRequest(url: URL(string: "/branched")!)
+    if isCreate {
+        request.httpMethod = "POST"
+    } else {
+        request.httpMethod = "PUT"
+    }
+    _ = try await URLSession.shared.data(for: request)
+}
+func singleBranchMethod(_ remove: Bool) async throws {
+    var request = URLRequest(url: URL(string: "/maybe-delete")!)
+    if remove {
+        request.httpMethod = "DELETE"
+    }
+    _ = try await URLSession.shared.data(for: request)
+}
+func switchMethod(_ mode: Int) async throws {
+    var request = URLRequest(url: URL(string: "/switched")!)
+    switch mode {
+    case 0:
+        request.httpMethod = "HEAD"
+    default:
+        request.httpMethod = "OPTIONS"
+    }
+    _ = try await URLSession.shared.data(for: request)
+}
+func repeatedSends() async throws {
+    var request = URLRequest(url: URL(string: "/repeated")!)
+    request.httpMethod = "POST"
+    _ = try await URLSession.shared.data(for: request)
+    request.httpMethod = "PATCH"
+    _ = try await URLSession.shared.data(for: request)
+}

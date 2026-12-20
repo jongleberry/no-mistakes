@@ -1,0 +1,164 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "allowed": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "config": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".no-mistakes.yml",
+          "line": 12,
+          "message": "entrypoint-effect-barrier: barrier `./cache.mjs` export `missing` resolves to no repository callable",
+          "rule": "entrypoint-effect-barrier",
+          "sourceLine": "- { module: './cache.mjs', export: missing }",
+          "target": "./cache.mjs#missing"
+        },
+        {
+          "file": ".no-mistakes.yml",
+          "line": 9,
+          "message": "entrypoint-effect-barrier: entrypoints pattern `src/missing/**/*.mts` matched no files",
+          "rule": "entrypoint-effect-barrier",
+          "sourceLine": "entrypoints: [src/missing/**/*.mts]",
+          "target": "src/missing/**/*.mts"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "mixed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/handlers/users.mts",
+          "import": "readUser",
+          "line": 5,
+          "message": "request handler reaches a configured effect without passing through a configured barrier; route through the barrier or add a justified allowance: handler `src/handlers/users.mts#handler` reaches `postgres` via handler → handler/loader → readUser",
+          "rule": "entrypoint-effect-barrier",
+          "sourceLine": "const loader = () => readUser('viewer');",
+          "target": "postgres: handler → handler/loader → readUser"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "no-roots": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "entrypoint-effect-barrier",
+          "file": "src/handlers/users.mts",
+          "message": "parsing src/handlers/users.mts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `}` but found `EOF`\", labels: [LabeledSpan { label: Some(\"`}` expected\"), span: Span { start: 27, end: 27 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "no-sinks": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "entrypoint-effect-barrier",
+          "file": "src/handlers/users.mts",
+          "message": "parsing src/handlers/users.mts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `}` but found `EOF`\", labels: [LabeledSpan { label: Some(\"`}` expected\"), span: Span { start: 27, end: 27 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "reaches": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/handlers/registered.mts",
+          "import": "readUser",
+          "line": 9,
+          "message": "request handler reaches a configured effect without passing through a configured barrier; route through the barrier or add a justified allowance: handler `src/handlers/registered.mts` reaches `postgres` via module → <anonymous:1> → readUser",
+          "rule": "entrypoint-effect-barrier",
+          "sourceLine": "router.get('/registered', async () => readUser('registered'));",
+          "target": "postgres: module → <anonymous:1> → readUser"
+        },
+        {
+          "file": "src/handlers/routes.mts",
+          "import": "readUser",
+          "line": 10,
+          "message": "request handler reaches a configured effect without passing through a configured barrier; route through the barrier or add a justified allowance: handler `src/handlers/routes.mts#helperHandler` reaches `postgres` via helperHandler → helperRead → readUser",
+          "rule": "entrypoint-effect-barrier",
+          "sourceLine": "return readUser('helper');",
+          "target": "postgres: helperHandler → helperRead → readUser"
+        },
+        {
+          "file": "src/handlers/routes.mts",
+          "import": "readUser",
+          "line": 44,
+          "message": "request handler reaches a configured effect without passing through a configured barrier; route through the barrier or add a justified allowance: handler `src/handlers/routes.mts#ungatedCallbackHandler` reaches `postgres` via ungatedCallbackHandler → ungatedCallbackHandler/<anonymous:2> → readUser",
+          "rule": "entrypoint-effect-barrier",
+          "sourceLine": "return executeUngated(() => readUser('ungated'));",
+          "target": "postgres: ungatedCallbackHandler → ungatedCallbackHandler/<anonymous:2> → readUser"
+        },
+        {
+          "file": "src/handlers/routes.mts",
+          "import": "readUser",
+          "line": 47,
+          "message": "request handler reaches a configured effect without passing through a configured barrier; route through the barrier or add a justified allowance: handler `src/handlers/routes.mts#arrowHandler` reaches `postgres` via arrowHandler → readUser",
+          "rule": "entrypoint-effect-barrier",
+          "sourceLine": "export const arrowHandler = async () => readUser('arrow');",
+          "target": "postgres: arrowHandler → readUser"
+        },
+        {
+          "file": "src/handlers/routes.mts",
+          "import": "readUser",
+          "line": 6,
+          "message": "request handler reaches a configured effect without passing through a configured barrier; route through the barrier or add a justified allowance: handler `src/handlers/routes.mts#directHandler` reaches `postgres` via directHandler → readUser",
+          "rule": "entrypoint-effect-barrier",
+          "sourceLine": "return readUser('direct');",
+          "target": "postgres: directHandler → readUser"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

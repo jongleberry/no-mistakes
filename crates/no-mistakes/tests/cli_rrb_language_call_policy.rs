@@ -451,10 +451,15 @@ fn queue_single_flight_check_json_snapshot() {
         "shared",
         "module-same",
         "module-distinct",
+        "module-reexport",
+        "module-reexport-counter",
         "dynamic-disjoint",
         "dynamic-alias",
         "dynamic-ambiguous",
         "bullmq-counter",
+        "cross-library-bullmq-counter",
+        "cross-library-factory",
+        "cross-library-glide",
     ]
     .into_iter()
     .map(|name| {

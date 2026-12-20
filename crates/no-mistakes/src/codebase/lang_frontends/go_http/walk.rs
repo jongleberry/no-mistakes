@@ -97,20 +97,26 @@ fn first_router_param(func: Node<'_>, source: &str) -> (usize, String) {
         return (0, String::new());
     };
     let mut pc = params.walk();
-    for (idx, param) in params
+    let mut arg_idx = 0;
+    for param in params
         .named_children(&mut pc)
         .filter(|n| n.kind() == "parameter_declaration")
-        .enumerate()
     {
         let ty = param
             .child_by_field_name("type")
             .and_then(|t| source.get(t.byte_range()))
             .unwrap_or("");
+        let mut inner = param.walk();
+        let names: Vec<_> = param.children_by_field_name("name", &mut inner).collect();
         if is_router_type(ty) {
-            if let Some(n) = param.child_by_field_name("name") {
-                return (idx, source.get(n.byte_range()).unwrap_or("").to_string());
+            if let Some(n) = names.first() {
+                return (
+                    arg_idx,
+                    source.get(n.byte_range()).unwrap_or("").to_string(),
+                );
             }
         }
+        arg_idx += names.len().max(1);
     }
     (0, String::new())
 }

@@ -16,6 +16,7 @@ fn analyze_contracts_matches_same_path_routes_by_fetch_method() {
                 query_params: vec!["sort".to_string()],
                 framework: crate::server_routes::types::Framework::Express,
                 matching_paths: Vec::new(),
+                implicit_head: false,
             },
             ServerRoute {
                 file: "server.ts".to_string(),
@@ -26,6 +27,7 @@ fn analyze_contracts_matches_same_path_routes_by_fetch_method() {
                 query_params: vec!["include".to_string()],
                 framework: crate::server_routes::types::Framework::Express,
                 matching_paths: Vec::new(),
+                implicit_head: false,
             },
         ],
         edges: Vec::new(),
@@ -59,6 +61,7 @@ fn analyze_contracts_applies_filters_to_client_scan() {
             query_params: vec!["include".to_string(), "sort".to_string()],
             framework: crate::server_routes::types::Framework::Express,
             matching_paths: Vec::new(),
+            implicit_head: false,
         }],
         edges: Vec::new(),
         diagnostics: Vec::new(),

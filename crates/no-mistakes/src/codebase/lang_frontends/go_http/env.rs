@@ -34,6 +34,21 @@ pub(super) fn string_literal(node: Node<'_>, source: &str) -> Option<String> {
     }
 }
 
+pub(super) fn mux_verb(name: &str) -> Option<&'static str> {
+    match name {
+        "Get" | "GET" => Some("GET"),
+        "Post" | "POST" => Some("POST"),
+        "Put" | "PUT" => Some("PUT"),
+        "Patch" | "PATCH" => Some("PATCH"),
+        "Delete" | "DELETE" => Some("DELETE"),
+        "Head" | "HEAD" => Some("HEAD"),
+        "Options" | "OPTIONS" => Some("OPTIONS"),
+        "Connect" | "CONNECT" => Some("CONNECT"),
+        "Trace" | "TRACE" => Some("TRACE"),
+        _ => None,
+    }
+}
+
 pub(super) fn parse_go_pattern(raw: &str) -> Option<(String, String)> {
     let trimmed = raw.trim();
     if let Some((verb, rest)) = trimmed.split_once(char::is_whitespace) {

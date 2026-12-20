@@ -5,7 +5,9 @@ use no_mistakes_rule_kernel::finding::RuleFinding;
 
 mod csharp;
 mod csharp_eval;
+mod csharp_locals;
 mod go;
+mod go_assign;
 mod go_eval;
 mod swift;
 mod swift_eval;
@@ -14,6 +16,7 @@ mod swift_eval;
 pub(super) enum PathKind {
     // Depth 0 means outside a fixture dir; >= 1 means inside a fixture dir.
     Root(&'static str, usize),
+    WildcardRoot(&'static str),
     OwnedTemp(usize),
     Unresolved,
     Other,
@@ -23,7 +26,7 @@ pub(super) enum PathKind {
 impl PathKind {
     pub(super) fn is_live(self) -> Option<&'static str> {
         match self {
-            Self::Root(origin, 0) => Some(origin),
+            Self::Root(origin, 0) | Self::WildcardRoot(origin) => Some(origin),
             Self::Unresolved => Some(UNRESOLVED),
             Self::Root(..) | Self::OwnedTemp(_) | Self::Other | Self::FileManager => None,
         }
@@ -84,6 +87,9 @@ pub(super) fn extend(base: PathKind, suffix: &str, dirs: &[&str]) -> PathKind {
                 match seg {
                     "" | "." => {}
                     ".." => depth = depth.saturating_sub(1),
+                    _ if depth == 0 && seg.contains(['*', '?', '[', '{']) => {
+                        return PathKind::WildcardRoot(origin);
+                    }
                     _ if depth > 0 || dirs.contains(&seg) => depth += 1,
                     _ => {}
                 }

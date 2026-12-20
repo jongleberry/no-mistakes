@@ -1,16 +1,9 @@
-use super::go_eval::{check_scan_call, collect_imports, eval_expr};
+use super::go_assign::bind_assign;
+use super::go_eval::{check_scan_call, collect_imports, eval_expr, GoImports};
 use super::{unanalyzable, PathKind};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::{HashMap, HashSet};
 use tree_sitter::{Node, Parser};
-
-#[derive(Default)]
-pub(super) struct GoImports {
-    pub(super) os: HashSet<String>,
-    pub(super) filepath: HashSet<String>,
-    pub(super) ioutil: HashSet<String>,
-    pub(super) testing: HashSet<String>,
-}
 
 pub(super) struct GoCtx<'a> {
     pub(super) source: &'a str,
@@ -28,22 +21,25 @@ pub(super) fn scan(
     parser
         .set_language(&tree_sitter_go::LANGUAGE.into())
         .expect("compatible Go grammar");
-    let Some(tree) = parser.parse(source, None) else {
-        return (
-            Vec::new(),
-            vec![unanalyzable(display, 1, "failed to parse Go file".into())],
-        );
+    let tree = match parser.parse(source, None) {
+        Some(t) if !t.root_node().has_error() => t,
+        Some(_) => {
+            return (
+                Vec::new(),
+                vec![unanalyzable(
+                    display,
+                    1,
+                    "incomplete or invalid Go syntax tree".into(),
+                )],
+            );
+        }
+        None => {
+            return (
+                Vec::new(),
+                vec![unanalyzable(display, 1, "failed to parse Go file".into())],
+            );
+        }
     };
-    if tree.root_node().has_error() {
-        return (
-            Vec::new(),
-            vec![unanalyzable(
-                display,
-                1,
-                "incomplete or invalid Go syntax tree".into(),
-            )],
-        );
-    }
     let imp = collect_imports(tree.root_node(), source);
     let helpers = collect_helper_returns(tree.root_node(), source, &imp, dirs);
     let ctx = GoCtx {
@@ -54,24 +50,28 @@ pub(super) fn scan(
     };
     let mut findings = Vec::new();
     let mut cursor = tree.root_node().walk();
-    for child in tree.root_node().named_children(&mut cursor) {
-        if child.kind() != "function_declaration" {
-            continue;
-        }
+    for child in tree
+        .root_node()
+        .named_children(&mut cursor)
+        .filter(|n| n.kind() == "function_declaration")
+    {
         let name = child
             .child_by_field_name("name")
             .and_then(|n| source.get(n.byte_range()))
             .unwrap_or("");
-        if !(name.starts_with("Test") || name.starts_with("Benchmark") || name.starts_with("Fuzz"))
-        {
-            continue;
+        let is_test =
+            name.starts_with("Test") || name.starts_with("Benchmark") || name.starts_with("Fuzz");
+        if let Some(body) = is_test.then(|| child.child_by_field_name("body")).flatten() {
+            let t_names = testing_t_set(child, source, &imp.testing);
+            visit_body(
+                body,
+                display,
+                &ctx,
+                &t_names,
+                &mut HashMap::new(),
+                &mut findings,
+            );
         }
-        let Some(body) = child.child_by_field_name("body") else {
-            continue;
-        };
-        let t_names = testing_t_set(child, source, &imp.testing);
-        let mut locals = HashMap::new();
-        visit_body(body, display, &ctx, &t_names, &mut locals, &mut findings);
     }
     (findings, Vec::new())
 }
@@ -97,39 +97,38 @@ fn collect_helper_returns(
     };
     let mut map = HashMap::new();
     let mut cursor = root.walk();
-    for child in root.named_children(&mut cursor) {
-        if child.kind() != "function_declaration" {
-            continue;
-        }
-        let (Some(name), Some(body)) = (
-            child
-                .child_by_field_name("name")
-                .and_then(|n| source.get(n.byte_range())),
-            child.child_by_field_name("body"),
-        ) else {
+    for child in root
+        .named_children(&mut cursor)
+        .filter(|n| n.kind() == "function_declaration")
+    {
+        let Some(name) = child
+            .child_by_field_name("name")
+            .and_then(|n| source.get(n.byte_range()))
+        else {
             continue;
         };
-        let t_names = testing_t_set(child, source, &imp.testing);
-        let mut locals = HashMap::new();
-        let mut ret = None;
-        let mut c = body.walk();
+        let Some(body) = child.child_by_field_name("body") else {
+            continue;
+        };
+        let (t_names, mut locals, mut ret) = (
+            testing_t_set(child, source, &imp.testing),
+            HashMap::new(),
+            None,
+        );
         let container = body
-            .named_children(&mut c)
+            .named_children(&mut body.walk())
             .find(|n| n.kind() == "statement_list")
             .unwrap_or(body);
-        let mut sc = container.walk();
-        for stmt in container.named_children(&mut sc) {
+        for stmt in container.named_children(&mut container.walk()) {
             match stmt.kind() {
                 "short_var_declaration" | "assignment_statement" => {
                     bind_assign(stmt, &ctx, &t_names, &mut locals);
                 }
                 "return_statement" => {
-                    if let Some(expr) = stmt
+                    ret = stmt
                         .named_child(0)
                         .and_then(|e| e.named_child(0).or(Some(e)))
-                    {
-                        ret = Some(eval_expr(expr, &ctx, &t_names, &locals));
-                    }
+                        .map(|expr| eval_expr(expr, &ctx, &t_names, &locals));
                 }
                 _ => {}
             }
@@ -157,43 +156,5 @@ fn visit_body(
     let mut cursor = node.walk();
     for child in node.named_children(&mut cursor) {
         visit_body(child, display, ctx, t_names, locals, findings);
-    }
-}
-
-fn bind_assign(
-    node: Node<'_>,
-    ctx: &GoCtx<'_>,
-    t_names: &HashSet<String>,
-    locals: &mut HashMap<String, PathKind>,
-) {
-    if let (Some(l), Some(r)) = (
-        node.child_by_field_name("left"),
-        node.child_by_field_name("right"),
-    ) {
-        // Go evaluates all right-hand expressions before updating any target.
-        let values: Vec<_> = r
-            .named_children(&mut r.walk())
-            .filter(|expr| !expr.is_extra())
-            .map(|expr| eval_expr(expr, ctx, t_names, locals))
-            .collect();
-        let targets: Vec<_> = l
-            .named_children(&mut l.walk())
-            .filter(|expr| !expr.is_extra())
-            .collect();
-        let pair = targets.len() == 2
-            && matches!(
-                values.as_slice(),
-                [PathKind::Root("os.Getwd", 0) | PathKind::OwnedTemp(0)]
-            );
-        let mut values = (targets.len() == values.len() || pair)
-            .then_some(values)
-            .into_iter()
-            .flatten();
-        for lhs in targets {
-            let value = values.next().unwrap_or(PathKind::Unresolved);
-            if lhs.kind() == "identifier" {
-                locals.insert(ctx.source[lhs.byte_range()].to_owned(), value);
-            }
-        }
     }
 }

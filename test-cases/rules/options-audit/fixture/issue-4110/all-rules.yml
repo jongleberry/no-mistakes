@@ -23,6 +23,7 @@ rules:
   - {rule: doc-consistency, scope: repository, options: {bogusOption: true}}
   - {rule: dynamodb-access-budgets, scope: repository, options: {bogusOption: true}}
   - {rule: dynamodb-access-safety, scope: repository, options: {bogusOption: true}}
+  - {rule: entrypoint-effect-barrier, scope: repository, options: {bogusOption: true}}
   - {rule: file-extension-policy, scope: repository, options: {bogusOption: true}}
   - {rule: finite-set-consistency, scope: repository, options: {bogusOption: true}}
   - {rule: forbidden-calls, scope: repository, options: {bogusOption: true}}

@@ -1,5 +1,5 @@
 use crate::extract::ProducerSite;
-use crate::extract_model::{FileFacts, OrderingKey, QueueLibrary};
+use crate::extract_model::{OrderingKey, QueueLibrary};
 use crate::graph_model::{CheckFinding, InternalProducer, InternalWorker};
 use crate::source::relative_string;
 use crate::types::JobKey;
@@ -18,7 +18,6 @@ pub(crate) fn findings(
     root: &Path,
     producers: &HashMap<JobKey, Vec<&InternalProducer>>,
     workers: &[InternalWorker],
-    facts: &HashMap<PathBuf, FileFacts>,
     tests: &dyn crate::TestScopeMatcher,
 ) -> Vec<CheckFinding> {
     let mut groups: ModuleGroups<'_> = BTreeMap::new();
@@ -41,10 +40,10 @@ pub(crate) fn findings(
                 if sweep.case != job.job {
                     continue;
                 }
-                if !supports_ordering(facts, &job) {
-                    continue;
-                }
                 for producer in producers.get(&job).into_iter().flatten() {
+                    if !producer_supports_ordering(producer) {
+                        continue;
+                    }
                     let site = &producer.site;
                     let Some(key) = &site.ordering_key else {
                         continue;
@@ -110,24 +109,8 @@ fn finding(root: &Path, module: &str, export: &str, sites: LaneSites<'_>) -> Opt
     None
 }
 
-fn supports_ordering(facts: &HashMap<PathBuf, FileFacts>, job: &JobKey) -> bool {
-    let Some(file) = facts.get(&job.queue_file) else {
-        return true;
-    };
-    let mut proven_bullmq = false;
-    for (declaration, queue) in &file.queue_declarations {
-        let crate::extract_model::LocalQueue::Known(name) = queue else {
-            continue;
-        };
-        if name != &job.queue_name {
-            continue;
-        }
-        match file.queue_declaration_libraries.get(declaration) {
-            Some(QueueLibrary::BullMq) => proven_bullmq = true,
-            Some(QueueLibrary::GlideMq) | None => return true,
-        }
-    }
-    !proven_bullmq
+fn producer_supports_ordering(producer: &InternalProducer) -> bool {
+    producer.library != Some(QueueLibrary::BullMq)
 }
 
 #[cfg(test)]

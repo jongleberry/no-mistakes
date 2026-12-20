@@ -123,6 +123,7 @@ fn mount_resolver_covers_import_binding_fallbacks_and_cycles() {
         path: "/leaf".to_string(),
         query_params: Vec::new(),
         framework: Framework::Express,
+        implicit_head: false,
     };
     let prefixes = super::mounts::prefixes_for(&site, &facts, &mounts);
     assert!(prefixes
@@ -163,6 +164,7 @@ fn report_builder_includes_diagnostics_and_dynamic_summary() {
         path: "/users/:id".to_string(),
         query_params: Vec::new(),
         framework: Framework::Express,
+        implicit_head: false,
     });
 
     let tsconfig = crate::codebase::ts_resolver::TsConfig {
@@ -298,6 +300,7 @@ fn mount_resolver_covers_local_imported_fallback_and_recursive_prefixes() {
         path: "/leaf".to_string(),
         query_params: Vec::new(),
         framework: Framework::Express,
+        implicit_head: false,
     });
 
     let facts = HashMap::from([
@@ -475,5 +478,6 @@ fn leaf_site(file: PathBuf, binding: &str) -> RouteSite {
         path: "/leaf".to_string(),
         query_params: Vec::new(),
         framework: Framework::Express,
+        implicit_head: false,
     }
 }

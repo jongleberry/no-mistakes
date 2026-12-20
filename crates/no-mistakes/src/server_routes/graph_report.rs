@@ -171,6 +171,7 @@ fn expand_site(
                 query_params: site.query_params.clone(),
                 framework: site.framework,
                 matching_paths: paths.matching.into_iter().collect(),
+                implicit_head: site.implicit_head,
             }
         })
         .collect()

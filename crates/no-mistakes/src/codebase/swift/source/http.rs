@@ -4,6 +4,7 @@ use tree_sitter::{Node, Parser};
 
 mod clients;
 mod clients_calls;
+mod clients_expr;
 mod routes;
 mod routes_calls;
 mod routes_env;

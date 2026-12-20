@@ -68,6 +68,12 @@ fn native_http_evidence_routes_are_typed_and_swift_is_opt_in() {
         ("Program.cs", "PUT", "/assigned"),
         ("routes.go", "GET", "/separate"),
         ("routes.go", "POST", "/wrapped"),
+        ("routes.go", "GET", "/api/v1/grouped"),
+        ("routes.go", "CONNECT", "/tunnel"),
+        ("routes.go", "TRACE", "/trace"),
+        ("routes.go", "GET", "/api/v1/net-head"),
+        ("routes.go", "GET", "/api/v1/chi-get-only"),
+        ("routes.rs", "GET", "/api/v1/axum-head"),
         ("routes.rs", "GET", "/prefix/local"),
         ("routes.rs", "GET", "/inline"),
         ("OrdersController.cs", "GET", "/api/items"),
@@ -79,6 +85,7 @@ fn native_http_evidence_routes_are_typed_and_swift_is_opt_in() {
         "/extra",
         "/late",
         "/orders",
+        "/grouped",
         "/local",
         "/unused",
         "/discarded",
@@ -235,6 +242,42 @@ fn native_http_evidence_edges_obey_verbs_conflicts_and_split_relationships() {
         !has_call("crates/api/src/client.rs", "/api/v1/items"),
         "external host must not match: {edges:?}"
     );
+    // Wrong-verb-only client calls must never produce edges.
+    for path in [
+        "/api/v1/orders",
+        "/tunnel",
+        "/trace",
+        "/api/v1/chi-get-only",
+    ] {
+        assert!(
+            !has_call("go-service/wrong_verb_client.go", path),
+            "wrong verb must not match {path}: {edges:?}"
+        );
+    }
+    // HEAD matches GET only for frameworks that automatically serve HEAD for GET.
+    assert!(
+        has_call("go-service/head_client.go", "/api/v1/net-head"),
+        "net/http GET serves HEAD: {edges:?}"
+    );
+    assert!(
+        has_call("crates/api/src/head_client.rs", "/api/v1/axum-head"),
+        "axum GET serves HEAD: {edges:?}"
+    );
+    assert!(
+        !has_call("crates/api/src/head_client.rs", "/api/v1/health"),
+        "actix GET does not auto-serve HEAD: {edges:?}"
+    );
+    assert!(
+        has_call(
+            "Packages/App/Sources/Client/HeadClient.swift",
+            "/api/v1/orders"
+        ),
+        "Vapor GET serves HEAD: {edges:?}"
+    );
+    assert!(
+        !has_call("Services/Client/HeadClient.cs", "/named"),
+        "ASP.NET Core MapGet does not auto-serve HEAD: {edges:?}"
+    );
 
     // Conflicting Go mounts on POST /api/v1/orders must both link deterministically.
     for target in ["go-service/routes.go", "go-service/routes_conflict.go"] {
@@ -264,9 +307,13 @@ fn native_http_evidence_edges_obey_verbs_conflicts_and_split_relationships() {
             files.iter().any(|p| p == "go-service/client.go"),
             "{target}: {files:?}"
         );
+        assert!(
+            files.iter().all(|p| p != "go-service/wrong_verb_client.go"),
+            "wrong-verb client must not be an HTTP dependent of {target}: {files:?}"
+        );
     }
 
-    // Wrong-verb-only route (GET /api/v1/items in Rust) has no HTTP dependent from DELETE/external client.
+    // Route relationship stays split from HTTP calls.
     let items_out = run(&[
         "dependents",
         "Packages/App/Sources/Server/Routes.swift",

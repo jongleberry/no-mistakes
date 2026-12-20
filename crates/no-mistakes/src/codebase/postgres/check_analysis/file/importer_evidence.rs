@@ -115,20 +115,21 @@ fn static_edges(program: &Program<'_>, hazards: &mut Vec<Hazard>) {
     }
 }
 
-/// Drop the filtered lists of strings this module may write itself.
+/// Drop the runtime literal lists this module may write itself.
 fn drop_own_written(program: &Program<'_>, literals: &mut ModuleLiterals) {
-    if !literals.has_filterable() {
+    if !literals.has_runtime_lists() {
         return;
     }
     let mutated = mutated_bindings(program);
     let builder = SemanticBuilder::new().with_build_nodes(true);
     let semantic = builder.build(program).semantic;
-    literals.retain_filterable(|name| {
+    let keep = |name: &str, strings: bool| {
         let symbol = semantic.scoping().get_root_binding(name.into());
         symbol.is_some_and(|symbol| {
-            !mutated.contains(name) && reads::only_reads_symbol(&semantic, symbol, true)
+            !mutated.contains(name) && reads::only_reads_symbol(&semantic, symbol, strings)
         })
-    });
+    };
+    literals.retain_runtime_lists(|name| keep(name, true), |name| keep(name, false));
 }
 
 /// `import()`, `require` and `import x = require`, anywhere in the module.

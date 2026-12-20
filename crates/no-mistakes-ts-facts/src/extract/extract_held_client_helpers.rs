@@ -5,7 +5,10 @@ use oxc_ast::ast::{
 };
 use oxc_ast_visit::Visit;
 
-pub(super) fn awaited_connect_span(init: &Expression<'_>) -> Option<(u32, u32)> {
+pub(super) fn awaited_connect_span(
+    init: &Expression<'_>,
+    methods: &[String],
+) -> Option<(u32, u32)> {
     let Expression::AwaitExpression(await_expr) = unwrap_ts_wrappers(init) else {
         return None;
     };
@@ -18,7 +21,11 @@ pub(super) fn awaited_connect_span(init: &Expression<'_>) -> Option<(u32, u32)> 
     let Expression::StaticMemberExpression(member) = unwrap_ts_wrappers(&call.callee) else {
         return None;
     };
-    if member.optional || member.property.name != "connect" {
+    // The shared pass collects the union. Each rule checks its own methods on proven pools.
+    if member.optional
+        || (member.property.name != "connect"
+            && !methods.iter().any(|m| m == member.property.name.as_str()))
+    {
         return None;
     }
     Some((call.span.start, call.span.end))

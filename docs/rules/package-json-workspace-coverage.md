@@ -10,7 +10,9 @@ workspace list so installs and graph analysis agree.
 It reports selected package directories omitted from configured workspace globs
 or workspace entries that do not correspond to a package directory. `*` does
 not match across `/`, so `packages/*` covers `packages/api` and leaves
-`packages/group/app` uncovered. Each non-negated pattern is checked on its
+`packages/group/app` uncovered. Workspace globs also support numeric brace
+ranges (such as `shards/shard-{1..2}`) and extglob patterns (such as
+`packages/!(ignored)` and `services/svc-*(a|b)`). Each non-negated pattern is checked on its
 own: a pattern that matches a package directory is not "unmatched" when a
 later `!` exclusion removes that directory from the workspace. Negated
 patterns are not reported. An omitted package directory is reported on that package's own `package.json`.

@@ -1,0 +1,10 @@
+version: 2
+rules:
+  - rule: forbidden-lint-suppressions
+    scope: repository
+    options:
+      files:
+        - 'src/Broken.cs'
+        - 'src/DynamicSuppress.cs'
+        - 'Sources/Broken.swift'
+      ruleIds: ['CA1001', 'force_cast']

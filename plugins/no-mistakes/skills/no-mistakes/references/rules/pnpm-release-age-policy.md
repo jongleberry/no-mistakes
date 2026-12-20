@@ -1,8 +1,9 @@
 # `pnpm-release-age-policy`
 
-Flags drift between pnpm `minimumReleaseAgeExclude`, the exemption registries
-in the rule's YAML options, Dependabot npm `cooldown.exclude`, and the active
-package graph.
+Flags drift between pnpm `minimumReleaseAgeExclude` (or Bun `bunfig.toml`
+`[install].minimumReleaseAge` / `minimumReleaseAgeExcludes` when `bunfigPath`
+is set), the exemption registries in the rule's YAML options, Dependabot npm
+`cooldown.exclude`, and the active package graph.
 
 Empty options report nothing.
 
@@ -79,7 +80,13 @@ selectors in pnpm. A temporary selector authorizes only that package version.
 `permanentPackages`, `temporaryGroups`, `temporarySelectors`, and
 `scopedPrefixes` default to empty. `workspaceYaml`, `dependabotPath`, and
 `lockfilePath` default to the repository's pnpm workspace, Dependabot config,
-and lockfile paths when discoverable. `temporarySelectors` is a compatibility
+and lockfile paths when discoverable. Setting `bunfigPath` (for example
+`bunfig.toml`) switches the release-age source to Bun's `[install]` TOML table:
+`[install].minimumReleaseAge` must be a positive integer (seconds) or a Bun 1.5
+duration string (`"3d"`, `"72h"`, `"30m"`, `"60s"`, `"1w"`),
+`[install].minimumReleaseAgeExcludes` is compared against the registries, and
+`lockfilePath` defaults to `bun.lock`. `workspaceYaml` and `bunfigPath` are
+mutually exclusive. `temporarySelectors` is a compatibility
 flat list; selectors must not repeat across it and `temporaryGroups`.
 
 Config loading rejects unknown keys in `permanentPackages` and `temporaryGroups` entries.

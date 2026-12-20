@@ -65,8 +65,10 @@ fn parse_rust_file(
         .as_ref()
         .and_then(|pkg| rust_module_from_path(pkg, path));
     let parsed_rs = syn::parse_file(&source).ok();
+    let mut capture_lines = Default::default();
     let (records, re_exports, references, path_modules) = if let Some(file) = parsed_rs.as_ref() {
         let parsed = rust_syn::extract_rust_syn(file, module.as_deref());
+        capture_lines = parsed.capture_lines;
         (
             parsed.declarations,
             parsed.re_exports,
@@ -102,6 +104,7 @@ fn parse_rust_file(
         declarations,
         declaration_lines,
         declaration_kinds,
+        capture_lines,
         re_exports,
         references,
         route_handlers,

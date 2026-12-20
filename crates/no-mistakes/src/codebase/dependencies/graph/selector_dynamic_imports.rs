@@ -88,7 +88,13 @@ fn collect_dynamic_and_side_effect_selectors(
     let mock_sites = typed_mock_import_sites(file_facts);
     let proven_sites = proven_dynamic_selectors(inputs, file_facts);
     let folded_sites = folded_import_sites(inputs, file_facts, exported, edges, sites, imports);
+    let requires = collect_literal_requires(inputs, file_facts, exported, edges, sites);
     for import in &file_facts.imports {
+        if !import.computed && import.kind == ImportKind::Require
+            && requires.contains(&(import.specifier.as_str(), import.line))
+        {
+            continue;
+        }
         if import.kind == ImportKind::Static && import.side_effect_only && !import.computed {
             if let Some(target) = selector_target(inputs, &import.specifier, WorkspaceLoadKind::Import) {
                 if is_indexable(&target) {

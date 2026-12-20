@@ -1,7 +1,7 @@
 use super::{ResolutionKind, ResolvedPackage};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum BunValidationError {
+pub enum BunValidationError {
     Malformed,
 }
 
@@ -18,7 +18,7 @@ pub fn parse(content: &str) -> Vec<ResolvedPackage> {
         .collect()
 }
 
-pub(crate) fn parse_checked(content: &str) -> Result<Vec<ResolvedPackage>, BunValidationError> {
+pub fn parse_checked(content: &str) -> Result<Vec<ResolvedPackage>, BunValidationError> {
     let root = parse_document(content)?;
     let packages = root
         .get("packages")

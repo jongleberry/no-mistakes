@@ -3,7 +3,7 @@ use super::{
     VariableDeclarator,
 };
 
-impl<'a> Collector<'_, 'a> {
+impl<'s, 'a> Collector<'s, 'a> {
     /// True for a callee bound by a `const` initialized as
     /// `createRequire(import.meta.url)`, where `createRequire` is an import
     /// (or a member of an imported namespace) from `module` or `node:module`.
@@ -39,6 +39,13 @@ impl<'a> Collector<'_, 'a> {
         let Expression::CallExpression(created) = init.get_inner_expression() else {
             return false;
         };
+        self.inline_require(created)
+    }
+
+    pub(in super::super) fn inline_require(
+        &mut self,
+        created: &'s super::CallExpression<'a>,
+    ) -> bool {
         let [argument] = created.arguments.as_slice() else {
             return false;
         };

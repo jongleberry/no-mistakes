@@ -125,11 +125,9 @@ fn scoped_created_require_binding(
     scoped: &FxHashMap<usize, FxHashSet<String>>,
     name: &str,
 ) -> bool {
-    collector.callee_binding_scope(name).is_some_and(|scope| {
-        scoped
-            .get(&scope)
-            .is_some_and(|names| names.contains(name))
-    })
+    collector
+        .callee_binding_scope(name)
+        .is_some_and(|scope| scoped.get(&scope).is_some_and(|names| names.contains(name)))
 }
 
 fn created_require_kind(
@@ -137,6 +135,12 @@ fn created_require_kind(
     callee: &Expression<'_>,
 ) -> Option<(ImportKind, RequireBase)> {
     let (ident, kind) = match callee.get_inner_expression() {
+        Expression::CallExpression(factory)
+            if !factory.optional
+                && created_require_factory(collector, factory.callee.get_inner_expression()) =>
+        {
+            return Some((ImportKind::Require, require_base(collector, factory)));
+        }
         Expression::Identifier(ident) => (ident, ImportKind::Require),
         Expression::StaticMemberExpression(member)
             if !member.optional && member.property.name == "resolve" =>

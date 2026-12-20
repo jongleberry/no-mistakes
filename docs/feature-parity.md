@@ -670,7 +670,7 @@ graph exists. Full-suite fallback remains explicit opt-in.
 `server contracts` list configured TS/JS route definitions and static client
 calls. Language v1 extractors emit `route` edges into `DepGraph` for Django,
 Flask, FastAPI, Go HTTP, Rails, Laravel, Symfony, Rust Axum/Actix/Rocket,
-ASP.NET `MapGet` / `[HttpGet]`, and Spring `@RequestMapping` / `@GetMapping`
+ASP.NET `MapGet` / `[HttpGet]`, Swift Vapor/Hummingbird, and Spring `@RequestMapping` / `@GetMapping`
 in configured Java and Kotlin packages;
 query those with
 `dependents --relationship route`. `server routes|edges|related` also project
@@ -708,7 +708,8 @@ configured TypeScript routes, while configured Python (`requests` / `httpx`), Go
 `.uri`), Elixir (`HTTPoison` / `Req` / `Tesla`), and .NET (`GetAsync` /
 `HttpRequestMessage`) literals match configured non-TS routes via
 `--relationship http`. `server edges` merges TS, .NET, and configured
-language-frontend routes and reports their static client calls as `client-call`
+language-frontend routes and reports their static client calls, including Swift
+`URLRequest` calls with a literal URL and method, as `client-call`
 (Swift `Endpoint` and Dart `Uri.parse` / `http.*` literals are not merged into
 `server edges`; query them with `dependents --relationship http`). Computed,
 concatenated, and interpolated URLs stay non-edges.
@@ -774,9 +775,14 @@ leading `/`) emit `route` edges from the registration file to the file that
 declares the handler method. Handler names are the bare method ident after an
 optional type qualifier (`UserHandlers.ListUsers` → `ListUsers`).
 
-Computed paths, lambdas, `[HttpGet]` with no template, `[HttpGet(Name = …)]`,
-`MapGroup` prefixes, and conventional `{controller}/{action}` routing produce
-no edge. Same-file controller attributes still appear in `server routes`.
+Literal `MapGroup` prefixes compose across nested groups and registration
+helpers. For example, a helper registering `/orders` under `/api` and `/v1`
+produces `/api/v1/orders`. MVC controllers can supply multiple `[Route]`
+prefixes. A verb without a template inherits the route, while a template
+starting with `~/` overrides the controller prefix. Same-file registrations
+appear in `server routes` even when no cross-file handler edge is needed.
+Computed group prefixes and conventional `{controller}/{action}` routing
+do not establish a literal route.
 
 Static `client.GetAsync("/users")`, `PostAsync`, `PutAsync`, `PatchAsync`,
 `DeleteAsync`, `GetFromJsonAsync`, `PostAsJsonAsync`, `PutAsJsonAsync`,
@@ -801,6 +807,7 @@ producer or worker (the shared Kafka scanner does not match C# Kafka SDKs).
 ASP.NET route literals stay the HTTP surface. A method-name
 pattern would invent a framework these docs do not name. Shipped C# check rules
 include [`coverage-patch`](rules/coverage-patch.md),
+[`complexity`](rules/complexity.md), [`crap`](rules/crap.md),
 [`csharp-max-lines-per-file`](rules/csharp-max-lines-per-file.md),
 [`csharp-no-async-void-delegate`](rules/csharp-no-async-void-delegate.md),
 [`duplication`](rules/duplication.md),
@@ -1302,6 +1309,7 @@ The CLI and async Node check APIs share the opt-in
 [`swift-no-raw-print`](rules/swift-no-raw-print.md), and
 [`swift-viewmodel-main-actor`](rules/swift-viewmodel-main-actor.md) rules for
 Swift sources, alongside [`coverage-patch`](rules/coverage-patch.md),
+[`complexity`](rules/complexity.md), [`crap`](rules/crap.md),
 [`duplication`](rules/duplication.md),
 [`test-correspondence`](rules/test-correspondence.md), and
 [`query-reached-per-item`](rules/query-reached-per-item.md).
@@ -1564,6 +1572,15 @@ Go, Rust, Rails, PHP, Java, Kotlin, Elixir, and Dart. Aside from the shipped
 `no-mistakes swift importers|test-targets` CLI, no additional per-language CLIs
 are planned.
 
+Swift reference edges include bare lowercase calls and macro uses such as
+`#greetingMacro`. Within a package, known targets see their own declarations
+and declared dependencies. Unrelated sibling libraries and tests stay separate.
+C# delegate names participate in .NET reference edges alongside types. Member
+names alone do not create those edges. Symbol queries use receiver information
+for members, including lowercase methods and implicit interface members.
+Quoted examples do not count as calls. A symbol with multiple declaration
+kinds has a separate first line for each kind in both CLI and Node results.
+
 Structured PostgreSQL source facts expose trigger event kinds and quoted UPDATE
 OF identifiers, cast type components, literal EXECUTE concatenations, USING
 expressions, unquoted INTO command terminators, and structural expression
@@ -1584,10 +1601,16 @@ TypeScript [finite set comparisons](rules/finite-set-consistency.md) report
 missing and stale registry values from named declarations across files in
 CLI and async Node checks.
 
-TS/JS [forbidden lint suppression checks](rules/forbidden-lint-suppressions.md)
-use AST comment facts through CLI and async Node `check()`/`analyzeProject()`.
-Configured file globs, exact rule IDs, literal rule prefixes, and opt-in blanket
-or TypeScript directive bans have the same finding locations and targets.
+TS/JS, C#, and Swift [forbidden lint suppression checks](rules/forbidden-lint-suppressions.md)
+use AST comment/attribute facts (`eslint-disable*`, `oxlint-disable*`, opt-in
+`@ts-ignore`/`@ts-expect-error`, C# `#pragma warning disable` and
+`[SuppressMessage]`, and Swift `swiftlint:disable*`) through CLI and async Node
+`check()`/`analyzeProject()`. Rust inline allowances are handled by
+[`rust-no-inline-allows`](rules/rust-no-inline-allows.md). Configured file
+globs, exact rule IDs, literal rule prefixes, and opt-in blanket or TypeScript
+directive bans have the same finding locations and targets; C# and Swift syntax
+errors and dynamic `SuppressMessage` `checkId` expressions fail closed in
+`incomplete`.
 
 TS/JS production export consumers can be checked with explicit test/helper scope through [`production-exports-only-used-by-tests`](rules/production-exports-only-used-by-tests.md), available through CLI and async Node check reports. Static named aliases and re-exports preserve symbol ownership; dynamic or unresolved relationships follow the shared uncertainty policy. Exact `platformConsumedExports` entries can declare known platform consumers for selected names in root-relative files; sibling exports retain ordinary analysis. Next.js projects exempt the framework-consumed names on App Router, Pages Router, `proxy`, and `instrumentation-client` files. Identical star-reexport origins stay one symbol, and a tsconfig `paths` pattern match decides alias ownership.
 

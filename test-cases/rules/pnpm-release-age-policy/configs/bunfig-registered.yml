@@ -1,0 +1,17 @@
+rules:
+  - rule: pnpm-release-age-policy
+    scope: repository
+    options:
+      bunfigPath: bunfig.toml
+      permanentPackages:
+        - name: acme-lib
+          reason: first-party published package
+        - pattern: '@acme/*'
+          reason: first-party published packages
+      temporaryGroups:
+        - selectors:
+            - demo-temporary-package@9.9.9
+          reason: upstream release regression
+          eligibleForRemovalAt: '2027-01-02T03:04:05Z'
+      scopedPrefixes:
+        - '@acme/'

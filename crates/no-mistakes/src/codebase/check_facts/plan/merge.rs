@@ -133,6 +133,7 @@ impl CheckFactPlan {
             Arc::make_mut(&mut self.postgres_explain_write_rollback_paths)
                 .extend(other.postgres_explain_write_rollback_paths.iter().cloned());
         }
+        self.postgres_importer_evidence |= other.postgres_importer_evidence;
         self.embedded_sql |= other.embedded_sql;
         self.embedded_sql_options.extend(other.embedded_sql_options);
         self.embedded_sql_options.sort();

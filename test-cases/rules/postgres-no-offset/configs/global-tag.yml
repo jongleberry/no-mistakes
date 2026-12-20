@@ -1,0 +1,8 @@
+rules:
+  - rule: postgres-no-offset
+    scope: repository
+    options:
+      executorNames: []
+      executorSyntax:
+        taggedTemplates: true
+        globalExecutors: [Runtime.sql]

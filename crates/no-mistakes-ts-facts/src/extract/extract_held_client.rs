@@ -50,7 +50,6 @@ pub struct HeldClosureGuard {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct HeldClientFacts {
     pub enabled: bool,
-    /// Direct writes to an outer binding by each helper.
     pub capture_writes: FxHashMap<CallableId, FxHashMap<String, Vec<u32>>>,
     pub reassigned: FxHashSet<CallableId>,
     pub array_receivers: FxHashSet<(u32, u32)>,
@@ -174,6 +173,7 @@ impl ImportCollector {
         let before = self.value_flow.held_client.checkouts.len();
         let nonthrowing = owner.map_or_else(Default::default, |_| nonthrowing_calls(statements));
         let mut flow = Flow {
+            checkout_methods: &self.checkout_methods,
             bindings: Default::default(),
             owner,
             out: &mut self.value_flow.held_client.checkouts,

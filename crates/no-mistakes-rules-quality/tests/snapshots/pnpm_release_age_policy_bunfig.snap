@@ -1,0 +1,127 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "fail": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/dependabot.yml",
+          "line": 1,
+          "message": ".github/dependabot.yml: \"@acme/cli\" is not covered by npm cooldown.exclude",
+          "rule": "pnpm-release-age-policy",
+          "sourceLine": "updates:",
+          "target": "@acme/cli"
+        },
+        {
+          "file": "bunfig.toml",
+          "line": 1,
+          "message": "bunfig.toml: \"@acme/cli\" is missing from minimumReleaseAgeExcludes",
+          "rule": "pnpm-release-age-policy",
+          "sourceLine": "[install]",
+          "target": "@acme/cli"
+        },
+        {
+          "file": "bunfig.toml",
+          "line": 1,
+          "message": "bunfig.toml: \"@acme/core\" is missing from minimumReleaseAgeExcludes",
+          "rule": "pnpm-release-age-policy",
+          "sourceLine": "[install]",
+          "target": "@acme/core"
+        },
+        {
+          "file": "bunfig.toml",
+          "line": 1,
+          "message": "bunfig.toml: \"demo-*\" matches lockfile package \"demo-temporary-package\" outside permanentPackages",
+          "rule": "pnpm-release-age-policy",
+          "sourceLine": "[install]",
+          "target": "demo-*"
+        },
+        {
+          "file": "bunfig.toml",
+          "line": 1,
+          "message": "bunfig.toml: \"demo-temporary-package@9.9.9\" is missing from minimumReleaseAgeExcludes",
+          "rule": "pnpm-release-age-policy",
+          "sourceLine": "[install]",
+          "target": "demo-temporary-package@9.9.9"
+        },
+        {
+          "file": "bunfig.toml",
+          "line": 1,
+          "message": "bunfig.toml: \"minimumReleaseAge\" must be a positive integer (seconds) or Bun duration string (e.g. \"3d\", \"72h\", \"30m\", \"60s\", \"1w\")",
+          "rule": "pnpm-release-age-policy",
+          "sourceLine": "[install]",
+          "target": "minimumReleaseAge"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "pnpm-release-age-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "invalid_toml": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "bunfig.toml",
+          "line": 1,
+          "message": "bunfig.toml: cannot verify dependency policy because this manifest could not be read or parsed: failed to parse TOML: TOML parse error at line 1, column 9\n  |\n1 | [install\n  |         ^\nunclosed table, expected `]`\n. Repair the manifest or restore read access.",
+          "rule": "pnpm-release-age-policy",
+          "sourceLine": "[install",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "pnpm-release-age-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "pass_duration": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "pass_seconds": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

@@ -230,11 +230,15 @@ names that callback; a callback that is not an arrow function (`map(toTable)`)
 gets the non-arrow reason without a name.
 
 A type annotation is a static fact, so an imported element type expands to its
-declared members. A filtered list's element type still names every member of the
+declared members. Imported string-union aliases share the 64-member identifier
+budget. A filtered list's element type still names every member of the
 source list, but the statement is checked for the members the filter keeps: a
 caller can pass an excluded member and still compile, which the check does not
-model. Filtering an imported list reads another module's runtime value, so it
-needs the same proof that no importer writes it.
+model. Filtering or running a guarded `.find` over an imported literal
+`as const` list reads another module's runtime value, so it needs the same
+proof that no importer writes it. Numeric literal index reads (`LIST[0]`) on
+string lists and safe local `.find` reads do not count as writes; indexed
+writes, dynamic keys, and escaping `.find` results still do.
 
 An exported list is another module's to write, so inside a function it stays
 open unless it is a literal `as const` list and every importer in the checked

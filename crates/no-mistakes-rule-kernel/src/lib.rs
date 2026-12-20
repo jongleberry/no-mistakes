@@ -20,3 +20,5 @@ pub mod allow_usage;
 pub mod input_failure;
 #[doc(hidden)]
 pub mod paths;
+#[doc(hidden)]
+pub mod workspace_glob;

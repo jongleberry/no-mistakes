@@ -1,0 +1,11 @@
+{
+  "name": "bun-workspace-root",
+  "private": true,
+  "workspaces": {
+    "packages": [
+      "packages/!(ignored)",
+      "shards/shard-{1..2}",
+      "services/svc-*(a|b)"
+    ]
+  }
+}

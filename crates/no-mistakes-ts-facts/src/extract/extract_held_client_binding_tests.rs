@@ -27,6 +27,7 @@ fn invalidate_expression_writes_clears_names_and_counts_each_write() {
     let mut out = Vec::new();
     let mut seen = FxHashSet::default();
     let mut flow = Flow {
+        checkout_methods: &[],
         bindings: Default::default(),
         owner: None,
         out: &mut out,

@@ -185,6 +185,46 @@
     ]
   },
   {
+    "file": "test-cases/eslint-snippets/fixture/postgres-manual-sql-chain/tagged.ts",
+    "findings": [
+      {
+        "column": 1,
+        "endColumn": 11,
+        "endLine": 4,
+        "file": "test-cases/eslint-snippets/fixture/postgres-manual-sql-chain/tagged.ts",
+        "line": 4,
+        "message": "Do not execute BEGIN, START TRANSACTION, COMMIT, or ROLLBACK through a query executor. Use run.begin so the owner helper owns transaction lifecycle.",
+        "messageId": "manualTransaction",
+        "ruleId": "no-mistakes/postgres-no-manual-transaction",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 23,
+        "endLine": 5,
+        "file": "test-cases/eslint-snippets/fixture/postgres-manual-sql-chain/tagged.ts",
+        "line": 5,
+        "message": "Do not execute BEGIN, START TRANSACTION, COMMIT, or ROLLBACK through a query executor. Use run.begin so the owner helper owns transaction lifecycle.",
+        "messageId": "manualTransaction",
+        "ruleId": "no-mistakes/postgres-no-manual-transaction",
+        "severity": 2
+      }
+    ],
+    "kind": "invalid",
+    "options": [
+      {
+        "importSpecifier": "@example/db",
+        "rawQueryMethods": [
+          "unsafe"
+        ],
+        "taggedExecutorNames": [
+          "sql"
+        ],
+        "transactionHelper": "run.begin"
+      }
+    ]
+  },
+  {
     "file": "test-cases/eslint-snippets/fixture/postgres-manual-sql-chain/suppressed.ts",
     "findings": [
       {

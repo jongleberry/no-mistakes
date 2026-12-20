@@ -26,6 +26,31 @@ fn forbidden_lint_suppressions_json_matches_snapshot() {
 }
 
 #[test]
+fn forbidden_lint_suppressions_native_json_matches_snapshot() {
+    let root = rules_path("forbidden-lint-suppressions", "native", ".");
+    assert_saved_fixture(
+        "forbidden_lint_suppressions_native",
+        &[
+            ("default", root.clone(), root.join("default.yml")),
+            ("blanket", root.clone(), root.join("blanket.yml")),
+            ("overlap", root.clone(), root.join("overlap.yml")),
+            (
+                "explicit_csharp",
+                root.clone(),
+                root.join("explicit-csharp.yml"),
+            ),
+            (
+                "explicit_swift",
+                root.clone(),
+                root.join("explicit-swift.yml"),
+            ),
+            ("swift_all_id", root.clone(), root.join("swift-all-id.yml")),
+            ("broken", root.clone(), root.join("broken.yml")),
+        ],
+    );
+}
+
+#[test]
 fn included_comments_json_matches_snapshot() {
     let root = rules_path("forbidden-lint-suppressions", "included", ".");
     assert_saved_fixture(

@@ -26,6 +26,74 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "bun_brace_extglob": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "bun_brace_extglob_uncovered": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "packages/ignored/package.json",
+          "line": 1,
+          "message": "packages/ignored/package.json: package directory is not covered by the workspace config",
+          "rule": "package-json-workspace-coverage",
+          "sourceLine": "{",
+          "target": "packages/ignored"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "bun_brace_extglob_unmatched": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "package.json",
+          "line": 1,
+          "message": "package.json: workspace pattern \"packages/!(ignored)\" does not correspond to a package directory",
+          "rule": "package-json-workspace-coverage",
+          "sourceLine": "{"
+        },
+        {
+          "file": "package.json",
+          "line": 1,
+          "message": "package.json: workspace pattern \"shards/shard-{1..2}\" does not correspond to a package directory",
+          "rule": "package-json-workspace-coverage",
+          "sourceLine": "{"
+        },
+        {
+          "file": "packages/ignored/package.json",
+          "line": 1,
+          "message": "packages/ignored/package.json: package directory is not covered by the workspace config",
+          "rule": "package-json-workspace-coverage",
+          "sourceLine": "{",
+          "target": "packages/ignored"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "delegated_omitted": {
     "exitCode": 1,
     "report": {

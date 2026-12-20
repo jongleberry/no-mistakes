@@ -2,7 +2,7 @@ import type * as Policy from "./local-policy-options";
 import type { ESLint } from "eslint";
 import type { OpenAiNoChatCompletionsOptions as OpenAiChatOptions } from "./openai-no-chat-completions-options";
 import type { PaginationNoExactLimitHasNextOptions as PaginationOptions } from "./pagination-options";
-import type * as PostgresOptions from "./postgres-options";
+import type * as PgOptions from "./postgres-options";
 import type { TestNoUnfailableAssertionCode as UnfailableAssertionCode } from "./unfailable-assertion-options";
 
 declare const plugin: ESLint.Plugin;
@@ -190,32 +190,33 @@ declare namespace plugin {
     unknownValues?: "ignore" | "finding";
   }
 
-  export type PostgresNoExecutorAdapterMode = PostgresOptions.PostgresNoExecutorAdapterMode;
+  export type PostgresNoExecutorAdapterMode = PgOptions.PostgresNoExecutorAdapterMode;
 
-  export type PostgresUnanalyzable = PostgresOptions.PostgresUnanalyzable;
+  export type PostgresUnanalyzable = PgOptions.PostgresUnanalyzable;
 
-  export type PostgresExecutorOptions = PostgresOptions.PostgresExecutorOptions;
+  export type PostgresExecutorOptions = PgOptions.PostgresExecutorOptions;
+  export type PostgresNoManualTransactionOptions = PgOptions.PostgresNoManualTransactionOptions;
 
-  export type NoUnboundedDrainLoopOptions = PostgresOptions.NoUnboundedDrainLoopOptions;
+  export type NoUnboundedDrainLoopOptions = PgOptions.NoUnboundedDrainLoopOptions;
 
-  export type PostgresNonWritingCallee = PostgresOptions.PostgresNonWritingCallee;
+  export type PostgresNonWritingCallee = PgOptions.PostgresNonWritingCallee;
 
-  export type PostgresNoExecutorAdapterOptions = PostgresOptions.PostgresNoExecutorAdapterOptions;
+  export type PostgresNoExecutorAdapterOptions = PgOptions.PostgresNoExecutorAdapterOptions;
 
   export type PostgresNoUnboundedQueryFanoutOptions =
-    PostgresOptions.PostgresNoUnboundedQueryFanoutOptions;
+    PgOptions.PostgresNoUnboundedQueryFanoutOptions;
 
   export type PostgresPoolRequiresErrorListenerOptions =
-    PostgresOptions.PostgresPoolRequiresErrorListenerOptions;
+    PgOptions.PostgresPoolRequiresErrorListenerOptions;
 
   export type PostgresNoExternalCallWhileHoldingClientOptions =
-    PostgresOptions.PostgresNoExternalCallWhileHoldingClientOptions;
+    PgOptions.PostgresNoExternalCallWhileHoldingClientOptions;
 
   export type PostgresNoPoolQueryWhileHoldingClientOptions =
-    PostgresOptions.PostgresNoPoolQueryWhileHoldingClientOptions;
+    PgOptions.PostgresNoPoolQueryWhileHoldingClientOptions;
 
   export type PostgresNoCorrelatedSqlBuilderOptions =
-    PostgresOptions.PostgresNoCorrelatedSqlBuilderOptions;
+    PgOptions.PostgresNoCorrelatedSqlBuilderOptions;
 
   export interface TsNoConstAliasesOptions {
     unanalyzable?: RuleUnanalyzable;

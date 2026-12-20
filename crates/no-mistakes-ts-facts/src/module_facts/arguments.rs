@@ -32,6 +32,7 @@ mod glob_array_pattern;
 pub use glob_array_pattern::GlobArrayPattern;
 mod env_diagnostic;
 pub use env_diagnostic::EnvDiagnostic;
+mod tagged_template;
 mod types;
 mod value;
 pub use types::{
@@ -91,6 +92,21 @@ pub(super) fn collect(
             AstKind::CallExpression(call) => (call.span.start, &call.arguments, Some(call), None),
             AstKind::NewExpression(call) => {
                 (call.span.start, &call.arguments, None, Some(&call.callee))
+            }
+            AstKind::TaggedTemplateExpression(tagged) => {
+                let mut projector = Projector {
+                    semantic,
+                    call_offset: tagged.span.start,
+                    remaining: 256,
+                    exported: &exported,
+                    immutable: &mut immutable,
+                    temp_factories: &temp_factories,
+                };
+                result.insert(
+                    tagged.span.start,
+                    tagged_template::collect_values(&mut projector, node.id(), tagged),
+                );
+                continue;
             }
             _ => continue,
         };

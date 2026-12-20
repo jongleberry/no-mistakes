@@ -156,7 +156,7 @@ fn push_pending(
     visitor.note_executor_call(call);
 }
 
-fn push_confirmed(
+pub(in crate::embedded::walk) fn push_confirmed(
     visitor: &mut ScopeVisitor<'_>,
     call: &CallExpression<'_>,
     callee: String,

@@ -13,6 +13,11 @@ export interface PostgresHeldClientImportedCallsTransactionHelper {
  * Ambiguous factory calls do not prove a single pool identity.
  */
 export interface PostgresHeldClientImportedCallsOptions {
+  poolConstructors?: string[];
+  globalPools?: string[];
+  checkoutMethods?: string[];
+  transactionMethods?: string[];
+  rawQueryMethods?: string[];
   /** Transaction helpers whose inline callback holds a client from the passed pool. */
   transactionHelpers?: PostgresHeldClientImportedCallsTransactionHelper[];
   /** Additional module specifiers whose Pool export counts like "pg". */

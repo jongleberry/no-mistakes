@@ -64,9 +64,10 @@ impl ScopeVisitor<'_> {
             names.push((ident.name.to_string(), ident.span.start));
         });
         for (name, start) in names {
-            let executor = self
-                .scoped
-                .contains_declaration(&name, pattern.span().start);
+            let executor = self.method_parameters.contains(&start)
+                || self
+                    .scoped
+                    .contains_declaration(&name, pattern.span().start);
             let relative_executor_proof =
                 self.relative_declaration_proof(&name, pattern.span().start);
             if let Some(scope) = self.current_scope() {

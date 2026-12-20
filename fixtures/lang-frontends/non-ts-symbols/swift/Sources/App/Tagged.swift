@@ -1,0 +1,1 @@
+let taggedSignal = #signalTag()

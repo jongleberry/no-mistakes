@@ -21,8 +21,8 @@ impl ScopeVisitor<'_> {
         let mut candidates = Vec::new();
         let mut uses = Uses::default();
         let mut spreads = Vec::new();
-        let mut strings = crate::fx::FxHashSet::default();
-        let mut speculative = Vals::default();
+        let mut strings: crate::fx::FxHashSet<String> = domains.imported.string_names().collect();
+        let mut speculative = domains.imported.list_values();
         for stmt in &program.body {
             let decl = match stmt {
                 Statement::VariableDeclaration(v) => v,
@@ -148,6 +148,11 @@ impl ScopeVisitor<'_> {
             .map(|(name, init, ..)| (name.clone(), init.span().end))
             .collect();
         let unsafe_names = uses.finish(domains, spreads, &speculative, &mut exports);
+        for (name, rows) in domains.imported.find_rows() {
+            if !unsafe_names.contains(name) {
+                domains.arrays.insert(name.clone(), Arc::new(rows));
+            }
+        }
         let mut vals = domains.imported.list_values();
         let mut derived_sets = FxHashSet::default();
         for candidate in candidates {

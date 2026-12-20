@@ -2,7 +2,7 @@ use regex::Regex;
 use std::collections::BTreeMap;
 
 pub(crate) type DeclarationLines = BTreeMap<String, u32>;
-pub(crate) type DeclarationRecords = BTreeMap<String, (u32, &'static str)>;
+pub(crate) type DeclarationRecords = BTreeMap<(String, &'static str), u32>;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct ReExportAlias {
@@ -66,14 +66,9 @@ pub(crate) fn declaration_records(
     for (name, offset, kind) in items {
         let line = newlines.partition_point(|newline| *newline < offset) as u32 + 1;
         records
-            .entry(name)
-            .and_modify(|(prev_line, prev_kind)| {
-                if line < *prev_line {
-                    *prev_line = line;
-                    *prev_kind = kind;
-                }
-            })
-            .or_insert((line, kind));
+            .entry((name, kind))
+            .and_modify(|old| *old = (*old).min(line))
+            .or_insert(line);
     }
     records
 }
@@ -84,7 +79,7 @@ pub(crate) fn unzip_declaration_records(
     let mut names = Vec::with_capacity(records.len());
     let mut lines = Vec::with_capacity(records.len());
     let mut kinds = Vec::with_capacity(records.len());
-    for (name, (line, kind)) in records {
+    for ((name, kind), line) in records {
         names.push(name);
         lines.push(line);
         kinds.push(kind);

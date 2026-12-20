@@ -12,7 +12,7 @@ pub(in crate::extract) struct Proof {
     scope: usize,
 }
 
-fn checkout<'a>(stmt: &'a Statement<'a>) -> Option<(&'a str, u32)> {
+fn checkout<'a>(stmt: &'a Statement<'a>, methods: &[String]) -> Option<(&'a str, u32)> {
     let Statement::VariableDeclaration(decl) = stmt else {
         return None;
     };
@@ -23,7 +23,7 @@ fn checkout<'a>(stmt: &'a Statement<'a>) -> Option<(&'a str, u32)> {
         return None;
     };
     let init = item.init.as_ref()?;
-    let (offset, _) = awaited_connect_span(init)?;
+    let (offset, _) = awaited_connect_span(init, methods)?;
     let Expression::AwaitExpression(wait) = init else {
         return None;
     };
@@ -48,7 +48,10 @@ pub(in crate::extract) fn index(statements: &[Statement<'_>], collector: &mut Im
         else {
             continue;
         };
-        let (Some((a, left)), Some((b, right))) = (checkout(first), checkout(second)) else {
+        let (Some((a, left)), Some((b, right))) = (
+            checkout(first, &collector.checkout_methods),
+            checkout(second, &collector.checkout_methods),
+        ) else {
             continue;
         };
         let Expression::AwaitExpression(wait) = &site.expression else {

@@ -1,0 +1,8 @@
+{
+  "name": "@demo/shard-1",
+  "version": "1.0.0",
+  "main": "./index.ts",
+  "dependencies": {
+    "@demo/core": "workspace:*"
+  }
+}

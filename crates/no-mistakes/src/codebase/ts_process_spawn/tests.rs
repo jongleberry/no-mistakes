@@ -353,3 +353,58 @@ fn fixture_spawn_walker_covers_statement_expression_and_resolution_shapes() {
     }
     assert!(!entries.iter().any(|entry| entry.contains("missing")));
 }
+
+#[test]
+fn bun_spawn_and_shell_extract_resolved_edges() {
+    let root = spawn_case("bun-spawns");
+    let spawner = root.join("spawner.mts");
+    let source = fs::read_to_string(&spawner).expect("bun spawner fixture must be readable");
+    let edges = extract_spawn_edges(&source, &spawner, &root);
+    let entries: Vec<String> = edges
+        .iter()
+        .map(|edge| {
+            assert_eq!(edge.spawner, spawner);
+            edge.entry
+                .strip_prefix(&root)
+                .unwrap()
+                .to_string_lossy()
+                .into_owned()
+        })
+        .collect();
+
+    for expected in [
+        "scripts/spawn-array.mts",
+        "scripts/spawn-sync-obj.mts",
+        "apps/site/scripts/spawn-cwd.mts",
+        "scripts/shell-direct.mts",
+        "apps/site/scripts/shell-cwd.mts",
+        "scripts/imported.mts",
+        "scripts/aliased.mts",
+        "scripts/destructured.mts",
+    ] {
+        assert!(
+            entries.iter().any(|entry| entry == expected),
+            "{expected} missing from {entries:?}"
+        );
+    }
+    assert_eq!(
+        entries
+            .iter()
+            .filter(|e| e.as_str() == "apps/site/scripts/shell-cwd.mts")
+            .count(),
+        1,
+        "chained Bun.$().cwd() must emit exactly one edge"
+    );
+}
+
+#[test]
+fn bun_spawn_ignores_shadowed_and_foreign_bindings() {
+    let root = spawn_case("bun-spawns");
+    let shadowed = root.join("shadowed.mts");
+    let source = fs::read_to_string(&shadowed).expect("bun shadowed fixture must be readable");
+    let edges = extract_spawn_edges(&source, &shadowed, &root);
+    assert!(
+        edges.is_empty(),
+        "shadowed or foreign Bun bindings must produce no spawn edges, got {edges:?}"
+    );
+}

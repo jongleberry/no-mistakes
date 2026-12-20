@@ -408,3 +408,25 @@ rows the old query intended. To approve only this replacement, edit the
 baseline entries for the reviewed file, replacing the stale count with the
 reviewed counts grouped by kind, file and fingerprint. Rerun the full check.
 Use `--write-baseline --allow-growth` only after reviewing all growth.
+
+## Tagged executors
+
+Use this rule option block for a parameterized tag that also builds fragments.
+
+```yaml
+importSpecifier: "@example/driver"
+executorNames: [sql]
+executorFactoryNames: [SQL]
+executorSyntax:
+  taggedTemplates: true
+  globalExecutors: [Runtime.sql]
+  rawQueryMethods: [unsafe]
+  transactionMethods: [begin]
+```
+
+The factory may be called or constructed with `new`. With `taggedTemplates`,
+the selected executors run templates and ordinary calls build fragments.
+Use a separate rule instance for ordinary call executors. Global paths are
+static and case sensitive. Raw methods execute their first argument. The first
+parameter of the last inline transaction callback inherits the executor.
+All syntax lists default to empty and tagged execution defaults to off.

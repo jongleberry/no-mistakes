@@ -14,10 +14,12 @@ use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
     Expression, ImportDeclarationSpecifier, TSTypeAliasDeclaration, VariableDeclarator,
 };
+use std::collections::BTreeMap;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ExportedLiterals {
     Values(Vec<String>),
+    Rows(Vec<BTreeMap<String, String>>),
     Follow { specifier: String, name: String },
 }
 
@@ -158,6 +160,20 @@ fn literals(
                 return None;
             }
             module.list(source, local)?
+        }
+        ImportKind::Find => {
+            if local != name {
+                return None;
+            }
+            let item = module.consts.get(local.as_str())?;
+            if !literal_as_const(item) {
+                return None;
+            }
+            if let Some(values) = module.list(source, local) {
+                return (!values.is_empty()).then_some(ExportedLiterals::Values(values));
+            }
+            let rows = module.object_rows(local)?;
+            return (!rows.is_empty()).then_some(ExportedLiterals::Rows(rows));
         }
     };
     (!values.is_empty()).then_some(ExportedLiterals::Values(values))

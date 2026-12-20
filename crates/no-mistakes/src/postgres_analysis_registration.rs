@@ -30,6 +30,8 @@ static HOOKS: Hooks = Hooks {
     ratchet_sql_line_digest: postgres::ratchet::line_digest,
     unproven_sites: relative_scope::unproven_sites,
     needs_import_support: file::needs_import_support,
+    needs_importer_evidence: file::needs_importer_evidence,
+    literal_import_specifiers: file::literal_import_specifiers,
     configure_profiles: check_analysis::configure_profiles,
     configure_plan: postgres::configure_prepared_postgres_plan,
     configure_helper_scope: postgres::configure_lock_inventory_helper_call_sites,

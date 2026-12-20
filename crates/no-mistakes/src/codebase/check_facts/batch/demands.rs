@@ -120,6 +120,7 @@ pub(super) fn demands_by_path(
         for (path, plan) in plans {
             if crate::codebase::dependencies::extract::is_indexable(&path)
                 || plan.production_import_paths.contains(&path)
+                || plan.has_lint_suppression_path(&path)
                 || plan.storybook && super::super::is_mdx_file(&path)
             {
                 demands.entry(path).or_default().push(FactDemand {

@@ -57,7 +57,7 @@ fn native(
             row.reason_lines.extend(
                 reasons::sql_markers(&source, marker)
                     .into_iter()
-                    .map(|(line, _)| line),
+                    .map(|(line, _, reason)| (line, reason)),
             );
         }
     }

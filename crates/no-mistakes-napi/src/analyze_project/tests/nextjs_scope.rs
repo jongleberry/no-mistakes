@@ -50,7 +50,7 @@ fn analyze_project_nextjs_scope_preserves_check_and_graph_batch_parity() {
             .iter()
             .map(|finding| finding["file"].as_str().unwrap())
             .collect();
-        actual.sort();
+        actual.sort_unstable();
         assert_eq!(actual, expected, "{config}: {report}");
         let advisories: Vec<_> = report["advisories"]
             .as_array()

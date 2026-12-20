@@ -13,6 +13,7 @@ impl Machine<'_> {
             | Expr::Null
             | Expr::Undefined
             | Expr::Num
+            | Expr::Number(_)
             | Expr::Ident(_) => return self.eval_leaf(expr, path),
             Expr::Template(pieces, holes) => self.eval_template(pieces, holes, path),
             Expr::RawSql(pieces, holes) => {
@@ -67,6 +68,7 @@ impl Machine<'_> {
             Expr::Null => single(path, Val::Null),
             Expr::Undefined => single(path, Val::Undef),
             Expr::Num => single(path, Val::Unknown),
+            Expr::Number(bits) => single(path, Val::Num(*bits)),
             Expr::Ident(name) => {
                 let value = path.lookup(name).cloned().unwrap_or(Val::Free);
                 single(path, value)

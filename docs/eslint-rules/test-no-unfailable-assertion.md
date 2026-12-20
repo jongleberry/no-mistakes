@@ -2,6 +2,8 @@
 
 ## Why
 
+Repeating the same conditional, logical expression, or sum on both sides of an equality assertion tests nothing when all operands are primitive literals or constants bound to them. Calls and object coercion can yield different results on each evaluation.
+
 An assertion that passes for every possible input gives false confidence: it
 cannot detect a defect in the code under test. Common shapes include checking
 `toBeDefined()` on a value whose TypeScript type excludes `undefined` (such as

@@ -1,5 +1,6 @@
 "use strict";
 
+const { promiseMethod } = require("./test-parameter-types");
 const { rule } = require("../helpers");
 const { ruleSuppression } = require("../rule-suppression");
 const { isFunction, unwrapExpression } = require("./async-ast");
@@ -54,7 +55,9 @@ function asyncSubject(subject, context, imports) {
   if (fn && !call.arguments.every(simpleArgument)) return false;
   const callee = unwrapExpression(call.callee);
   const target = isFunction(callee) ? callee : localFunction(callee, context);
-  return target ? target.async && !target.generator : importedOperation(callee, context, imports);
+  return target
+    ? target.async && !target.generator
+    : promiseMethod(callee, context) || importedOperation(callee, context, imports);
 }
 
 module.exports = rule(

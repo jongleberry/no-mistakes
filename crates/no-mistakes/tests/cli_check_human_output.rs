@@ -89,6 +89,13 @@ fn check_human_groups_repeated_advisories_after_blocking_findings() {
 fn check_human_lock_advisory_overflow_points_at_lock_inventory() {
     let root =
         test_case("rules/postgres-lock-written-rows-only/fixture/unresolved-inputs-full-list");
+    let selected =
+        check_human_with_args(root.clone(), &["--only", "postgres-lock-written-rows-only"]);
+    assert!(selected.status.success(), "{selected:?}");
+    assert!(
+        stdout(&selected).contains("postgres lock-inventory"),
+        "{selected:?}"
+    );
     let output = check_human_with_args(root.clone(), &[]);
 
     assert_eq!(output.status.code(), Some(0));
@@ -102,7 +109,7 @@ fn check_human_lock_advisory_overflow_points_at_lock_inventory() {
         "the collapsed locations must name the invocation-scoped JSON listing: {stdout}"
     );
     assert!(
-        stdout.contains("--format json; see lock sites in the configured inventory scope, including baselined entries, with `no-mistakes postgres lock-inventory`"),
+        stdout.contains(&format!("--format json; see lock sites in the configured inventory scope, including baselined entries, with `no-mistakes postgres lock-inventory --root {}`", root.display())),
         "the collapsed locations must name the complete listings: {stdout}"
     );
     assert!(
@@ -146,13 +153,13 @@ fn check_human_lock_advisory_overflow_points_at_lock_inventory() {
 fn check_human_lock_inventory_pointer_scopes_the_baselined_claim() {
     let root =
         test_case("rules/postgres-lock-written-rows-only/fixture/unresolved-inputs-full-list");
-    let config = root.join("narrow-inventory.yml");
+    let config = root.join("narrow inventory.yml");
     let config = config.to_str().unwrap();
     let output = check_human_with_args(root.clone(), &["--config", config]);
     assert_eq!(output.status.code(), Some(0));
     let stdout = stdout(&output);
     assert!(
-        stdout.contains("see lock sites in the configured inventory scope, including baselined entries, with `no-mistakes postgres lock-inventory`"),
+        stdout.contains(&format!("see lock sites in the configured inventory scope, including baselined entries, with `no-mistakes postgres lock-inventory --root {} --config '{config}'`", root.display())),
         "the pointer must scope its inventory claim: {stdout}"
     );
     assert!(

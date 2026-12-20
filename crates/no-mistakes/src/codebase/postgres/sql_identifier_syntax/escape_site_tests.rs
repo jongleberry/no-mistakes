@@ -20,10 +20,8 @@ fn opaque_escapes_anchor_to_calls_without_losing_reference_identity() {
     for (index, line) in source.lines().enumerate() {
         let wanted = if line.contains("// TWO:") {
             2
-        } else if line.contains("// ONE:") {
-            1
         } else {
-            0
+            usize::from(line.contains("// ONE:"))
         };
         expected += wanted;
         let count = rows.iter().filter(|row| row["line"] == index + 1).count();

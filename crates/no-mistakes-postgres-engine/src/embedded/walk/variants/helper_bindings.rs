@@ -73,7 +73,7 @@ impl ScopeVisitor<'_> {
         };
         if assignment.operator != AssignmentOperator::Assign {
             return None;
-        };
+        }
         self.record_builder_aliases(id.name.as_str(), &assignment.right);
         (self.control_depth == 0 && self.loop_depth == 0)
             .then(|| self.builder_identity_for_init(&assignment.right))

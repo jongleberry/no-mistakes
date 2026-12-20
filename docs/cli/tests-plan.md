@@ -75,7 +75,9 @@ A Swift package consumer depends on every source in its declared dependency,
 even when several targets share a directory.
 
 Swift and .NET plans use the classes declared in each selected file to
-limit the runner command. A file with two XCTest classes selects both,
+limit the runner command. Swift Testing selects suites by type and top-level
+tests by function name. A parameterized test runs all its cases.
+A file with two XCTest classes selects both,
 even if neither name ends in `Tests`. A qualified extension selects its
 owner. VSTest matches class names by substring, so similar names can
 also run. When the planner cannot safely name the classes, the file keeps

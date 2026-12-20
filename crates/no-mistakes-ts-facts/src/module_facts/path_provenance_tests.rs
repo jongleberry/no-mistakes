@@ -186,7 +186,7 @@ fn only_exact_rest_forwarding_inside_a_mock_implementation_passes_through() {
         .map(|offset| read.source[..*offset as usize].lines().count())
         .collect();
     let mut forwarded = forwarded;
-    forwarded.sort();
+    forwarded.sort_unstable();
     // Lines 4, 6, 25 and 33 (1-based) forward exactly; every other shape keeps its
     // advisory, and a bare `vi.fn()` (24) or computed spy name (26) is not recorded.
     assert_eq!(forwarded, [4, 6, 25, 33]);
@@ -196,7 +196,7 @@ fn only_exact_rest_forwarding_inside_a_mock_implementation_passes_through() {
         .values()
         .map(String::as_str)
         .collect();
-    names.sort();
+    names.sort_unstable();
     assert_eq!(names, ["list", "readdirSync", "readdirSync", "readdirSync"]);
 }
 

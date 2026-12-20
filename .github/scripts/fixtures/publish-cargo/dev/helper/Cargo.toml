@@ -1,0 +1,10 @@
+[package]
+name = "sample-helper-7852"
+version = "1.2.3"
+edition = "2021"
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+sample-base-7852 = { path = "../base", version = "1.2.3" }

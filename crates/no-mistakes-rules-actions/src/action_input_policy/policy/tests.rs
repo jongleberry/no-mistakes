@@ -115,7 +115,7 @@ actions:
     let lines: Vec<_> = error.lines().collect();
     assert_eq!(lines.len(), 3, "{error}");
     let mut sorted = lines.clone();
-    sorted.sort();
+    sorted.sort_unstable();
     assert_eq!(lines, sorted, "{error}");
     assert!(error.contains("options.actions[].uses"), "{error}");
     assert!(error.contains("options.actions[].ban"), "{error}");

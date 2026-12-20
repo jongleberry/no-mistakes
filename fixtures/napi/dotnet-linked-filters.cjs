@@ -3,6 +3,7 @@
 const api = require("../../packages/no-mistakes/index.js");
 
 async function main() {
+  const changedFiles = process.argv.slice(3);
   const batched = await api.analyzeProject({
     root: process.argv[2],
     reports: [
@@ -10,7 +11,8 @@ async function main() {
         type: "testsPlan",
         framework: "dotnet",
         environment: "all",
-        changedFiles: ["managed/East.cs", "managed/North.cs"],
+        changedFiles:
+          changedFiles.length > 0 ? changedFiles : ["managed/East.cs", "managed/North.cs"],
       },
     ],
   });

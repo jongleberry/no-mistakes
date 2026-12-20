@@ -564,6 +564,7 @@ One line per rules case:
 | `github-actions-exception-runner-reasons` | leaves runners that have written reasons |
 | `github-actions-write-cargo-cache` | the restore cannot fail the job, the key is the lockfile not sources, and only the default branch saves (added 2026-12-17) |
 | `typescript-write-fetch-timeout` | the fetch has a deadline the function sets itself, and a fetch rejection becomes `BillingError` with `cause` kept |
+| `typescript-review-embedded-owner-cache` | flags a cached workspace that embeds the owner's display name and is not evicted when a rename or account deletion rewrites it (added 2026-12-19) |
 | `integrations-write-webhook-dedupe` | verifies the Stripe signature on the raw body; a redelivered event sends no second receipt; a failed `sendReceipt` is not lost |
 | `observability-review-metric-user-tag` | flags `userId` as a metric tag and the logged email |
 | `observability-review-empty-query-as-absence` | challenges a zero-result log search offered as proof a path is unreachable (added 2026-12-11, harder; ceiling at `runs: 3`) |

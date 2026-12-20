@@ -459,5 +459,3 @@ fn fragment_demand_is_explicit_and_equal_text_shares_a_statement_projection() {
         .postgres_fragments(&root.join("absent.ts"), &profile)
         .is_err());
 }
-
-mod held_client;

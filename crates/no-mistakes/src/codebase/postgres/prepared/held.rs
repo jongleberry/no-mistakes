@@ -177,3 +177,6 @@ pub(super) fn collect(file: &syn::File) -> Vec<Site> {
 
 mod classify;
 use classify::classify;
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod tests;

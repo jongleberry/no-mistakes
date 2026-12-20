@@ -123,12 +123,11 @@ fn inventory_command(args: impl Iterator<Item = std::ffi::OsString>) -> String {
     let mut command = String::from("`no-mistakes postgres lock-inventory");
     let mut path_expected = false;
     for arg in args {
-        let value = arg.to_string_lossy();
+        let Some(value) = arg.to_str().filter(|s| !s.contains(char::is_control)) else {
+            return "`postgres lock-inventory` using the same root and config".into();
+        };
         if path_expected || matches!(value.split('=').next(), Some("--root" | "--config")) {
-            if arg.to_str().is_none() || value.contains(char::is_control) {
-                return "`postgres lock-inventory` using the same root and config".into();
-            }
-            push_argument(&mut command, &value);
+            push_argument(&mut command, value);
             path_expected = !path_expected && !value.contains('=');
         }
     }
@@ -166,11 +165,7 @@ pub(crate) fn outcome_summary(
 }
 
 fn noun<'a>(count: usize, singular: &'a str, plural: &'a str) -> &'a str {
-    if count == 1 {
-        singular
-    } else {
-        plural
-    }
+    if count == 1 { singular } else { plural }
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

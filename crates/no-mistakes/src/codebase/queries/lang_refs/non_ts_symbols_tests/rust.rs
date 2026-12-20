@@ -181,7 +181,23 @@ fn only_template_captures_count_at_the_literal_line() {
         11
     );
     assert_eq!(
-        dead_row(&dead_val(&root, file, &[]), "SAMPLE_LIMIT")["referenced"],
-        false
+        call_val(&root, file, "HEX_ESCAPE_LIMIT")["callSites"][0]["line"],
+        12
     );
+    assert_eq!(
+        call_val(&root, file, "UNICODE_ESCAPE_LIMIT")["callSites"][0]["line"],
+        12
+    );
+    assert_eq!(
+        call_val(&root, file, "CONTINUATION_LIMIT")["callSites"][0]["line"],
+        14
+    );
+    assert_eq!(
+        call_val(&root, file, "RAW_TEMPLATE_LIMIT")["callSites"][0]["line"],
+        15
+    );
+    let dead = dead_val(&root, file, &[]);
+    for unused in ["SAMPLE_LIMIT", "ESCAPED_DOUBLE_BRACE", "cafe"] {
+        assert_eq!(dead_row(&dead, unused)["referenced"], false, "{unused}");
+    }
 }

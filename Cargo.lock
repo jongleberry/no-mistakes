@@ -838,9 +838,9 @@ dependencies = [
 
 [[package]]
 name = "granit-parser"
-version = "3.0.1"
+version = "3.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a5881e6505660c4aed7f51996c1de13aa09c1e9a61a09ab30132ed870bb26368"
+checksum = "bfca8de6ceb4723d6793dd7af8e5afbcff4232e619b4314bb060ed80e36e477c"
 dependencies = [
  "arraydeque",
  "smallvec",
@@ -1292,9 +1292,9 @@ dependencies = [
 
 [[package]]
 name = "merman-analysis"
-version = "0.12.3"
+version = "0.12.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ea49d1a279a467557b902e0d4f157a8d98c230f7d42cf259259f3c1604bb97c1"
+checksum = "74655a8913ced3fd52fef6da4195e198a2b8d1f78a30eadc5b3fcf3b4453a07c"
 dependencies = [
  "merman-core",
  "merman-model",
@@ -1523,7 +1523,7 @@ dependencies = [
  "directories",
  "git2",
  "globset",
- "granit-parser 3.0.1",
+ "granit-parser 3.1.0",
  "hcl-rs",
  "ignore",
  "insta",
@@ -1863,7 +1863,7 @@ version = "0.113.0"
 dependencies = [
  "anyhow",
  "globset",
- "granit-parser 3.0.1",
+ "granit-parser 3.1.0",
  "no-mistakes-invocation",
  "no-mistakes-rule-kernel",
  "no-mistakes-workflow-topology",
@@ -2065,7 +2065,7 @@ dependencies = [
  "anyhow",
  "git2",
  "globset",
- "granit-parser 3.0.1",
+ "granit-parser 3.1.0",
  "ignore",
  "jsonc-parser",
  "no-mistakes-invocation",
@@ -2759,9 +2759,9 @@ checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
 
 [[package]]
 name = "roxmltree"
-version = "0.21.2"
+version = "0.21.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9da7f59328b09405b181fee1018925fad50f157afb43c0c0f5c522c256dd5907"
+checksum = "4a9cd7b33b8883867a277a43930e18c9ba8a6e0c4950fddc95e4bab50609787a"
 dependencies = [
  "memchr",
 ]
@@ -3592,9 +3592,9 @@ checksum = "06abde3611657adf66d383f00b093d7faecc7fa57071cce2578660c9f1010821"
 
 [[package]]
 name = "uv-cache-key"
-version = "0.0.106"
+version = "0.0.107"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ad8a2d4e3fe51ffa6d112efbb939577e37ff732bdd5d766cd516853fe4d3e53a"
+checksum = "d2e87dcad8463ee340a7754ef3feedee8774a424503da72d082cd5451f72c382"
 dependencies = [
  "hex",
  "memchr",
@@ -3605,9 +3605,9 @@ dependencies = [
 
 [[package]]
 name = "uv-pep440"
-version = "0.0.106"
+version = "0.0.107"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "10613f6c9b7e0611b553add3570224411f79967f217cf5cee48ad9657c8cd0d1"
+checksum = "91da1ce952c5818d3409d91a0a1e3ac2e41cc5b5ce2fa3b26dd1be671c17c5b6"
 dependencies = [
  "serde",
  "unicode-width",
@@ -3617,9 +3617,9 @@ dependencies = [
 
 [[package]]
 name = "uv-redacted"
-version = "0.0.106"
+version = "0.0.107"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fd879020ac84704789843eb23434c20c55f91f620c338dc3ca7cc5774ce7821c"
+checksum = "172ebcba4c08df86bab1219c68b770f8c3af131c0af33dde8fa753868802d6fa"
 dependencies = [
  "ref-cast",
  "serde",

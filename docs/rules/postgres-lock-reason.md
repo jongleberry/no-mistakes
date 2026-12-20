@@ -17,6 +17,12 @@ reports missing or incomplete reasons without failing `check`. Set
 `severity: error` on a rule application once existing production locks are
 documented.
 
+When a partially parsed SQL file contains a recovered routine or procedural
+statement, the check also reports top-level locks and configured helper calls
+from the statements it could read. A parse gap still marks the unreadable
+part. A locking subquery in procedural control flow contributes a lock site
+or a gap when its location cannot be established.
+
 ## What it catches/requires
 
 The rule checks every lock site produced by the shared PostgreSQL lock

@@ -1,0 +1,6 @@
+# Synthetic lockfile input for measurement-driver tests.
+version = 4
+
+[[package]]
+name = "synthetic-value-flow-fixture"
+version = "0.1.0"

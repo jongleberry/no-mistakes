@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "baseline": {
+    "sourceRevision": "1111111111111111111111111111111111111111",
+    "binarySha256": "742afce4e004841a8199e62fa9657af1f5174bb758d6ad49210505cf5d0ede6b",
+    "builtAt": "2026-01-01T00:00:00Z",
+    "host": {
+      "platform": "synthetic-linux-x86_64",
+      "cpuModel": "synthetic-fixture-cpu"
+    },
+    "rustc": "rustc 1.100.1 (1111111 2026-01-01)",
+    "cargo": "cargo 1.100.1 (1111111 2026-01-01)",
+    "command": "synthetic baseline build command",
+    "profile": {
+      "lto": true,
+      "codegenUnits": 1,
+      "strip": "symbols",
+      "incremental": false
+    }
+  },
+  "candidate": {
+    "sourceRevision": "3333333333333333333333333333333333333333",
+    "binarySha256": "b8aa40210c631e4da18caf7c1b6d2ba787fb71eee8a705884a811aca3ef919cf",
+    "builtAt": "2026-01-01T00:01:00Z",
+    "host": {
+      "platform": "synthetic-linux-x86_64",
+      "cpuModel": "synthetic-fixture-cpu"
+    },
+    "rustc": "rustc 1.100.1 (2222222 2026-01-01)",
+    "cargo": "cargo 1.100.1 (2222222 2026-01-01)",
+    "command": "synthetic candidate build command",
+    "profile": {
+      "lto": true,
+      "codegenUnits": 1,
+      "strip": "symbols",
+      "incremental": false
+    }
+  }
+}

@@ -3,12 +3,12 @@ use crate::fx::{FxHashMap, PathSet};
 use std::path::{Path, PathBuf};
 
 #[derive(Clone)]
-pub(super) struct WorkspaceDep {
-    pub(super) path: Option<PathBuf>,
-    pub(super) package: Option<String>,
+pub(in super::super::super) struct WorkspaceDep {
+    pub(in super::super::super) path: Option<PathBuf>,
+    pub(in super::super::super) package: Option<String>,
 }
 
-pub(super) fn parse_ws_dep(ws_dir: &Path, val: &toml::Value) -> WorkspaceDep {
+pub(in super::super::super) fn parse_ws_dep(ws_dir: &Path, val: &toml::Value) -> WorkspaceDep {
     WorkspaceDep {
         path: val
             .get("path")
@@ -21,10 +21,22 @@ pub(super) fn parse_ws_dep(ws_dir: &Path, val: &toml::Value) -> WorkspaceDep {
     }
 }
 
-pub(super) fn find_workspace_root(
+pub(in super::super::super) fn is_excluded(
+    ws_dir: &Path,
+    dir: &Path,
+    ws_excludes: &FxHashMap<PathBuf, globset::GlobSet>,
+) -> bool {
+    ws_excludes.get(ws_dir).is_some_and(|set| {
+        dir.strip_prefix(ws_dir)
+            .is_ok_and(|rel| !rel.as_os_str().is_empty() && set.is_match(rel))
+    })
+}
+
+pub(in super::super::super) fn find_workspace_root(
     dir: &Path,
     raw: &toml::Value,
     ws_manifests: &PathSet,
+    ws_excludes: &FxHashMap<PathBuf, globset::GlobSet>,
 ) -> Option<PathBuf> {
     if let Some(rel) = raw
         .get("package")
@@ -32,16 +44,29 @@ pub(super) fn find_workspace_root(
         .and_then(toml::Value::as_str)
     {
         let cand = normalize_path(&dir.join(rel));
-        if ws_manifests.contains(&cand.join("Cargo.toml")) {
+        if ws_manifests.contains(&cand.join("Cargo.toml")) && !is_excluded(&cand, dir, ws_excludes)
+        {
             return Some(cand);
         }
     }
     dir.ancestors()
-        .find(|anc| ws_manifests.contains(&anc.join("Cargo.toml")))
+        .find(|anc| {
+            ws_manifests.contains(&anc.join("Cargo.toml")) && !is_excluded(anc, dir, ws_excludes)
+        })
         .map(Path::to_path_buf)
 }
 
 pub(in super::super::super) fn dep_entries(raw: &toml::Value) -> Vec<(&str, &toml::Value)> {
+    dep_entries_in(
+        raw,
+        &["dependencies", "dev-dependencies", "build-dependencies"],
+    )
+}
+
+pub(in super::super::super) fn dep_entries_in<'a>(
+    raw: &'a toml::Value,
+    sections: &[&str],
+) -> Vec<(&'a str, &'a toml::Value)> {
     fn push_table<'a>(out: &mut Vec<(&'a str, &'a toml::Value)>, table: Option<&'a toml::Value>) {
         if let Some(map) = table.and_then(toml::Value::as_table) {
             for (k, v) in map {
@@ -50,24 +75,24 @@ pub(in super::super::super) fn dep_entries(raw: &toml::Value) -> Vec<(&str, &tom
         }
     }
     let mut entries = Vec::new();
-    for sec in ["dependencies", "dev-dependencies", "build-dependencies"] {
-        push_table(&mut entries, raw.get(sec));
+    for sec in sections {
+        push_table(&mut entries, raw.get(*sec));
     }
     if let Some(targets) = raw.get("target").and_then(toml::Value::as_table) {
         for table in targets.values() {
-            for sec in ["dependencies", "dev-dependencies", "build-dependencies"] {
-                push_table(&mut entries, table.get(sec));
+            for sec in sections {
+                push_table(&mut entries, table.get(*sec));
             }
         }
     }
     entries
 }
 
-pub(super) type Patches = FxHashMap<String, Vec<PathBuf>>;
+pub(in super::super::super) type Patches = FxHashMap<String, Vec<PathBuf>>;
 
 // Cargo selects a compatible version and source at resolution time. Keep every
 // local candidate for reverse reachability when we cannot make that choice.
-pub(super) fn local_patches(root: &Path, raw: &toml::Value) -> Patches {
+pub(in super::super::super) fn local_patches(root: &Path, raw: &toml::Value) -> Patches {
     let mut patches = Patches::default();
     for (_, source) in raw
         .get("patch")
@@ -88,35 +113,48 @@ pub(super) fn local_patches(root: &Path, raw: &toml::Value) -> Patches {
     patches
 }
 
-pub(super) fn resolve_dep_dirs(
+pub(in super::super::super) fn resolve_dep_dirs(
     dir: &Path,
     alias: &str,
     spec: &toml::Value,
     ws_deps: Option<&FxHashMap<String, WorkspaceDep>>,
     patches: Option<&Patches>,
-    name_to_dir: &FxHashMap<String, PathBuf>,
+    name_to_dir: &FxHashMap<String, Vec<PathBuf>>,
+    ws_root_exclude: Option<(&Path, &globset::GlobSet)>,
 ) -> Vec<PathBuf> {
     let inherited = spec.get("workspace").and_then(toml::Value::as_bool) == Some(true);
     let direct = parse_ws_dep(dir, spec);
+    let ws_key = direct.package.as_deref().unwrap_or(alias);
     let dep = if inherited {
-        ws_deps.and_then(|deps| deps.get(alias)).unwrap_or(&direct)
+        ws_deps.and_then(|deps| deps.get(ws_key)).unwrap_or(&direct)
     } else {
         &direct
     };
     if let Some(path) = &dep.path {
         return vec![path.clone()];
     }
-    let name = dep.package.as_deref().unwrap_or(alias);
+    let name = dep.package.as_deref().unwrap_or(ws_key);
     if let Some(paths) = patches.and_then(|map| map.get(name)) {
         return paths.clone();
     }
     if inherited {
-        return name_to_dir.get(name).cloned().into_iter().collect();
+        return name_to_dir
+            .get(name)
+            .into_iter()
+            .flatten()
+            .filter(|cand| {
+                ws_root_exclude.is_none_or(|(ws_dir, set)| {
+                    cand.strip_prefix(ws_dir)
+                        .map_or(true, |rel| rel.as_os_str().is_empty() || !set.is_match(rel))
+                })
+            })
+            .cloned()
+            .collect();
     }
     Vec::new()
 }
 
-pub(super) fn detect_build_script(
+pub(in super::super::super) fn detect_build_script(
     dir: &Path,
     pkg: &toml::map::Map<String, toml::Value>,
     files: &PathSet,

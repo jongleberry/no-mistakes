@@ -3,6 +3,7 @@ use crate::fx::{fx_map, FxHashMap, PathSet};
 mod targets;
 mod targets_extract;
 pub(super) mod workspace_deps;
+pub(super) mod workspace_deps_resolve;
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
 pub(super) use targets::include_inferred_targets;

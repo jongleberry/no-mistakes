@@ -49,9 +49,6 @@ impl<'a> Modules<'a> {
                     self.roots.contains(child) || declaration.path.is_some(),
                 ));
             }
-            if !plan_mode {
-                continue;
-            }
             let effective_dir_owned = directory_owned
                 || self.roots.contains(file)
                 || file.file_name().is_some_and(|name| name == "mod.rs");
@@ -80,6 +77,10 @@ impl<'a> Modules<'a> {
                     file,
                     inline: inc.scope.clone(),
                 };
+                self.include_links.push((parent.clone(), child));
+                if !plan_mode {
+                    continue;
+                }
                 self.parents
                     .entry(child.to_path_buf())
                     .or_default()
@@ -89,14 +90,13 @@ impl<'a> Modules<'a> {
                         include_only: true,
                     });
                 self.includes_by_module
-                    .entry(parent.clone())
+                    .entry(parent)
                     .or_default()
                     .push(child);
                 self.includes_by_file
                     .entry(file)
                     .or_default()
                     .push((inc.scope.clone(), child));
-                self.include_links.push((parent, child));
                 pending.push((child, child.parent() == Some(inc_mod_dir.as_path())));
             }
         }

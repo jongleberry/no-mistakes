@@ -73,7 +73,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/handlers/routes.mts",
           "import": "readUser",
-          "line": 40,
+          "line": 44,
           "message": "request handler reaches a configured effect without passing through a configured barrier; route through the barrier or add a justified allowance: handler `src/handlers/routes.mts#ungatedCallbackHandler` reaches `postgres` via ungatedCallbackHandler → ungatedCallbackHandler/<anonymous:2> → readUser",
           "rule": "entrypoint-effect-barrier",
           "sourceLine": "return executeUngated(() => readUser('ungated'));",
@@ -82,7 +82,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/handlers/routes.mts",
           "import": "readUser",
-          "line": 43,
+          "line": 47,
           "message": "request handler reaches a configured effect without passing through a configured barrier; route through the barrier or add a justified allowance: handler `src/handlers/routes.mts#arrowHandler` reaches `postgres` via arrowHandler → readUser",
           "rule": "entrypoint-effect-barrier",
           "sourceLine": "export const arrowHandler = async () => readUser('arrow');",

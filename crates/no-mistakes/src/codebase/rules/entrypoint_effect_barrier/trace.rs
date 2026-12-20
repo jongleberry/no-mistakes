@@ -59,9 +59,9 @@ pub(super) fn trace_root<'a>(
         Some(excluded_edges),
     );
     for trace in search.traces {
-        let Some(hits) = sinks.get(&trace.target) else {
-            continue;
-        };
+        let hits = sinks
+            .get(&trace.target)
+            .expect("sink traces only materialize for requested sink nodes");
         for hit in hits {
             paths.push(SinkPath {
                 hit: *hit,

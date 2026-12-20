@@ -40,12 +40,12 @@ fn entrypoint_effect_barrier_json_matches_snapshot() {
         ),
         (
             "src/handlers/routes.mts",
-            40,
+            44,
             "src/handlers/routes.mts#ungatedCallbackHandler",
         ),
         (
             "src/handlers/routes.mts",
-            43,
+            47,
             "src/handlers/routes.mts#arrowHandler",
         ),
     ] {

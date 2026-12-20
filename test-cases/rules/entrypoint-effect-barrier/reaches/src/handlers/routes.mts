@@ -14,6 +14,10 @@ export async function helperHandler() {
   return helperRead();
 }
 
+export async function secondHelperHandler() {
+  return helperRead();
+}
+
 export async function inlineBarrierHandler() {
   return cached('inline', () => readUser('inline'));
 }

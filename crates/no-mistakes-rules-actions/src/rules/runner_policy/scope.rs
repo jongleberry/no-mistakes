@@ -53,15 +53,7 @@ impl<'a, H: ActionsRuleHost> WorkflowApplicationScope<'a, H> {
         opts: &CompiledOptions,
     ) -> BTreeSet<String> {
         let mut workflows = BTreeSet::new();
-        let implied = opts
-            .required_jobs
-            .keys()
-            .filter_map(|key| match key {
-                RequiredJobKey::WorkflowJob(wj) => Some(wj),
-                RequiredJobKey::AnyWorkflow(_) => None,
-            })
-            .chain(opts.exact_label_jobs.values().flatten());
-        for wj in implied {
+        for wj in selectors(opts) {
             if workflows.contains(&wj.workflow) {
                 continue;
             }
@@ -72,4 +64,26 @@ impl<'a, H: ActionsRuleHost> WorkflowApplicationScope<'a, H> {
         }
         workflows
     }
+}
+
+fn selectors(
+    opts: &CompiledOptions,
+) -> impl Iterator<Item = &crate::runner_policy::options::WorkflowJob> {
+    opts.required_jobs
+        .keys()
+        .filter_map(|key| match key {
+            RequiredJobKey::WorkflowJob(wj) => Some(wj),
+            RequiredJobKey::AnyWorkflow(_) => None,
+        })
+        .chain(opts.exact_label_jobs.values().flatten())
+}
+
+/// Include missing workflows whose required jobs would be diagnosed without an exclusion.
+pub fn selector_paths(host: &impl ActionsRuleHost, rule: &RuleDef) -> Result<Vec<PathBuf>> {
+    let opts = super::compile(rule.strict_rule_options()?)?;
+    let scope = WorkflowApplicationScope::new(host, rule)?;
+    Ok(selectors(&opts)
+        .map(|job| host.resolve_path(Path::new(&job.rel_path())))
+        .filter(|path| scope.allows_selector_path(path, &opts.exclude_paths))
+        .collect())
 }

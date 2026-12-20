@@ -1383,7 +1383,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "local-origin": {
     "exitCode": 0,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": ".no-mistakes.yml",
+          "import": "postgres-lock-reason",
+          "line": 6,
+          "message": "stale postgres-lock-reason exclude entry `**/*.test.ts` matched no visible file; remove the unused glob",
+          "rule": "unused-allow-entry",
+          "sourceLine": "exclude: [\"**/*.test.ts\"]",
+          "target": "**/*.test.ts"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],

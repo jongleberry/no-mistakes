@@ -1,7 +1,6 @@
 mod path;
 
 use crate::codebase::config::InferredRoots;
-use crate::codebase::testing_analysis::test_filter::TestFileFilter;
 use crate::codebase::ts_source::relative_slash_path;
 use crate::config::v2::schema::{NoMistakesConfig, ProjectType};
 use crate::server_routes::graph::PreparedServerAnalysis;
@@ -23,7 +22,7 @@ pub(super) fn merge_remix_route_facts(
     if roots.is_empty() {
         return;
     }
-    let test_filter = TestFileFilter::new(&prepared.root, config);
+    let test_filter = prepared.session.test_file_filter(&prepared.root, config);
     for path in prepared.source_files.iter() {
         let Some(site) = route_site(path, &roots) else {
             continue;

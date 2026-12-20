@@ -34,5 +34,15 @@
       "Invoke or export this factory only from its owner."
     ]
   ],
-  "spread-control.ts": []
+  "spread-control.ts": [],
+  "rest-require-clean.ts": [],
+  "rest-require-kept.ts": [
+    [
+      5,
+      14,
+      "Invoke or export this factory only from its owner."
+    ]
+  ],
+  "rest-namespace-clean.ts": [],
+  "rest-await-clean.ts": []
 }

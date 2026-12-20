@@ -167,7 +167,7 @@ fn statement_expression<'a>(statement: &'a oxc_ast::ast::Statement<'a>) -> &'a E
 }
 
 #[test]
-#[should_panic]
+#[should_panic(expected = "expected expression statement")]
 fn test_statement_expression_panics_when_not_expression_statement() {
     let allocator = Allocator::default();
     let source_type = SourceType::from_path(Path::new("test.ts")).unwrap();
@@ -187,7 +187,7 @@ fn statement_template_literal<'a>(
 }
 
 #[test]
-#[should_panic]
+#[should_panic(expected = "expected template literal")]
 fn test_statement_template_literal_panics_when_not_template_literal() {
     let allocator = Allocator::default();
     let source_type = SourceType::from_path(Path::new("test.ts")).unwrap();

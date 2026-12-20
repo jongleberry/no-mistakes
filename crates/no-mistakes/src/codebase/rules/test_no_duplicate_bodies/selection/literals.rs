@@ -10,7 +10,7 @@ pub(super) fn complete(
     in_scope: &dyn Fn(&Path) -> bool,
     paths: &mut Vec<PathBuf>,
     snapshot: &VisiblePathSnapshot,
-    nested: &mut BTreeSet<PathBuf>,
+    purpose: super::Purpose<'_>,
 ) -> Result<()> {
     // Only the requesting application can see files from these Git projects.
     let mut extra = Vec::new();
@@ -40,13 +40,17 @@ pub(super) fn complete(
                 present = true;
             }
         }
+        // Only execution requires active literals. The exclusion audit needs
+        // all visible candidates even when an excluded literal is absent.
         anyhow::ensure!(
-            !active || present,
+            matches!(purpose, super::Purpose::Audit) || !active || present,
             "{RULE_ID} include {literal:?} matches no visible test file. Update or remove the path, or use a glob if an empty match is intentional."
         );
     }
     if !extra.is_empty() {
-        nested.extend(extra.iter().cloned());
+        if let super::Purpose::Execute(nested) = purpose {
+            nested.extend(extra.iter().cloned());
+        }
         paths.extend(extra);
         paths.sort();
         paths.dedup();

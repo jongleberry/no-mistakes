@@ -21,9 +21,9 @@ fn classified_utilities_do_not_make_procedural_blocks_incomplete() {
         assert_eq!(block.complete, index < 7, "block {index}: {block:?}");
     }
     assert!(blocks[..7].iter().all(|block| block.diagnostics.is_empty()));
-    assert!(
-        blocks[0].occurrences[0].kind
-            == super::super::PostgresSqlProceduralOccurrenceKind::ControlFlow
+    assert_eq!(
+        blocks[0].occurrences[0].kind,
+        super::super::PostgresSqlProceduralOccurrenceKind::ControlFlow
     );
     assert!(blocks[0].occurrences[0]
         .occurrences

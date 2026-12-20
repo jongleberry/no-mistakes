@@ -1,4 +1,5 @@
 pub mod greeter;
+pub mod macro_caller;
 pub mod service;
 pub mod isolated;
 

@@ -1,3 +1,6 @@
+using System.Collections.Generic;
+using System.Threading.Tasks;
+
 namespace App;
 
 public struct GreetingBadge {}
@@ -15,8 +18,11 @@ public class Greeter
 {
     public const string DefaultGreeting = "Hello";
     public string GreetingPrefix { get; set; } = "Hi";
+    public Dictionary<string, int> Items { get; } = new();
 
     public string FormatGreeting(string name) => name;
+
+    public Task<(int, string)> FetchPairAsync() => Task.FromResult((1, DefaultGreeting));
 
     public string UnusedMethod() => "";
 

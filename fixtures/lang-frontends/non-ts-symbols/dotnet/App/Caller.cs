@@ -10,6 +10,8 @@ public class Caller
         UnusedMethod
         """;
         var prefix = Greeter.DefaultGreeting + greeter.GreetingPrefix;
-        return formatter(greeter.FormatGreeting(prefix + ignored + ignoredRaw));
+        var count = greeter.Items.Count;
+        var pairTask = greeter.FetchPairAsync();
+        return formatter(greeter.FormatGreeting(prefix + count + pairTask + ignored + ignoredRaw));
     }
 }

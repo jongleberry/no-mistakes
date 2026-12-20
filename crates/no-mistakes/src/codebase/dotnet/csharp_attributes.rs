@@ -13,14 +13,16 @@ pub(super) struct AttributeFlags {
     pub imports: AttributeFacts,
 }
 
+#[cfg(test)]
 pub(super) fn collect_attribute_flags(source: &str) -> AttributeFlags {
-    let mut parser = tree_sitter::Parser::new();
-    parser
-        .set_language(&tree_sitter_c_sharp::LANGUAGE.into())
-        .expect("compatible C# grammar");
-    let tree = parser
-        .parse(source, None)
-        .expect("tree-sitter-c-sharp produces a syntax tree");
+    let tree = super::csharp_declarations::parse_csharp_tree(source);
+    collect_attribute_flags_from_tree(&tree, source)
+}
+
+pub(super) fn collect_attribute_flags_from_tree(
+    tree: &tree_sitter::Tree,
+    source: &str,
+) -> AttributeFlags {
     let is_support = !tree.root_node().has_error();
     let mut local_symbols = false;
     let mut filter_blocker = (!is_support).then_some("Incomplete C# syntax tree");

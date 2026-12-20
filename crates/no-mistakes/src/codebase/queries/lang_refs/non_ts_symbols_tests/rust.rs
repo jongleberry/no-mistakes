@@ -20,9 +20,16 @@ fn rust_lowercase_refs_kinds_string_counter_cases_and_impact() {
         ("GLOBAL_COUNTER", "var"),
         ("sub", "module"),
         ("greeting_tag", "macro"),
+        ("new", "function"),
+        ("MAX_LEN", "const"),
+        ("api", "module"),
+        ("serve", "function"),
+        ("MacroOnlyTarget", "struct"),
+        ("FORMAT_ONLY_LIMIT", "const"),
     ] {
         assert_eq!(export_kind(&syms, name), kind, "{name}");
     }
+    assert!(!export_names(&syms).contains(&"private_impl_helper"));
     let funcs = symbols_val(
         &root,
         "rustpkg/src/greeter.rs",
@@ -30,7 +37,13 @@ fn rust_lowercase_refs_kinds_string_counter_cases_and_impact() {
     );
     assert_eq!(
         export_names(&funcs),
-        vec!["format_greeting", "string_only_fn", "unused_greeting"]
+        vec![
+            "format_greeting",
+            "new",
+            "serve",
+            "string_only_fn",
+            "unused_greeting"
+        ]
     );
     let lib_syms = symbols_val(&root, "rustpkg/src/lib.rs", vec![ExportKindArg::ReExport]);
     assert_eq!(export_names(&lib_syms), vec!["format_greeting"]);
@@ -38,12 +51,40 @@ fn rust_lowercase_refs_kinds_string_counter_cases_and_impact() {
     let dead = dead_val(
         &root,
         "rustpkg/src/greeter.rs",
-        &["format_greeting", "unused_greeting", "string_only_fn"],
+        &[
+            "format_greeting",
+            "unused_greeting",
+            "string_only_fn",
+            "new",
+            "serve",
+            "MacroOnlyTarget",
+            "FORMAT_ONLY_LIMIT",
+        ],
     );
     assert_eq!(dead_row(&dead, "format_greeting")["referenced"], true);
     assert_eq!(dead_row(&dead, "format_greeting")["importerCount"], 2);
     assert_eq!(dead_row(&dead, "unused_greeting")["referenced"], false);
     assert_eq!(dead_row(&dead, "string_only_fn")["referenced"], false);
+    assert_eq!(dead_row(&dead, "new")["referenced"], true);
+    assert_eq!(dead_row(&dead, "serve")["referenced"], true);
+    assert_eq!(dead_row(&dead, "MacroOnlyTarget")["referenced"], true);
+    assert_eq!(dead_row(&dead, "FORMAT_ONLY_LIMIT")["referenced"], true);
+
+    let macro_calls = call_val(&root, "rustpkg/src/greeter.rs", "MacroOnlyTarget");
+    assert_eq!(
+        caller_files(&macro_calls["callSites"]),
+        vec!["rustpkg/src/macro_caller.rs"]
+    );
+    let new_calls = call_val(&root, "rustpkg/src/greeter.rs", "new");
+    assert_eq!(
+        caller_files(&new_calls["callSites"]),
+        vec!["rustpkg/src/service.rs"]
+    );
+    let serve_calls = call_val(&root, "rustpkg/src/greeter.rs", "serve");
+    assert_eq!(
+        caller_files(&serve_calls["callSites"]),
+        vec!["rustpkg/src/service.rs"]
+    );
 
     let calls = call_val(&root, "rustpkg/src/greeter.rs", "format_greeting");
     let files = caller_files(&calls["callSites"]);

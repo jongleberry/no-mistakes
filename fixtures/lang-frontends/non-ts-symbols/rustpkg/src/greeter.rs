@@ -2,6 +2,26 @@ pub mod sub;
 
 pub struct Greeter;
 
+impl Greeter {
+    pub const MAX_LEN: usize = 64;
+
+    pub fn new() -> Self {
+        Self
+    }
+
+    fn private_impl_helper(&self) {}
+}
+
+pub mod api {
+    pub fn serve() -> &'static str {
+        "ok"
+    }
+}
+
+pub struct MacroOnlyTarget;
+
+pub const FORMAT_ONLY_LIMIT: usize = 16;
+
 pub enum GreetingStyle {
     Formal,
     Casual,

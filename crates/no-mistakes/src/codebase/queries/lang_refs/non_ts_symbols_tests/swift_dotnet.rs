@@ -69,7 +69,9 @@ fn dotnet_kinds_members_private_exclusion_string_mask_and_impact() {
         ("GreetingFormatter", "delegate"),
         ("DefaultGreeting", "const"),
         ("GreetingPrefix", "property"),
+        ("Items", "property"),
         ("FormatGreeting", "function"),
+        ("FetchPairAsync", "function"),
         ("UnusedMethod", "function"),
     ] {
         assert_eq!(export_kind(&syms, name), kind, "{name}");
@@ -78,9 +80,21 @@ fn dotnet_kinds_members_private_exclusion_string_mask_and_impact() {
     let delegates = symbols_val(&root, file, vec![ExportKindArg::Delegate]);
     assert_eq!(export_names(&delegates), vec!["GreetingFormatter"]);
 
-    let dead = dead_val(&root, file, &["FormatGreeting", "UnusedMethod"]);
+    let dead = dead_val(
+        &root,
+        file,
+        &["FormatGreeting", "Items", "FetchPairAsync", "UnusedMethod"],
+    );
     assert_eq!(dead_row(&dead, "FormatGreeting")["referenced"], true);
+    assert_eq!(dead_row(&dead, "Items")["referenced"], true);
+    assert_eq!(dead_row(&dead, "FetchPairAsync")["referenced"], true);
     assert_eq!(dead_row(&dead, "UnusedMethod")["referenced"], false);
+
+    let pair_impact = impact_val(&root, file, "FetchPairAsync");
+    assert_eq!(
+        caller_files(&pair_impact["productionCallers"]),
+        vec!["dotnet/App/Caller.cs"]
+    );
 
     let impact = impact_val(&root, file, "FormatGreeting");
     assert_eq!(

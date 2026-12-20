@@ -5,8 +5,8 @@ use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
 use super::{
-    csharp_attributes::collect_attribute_flags,
-    csharp_declarations::{extract_csharp_declarations, mask_csharp_declaration_names},
+    csharp_attributes::collect_attribute_flags_from_tree,
+    csharp_declarations::{extract_csharp_declarations, parse_csharp_tree},
     csharp_http,
     csharp_strip::{strip_comments_and_strings, strip_comments_keep_strings},
     DotnetFileFacts,
@@ -18,13 +18,14 @@ pub(crate) fn parse_csharp_file_with_sources(
     sources: Option<&crate::codebase::ts_source::SourceStore>,
 ) -> Option<DotnetFileFacts> {
     let source = crate::codebase::ts_source::SourceStore::read_optional(sources, path)?;
+    let tree = parse_csharp_tree(&source);
     let stripped = strip_comments_and_strings(&source);
     let kept = strip_comments_keep_strings(&source);
-    let declarations_source = crate::codebase::rules::csharp_code_mask(&source);
+    let csharp_decls = extract_csharp_declarations(&tree, &source);
     let (declarations, declaration_lines, declaration_kinds) =
-        unzip_declaration_records(extract_csharp_declarations(&declarations_source));
-    let refs_source = mask_csharp_declaration_names(&stripped);
-    let attributes = collect_attribute_flags(&source);
+        unzip_declaration_records(csharp_decls.records);
+    let refs_source = strip_comments_and_strings(&csharp_decls.masked_source);
+    let attributes = collect_attribute_flags_from_tree(&tree, &source);
     let mut file = DotnetFileFacts {
         path: path.to_path_buf(),
         project,

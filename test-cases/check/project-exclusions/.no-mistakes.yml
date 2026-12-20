@@ -1,0 +1,11 @@
+reportUnusedAllowEntries: report
+projects:
+  east: {type: nextjs, root: east}
+  west: {type: nextjs, root: west}
+rules:
+  - rule: require-storybook-stories
+    projects: [east]
+    exclude: [bud.ts, leaf.ts]
+  - rule: require-storybook-stories
+    projects: [west]
+    exclude: [bud.ts]

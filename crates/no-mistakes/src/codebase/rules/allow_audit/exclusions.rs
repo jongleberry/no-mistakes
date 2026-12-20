@@ -112,9 +112,14 @@ pub fn findings(
             {
                 continue;
             }
+            let scope = if probe.projects.is_empty() {
+                String::new()
+            } else {
+                format!(" in targeted projects [{}]", probe.projects.join(", "))
+            };
             let finding = audit.anchor.emit(
                 RULE_ID, audit.anchor.exclude_line(index),
-                format!("stale {} exclude entry `{pattern}` matched no visible file; remove the unused glob", rule.rule),
+                format!("stale {} exclude entry `{pattern}` matched no visible file{scope}; remove the unused glob", rule.rule),
                 Some(rule.rule.clone()), Some(pattern.clone()),
             );
             audit.policies.record(&finding, audit.policy);

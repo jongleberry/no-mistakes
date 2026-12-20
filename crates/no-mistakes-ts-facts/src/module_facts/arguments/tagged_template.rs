@@ -32,22 +32,46 @@ fn command_value(
     tagged: &TaggedTemplateExpression<'_>,
 ) -> ArgumentValue {
     let mut out = String::new();
+    let mut quote = None;
     for (index, quasi) in tagged.quasi.quasis.iter().enumerate() {
         if quasi.value.cooked.is_none() {
             return ArgumentValue::Unknown;
         }
-        out.push_str(&crate::ast::template_quasi_text(quasi));
+        let literal = crate::ast::template_quasi_text(quasi);
+        for ch in literal.chars().filter(|ch| matches!(ch, '\'' | '"')) {
+            if quote == Some(ch) {
+                quote = None;
+            } else if quote.is_none() {
+                quote = Some(ch);
+            }
+        }
+        out.push_str(&literal);
         if out.len() > MAX_TEMPLATE_LEN {
             return ArgumentValue::Unknown;
         }
         if let Some(expr) = tagged.quasi.expressions.get(index) {
+            // Close any enclosing quote, append one literal fragment, then reopen it.
+            // Adjacent fragments still form a single word in the shell lexer.
+            if let Some(delimiter) = quote {
+                out.push(delimiter);
+            }
+            out.push('\'');
             match projector.value(expr, 0) {
-                ArgumentValue::Scalar(Value::String(text)) => out.push_str(&text),
+                ArgumentValue::Scalar(Value::String(text)) => {
+                    if text.len() > MAX_TEMPLATE_LEN {
+                        return ArgumentValue::Unknown;
+                    }
+                    out.push_str(&text.replace('\'', "'\"'\"'"));
+                }
                 ArgumentValue::Scalar(Value::Number(num)) => out.push_str(&num.to_string()),
                 ArgumentValue::Scalar(Value::Bool(flag)) => {
                     out.push_str(if flag { "true" } else { "false" });
                 }
-                _ => out.push_str("'$__expr'"),
+                _ => out.push_str("$__expr"),
+            }
+            out.push('\'');
+            if let Some(delimiter) = quote {
+                out.push(delimiter);
             }
             if out.len() > MAX_TEMPLATE_LEN {
                 return ArgumentValue::Unknown;

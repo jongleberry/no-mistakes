@@ -48,7 +48,7 @@ impl<F: Fn(&str, &Path) -> Option<PathBuf>> Evaluator<'_, F> {
                     if self.invalidated_builders.len() != taints {
                         visited.memo.clear();
                     }
-                    for next_depth in depth.checked_sub(1).into_iter() {
+                    if let Some(next_depth) = depth.checked_sub(1) {
                         let key = (
                             self.module_ids().id(path),
                             function.start,

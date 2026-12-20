@@ -86,6 +86,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "tests/bun-scan.test.ts",
+          "import": "Bun.$",
+          "line": 92,
+          "message": "live repository scan: `Bun.$` runs `widget-audit check` against the working directory, and a test root reaches it. `analyzers` names that command, and this call passes no owned `cwd`. Fix: run it in static CI, or set `cwd` to a fixtures path or an mkdtemp directory the test owns.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "await Bun.$`echo ${\"it's safe\"}; ${\"widget-audit\"} ${\"check\"}`;",
+          "target": "analyzer subprocess"
+        },
+        {
+          "file": "tests/bun-scan.test.ts",
           "import": "Bun.spawn",
           "line": 17,
           "message": "live repository scan: `Bun.spawn` runs `widget-audit check` against the working directory, and a test root reaches it. `analyzers` names that command, and this call passes no owned `cwd`. Fix: run it in static CI, or set `cwd` to a fixtures path or an mkdtemp directory the test owns.",
@@ -104,6 +113,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "tests/bun-scan.test.ts",
+          "import": "Bun.spawn",
+          "line": 97,
+          "message": "Cannot determine which command `Bun.spawn` launches, so a configured repository analyzer may run. Pass a literal executable or a local const command array.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "Bun.spawn(dynamicCommand);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "tests/bun-scan.test.ts",
           "import": "Bun.spawnSync",
           "line": 18,
           "message": "live repository scan: `Bun.spawnSync` runs `widget-audit check` against the working directory, and a test root reaches it. `analyzers` names that command, and this call passes no owned `cwd`. Fix: run it in static CI, or set `cwd` to a fixtures path or an mkdtemp directory the test owns.",
@@ -119,6 +137,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "test-no-live-repository-scan",
           "sourceLine": "Bun.spawnSync({ cmd: [\"widget-audit\", \"check\"], cwd: process.cwd() });",
           "target": "analyzer subprocess"
+        },
+        {
+          "file": "tests/bun-scan.test.ts",
+          "import": "Bun.spawnSync",
+          "line": 98,
+          "message": "Cannot determine which command `Bun.spawnSync` launches, so a configured repository analyzer may run. Pass a literal executable or a local const command array.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "Bun.spawnSync({ cmd: command });",
+          "target": "unanalyzable"
         },
         {
           "file": "tests/bun-scan.test.ts",
@@ -146,6 +173,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "test-no-live-repository-scan",
           "sourceLine": "bunSpawnSync([\"widget-audit\", \"check\"]);",
           "target": "analyzer subprocess"
+        },
+        {
+          "file": "tests/bun-scan.test.ts",
+          "import": "nodeSpawn",
+          "line": 99,
+          "message": "Cannot determine which command `nodeSpawn` launches, so a configured repository analyzer may run. Pass a literal executable or a local const command array.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "nodeSpawn(command[0], command.slice(1));",
+          "target": "unanalyzable"
         },
         {
           "file": "tests/bun-scan.test.ts",

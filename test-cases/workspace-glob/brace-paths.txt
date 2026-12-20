@@ -1,0 +1,6 @@
+{packages/core,tools/*}/@(src|lib)
++packages/core/src
++tools/widget/lib
+-packages/other/src
+-tools/group/widget/lib
+-tools/widget/test

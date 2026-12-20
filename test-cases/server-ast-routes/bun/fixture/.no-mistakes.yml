@@ -1,0 +1,11 @@
+rules:
+  - rule: http-route-static-paths
+    scope: repository
+    options:
+      backendPattern: "src/server.ts"
+      registerObject: Bun
+  - rule: http-call-static-paths
+    scope: repository
+    options:
+      backendPrefixes:
+        - "/api/"

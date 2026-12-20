@@ -92,3 +92,34 @@ pub(super) fn method_name(method: &str) -> String {
         method.to_ascii_lowercase()
     }
 }
+
+pub(super) fn default_export_name(
+    decl: &oxc_ast::ast::ExportDefaultDeclarationKind<'_>,
+) -> Option<String> {
+    match decl {
+        oxc_ast::ast::ExportDefaultDeclarationKind::Identifier(id) => Some(id.name.to_string()),
+        _ => None,
+    }
+}
+
+pub(super) fn const_string(expr: &Expression<'_>) -> Option<String> {
+    match expr {
+        Expression::StringLiteral(value) => {
+            Some(no_mistakes_ts_facts::ast::js_literal(value).into_owned())
+        }
+        Expression::TemplateLiteral(template) if template.expressions.is_empty() => Some(
+            template
+                .quasis
+                .iter()
+                .filter_map(|quasi| {
+                    quasi
+                        .value
+                        .cooked
+                        .map(|_| no_mistakes_ts_facts::ast::template_quasi_text(quasi))
+                })
+                .collect::<Vec<_>>()
+                .join(""),
+        ),
+        _ => None,
+    }
+}

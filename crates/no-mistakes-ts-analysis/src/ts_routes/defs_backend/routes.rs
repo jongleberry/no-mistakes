@@ -53,3 +53,71 @@ fn static_template_literal(tpl: &TemplateLiteral) -> String {
         .collect::<Vec<_>>()
         .join("")
 }
+
+fn collect_bun_serve_routes(
+    call: &oxc_ast::ast::CallExpression,
+    callee_object: &Expression,
+    register_object: &str,
+    source: &str,
+    results: &mut Vec<(String, u32)>,
+) {
+    use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
+    use oxc_ast::ast::{ObjectPropertyKind, PropertyKey};
+
+    let object = unwrap_ts_wrappers(callee_object);
+    let matches_register = match object {
+        Expression::Identifier(id) => id.name.as_str() == register_object,
+        _ if register_object == "Bun" => object.as_member_expression().is_some_and(|inner| {
+            no_mistakes_ts_facts::ast::member_property_name(inner).as_deref() == Some("Bun")
+                && matches!(
+                    unwrap_ts_wrappers(inner.object()),
+                    Expression::Identifier(id) if id.name == "globalThis"
+                )
+        }),
+        _ => false,
+    };
+    if !matches_register {
+        return;
+    }
+    let Some(Expression::ObjectExpression(options)) = call
+        .arguments
+        .first()
+        .and_then(Argument::as_expression)
+        .map(unwrap_ts_wrappers)
+    else {
+        return;
+    };
+    let Some(Expression::ObjectExpression(routes_obj)) = options.properties.iter().find_map(|p| {
+        match p {
+            ObjectPropertyKind::ObjectProperty(prop)
+                if no_mistakes_ts_facts::ast::property_key_name(&prop.key).as_deref()
+                    == Some("routes") =>
+            {
+                Some(unwrap_ts_wrappers(&prop.value))
+            }
+            _ => None,
+        }
+    }) else {
+        return;
+    };
+    for prop in &routes_obj.properties {
+        let ObjectPropertyKind::ObjectProperty(entry) = prop else {
+            continue;
+        };
+        if matches!(unwrap_ts_wrappers(&entry.value), Expression::BooleanLiteral(b) if !b.value) {
+            continue;
+        }
+        let route = match &entry.key {
+            PropertyKey::StaticStringLiteral(s) | PropertyKey::StringLiteral(s) => {
+                Some(no_mistakes_ts_facts::ast::js_literal(s).into_owned())
+            }
+            PropertyKey::TemplateLiteral(tpl) if tpl.expressions.is_empty() => {
+                Some(static_template_literal(tpl))
+            }
+            _ => None,
+        };
+        if let Some(route) = route.filter(|r| r.starts_with('/')) {
+            results.push((route, byte_offset_to_line(source, entry.span.start as usize)));
+        }
+    }
+}

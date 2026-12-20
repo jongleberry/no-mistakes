@@ -19,7 +19,8 @@ contains findings only.
 Structured output keeps one entry per finding.
 
 Both `queues check` and aggregate `check` print unresolved worker
-`.rateLimit()` receiver warnings, untraceable `RateLimitError` abstentions, and
+`.rateLimit()` receiver warnings, untraceable `RateLimitError` abstentions,
+unresolved `single-flight-ordering` re-export origin abstentions, and
 the retention and listing abstentions described below to stderr by default. The
 standalone flag
 prints all queue diagnostics to stderr in every format, including human and
@@ -470,8 +471,13 @@ The check matches direct named or default imports, including aliases, in
 inline processors inside named `switch (job.name)` cases, including fall-through.
 A relative specifier still selects the exact import spelling it names. Once such
 an import establishes a resolved module, other spellings of the same file and
-export join the group; identical relative specifiers in different directories
-remain independent.
+export—including aliased and default re-exports—join the group under the
+defining file and export name; identical relative specifiers in different
+directories remain independent. When a local re-export's defining export cannot
+be resolved (for example, a missing export, cyclic re-export, ambiguous
+`export *`, or `export *` queried for `default`), the check does not fall back
+to the barrel and emits a `single-flight-ordering` abstention warning for
+sweeps matching `queues.singleFlight`.
 
 The ordering lane is glide-mq's `ordering` job option. BullMQ has no `ordering`
 option, so the check does not interpret ordering-shaped options on a queue proven

@@ -68,6 +68,8 @@ module.exports = Object.assign(
         }),
       ],
       messages: {
+        unanalyzableSql:
+          "Cannot check this raw SQL for manual transaction control. Pass a SQL literal or a const initialized with a SQL literal.",
         unanalyzable:
           "This query executor is not a static import, require, or import-equals binding. Write the module specifier as a string literal so a manual transaction can be judged. A dynamic module is not a clean result.",
         manualTransaction:
@@ -120,10 +122,18 @@ module.exports = Object.assign(
             taggedExecutor(callee.object)
           ) {
             const sql = node.arguments[0];
-            reportManual(
-              node,
-              executedQueryText(sql, statements, context) ?? constChainText(sql, context),
-            );
+            const text =
+              executedQueryText(sql, statements, context) ?? constChainText(sql, context);
+            if (text == null) {
+              reportUnanalyzable(
+                context,
+                node,
+                unanalyzablePolicy(context.options?.[0]),
+                "unanalyzableSql",
+              );
+            } else {
+              reportManual(node, text);
+            }
             return;
           }
           const disposition = callDisposition(node, bindings);

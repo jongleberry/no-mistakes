@@ -67,9 +67,12 @@ call whose resolved callee is a repository function when:
 - **External call (`target: "external-call"`)**:
   - The call is awaited (including inside `Promise.all`, `Promise.allSettled`,
     `Promise.any`, or `Promise.race` array literals) and the imported helper
-    (directly or transitively) calls global `fetch` / `globalThis.fetch`, an
-    export from an external module, or a method on a receiver constructed or
-    imported from an external module.
+    (directly or transitively) calls global `fetch` / `globalThis.fetch`,
+    `Bun.redis` / `globalThis.Bun.redis`, `new Bun.RedisClient(...)`, an export
+    from an external module (or `redis` / `RedisClient` from `"bun"`), or a
+    method on a receiver constructed or imported from an external module.
+    Other `"bun"` exports (such as `Bun.sql`, `sql`, `SQL`, and `hash`) stay
+    quiet unless `"bun"` is listed in `externalModules`.
 
 Reassigning a client variable leaves its checkout open. An intact alias can
 still release it. A matching position in an array-literal source, such as
@@ -354,9 +357,13 @@ rules:
 - `externalModules` (default `[]`): additional module specifiers added to the
   built-in external module list (`bullmq`, `ioredis`, `redis`,
   `@valkey/valkey-glide`, `@aws-sdk/client-s3`, `openai`). Global `fetch` and
-  `globalThis.fetch` are always external.
+  `globalThis.fetch` are always external. `Bun.redis`, `globalThis.Bun.redis`,
+  `new Bun.RedisClient(...)`, and the `redis` / `RedisClient` exports of
+  `"bun"` are external by default without adding non-Redis `"bun"` exports
+  (such as `Bun.sql`).
 - `allowModules` (default `[]`): module specifiers removed from the external
-  module list.
+  module list. Adding `"bun"` disables the built-in `Bun.redis` and `"bun"`
+  Redis client checks (and reports `unused-allow-entry` if none are held).
 
 Unknown option keys, empty `module`/`export`/`extraModules`/`externalModules`/
 `allowModules` entries, duplicate `module`+`export` pairs, or equal

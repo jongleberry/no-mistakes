@@ -1,0 +1,122 @@
+use super::{once_lock_slot, SourceStore};
+use dashmap::DashMap;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, OnceLock};
+use tree_sitter::{Node, Parser};
+
+type PortLines = (Vec<usize>, bool);
+pub(super) type Slots = DashMap<PathBuf, Arc<OnceLock<PortLines>>>;
+
+impl SourceStore {
+    pub(crate) fn native_port_lines(&self, path: &Path, source: &str) -> PortLines {
+        let slot = once_lock_slot(self.ports.get_or_init(DashMap::new), path.to_path_buf());
+        slot.get_or_init(|| collect(path, source)).clone()
+    }
+}
+
+fn collect(path: &Path, source: &str) -> PortLines {
+    let grammar = match path.extension().and_then(|s| s.to_str()) {
+        Some("rs") => tree_sitter_rust::LANGUAGE,
+        Some("cs") => tree_sitter_c_sharp::LANGUAGE,
+        _ => tree_sitter_swift::LANGUAGE,
+    };
+    let mut parser = Parser::new();
+    parser
+        .set_language(&grammar.into())
+        .expect("compatible socket source grammar");
+    let Some(tree) = parser.parse(source, None) else {
+        return (vec![], false);
+    };
+    let root = tree.root_node();
+    let mut stack = vec![root];
+    let mut lines = Vec::new();
+    while let Some(node) = stack.pop() {
+        let hit = match node.kind() {
+            "object_creation_expression" => listener(node, source),
+            "call_expression" if node.child_by_field_name("function").is_some() => {
+                rust_bind(node, source)
+            }
+            "call_expression" => swift_bind(node, source),
+            _ => false,
+        };
+        if hit {
+            lines.push(node.start_position().row + 1);
+        }
+        stack.extend(node.named_children(&mut node.walk()));
+    }
+    (lines, !root.has_error())
+}
+
+fn children(node: Node<'_>) -> Vec<Node<'_>> {
+    node.named_children(&mut node.walk())
+        .filter(|n| !n.is_extra())
+        .collect()
+}
+
+fn listener(node: Node<'_>, source: &str) -> bool {
+    let Some(ty) = node.child_by_field_name("type") else {
+        return false;
+    };
+    if !matches!(
+        &source[ty.byte_range()],
+        "TcpListener" | "System.Net.Sockets.TcpListener"
+    ) {
+        return false;
+    }
+    let Some(args) = node.child_by_field_name("arguments") else {
+        return false;
+    };
+    let args = children(args);
+    args.iter().enumerate().any(|(i, arg)| {
+        let parts = children(*arg);
+        let port = match parts.as_slice() {
+            [name, value] if &source[name.byte_range()] == "port" => value,
+            [value] if i + 1 == args.len() => value,
+            _ => return false,
+        };
+        &source[port.byte_range()] == "0"
+    })
+}
+
+fn rust_bind(node: Node<'_>, source: &str) -> bool {
+    let Some(function) = node.child_by_field_name("function") else {
+        return false;
+    };
+    let mut path = source[function.byte_range()].rsplit("::");
+    if path.next() != Some("bind") || !matches!(path.next(), Some("TcpListener" | "UdpSocket")) {
+        return false;
+    }
+    let Some(args) = node.child_by_field_name("arguments") else {
+        return false;
+    };
+    let addresses = children(args);
+    let [address] = addresses.as_slice() else {
+        return false;
+    };
+    match address.kind() {
+        "tuple_expression" => {
+            matches!(children(*address).as_slice(), [_, port] if &source[port.byte_range()] == "0")
+        }
+        "string_literal" => source[address.byte_range()].ends_with(":0\""),
+        _ => false,
+    }
+}
+
+fn swift_bind(node: Node<'_>, source: &str) -> bool {
+    let parts = children(node);
+    let [callee, suffix] = parts.as_slice() else {
+        return false;
+    };
+    if !source[callee.byte_range()].ends_with(".bind") {
+        return false;
+    }
+    let Some(args) = suffix.named_child(0) else {
+        return false;
+    };
+    let arguments = children(args);
+    let [host, port] = arguments.as_slice() else {
+        return false;
+    };
+    matches!(children(*host).as_slice(), [label, _] if &source[label.byte_range()] == "host")
+        && matches!(children(*port).as_slice(), [label, value] if &source[label.byte_range()] == "port" && &source[value.byte_range()] == "0")
+}

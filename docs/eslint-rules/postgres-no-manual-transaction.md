@@ -181,3 +181,8 @@ this rule's configured lint scope or suppress that finding with a reason.
 A configured driver can issue `` sql`BEGIN` `` or `sql.unsafe("BEGIN")`.
 Both start a manual transaction. A fragment such as `sql(ids)` does not.
 The diagnostic can name the project's transaction helper.
+
+For a configured raw method such as `sql.unsafe(statement)`, a parameter or
+mutable binding can hide transaction control. The rule reports that the SQL
+cannot be analyzed under the configured unanalyzable policy. A literal
+`sql.unsafe("SELECT 1")` stays quiet.

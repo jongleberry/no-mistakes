@@ -1,0 +1,123 @@
+use crate::extract_helpers::{binding_name, export_name, static_string};
+use crate::extract_visitor::QueueVisitor;
+use oxc_ast::ast::{
+    Declaration, ExportAllDeclaration, ExportDeclaration, ExportDefaultDeclaration,
+    ExportDefaultDeclarationKind, ExportFromDeclaration, ExportNamedDeclaration, Expression,
+};
+
+pub(crate) fn note_export(visitor: &mut QueueVisitor<'_>, decl: &ExportNamedDeclaration<'_>) {
+    if decl.export_kind.is_type() {
+        return;
+    }
+    for spec in &decl.specifiers {
+        if spec.export_kind.is_type() {
+            continue;
+        }
+        let local = export_name(&spec.local);
+        let exported = export_name(&spec.exported);
+        if visitor.facts.queue_bindings.contains_key(&local) {
+            if let Some(queue_name) = visitor.facts.queue_bindings.get(&local).cloned() {
+                visitor
+                    .facts
+                    .queue_exports
+                    .insert(exported.clone(), queue_name);
+            }
+            visitor.facts.reexports.push((exported, local));
+            continue;
+        }
+        visitor.facts.reexports.push((exported, local));
+    }
+}
+
+pub(crate) fn note_export_from(visitor: &mut QueueVisitor<'_>, decl: &ExportFromDeclaration<'_>) {
+    if decl.export_kind.is_type() {
+        return;
+    }
+    let specifier = no_mistakes_ts_facts::ast::js_literal(&decl.source);
+    for spec in &decl.specifiers {
+        if spec.export_kind.is_type() {
+            continue;
+        }
+        let imported = export_name(&spec.local);
+        let exported = export_name(&spec.exported);
+        // The exported name is not a local binding. Lookup follows it through `specifier`.
+        visitor
+            .facts
+            .export_from
+            .insert(exported.clone(), (specifier.to_string(), imported));
+        visitor.facts.reexports.push((exported.clone(), exported));
+    }
+}
+
+pub(crate) fn note_export_all(visitor: &mut QueueVisitor<'_>, decl: &ExportAllDeclaration<'_>) {
+    // `export type *` and `export * as ns` do not re-export value names.
+    if decl.export_kind.is_type() || decl.exported.is_some() {
+        return;
+    }
+    visitor
+        .facts
+        .star_exports
+        .push(no_mistakes_ts_facts::ast::js_literal(&decl.source).into_owned());
+}
+
+pub(crate) fn note_exported_declaration(
+    visitor: &mut QueueVisitor<'_>,
+    decl: &ExportDeclaration<'_>,
+) {
+    match &decl.declaration {
+        Declaration::VariableDeclaration(var_decl) => {
+            for declarator in &var_decl.declarations {
+                let Some(name) = binding_name(&declarator.id) else {
+                    continue;
+                };
+                visitor.facts.exported_values.insert(name.clone());
+                if let Some(Expression::Identifier(id)) = declarator
+                    .init
+                    .as_ref()
+                    .map(Expression::get_inner_expression)
+                {
+                    visitor
+                        .facts
+                        .exported_initializers
+                        .insert(name.clone(), id.name.to_string());
+                }
+                if let Some(value) = declarator.init.as_ref().and_then(static_string) {
+                    visitor.facts.exported_strings.insert(name, value);
+                }
+            }
+        }
+        Declaration::FunctionDeclaration(function) => {
+            if let Some(id) = &function.id {
+                visitor.facts.exported_values.insert(id.name.to_string());
+            }
+        }
+        Declaration::ClassDeclaration(class) => {
+            if let Some(id) = &class.id {
+                visitor.facts.exported_values.insert(id.name.to_string());
+            }
+        }
+        _ => {}
+    }
+}
+
+pub(crate) fn note_export_default(
+    visitor: &mut QueueVisitor<'_>,
+    decl: &ExportDefaultDeclaration<'_>,
+) {
+    match &decl.declaration {
+        ExportDefaultDeclarationKind::FunctionDeclaration(_)
+        | ExportDefaultDeclarationKind::ClassDeclaration(_) => {
+            visitor.facts.exported_values.insert("default".to_string());
+        }
+        ExportDefaultDeclarationKind::TSInterfaceDeclaration(_) => {}
+        kind => {
+            if let Some(expr) = kind.as_expression() {
+                if let Expression::Identifier(id) = expr.get_inner_expression() {
+                    visitor.facts.default_export_alias = Some(id.name.to_string());
+                } else {
+                    visitor.facts.exported_values.insert("default".to_string());
+                }
+            }
+        }
+    }
+}

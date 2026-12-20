@@ -540,7 +540,7 @@ per-language surface when those stacks are configured.
 
 | Domain                  | Module graph                                   | Test plan                                                                | HTTP routes                                                                             | Queues                                                                            | Status                           |
 | ----------------------- | ---------------------------------------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | -------------------------------- |
-| TypeScript / JavaScript | yes                                            | Vitest, Playwright, Jest, Bun, Node                                      | Express, Hono, Koa, Fastify, NestJS, Next.js, Remix file routes                         | BullMQ, glide-mq; Kafka static topics                                             | shipped (tRPC procedures opt-in) |
+| TypeScript / JavaScript | yes                                            | Vitest, Playwright, Jest, Bun, Node                                      | Express, Hono, Koa, Fastify, NestJS, Bun, Next.js, Remix file routes                    | BullMQ, glide-mq; Kafka static topics                                             | shipped (tRPC procedures opt-in) |
 | Swift                   | `swift-import`, `swift-ref`, `swift-package`   | `tests plan swift`, semantic `Package.swift` / `Package.resolved` impact | opt-in Vapor/Hummingbird routes (`projects.*.routes`); client `http` edges | declined: no documented language-specific producer or worker; Kafka static topics | shipped (v1 + HTTP + test lint)  |
 | .NET / C#               | `dotnet-using`, `dotnet-ref`, `dotnet-project` | `tests plan dotnet`, semantic project / central NuGet / lock impact      | ASP.NET minimal APIs (`MapGroup`, helpers) + `[Route]`/`[HttpGet]` AST + `HttpClient` AST | declined: no documented language-specific producer or worker; Kafka static topics | shipped (v1 + HTTP + test lint)  |
 | Python, Django, Celery  | `python-import`, `python-ref`                  | `tests plan python`                                                      | Django `path(`, Flask, FastAPI                                                          | Celery `.delay(` / `@shared_task`                                                 | shipped (v1 extractors + plan)   |
@@ -868,6 +868,13 @@ path(prefix + "/users/", views.user_list)
 @router.post(prefix + "/items")
 ```
 
+Pytest plans select whole files. Imports into `conftest.py` are visible,
+but fixture parameters do not connect consumers to providers. A change to
+a helper imported by both a test and a fixture can select only the direct
+test. Changing `conftest.py` itself can trigger a fallback to all discovered
+tests. Python PostgreSQL checks recognize `psycopg` executors. Configuring
+`psycopg2` does not enable the same cursor checks.
+
 Django settings, middleware, and model graphs are out of scope for the first
 cut unless they are needed to resolve a static import or route.
 
@@ -887,6 +894,12 @@ Go support is the language frontend. Asynq is the queue extractor. Configured
 | HTTP clients     | `fetch` `http` edge | `http.Get` / `http.NewRequest` static literals; computed URLs are non-edges               |
 | Queues           | BullMQ job name     | Asynq `NewTask("mail:welcome", …)` / `HandleFunc("mail:welcome", …)`; Kafka static topics |
 | Lockfile         | npm-family          | `go.mod` require directives (`lockfile diff`; not `go.sum`)                               |
+
+Go plans run whole packages without a `-run` filter. A `go.work` entry
+alone does not add a module to the configured scope. Files behind build
+constraints such as `//go:build ignore` can still contribute imports.
+An implicit interface implementation alone creates no dependency between
+the concrete type and the interface.
 
 The transaction rule checks direct Go Asynq submissions inside configured
 inline transaction callbacks. A local `asynq.NewClient` and a direct
@@ -1619,6 +1632,9 @@ identity; local shadows, competing stars and unresolved cycles remain unknown.
 TypeScript [finite set comparisons](rules/finite-set-consistency.md) report
 missing and stale registry values from named declarations across files in
 CLI and async Node checks.
+
+CLI and async Node [ephemeral port checks](rules/no-raw-ephemeral-port.md)
+also cover Rust TCP and UDP binds, C# TCP listeners and Swift host/port binds.
 
 TS/JS, C#, and Swift [forbidden lint suppression checks](rules/forbidden-lint-suppressions.md)
 use AST comment/attribute facts (`eslint-disable*`, `oxlint-disable*`, opt-in

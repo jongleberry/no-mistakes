@@ -1,9 +1,11 @@
 use super::project_calls::project_arg_expr;
+use super::project_facts_bun::bun_redis_construct_at;
 use crate::codebase::dependencies::extract::{InvocationKind, ValueFlowFacts, ValueProjection};
 use crate::codebase::dependencies::graph::{ResolvedCallSite, ResolvedCallTarget};
 use crate::fx::FxHashMap;
 use no_mistakes_postgres_rules::held_client::model::{
-    ArgExpr, BindingConstruct, ClosureGuard, ConstructSite, FileId, HeldCheckout, ReturnExpr,
+    ArgExpr, BindingConstruct, ClosureGuard, ConstructSite, FileId, HeldCheckout, ImportBinding,
+    ReturnExpr,
 };
 
 pub(super) fn construct_sites_by_offset(
@@ -18,12 +20,16 @@ pub(super) fn construct_sites_by_offset(
 
 pub(super) fn project_binding_constructs(
     flow: &ValueFlowFacts,
+    imports: &FxHashMap<String, ImportBinding>,
+    module_callables: &FxHashMap<String, u32>,
     construct_sites: &FxHashMap<u32, &ResolvedCallSite>,
     resolve_spec: &impl Fn(&str) -> Option<FileId>,
 ) -> Vec<BindingConstruct> {
     let mut out = Vec::new();
     for ((scope, name), &(start, _end)) in &flow.held_client.binding_constructs {
-        if let Some(construct) = project_construct_at(start, construct_sites, resolve_spec) {
+        let construct = project_construct_at(start, construct_sites, resolve_spec)
+            .or_else(|| bun_redis_construct_at(start, flow, imports, module_callables));
+        if let Some(construct) = construct {
             out.push(BindingConstruct {
                 scope: *scope,
                 name: name.clone(),

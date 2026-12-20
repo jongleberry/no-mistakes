@@ -12,10 +12,16 @@ fn production_exports_script_entry_json_matches_snapshot() {
         "fixture",
         "script-absent",
     );
+    let config = rules_path(
+        "production-exports-only-used-by-tests",
+        "fixture",
+        "script-config",
+    );
     assert_saved_fixture(
         "production_exports_script_entry",
         &[
             ("entry", entry.clone(), entry.join(".no-mistakes.yml")),
+            ("config", config.clone(), config.join(".no-mistakes.yml")),
             ("absent", absent.clone(), absent.join(".no-mistakes.yml")),
         ],
     );

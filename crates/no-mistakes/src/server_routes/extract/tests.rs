@@ -255,6 +255,125 @@ fn extract_file_skips_computed_nestjs_paths() {
 }
 
 #[test]
+fn extract_file_recognizes_bun_serve_routes_and_skips_dynamic_keys() {
+    let path = fixture("bun-serve.ts");
+    let source = std::fs::read_to_string(&path).unwrap();
+    let facts = extract_file(&path).unwrap();
+    let has_shape = crate::ast::with_program(&path, &source, |program, _| {
+        super::extract::has_server_route_shape_from_program(&path, &source, program)
+    })
+    .unwrap();
+    assert!(has_shape);
+    assert_eq!(facts.bindings["Bun.serve"].framework, Framework::Bun);
+    let route_pairs: Vec<_> = facts
+        .routes
+        .iter()
+        .map(|route| {
+            (
+                route.method.as_str(),
+                route.raw_path.as_str(),
+                route.framework,
+            )
+        })
+        .collect();
+    for expected in [
+        ("all", "/api/health", Framework::Bun),
+        ("all", "/api/users/:id", Framework::Bun),
+        ("get", "/api/orders", Framework::Bun),
+        ("post", "/api/orders", Framework::Bun),
+        ("all", "/api/files/*", Framework::Bun),
+        ("all", "/api/status", Framework::Bun),
+        ("all", "/api/ready", Framework::Bun),
+        ("all", "/api/global", Framework::Bun),
+        ("all", "/api/named-serve", Framework::Bun),
+        ("all", "/api/ns-serve", Framework::Bun),
+        ("all", "/api/default-serve", Framework::Bun),
+        ("all", "/api/cjs-serve", Framework::Bun),
+        ("all", "/api/cjs-named-serve", Framework::Bun),
+        ("all", "/api/inline-cjs-serve", Framework::Bun),
+    ] {
+        assert!(
+            route_pairs.contains(&expected),
+            "missing route {expected:?} in {route_pairs:?}"
+        );
+    }
+    assert!(!route_pairs
+        .iter()
+        .any(|(m, p, _)| *m == "delete" && *p == "/api/orders"));
+    assert!(!route_pairs
+        .iter()
+        .any(|(_, p, _)| p.contains("disabled") || *p == "/api/"));
+    let orders_get = facts
+        .routes
+        .iter()
+        .find(|r| r.method == "get" && r.raw_path == "/api/orders")
+        .expect("GET /api/orders route");
+    assert_eq!(orders_get.query_params, vec!["status"]);
+}
+
+#[test]
+fn extract_file_ignores_shadowed_bun_serve() {
+    let path = fixture("bun-serve-shadowed.ts");
+    let source = std::fs::read_to_string(&path).unwrap();
+    let facts = extract_file(&path).unwrap();
+    let has_shape = crate::ast::with_program(&path, &source, |program, _| {
+        super::extract::has_server_route_shape_from_program(&path, &source, program)
+    })
+    .unwrap();
+    assert!(facts.routes.is_empty());
+    assert!(!has_shape);
+}
+
+#[test]
+fn extract_file_ignores_parameter_and_catch_shadowed_bun_serve() {
+    let path = fixture("bun-serve-param-shadowed.ts");
+    let source = std::fs::read_to_string(&path).unwrap();
+    let facts = extract_file(&path).unwrap();
+    let has_shape = crate::ast::with_program(&path, &source, |program, _| {
+        super::extract::has_server_route_shape_from_program(&path, &source, program)
+    })
+    .unwrap();
+    assert!(
+        facts.routes.is_empty(),
+        "expected no routes, got {:?}",
+        facts.routes
+    );
+    assert!(!has_shape);
+}
+
+#[test]
+fn extract_file_keeps_global_bun_serve_outside_shadowed_scopes() {
+    let path = fixture("bun-serve-param-counter.ts");
+    let source = std::fs::read_to_string(&path).unwrap();
+    let facts = extract_file(&path).unwrap();
+    let has_shape = crate::ast::with_program(&path, &source, |program, _| {
+        super::extract::has_server_route_shape_from_program(&path, &source, program)
+    })
+    .unwrap();
+    assert!(has_shape);
+    assert_eq!(facts.bindings["Bun.serve"].framework, Framework::Bun);
+    let route_pairs: Vec<_> = facts
+        .routes
+        .iter()
+        .map(|route| {
+            (
+                route.method.as_str(),
+                route.raw_path.as_str(),
+                route.framework,
+            )
+        })
+        .collect();
+    assert_eq!(
+        route_pairs,
+        vec![
+            ("all", "/api/real-in-fn", Framework::Bun),
+            ("all", "/api/real-after-shadow", Framework::Bun),
+            ("all", "/api/real-global-after-shadow", Framework::Bun),
+        ]
+    );
+}
+
+#[test]
 fn nestjs_query_keys_are_import_checked_and_scoped_to_the_handler() {
     let facts = extract_file(&fixture("nest-query/controller.ts")).unwrap();
     assert_eq!(facts.routes.len(), 2);

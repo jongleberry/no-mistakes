@@ -3,9 +3,8 @@ fn collect_from_expr(expr: &Expression, ctx: &SpawnContext<'_>, out: &mut Vec<Sp
     match expr {
         Expression::CallExpression(call) => {
             if let Some((tagged, cwd)) = extract_bun_shell_chain(call, ctx.semantic) {
-                let cmd = template_literal_text(&tagged.quasi);
-                if let Some(entry) = resolve_entry_file_from_shell_inner(
-                    &cmd,
+                if let Some(entry) = resolve_bun_template(
+                    &tagged.quasi,
                     cwd.as_deref(),
                     ctx.file_path,
                     ctx.root,
@@ -86,9 +85,8 @@ fn collect_from_expr(expr: &Expression, ctx: &SpawnContext<'_>, out: &mut Vec<Sp
         }
         Expression::TaggedTemplateExpression(tagged) => {
             if resolve_bun_callee(ctx.semantic, &tagged.tag, 0) == Some(BunCallee::Shell) {
-                let cmd = template_literal_text(&tagged.quasi);
-                if let Some(entry) = resolve_entry_file_from_shell_inner(
-                    &cmd,
+                if let Some(entry) = resolve_bun_template(
+                    &tagged.quasi,
                     None,
                     ctx.file_path,
                     ctx.root,

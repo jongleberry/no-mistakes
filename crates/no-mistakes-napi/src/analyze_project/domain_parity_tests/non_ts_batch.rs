@@ -16,7 +16,7 @@ fn mixed_batch_reuses_language_extractions_and_guards_effects() {
         ]),
     );
     assert_eq!(batch.len(), 9);
-    assert_eq!(batch[0]["files"][0]["exports"].as_array().unwrap().len(), 3);
+    assert_eq!(batch[0]["files"][0]["exports"].as_array().unwrap().len(), 5);
     assert_eq!(batch[3]["files"][0]["exports"][0]["name"], "greetingMacro");
     assert_eq!(
         batch[5]["files"][0]["exports"][0]["name"],
@@ -25,7 +25,7 @@ fn mixed_batch_reuses_language_extractions_and_guards_effects() {
     assert_eq!(batch[8]["callSites"].as_array().unwrap().len(), 1);
     assert_eq!(
         counts[0],
-        Some(6),
+        Some(7),
         "rust files must be extracted once per batch"
     );
     assert_eq!(

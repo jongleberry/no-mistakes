@@ -13,12 +13,6 @@ pub(super) struct AttributeFlags {
     pub imports: AttributeFacts,
 }
 
-#[cfg(test)]
-pub(super) fn collect_attribute_flags(source: &str) -> AttributeFlags {
-    let tree = super::csharp_declarations::parse_csharp_tree(source);
-    collect_attribute_flags_from_tree(&tree, source)
-}
-
 pub(super) fn collect_attribute_flags_from_tree(
     tree: &tree_sitter::Tree,
     source: &str,

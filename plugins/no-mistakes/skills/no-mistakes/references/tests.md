@@ -119,7 +119,7 @@ Key flags:
   only that slice.
 - For Swift and .NET, use `selected_tests[].targets[].runner_args` (Node
   `selectedTests[].targets[].runnerArgs`) as supplied. A filtered file has
-  `full_suite: false` and an XCTest regex or VSTest `FullyQualifiedName~`
+  `full_suite: false` and a Swift Testing or XCTest regex or VSTest `FullyQualifiedName~`
   expression. When `full_suite` is true, keep the wider command and read
   `full_suite_reason` (Node `fullSuite`, `fullSuiteReason`). Legacy plans
   may omit both fields. The `kind: "support"` marker describes helpers.

@@ -80,7 +80,7 @@ fn advisory_targets(report: &Value) -> Vec<&str> {
         .filter(|finding| finding["rule"] == RULE)
         .map(|finding| finding["target"].as_str().unwrap())
         .collect();
-    targets.sort();
+    targets.sort_unstable();
     targets
 }
 

@@ -19,7 +19,7 @@ fn dynamic_bases_audit_preserves_suppressed_channel() {
         );
         assert_eq!(
             result["suppressed"].as_array().unwrap().len(),
-            if policy == "ignore" { 0 } else { 1 },
+            usize::from(policy != "ignore"),
             "{policy}: {result}"
         );
     }

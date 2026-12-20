@@ -68,7 +68,7 @@ fn propagated_rhs_writes_preserve_only_before_write_snapshots_and_unrelated_memb
                 other => panic!("{callee}: {other:?}"),
             })
             .collect();
-        actual.sort();
+        actual.sort_unstable();
         assert_eq!(actual, expected, "{site:#?}");
         assert_eq!(site.has_unknown_target(), unknown, "{site:#?}");
     }

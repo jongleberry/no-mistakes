@@ -63,7 +63,7 @@ fn assert_complete_sibling_findings(
             .map_or(item.finding.line, |position| position.source_line);
         lines.push(line);
     }
-    lines.sort();
+    lines.sort_unstable();
     let expected: serde_json::Value = serde_json::from_str(include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../../test-cases/rules/postgres-grouping-not-aggregation/fixture/recovery/expected.json"

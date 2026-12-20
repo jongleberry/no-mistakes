@@ -1,3 +1,5 @@
+include!("extract_keyset_sql.rs");
+
 impl ImportCollector {
     fn record_keyset_page_reads(&mut self, statement: &oxc_ast::ast::WhileStatement<'_>) {
         if !self.collect_per_item_calls || self.inside_per_item(statement.span) {

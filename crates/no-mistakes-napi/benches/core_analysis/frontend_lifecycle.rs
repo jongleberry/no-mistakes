@@ -104,7 +104,7 @@ pub(super) fn register(c: &mut Criterion) {
             "mode": mode, "pid": std::process::id(), "measuredClosures": calls,
             "priorCollectors": if incremental { 7 } else { 0 },
             "measuredCollectors": if inclusive { 8 } else { 1 },
-            "postMarkerCollectors": if inclusive || incremental { 0 } else { 1 },
+            "postMarkerCollectors": i32::from(!(inclusive || incremental)),
             "collectorCountsSource": "inspected helper call paths",
             "priorHelperEvents": prior_events, "helperEvents": trace.events(),
             "fixtureInitializations": trace.events().iter().filter(|event| **event == "fixture").count(),

@@ -1,6 +1,7 @@
 {
   "jsPlugins": [{ "name": "no-mistakes", "specifier": "../../../../packages/eslint-plugin-no-mistakes/src/index.js" }],
   "rules": {
+    "no-mistakes/test-no-unfailable-assertion": ["error", {"severities":{"defined-by-type":"off","truthy-by-type":"off","discarded-locator":"off"}}],
     "no-mistakes/playwright-no-meta-chord": ["error", { "registrationPackages": ["@playwright/test", "browser-kit"] }],
     "no-mistakes/test-no-async-to-throw": ["error", { "asyncImports": [{ "source": "tile-kit", "name": "render" }] }]
   }

@@ -6,7 +6,7 @@ fn sites(facts: &SqlStatementFileFacts) -> Vec<usize> {
         .iter()
         .flat_map(|query| query.sites.iter().map(|site| site.0))
         .collect::<Vec<_>>();
-    lines.sort();
+    lines.sort_unstable();
     lines
 }
 

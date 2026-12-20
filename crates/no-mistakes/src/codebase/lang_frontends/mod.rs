@@ -25,6 +25,7 @@ mod kotlin;
 pub(super) mod native_bases;
 mod partition;
 mod php;
+pub(crate) mod pytest;
 mod python;
 mod ruby;
 mod rustlang;

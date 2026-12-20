@@ -468,3 +468,6 @@ fn same_runner_nested_vitest_setup_dominates_root_setup() {
         "{report}"
     );
 }
+
+#[path = "cli_test_plan_python.rs"]
+mod python;

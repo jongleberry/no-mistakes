@@ -867,11 +867,12 @@ path(prefix + "/users/", views.user_list)
 @router.post(prefix + "/items")
 ```
 
-Pytest plans select whole files. Imports into `conftest.py` are visible,
-but fixture parameters do not connect consumers to providers. A change to
-a helper imported by both a test and a fixture can select only the direct
-test. Changing `conftest.py` itself can trigger a fallback to all discovered
-tests. Python PostgreSQL checks recognize `psycopg` executors. Configuring
+Pytest plans select whole files. Required test parameters connect to local
+fixtures and the nearest visible `conftest.py` providers within a configured
+Python package. Fixture dependencies resolve from the test's directory, so
+nested overrides also apply to inherited fixtures. Dynamic fixture lookup,
+plugin registration and automatically applied fixtures are outside this analysis.
+Python PostgreSQL checks recognize `psycopg` executors. Configuring
 `psycopg2` does not enable the same cursor checks.
 
 Django settings, middleware, and model graphs are out of scope for the first

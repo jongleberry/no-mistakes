@@ -1,0 +1,19 @@
+version = 4
+
+[[package]]
+name = "removed"
+version = "1.0.0"
+source = "registry+https://example.invalid/crates"
+checksum = "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+
+[[package]]
+name = "moving"
+version = "1.0.0"
+source = "registry+https://example.invalid/crates"
+checksum = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+
+[[package]]
+name = "alpha"
+version = "1.0.0"
+source = "registry+https://example.invalid/crates"
+checksum = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"

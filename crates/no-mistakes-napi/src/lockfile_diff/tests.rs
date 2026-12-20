@@ -334,3 +334,52 @@ fn lockfile_diff_default_discovery_reports_removed_base_lockfile() {
     git_commit_all(dir.path(), "delete lockfile");
     assert_removed(r#""base": "HEAD~1""#);
 }
+
+#[test]
+fn lockfile_diff_json_impl_swift_and_nuget_diff_and_reject_malformed() {
+    let fixtures = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/lockfile");
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    std::fs::copy(
+        fixtures.join("swift-resolved/base.resolved"),
+        root.join("Package.resolved"),
+    )
+    .unwrap();
+    std::fs::copy(
+        fixtures.join("nuget-lock/base.json"),
+        root.join("packages.lock.json"),
+    )
+    .unwrap();
+    git_init(root);
+    git_commit_all(root, "base");
+    std::fs::copy(
+        fixtures.join("swift-resolved/head.resolved"),
+        root.join("Package.resolved"),
+    )
+    .unwrap();
+    std::fs::copy(
+        fixtures.join("nuget-lock/head.json"),
+        root.join("packages.lock.json"),
+    )
+    .unwrap();
+
+    let result = invoke(root, r#""base": "HEAD""#).unwrap();
+    let entries: Vec<serde_json::Value> = serde_json::from_str(&result).unwrap();
+    assert_eq!(entries.len(), 2);
+    assert_eq!(entries[0]["manager"], "swift");
+    assert_eq!(entries[0]["changed"], serde_json::json!(["alpha-git"]));
+    assert_eq!(entries[1]["manager"], "nuget");
+    assert_eq!(entries[1]["changed"], serde_json::json!(["net8.0:Alpha"]));
+
+    std::fs::copy(
+        fixtures.join("nuget-lock/malformed.json"),
+        root.join("packages.lock.json"),
+    )
+    .unwrap();
+    let err = invoke(root, r#""base": "HEAD", "lockfile": "packages.lock.json""#).unwrap_err();
+    assert!(
+        err.reason.contains("malformed packages.lock.json content"),
+        "{}",
+        err.reason
+    );
+}

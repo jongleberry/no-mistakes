@@ -63,9 +63,13 @@ fn check_call_for_route_ref(
             .unwrap_or(false),
     };
 
+    if let Some((pattern, method)) = axios_options(call, router_bindings) {
+        refs.push(RouteRef { pattern, method: Some(method), file: file.to_string(),
+            line: byte_offset_to_line(source, call.span.start as usize) });
+    }
     if is_fetch {
         let line = byte_offset_to_line(source, call.span.start as usize);
-        if let Some(pattern) = first_arg_pattern(&call.arguments) {
+        if let Some(pattern) = first_arg_pattern(&call.arguments).or_else(|| local_url(call, router_bindings)) {
             // Only capture fetch() calls to local absolute paths (starting with '/').
             // External URLs (http/https) are already filtered by should_skip().
             if pattern.starts_with('/') && !should_skip(&pattern) {
@@ -150,3 +154,5 @@ pub fn should_skip(pattern: &str) -> bool {
     }
     false
 }
+
+include!("http_options.rs");

@@ -20,3 +20,11 @@ parameters (`:name?`, `:name*`, `:name+`), while the reported `route` stays
 normalized.
 
 Node APIs: `serverRoutes(options)` and `serverRouteList(options)`.
+
+For NestJS, keep the controller, module and top-level bootstrap together for
+static mounting. Use literal controller paths and an explicit
+`VersioningType.URI` with `@Version`. Fastify supports inline registration
+callbacks with a literal prefix and `route({ method, url, handler })`.
+Inspect `serverRoutes().diagnostics` for unresolved registrations.
+Client edges include default Axios imports with literal request options and
+`fetch(new URL("/path", location.origin))`.

@@ -1,0 +1,17 @@
+<plist version="1.0">
+<dict>
+  <key>sample</key>
+  <dict>
+    <key>items</key>
+    <array>
+      <integer>1</integer>
+      <real>2.5</real>
+      <true/>
+      <false/>
+      <date>2026-01-01T00:00:00Z</date>
+      <data>YWJj
+        ZGVm</data>
+    </array>
+  </dict>
+</dict>
+</plist>

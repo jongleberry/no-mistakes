@@ -32,10 +32,7 @@ pub fn collect(source: &str, file: &str) -> Result<Projections, String> {
     let mut pending = vec![(root, 0, None::<usize>)];
     while let Some((node, depth, mut owner)) = pending.pop() {
         scope.truncate(depth);
-        let name = || {
-            node.child_by_field_name("name")
-                .map(|n| source[n.byte_range()].to_owned())
-        };
+        let name = || callable_name(node, source);
         if matches!(
             node.kind(),
             "class_declaration"
@@ -88,11 +85,29 @@ pub fn collect(source: &str, file: &str) -> Result<Projections, String> {
     Ok(result)
 }
 
+fn callable_name(node: Node<'_>, source: &str) -> Option<String> {
+    let text = |field| {
+        node.child_by_field_name(field)
+            .map(|n| source[n.byte_range()].to_owned())
+    };
+    match node.kind() {
+        "operator_declaration" => text("operator").map(|operator| format!("operator{operator}")),
+        "conversion_operator_declaration" => {
+            text("type").map(|target| format!("operator {target}"))
+        }
+        "destructor_declaration" => text("name").map(|name| format!("~{name}")),
+        _ => text("name"),
+    }
+}
+
 fn callable(node: Node<'_>) -> bool {
     match node.kind() {
         "lambda_expression" | "anonymous_method_expression" | "lambda_literal" => true,
         "method_declaration"
         | "constructor_declaration"
+        | "operator_declaration"
+        | "conversion_operator_declaration"
+        | "destructor_declaration"
         | "local_function_statement"
         | "function_declaration"
         | "init_declaration"

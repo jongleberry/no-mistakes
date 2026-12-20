@@ -72,6 +72,9 @@ impl QueueVisitor<'_> {
             binding.name == name && binding.resolve_at == declaration && binding.scope_depth == 0
         });
         if module_binding {
+            self.facts
+                .queue_binding_declarations
+                .insert(name.to_string(), declaration);
             match &queue {
                 LocalQueue::Known(queue_name) => {
                     self.facts

@@ -230,7 +230,31 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "src/Branch.cs",
-          "line": 4,
+          "line": 10,
+          "message": "function `Branch::operator+` has cyclomatic complexity 3 which exceeds threshold 2; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "public static Branch operator +(Branch left, Branch right) {",
+          "target": "Branch::operator+"
+        },
+        {
+          "file": "src/Branch.cs",
+          "line": 14,
+          "message": "function `Branch::operator int` has cyclomatic complexity 3 which exceeds threshold 2; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "public static explicit operator int(Branch value) {",
+          "target": "Branch::operator int"
+        },
+        {
+          "file": "src/Branch.cs",
+          "line": 18,
+          "message": "function `Branch::~Branch` has cyclomatic complexity 3 which exceeds threshold 2; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "~Branch() {",
+          "target": "Branch::~Branch"
+        },
+        {
+          "file": "src/Branch.cs",
+          "line": 5,
           "message": "function `Branch::Pick` has cyclomatic complexity 3 which exceeds threshold 2; split into smaller helpers or simplify branching",
           "rule": "complexity",
           "sourceLine": "int Pick(string value) {",

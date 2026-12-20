@@ -126,18 +126,29 @@ pub(super) fn note_exported_declaration(
     visitor: &mut QueueVisitor<'_>,
     decl: &ExportDeclaration<'_>,
 ) {
-    let Declaration::VariableDeclaration(var_decl) = &decl.declaration else {
-        return;
-    };
-    for declarator in &var_decl.declarations {
-        let (Some(name), Some(init)) = (binding_name(&declarator.id), declarator.init.as_ref())
-        else {
-            continue;
-        };
-        let Some(value) = static_string(init) else {
-            continue;
-        };
-        visitor.facts.exported_strings.insert(name, value);
+    match &decl.declaration {
+        Declaration::VariableDeclaration(var_decl) => {
+            for declarator in &var_decl.declarations {
+                let Some(name) = binding_name(&declarator.id) else {
+                    continue;
+                };
+                visitor.facts.exported_values.insert(name.clone());
+                if let Some(value) = declarator.init.as_ref().and_then(static_string) {
+                    visitor.facts.exported_strings.insert(name, value);
+                }
+            }
+        }
+        Declaration::FunctionDeclaration(function) => {
+            if let Some(id) = &function.id {
+                visitor.facts.exported_values.insert(id.name.to_string());
+            }
+        }
+        Declaration::ClassDeclaration(class) => {
+            if let Some(id) = &class.id {
+                visitor.facts.exported_values.insert(id.name.to_string());
+            }
+        }
+        _ => {}
     }
 }
 

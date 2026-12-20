@@ -61,16 +61,26 @@ pub(crate) fn lookup_export<R: ImportResolverFacade>(
     Follow::new(facts, resolver, remapper).follow_source(path, specifier, imported, want)
 }
 
+pub(crate) struct QueueOrigin {
+    pub path: PathBuf,
+    pub binding: String,
+    pub queue_name: String,
+}
+
 pub(crate) fn lookup_queue_origin<R: ImportResolverFacade>(
     facts: &std::collections::HashMap<PathBuf, FileFacts>,
     resolver: &R,
     remapper: &dyn crate::PathRemapper,
     path: &Path,
     local: &str,
-) -> Option<(PathBuf, String)> {
+) -> Option<QueueOrigin> {
     let mut follow = Follow::new(facts, resolver, remapper);
-    let value = follow.resolve(path, local, Want::Definition)?;
-    Some((follow.origin?, value))
+    let queue_name = follow.resolve(path, local, Want::Definition)?;
+    Some(QueueOrigin {
+        path: follow.origin?,
+        binding: follow.origin_binding?,
+        queue_name,
+    })
 }
 
 struct Follow<'a, R: ImportResolverFacade> {
@@ -79,6 +89,7 @@ struct Follow<'a, R: ImportResolverFacade> {
     remapper: &'a dyn crate::PathRemapper,
     visited: HashSet<(PathBuf, String)>,
     origin: Option<PathBuf>,
+    origin_binding: Option<String>,
 }
 
 impl<'a, R: ImportResolverFacade> Follow<'a, R> {
@@ -93,6 +104,7 @@ impl<'a, R: ImportResolverFacade> Follow<'a, R> {
             remapper,
             visited: HashSet::new(),
             origin: None,
+            origin_binding: None,
         }
     }
 
@@ -179,6 +191,7 @@ impl<'a, R: ImportResolverFacade> Follow<'a, R> {
             .map_or(name, |(_, local)| local);
         if let Some(queue_name) = file.queue_bindings.get(local) {
             self.origin = Some(path.to_path_buf());
+            self.origin_binding = Some(local.to_string());
             return Some(queue_name.clone());
         }
         if local != name && self.visited.insert((path.to_path_buf(), local.to_string())) {

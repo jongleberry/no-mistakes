@@ -1,0 +1,27 @@
+version: 2
+rules:
+  - rule: test-no-live-repository-scan
+    scope: repository
+    include:
+      - "**/*.rs"
+    options:
+      language: rust
+      baselineFile: missing-baseline.json
+      fixtureDirs:
+        - fixtures
+      entrypoints:
+        - PreparedGenericChecks::new
+  - rule: test-correspondence
+    scope: repository
+    include: ["src/**/*.rs"]
+    options:
+      language: rust
+      direction: test-to-source
+  - rule: rust-no-inline-tests
+    scope: repository
+  - rule: forbidden-calls
+    scope: repository
+    options:
+      roots: [{glob: 'src/**/*.ts'}]
+      traversal: file
+      targets: [{global: setTimeout}]

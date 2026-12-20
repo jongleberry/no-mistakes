@@ -279,7 +279,8 @@ unchanged native and archived Rust test artifacts reusable across fresh checkout
 without hiding source changes. Dependency caches remain reusable when Rust source
 changes. A cold or changed native library still requires compilation. Rust target
 caches are saved on main, and a manual dispatch with `seed_coverage_cache` can
-publish a coverage cache. Pull requests normally only restore target caches, with the cold coverage exception below. Other
+publish a coverage cache. Pull requests restore target caches. Only the coverage
+integration producer can also save a seed on a complete cache miss. Other
 multi-job pipelines share their newly built outputs through artifacts, while
 fresh Windows and macOS Native API PR builds use their binaries directly on the
 build runner and skip `Upload native-runtime`.
@@ -292,9 +293,11 @@ verified against the saved input hashes regain their old timestamps. Cargo
 checks the selected units' features, profiles and dependencies. A failed
 restore or rejected manifest discards the target before compilation.
 
-When no compatible entry exists, the integration producer seeds the PR's
-isolated cache after uploading its archive. It removes test and profile
-executables first. Later runs on that PR can reuse the same dependencies
+After uploading a freshly built archive, the integration producer can seed
+the PR's isolated cache. The restore step must succeed, return a primary key
+and match no entry. Forced cold builds and reused archives skip the save.
+The producer removes test and profile executables before saving.
+Later runs on that PR can reuse the same dependencies
 in both producers without adding a dependency between the jobs. A source
 fallback never triggers another save. The first cold run still compiles
 both selections independently and pays the seed upload cost.
@@ -552,9 +555,9 @@ later job fails, so cleanup also runs after unsuccessful completions.
 
 After deduplication it removes a coverage library executable that does not
 belong to the newest coverage workspace, or whose workspace is evicted in the
-same plan ([#5489](https://github.com/jongleberry/no-mistakes/issues/5489)),
-then evicts open PR coverage seeds least recently accessed first. If the
-inventory still exceeds 8 GiB, cleanup evicts main workspace snapshots.
+same plan ([#5489](https://github.com/jongleberry/no-mistakes/issues/5489)).
+While the inventory exceeds 8 GiB, cleanup then evicts open PR coverage
+seeds (least recently accessed first), followed by main workspace snapshots.
 macOS and Windows native jobs run on pull requests and in the merge queue, so
 no platform goes first. Eviction follows queue minutes saved per GiB held,
 lowest first: Linux runtime and consumer-check workspaces (`linux-runtime-workspace-v2-*` and `consumer-check-workspace-v1-*`; cold Linux producers still finish before

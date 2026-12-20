@@ -1,0 +1,23 @@
+[
+  {
+    "code": "no-mistakes(no-banned-import-outside-allowed-paths)",
+    "column": 1,
+    "file": "backend/api/bindings.mts",
+    "line": 3,
+    "message": "Reachable use of banned import \"client\" from \"@stores/cache\" outside allowed paths. Move it into an allowed helper path."
+  },
+  {
+    "code": "no-mistakes(no-banned-import-outside-allowed-paths)",
+    "column": 1,
+    "file": "backend/api/bindings.mts",
+    "line": 4,
+    "message": "Reachable use of banned import \"client\" from \"@stores/cache\" outside allowed paths. Move it into an allowed helper path."
+  },
+  {
+    "code": "no-mistakes(no-banned-import-outside-allowed-paths)",
+    "column": 30,
+    "file": "backend/api/example.mts",
+    "line": 2,
+    "message": "Reachable use of banned import \"client\" from \"@stores/cache\" outside allowed paths. Move it into an allowed helper path."
+  }
+]

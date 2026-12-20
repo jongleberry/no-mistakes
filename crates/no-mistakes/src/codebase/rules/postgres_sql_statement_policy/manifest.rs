@@ -12,6 +12,13 @@ mod load_kind;
 mod loader;
 mod mutation;
 
+/// Bindings a module writes to, mutates, or hands to a callee, imports included.
+pub(crate) fn mutated_bindings(
+    program: &oxc_ast::ast::Program<'_>,
+) -> std::collections::HashSet<String> {
+    facts::extract(program).mutated
+}
+
 pub(in crate::codebase::rules) type Scope<'a> = Option<&'a WorkspaceFallbackResolver<'a>>;
 
 pub(super) fn allowed_ids(

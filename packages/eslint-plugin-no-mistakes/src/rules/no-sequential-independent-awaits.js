@@ -4,30 +4,40 @@ const { rule } = require("../helpers");
 const { ruleSuppression } = require("../rule-suppression");
 const { traverse, unwrapExpression } = require("./async-ast");
 const { resolveVariable } = require("./async-target-bindings");
+const { importSelectorSchema, matchesRuntimeImport } = require("./configured-runtime-import");
 
-function joinsRun(expression, ignored) {
-  if (expression?.type !== "AwaitExpression") return false;
-  const argument = unwrapExpression(expression.argument);
-  // Awaiting an existing promise does not initiate another read.
-  if (argument.type === "Identifier" || argument.type === "MemberExpression") return false;
-  if (argument.type !== "CallExpression") return true;
-  const callee = unwrapExpression(argument.callee);
-  if (callee.type === "Identifier") return !ignored.has(callee.name);
-  if (callee.type !== "MemberExpression") return true;
-  const name = callee.computed ? callee.property.value : callee.property.name;
-  return !ignored.has(name);
+function calleeName(expression) {
+  const callee = unwrapExpression(expression);
+  if (callee.type === "Identifier") return callee.name;
+  if (callee.type === "MemberExpression") {
+    return callee.computed ? callee.property.value : callee.property.name;
+  }
+  return undefined;
 }
 
 function awaitedStatement(statement, context, ignored) {
+  function counts(awaited) {
+    if (awaited?.type !== "AwaitExpression") return false;
+    const operand = unwrapExpression(awaited.argument);
+    if (operand.type === "Identifier" || operand.type === "MemberExpression") return false;
+    return (
+      operand.type !== "CallExpression" ||
+      !ignored.some((selector) =>
+        typeof selector === "string"
+          ? calleeName(operand.callee) === selector
+          : matchesRuntimeImport(operand.callee, selector, context),
+      )
+    );
+  }
   if (statement.type === "VariableDeclaration" && statement.declarations.length === 1) {
     const awaited = unwrapExpression(statement.declarations[0].init);
-    if (joinsRun(awaited, ignored)) {
+    if (counts(awaited)) {
       return context.sourceCode.getDeclaredVariables(statement);
     }
   }
   if (statement.type !== "ExpressionStatement") return null;
   const expression = unwrapExpression(statement.expression);
-  if (joinsRun(expression, ignored)) return [];
+  if (counts(expression)) return [];
   if (
     expression.type !== "AssignmentExpression" ||
     expression.operator !== "=" ||
@@ -36,7 +46,7 @@ function awaitedStatement(statement, context, ignored) {
     return null;
   const awaited = unwrapExpression(expression.right);
   const variable = resolveVariable(expression.left, context);
-  return variable && joinsRun(awaited, ignored) ? [variable] : null;
+  return variable && counts(awaited) ? [variable] : null;
 }
 
 function inspectStatement(statement, context) {
@@ -81,7 +91,10 @@ module.exports = rule(
         type: "object",
         properties: {
           minRun: { type: "integer", minimum: 2 },
-          ignoreCallees: { type: "array", items: { type: "string" } },
+          ignoreCallees: {
+            type: "array",
+            items: { anyOf: [{ type: "string" }, importSelectorSchema] },
+          },
         },
         additionalProperties: false,
       },
@@ -93,7 +106,7 @@ module.exports = rule(
   },
   (context) => {
     const minRun = context.options[0]?.minRun ?? 3;
-    const ignored = new Set(context.options[0]?.ignoreCallees);
+    const ignored = context.options[0]?.ignoreCallees ?? [];
     const suppressed = ruleSuppression(context, "no-sequential-independent-awaits");
     function check(statements) {
       let first = null;

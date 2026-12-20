@@ -2,6 +2,11 @@
 
 Reject selected lint-suppression directives that disable protected rule IDs.
 
+A leading `// @ts-nocheck` can hide errors throughout a file. A later comment
+with that text cannot disable file checking. A Biome comment such as
+`// biome-ignore lint/suspicious/noVar: migration` can hide a lint violation.
+Quoted examples and ordinary prose do not count.
+
 ## Why and when
 
 Use this repository check when a centrally enforced lint rule must remain active

@@ -26,6 +26,9 @@ pub const RULE_ID: &str = "lint-rule-enforcement";
 enum Linter {
     Oxlint,
     Eslint,
+    #[serde(rename = "eslint-legacy")]
+    Legacy,
+    Biome,
 }
 
 #[derive(Default, Deserialize)]
@@ -39,23 +42,24 @@ pub(crate) struct Options {
 impl Options {
     pub(crate) fn validate(&self) -> Result<()> {
         let Some(linter) = self.linter else {
-            anyhow::bail!("{RULE_ID}: set linter to eslint or oxlint");
+            anyhow::bail!("{RULE_ID}: set linter to eslint, eslint-legacy, biome or oxlint");
         };
         ensure!(
             relative_path(&self.config_file),
             "{RULE_ID}: configFile must be repository-relative"
         );
+        let supported = config::supported_rules(linter);
         ensure!(
             !self.required_rules.is_empty()
                 && self.required_rules.iter().all(|id| {
                     let id = match linter {
                         Linter::Oxlint => config::canonical_rule(id),
-                        Linter::Eslint => id,
+                        _ => id,
                     };
-                    config::SUPPORTED_RULES.contains(&id)
+                    supported.contains(&id)
                 }),
             "{RULE_ID}: requiredRules must use supported lint rule IDs: {}",
-            config::SUPPORTED_RULES.join(", ")
+            supported.join(", ")
         );
         Ok(())
     }

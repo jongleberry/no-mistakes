@@ -43,6 +43,10 @@ pub enum Directive {
     TsIgnore,
     #[serde(rename = "@ts-expect-error")]
     TsExpectError,
+    #[serde(rename = "@ts-nocheck")]
+    TsNoCheck,
+    #[serde(rename = "biome-ignore")]
+    BiomeIgnore,
     #[serde(rename = "#pragma warning disable")]
     PragmaWarningDisable,
     #[serde(rename = "SuppressMessage")]
@@ -65,6 +69,8 @@ impl Directive {
             Self::Oxlint => "oxlint-disable",
             Self::OxlintLine => "oxlint-disable-line",
             Self::OxlintNext => "oxlint-disable-next-line",
+            Self::TsNoCheck => "@ts-nocheck",
+            Self::BiomeIgnore => "biome-ignore",
             Self::TsIgnore => "@ts-ignore",
             Self::TsExpectError => "@ts-expect-error",
             Self::PragmaWarningDisable => "#pragma warning disable",

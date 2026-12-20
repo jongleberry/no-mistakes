@@ -1,0 +1,5 @@
+{
+  "root": true,
+  "rules": {"no-var": "error"},
+  "overrides": [{"files": "samples/off.js", "rules": {"no-var": "warn"}}]
+}

@@ -18,6 +18,11 @@ Use rule-level `include` for skipped directories, for example
 `include: ['tools/build/**', 'spec/fixtures/**']`. Keep `options.files`
 narrow, such as `['**/*.test.mts']`. Rule-level `exclude` still wins.
 
+A leading `// @ts-nocheck` can hide errors throughout a file. A later comment
+with that text cannot disable file checking. A Biome comment such as
+`// biome-ignore lint/suspicious/noVar: migration` can hide a lint violation.
+Quoted examples and ordinary prose do not count.
+
 ## Why and when
 
 Use this repository check when a centrally enforced lint rule must remain active
@@ -89,6 +94,9 @@ by `ruleIds`/`rulePrefixes`, produces a finding with target `*` only when
 `banBlanketDisable` is enabled.
 That option does not widen `files` or enable this check by itself.
 
+Select `biome-ignore` in `directives` and match full categories such as
+`lint/suspicious/noVar` with `ruleIds` or `lint/` with `rulePrefixes`.
+Select `@ts-nocheck` for leading single-line file directives.
 TypeScript's `@ts-ignore` and `@ts-expect-error` are opt-in. For example, this
 selection checks those two directives instead of the default lint directives:
 

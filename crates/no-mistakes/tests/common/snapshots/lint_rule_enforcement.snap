@@ -2,6 +2,37 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "biome": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "samples/notes.ts",
+          "import": "biome.jsonc",
+          "line": 6,
+          "message": "Required lint rule `suspicious/noVar` is unproven: a lint directive may suppress or override the rule. Enable it at error for this file in biome.jsonc and remove any suppression.",
+          "rule": "lint-rule-enforcement",
+          "sourceLine": "// biome-ignore lint/suspicious/noVar: example",
+          "target": "suspicious/noVar"
+        },
+        {
+          "file": "samples/off.js",
+          "import": "biome.jsonc",
+          "line": 1,
+          "message": "Required lint rule `suspicious/noVar` is unproven: the rule is not enabled at error for this file. Enable it at error for this file in biome.jsonc and remove any suppression.",
+          "rule": "lint-rule-enforcement",
+          "sourceLine": "const lake = 1;",
+          "target": "suspicious/noVar"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "catchall": {
     "exitCode": 1,
     "report": {
@@ -19,6 +50,73 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "lint-rule-enforcement",
           "sourceLine": "export const extension = \"ts\";",
           "target": "no-var"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "comments": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "samples/notes.ts",
+          "line": 1,
+          "message": "samples/notes.ts:1: `@ts-nocheck` disables forbidden rule `@ts-nocheck`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "// @ts-nocheck",
+          "target": "@ts-nocheck"
+        },
+        {
+          "file": "samples/notes.ts",
+          "line": 2,
+          "message": "samples/notes.ts:2: `@ts-ignore` disables forbidden rule `@ts-ignore`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "// @ts-ignore",
+          "target": "@ts-ignore"
+        },
+        {
+          "file": "samples/notes.ts",
+          "line": 4,
+          "message": "samples/notes.ts:4: `@ts-expect-error` disables forbidden rule `@ts-expect-error`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "// @ts-expect-error",
+          "target": "@ts-expect-error"
+        },
+        {
+          "file": "samples/notes.ts",
+          "line": 6,
+          "message": "samples/notes.ts:6: `biome-ignore` disables forbidden rule `lint/suspicious/noVar`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "// biome-ignore lint/suspicious/noVar: example",
+          "target": "lint/suspicious/noVar"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "disabled": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "samples/clean.js",
+          "import": "disabled.json",
+          "line": 1,
+          "message": "Required lint rule `suspicious/noVar` is unproven: the selected lint configuration could not be proven statically. Enable it at error for this file in disabled.json and remove any suppression.",
+          "rule": "lint-rule-enforcement",
+          "sourceLine": "const hill = \"biome-ignore lint/suspicious/noVar: example\";",
+          "target": "suspicious/noVar"
         }
       ],
       "warnings": []
@@ -77,6 +175,28 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "legacy": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "samples/off.js",
+          "import": ".eslintrc.json",
+          "line": 1,
+          "message": "Required lint rule `no-var` is unproven: the rule is not enabled at error for this file. Enable it at error for this file in .eslintrc.json and remove any suppression.",
+          "rule": "lint-rule-enforcement",
+          "sourceLine": "const lake = 1;",
+          "target": "no-var"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "missing-extends": {
     "exitCode": 1,
     "report": {
@@ -125,6 +245,50 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "lint-rule-enforcement",
           "sourceLine": "export var nested = true;",
           "target": "no-var"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "ordered": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "samples/off.js",
+          "import": ".eslintrc.yml",
+          "line": 1,
+          "message": "Required lint rule `no-var` is unproven: the rule is not enabled at error for this file. Enable it at error for this file in .eslintrc.yml and remove any suppression.",
+          "rule": "lint-rule-enforcement",
+          "sourceLine": "const lake = 1;",
+          "target": "no-var"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "outside": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "samples/clean.js",
+          "import": "configs/biome.json",
+          "line": 1,
+          "message": "Required lint rule `suspicious/noVar` is unproven: the rule is not enabled at error for this file. Enable it at error for this file in configs/biome.json and remove any suppression.",
+          "rule": "lint-rule-enforcement",
+          "sourceLine": "const hill = \"biome-ignore lint/suspicious/noVar: example\";",
+          "target": "suspicious/noVar"
         }
       ],
       "warnings": []
@@ -319,6 +483,28 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Required lint rule `no-var` is unproven: the rule is not enabled at error for this file. Enable it at error for this file in configs/typescript.mjs and remove any suppression.",
           "rule": "lint-rule-enforcement",
           "sourceLine": "export const name = \"eslint-disable no-var\";",
+          "target": "no-var"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unsupported": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "samples/clean.js",
+          "import": ".eslintrc.cjs",
+          "line": 1,
+          "message": "Required lint rule `no-var` is unproven: the selected lint configuration could not be proven statically. Enable it at error for this file in .eslintrc.cjs and remove any suppression.",
+          "rule": "lint-rule-enforcement",
+          "sourceLine": "const hill = \"biome-ignore lint/suspicious/noVar: example\";",
           "target": "no-var"
         }
       ],

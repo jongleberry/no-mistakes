@@ -4,6 +4,8 @@
 
 A test can replace a live method safely while reading it can expose the original implementation. Plain writes and deletion are allowed. Updates, compound assignments, extraction and destructuring read the member.
 
+An exception can pin the local import and the top-level constant that supplies a call argument or constructor option. This keeps an equal inline value or a shadowed name outside the audited call.
+
 ## Disallowed
 
 ```ts

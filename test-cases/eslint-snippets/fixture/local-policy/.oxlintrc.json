@@ -3,6 +3,8 @@
   "rules": {
     "no-mistakes/pagination-no-exact-limit-has-next": ["error",{"names":["anotherBatch"],"bounds":["capacity"],"checkUnverifiedLengths":true}],
     "no-mistakes/restricted-member-reads": ["error", {"members":["unseal"],"allowCalls":[
+      {"file":"firing.ts","member":"unseal","source":"ceramics","imported":"Kiln","local":"Kiln","constant":"MODE","value":"cold"},
+      {"file":"firing.ts","member":"unseal","source":"ceramics","imported":"Kiln","local":"Kiln","constant":"MODE","option":"heat","value":"cold"},
       {"file":"bench.ts","member":"unseal","source":"ceramics","imported":"Kiln","value":"cold"},
       {"file":"bench.ts","member":"unseal","source":"ceramics","imported":"Kiln","option":"heat","value":0}
     ]}],

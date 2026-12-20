@@ -12,6 +12,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "src/aliases.rs",
+          "line": 15,
+          "message": "src/aliases.rs:15: unanalyzable: transaction SQL is unresolved; make every write statically visible before comparing the lock with its write set",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "sqlx::query(\"/* lock */ SELECT id FROM items WHERE id = $1 FOR UPDATE\").bind(id).fetch_one(&mut *a).await?;",
+          "target": "unanalyzable"
+        },
+        {
           "file": "src/builders.rs",
           "line": 4,
           "message": "src/builders.rs:4: query execution must start with a /* name */ annotation",
@@ -66,6 +74,126 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "sqlx::query(\"/* lock_replace */ SELECT id FROM items WHERE id = $1 FOR UPDATE\").bind(id).fetch_one(&mut *tx).await?;",
           "target": "unanalyzable"
+        },
+        {
+          "file": "src/indirect.rs",
+          "line": 11,
+          "message": "src/indirect.rs:11: unanalyzable: row key identity is unresolved; use the same immutable binding and equality column for the lock and write",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "sqlx::query(\"/* indirect_1 */ SELECT id FROM items WHERE id = $1 FOR UPDATE\").bind(id).fetch_one(&mut *tx).await?;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/indirect.rs",
+          "line": 19,
+          "message": "src/indirect.rs:19: query execution must start with a /* name */ annotation",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "let bad = sqlx::query(\"SELECT 2\");",
+          "target": "annotation"
+        },
+        {
+          "file": "src/indirect.rs",
+          "line": 27,
+          "message": "src/indirect.rs:27: query execution must start with a /* name */ annotation",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "flags.iter().for_each(|_| q = sqlx::query(\"SELECT 3\"));",
+          "target": "annotation"
+        },
+        {
+          "file": "src/indirect.rs",
+          "line": 3,
+          "message": "src/indirect.rs:3: unanalyzable: row key identity is unresolved; use the same immutable binding and equality column for the lock and write",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "sqlx::query(\"/* indirect_0 */ SELECT id FROM items WHERE id = $1 FOR UPDATE\").bind(id).fetch_one(&mut *tx).await?;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/indirect.rs",
+          "line": 34,
+          "message": "src/indirect.rs:34: query execution must start with a /* name */ annotation",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "let bad = sqlx::query(\"SELECT 4\");",
+          "target": "annotation"
+        },
+        {
+          "file": "src/indirect.rs",
+          "line": 50,
+          "message": "src/indirect.rs:50: query execution must start with a /* name */ annotation",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "let bad = sqlx::query(\"SELECT 8\");",
+          "target": "annotation"
+        },
+        {
+          "file": "src/invoked_closure.rs",
+          "line": 44,
+          "message": "src/invoked_closure.rs:44: unanalyzable: row key identity is unresolved; use the same immutable binding and equality column for the lock and write",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "sqlx::query(\"/* lock_shadow */ SELECT id FROM items WHERE id = $1 FOR UPDATE\").bind(id).fetch_one(&mut *tx).await?;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/invoked_closure.rs",
+          "line": 8,
+          "message": "src/invoked_closure.rs:8: unanalyzable: row key identity is unresolved; use the same immutable binding and equality column for the lock and write",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "sqlx::query(\"/* lock_invoked */ SELECT id FROM items WHERE id = $1 FOR UPDATE\").bind(id).fetch_one(&mut *tx).await?;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/paths.rs",
+          "line": 11,
+          "message": "src/paths.rs:11: query execution must start with a /* name */ annotation",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "let bad = sqlx::query(\"SELECT 2\");",
+          "target": "annotation"
+        },
+        {
+          "file": "src/paths.rs",
+          "line": 43,
+          "message": "src/paths.rs:43: query execution must start with a /* name */ annotation",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "let bad = sqlx::query(\"SELECT 2\");",
+          "target": "annotation"
+        },
+        {
+          "file": "src/paths.rs",
+          "line": 51,
+          "message": "src/paths.rs:51: query execution must start with a /* name */ annotation",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "let bad = sqlx::query(\"SELECT 2\");",
+          "target": "annotation"
+        },
+        {
+          "file": "src/paths.rs",
+          "line": 59,
+          "message": "src/paths.rs:59: query execution must start with a /* name */ annotation",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "let bad = sqlx::query(\"SELECT 2\");",
+          "target": "annotation"
+        },
+        {
+          "file": "src/returns.rs",
+          "line": 14,
+          "message": "src/returns.rs:14: unanalyzable: row key identity is unresolved; use the same immutable binding and equality column for the lock and write",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "sqlx::query(\"/* lock_async */ SELECT id FROM items WHERE id = $1 FOR UPDATE\").bind(id).fetch_one(&mut *tx).await?;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/returns.rs",
+          "line": 3,
+          "message": "src/returns.rs:3: query execution must start with a /* name */ annotation",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "let bad = sqlx::query(\"SELECT 10\");",
+          "target": "annotation"
+        },
+        {
+          "file": "src/returns.rs",
+          "line": 40,
+          "message": "src/returns.rs:40: query execution must start with a /* name */ annotation",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "false => { q = sqlx::query(\"SELECT 12\"); return; }",
+          "target": "annotation"
         }
       ],
       "skills": [

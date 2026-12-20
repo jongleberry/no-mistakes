@@ -83,6 +83,7 @@ fn schema_catalog_paths_follow_the_supplied_rule_id() {
             "postgres-no-transformed-uuid-predicates",
             "postgres-required-predicates",
             "postgres-explicit-columns",
+            "postgres-generated-column-predicates",
             "postgres-no-generated-column-writes",
             "postgres-bounded-statements",
             "postgres-json-relation-ids",

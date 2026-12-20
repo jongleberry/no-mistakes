@@ -1,3 +1,4 @@
+mod close;
 use super::derived::{self, Ctx, Vals};
 use super::rows::rows;
 use super::uses::Uses;
@@ -6,6 +7,7 @@ use super::{
     Expression, Program, ScopeVisitor, Statement,
 };
 use crate::fx::FxHashSet;
+use close::close;
 use oxc_ast_visit::Visit;
 impl ScopeVisitor<'_> {
     pub(in crate::embedded::walk) fn collect_domains(&mut self, program: &Program<'_>) {
@@ -37,9 +39,24 @@ impl ScopeVisitor<'_> {
                 let BindingPattern::BindingIdentifier(name) = &item.id else {
                     continue;
                 };
-                if let Some(Expression::ArrayExpression(array)) =
-                    item.init.as_ref().map(unwrap_ts_wrappers)
-                {
+                let Some(init) = item.init.as_ref().map(unwrap_ts_wrappers) else {
+                    continue;
+                };
+                if let Expression::CallExpression(_) = init {
+                    let ctx = Ctx::new(&speculative, source);
+                    if let Ok(values) = derived::expression_values(init, &ctx) {
+                        let name = name.name.to_string();
+                        for (span, root) in ctx.receiver_reads() {
+                            uses.safe.insert(span);
+                            spreads.push((name.clone(), root));
+                        }
+                        if matches!(stmt, Statement::ExportDeclaration(_)) {
+                            domains.exported.insert(name.clone());
+                        }
+                        speculative.insert(name.clone(), values);
+                        candidates.push((name, init, None, false));
+                    }
+                } else if let Expression::ArrayExpression(array) = init {
                     let name = name.name.to_string();
                     if matches!(stmt, Statement::ExportDeclaration(_)) {
                         domains.exported.insert(name.clone());
@@ -92,10 +109,10 @@ impl ScopeVisitor<'_> {
                         domains.reasons.insert(name.clone(), why);
                     }
 
-                    if primitive {
+                    if primitive || derived::only_strings(&speculative, &name) {
                         strings.insert(name.clone());
                     }
-                    candidates.push((name, array, item.type_annotation.as_deref(), narrow));
+                    candidates.push((name, init, item.type_annotation.as_deref(), narrow));
                 }
             }
         }
@@ -107,7 +124,7 @@ impl ScopeVisitor<'_> {
         }
         uses.strings = strings;
         uses.visit_program(program);
-        let unsafe_names = uses.finish(domains, spreads);
+        let unsafe_names = uses.finish(domains, spreads, &speculative);
         let mut vals = Vals::default();
         let mut derived_sets = FxHashSet::default();
         for candidate in candidates {
@@ -117,65 +134,4 @@ impl ScopeVisitor<'_> {
         }
         domains.values = vals;
     }
-}
-
-type Candidate<'a> = (
-    String,
-    &'a oxc_allocator::Box<'a, oxc_ast::ast::ArrayExpression<'a>>,
-    Option<&'a oxc_ast::ast::TSTypeAnnotation<'a>>,
-    bool,
-);
-
-/// Record one safe const array: evaluate derived spreads statically, or fall back
-/// to plain literal rows. An array that cannot close records why, for the message.
-fn close(
-    (name, array, annotation, narrow): Candidate<'_>,
-    vals: &mut Vals,
-    derived_sets: &mut FxHashSet<String>,
-    source: &str,
-    domains: &mut Domains,
-) {
-    let call = derived::has_call_spread(array);
-    // A derived set keeps no stored rows when it is empty, so an array that
-    // spreads one builds its rows from the evaluated values instead.
-    let derived = call
-        || array.elements.iter().any(|element| {
-            matches!(element, ArrayExpressionElement::SpreadElement(spread)
-                if matches!(unwrap_ts_wrappers(&spread.argument), Expression::Identifier(id)
-                    if derived_sets.contains(id.name.as_str())))
-        });
-    match derived::array_values(array, &Ctx::new(vals, source)) {
-        // A spread of a derived set that kept stored rows takes the plain path,
-        // which also checks a tuple annotation against them.
-        Ok(values) if derived && !call && rows(array, domains).is_some() => {
-            vals.insert(name.clone(), values);
-        }
-        Ok(values) if derived => {
-            if let Some(rows) = derived::rows(&values) {
-                domains.arrays.insert(name.clone(), Arc::new(rows));
-            }
-            derived_sets.insert(name.clone());
-            vals.insert(name, values);
-            return;
-        }
-        Ok(values) => {
-            vals.insert(name.clone(), values);
-        }
-        Err(why) if call => {
-            domains.reasons.entry(name).or_insert(why);
-            return;
-        }
-        Err(_) => {}
-    }
-    let Some((rows, widened)) = rows(array, domains) else {
-        return;
-    };
-    if annotation.is_some_and(|ty| super::types::matches_tuple(&ty.type_annotation, &rows)) {
-        domains
-            .widened_fields
-            .insert(name.clone(), FxHashSet::default());
-    } else if let Some(fields) = widened.filter(|_| narrow) {
-        domains.widened_fields.insert(name.clone(), fields);
-    }
-    domains.arrays.insert(name, Arc::new(rows));
 }

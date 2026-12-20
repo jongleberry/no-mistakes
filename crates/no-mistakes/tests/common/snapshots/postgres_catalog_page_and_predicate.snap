@@ -1,0 +1,162 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "catalog_only": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "queries.sql",
+          "line": 1,
+          "message": "queries.sql:1: WHERE filters public.items.created_at, which is generated from uuid_extract_timestamp(id); consider using id directly with a bound or ordering that preserves the generation expression's semantics and uses an appropriate index",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "SELECT id FROM items WHERE created_at > $1;",
+          "target": "created_at"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "catalog_paths": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "queries.sql",
+          "line": 1,
+          "message": "queries.sql:1: WHERE filters public.items.created_at, which is generated from uuid_extract_timestamp(id); consider using id directly with a bound or ordering that preserves the generation expression's semantics and uses an appropriate index",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "SELECT id FROM items WHERE created_at > $1;",
+          "target": "created_at"
+        },
+        {
+          "file": "queries.sql",
+          "line": 3,
+          "message": "queries.sql:3: ORDER BY archive.events.created_at sorts by a column generated from id, which is generated from uuid_extract_timestamp(id); consider using id directly with a bound or ordering that preserves the generation expression's semantics and uses an appropriate index",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "SELECT id FROM archive.events ORDER BY created_at;",
+          "target": "created_at"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "fallback": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "fallback.sql",
+          "line": 1,
+          "message": "fallback.sql:1: WHERE filters public.items.created_at, which is generated from a configured expression using id; consider using id directly with a bound or ordering that preserves the generation expression's semantics and uses an appropriate index",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "SELECT id FROM public.items WHERE created_at > $1;",
+          "target": "created_at"
+        },
+        {
+          "file": "fallback.sql",
+          "line": 2,
+          "message": "fallback.sql:2: WHERE filters public.broken.created_at, which is generated from a configured expression using id; consider using id directly with a bound or ordering that preserves the generation expression's semantics and uses an appropriate index",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "SELECT id FROM public.broken WHERE created_at > $1;",
+          "target": "created_at"
+        },
+        {
+          "file": "fallback.sql",
+          "line": 3,
+          "message": "fallback.sql:3: WHERE filters public.keyless.created_at, which is generated from a configured expression using id; consider using id directly with a bound or ordering that preserves the generation expression's semantics and uses an appropriate index",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "SELECT id FROM public.keyless WHERE created_at > $1;",
+          "target": "created_at"
+        },
+        {
+          "file": "fallback.sql",
+          "line": 4,
+          "message": "fallback.sql:4: WHERE filters public.complete.created_at, which is generated from uuid_extract_timestamp(id); consider using id directly with a bound or ordering that preserves the generation expression's semantics and uses an appropriate index",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "SELECT id FROM public.complete WHERE created_at > $1;",
+          "target": "created_at"
+        },
+        {
+          "file": "fallback.yml",
+          "import": "public.complete.created_at",
+          "line": 12,
+          "message": "stale postgres-generated-column-predicates extraGeneratedColumns entry: public.complete.created_at",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "- { table: public.complete, column: created_at, sourceColumn: id }",
+          "target": "created_at"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-generated-column-predicates"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "physical_page": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "queries.sql",
+          "line": 21,
+          "message": "queries.sql:21: DELETE can remove every row of partitioned; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "DELETE FROM partitioned target USING page",
+          "target": "table:partitioned"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

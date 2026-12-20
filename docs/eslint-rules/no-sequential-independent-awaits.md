@@ -4,6 +4,8 @@
 
 Consecutive independent awaits serialize work that may be able to run concurrently or execute in one request.
 
+The default threshold is three. With `minRun: 2` and `ignoreCallees: ["requireAdmin"]`, a gate such as `await requireAdmin()` or `await auth.requireAdmin()` ends a run so the rule never proposes batching it with the protected read. Names match the local function or final static method name. Awaiting an identifier or member such as `await params` or `await route.params` also ends a run because the promise may already be in flight.
+
 ## Disallowed
 
 ```js

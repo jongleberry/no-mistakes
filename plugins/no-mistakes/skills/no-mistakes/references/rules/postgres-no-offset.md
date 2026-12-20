@@ -387,3 +387,24 @@ standalone SQL file that disappeared after selection and propagate other read
 errors. Low effort routes malformed embedded SQL through `unanalyzableSql`.
 Max effort skips malformed SQL, and low effort skips malformed standalone
 SQL.
+
+## Preview a guarded lookup baseline replacement
+
+When one placeholder statement expands into concrete rows, run a read-only
+check and select the affected file. Exit 1 is expected for new or stale sites.
+
+```sh
+no-mistakes check --root . --format json > report.json
+jq --arg file probe.ts '
+  def offsets: map(select(.kind == "advisory:postgres-no-offset" and .file == $file));
+  .baselineRatchet | {stale: (.stale | offsets), candidates: (.new | offsets)}
+' report.json
+```
+
+Compare each candidate's line, message and fingerprint with the source diff.
+Variants at one OFFSET can share a fingerprint for the complete statement
+set. Keep their multiplicity. A stale fingerprint cannot establish which
+rows the old query intended. To approve only this replacement, edit the
+baseline entries for the reviewed file, replacing the stale count with the
+reviewed counts grouped by kind, file and fingerprint. Rerun the full check.
+Use `--write-baseline --allow-growth` only after reviewing all growth.

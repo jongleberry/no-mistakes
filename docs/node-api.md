@@ -14,6 +14,9 @@ snapshot. For example, an editor can show the consumers of a changed file
 alongside the tests affected by that change. Each result retains the scope
 and resolution rules of its corresponding query.
 
+The CLI and async `check()` report `nextjs-no-interrupt-below-loading`
+when a route can interrupt navigation below a loading boundary.
+
 Playwright reports separate confirmed coverage from possible matches. A test
 that appears only in `possibleTests` can still be a scheduling candidate, even
 though it contributes no coverage. The same distinction applies to `edges`
@@ -54,3 +57,8 @@ The [Node API reference](../plugins/no-mistakes/skills/no-mistakes/references/do
 contains the CLI mapping, runtime exports, call examples and report fields.
 
 The DynamoDB report from `analyzeDynamodb` (CLI `dynamodb analyze`) lists unverified sends in each file’s optional `unresolvedSendLines` array. These lines do not contribute to `operationsCount`.
+
+The asynchronous `queueCheck` API reports the same `single-flight-ordering`
+findings as `queues check`. Each `QueueCheckFinding` identifies one enqueue
+and names both sites and keys in its message. The aggregate check includes
+these findings in `queues`.

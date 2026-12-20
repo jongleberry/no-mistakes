@@ -1,0 +1,5 @@
+export const unknown = import.meta.glob(pattern)
+export const mixed = import.meta.glob(["./routes/*.ts", exclusion])
+export const invalid = import.meta.glob("./routes/[")
+export const absent = import.meta.glob()
+export const unrelated = matcher.glob("./routes/*.ts")

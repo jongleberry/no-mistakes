@@ -2,10 +2,12 @@ use super::{
     find, unwrap_ts_wrappers, BindingPattern, Expression, ForOfStatement, ForStatementLeft,
     FxHashMap, FxHashSet, IdentifierReference, Statement, TSTypeQuery, TemplateLiteral,
 };
+use finish::Element;
 use oxc_ast::ast::{BinaryExpression, BinaryOperator};
 use oxc_ast_visit::{walk, Visit};
 mod finds;
 mod finish;
+pub(super) use finds::destructured_row;
 // Unknown uses can mutate the array through aliases, even after a function's
 // declaration. Admit only the exact reads modeled by this analysis.
 #[derive(Default)]
@@ -13,13 +15,20 @@ pub(super) struct Uses {
     pub(super) strings: FxHashSet<String>,
     locals: Vec<(String, u32, u32, u32)>,
     pub(super) safe: FxHashSet<u32>,
-    pub(super) elements: Vec<(String, u32, u32, String)>,
+    elements: Vec<Element>,
     pub(super) references: FxHashMap<String, std::collections::BTreeSet<u32>>,
+    tagged_reads: FxHashMap<u32, Option<String>>,
     field_reads: FxHashSet<u32>,
     pub(super) unsafe_names: FxHashSet<String>,
     pub(super) guards: FxHashMap<u32, u32>,
 }
 impl Uses {
+    fn allow_guard(&mut self, e: &Expression<'_>) {
+        match unwrap_ts_wrappers(e) {
+            Expression::StaticMemberExpression(m) if !m.optional => self.allow_field(&m.object),
+            other => self.allow_field(other),
+        }
+    }
     fn allow_field(&mut self, e: &Expression<'_>) {
         if let Expression::Identifier(id) = unwrap_ts_wrappers(e) {
             self.field_reads.insert(id.span.start);
@@ -32,22 +41,14 @@ impl Uses {
     }
 }
 impl<'a> Visit<'a> for Uses {
-    /// Both operands of a strict equality are pure reads: neither a variable
-    /// read nor a property read can mutate the rows, so a literal comparison
-    /// guard is always a safe use.
+    // Strict comparisons read their operands without passing them to user code.
     fn visit_binary_expression(&mut self, expression: &BinaryExpression<'a>) {
         if matches!(
             expression.operator,
             BinaryOperator::StrictEquality | BinaryOperator::StrictInequality
         ) {
             for operand in [&expression.left, &expression.right] {
-                match unwrap_ts_wrappers(operand) {
-                    Expression::StaticMemberExpression(member) if !member.optional => {
-                        self.allow_field(&member.object);
-                    }
-                    Expression::Identifier(_) => self.allow_field(operand),
-                    _ => {}
-                }
+                self.allow_guard(operand);
             }
         }
         walk::walk_binary_expression(self, expression);
@@ -78,20 +79,44 @@ impl<'a> Visit<'a> for Uses {
             }
             // A destructured element may hold an object, so each bound name
             // counts as the element: writing through it changes the array.
-            for name in decl
+            for (name, field) in decl
                 .declarations
                 .first()
-                .map_or_else(Vec::new, |d| super::binding_names(&d.id))
+                .map_or_else(Vec::new, |d| super::destructure::binding_fields(&d.id))
             {
-                self.elements.push((
-                    name.to_string(),
-                    s.span.start,
-                    s.span.end,
-                    xs.name.to_string(),
-                ));
+                self.elements.push(Element {
+                    name: name.to_string(),
+                    start: s.span.start,
+                    end: s.span.end,
+                    array: xs.name.to_string(),
+                    field,
+                });
             }
         }
         walk::walk_for_of_statement(self, s);
+    }
+    fn visit_switch_statement(&mut self, s: &oxc_ast::ast::SwitchStatement<'a>) {
+        self.allow_guard(&s.discriminant);
+        walk::walk_switch_statement(self, s);
+    }
+    fn visit_tagged_template_expression(&mut self, t: &oxc_ast::ast::TaggedTemplateExpression<'a>) {
+        // Tags receive raw values; allow only direct primitive field reads in finish().
+        self.visit_expression(&t.tag);
+        for expr in &t.quasi.expressions {
+            match unwrap_ts_wrappers(expr) {
+                Expression::StaticMemberExpression(m) => {
+                    if let Expression::Identifier(id) = unwrap_ts_wrappers(&m.object) {
+                        self.tagged_reads
+                            .insert(id.span.start, Some(m.property.name.to_string()));
+                    }
+                }
+                Expression::Identifier(id) => {
+                    self.tagged_reads.insert(id.span.start, None);
+                }
+                _ => {}
+            }
+        }
+        walk::walk_template_literal(self, &t.quasi);
     }
     fn visit_template_literal(&mut self, t: &TemplateLiteral<'a>) {
         for expr in &t.expressions {
@@ -123,6 +148,9 @@ impl<'a> Visit<'a> for Uses {
                         self.field_reads.insert(row.span.start);
                     }
                     if let BindingPattern::BindingIdentifier(id) = &d.id {
+                        if decl.kind.is_const() {
+                            self.indexed_choice(d.init.as_ref(), id, stmts);
+                        }
                         if d.type_annotation.is_some() {
                             self.locals.push((
                                 id.name.to_string(),
@@ -146,16 +174,19 @@ impl<'a> Visit<'a> for Uses {
                         Some(Expression::CallExpression(c)),
                     ) = (&d.id, d.init.as_ref().map(unwrap_ts_wrappers))
                     {
-                        if let Some(((receiver, parameter), xs, _, _)) = find::shape(c, |_| None) {
+                        if let Some(((receiver, parameter), xs, _, _)) =
+                            find::shape(c, |_| None, |_, keys| Some(keys.into()))
+                        {
                             self.safe.insert(receiver);
                             self.safe.insert(parameter);
                             self.field_reads.insert(check);
-                            self.elements.push((
-                                id.name.to_string(),
-                                stmts[0].span().start,
-                                stmts[stmts.len() - 1].span().end,
-                                xs.to_string(),
-                            ));
+                            self.elements.push(Element {
+                                name: id.name.to_string(),
+                                start: stmts[0].span().start,
+                                end: stmts[stmts.len() - 1].span().end,
+                                array: xs.to_string(),
+                                field: None,
+                            });
                         }
                     }
                 }
@@ -163,25 +194,5 @@ impl<'a> Visit<'a> for Uses {
         }
         self.destructured_finds(stmts, found);
         walk::walk_statements(self, stmts);
-    }
-}
-
-// Exclude defaults, computed keys and rest patterns from plain field reads.
-pub(super) fn destructured_row<'a>(
-    d: &'a super::VariableDeclarator<'a>,
-) -> Option<&'a IdentifierReference<'a>> {
-    let BindingPattern::ObjectPattern(pattern) = &d.id else {
-        return None;
-    };
-    if pattern.rest.is_some()
-        || pattern.properties.iter().any(|p| {
-            p.key.is_computed() || !matches!(p.value, BindingPattern::BindingIdentifier(_))
-        })
-    {
-        return None;
-    }
-    match unwrap_ts_wrappers(d.init.as_ref()?) {
-        Expression::Identifier(id) => Some(id),
-        _ => None,
     }
 }

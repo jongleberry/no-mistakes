@@ -130,3 +130,17 @@ fn arm_span(item: &SqlBoundItem, visible: &str, alternative: usize, kind: Litera
     let arm = arms.get(alternative).or_else(|| arms.first())?;
     domain_range::closed_span(visible, arm, kind)
 }
+
+pub(super) fn tuple_key(aliases: &[String], multiple: bool) -> Option<Spec> {
+    let mut columns = vec![("ctid".to_owned(), "ctid".to_owned())];
+    if multiple {
+        columns.push(("tableoid".to_owned(), "tableoid".to_owned()));
+    }
+    if columns.iter().any(|(name, _)| aliases.contains(name)) {
+        return None;
+    }
+    Some(Spec {
+        columns,
+        eligible: false,
+    })
+}

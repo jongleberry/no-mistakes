@@ -1,5 +1,6 @@
 mod apply;
 mod control;
+mod deferred;
 mod helpers;
 mod index;
 mod join;
@@ -8,6 +9,7 @@ mod origin;
 mod place;
 mod prove;
 mod scope;
+mod targets;
 #[cfg(test)]
 mod tests;
 mod visit;
@@ -35,6 +37,7 @@ pub(super) fn attach<'a>(
         depth: 0,
         dead: false,
         may_exit: false,
+        returns: None,
     };
     flow.visit_file(file);
     flow.calls
@@ -52,12 +55,50 @@ struct Flow<'a> {
     dead: bool,
     /// A path to this point can leave the function before a later write runs.
     may_exit: bool,
+    returns: Option<BodyReturns>,
+}
+
+// Returning paths skip the rest of this body but still reach its caller.
+// Keep only bindings visible at entry, excluding arm and block locals.
+struct BodyReturns {
+    depth: usize,
+    scopes: Option<Vec<BTreeMap<String, Handle>>>,
+}
+
+impl BodyReturns {
+    fn record(&mut self, scopes: &[BTreeMap<String, Handle>]) {
+        let outer = &scopes[..self.depth];
+        self.scopes = Some(match &self.scopes {
+            Some(previous) => join::stacks(previous, outer),
+            None => outer.to_vec(),
+        });
+    }
 }
 
 impl Flow<'_> {
+    fn run_body(&mut self, visit: impl FnOnce(&mut Self)) {
+        let saved = (self.dead, self.may_exit);
+        let parent = self.returns.replace(BodyReturns {
+            depth: self.scopes.len(),
+            scopes: None,
+        });
+        self.nested(visit);
+        if let Some(returned) =
+            std::mem::replace(&mut self.returns, parent).and_then(|body| body.scopes)
+        {
+            self.scopes = if self.dead {
+                returned
+            } else {
+                join::stacks(&returned, &self.scopes)
+            };
+        }
+        (self.dead, self.may_exit) = saved;
+    }
+
     fn enter(&mut self, signature: &Signature, block: &Block) {
         let (function, in_fn, dead, may_exit) =
             (self.function, self.in_fn, self.dead, self.may_exit);
+        let returns = self.returns.take();
         self.function = origin::byte_start(&signature.ident);
         self.in_fn = true;
         self.dead = false;
@@ -68,6 +109,7 @@ impl Flow<'_> {
         self.visit_block(block);
         self.scopes.pop();
         self.locals.pop();
+        self.returns = returns;
         self.function = function;
         self.in_fn = in_fn;
         self.dead = dead;

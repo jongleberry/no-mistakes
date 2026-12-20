@@ -1,0 +1,27 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "counted": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/entry.mts",
+          "import": "run",
+          "line": 12,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `run` reaches `postgres` via sweep → run → step (src/entry.mts:6) → sweep/<anonymous:2> → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await run(count, async page => write(String(page)));",
+          "target": "postgres: sweep → run → step (src/entry.mts:6) → sweep/<anonymous:2> → write"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -5,6 +5,32 @@ pub const WRITER: &str = "writer:";
 pub const OTHER: &str = "other:";
 pub fn category<'a>(text: &'a str, lower: &str) -> Option<&'a str> {
     field(text, lower, CATEGORY)
+        .map(trim_category)
+        .filter(|value| !value.is_empty())
+}
+fn trim_category(value: &str) -> &str {
+    value.trim_matches(|ch: char| {
+        ch.is_whitespace()
+            || matches!(
+                ch,
+                '.' | '!'
+                    | '?'
+                    | ':'
+                    | ';'
+                    | ','
+                    | '|'
+                    | '-'
+                    | '"'
+                    | '\''
+                    | '`'
+                    | '('
+                    | ')'
+                    | '['
+                    | ']'
+                    | '{'
+                    | '}'
+            )
+    })
 }
 pub fn other<'a>(text: &'a str, lower: &str) -> Option<&'a str> {
     field(text, lower, OTHER).filter(|value| has_content(value))

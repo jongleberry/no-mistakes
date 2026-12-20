@@ -23,11 +23,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "main.go",
           "import": "Enqueue",
+          "line": 38,
+          "message": "Asynq task may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "client.Enqueue(asynq.NewTask(table, nil))"
+        },
+        {
+          "file": "main.go",
+          "import": "Enqueue",
+          "line": 39,
+          "message": "Asynq task may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "client.Enqueue(makeTask())"
+        },
+        {
+          "file": "main.go",
+          "import": "Enqueue",
           "line": 78,
           "message": "Asynq task `bound` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "client.Enqueue(task, asynq.MaxRetry(1))",
           "target": "bound"
+        },
+        {
+          "file": "main.go",
+          "import": "Enqueue",
+          "line": 90,
+          "message": "Asynq task may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "client.Enqueue(task)"
         },
         {
           "file": "main.go",

@@ -31,6 +31,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "worker.go",
+          "import": "Enqueue",
+          "line": 24,
+          "message": "Asynq task may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "client.Enqueue(asynq.NewTask(name, nil))"
+        },
+        {
+          "file": "worker.go",
           "import": "EnqueueContext",
           "line": 13,
           "message": "Asynq task `digest` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
@@ -46,6 +54,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "client.EnqueueContext(ctx, asynq.NewTask(\"notice\", nil))",
           "target": "notice"
+        },
+        {
+          "file": "worker.go",
+          "import": "EnqueueContext",
+          "line": 25,
+          "message": "Asynq task may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "client.EnqueueContext(ctx, task)"
         }
       ],
       "skills": [

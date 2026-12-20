@@ -48,8 +48,12 @@ pub(super) fn collect(
             for function in functions(root) {
                 for (line, method, task) in violations(function, &source, sdk, &packages, &targets)
                 {
+                    let label = task.map_or_else(
+                        || "Asynq task".to_owned(),
+                        |name| format!("Asynq task `{name}`"),
+                    );
                     let body = format!(
-                        "Asynq task `{task}` may run before the transaction commits. Enqueue after commit or use a transactional outbox."
+                        "{label} may run before the transaction commits. Enqueue after commit or use a transactional outbox."
                     );
                     output.findings.push(RuleFinding {
                         rule: RULE_ID.into(),
@@ -60,7 +64,7 @@ pub(super) fn collect(
                             .as_ref()
                             .map_or_else(|| body.clone(), |prefix| format!("{prefix}: {body}")),
                         import: Some(method.into()),
-                        target: Some(task.into()),
+                        target: task.map(str::to_owned),
                         causes: Vec::new(),
                         uncovered_lines: Vec::new(),
                     });
@@ -77,7 +81,7 @@ fn violations<'s>(
     sdk: &str,
     packages: &[(&str, &str)],
     targets: &Targets<'_>,
-) -> Vec<(usize, &'s str, &'s str)> {
+) -> Vec<(usize, &'s str, Option<&'s str>)> {
     let mut result = Vec::new();
     if !stable(function, source, sdk, None) {
         return result;
@@ -129,9 +133,7 @@ fn violations<'s>(
                     .find(|(id, _, end)| *id == text(task, source) && send.end_byte() <= *end)
                     .map(|t| t.1)
             };
-            if let Some(name) = name {
-                result.push((send.start_position().row + 1, method, name));
-            }
+            result.push((send.start_position().row + 1, method, name));
             continue;
         }
         let Some(&(_, module)) = packages.iter().find(|(name, _)| *name == receiver) else {

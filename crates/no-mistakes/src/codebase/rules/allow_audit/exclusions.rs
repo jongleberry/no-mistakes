@@ -77,6 +77,12 @@ pub fn findings(
                     test_no_duplicate_bodies::selection::Purpose::Audit,
                 )),
             )?;
+        } else if rule.rule == super::super::github_actions_runner_policy::RULE_ID {
+            let host = super::super::github_actions_host::NoMistakesActionsHost::new(
+                root, config, sources,
+            );
+            checked_paths =
+                no_mistakes_rules_actions::rules::runner_policy::selector_paths(&host, &probe)?;
         } else if rule.rule == package_json_registry_only::RULE_ID {
             let options: package_json_registry_only::Options = rule.try_rule_options()?;
             if let Some(lockfile) = options.lockfile {
@@ -92,9 +98,7 @@ pub fn findings(
         if !checked_paths.is_empty() || !missing.is_empty() {
             let scope = RulePathFilter::new_with_inferred(root, config, &probe, &mut inferred)?;
             checked_paths.retain(|path| scope.is_match(path));
-            if missing.iter().any(|path| scope.is_match(path)) {
-                continue;
-            }
+            checked_paths.extend(missing.iter().filter(|path| scope.is_match(path)).cloned());
         }
         for (index, pattern) in rule.exclude.iter().enumerate() {
             probe.include = vec![pattern.clone()];

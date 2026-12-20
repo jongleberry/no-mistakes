@@ -141,3 +141,28 @@ fn prepared_projection_results(root: &std::path::Path, reports: Vec<Value>) -> V
         .map(|request| report_value(&run_report(request, &options, &context).unwrap()))
         .collect()
 }
+
+#[test]
+fn partial_graph_preserves_rust_correspondence_with_imports() {
+    let saved = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/unconstructed-error-class/shared-correspondence");
+    let fixture = no_mistakes::test_support::materialize_saved_fixture(&saved);
+    let root = fixture.path();
+    let options = parse_options::<AnalyzeProjectOptions>(
+        &json!({
+            "root": root,
+            "config": "mixed-correspondence.yml",
+            "reports": [{"type": "check"}]
+        })
+        .to_string(),
+    )
+    .unwrap();
+    let context = context::AnalyzeProjectContext::prepare(&options).unwrap();
+    let report = report_value(&run_report(&options.reports[0], &options, &context).unwrap());
+    let findings = report["rules"].as_array().unwrap();
+    assert_eq!(findings[0]["rule"], "forbidden-dependencies");
+    assert!(findings.iter().any(|finding| {
+        finding["rule"] == "test-correspondence" && finding["file"] == "src/lib.rs"
+    }));
+    assert_eq!(context.graph_build_count(), 1);
+}

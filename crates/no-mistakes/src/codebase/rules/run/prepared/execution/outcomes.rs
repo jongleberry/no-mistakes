@@ -48,7 +48,8 @@ fn configured_graph_consumers(
 
 // Value-flow failures leave correspondence and import-only checks runnable.
 // Their projections must share one graph even when both are configured.
-pub(super) fn partial_graph_plan(
+#[doc(hidden)]
+pub fn partial_graph_plan(
     config: &crate::config::v2::NoMistakesConfig,
     session: &AnalysisSession,
 ) -> Option<super::GraphBuildPlan> {

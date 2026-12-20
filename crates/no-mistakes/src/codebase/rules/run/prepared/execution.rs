@@ -18,6 +18,7 @@ mod helpers;
 mod independent;
 mod independent_collect;
 mod outcomes;
+pub use outcomes::partial_graph_plan;
 mod source_store;
 use helpers::{required_graph_facts, suppress_findings};
 use no_mistakes_rule_kernel::run::finalize_findings;

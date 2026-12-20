@@ -660,12 +660,17 @@ binding must be a closed array in that module whose final elements are strings:
 elements may be string literals or spreads of bindings that are themselves
 closed, in the same file or imported through a relative path, tsconfig alias
 or workspace package. A binding may also be a pure derivation over closed
-arrays with `.map`, `.flatMap` and `.filter`, including nesting. Each method
-receiver may be a closed named array or an inline array literal, parenthesized
-or not and with or without `as const` or `satisfies`. Each callback
-is an arrow expression over its element and the elements it closes over, using
-only literals, template literals of literals and closed fields, conditionals,
-`===`/`!==`, `!`, `&&` and `||`. Intermediate arrays may hold object rows
+arrays with `.map`, `.flatMap` and `.filter`, including
+nested calls. Call these methods on a module-scope `const` array name or
+chain them on another derivation call. A nested call can also use an
+array-valued callback parameter. Inline arrays such as `["ok"].map(id => id)`
+work with or without parentheses, `as const` or `satisfies`. Array-valued row
+fields such as `row.tags.map(...)` are unsupported.
+Use arrow expressions over the element and captured elements with literals,
+closed fields, conditionals, `===`/`!==`, `!`, `&&` and `||`. Interpolate only
+strings in templates. Use booleans and numbers in comparisons or conditions,
+for example `row => row.live ? "live" : "draft"`.
+Intermediate arrays may hold object rows
 whose fields feed the projection. Each import uses the importing file’s
 project unless `--tsconfig` forces one config.
 For a conditional workspace package export, Node16/NodeNext uses the importing

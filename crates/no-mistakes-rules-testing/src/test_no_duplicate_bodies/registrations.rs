@@ -1,3 +1,4 @@
+use crate::test_module::Runner;
 use oxc_ast::ast::{CallExpression, Expression, IdentifierReference};
 use oxc_semantic::Semantic;
 mod bindings;
@@ -12,20 +13,11 @@ pub(super) enum Registration {
     RejectedSuite,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Runner {
-    Global,
-    Jest,
-    Node,
-    Playwright,
-    Vitest,
-}
-
 impl Runner {
     fn supports_factory(self, modifier: &str) -> bool {
         match self {
             Self::Vitest | Self::Global => true,
-            Self::Jest => modifier == "each",
+            Self::Bun | Self::Jest => modifier == "each",
             Self::Node | Self::Playwright => false,
         }
     }
@@ -83,7 +75,7 @@ impl RegistrationBinding<'_> {
         match runner {
             Runner::Node => self.node_supported,
             Runner::Playwright => self.playwright_supported,
-            Runner::Vitest => !self.todo && !self.playwright_only && !self.suite_mode,
+            Runner::Bun | Runner::Vitest => !self.todo && !self.playwright_only && !self.suite_mode,
             _ => !self.todo && !self.playwright_only,
         }
     }

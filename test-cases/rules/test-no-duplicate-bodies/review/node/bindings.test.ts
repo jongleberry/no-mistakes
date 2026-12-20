@@ -15,3 +15,7 @@ importType("type-only import", () => verifyBinding());
   const test = customRegistration;
   test("shadowed global", () => verifyBinding());
 }
+
+import { test as bunCase } from "bun:test";
+bunCase("first Bun registration", () => verifyRuntime());
+bunCase("second Bun registration", () => verifyRuntime());

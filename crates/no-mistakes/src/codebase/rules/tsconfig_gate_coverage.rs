@@ -14,13 +14,13 @@ use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::schema::{CheckFileArgs, NoMistakesConfig};
 use anyhow::Result;
 use application::{
-    local_typechecked_projects_from_commands, scan_application, tracked_tsconfigs, Options,
+    scan_application, tracked_tsconfigs, Options,
 };
-use no_check::{non_enforcing_tsconfigs, NoCheckSources};
+use no_check::{project_facts, NoCheckSources};
 use rayon::prelude::*;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
-use workflow::{ci_typechecked_projects_with_local_actions, workflow_load_findings};
+use workflow::{ci_with_references, workflow_load_findings};
 
 struct StoreNoCheckSources<'a>(&'a SourceStore);
 
@@ -72,25 +72,25 @@ pub(crate) fn check_with_prepared(
 ) -> Result<Vec<RuleFinding>> {
     let tracked = tracked_tsconfigs(root, prepared.tracked_paths);
     let no_check_sources = StoreNoCheckSources(prepared.sources);
-    let non_enforcing = non_enforcing_tsconfigs(root, &tracked, &no_check_sources);
+    let (non_enforcing, references) = project_facts(root, &tracked, &no_check_sources);
     let local_actions =
         workflow::local_actions::catalog(root, prepared.tracked_paths, prepared.sources);
-    let ci_projects = ci_typechecked_projects_with_local_actions(
+    let ci_projects = ci_with_references(
         root,
         prepared.workflows,
         &tracked,
         prepared.tracked_paths,
         prepared.project_source_inputs,
         &local_actions,
+        &references,
     );
-    let local_projects = local_typechecked_projects_from_commands(
-        config
+    let local_projects = config
             .checks
             .commands
             .iter()
             .filter(|entry| entry.always && entry.file_args == CheckFileArgs::None)
-            .map(|entry| entry.command.as_slice()),
-    );
+            .flat_map(|entry| command_scan::scan_argv_with_references(&entry.command, ".", Some(&references)))
+            .collect();
     let config_file = config_file(root, prepared.config_path);
     let workflow_errors = workflow_load_findings(prepared.workflows);
 

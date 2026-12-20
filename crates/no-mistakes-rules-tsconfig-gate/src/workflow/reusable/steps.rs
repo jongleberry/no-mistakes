@@ -13,6 +13,7 @@ mod checkout;
 mod configuration;
 mod local_action;
 mod model;
+mod projects;
 mod run;
 #[cfg(test)]
 mod run_tests;

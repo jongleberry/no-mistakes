@@ -103,3 +103,26 @@ fn batched_symbols_and_signature_impact_accept_checkout_relative_paths() {
     .reason;
     assert!(missing_err.contains("not a file:"), "{missing_err}");
 }
+
+#[test]
+fn language_reports_share_one_extraction_across_interleaved_requests() {
+    let root = non_ts_symbols_root();
+    let file = "rustpkg/src/greeter.rs";
+    let reports = (0..16)
+        .flat_map(|_| {
+            [
+                json!({"type":"callSites","file":file,"exportName":"format_greeting"}),
+                json!({"type":"symbols","files":["ts/entry.ts"]}),
+                json!({"type":"deadExports","file":file,"names":["unused_greeting"]}),
+                json!({"type":"symbols","files":[file]}),
+            ]
+        })
+        .collect();
+    let (batch, counts) = non_ts_batch_reports(&root, Value::Array(reports));
+    assert_eq!(counts[0], Some(11));
+    assert_eq!(batch.len(), 64);
+    assert_ne!(batch[1], batch[3]);
+    for group in batch.chunks(4) {
+        assert_eq!(group, &batch[..4]);
+    }
+}

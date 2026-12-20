@@ -81,10 +81,12 @@ test("Node report declarations name every fixture collection precisely", () => {
   assert.match(declarations, /inheritedFromChildren\?: ReactAggregatedFacts;/);
   assert.match(declarations, /detail: string \| null;/);
   assert.match(declarations, /suppressed\?: SuppressedFinding\[\];/);
+  const normalizedDeclarations = declarations.replace(/\s+/g, " ");
   assert.match(
-    declarations,
-    /domain: "react" \| "queues" \| "rules" \| "filesystem" \| "integration" \| "codebase" \| "advisories";/,
+    normalizedDeclarations,
+    /export type SuppressedFindingDomain = (?:\| )?"react" \| "queues" \| "rules" \| "filesystem" \| "integration" \| "codebase" \| "advisories" \| "incomplete";/,
   );
+  assert.match(declarations, /domain: SuppressedFindingDomain;/);
   assert.match(declarations, /sourceFile: string;/);
   assert.match(declarations, /kind: "file" \| "line" \| "nextLine";/);
   assert.match(declarations, /rawJob: string \| null;/);

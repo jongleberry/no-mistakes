@@ -609,3 +609,22 @@ Matching ignores query strings and fragments on request URLs. A `:name?`
 in a server route accepts zero or one path segment. A final
 `:name*` accepts zero or more segments, and `:name+` accepts one or more.
 A plain `:name` takes exactly one segment.
+
+### Go build and workspace scope
+
+```yaml
+tests:
+  go:
+    modules: [app]
+    workspace: true
+    build:
+      goos: linux
+      goarch: amd64
+      tags: [ink]
+```
+
+Set `workspace` to add root `go.work` use entries to `modules`. Keep paths
+inside the repository. Omit `build` to retain imports across build variants.
+With `build`, provide both target names and list additional tags explicitly
+(including compiler, release or cgo tags when needed). This filters graph
+inputs only. Run selected packages with the same Go environment and tags.

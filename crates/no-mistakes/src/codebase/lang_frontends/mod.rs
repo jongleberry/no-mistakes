@@ -75,7 +75,7 @@ pub(crate) use elixir::collect_elixir_facts;
 pub(crate) use facts::{
     configured_roots, module_from_path, LangFactMap, LangFileFacts, SubjectSymbols,
 };
-pub(crate) use go::collect_go_facts;
+pub(crate) use go::build::collect_go_facts;
 pub(crate) use http_clients::{extract_dotnet_facts, normalize_route_pattern};
 pub(crate) use http_evidence::{
     call_paths_from_facts, join_route_prefix, methods_compatible, normalize_http_method,
@@ -93,6 +93,7 @@ pub(crate) use rustlang::collect_rust_facts;
 #[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
 pub(crate) struct LangFrontendConfig {
     pub python_packages: Vec<String>,
+    pub go_build: Option<crate::config::v2::schema::GoBuild>,
     pub go_modules: Vec<String>,
     pub rust_packages: Vec<String>,
     pub rails_apps: Vec<String>,
@@ -130,7 +131,12 @@ pub(crate) fn collect_all_lang_facts(
     // peak memory 260.8 KB → 688.5 KB, past the extra-join ≤10% memory gate.
     CollectedLangFacts {
         python: collect_python_facts(root, &parts.py, &config.python_packages, sources),
-        go: collect_go_facts(root, &parts.go, &config.go_modules, sources),
+        go: match config.go_build.as_ref() {
+            Some(build) => {
+                go::build::collect(root, &parts.go, &config.go_modules, sources, Some(build))
+            }
+            None => collect_go_facts(root, &parts.go, &config.go_modules, sources),
+        },
         rust: collect_rust_facts(root, &parts.rs, &config.rust_packages, sources),
         ruby: collect_ruby_facts(root, &parts.rb, &config.rails_apps, sources),
         php: collect_php_facts(

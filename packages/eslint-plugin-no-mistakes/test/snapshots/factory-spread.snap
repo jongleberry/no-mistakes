@@ -1,0 +1,31 @@
+{
+  "spread-require.ts": [
+    [
+      1,
+      14,
+      "Invoke or export this factory only from its owner."
+    ]
+  ],
+  "spread-create-require.ts": [
+    [
+      5,
+      14,
+      "Invoke or export this factory only from its owner."
+    ]
+  ],
+  "spread-namespace.ts": [
+    [
+      3,
+      14,
+      "Invoke or export this factory only from its owner."
+    ]
+  ],
+  "spread-await.ts": [
+    [
+      1,
+      14,
+      "Invoke or export this factory only from its owner."
+    ]
+  ],
+  "spread-control.ts": []
+}

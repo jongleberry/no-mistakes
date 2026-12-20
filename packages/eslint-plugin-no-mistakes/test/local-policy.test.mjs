@@ -5,6 +5,15 @@ import { __dirname, fixture, lint, runOxlint } from "./helpers.mjs";
 const cwd = resolve(__dirname, "../../../test-cases/eslint-snippets/fixture/local-policy");
 const config = resolve(cwd, ".oxlintrc.json");
 const { rules } = JSON.parse(fixture("local-policy/.oxlintrc.json"));
+const spreadRules = JSON.parse(fixture("local-policy/spread.json")).rules;
+const spreadConfig = resolve(cwd, "spread.json");
+const spreadSources = {
+  "spread-require.ts": fixture("local-policy/spread-require.ts"),
+  "spread-create-require.ts": fixture("local-policy/spread-create-require.ts"),
+  "spread-namespace.ts": fixture("local-policy/spread-namespace.ts"),
+  "spread-await.ts": fixture("local-policy/spread-await.ts"),
+  "spread-control.ts": fixture("local-policy/spread-control.ts"),
+};
 const sources = {
   "overrides.ts": fixture("local-policy/overrides.ts"),
   "defaults.ts": fixture("local-policy/defaults.ts"),
@@ -47,6 +56,27 @@ it("enforces the same read, ownership and serial boundaries in both hosts", asyn
   }
   await expect(JSON.stringify(findings, null, 2)).toMatchFileSnapshot(
     "./snapshots/local-policy.snap",
+  );
+});
+
+it("traces exported whole-module spreads in both hosts", async () => {
+  const result = runOxlint({ cwd, config: spreadConfig, files: Object.keys(spreadSources) });
+  expect(result.status, result.stderr + result.stdout).toBe(1);
+  const findings = {};
+  for (const [file, source] of Object.entries(spreadSources)) {
+    const eslint = lint(source, spreadRules, file).map((m) => [m.line, m.column, m.message]);
+    const oxlint = result
+      .forFile(file)
+      .filter((m) => m.code?.includes("no-mistakes"))
+      .map((m) => {
+        const { line, column } = m.labels[0].span;
+        return [line, column, m.message];
+      });
+    expect(oxlint.sort(), file).toEqual(eslint.slice().sort());
+    findings[file] = eslint;
+  }
+  await expect(JSON.stringify(findings, null, 2)).toMatchFileSnapshot(
+    "./snapshots/factory-spread.snap",
   );
 });
 

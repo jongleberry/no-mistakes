@@ -69,6 +69,13 @@ pub fn extract_spawn_edges_from_program_from_visible(
     extract_spawn_edges_from_program_inner(program, source, file_path, root, Some(visible_files))
 }
 
+struct SpawnContext<'a> {
+    file_path: &'a Path,
+    root: &'a Path,
+    visible_files: Option<&'a dyn crate::ts_resolver::VisiblePathLookup>,
+    semantic: Option<&'a oxc_semantic::Semantic<'a>>,
+}
+
 fn extract_spawn_edges_from_program_inner(
     program: &Program<'_>,
     source: &str,
@@ -76,11 +83,20 @@ fn extract_spawn_edges_from_program_inner(
     root: &Path,
     visible_files: Option<&dyn crate::ts_resolver::VisiblePathLookup>,
 ) -> Vec<SpawnEdge> {
+    let semantic = bun_semantic(program, source);
+    let ctx = SpawnContext {
+        file_path,
+        root,
+        visible_files,
+        semantic: semantic.as_ref(),
+    };
     let mut results = Vec::new();
 
     for stmt in &program.body {
-        collect_from_stmt(stmt, source, file_path, root, visible_files, &mut results);
+        collect_from_stmt(stmt, &ctx, &mut results);
     }
 
     results
 }
+include!("bun.rs");
+include!("bun_edges.rs");

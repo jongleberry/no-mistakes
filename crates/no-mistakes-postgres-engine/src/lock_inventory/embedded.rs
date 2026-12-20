@@ -30,7 +30,7 @@ pub fn record_embedded_calls(
         if call.callback_transport {
             continue;
         }
-        let gap_fingerprint = embedded_gap_fingerprint(call, source);
+        let gap_fingerprint = embedded_gap_fingerprint(call, source, row);
         if call.variants.is_empty()
             && (versions.is_empty() || call.kind == EmbeddedSqlKind::Dynamic)
         {
@@ -77,7 +77,11 @@ pub fn record_embedded_calls(
     debug_assert!(statements.is_empty());
 }
 
-fn embedded_gap_fingerprint(call: &EmbeddedSqlCall, source: Option<&str>) -> String {
+fn embedded_gap_fingerprint(
+    call: &EmbeddedSqlCall,
+    source: Option<&str>,
+    row: &mut FileInventory,
+) -> String {
     let (start, end) = (
         call.execution_range.0 as usize,
         call.execution_range.1 as usize,
@@ -89,7 +93,12 @@ fn embedded_gap_fingerprint(call: &EmbeddedSqlCall, source: Option<&str>) -> Str
         if let Some((left, right)) = call.result_type_range {
             let mut runtime = snippet.to_owned();
             runtime.replace_range(left as usize - start..right as usize - start, "");
-            return format!("ts:{}", normalize_whitespace(&runtime));
+            let original = format!("ts:{}", normalize_whitespace(snippet));
+            row.runtime_calls.insert(
+                original.clone(),
+                format!("ts:{}", normalize_whitespace(&runtime)),
+            );
+            return original;
         }
         return format!("ts:{}", normalize_whitespace(snippet));
     }

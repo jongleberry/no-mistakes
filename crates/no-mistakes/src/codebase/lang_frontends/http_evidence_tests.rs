@@ -6,11 +6,15 @@ fn joins_and_matches_http_evidence() {
     assert_eq!(join_route_prefix("", "health"), "/health");
     assert_eq!(join_route_prefix("/api", ""), "/api");
     assert_eq!(join_route_prefix("", ""), "/");
-    assert!(methods_compatible("GET", "get"));
-    assert!(methods_compatible("*", "POST"));
-    assert!(methods_compatible("POST", "*"));
-    assert!(methods_compatible("DELETE", "ALL"));
-    assert!(!methods_compatible("GET", "POST"));
+    assert!(methods_compatible("GET", "get", false));
+    assert!(methods_compatible("*", "POST", false));
+    assert!(methods_compatible("POST", "*", false));
+    assert!(methods_compatible("DELETE", "ALL", false));
+    assert!(!methods_compatible("GET", "POST", false));
+    assert!(methods_compatible("HEAD", "GET", true));
+    assert!(!methods_compatible("HEAD", "GET", false));
+    assert!(!methods_compatible("GET", "HEAD", true));
+    assert!(!methods_compatible("HEAD", "POST", true));
     assert_eq!(
         static_client_path("https://localhost:3000/api/users?a=1", false).as_deref(),
         Some("/api/users")

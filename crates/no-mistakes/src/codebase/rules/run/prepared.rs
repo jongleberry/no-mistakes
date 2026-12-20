@@ -1,6 +1,6 @@
 use super::super::{
-    no_single_enqueue_in_loop, postgres_sql_cross_file, query_reached_per_item,
-    queue_no_enqueue_in_transaction, queue_rate_limit_error_delay,
+    entrypoint_effect_barrier, no_single_enqueue_in_loop, postgres_sql_cross_file,
+    query_reached_per_item, queue_no_enqueue_in_transaction, queue_rate_limit_error_delay,
 };
 use super::{
     any_codebase_rule_enabled, forbidden_calls, forbidden_dependencies, nextjs_no_api_routes,
@@ -121,6 +121,7 @@ fn graph_plan_with_forbidden(
         super::super::test_no_live_repository_scan::graph_plan(config),
         unconstructed_error_class::graph_plan(config),
         query_reached_per_item::graph_plan(config),
+        entrypoint_effect_barrier::graph_plan(config),
         no_single_enqueue_in_loop::graph_plan(config),
         queue_rate_limit_error_delay::graph_plan(config),
         postgres_sql_cross_file::graph_plan(config),
@@ -143,6 +144,7 @@ pub fn canonical_graph_requires_full_file_universe(
         || super::super::cross_module::configured(config)
         || config.rule_configured(super::super::coverage_producer_assertion_owner::RULE_ID)
         || config.rule_configured(query_reached_per_item::RULE_ID)
+        || config.rule_configured(entrypoint_effect_barrier::RULE_ID)
         || config.rule_configured(queue_no_enqueue_in_transaction::RULE_ID)
         || config.rule_configured(super::super::postgres_held_client::RULE_ID)
         || postgres_sql_cross_file::needs_deep_analysis(config)

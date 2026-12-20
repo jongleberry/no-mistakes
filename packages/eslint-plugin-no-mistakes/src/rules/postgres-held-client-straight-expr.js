@@ -1,11 +1,12 @@
 "use strict";
 
-const { staticImportSource } = require("./async-target-bindings");
-const { findVariable } = require("./postgres-cursor-ast");
+const { resolveRuntimeVariable } = require("./async-target-bindings");
+const { unboundGlobal } = require("./postgres-held-client-bindings");
 const {
   dropHold,
   holdByName,
   identName,
+  importBinding,
   propName,
   releaseName,
   unwrap,
@@ -83,42 +84,38 @@ function externalCall(call, callee, ctx) {
   if (call.optional) return false;
   const name = identName(callee);
   if (name && ctx.env.allowReceivers.has(name)) return false;
-  if (name === "fetch" && !ctx.imports.has("fetch") && !ctx.locals.has("fetch")) return true;
+  if (unboundGlobal(callee, ctx.context, "fetch")) return true;
   if (
     callee?.type === "MemberExpression" &&
     propName(callee) === "fetch" &&
-    identName(callee.object) === "globalThis" &&
-    !ctx.locals.has("globalThis") &&
-    !ctx.imports.has("globalThis")
+    unboundGlobal(unwrap(callee.object), ctx.context, "globalThis")
   ) {
     return true;
   }
-  const binding = name && ctx.imports.get(name);
+  const binding = importBinding(callee, ctx.imports, ctx.context);
   if (binding && ctx.env.externalModules.has(binding.source)) return true;
   if (callee?.type === "MemberExpression") {
     const object = identName(callee.object);
     if (object && ctx.env.allowReceivers.has(object)) return false;
-    return ctx.env.externalModules.has(receiverModule(unwrap(callee.object), ctx.context));
+    return ctx.env.externalModules.has(receiverModule(unwrap(callee.object), ctx));
   }
   return false;
 }
 
-function receiverModule(receiver, context) {
-  const variable = findVariable(context, receiver);
+function receiverModule(receiver, ctx) {
+  if (receiver?.type !== "Identifier") return null;
+  const direct = importBinding(receiver, ctx.imports, ctx.context);
+  if (direct) return direct.source;
+  const variable = resolveRuntimeVariable(receiver, ctx.context);
   if (variable?.defs.length !== 1) return null;
   const [definition] = variable.defs;
-  if (definition.type === "ImportBinding") return staticImportSource(definition);
   if (definition.type !== "Variable") return null;
   if (variable.references.some((reference) => reference.isWrite() && !reference.init)) return null;
   const init = unwrap(definition.node.init);
   if (init?.type !== "NewExpression") return null;
   const constructor = unwrap(init.callee);
-  const imported = findVariable(
-    context,
-    constructor?.type === "MemberExpression" ? unwrap(constructor.object) : constructor,
-  );
-  const [binding] = imported?.defs ?? [];
-  return staticImportSource(binding);
+  const target = constructor?.type === "MemberExpression" ? constructor.object : constructor;
+  return importBinding(target, ctx.imports, ctx.context)?.source ?? null;
 }
 
 module.exports = { scanExpr };

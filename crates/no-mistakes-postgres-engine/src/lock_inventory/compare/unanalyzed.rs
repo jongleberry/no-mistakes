@@ -52,6 +52,18 @@ pub(super) fn compare_unanalyzed(
         .filter(|gap| gap.reason == PARSE_GAP)
         .map(|gap| gap.file.as_str())
         .collect();
+    // Select the original numbering only for runtime groups with a
+    // matching type-bearing key. Other groups may already be migrated.
+    let legacy_groups: BTreeSet<_> = report
+        .unanalyzed
+        .iter()
+        .filter_map(|gap| {
+            let key = gap.key.as_deref()?;
+            let old = report.original_keys.get(key)?;
+            (old.generic && previous.contains_key(&AllowanceKey::Keyed(&gap.file, &old.key)))
+                .then_some(old.group)
+        })
+        .collect();
     let mut current = BTreeMap::<AllowanceKey<'_>, Vec<_>>::new();
     for gap in &report.unanalyzed {
         let file = gap.file.as_str();
@@ -60,7 +72,14 @@ pub(super) fn compare_unanalyzed(
         {
             continue;
         }
-        let key = match_allowance_key(&previous, file, gap.line, gap.key.as_deref());
+        let identity = gap.key.as_deref().map(|key| {
+            report
+                .original_keys
+                .get(key)
+                .filter(|old| legacy_groups.contains(&old.group))
+                .map_or(key, |old| old.key.as_str())
+        });
+        let key = match_allowance_key(&previous, file, gap.line, identity);
         current.entry(key).or_default().push(gap);
     }
     for (&key, gaps) in &mut current {

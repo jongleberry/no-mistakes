@@ -112,7 +112,7 @@ impl CallSiteResolution<'_, '_> {
             })
             .unwrap_or(ResolvedCallTarget::Unknown),
             (CallTargetIdentity::Global, _) => ResolvedCallTarget::Global {
-                name: call.callee.clone(),
+                name: resolved_callee.callee.clone(),
             },
             _ => ResolvedCallTarget::Unknown,
         };

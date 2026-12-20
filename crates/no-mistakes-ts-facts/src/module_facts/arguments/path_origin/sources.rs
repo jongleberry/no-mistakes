@@ -12,11 +12,15 @@ pub(in super::super) fn process_global(
     semantic: &Semantic<'_>,
     expression: &Expression<'_>,
 ) -> bool {
-    let Expression::Identifier(process) = expression.get_inner_expression() else {
+    unshadowed_global(semantic, expression, "process")
+}
+
+fn unshadowed_global(semantic: &Semantic<'_>, expression: &Expression<'_>, name: &str) -> bool {
+    let Expression::Identifier(ident) = expression.get_inner_expression() else {
         return false;
     };
-    process.name == "process"
-        && process.reference_id.get().is_some_and(|reference| {
+    ident.name == name
+        && ident.reference_id.get().is_some_and(|reference| {
             semantic
                 .scoping()
                 .get_reference(reference)
@@ -25,15 +29,64 @@ pub(in super::super) fn process_global(
         })
 }
 
-/// True for the unshadowed global `process.env`.
+fn bun_import_kind<'a>(
+    semantic: &Semantic<'a>,
+    expression: &Expression<'_>,
+) -> Option<AstKind<'a>> {
+    let Expression::Identifier(ident) = expression.get_inner_expression() else {
+        return None;
+    };
+    let symbol = ident
+        .reference_id
+        .get()
+        .and_then(|reference| semantic.scoping().get_reference(reference).symbol_id())?;
+    let nodes = semantic.nodes();
+    let declaration = semantic.scoping().symbol_declaration(symbol);
+    let AstKind::ImportDeclaration(import) = nodes.parent_kind(declaration) else {
+        return None;
+    };
+    (!import.import_kind.is_type() && crate::ast::js_literal(&import.source) == "bun")
+        .then(|| nodes.kind(declaration))
+}
+
+fn bun_module_object(semantic: &Semantic<'_>, expression: &Expression<'_>) -> bool {
+    match bun_import_kind(semantic, expression) {
+        Some(AstKind::ImportDefaultSpecifier(_) | AstKind::ImportNamespaceSpecifier(_)) => true,
+        Some(AstKind::ImportSpecifier(binding)) => {
+            !binding.import_kind.is_type()
+                && crate::module_facts::modules::name(&binding.imported) == "default"
+        }
+        _ => false,
+    }
+}
+
+fn bun_env_import(semantic: &Semantic<'_>, expression: &Expression<'_>) -> bool {
+    matches!(
+        bun_import_kind(semantic, expression),
+        Some(AstKind::ImportSpecifier(binding))
+            if !binding.import_kind.is_type()
+                && crate::module_facts::modules::name(&binding.imported) == "env"
+    )
+}
+
+/// True for an object whose `.env` property is the process environment (`process`, `Bun`, or `bun` module).
+pub(in super::super) fn is_env_owner(semantic: &Semantic<'_>, expression: &Expression<'_>) -> bool {
+    process_global(semantic, expression)
+        || unshadowed_global(semantic, expression, "Bun")
+        || bun_module_object(semantic, expression)
+}
+
+/// True for the unshadowed global `process.env`, `Bun.env`, or `env` imported from `"bun"`.
 pub(in super::super) fn is_process_env(
     semantic: &Semantic<'_>,
     expression: &Expression<'_>,
 ) -> bool {
-    let Expression::StaticMemberExpression(member) = expression.get_inner_expression() else {
-        return false;
-    };
-    member.property.name == "env" && process_global(semantic, &member.object)
+    match expression.get_inner_expression() {
+        Expression::StaticMemberExpression(member) => {
+            member.property.name == "env" && is_env_owner(semantic, &member.object)
+        }
+        _ => bun_env_import(semantic, expression),
+    }
 }
 
 /// The variable named by `process.env.NAME` or `process.env["NAME"]`.

@@ -29,7 +29,7 @@ const BARRIER = new Set([
 ]);
 
 function straightHits(ast, env, external, context) {
-  const imports = collectImports(ast);
+  const imports = collectImports(ast, context);
   const locals = collectLocals(ast);
   const hits = [];
   scanList(ast.body ?? [], new Map(), { imports, locals, env, external, hits, context });
@@ -74,8 +74,8 @@ function scanList(statements, pools, ctx) {
         const name = identName(declarator.id);
         if (!binding || !name) continue;
         if (
-          isPoolNew(declarator.init, localPools, ctx.imports, ctx.env) ||
-          isFactoryCall(declarator.init, ctx.imports, ctx.locals, ctx.env)
+          isPoolNew(declarator.init, ctx.imports, ctx.env, ctx.context) ||
+          isFactoryCall(declarator.init, ctx.imports, ctx.locals, ctx.env, ctx.context)
         ) {
           localPools.set(name, true);
         } else if (localPools.has(identName(declarator.init))) {

@@ -30,6 +30,14 @@ pub(crate) fn resolve_producers<R: ImportResolverFacade>(
             out.push(InternalProducer {
                 site: site.clone(),
                 queue,
+                library: super::producer_library::binding_queue_library(
+                    facts,
+                    resolver,
+                    remapper,
+                    path,
+                    file,
+                    &site.binding,
+                ),
             });
         }
         for (binding, check) in &file.job_id_sites {

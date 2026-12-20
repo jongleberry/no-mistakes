@@ -1,0 +1,7 @@
+[install]
+minimumReleaseAge = 259200
+minimumReleaseAgeExcludes = [
+  "acme-lib",
+  "@acme/*",
+  "demo-temporary-package@9.9.9",
+]

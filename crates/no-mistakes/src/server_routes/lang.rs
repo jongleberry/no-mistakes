@@ -156,6 +156,7 @@ fn merge_file_routes(
             path: r.path.clone(),
             query_params: Vec::new(),
             framework: Framework::Heuristic,
+            implicit_head: r.implicit_head,
         }));
     } else {
         entry.extend(
@@ -170,6 +171,7 @@ fn merge_file_routes(
                     path: raw_path.clone(),
                     query_params: Vec::new(),
                     framework: Framework::Heuristic,
+                    implicit_head: false,
                 }),
         );
     }

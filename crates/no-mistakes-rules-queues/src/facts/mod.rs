@@ -120,9 +120,13 @@ pub struct FileFacts {
     pub enqueue_export_aliases: HashMap<String, String>,
     pub exported_enqueue_properties: HashMap<String, HashMap<String, String>>,
     pub queue_bindings: HashMap<String, String>,
+    /// Module queue binding name to the declaration id used for provenance.
+    pub queue_binding_declarations: HashMap<String, u32>,
     pub queue_declarations: HashMap<u32, LocalQueue>,
     pub queue_declaration_libraries: HashMap<u32, QueueLibrary>,
     pub queue_exports: HashMap<String, String>,
+    /// Values exported directly by a declaration in this module.
+    pub exported_values: HashSet<String>,
     pub producers: Vec<ProducerSite>,
     pub workers: Vec<WorkerSite>,
     pub diagnostics: Vec<(usize, String)>,

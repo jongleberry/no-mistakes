@@ -8,13 +8,13 @@ use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
-mod allow;
+use super::call_site_allow as allow;
 mod callback_params;
 mod candidate_policy;
 mod candidates;
 pub(in crate::codebase::rules) mod config;
 mod languages;
-mod traces;
+pub(in crate::codebase::rules) mod traces;
 pub(crate) use config::graph_plan;
 use config::{exempt, Options, Sinks};
 use traces::{
@@ -184,7 +184,7 @@ pub(crate) fn check_with_graph_and_session(
             );
         }
         findings.extend(
-            allow::finish(root, facts, sources, &filter, &options, &audit)
+            allow::finish(root, facts, sources, &filter, &options.allow, &audit)
                 .into_iter()
                 .chain(languages::collect(root, config, application, &options, &audit, session)?)
                 .map(|finding| traces::Pending::new(0, finding)),

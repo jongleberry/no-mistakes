@@ -4,7 +4,7 @@ use super::{rel, ClassifiedFinding, Options, RULE_ID};
 use crate::codebase::ts_source::SourceStore;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde_yaml::Value as Yaml;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 pub(super) fn scan(
@@ -15,6 +15,9 @@ pub(super) fn scan(
 ) -> Vec<ClassifiedFinding> {
     let by_rel: HashMap<String, &PathBuf> =
         files.iter().map(|path| (rel(root, path), path)).collect();
+    if let Some(bunfig_rel) = opts.bunfig_path() {
+        return super::bunfig::scan_bunfig(root, opts, bunfig_rel, files, &by_rel, sources);
+    }
     let Some(workspace) = by_rel.get(opts.workspace_yaml()) else {
         return Vec::new();
     };
@@ -56,6 +59,43 @@ pub(super) fn scan(
     let (exclude, included_findings) =
         super::included_exclude::included_exclude(root, workspace, sources, exclude_entries(&yaml));
     findings.extend(included_findings);
+    finish_scan(
+        root,
+        opts,
+        &by_rel,
+        sources,
+        ScanInputs {
+            exclude,
+            manifest_names,
+            lockfile_keys,
+            complete_names,
+            findings,
+        },
+    )
+}
+
+pub(super) struct ScanInputs {
+    pub(super) exclude: Vec<ExcludeEntry>,
+    pub(super) manifest_names: HashSet<String>,
+    pub(super) lockfile_keys: Option<Vec<String>>,
+    pub(super) complete_names: bool,
+    pub(super) findings: Vec<ClassifiedFinding>,
+}
+
+pub(super) fn finish_scan(
+    root: &Path,
+    opts: &Options,
+    by_rel: &HashMap<String, &PathBuf>,
+    sources: &SourceStore,
+    inputs: ScanInputs,
+) -> Vec<ClassifiedFinding> {
+    let ScanInputs {
+        exclude,
+        manifest_names,
+        lockfile_keys,
+        complete_names,
+        mut findings,
+    } = inputs;
     let cooldown = match by_rel.get(opts.dependabot_path()) {
         Some(path) => match cooldown(sources, path) {
             Ok(value) => value,
@@ -77,7 +117,7 @@ pub(super) fn scan(
     findings.extend(
         check_with_complete_names(opts, &snapshot, complete_names)
             .into_iter()
-            .map(|issue| ClassifiedFinding::Definite(issue_finding(root, opts, &by_rel, issue))),
+            .map(|issue| ClassifiedFinding::Definite(issue_finding(root, opts, by_rel, issue))),
     );
     findings
 }
@@ -102,7 +142,7 @@ fn issue_finding(
     issue: Issue,
 ) -> RuleFinding {
     let rel_path = match issue.file {
-        FileKind::Workspace => opts.workspace_yaml().to_string(),
+        FileKind::Workspace => opts.source_path().to_string(),
         FileKind::Dependabot => opts.dependabot_path().to_string(),
         FileKind::Lockfile => opts.lockfile_path().to_string(),
     };
@@ -117,7 +157,7 @@ fn issue_finding(
     )
 }
 
-fn finding(file: String, message: String, target: &str) -> RuleFinding {
+pub(super) fn finding(file: String, message: String, target: &str) -> RuleFinding {
     RuleFinding {
         causes: Vec::new(),
         uncovered_lines: Vec::new(),

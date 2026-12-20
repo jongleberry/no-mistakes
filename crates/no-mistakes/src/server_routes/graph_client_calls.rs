@@ -72,7 +72,12 @@ fn stored_client_call_relationships(
                 } else {
                     pattern
                 };
-                (&route.route, route.method.as_str(), pattern)
+                (
+                    &route.route,
+                    route.method.as_str(),
+                    pattern,
+                    route.serves_head_for_get(),
+                )
             })
         })
         .collect();
@@ -82,8 +87,8 @@ fn stored_client_call_relationships(
             relationships.extend(
                 patterns
                     .iter()
-                    .filter(|(_, _, pattern)| matcher::matches(reference, pattern))
-                    .map(|(route, _, _)| RelationshipEdge {
+                    .filter(|(_, _, pattern, _)| matcher::matches(reference, pattern))
+                    .map(|(route, _, _, _)| RelationshipEdge {
                         from: RelationshipNode::File(path.clone()),
                         to: RelationshipNode::Route((*route).clone()),
                         kind: EdgeKind::ClientCall,
@@ -96,11 +101,11 @@ fn stored_client_call_relationships(
             relationships.extend(
                 patterns
                     .iter()
-                    .filter(|(_, method, pattern)| {
-                        methods_compatible(&call.method, method)
+                    .filter(|(_, method, pattern, implicit_head)| {
+                        methods_compatible(&call.method, method, *implicit_head)
                             && matcher::matches(&call.path, pattern)
                     })
-                    .map(|(route, _, _)| RelationshipEdge {
+                    .map(|(route, _, _, _)| RelationshipEdge {
                         from: RelationshipNode::File(path.clone()),
                         to: RelationshipNode::Route((*route).clone()),
                         kind: EdgeKind::ClientCall,

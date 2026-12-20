@@ -139,8 +139,8 @@ fn eval_call(
             RouterValue::Routes(vec![NativeRouteFact {
                 method: "__ACTIX_RES__".to_string(),
                 path,
-                handler: String::new(),
                 line: call.paren_token.span.open().start().line,
+                ..Default::default()
             }])
         }
         ["web", "scope"] | ["actix_web", "web", "scope"] => {
@@ -153,8 +153,8 @@ fn eval_call(
             RouterValue::Routes(vec![NativeRouteFact {
                 method: "__ACTIX_SCOPE__".to_string(),
                 path: prefix,
-                handler: String::new(),
                 line: call.paren_token.span.open().start().line,
+                ..Default::default()
             }])
         }
         _ => {

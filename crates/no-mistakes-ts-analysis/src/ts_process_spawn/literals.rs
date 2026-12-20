@@ -17,17 +17,22 @@ fn string_or_template_literal(expr: &Expression) -> Option<String> {
     let expr = unwrap_ts_wrappers(expr);
     match expr {
         Expression::StringLiteral(s) => Some(no_mistakes_ts_facts::ast::js_literal(s).into_owned()),
-        Expression::TemplateLiteral(tl) => {
-            // Concatenate quasi strings (static parts), replacing interpolations with "".
-            let parts: Vec<_> = tl
-                .quasis
-                .iter()
-                .filter_map(|q| q.value.cooked.map(|_| no_mistakes_ts_facts::ast::template_quasi_text(q)))
-                .collect();
-            Some(parts.join(""))
-        }
+        Expression::TemplateLiteral(tl) => Some(template_literal_text(tl)),
         _ => None,
     }
+}
+
+fn template_literal_text(tl: &oxc_ast::ast::TemplateLiteral<'_>) -> String {
+    let parts: Vec<_> = tl
+        .quasis
+        .iter()
+        .filter_map(|q| {
+            q.value
+                .cooked
+                .map(|_| no_mistakes_ts_facts::ast::template_quasi_text(q))
+        })
+        .collect();
+    parts.join("")
 }
 
 fn literal_string(expr: &Expression) -> Option<String> {

@@ -136,6 +136,23 @@ fn scan_body(
     }
     let mut cursor = node.walk();
     for child in node.named_children(&mut cursor) {
-        scan_body(child, display, source, aliases, t_names, next_cond, out);
+        if matches!(
+            child.kind(),
+            "block"
+                | "if_statement"
+                | "for_statement"
+                | "expression_switch_statement"
+                | "type_switch_statement"
+                | "select_statement"
+                | "expression_case"
+                | "default_case"
+                | "type_case"
+                | "communication_case"
+        ) {
+            let mut scoped = t_names.clone();
+            scan_body(child, display, source, aliases, &mut scoped, next_cond, out);
+        } else {
+            scan_body(child, display, source, aliases, t_names, next_cond, out);
+        }
     }
 }

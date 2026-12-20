@@ -21,6 +21,8 @@ export interface PnpmReleaseAgePolicyOptions {
   temporarySelectors?: string[];
   scopedPrefixes?: string[];
   workspaceYaml?: string;
+  /** Path to `bunfig.toml` for Bun `[install].minimumReleaseAge` / `minimumReleaseAgeExcludes` checks. Mutually exclusive with `workspaceYaml`. */
+  bunfigPath?: string;
   dependabotPath?: string;
   lockfilePath?: string;
   effort?: Effort;

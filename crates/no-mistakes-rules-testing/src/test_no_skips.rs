@@ -6,6 +6,7 @@ mod csharp;
 mod csharp_attrs;
 mod go;
 mod rust;
+mod rust_aliases;
 mod swift;
 
 pub const RULE_ID: &str = "test-no-skips";

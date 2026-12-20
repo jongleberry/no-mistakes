@@ -78,7 +78,7 @@ fn collect_helpers(root: Node<'_>, source: &str, dirs: &[&str]) -> HashMap<Strin
                 .unwrap_or("")
                 .trim();
             if let Some(body) = node.child_by_field_name("body") {
-                let mut locals = HashMap::new();
+                let mut locals = super::swift_eval::parameter_bindings(node, source);
                 let mut ret = None;
                 let mut c = body.walk();
                 let container = body

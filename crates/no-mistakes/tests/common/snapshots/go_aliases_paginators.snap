@@ -1,0 +1,75 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "go": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "aliases.go",
+          "line": 54,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "store.Query(ctx, &dynamodb.QueryInput{",
+          "target": "post-read-filtering"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "aliases.go",
+          "line": 30,
+          "message": "KeyConditionExpression references `status`, expected `id` or `createdAt`",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "store.Query(ctx, &dynamodb.QueryInput{",
+          "target": "invalid-key-condition"
+        },
+        {
+          "file": "aliases.go",
+          "line": 36,
+          "message": "Cannot verify dynamodb-access-safety: unresolved key condition attribute alias. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "store.Query(ctx, &dynamodb.QueryInput{",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "aliases.go",
+          "line": 42,
+          "message": "Cannot verify dynamodb-access-safety: unresolved key condition attribute alias. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "store.Query(ctx, &dynamodb.QueryInput{",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "aliases.go",
+          "line": 48,
+          "message": "Cannot verify dynamodb-access-safety: unresolved key condition attribute alias. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "store.Query(ctx, &dynamodb.QueryInput{",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "paginators.go",
+          "line": 18,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "page, err := pages.NextPage(ctx)",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "paginators.go",
+          "line": 34,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "page, err := pages.NextPage(ctx)",
+          "target": "unbounded-paginator"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

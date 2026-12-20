@@ -13,6 +13,7 @@ test("pnpm release-age policy exports exclusive exact-name and pattern registry 
   assert.match(declarations, /permanentPackages\?: PnpmReleaseAgePermanentPackage\[\];/);
   assert.match(declarations, /temporaryGroups\?: PnpmReleaseAgeTemporaryGroup\[\];/);
   assert.match(declarations, /temporarySelectors\?: string\[\];/);
+  assert.match(declarations, /bunfigPath\?: string;/);
   assert.match(
     readFileSync(join(packageRoot, "types.d.ts"), "utf8"),
     /export type \* from "\.\/pnpm-release-age-policy-types";/,

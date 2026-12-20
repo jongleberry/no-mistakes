@@ -1,4 +1,5 @@
-use super::{allow, config::Options, *};
+use super::{config::Options, *};
+use crate::codebase::rules::call_site_allow as allow;
 use crate::codebase::check_facts::{
     collect_check_facts_with_graph_files_playwright_and_sources, CheckFactPlan,
 };
@@ -58,7 +59,7 @@ fn assert_audit(scenario: Scenario) {
         "allow",
         options.allow.len(),
     );
-    let findings = allow::finish(&root, &facts, Some(&sources), &filter, &options, &audit);
+    let findings = allow::finish(&root, &facts, Some(&sources), &filter, &options.allow, &audit);
     if matches!(scenario, Scenario::Failed | Scenario::Missing) {
         assert_eq!(findings.len(), 1, "{findings:?}");
         assert_eq!(

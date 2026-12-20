@@ -70,3 +70,7 @@ The asynchronous `queueCheck` API reports the same `single-flight-ordering`
 findings as `queues check`. Each `QueueCheckFinding` identifies one enqueue
 and names both sites and keys in its message. The aggregate check includes
 these findings in `queues`.
+
+The asynchronous `extractExecutedPostgresSql` API accepts `PostgresExecutorSyntax`
+through `executorSyntax` to distinguish executed tags and raw methods from
+fragment calls. The OFFSET and query annotation rules share this selection.

@@ -29,6 +29,7 @@ pub mod resolve;
 pub mod scope;
 mod scope_visits;
 mod state;
+mod syntax;
 mod undeclared;
 mod undeclared_receivers;
 mod variants;

@@ -96,7 +96,7 @@ impl<'a> ScopeVisitor<'a> {
         let ended_transactions = self.record_lock_helper_call(call, &mut binds);
         let helpers = first_helper..self.imported_lock_helpers.len();
         let before = (self.calls.len(), self.pending_calls.len());
-        resolve::record_executor_call(self, call);
+        self.record_configured_call(call);
         let after = (self.calls.len(), self.pending_calls.len());
         let arguments = self.begin_executor_arguments(call, before);
         self.record_argument_append_effects(&append_effect, call.span.start);

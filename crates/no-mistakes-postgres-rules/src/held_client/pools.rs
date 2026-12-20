@@ -135,7 +135,24 @@ impl<'a> PoolResolver<'a> {
             return ExprResolution::Other;
         };
         let Some(import) = self.project.file(file_id).imports.get(name.as_str()) else {
-            return ExprResolution::Other;
+            if self.aliases.contains_key(&(file_id, 0, name.as_str()))
+                || self.direct_pools.contains_key(&(file_id, 0, name.as_str()))
+            {
+                return ExprResolution::Other;
+            }
+            // A configured global has the same identity in every file. Real file
+            // IDs are indices into the project, so reserve the maximum for globals.
+            return self
+                .options
+                .global_pools
+                .iter()
+                .position(|path| path.split_once('.') == Some((name.as_str(), prop)))
+                .map_or(ExprResolution::Other, |index| {
+                    ExprResolution::Pool(PoolId {
+                        file: FileId(u32::MAX),
+                        construct_offset: index as u32,
+                    })
+                });
         };
         if import.kind != ImportKind::Namespace {
             return ExprResolution::Other;

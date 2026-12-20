@@ -20,6 +20,10 @@ fn profile_ids_unchecked_memberships_helper_lines_and_policy_validation() {
         executor_names: vec!["query".to_string()],
         exclude_executor_names: vec!["raw".to_string()],
         executor_factory_names: vec!["makeDb".to_string()],
+        executor_syntax: crate::codebase::postgres::ExecutorSyntax {
+            tagged_templates: true,
+            ..Default::default()
+        },
         executor_type_names: vec!["Db".to_string()],
         transaction_executor_type_names: vec!["Tx".to_string()],
         executor_option_properties: vec!["tx".to_string()],
@@ -46,6 +50,9 @@ fn profile_ids_unchecked_memberships_helper_lines_and_policy_validation() {
         exact_constant_origins: true,
     };
     assert_ne!(profile_id(&full, false), max_id);
+    let mut callable = full.clone();
+    callable.executor_syntax = Default::default();
+    assert_ne!(profile_id(&full, false), profile_id(&callable, false));
     let ordinary = EmbeddedSqlOptions {
         preserve_sql_receiver_identity: false,
         ..full.clone()

@@ -70,7 +70,7 @@ impl SummaryIndex<'_> {
         let file = self.project.file(key.file);
         for site in sites {
             if let ArgExpr::Member(receiver, prop) = &site.callee_expr {
-                if prop == "query" || prop == "connect" {
+                if self.pools.options.pool_method(prop) {
                     match self
                         .pools
                         .resolve_expr(key.file, Some(key.callable_id), receiver)

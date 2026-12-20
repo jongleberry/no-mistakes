@@ -1,0 +1,10 @@
+rules:
+  - rule: postgres-held-client-imported-calls
+    scope: repository
+    options:
+      extraModules: ["@example/driver"]
+      poolConstructors: [SQL]
+      globalPools: [Runtime.sql]
+      checkoutMethods: [reserve]
+      transactionMethods: [begin]
+      rawQueryMethods: [unsafe]

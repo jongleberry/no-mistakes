@@ -385,6 +385,12 @@ the trust boundary.
 
 ### `postgres-no-manual-transaction`
 
+`taggedExecutorNames` selects named imports that execute parameterized templates.
+`rawQueryMethods` selects methods on those tags whose first argument is SQL.
+Both lists default to empty. Leave the tag out of `executorNames` when direct
+calls build fragments. Set `transactionHelper` to the helper name to recommend
+instead of the default `withTransaction / withTransactionOptions`.
+
 `importSpecifier?: string` (default empty),
 `executorNames?: string[]` (default empty without a module; `["query", "read", "write"]` with a module),
 `executorFactoryNames?: string[]` and `executorTypeNames?: string[]` (default empty;

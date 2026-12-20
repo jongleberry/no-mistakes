@@ -50,6 +50,8 @@ struct ExecutedSqlRequest {
     #[serde(default)]
     executor_factory_names: Vec<String>,
     #[serde(default)]
+    executor_syntax: no_mistakes::codebase::postgres::ExecutorSyntax,
+    #[serde(default)]
     executor_type_names: Vec<String>,
     #[serde(default)]
     trusted_sql_tags: Vec<TrustedSqlTag>,
@@ -74,6 +76,7 @@ pub(crate) fn extract_executed_postgres_sql_json_impl(
         EmbeddedSqlOptions::configured(&request.import_specifier, &request.executor_names)
             .with_extra_executor_names(request.extra_executor_names.as_deref())
             .with_exclude_executor_names(&request.exclude_executor_names)
+            .with_executor_syntax(&request.executor_syntax)
             .with_scoped_executors(
                 &request.executor_factory_names,
                 &request.executor_type_names,

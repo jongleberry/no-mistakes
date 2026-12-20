@@ -372,6 +372,7 @@
   "PostgresCompleteCatalog",
   "PostgresCompleteCatalogColumn",
   "PostgresCompleteCatalogTable",
+  "PostgresExecutorSyntax",
   "PostgresExplainWriteRollbackOptions",
   "PostgresGroupingNotAggregationCode",
   "PostgresGroupingNotAggregationOptions",

@@ -100,3 +100,36 @@ fn forwarded_transaction_wrappers_share_native_extraction() {
         "UPDATE items SET a = 2 WHERE id = $1"
     );
 }
+
+#[test]
+fn tagged_executors_and_transaction_parameters_skip_fragment_calls() {
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-no-offset/fixture/executor-syntax/example.ts"
+    ));
+    for resolve in [false, true] {
+        let request = serde_json::json!({
+            "sources": [{"fileName": "example.ts", "source": source}],
+            "importSpecifier": "@example/driver",
+            "executorNames": ["sql"],
+            "executorFactoryNames": ["SQL"],
+            "executorSyntax": {
+                "taggedTemplates": true,
+                "globalExecutors": ["Runtime.sql"],
+                "rawQueryMethods": ["unsafe"],
+                "transactionMethods": ["begin"],
+            },
+            "resolveImports": resolve,
+        });
+        let report: serde_json::Value =
+            serde_json::from_str(&extract_executed_postgres_sql_json_impl(request).unwrap())
+                .unwrap();
+        let lines: Vec<_> = report
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|row| row["line"].as_u64().unwrap())
+            .collect();
+        assert_eq!(lines, [4, 5, 6, 8, 10, 11, 19]);
+    }
+}

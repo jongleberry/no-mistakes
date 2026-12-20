@@ -181,7 +181,7 @@ impl IndexedWorkspaceMap {
         let package = self.package_by_name(&name)?;
         let base = match subpath {
             Some(subpath) => package.subpath_base_for_load(&subpath, load, conditions)?,
-            None if use_candidate_root => package.root_candidate_base_for_load(load)?,
+            None if use_candidate_root => package.root_candidate_base_for_load(load, conditions)?,
             None => package.root_base_for_load(load, conditions)?,
         };
         resolve_path(&base)

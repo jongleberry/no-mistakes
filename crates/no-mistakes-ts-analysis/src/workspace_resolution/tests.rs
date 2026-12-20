@@ -354,7 +354,7 @@ fn deleted_workspace_candidates_scan_only_their_load_kind_export() {
         let mut visited = Vec::new();
         map.visit_candidates_before_target(
             "@x/api/dual",
-            importer,
+            (importer, &[]),
             Some(&target),
             &visible,
             load,
@@ -382,7 +382,7 @@ fn deleted_root_candidates_scan_the_manifest_export_before_entry_fallback() {
         let mut visited = Vec::new();
         map.visit_candidates_before_target(
             "@x/api",
-            importer,
+            (importer, &[]),
             Some(&fallback),
             &visible,
             load,
@@ -422,7 +422,7 @@ fn unresolved_workspace_candidates_scan_the_selected_load_export() {
         let mut visited = Vec::new();
         map.visit_candidates_before_target(
             "@x/api/dual",
-            importer,
+            (importer, &[]),
             None,
             &visible,
             load,

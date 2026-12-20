@@ -2,7 +2,7 @@ impl IndexedWorkspaceMap {
     pub(crate) fn visit_candidates_before_target(
         &self,
         specifier: &str,
-        importing_file: &Path,
+        (importing_file, conditions): (&Path, &[String]),
         target: Option<&Path>,
         visible_files: &dyn VisiblePathLookup,
         load: WorkspaceLoadKind,
@@ -26,7 +26,7 @@ impl IndexedWorkspaceMap {
             },
             load,
             true,
-            &[],
+            conditions,
         );
     }
 }

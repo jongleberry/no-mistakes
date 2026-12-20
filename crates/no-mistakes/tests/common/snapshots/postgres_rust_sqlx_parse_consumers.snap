@@ -12,6 +12,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "consumer": "postgres-bounded-statements",
           "file": "src/invalid.rs",
           "message": "could not analyze Rust SQL: cannot parse string into token stream"
+        },
+        {
+          "consumer": "postgres-sql-statement-policy",
+          "file": "src/invalid.rs",
+          "message": "could not analyze Rust SQL: cannot parse string into token stream"
+        },
+        {
+          "consumer": "postgres-sql-statement-policy",
+          "file": "src/statement-policy-only.rs",
+          "message": "could not analyze Rust SQL: cannot parse string into token stream"
         }
       ],
       "integration": [],

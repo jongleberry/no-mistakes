@@ -12,8 +12,9 @@ impl ScopeVisitor<'_> {
         &self,
         expr: &Expression<'_>,
     ) -> Option<(u32, String)> {
-        let (domain, key) = self.domain_entry(expr)?;
-        Some((domain.id, key))
+        self.domain_entry(expr)
+            .map(|(domain, key)| (domain.id, key))
+            .or_else(|| self.deferred_target(expr))
     }
 
     pub(in crate::embedded::walk) fn domain_targets(
@@ -34,6 +35,9 @@ impl ScopeVisitor<'_> {
                     targets.push((domain.id, key));
                 }
             }
+        }
+        if let Some(target) = self.deferred_target(expr) {
+            targets.push(target);
         }
         targets
     }
@@ -90,27 +94,11 @@ impl ScopeVisitor<'_> {
         if guards.is_empty() || !complete {
             return domain.rows.items.iter().collect();
         }
-        let rows = domain
-            .rows
-            .items
-            .iter()
-            .filter(|row| {
-                guards.iter().all(|guard| {
-                    let matched = row
-                        .get(guard.key.as_str())
-                        .is_some_and(|value| guard.literals.contains(value));
-                    matched == guard.include
-                })
-            })
-            .collect::<Vec<_>>();
-        // An empty survivor set means dead code or imprecise exclusions, and
-        // dead code is otherwise analyzed as-if-executed: keep every row
-        // rather than proving a hole the recall rules cannot support.
-        if rows.is_empty() {
-            domain.rows.items.iter().collect()
-        } else {
-            rows
-        }
+        survivors(&domain.rows.items, |row| {
+            guards
+                .iter()
+                .all(|guard| guard.accepts(row.get(guard.key.as_str())))
+        })
     }
 
     fn domain_entry(&self, expr: &Expression<'_>) -> Option<(&Domain, String)> {
@@ -119,7 +107,7 @@ impl ScopeVisitor<'_> {
         project_field(domain, field)
     }
 
-    fn domain_subject<'a, 'b>(
+    pub(super) fn domain_subject<'a, 'b>(
         &self,
         expr: &'a Expression<'b>,
     ) -> Option<(&'a IdentifierReference<'b>, Option<&'a str>, usize)> {
@@ -178,4 +166,15 @@ fn project_field<'a>(domain: &'a Domain, field: Option<&str>) -> Option<(&'a Dom
     }
     let key = field.or(domain.field.as_deref()).unwrap_or("");
     Some((domain, key.to_owned()))
+}
+
+// Dead code is analyzed as if executed. If every row was excluded, preserve
+// the whole domain, including for imports joined after the walk.
+pub(super) fn survivors<T>(items: &[T], keep: impl Fn(&T) -> bool) -> Vec<&T> {
+    let selected: Vec<_> = items.iter().filter(|item| keep(item)).collect();
+    if selected.is_empty() {
+        items.iter().collect()
+    } else {
+        selected
+    }
 }

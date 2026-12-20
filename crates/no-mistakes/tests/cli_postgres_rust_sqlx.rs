@@ -101,9 +101,14 @@ fn postgres_rust_sqlx_parse_errors_reach_only_rust_consumers() {
     );
     let report = &report["consumers"]["report"];
     let incomplete = report["incomplete"].as_array().unwrap();
-    assert_eq!(incomplete.len(), 1, "{incomplete:?}");
+    assert_eq!(incomplete.len(), 3, "{incomplete:?}");
     assert_eq!(incomplete[0]["consumer"], "postgres-bounded-statements");
     assert_eq!(incomplete[0]["file"], "src/invalid.rs");
+    for entry in &incomplete[1..] {
+        assert_eq!(entry["consumer"], "postgres-sql-statement-policy");
+    }
+    assert_eq!(incomplete[1]["file"], "src/invalid.rs");
+    assert_eq!(incomplete[2]["file"], "src/statement-policy-only.rs");
     assert!(report["rules"].as_array().unwrap().iter().any(|finding| {
         finding["rule"] == "postgres-sql-statement-policy" && finding["file"] == "src/statement.ts"
     }));
@@ -247,4 +252,27 @@ fn postgres_rust_sqlx_loop_flow_check_json_snapshot() {
         &[],
         &[],
     );
+}
+
+#[test]
+fn postgres_rust_sqlx_policies_check_json_snapshot() {
+    let root = rules_path(
+        "postgres-sql-statement-policy",
+        "fixture",
+        "rust-sqlx-policies",
+    );
+    let report = assert_saved_fixture_report(
+        "postgres_rust_sqlx_policies",
+        &[("policies", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let rules = report["policies"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(rules.len(), 2);
+    for (rule, line) in [
+        ("postgres-sql-statement-policy", 2),
+        ("postgres-required-predicates", 3),
+    ] {
+        assert!(rules.iter().any(|f| f["rule"] == rule && f["line"] == line));
+    }
 }

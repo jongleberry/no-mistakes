@@ -1,0 +1,1 @@
+{"name":"@sample/kit","exports":{".":{"bun":"./source.ts","default":"./standard.ts"}}}

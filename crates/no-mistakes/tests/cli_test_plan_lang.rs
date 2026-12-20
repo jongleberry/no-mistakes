@@ -430,3 +430,41 @@ fn mixed_runner_setup_keeps_bun_preload_for_nested_vitest_tests() {
         assert_eq!(selected_files(&report), ["unit/shared.test.ts"], "{report}");
     }
 }
+
+#[test]
+fn mixed_runner_setup_keeps_vitest_setup_for_nested_bun_tests() {
+    let root = fixture("runtime-mixed-setup-vitest-broad");
+    for (framework, changed) in [("vitest", "vitest-setup.ts"), ("bun", "bun-preload.ts")] {
+        let report = plan(framework, &root, changed);
+        assert_eq!(selected_files(&report), ["unit/shared.test.ts"], "{report}");
+    }
+}
+
+#[test]
+fn mixed_runner_setup_keeps_scoped_bun_preload_for_nested_vitest_tests() {
+    let root = fixture("runtime-mixed-setup-bun-broad");
+    for (framework, changed) in [
+        ("bun", "bun-preload.ts"),
+        ("vitest", "unit/nested/vitest-setup.ts"),
+    ] {
+        let report = plan(framework, &root, changed);
+        assert_eq!(
+            selected_files(&report),
+            ["unit/nested/shared.test.ts"],
+            "{report}"
+        );
+    }
+}
+
+#[test]
+fn same_runner_nested_vitest_setup_dominates_root_setup() {
+    let root = fixture("runtime-vitest-setup-dominated");
+    let report = plan("vitest", &root, "root-setup.ts");
+    assert_eq!(selected_files(&report), ["unit/outer.test.ts"], "{report}");
+    let report = plan("vitest", &root, "unit/nested/nested-setup.ts");
+    assert_eq!(
+        selected_files(&report),
+        ["unit/nested/shared.test.ts"],
+        "{report}"
+    );
+}

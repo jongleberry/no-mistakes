@@ -88,11 +88,9 @@ impl RefVisitor<'_> {
                     template = template.and_then(|i| i.checked_sub(1));
                 }
                 TokenTree::Literal(lit) if template == Some(0) => {
-                    if let Ok(lit_str) =
-                        syn::parse2::<syn::LitStr>(TokenTree::Literal(lit.clone()).into())
-                    {
+                    if syn::parse2::<syn::LitStr>(TokenTree::Literal(lit.clone()).into()).is_ok() {
                         self.record_format_captures(
-                            &lit_str.value(),
+                            &lit.to_string(),
                             lit.span().start().line as u32,
                         );
                     }

@@ -8,6 +8,29 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Arc;
 
+/// The same file and discovery constraints used when reporting held-client findings.
+pub struct HeldClientScan {
+    paths: RulePathFilter,
+    discovery: RuleDiscoveryScope,
+}
+
+impl HeldClientScan {
+    pub(crate) fn new(
+        root: &Path,
+        config: &crate::config::v2::NoMistakesConfig,
+        rule: &RuleDef,
+    ) -> Result<Self> {
+        Ok(Self {
+            paths: RulePathFilter::new(root, config, rule)?,
+            discovery: RuleDiscoveryScope::new(root, config, rule),
+        })
+    }
+
+    pub(crate) fn includes(&self, path: &Path) -> bool {
+        self.paths.is_match(path) && self.discovery.includes(path)
+    }
+}
+
 /// One embedded-SQL rule application and the paths it scans.
 #[derive(Clone)]
 pub struct EmbeddedSqlRuleScan {

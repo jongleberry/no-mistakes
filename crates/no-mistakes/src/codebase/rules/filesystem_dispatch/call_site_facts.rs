@@ -1,5 +1,5 @@
-use super::finite_set_consistency;
 use super::production_dependency_declarations::required_import_fact_files;
+use super::{finite_set_consistency, forbidden_lint_suppressions};
 use crate::codebase::check_facts::{CheckFactMap, CheckFactPlan};
 use crate::codebase::ts_source::SourceStore;
 use crate::codebase::{analysis_session::AnalysisSession, rules::test_no_duplicate_bodies};
@@ -64,8 +64,9 @@ pub(super) fn prepare_call_site_facts(
         postgres_schema_catalog_paths: catalog_paths,
         ..Default::default()
     };
-    plan.lint_suppression_paths =
-        crate::codebase::rules::forbidden_lint_suppressions::required_files(root, config, files)?;
+    plan.csharp_attribute_paths =
+        forbidden_lint_suppressions::attribute_paths::selected(root, config, files)?;
+    plan.lint_suppression_paths = forbidden_lint_suppressions::required_files(root, config, files)?;
     plan.postgres_explain_write_rollback_paths =
         super::postgres_explain_write_rollback::required_files(root, config, files, sources)?;
     let call_site_files = finite_set_consistency::configure_sources(root, config, &mut plan)?;

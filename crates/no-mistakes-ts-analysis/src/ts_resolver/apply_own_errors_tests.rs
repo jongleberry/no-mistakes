@@ -78,3 +78,47 @@ fn apply_own_rejects_invalid_compiler_and_list_shapes() {
         .expect("files-only configs should apply without compilerOptions");
     assert!(files_config.files.is_some());
 }
+
+#[test]
+fn apply_own_clears_inherited_custom_conditions_with_null_and_rejects_invalid() {
+    let root = PathBuf::from("/repo");
+    let path = root.join("tsconfig.json");
+    let ok = |value: &str| Ok(root.join(value));
+
+    let mut base = EffectiveConfig::new(root.join("tsconfig.base.json"), root.clone());
+    base.apply_own(
+        &json!({ "compilerOptions": { "customConditions": ["bun"] } }),
+        &root.join("tsconfig.base.json"),
+        &root,
+        &ok,
+    )
+    .unwrap();
+
+    let mut child = EffectiveConfig::new(path.clone(), root.clone());
+    child.inherit(base);
+    assert_eq!(
+        child.custom_conditions.as_deref(),
+        Some(&["bun".to_string()][..])
+    );
+    child
+        .apply_own(
+            &json!({ "compilerOptions": { "customConditions": null } }),
+            &path,
+            &root,
+            &ok,
+        )
+        .expect("null should clear inherited customConditions");
+    assert_eq!(child.custom_conditions.as_deref(), Some(&[][..]));
+
+    for invalid in [json!("bun"), json!([1])] {
+        let err = child
+            .apply_own(
+                &json!({ "compilerOptions": { "customConditions": invalid } }),
+                &path,
+                &root,
+                &ok,
+            )
+            .expect_err("invalid customConditions should fail");
+        assert!(err.contains("customConditions"), "{err}");
+    }
+}

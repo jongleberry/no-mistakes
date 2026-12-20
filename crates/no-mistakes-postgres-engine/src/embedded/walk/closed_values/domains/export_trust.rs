@@ -72,11 +72,11 @@ pub(in crate::embedded) fn eligible_exports(program: &Program<'_>) -> Vec<String
 }
 
 impl LiteralObjects {
-    pub(in crate::embedded::walk) fn for_demand(demand: &SqlProjectionDemand<'_>) -> Self {
+    pub(in crate::embedded::walk) fn for_demand(demand: &SqlProjectionDemand) -> Self {
         let mut literal_objects = Self::default();
         let domains = &mut literal_objects.closed.domains;
         domains.trust_exports = demand.trust_exported_literals;
-        domains.imported = demand.imported.cloned().unwrap_or_default();
+
         literal_objects
     }
 }

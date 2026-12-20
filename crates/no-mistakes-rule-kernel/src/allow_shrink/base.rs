@@ -39,9 +39,18 @@ pub fn read_base_files(
         .canonicalize()
         .context("canonicalize Git toplevel")?;
     if let Some(path) = explicit {
-        let path = path
+        let target = path
             .canonicalize()
             .context("canonicalize the config path")?;
+        // Validate today's target, but let Git follow the link in the base tree.
+        RepoPath::from_os_path(&toplevel, &target)
+            .with_context(|| format!("{} is outside the Git worktree", target.display()))?;
+        let absolute = std::path::absolute(path)?;
+        let path = absolute
+            .parent()
+            .context("config parent")?
+            .canonicalize()?
+            .join(absolute.file_name().context("config filename")?);
         let name = RepoPath::from_os_path(&toplevel, &path)
             .with_context(|| format!("{} is outside the Git worktree", path.display()))?;
         let name = name.as_str().to_string();

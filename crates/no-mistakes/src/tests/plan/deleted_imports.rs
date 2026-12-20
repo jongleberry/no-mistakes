@@ -8,6 +8,7 @@ use crate::tests::prepared_plan::PreparedTestPlanRequest;
 pub(in crate::tests) fn deleted_import_tests(
     prepared: &PreparedTestPlanRequest,
     catalog: Option<&HashSet<PathBuf>>,
+    include_setup_edges: bool,
 ) -> Result<Vec<SelectedTest>> {
     let deleted = &prepared.collected.deleted;
     if deleted.is_empty() {
@@ -28,6 +29,28 @@ pub(in crate::tests) fn deleted_import_tests(
             );
         }
     }
+    if include_setup_edges {
+        use no_mistakes::codebase::dependencies::graph::{EdgeKind, NodeId};
+        for path in deleted {
+            let relative = relative_path(&prepared.root, path);
+            if let Some(neighbors) = graph.dependents_of_node(&NodeId::file(path)) {
+                for (neighbor, kind) in neighbors {
+                    if let (NodeId::File(neighbor_path), EdgeKind::VitestSetup(_)) =
+                        (neighbor, kind)
+                    {
+                        trace_deleted_importer(
+                            neighbor_path,
+                            &relative,
+                            graph,
+                            prepared.test_filter(),
+                            &prepared.root,
+                            &mut selected,
+                        );
+                    }
+                }
+            }
+        }
+    }
     let mut tests: Vec<_> = selected
         .into_iter()
         .filter(|(path, _)| catalog.is_none_or(|files| files.contains(path)))
@@ -45,7 +68,11 @@ pub(in crate::tests) fn configured_deleted_imports(
     if !crate::tests::prepared_plan::javascript_dependency_framework(Some(framework)) {
         return Ok(Vec::new());
     }
-    deleted_import_tests(prepared, Some(catalog))
+    deleted_import_tests(
+        prepared,
+        Some(catalog),
+        framework == crate::tests::TestFramework::Bun,
+    )
 }
 
 pub(in crate::tests) fn deleted_group_candidates(

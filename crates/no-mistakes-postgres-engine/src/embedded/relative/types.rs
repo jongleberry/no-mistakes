@@ -53,10 +53,8 @@ pub struct ExportTrust {
     pub facts: crate::embedded::EmbeddedSqlFileFacts,
 }
 
-/// What the second walk needs once a file's imports are resolved.
+/// The imports that can supply members to deferred SQL templates.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ImportDemand {
     pub requests: Vec<crate::embedded::walk::ImportRequest>,
-    pub exact_sql_origins: bool,
-    pub ratchet_member_sql: bool,
 }

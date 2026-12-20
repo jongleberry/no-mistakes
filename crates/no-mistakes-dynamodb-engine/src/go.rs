@@ -27,10 +27,7 @@ pub fn extract(file: &str, source: &str, root: Option<Node<'_>>) -> DynamoFileFa
     };
     let packages = imports(root, source);
     let package = packages.iter().find(|(_, path)| *path == SDK).map(|p| p.0);
-    if package.is_none() {
-        facts.unresolved_send_lines = unresolved::indirect_reads(root, source, &packages);
-        return facts;
-    }
+    let require_origin = package.is_none() || packages.iter().any(|p| p.1 == "database/sql");
     for function in functions(root) {
         let sdk = package.filter(|name| stable(function, source, name, None));
         let aws = packages
@@ -38,9 +35,14 @@ pub fn extract(file: &str, source: &str, root: Option<Node<'_>>) -> DynamoFileFa
             .find(|(name, path)| *path == AWS && stable(function, source, name, None))
             .map(|p| p.0);
         let mut clients = Vec::new();
+        let mut origins =
+            require_origin.then(|| unresolved::Origins::new(function, source, &packages));
         for invocation in calls(function) {
+            if let Some(origins) = &mut origins {
+                origins.observe(invocation, function, source);
+            }
             let unresolved = |facts: &mut DynamoFileFacts| {
-                if unresolved::possible_read(invocation, source).is_some() {
+                if unresolved::possible_read(invocation, source, sdk, origins.as_ref()) {
                     facts
                         .unresolved_send_lines
                         .push(invocation.start_position().row + 1);

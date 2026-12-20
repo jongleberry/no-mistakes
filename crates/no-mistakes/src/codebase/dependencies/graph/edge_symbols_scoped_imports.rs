@@ -68,7 +68,7 @@ fn import_target_with_graph_files(
         };
         return Some((NodeId::file_in(interner, target), edge_kind));
     }
-    if let Some(target) = workspace.resolve_specifier_from_file_visible_for_load(
+    if let Some(target) = resolver.workspace_target(workspace,
         specifier,
         path,
         graph_files,

@@ -2,6 +2,7 @@ use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_facts::{workspace_setup as setup, CheckFileFacts};
 use crate::codebase::ts_resolver::{ImportResolver, ScopedImportResolver, TsConfigCatalog};
 use crate::codebase::ts_source::{FileIdMap, SourceStore};
+use crate::codebase::{ts_resolver::ImportResolution, workspace_resolution::WorkspaceLoadKind};
 use crate::fx::PathSet;
 use std::path::Path;
 
@@ -96,7 +97,13 @@ pub(crate) fn project_relative_executor_scopes(
         };
         typed::project(files, &workspace, &declarations, |specifier, from| {
             scoped.resolve(specifier, from).or_else(|| {
-                workspace.resolve_specifier_from_file_visible(specifier, from, &visible)
+                scoped.workspace_target(
+                    &workspace,
+                    specifier,
+                    from,
+                    &visible,
+                    WorkspaceLoadKind::Import,
+                )
             })
         });
     }
@@ -110,7 +117,13 @@ pub(crate) fn project_relative_executor_scopes(
             // map, as it does for every other import-following analysis.
             imported_sql::project(files, |specifier, from| {
                 resolver.resolve(specifier, from).or_else(|| {
-                    workspace.resolve_specifier_from_file_visible(specifier, from, &visible)
+                    resolver.workspace_target(
+                        &workspace,
+                        specifier,
+                        from,
+                        &visible,
+                        WorkspaceLoadKind::Import,
+                    )
                 })
             });
         }
@@ -121,7 +134,13 @@ pub(crate) fn project_relative_executor_scopes(
                     if let Some(target) = resolver.resolve(specifier, from) {
                         return visible.contains(&target).then_some(target);
                     }
-                    workspace.resolve_specifier_from_file_visible(specifier, from, &visible)
+                    resolver.workspace_target(
+                        &workspace,
+                        specifier,
+                        from,
+                        &visible,
+                        WorkspaceLoadKind::Import,
+                    )
                 },
             );
         }
@@ -140,7 +159,13 @@ pub(crate) fn project_relative_executor_scopes(
                         if let Some(target) = resolver.resolve(specifier, from) {
                             return visible.contains(&target).then_some(target);
                         }
-                        workspace.resolve_specifier_from_file_visible(specifier, from, &visible)
+                        resolver.workspace_target(
+                            &workspace,
+                            specifier,
+                            from,
+                            &visible,
+                            WorkspaceLoadKind::Import,
+                        )
                     },
                 );
             });

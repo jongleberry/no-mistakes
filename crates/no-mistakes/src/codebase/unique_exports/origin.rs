@@ -186,14 +186,12 @@ pub(super) fn resolve_export_source<R: ImportResolverFacade>(
         return remapper.remap(&path);
     }
     let load = export_source_load_kind(type_only);
-    let workspace_path = match resolver.visible_files() {
-        Some(visible) => workspace.resolve_specifier_from_file_visible_for_load(
-            source,
-            importing_file,
-            visible,
-            load,
-        ),
-        None => workspace.resolve_specifier_for_load(source, load),
-    };
+    let workspace_path = workspace.resolve_from_with_conditions(
+        source,
+        importing_file,
+        resolver.visible_files(),
+        load,
+        resolver.custom_conditions(importing_file),
+    );
     workspace_path.and_then(|path| remapper.remap(&path))
 }

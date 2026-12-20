@@ -63,7 +63,12 @@ fn resolve_specifier_rejects_unprefixed_subpath_without_exports() {
 
     assert_eq!(map.resolve_specifier("@x/api"), None);
     assert_eq!(
-        map.packages[0].resolve_subpath_for_load("src/public", None, WorkspaceLoadKind::Import),
+        map.packages[0].resolve_subpath_for_load(
+            "src/public",
+            None,
+            WorkspaceLoadKind::Import,
+            &[]
+        ),
         None
     );
 }
@@ -293,7 +298,7 @@ fn root_entry_remains_a_fallback_when_exports_has_no_root_target() {
     };
 
     assert_eq!(
-        package.root_base_for_load(WorkspaceLoadKind::Require),
+        package.root_base_for_load(WorkspaceLoadKind::Require, &[]),
         Some(PathBuf::from("/repo/packages/api/index.mts"))
     );
 }
@@ -314,11 +319,11 @@ fn import_root_entry_preserves_the_package_entry_fallback() {
     };
 
     assert_eq!(
-        package.root_base_for_load(WorkspaceLoadKind::Import),
+        package.root_base_for_load(WorkspaceLoadKind::Import, &[]),
         Some(PathBuf::from("/repo/packages/api/index.mts"))
     );
     assert_eq!(
-        package.root_base_for_load(WorkspaceLoadKind::Require),
+        package.root_base_for_load(WorkspaceLoadKind::Require, &[]),
         Some(PathBuf::from("/repo/packages/api/missing.cjs"))
     );
 }

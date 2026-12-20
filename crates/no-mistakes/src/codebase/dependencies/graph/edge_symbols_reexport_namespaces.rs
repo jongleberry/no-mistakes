@@ -90,7 +90,7 @@ impl ReexportNamespaceResolver<'_> {
             } else {
                 (
                     self.graph_files
-                        .visible_path(&self.workspace.resolve_specifier_from_file_visible_for_load(
+                        .visible_path(&self.resolver.workspace_target(self.workspace,
                             source,
                             barrel,
                             self.visible_files,

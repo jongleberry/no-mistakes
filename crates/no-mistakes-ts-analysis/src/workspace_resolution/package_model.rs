@@ -5,13 +5,22 @@ impl WorkspacePackage {
         subpath: &str,
         visible_files: Option<&dyn VisiblePathLookup>,
         load: WorkspaceLoadKind,
+        conditions: &[String],
     ) -> Option<PathBuf> {
-        resolve_workspace_path(&self.subpath_base_for_load(subpath, load)?, visible_files)
+        resolve_workspace_path(
+            &self.subpath_base_for_load(subpath, load, conditions)?,
+            visible_files,
+        )
     }
 
-    fn subpath_base_for_load(&self, subpath: &str, load: WorkspaceLoadKind) -> Option<PathBuf> {
+    fn subpath_base_for_load(
+        &self,
+        subpath: &str,
+        load: WorkspaceLoadKind,
+        conditions: &[String],
+    ) -> Option<PathBuf> {
         if let Some(exports) = &self.exports {
-            let target = resolve_export_subpath_for_load(exports, subpath, load)?;
+            let target = conditional_subpath(exports, subpath, load, conditions)?;
             return Some(normalize_path(&self.dir.join(target)));
         }
 
@@ -19,12 +28,16 @@ impl WorkspacePackage {
         Some(normalize_path(&self.dir.join(relative)))
     }
 
-    fn root_base_for_load(&self, load: WorkspaceLoadKind) -> Option<PathBuf> {
+    fn root_base_for_load(
+        &self,
+        load: WorkspaceLoadKind,
+        conditions: &[String],
+    ) -> Option<PathBuf> {
         let Some(exports) = &self.exports else {
             return self.entry.clone();
         };
         let root = exports.get(".").unwrap_or(exports);
-        let target = match package_target(root, load, false) {
+        let target = match conditional_target(root, load, false, conditions) {
             // A selected but malformed URL fails after array selection. It
             // cannot fall through to another condition or the import entry.
             PackageTarget::Selected(path) => target_path(path)?,
@@ -36,7 +49,7 @@ impl WorkspacePackage {
                 path
             }
         };
-        if load == WorkspaceLoadKind::Import
+        if (conditions.is_empty() && load == WorkspaceLoadKind::Import)
             || exports_to_entry_path(exports).as_deref() == Some(target.as_str())
         {
             return self.entry.clone();
@@ -50,11 +63,16 @@ impl WorkspacePackage {
                 return Some(normalize_path(&self.dir.join(target)));
             }
         }
-        self.root_base_for_load(load)
+        self.root_base_for_load(load, &[])
     }
 
-    fn import_target(&self, specifier: &str, load: WorkspaceLoadKind) -> Option<String> {
-        resolve_export_subpath_for_load(self.imports.as_ref()?, specifier, load)
+    fn import_target(
+        &self,
+        specifier: &str,
+        load: WorkspaceLoadKind,
+        conditions: &[String],
+    ) -> Option<String> {
+        conditional_subpath(self.imports.as_ref()?, specifier, load, conditions)
     }
 
     fn strict_require_import_target(&self, specifier: &str) -> Option<String> {
@@ -89,7 +107,7 @@ impl WorkspacePackage {
     }
 
     pub fn redirects_to_package(&self, specifier: &str, load: WorkspaceLoadKind) -> bool {
-        self.import_target(specifier, load)
+        self.import_target(specifier, load, &[])
             .is_some_and(|target| !target.starts_with("./"))
     }
 }

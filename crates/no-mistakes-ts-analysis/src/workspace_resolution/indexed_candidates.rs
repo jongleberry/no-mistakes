@@ -12,16 +12,21 @@ impl IndexedWorkspaceMap {
             specifier,
             Some(importing_file),
             |base| {
-                try_resolve_matching(base, |_| true, |candidate| {
-                    if Some(candidate) == target || visible_files.contains_visible(candidate) {
-                        return true;
-                    }
-                    visit(candidate);
-                    false
-                })
+                try_resolve_matching(
+                    base,
+                    |_| true,
+                    |candidate| {
+                        if Some(candidate) == target || visible_files.contains_visible(candidate) {
+                            return true;
+                        }
+                        visit(candidate);
+                        false
+                    },
+                )
             },
             load,
             true,
+            &[],
         );
     }
 }

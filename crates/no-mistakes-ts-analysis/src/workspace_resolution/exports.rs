@@ -88,8 +88,12 @@ pub fn resolve_export_subpath_for_load(
     subpath: &str,
     load: WorkspaceLoadKind,
 ) -> Option<String> {
+    conditional_subpath(exports, subpath, load, &[])
+}
+
+fn conditional_subpath(exports: &serde_json::Value, subpath: &str, load: WorkspaceLoadKind, conditions: &[String]) -> Option<String> {
     let (value, capture) = matching_subpath(exports, subpath)?;
-    entry_for_load(value, load, subpath.starts_with('#'), capture)
+    conditional_entry(value, load, subpath.starts_with('#'), capture, conditions)
 }
 
 fn mapped_path(target: &str, capture: Option<&str>) -> Option<String> {

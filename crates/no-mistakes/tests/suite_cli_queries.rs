@@ -66,6 +66,8 @@ mod cli_queries;
 mod cli_react_usages;
 #[path = "cli_server.rs"]
 mod cli_server;
+#[path = "cli_server_bun.rs"]
+mod cli_server_bun;
 #[path = "cli_server_lang.rs"]
 mod cli_server_lang;
 #[path = "cli_skill.rs"]

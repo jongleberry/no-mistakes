@@ -459,6 +459,8 @@ fn queue_single_flight_check_json_snapshot() {
         "module-reexport-default-counter",
         "module-reexport-unresolved",
         "module-reexport-unresolved-counter",
+        "module-reexport-variable",
+        "module-reexport-variable-counter",
         "dynamic-disjoint",
         "dynamic-alias",
         "dynamic-ambiguous",

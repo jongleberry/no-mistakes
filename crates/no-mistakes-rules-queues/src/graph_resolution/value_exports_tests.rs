@@ -109,8 +109,12 @@ fn resolves_aliased_export_from_and_local_reexports() {
     index.reexports.push(("tidy".into(), "loc".into()));
     let mut const_alias = with_exported("cleanup");
     const_alias
-        .string_imports
-        .insert("cleanup".into(), ("./maintenance".into(), "sweep".into()));
+        .exported_initializers
+        .insert("cleanup".into(), "localSweep".into());
+    const_alias.string_imports.insert(
+        "localSweep".into(),
+        ("./maintenance".into(), "sweep".into()),
+    );
     let facts = HashMap::from([
         (PathBuf::from("/maintenance.ts"), with_exported("sweep")),
         (

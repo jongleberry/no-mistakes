@@ -134,6 +134,8 @@ pub struct FileFacts {
     pub queue_exports: HashMap<String, String>,
     /// Values exported directly by a declaration in this module.
     pub exported_values: HashSet<String>,
+    /// Identifier initializers keyed by exported variable, resolved after all imports are known.
+    pub exported_initializers: HashMap<String, String>,
     /// Local identifier referenced by `export default <ident>`.
     pub default_export_alias: Option<String>,
     pub producers: Vec<ProducerSite>,

@@ -65,7 +65,11 @@ impl<R: ImportResolverFacade> OriginResolver<'_, R> {
         }
         let file = self.facts.get(path)?;
         if file.exported_values.contains(export) {
-            if let Some((specifier, imported)) = file.string_imports.get(export) {
+            let local = file
+                .exported_initializers
+                .get(export)
+                .map_or(export, String::as_str);
+            if let Some((specifier, imported)) = imported_binding(file, local) {
                 return self.follow(path, specifier, imported);
             }
             return Some(ValueOrigin {

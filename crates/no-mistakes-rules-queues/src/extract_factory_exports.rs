@@ -71,6 +71,16 @@ pub(crate) fn note_exported_declaration(
                     continue;
                 };
                 visitor.facts.exported_values.insert(name.clone());
+                if let Some(Expression::Identifier(id)) = declarator
+                    .init
+                    .as_ref()
+                    .map(Expression::get_inner_expression)
+                {
+                    visitor
+                        .facts
+                        .exported_initializers
+                        .insert(name.clone(), id.name.to_string());
+                }
                 if let Some(value) = declarator.init.as_ref().and_then(static_string) {
                     visitor.facts.exported_strings.insert(name, value);
                 }

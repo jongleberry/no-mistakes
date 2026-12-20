@@ -255,3 +255,13 @@ reviewed revision, temporarily set `baselineFile` to an unused path such as
 review all sites and allowances against the old catalog, replace the original
 with the new file and restore the setting. Commit the replacement and the
 tool upgrade together.
+
+## Order-only locks
+
+Set `requireReasonComment: "lock-reason:"` and keep the category and
+`other:` on the marker line. The nearest marker within `reasonCommentWindow`
+supplies `reasonCategory` (`ux` or `order`) and the optional upstream name
+`other`. The JSON report includes `reasonCounts` when categories occur.
+Counts include incomplete declarations. Enable `postgres-lock-reason` to
+validate them. The inventory uses line proximity, so review nearby statements
+that share a marker window.

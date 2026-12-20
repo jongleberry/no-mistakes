@@ -1,7 +1,30 @@
+pub mod fields;
+#[derive(Debug, Default, Clone)]
+pub struct Reason {
+    pub category: Option<String>,
+    pub other: Option<String>,
+}
+impl Reason {
+    fn parse(body: &str) -> Self {
+        let lower = body.to_ascii_lowercase();
+        let category = fields::category(body, &lower).map(str::to_ascii_lowercase);
+        match category.as_deref() {
+            Some("order") => Self {
+                category,
+                other: fields::other(body, &lower).map(str::to_owned),
+            },
+            Some("ux") => Self {
+                category,
+                other: None,
+            },
+            _ => Self::default(),
+        }
+    }
+}
 use sqlparser::tokenizer::{Token, Whitespace};
 
 /// Returns 1-based `(line, column)` positions of SQL comments matching `marker`.
-pub fn sql_markers(source: &str, marker: &str) -> Vec<(usize, usize)> {
+pub fn sql_markers(source: &str, marker: &str) -> Vec<(usize, usize, Reason)> {
     no_mistakes_postgres_sql::parse::source_comments::source_tokens_with_location(source)
         .into_iter()
         .flat_map(|token| {
@@ -25,7 +48,7 @@ pub fn sql_markers(source: &str, marker: &str) -> Vec<(usize, usize)> {
 }
 
 /// Returns 1-based physical line numbers of OXC comment spans matching `marker`.
-pub fn ts_lines(source: &str, spans: &[(u32, u32)], marker: &str) -> Vec<usize> {
+pub fn ts_lines(source: &str, spans: &[(u32, u32)], marker: &str) -> Vec<(usize, Reason)> {
     let mut starts = vec![0];
     starts.extend(source.match_indices('\n').map(|(index, _)| index + 1));
     spans
@@ -39,7 +62,7 @@ pub fn ts_lines(source: &str, spans: &[(u32, u32)], marker: &str) -> Vec<usize> 
                 inner.strip_suffix("*/").unwrap_or(inner)
             };
             let line = starts.partition_point(|offset| *offset <= start as usize);
-            Some(marker_positions(body, marker, line, 1).map(|(line, _)| line))
+            Some(marker_positions(body, marker, line, 1).map(|(line, _, reason)| (line, reason)))
         })
         .flatten()
         .collect()
@@ -50,7 +73,7 @@ fn marker_positions<'a>(
     marker: &'a str,
     first_line: usize,
     first_column: usize,
-) -> impl Iterator<Item = (usize, usize)> + 'a {
+) -> impl Iterator<Item = (usize, usize, Reason)> + 'a {
     body.lines().enumerate().filter_map(move |(index, line)| {
         let trimmed = line.trim_start();
         let content = if trimmed.starts_with(marker) {
@@ -61,7 +84,11 @@ fn marker_positions<'a>(
         content.starts_with(marker).then(|| {
             let line_column = if index == 0 { first_column } else { 1 };
             let preceding = &line[..line.len() - content.len()];
-            (first_line + index, line_column + preceding.chars().count())
+            (
+                first_line + index,
+                line_column + preceding.chars().count(),
+                Reason::parse(&content[marker.len()..]),
+            )
         })
     })
 }

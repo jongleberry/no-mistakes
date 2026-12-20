@@ -1,5 +1,6 @@
 "use strict";
 
+const { locatorParameter } = require("./test-parameter-types");
 const { rule } = require("../helpers");
 const { ruleSuppression } = require("../rule-suppression");
 const { literalString } = require("./ast-property-name");
@@ -19,7 +20,7 @@ function chord(node) {
   return parts?.slice(0, -1).includes("Meta");
 }
 
-function keyArgument(call, context, fixtures) {
+function keyArgument(call, context, fixtures, modules) {
   const bindings = new Map();
   for (let fn = findContainingFunction(call); fn; fn = findContainingFunction(fn)) {
     for (const [variable, value] of fixtures.get(fn) ?? []) bindings.set(variable, value);
@@ -38,6 +39,7 @@ function keyArgument(call, context, fixtures) {
     }
     if (node.type === "Identifier") {
       const variable = variableFor(node, context);
+      if (locatorParameter(variable, context, modules)) return "locator";
       if (kinds.has(variable)) return kinds.get(variable);
       const alias = resolveAlias(node, context, new Set());
       if (alias && unwrapExpression(alias.init)?.type !== "AwaitExpression") {
@@ -113,7 +115,7 @@ module.exports = rule(
       },
       "Program:exit"() {
         for (const call of presses) {
-          const key = keyArgument(call, context, fixtures);
+          const key = keyArgument(call, context, fixtures, modules);
           if (chord(key) && !suppressed(call) && !suppressed(key))
             context.report({ node: key, messageId: "portable" });
         }

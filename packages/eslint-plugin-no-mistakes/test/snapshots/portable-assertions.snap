@@ -1,6 +1,72 @@
 {
   "eslint": [
     {
+      "column": 20,
+      "endColumn": 28,
+      "endLine": 6,
+      "file": "test-cases/eslint-snippets/fixture/portable-assertions/parameters.test.mts",
+      "line": 6,
+      "message": "Use ControlOrMeta instead of Meta in portable Playwright shortcuts.",
+      "messageId": "portable",
+      "ruleId": "no-mistakes/playwright-no-meta-chord",
+      "severity": 2
+    },
+    {
+      "column": 3,
+      "endColumn": 40,
+      "endLine": 14,
+      "file": "test-cases/eslint-snippets/fixture/portable-assertions/parameters.test.mts",
+      "line": 14,
+      "message": "toThrow observes synchronous errors. Await expect(promise).rejects.toThrow() for rejection or assert fulfillment with resolves.",
+      "messageId": "asyncThrow",
+      "ruleId": "no-mistakes/test-no-async-to-throw",
+      "severity": 2
+    },
+    {
+      "column": 3,
+      "endColumn": 44,
+      "endLine": 15,
+      "file": "test-cases/eslint-snippets/fixture/portable-assertions/parameters.test.mts",
+      "line": 15,
+      "message": "toThrow observes synchronous errors. Await expect(promise).rejects.toThrow() for rejection or assert fulfillment with resolves.",
+      "messageId": "asyncThrow",
+      "ruleId": "no-mistakes/test-no-async-to-throw",
+      "severity": 2
+    },
+    {
+      "column": 1,
+      "endColumn": 36,
+      "endLine": 21,
+      "file": "test-cases/eslint-snippets/fixture/portable-assertions/parameters.test.mts",
+      "line": 21,
+      "message": "Assertion cannot fail: it compares a literal or the same value against itself. Assert on the behavior under test instead.",
+      "messageId": "same-value",
+      "ruleId": "no-mistakes/test-no-unfailable-assertion",
+      "severity": 2
+    },
+    {
+      "column": 1,
+      "endColumn": 54,
+      "endLine": 22,
+      "file": "test-cases/eslint-snippets/fixture/portable-assertions/parameters.test.mts",
+      "line": 22,
+      "message": "Assertion cannot fail: it compares a literal or the same value against itself. Assert on the behavior under test instead.",
+      "messageId": "same-value",
+      "ruleId": "no-mistakes/test-no-unfailable-assertion",
+      "severity": 2
+    },
+    {
+      "column": 1,
+      "endColumn": 42,
+      "endLine": 23,
+      "file": "test-cases/eslint-snippets/fixture/portable-assertions/parameters.test.mts",
+      "line": 23,
+      "message": "Assertion cannot fail: it compares a literal or the same value against itself. Assert on the behavior under test instead.",
+      "messageId": "same-value",
+      "ruleId": "no-mistakes/test-no-unfailable-assertion",
+      "severity": 2
+    },
+    {
       "column": 29,
       "endColumn": 43,
       "endLine": 4,
@@ -458,6 +524,48 @@
       "file": "test-cases/eslint-snippets/fixture/portable-assertions/extensions.spec.ts",
       "line": 39,
       "message": "toThrow observes synchronous errors. Await expect(promise).rejects.toThrow() for rejection or assert fulfillment with resolves."
+    },
+    {
+      "code": "no-mistakes(playwright-no-meta-chord)",
+      "column": 20,
+      "file": "test-cases/eslint-snippets/fixture/portable-assertions/parameters.test.mts",
+      "line": 6,
+      "message": "Use ControlOrMeta instead of Meta in portable Playwright shortcuts."
+    },
+    {
+      "code": "no-mistakes(test-no-async-to-throw)",
+      "column": 3,
+      "file": "test-cases/eslint-snippets/fixture/portable-assertions/parameters.test.mts",
+      "line": 14,
+      "message": "toThrow observes synchronous errors. Await expect(promise).rejects.toThrow() for rejection or assert fulfillment with resolves."
+    },
+    {
+      "code": "no-mistakes(test-no-async-to-throw)",
+      "column": 3,
+      "file": "test-cases/eslint-snippets/fixture/portable-assertions/parameters.test.mts",
+      "line": 15,
+      "message": "toThrow observes synchronous errors. Await expect(promise).rejects.toThrow() for rejection or assert fulfillment with resolves."
+    },
+    {
+      "code": "no-mistakes(test-no-unfailable-assertion)",
+      "column": 1,
+      "file": "test-cases/eslint-snippets/fixture/portable-assertions/parameters.test.mts",
+      "line": 21,
+      "message": "Assertion cannot fail: it compares a literal or the same value against itself. Assert on the behavior under test instead."
+    },
+    {
+      "code": "no-mistakes(test-no-unfailable-assertion)",
+      "column": 1,
+      "file": "test-cases/eslint-snippets/fixture/portable-assertions/parameters.test.mts",
+      "line": 22,
+      "message": "Assertion cannot fail: it compares a literal or the same value against itself. Assert on the behavior under test instead."
+    },
+    {
+      "code": "no-mistakes(test-no-unfailable-assertion)",
+      "column": 1,
+      "file": "test-cases/eslint-snippets/fixture/portable-assertions/parameters.test.mts",
+      "line": 23,
+      "message": "Assertion cannot fail: it compares a literal or the same value against itself. Assert on the behavior under test instead."
     },
     {
       "code": "no-mistakes(test-no-async-to-throw)",

@@ -104,7 +104,7 @@ pub fn matches_route_segments(route_segs: &[&str], dest_segs: &[&str]) -> bool {
     }
 
     let prefix_len = route_segs.len().saturating_sub(1);
-    let min_extra = if last_seg.starts_with("[[") { 0 } else { 1 };
+    let min_extra = usize::from(!last_seg.starts_with("[["));
     let prefix_segs = &route_segs[..prefix_len];
     dest_segs.len() >= prefix_len + min_extra
         && prefix_segs

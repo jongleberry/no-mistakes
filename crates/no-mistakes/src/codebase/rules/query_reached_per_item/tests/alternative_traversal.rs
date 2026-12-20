@@ -151,7 +151,7 @@ fn a_plain_import_replacement_adds_nontransaction_evidence_to_the_physical_call(
             other => panic!("unexpected candidate: {other:?}"),
         })
         .collect::<Vec<_>>();
-    exports.sort();
+    exports.sort_unstable();
     assert_eq!(exports, ["primary.transaction", "read"]);
     assert!(!site.has_unknown_target());
     let source = std::fs::read_to_string(root.join("src/entry.mts")).unwrap();

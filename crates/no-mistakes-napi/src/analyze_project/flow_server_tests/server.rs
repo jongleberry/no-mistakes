@@ -114,8 +114,10 @@ fn server_contracts_napi_honors_roots_scope() {
 
 #[test]
 fn nestjs_query_contract_reports_only_the_unknown_key() {
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases/ast-snippets/server-routes/fixture/nest-query");
+    let root = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/ast-snippets/server-routes/fixture/nest-query"
+    );
     let output = crate::server_contracts_json_impl(crate::options::test_json_arg(
         json!({ "root": root }).to_string(),
     ))

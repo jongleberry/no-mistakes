@@ -78,13 +78,13 @@ const fixtures = resolve(root, "test-cases");
 const configPath = "oxlint-rule-parity.json";
 const { overrides } = JSON.parse(readFileSync(resolve(fixtures, configPath), "utf8"));
 
-function lintWithOxlint(files) {
+function lintWithOxlint(files, cwd = fixtures, config = configPath) {
   const result = spawnSync(
     process.execPath,
     [
       resolve(root, "node_modules/oxlint/bin/oxlint"),
       "--config",
-      configPath,
+      config,
       "--format",
       "json",
       "--no-ignore",
@@ -92,7 +92,7 @@ function lintWithOxlint(files) {
       "2",
       ...files,
     ],
-    { cwd: fixtures, encoding: "utf8", timeout: 15_000 },
+    { cwd, encoding: "utf8", timeout: 15_000 },
   );
   expect(result.error, result.stderr).toBeUndefined();
   expect(result.status, result.stdout + result.stderr).toBe(1);
@@ -160,10 +160,30 @@ it("snapshots saved rule diagnostics from ESLint and Oxlint", async () => {
 
 it.each([
   ["no-object-assign-error", { constructors: ["ServiceFailure"] }],
-  ["no-sequential-independent-awaits", { minRun: 2, ignoreCallees: ["requireAdmin"] }],
+  [
+    "no-sequential-independent-awaits",
+    { minRun: 2, ignoreCallees: ["checkAccess", { source: "./auth", imported: "requireAdmin" }] },
+  ],
   ["pagination-no-exact-limit-has-next", { names: ["nextPage"] }],
 ])("snapshots ESLint diagnostics for %s", async (rule, options) => {
   await expect(savedRuleFixtureSnapshot(rule, options)).toMatchFileSnapshot(
     `snapshots/${rule}.snap`,
   );
+});
+
+it("checks client methods by imported binding under the configured root", async () => {
+  const rule = "no-banned-import-outside-allowed-paths";
+  const cwd = resolve(fixtures, "eslint-plugin", rule, "fixture");
+  const files = ["backend/api/example.mts", "backend/api/bindings.mts"];
+  const config = "client-methods.json";
+  const { rules } = JSON.parse(readFileSync(resolve(cwd, config), "utf8"));
+  const findings = lintWithOxlint(files, cwd, config);
+  for (const file of files) {
+    const source = readFileSync(resolve(cwd, file), "utf8");
+    const eslint = pluginFindings(source, rule, rules[`no-mistakes/${rule}`][1], file);
+    const oxlint = findings.filter((finding) => finding.file === file);
+    expect(oxlint.map(({ line }) => line)).toEqual(file === files[0] ? [2] : [3, 4]);
+    expect(eslint.map(({ line }) => line)).toEqual(oxlint.map(({ line }) => line));
+  }
+  await expect(snapshotDocument(findings)).toMatchFileSnapshot("snapshots/client-methods.snap");
 });

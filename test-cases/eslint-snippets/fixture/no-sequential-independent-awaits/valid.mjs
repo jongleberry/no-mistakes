@@ -55,3 +55,13 @@ async function shortCircuitGuard() {
   await (enabled && second());
   await third();
 }
+async function route(params) {
+  await params;
+  await read();
+  await refresh();
+}
+async function member(route) {
+  await first();
+  await route.params;
+  await second();
+}

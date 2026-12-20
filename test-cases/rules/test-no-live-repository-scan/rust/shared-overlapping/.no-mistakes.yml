@@ -1,0 +1,29 @@
+version: 2
+unanalyzable: advise
+rules:
+  - rule: test-no-live-repository-scan
+    scope: repository
+    include:
+      - "**/*.rs"
+    options:
+      language: rust
+      fixtureDirs:
+        - fixtures
+      entrypoints:
+        - PreparedGenericChecks::new
+  - rule: test-no-live-repository-scan
+    scope: repository
+    include:
+      - "src/**/*.rs"
+    options:
+      language: rust
+      fixtureDirs:
+        - fixtures
+      entrypoints:
+        - PreparedGenericChecks::new
+  - rule: test-correspondence
+    scope: repository
+    include: ["src/**/*.rs"]
+    options:
+      language: rust
+      direction: test-to-source

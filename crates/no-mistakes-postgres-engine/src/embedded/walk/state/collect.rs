@@ -1,4 +1,5 @@
-use super::super::{executors::MemberQueryProof, imported, namespace_imports};
+use super::super::executors::MemberQueryProof;
+use super::super::{const_literals::LiteralObjects, imported, namespace_imports};
 use super::{collected::with_wrappers, CollectedCalls, ForwardedState, ScopeVisitor};
 use crate::embedded::{
     bindings::sql_statement_type_bindings, helpers, relative::PendingRelativeSpan,
@@ -17,9 +18,7 @@ pub(crate) fn collect_calls<'a>(
     demand: SqlProjectionDemand,
 ) -> CollectedCalls {
     let SqlProjectionDemand {
-        head_calls_only,
-        exact_sql_origins,
-        ratchet_member_sql,
+        head_calls_only, ..
     } = demand;
     let imported_namespace_names = namespace_imports::configured_namespaces(program, options);
     let imported_value_origins = namespace_imports::configured_values(program, options, bindings);
@@ -53,8 +52,8 @@ pub(crate) fn collect_calls<'a>(
         stable_parameter_fields: Default::default(),
         scalar_literals: Default::default(),
         head_calls_only,
-        exact_sql_origins: exact_sql_origins || options.exact_constant_origins,
-        ratchet_member_sql,
+        exact_sql_origins: demand.exact_sql_origins || options.exact_constant_origins,
+        ratchet_member_sql: demand.ratchet_member_sql,
         source,
         configured_module: options.import_specifier.clone(),
         executor_options: options,
@@ -118,7 +117,7 @@ pub(crate) fn collect_calls<'a>(
         sql_statement_types: sql_statement_type_bindings(program),
         unproven_member_queries: Vec::new(),
         transaction_options: Default::default(),
-        literal_objects: super::super::const_literals::LiteralObjects::default(),
+        literal_objects: LiteralObjects::trusting(demand.trust_exported_literals),
         vitest_it_imports,
         finite_cases: Vec::new(),
         guarded_cases: Vec::new(),

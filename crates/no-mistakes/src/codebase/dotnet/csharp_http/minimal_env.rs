@@ -138,3 +138,38 @@ pub(super) fn visit_var_decl(
         env.insert(name.to_string(), state);
     }
 }
+
+pub(super) fn endpoint_scope(
+    func: Node<'_>,
+    arg: Node<'_>,
+    source: &str,
+    env: &HashMap<String, BuilderState>,
+) -> HashMap<String, BuilderState> {
+    let mut scope = env.clone();
+    if arg.kind() == "lambda_expression"
+        && func
+            .child_by_field_name("name")
+            .is_some_and(|n| &source[n.byte_range()] == "UseEndpoints")
+        && func.child_by_field_name("expression").is_some_and(|recv| {
+            matches!(
+                eval_builder_expr(recv, source, env),
+                BuilderState::Prefix(_)
+            )
+        })
+    {
+        let name = arg.child_by_field_name("parameters").and_then(|params| {
+            if params.kind() == "implicit_parameter" {
+                Some(params)
+            } else {
+                params.named_child(0)?.child_by_field_name("name")
+            }
+        });
+        if let Some(name) = name {
+            scope.insert(
+                source[name.byte_range()].to_owned(),
+                BuilderState::Prefix(String::new()),
+            );
+        }
+    }
+    scope
+}

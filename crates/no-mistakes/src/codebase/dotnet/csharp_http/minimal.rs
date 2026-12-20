@@ -1,7 +1,7 @@
 use super::helpers::{invocation_args, is_handler_expr, line_of, string_literal_value};
 use super::minimal_env::{
-    collect_helpers, eval_builder_expr, seed_method_params, visit_var_decl, BuilderState,
-    HelperMethod,
+    collect_helpers, endpoint_scope, eval_builder_expr, seed_method_params, visit_var_decl,
+    BuilderState, HelperMethod,
 };
 use crate::codebase::lang_frontends::{join_route_prefix, normalize_route_path, NativeRouteFact};
 use std::collections::HashMap;
@@ -74,6 +74,7 @@ fn visit_stmt(
             let mut cursor = node.walk();
             for child in node.named_children(&mut cursor) {
                 if child.kind() == "variable_declaration" {
+                    visit_stmt(child, source, helpers, env, depth, out);
                     visit_var_decl(child, source, env);
                 }
             }
@@ -110,9 +111,6 @@ fn handle_invocation(
             return;
         }
     }
-    if depth >= 4 {
-        return;
-    }
     let callee = match func.kind() {
         "identifier" => source.get(func.byte_range()),
         "member_access_expression" => func
@@ -121,8 +119,17 @@ fn handle_invocation(
         _ => None,
     };
     let Some(helper) = callee.and_then(|c| helpers.get(c)) else {
+        let mut scope = env.clone();
+        visit_stmt(func, source, helpers, &mut scope, depth, out);
+        for arg in args {
+            let mut local = endpoint_scope(func, arg, source, env);
+            visit_stmt(arg, source, helpers, &mut local, depth, out);
+        }
         return;
     };
+    if depth >= 4 {
+        return;
+    }
     let Some(arg) = args.get(helper.param_index) else {
         return;
     };

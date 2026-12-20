@@ -78,6 +78,13 @@ fn eval_builder_call(
             BuilderState::NotBuilder
         };
     }
+    if matches!(member, "WithTags" | "WithName" | "RequireAuthorization") {
+        return func
+            .child_by_field_name("expression")
+            .map_or(BuilderState::Tainted, |recv| {
+                eval_builder_expr(recv, source, env)
+            });
+    }
     if member == "MapGroup" {
         let Some(recv) = func.child_by_field_name("expression") else {
             return BuilderState::Tainted;

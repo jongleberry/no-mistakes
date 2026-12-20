@@ -54,6 +54,11 @@ fn native_http_evidence_routes_are_typed_and_swift_is_opt_in() {
 
     for (file, verb, path) in [
         ("Program.cs", "GET", "/api/v1/extra"),
+        ("Program.cs", "GET", "/named"),
+        ("Program.cs", "POST", "/callback"),
+        ("Program.cs", "GET", "/block"),
+        ("Program.cs", "GET", "/tagged/list"),
+        ("Program.cs", "PUT", "/assigned"),
         ("routes.go", "GET", "/separate"),
         ("routes.go", "POST", "/wrapped"),
         ("routes.rs", "GET", "/prefix/local"),

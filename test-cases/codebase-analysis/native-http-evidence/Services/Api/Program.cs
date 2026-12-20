@@ -8,6 +8,13 @@ static void MapOrderRoutes(RouteGroupBuilder group)
     group.MapPost("/orders", CreateOrder);
 }
 
+app.MapGet("/named", CreateOrder).WithName("Orders").RequireAuthorization();
+app.UseEndpoints(routes => routes.MapPost("/callback", CreateOrder));
+app.UseEndpoints((other) => { other.MapGet("/block", CreateOrder); });
+var tagged = app.MapGroup("/tagged").WithTags("Orders");
+tagged.MapGet("/list", CreateOrder);
+var endpoint = app.MapPut("/assigned", CreateOrder);
+
 var api = app.MapGroup("/api");
 var v1 = api.MapGroup("/v1");
 MapOrderRoutes(v1);

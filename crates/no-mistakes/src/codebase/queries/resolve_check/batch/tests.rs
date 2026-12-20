@@ -100,6 +100,11 @@ fn compute_many_groups_resolvers_by_tsconfig_and_shares_prepared_visibility() {
         "{work:#?}"
     );
     assert_eq!(
+        work.get("resolver.visible_preparation_requests"),
+        Some(&1),
+        "{work:#?}"
+    );
+    assert_eq!(
         work.get("resolver.visible_preparations"),
         Some(&1),
         "{work:#?}"
@@ -121,6 +126,11 @@ fn compute_many_groups_resolvers_by_tsconfig_and_shares_prepared_visibility() {
     assert_eq!(reports.len(), 5);
     assert_eq!(
         work.get("resolver.scope_cache_requests"),
+        Some(&1),
+        "{work:#?}"
+    );
+    assert_eq!(
+        work.get("resolver.visible_preparation_requests"),
         Some(&1),
         "{work:#?}"
     );
@@ -150,6 +160,11 @@ fn compute_many_groups_resolvers_by_tsconfig_and_shares_prepared_visibility() {
     assert_eq!(
         work.get("resolver.scope_cache_requests"),
         Some(&2),
+        "{work:#?}"
+    );
+    assert_eq!(
+        work.get("resolver.visible_preparation_requests"),
+        Some(&1),
         "{work:#?}"
     );
     assert_eq!(

@@ -4,7 +4,7 @@ pub mod finite_set_plan;
 pub mod graph_plan;
 pub mod prepared;
 pub mod results;
-mod run_all;
+pub(crate) mod run_all;
 
 pub use no_mistakes::config::v2::schema::{CatalogConflictTreatment, CatalogConflicts};
 pub use results::{empty_results, json_value, skills, CheckResults};

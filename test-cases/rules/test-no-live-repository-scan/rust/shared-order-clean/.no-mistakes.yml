@@ -1,0 +1,28 @@
+version: 2
+unanalyzable: advise
+rules:
+  - rule: test-correspondence
+    scope: repository
+    include: ["src/**/*.rs"]
+    options:
+      language: rust
+      direction: test-to-source
+  - rule: test-no-live-repository-scan
+    scope: repository
+    include:
+      - "**/*.rs"
+    options:
+      language: rust
+      fixtureDirs:
+        - fixtures
+      entrypoints:
+        - PreparedGenericChecks::new
+  - rule: version-pin-consistency
+    scope: repository
+    options:
+      sourceFile: versions.json
+      sourceKey: tool
+      anchors:
+        - file: README.md
+          pattern: 'tool=([0-9.]+)'
+          label: tool

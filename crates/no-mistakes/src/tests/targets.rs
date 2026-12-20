@@ -1,6 +1,7 @@
+use super::prepared_plan::test_runner as runner_for;
 use crate::tests::{TargetsArgs, TargetsFormat, TestFramework};
 use anyhow::{bail, Context, Result};
-use no_mistakes::codebase::test_discovery::{discover_tests, TestExecutionTarget, TestRunner};
+use no_mistakes::codebase::test_discovery::{discover_tests, TestExecutionTarget};
 use no_mistakes::config::v2::load_v2_config;
 use serde::Serialize;
 use std::collections::BTreeMap;
@@ -159,40 +160,6 @@ fn relative_slash(root: &Path, path: &Path) -> String {
     )
 }
 
-fn runner_for(framework: TestFramework) -> TestRunner {
-    match framework {
-        TestFramework::Dotnet => TestRunner::Dotnet,
-        TestFramework::Vitest => TestRunner::Vitest,
-        TestFramework::Playwright => TestRunner::Playwright,
-        TestFramework::Swift => TestRunner::Swift,
-        TestFramework::Python => TestRunner::Python,
-        TestFramework::Go => TestRunner::Go,
-        TestFramework::Cargo => TestRunner::Cargo,
-        TestFramework::Rails => TestRunner::Rails,
-        TestFramework::Php => TestRunner::Php,
-        TestFramework::Java => TestRunner::Java,
-        TestFramework::Kotlin => TestRunner::Kotlin,
-        TestFramework::Elixir => TestRunner::Elixir,
-        TestFramework::Dart => TestRunner::Dart,
-        TestFramework::Jest => TestRunner::Jest,
-    }
-}
-
 fn framework_name(framework: TestFramework) -> &'static str {
-    match framework {
-        TestFramework::Dotnet => "dotnet",
-        TestFramework::Vitest => "vitest",
-        TestFramework::Playwright => "playwright",
-        TestFramework::Swift => "swift",
-        TestFramework::Python => "python",
-        TestFramework::Go => "go",
-        TestFramework::Cargo => "cargo",
-        TestFramework::Rails => "rails",
-        TestFramework::Php => "php",
-        TestFramework::Java => "java",
-        TestFramework::Kotlin => "kotlin",
-        TestFramework::Elixir => "elixir",
-        TestFramework::Dart => "dart",
-        TestFramework::Jest => "jest",
-    }
+    runner_for(framework).as_str()
 }

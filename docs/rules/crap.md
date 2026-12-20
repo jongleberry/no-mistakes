@@ -3,7 +3,7 @@
 ## Why and when
 
 CRAP (Change Risk Anti-Patterns) highlights functions with branching that tests
-leave uncovered. The opt-in rule works for JavaScript, TypeScript, and Rust.
+leave uncovered. The opt-in rule works for JavaScript, TypeScript, Rust, C# and Swift.
 
 ## What it catches
 

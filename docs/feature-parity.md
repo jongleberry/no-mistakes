@@ -7,13 +7,13 @@ TS/JS graph queries and test planning follow direct literal
 the same graph in CLI and Node requests.
 
 The opt-in [`complexity`](rules/complexity.md) rule computes per-function
-McCabe cyclomatic complexity for TS/JS (`oxc`, reusing the single shared parse)
-and Rust (`syn`) with optional `fileMax` totals in check reports, per-folder `thresholds`, committed `baselineFile` and
+McCabe cyclomatic complexity for TS/JS (`oxc`, reusing the single shared parse),
+Rust (`syn`), C# and Swift (`tree-sitter`) with optional `fileMax` totals in check reports, per-folder `thresholds`, committed `baselineFile` and
 inline `exceptions` ratchets, and configurable `countOptionalChaining` across
 Rust, CLI `check`, async Node `check()`, `analyzeProject()` check reports, and
 the async `complexity()` programmatic API.
 
-The opt-in [`crap`](rules/crap.md) rule scores per-function TS/JS and Rust
+The opt-in [`crap`](rules/crap.md) rule scores per-function TS/JS, Rust, C# and Swift
 complexity against LCOV line coverage in CLI and async Node check reports.
 
 [`duplication`](rules/duplication.md) detects within-language clones across
@@ -536,7 +536,7 @@ per-language surface when those stacks are configured.
 
 | Domain                  | Module graph                                   | Test plan                                                                | HTTP routes                                                                             | Queues                                                                            | Status                           |
 | ----------------------- | ---------------------------------------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | -------------------------------- |
-| TypeScript / JavaScript | yes                                            | Vitest, Playwright, Jest                                                 | Express, Hono, Koa, Fastify, NestJS, Next.js, Remix file routes                         | BullMQ, glide-mq; Kafka static topics                                             | shipped (tRPC procedures opt-in) |
+| TypeScript / JavaScript | yes                                            | Vitest, Playwright, Jest, Bun, Node                                      | Express, Hono, Koa, Fastify, NestJS, Next.js, Remix file routes                         | BullMQ, glide-mq; Kafka static topics                                             | shipped (tRPC procedures opt-in) |
 | Swift                   | `swift-import`, `swift-ref`, `swift-package`   | `tests plan swift`, semantic `Package.swift` / `Package.resolved` impact | opt-in Vapor/Hummingbird routes (`projects.*.routes`); client `http` edges | declined: no documented language-specific producer or worker                      | shipped (v1 + HTTP + test lint)  |
 | .NET / C#               | `dotnet-using`, `dotnet-ref`, `dotnet-project` | `tests plan dotnet`, semantic project / central NuGet / lock impact      | ASP.NET minimal APIs (`MapGroup`, helpers) + `[Route]`/`[HttpGet]` AST + `HttpClient` AST | declined: no documented language-specific producer or worker                      | shipped (v1 + HTTP + test lint)  |
 | Python, Django, Celery  | `python-import`, `python-ref`                  | `tests plan python`                                                      | Django `path(`, Flask, FastAPI                                                          | Celery `.delay(` / `@shared_task`                                                 | shipped (v1 extractors + plan)   |

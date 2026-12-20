@@ -10,7 +10,6 @@ pub(super) fn visit_call(
     node: Node<'_>,
     source: &str,
     urls: &HashMap<String, String>,
-    request_urls: &HashMap<String, (String, usize)>,
     calls: &mut Vec<NativeHttpCallFact>,
     endpoints: &mut Vec<String>,
 ) {
@@ -36,8 +35,7 @@ pub(super) fn visit_call(
         }
     }
     if let Some(path) = url_string_arg(node, source) {
-        let in_request =
-            request_urls.values().any(|(p, _)| p == &path) || urls.values().any(|p| p == &path);
+        let in_request = urls.values().any(|p| p == &path);
         if !in_request {
             calls.push(NativeHttpCallFact {
                 method: "*".to_string(),
@@ -94,4 +92,52 @@ fn client_verb(name: &str) -> Option<&'static str> {
         "delete" => Some("DELETE"),
         _ => None,
     }
+}
+
+pub(super) fn session_parameters(
+    node: Node<'_>,
+    source: &str,
+) -> std::collections::HashSet<String> {
+    node.named_children(&mut node.walk())
+        .filter(|n| n.kind() == "parameter")
+        .filter_map(|param| {
+            let mut name = None;
+            for child in param.named_children(&mut param.walk()) {
+                let text = &source[child.byte_range()];
+                match child.kind() {
+                    "simple_identifier" => name = Some(text.to_owned()),
+                    "user_type" if matches!(text, "URLSession" | "Foundation.URLSession") => {
+                        return name
+                    }
+                    _ => {}
+                }
+            }
+            None
+        })
+        .collect()
+}
+
+pub(super) fn sent_request<'a>(
+    node: Node<'a>,
+    callee: Node<'a>,
+    source: &str,
+    sessions: &std::collections::HashSet<String>,
+) -> Option<Node<'a>> {
+    let (recv, member) = navigation_parts(callee, source)?;
+    let receiver = &source[recv.byte_range()];
+    if !matches!(
+        receiver,
+        "URLSession.shared" | "Foundation.URLSession.shared"
+    ) && !sessions.contains(receiver)
+    {
+        return None;
+    }
+    let label = match member.as_str() {
+        "dataTask" | "downloadTask" | "uploadTask" => "with",
+        "data" | "download" | "upload" | "bytes" => "for",
+        _ => return None,
+    };
+    let args = labeled_args(node, source);
+    let (name, value) = args.first()?;
+    (name.as_deref() == Some(label)).then_some(*value)
 }

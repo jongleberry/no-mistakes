@@ -6,6 +6,7 @@ use crate::codebase::ts_source::relative_slash_path;
 use crate::config::v2::NoMistakesConfig;
 use crate::fx::{FxHashMap, FxHashSet};
 use anyhow::Result;
+use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde::Deserialize;
 use std::collections::HashSet;
@@ -82,7 +83,7 @@ pub(crate) fn check(
     sources: Option<&crate::codebase::ts_source::SourceStore>,
     inferred: Option<&crate::codebase::config::InferredRoots>,
     session: Option<&crate::codebase::analysis_session::AnalysisSession>,
-) -> Result<Vec<RuleFinding>> {
+) -> Result<AnalysisDiagnostics> {
     let files = shared.graph_file_universe();
     let mut loading: FxHashMap<&Path, &Path> = FxHashMap::default();
     for file in files.iter().filter(|file| route_stem(file) == Some("loading")) {
@@ -94,6 +95,7 @@ pub(crate) fn check(
         }
     }
     let mut findings = Vec::new();
+    let mut suppressed = Vec::new();
     let mut inferred = inferred.cloned().unwrap_or_default();
     for rule in config.rule_applications(RULE_ID) {
         let options: Options = rule.strict_rule_options()?;
@@ -145,7 +147,15 @@ pub(crate) fn check(
                 .resolve_exported_callable_root(file, "default")
                 .unwrap_or_default();
             if entries.is_empty() {
-                prerequisites::check_factory(graph, shared, sources, file, session)?;
+                prerequisites::check_factory(
+                    root,
+                    graph,
+                    shared,
+                    file,
+                    sources,
+                    session,
+                    &mut suppressed,
+                )?;
             }
             let message = rule.message.as_deref().unwrap_or(
                 "Navigation can interrupt after streaming starts, leaving status 200. Move the check above the loading boundary or move the boundary below it.",
@@ -194,5 +204,11 @@ pub(crate) fn check(
         prerequisites::register(graph, shared, &selected, session)?;
     }
     super::sort_findings(&mut findings);
-    Ok(findings)
+    suppressed.sort();
+    suppressed.dedup();
+    Ok(AnalysisDiagnostics {
+        findings,
+        advisories: Vec::new(),
+        suppressed,
+    })
 }

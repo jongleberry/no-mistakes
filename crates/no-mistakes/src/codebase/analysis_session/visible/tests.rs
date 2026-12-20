@@ -303,3 +303,36 @@ fn standalone_prepared_normalization_reuses_unchanged_path_storage() {
     let owner = PreparedVisible::new(crate::fx::PathSet::from_iter([root.join("utils.mts")]));
     assert!(Arc::ptr_eq(owner.paths_arc(), &owner.normalized_visible()));
 }
+
+#[test]
+fn prepared_visible_counts_real_preparations_separately_from_lookups() {
+    let root = fixture_root();
+    let scope_a = crate::fx::PathSet::from_iter([root.join("consumer.mts")]);
+    let scope_b = crate::fx::PathSet::from_iter([root.join("utils.mts")]);
+    let observer = crate::diagnostics::InvocationObserver::new(true);
+    let session = AnalysisSession::new(Some(observer.clone()));
+    let counts = || {
+        let work = observer.snapshot().work;
+        (
+            work.get("resolver.visible_preparation_requests")
+                .copied()
+                .unwrap_or(0),
+            work.get("resolver.visible_preparations")
+                .copied()
+                .unwrap_or(0),
+        )
+    };
+
+    let first = session.prepared_visible(&scope_a);
+    assert_eq!(counts(), (1, 1));
+    let first_hit = session.prepared_visible(&scope_a);
+    assert!(Arc::ptr_eq(&first, &first_hit));
+    assert_eq!(counts(), (2, 1));
+
+    let second = session.prepared_visible(&scope_b);
+    assert!(!Arc::ptr_eq(&first, &second));
+    assert_eq!(counts(), (3, 2));
+    let second_hit = session.prepared_visible(&scope_b);
+    assert!(Arc::ptr_eq(&second, &second_hit));
+    assert_eq!(counts(), (4, 2));
+}

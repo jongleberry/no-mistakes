@@ -11,6 +11,7 @@ use no_mistakes::codebase::dependencies::TraverseArgs;
 mod context;
 mod dispatch;
 mod options;
+mod scheduling;
 mod types;
 
 use dispatch::{
@@ -108,21 +109,21 @@ fn analyze_project_with_context(
     context: &context::AnalyzeProjectContext,
 ) -> AnyhowResult<AnalyzeProjectResult> {
     let observer = no_mistakes::diagnostics::current();
-    let reports = options
-        .reports
-        .par_iter()
-        .map(|request| {
-            no_mistakes::diagnostics::with_observer(observer.clone(), || {
-                run_report(request, options, context).map(|result| AnalyzeReportResult {
-                    id: request.id.clone(),
-                    report_type: request.report_type.clone(),
-                    result,
-                })
+    let run = |request: &AnalyzeReportRequest| {
+        no_mistakes::diagnostics::with_observer(observer.clone(), || {
+            run_report(request, options, context).map(|result| AnalyzeReportResult {
+                id: request.id.clone(),
+                report_type: request.report_type.clone(),
+                result,
             })
         })
-        .collect::<Vec<_>>();
+    };
+    let reports = if options.reports.iter().any(scheduling::uses_language_facts) {
+        scheduling::run_reports(&options.reports, run)
+    } else {
+        options.reports.par_iter().map(run).collect::<Vec<_>>()
+    };
     let reports = reports.into_iter().collect::<AnyhowResult<Vec<_>>>()?;
-
     Ok(AnalyzeProjectResult { reports })
 }
 

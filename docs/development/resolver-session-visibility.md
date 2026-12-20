@@ -32,6 +32,10 @@ within this owner.
 
 Verbose diagnostics add these request work counters:
 
+- `resolver.visible_preparation_requests`: lookups made through
+  `prepared_visible`, including registry hits.
+- `resolver.visible_preparations`: distinct visibility projections collected
+  after a registry miss.
 - `resolver.visible_normalizations`: distinct visibility projections normalized.
 - `resolver.visible_canonicalize_calls`: actual path canonicalization attempts,
   including failures; overlapping projections reuse those attempts.

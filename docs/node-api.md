@@ -4,6 +4,8 @@ The Node package exposes the same Rust analysis as the CLI. Applications
 receive structured reports directly, without subprocess startup or output
 parsing. Async calls keep CPU-intensive analysis off the JavaScript event loop.
 
+`complexity()` returns per-function McCabe scores for JavaScript, TypeScript, Rust, C# and Swift. The CLI and async `check()` and `analyzeProject()` check reports use the same scores for `complexity` and coverage-based `crap` findings.
+
 `postgresLockInventory()` returns the same report as `postgres lock-inventory`.
 With reason tracking enabled, optional `reasonCounts` summarizes declared
 categories. Site fields `reasonCategory` and `other` expose the category and
@@ -36,6 +38,9 @@ Standalone and batched checks retain PostgreSQL migration evidence when
 an optional catalog is absent. Both reports identify the missing file.
 
 DynamoDB budget reports include per-scenario access patterns grouped by operation, table and index. Incomplete count totals are nullable. A reported minimum can prove that a cap was exceeded even when the exact total is unknown.
+
+For Bun and Node, `testsPlan()` accepts `framework: "bun"` or `framework: "node"`
+and returns the same selected files and execution targets as the CLI.
 
 For Swift and .NET, `testsPlan()` returns class filters in each selected
 file's target arguments. A selected file with `fullSuite: true` keeps the

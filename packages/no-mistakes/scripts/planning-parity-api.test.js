@@ -227,3 +227,28 @@ test("Swift class candidates retain inherited Void aliases", { skip: !compiled }
   );
   assert.equal(direct[0].targets[0].project, "AppTests");
 });
+
+test(
+  "runtime plans select configured files through the shared graph",
+  { skip: !compiled },
+  async () => {
+    const { testsPlan, impactedChecks } = require("../index.js");
+    const root = join(repository, "test-cases/codebase-analysis/runtime-test-plan/fixture");
+    const impact = await impactedChecks({ root, changedFiles: ["src/value.js"] });
+    assert.deepEqual(
+      impact.checks.map((check) => check.name),
+      ["bun", "node"],
+    );
+    for (const [framework, files] of [
+      ["bun", ["unit/second.spec.ts", "unit/value.test.ts"]],
+      ["node", ["native/check.mjs"]],
+    ]) {
+      const report = await testsPlan({ root, framework, changedFiles: ["src/value.js"] });
+      assert.deepEqual(
+        report.selectedTests.map((entry) => entry.testFile),
+        files,
+      );
+      assert.equal(report.fallbackTriggered, false);
+    }
+  },
+);

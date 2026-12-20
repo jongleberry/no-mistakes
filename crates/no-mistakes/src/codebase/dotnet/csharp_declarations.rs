@@ -121,7 +121,7 @@ fn record_named(
     }
 }
 
-fn enclosing_type_name(mut node: Node<'_>, source: &str) -> Option<String> {
+pub(super) fn enclosing_type_name(mut node: Node<'_>, source: &str) -> Option<String> {
     while let Some(parent) = node.parent() {
         if matches!(
             parent.kind(),
@@ -159,15 +159,16 @@ fn collect_const_declarators(field_node: Node<'_>, source: &str, sink: &mut Decl
 }
 
 fn is_accessible(node: Node<'_>, source: &str) -> bool {
-    let mut cursor = node.walk();
-    let found = node.named_children(&mut cursor).any(|child| {
-        child.kind() == "modifier"
-            && matches!(
-                &source[child.byte_range()],
-                "public" | "internal" | "protected"
-            )
-    });
-    found
+    if node
+        .parent()
+        .and_then(|body| body.parent())
+        .is_some_and(|owner| owner.kind() == "interface_declaration")
+    {
+        return !has_modifier(node, source, "private");
+    }
+    ["public", "internal", "protected"]
+        .iter()
+        .any(|modifier| has_modifier(node, source, modifier))
 }
 
 fn has_modifier(node: Node<'_>, source: &str, expected: &str) -> bool {

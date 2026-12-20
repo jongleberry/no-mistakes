@@ -2,6 +2,7 @@ use super::batch::{collect_demand, BatchCheckFactRequest, CollectedDemand, FactD
 use super::{CheckFactPlan, PlaywrightFactPlan};
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::ts_resolver::ScopedImportResolver;
+use crate::codebase::{ts_resolver::ImportResolution, workspace_resolution::WorkspaceLoadKind};
 use crate::fx::PathSet;
 use rayon::prelude::*;
 use std::collections::{BTreeMap, BTreeSet};
@@ -153,7 +154,13 @@ pub(super) fn collect(
                     )
                 });
                 let target = resolver.resolve(specifier, &result.0).or_else(|| {
-                    workspace.resolve_specifier_from_file_visible(specifier, &result.0, &visible)
+                    resolver.workspace_target(
+                        workspace,
+                        specifier,
+                        &result.0,
+                        &visible,
+                        WorkspaceLoadKind::Import,
+                    )
                 });
                 if let Some(target) = target.filter(|target| demands.contains_key(target)) {
                     pending.insert(target);

@@ -356,6 +356,36 @@
     "options": null
   },
   {
+    "file": "postgres-no-external-call-while-holding-client/import-equals-allowed.ts",
+    "findings": [],
+    "kind": "valid",
+    "options": [
+      {
+        "allowReceivers": [
+          "allowedApi"
+        ],
+        "externalModules": [
+          "service"
+        ]
+      }
+    ]
+  },
+  {
+    "file": "postgres-no-external-call-while-holding-client/import-equals-external.ts",
+    "findings": [],
+    "kind": "valid",
+    "options": [
+      {
+        "allowModules": [
+          "service"
+        ],
+        "externalModules": [
+          "service"
+        ]
+      }
+    ]
+  },
+  {
     "file": "postgres-no-external-call-while-holding-client/straight-fetch.js",
     "findings": [
       {
@@ -390,5 +420,62 @@
     ],
     "kind": "invalid",
     "options": null
+  },
+  {
+    "file": "postgres-no-external-call-while-holding-client/import-equals-external.ts",
+    "findings": [
+      {
+        "column": 9,
+        "endColumn": 14,
+        "endLine": 11,
+        "file": "postgres-no-external-call-while-holding-client/import-equals-external.ts",
+        "line": 11,
+        "message": "This awaited call to api keeps client checked out. Release the client before the call. A slow call outside Postgres pins a pooled connection until it finishes.",
+        "messageId": "externalCall",
+        "ruleId": "no-mistakes/postgres-no-external-call-while-holding-client",
+        "severity": 2
+      },
+      {
+        "column": 9,
+        "endColumn": 19,
+        "endLine": 17,
+        "file": "postgres-no-external-call-while-holding-client/import-equals-external.ts",
+        "line": 17,
+        "message": "This awaited call to send keeps client checked out. Release the client before the call. A slow call outside Postgres pins a pooled connection until it finishes.",
+        "messageId": "externalCall",
+        "ruleId": "no-mistakes/postgres-no-external-call-while-holding-client",
+        "severity": 2
+      },
+      {
+        "column": 9,
+        "endColumn": 27,
+        "endLine": 23,
+        "file": "postgres-no-external-call-while-holding-client/import-equals-external.ts",
+        "line": 23,
+        "message": "This awaited call to send keeps client checked out. Release the client before the call. A slow call outside Postgres pins a pooled connection until it finishes.",
+        "messageId": "externalCall",
+        "ruleId": "no-mistakes/postgres-no-external-call-while-holding-client",
+        "severity": 2
+      },
+      {
+        "column": 9,
+        "endColumn": 33,
+        "endLine": 29,
+        "file": "postgres-no-external-call-while-holding-client/import-equals-external.ts",
+        "line": 29,
+        "message": "This awaited call to send keeps client checked out. Release the client before the call. A slow call outside Postgres pins a pooled connection until it finishes.",
+        "messageId": "externalCall",
+        "ruleId": "no-mistakes/postgres-no-external-call-while-holding-client",
+        "severity": 2
+      }
+    ],
+    "kind": "invalid",
+    "options": [
+      {
+        "externalModules": [
+          "service"
+        ]
+      }
+    ]
   }
 ]

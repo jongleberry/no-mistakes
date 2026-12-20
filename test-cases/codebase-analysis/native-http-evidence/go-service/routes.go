@@ -2,6 +2,8 @@ package goservice
 
 import (
 	"net/http"
+	routing "example.invalid/routing"
+	web "github.com/gorilla/mux"
 
 	"github.com/go-chi/chi/v5"
 )
@@ -44,4 +46,11 @@ func SetupRoutes(dynamicPrefix string) {
 	})
 	fake := &CustomClient{}
 	fake.Get("/ignored-fake", handleListOrders)
+}
+
+func constructors() {
+	fake := routing.NewRouter()
+	fake.Get("/unrelated", handleListOrders)
+	actual := web.NewRouter()
+	actual.HandleFunc("/recognized", handleListOrders)
 }

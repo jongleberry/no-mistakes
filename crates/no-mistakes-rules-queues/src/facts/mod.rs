@@ -3,6 +3,8 @@ use std::path::PathBuf;
 
 mod job_options;
 mod job_state;
+mod ordering_key;
+mod queue_library;
 pub use job_state::{JobStatePattern, JobStateSite};
 mod rate_limit;
 pub mod usage;
@@ -12,6 +14,8 @@ pub use job_options::{
     JobOptionEvidence, JobOptionFinding, JobOptionSite, JobOptionSpread, QueueDefaultOptions,
     RequiredJobOptions, RetentionEvidence, RetentionValue, UnboundedRetentionPolicy,
 };
+pub use ordering_key::OrderingKey;
+pub use queue_library::QueueLibrary;
 pub use rate_limit::{RateLimitExport, RateLimitSite, RateLimitSiteKind};
 pub use worker_rate_limit::{ExportedWorkerBinding, WorkerRateLimitCall, WorkerRateLimitTarget};
 
@@ -33,8 +37,8 @@ pub struct ProducerSite {
     pub raw_job: Option<String>,
     /// Index of the factory or `new Worker` processor that contains this enqueue.
     pub worker_index: Option<usize>,
-    /// Static ordering key for concurrency one.
-    pub ordering_key: Option<String>,
+    /// Ordering key for concurrency one. Templates retain their static parts.
+    pub ordering_key: Option<OrderingKey>,
     /// The add reuses the active job's dedup id or job id. Judged after queue resolution.
     pub self_dedup: bool,
     /// Static `priority` on this enqueue. `Dynamic` makes the queue abstain.
@@ -65,6 +69,18 @@ pub enum EnqueuePriority {
 }
 
 #[derive(Debug, Clone)]
+pub struct SweepCall {
+    pub case: String,
+    /// Import specifier shown in findings. Resolution rewrites local imports to their module path.
+    pub module: String,
+    pub export: String,
+    /// Resolved module identity used for grouping. Extraction leaves this empty.
+    pub identity: String,
+    /// Whether the import specifier and export matched the configuration before resolution.
+    pub configured: bool,
+}
+
+#[derive(Debug, Clone)]
 pub struct WorkerSite {
     pub file: PathBuf,
     pub line: usize,
@@ -74,8 +90,8 @@ pub struct WorkerSite {
     pub jobs: Vec<String>,
     pub processor_specifier: Option<String>,
     pub processor_file: Option<PathBuf>,
-    /// Dispatch case and imported module/export for direct single-flight calls.
-    pub sweep_calls: Vec<(String, String, String)>,
+    /// Direct single-flight calls attributed to dispatch cases.
+    pub sweep_calls: Vec<SweepCall>,
     pub wildcard: bool,
 }
 
@@ -105,6 +121,7 @@ pub struct FileFacts {
     pub exported_enqueue_properties: HashMap<String, HashMap<String, String>>,
     pub queue_bindings: HashMap<String, String>,
     pub queue_declarations: HashMap<u32, LocalQueue>,
+    pub queue_declaration_libraries: HashMap<u32, QueueLibrary>,
     pub queue_exports: HashMap<String, String>,
     pub producers: Vec<ProducerSite>,
     pub workers: Vec<WorkerSite>,
@@ -159,3 +176,7 @@ pub struct FileFacts {
     pub worker_constructed_aliases: HashMap<String, String>,
     pub worker_constructed_namespaces: HashMap<String, (String, String)>,
 }
+
+#[cfg(test)]
+#[path = "ordering_key_tests.rs"]
+mod ordering_key_tests;

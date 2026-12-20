@@ -50,7 +50,7 @@ impl Shape {
             _ => Self::Unknown,
         }
     }
-    fn common(self, other: Self) -> Self {
+    pub(super) fn common(self, other: Self) -> Self {
         if let (Self::Object(a), Self::Object(b)) = (&self, &other) {
             return Self::Object(Rc::new(
                 a.iter()

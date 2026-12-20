@@ -130,7 +130,11 @@ it("snapshots pool checkouts taken while a client is held", async () => {
       poolCase("do-while-labeled-break-abrupt.js"),
       poolCase("object-method-connect-callback-quiet.js"),
     ],
-    invalid: [poolCase("straight-query.js"), poolCase("straight-arrows.js")],
+    invalid: [
+      poolCase("straight-query.js"),
+      poolCase("straight-arrows.js"),
+      poolCase("import-equals-pool.ts"),
+    ],
   };
   await expect(snapshotDocument(snapshotSuite(rule, languageOptions, suite))).toMatchFileSnapshot(
     "snapshots/postgres-no-pool-query-while-holding-client.snap",

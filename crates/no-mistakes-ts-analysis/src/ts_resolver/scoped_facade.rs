@@ -10,6 +10,27 @@ use std::path::{Path, PathBuf};
 pub trait ImportResolverFacade: Sync {
     fn resolve(&self, specifier: &str, importing_file: &Path) -> Option<PathBuf>;
 
+    fn custom_conditions(&self, _importer: &Path) -> &[String] {
+        &[]
+    }
+
+    fn workspace_target(
+        &self,
+        workspace: &crate::workspace_resolution::IndexedWorkspaceMap,
+        specifier: &str,
+        importer: &Path,
+        visible: &dyn VisiblePathLookup,
+        load: crate::workspace_resolution::WorkspaceLoadKind,
+    ) -> Option<PathBuf> {
+        workspace.resolve_with_conditions(
+            specifier,
+            importer,
+            visible,
+            load,
+            self.custom_conditions(importer),
+        )
+    }
+
     /// Resolve one runtime import operation. TypeScript-only resolution does
     /// not depend on the operation, but workspace package fallbacks use it to
     /// select the matching conditional export.
@@ -104,6 +125,10 @@ impl ImportResolverFacade for ImportResolver<'_> {
 }
 
 impl ImportResolverFacade for ScopedImportResolver<'_> {
+    fn custom_conditions(&self, importer: &Path) -> &[String] {
+        self.conditions_for(importer)
+    }
+
     fn resolve(&self, specifier: &str, importing_file: &Path) -> Option<PathBuf> {
         ScopedImportResolver::resolve(self, specifier, importing_file)
     }
@@ -162,20 +187,6 @@ pub struct WorkspaceFallbackResolver<'a> {
     inner: &'a dyn ImportResolverFacade,
     workspace: &'a crate::workspace_resolution::IndexedWorkspaceMap,
     visible: &'a dyn VisiblePathLookup,
-}
-
-impl<'a> WorkspaceFallbackResolver<'a> {
-    pub fn new(
-        inner: &'a dyn ImportResolverFacade,
-        workspace: &'a crate::workspace_resolution::IndexedWorkspaceMap,
-        visible: &'a dyn VisiblePathLookup,
-    ) -> Self {
-        Self {
-            inner,
-            workspace,
-            visible,
-        }
-    }
 }
 
 include!("scoped_facade/workspace_fallback_impl.rs");

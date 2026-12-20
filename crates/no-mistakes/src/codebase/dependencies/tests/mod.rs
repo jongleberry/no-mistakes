@@ -2,6 +2,7 @@ include!("args.rs");
 include!("args_entrypoints.rs");
 include!("bounded_import_closure.rs");
 include!("execution.rs");
+include!("go_interfaces.rs");
 include!("execution_mixed_relationships.rs");
 mod framework_ownership;
 mod workspace_tsconfig;

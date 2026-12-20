@@ -162,6 +162,28 @@ pub fn collect_and_filter_entries_prepared(
             )
         }));
     }
+    if !shared.config.tests.go.modules.is_empty()
+        && allowed.as_ref().is_none_or(|kinds| kinds.contains(&EdgeKind::GoImplements))
+    {
+        let graph = if shared.build_plan.symbols && !args.include_symbols && !has_callable_relationship(allowed.as_ref()) {
+            shared.request_graph_without_symbols_shared(allowed.as_ref())?
+        } else {
+            shared.graph_shared()?
+        };
+        let mut gaps = graph.parse_errors()
+            .filter(|(path, _)| path.extension().is_some_and(|ext| ext == "go"))
+            .collect::<Vec<_>>();
+        gaps.sort_unstable();
+        runtime_diagnostics.extend(gaps.into_iter().map(|(path, detail)| {
+            crate::codebase::ts_resolver::TsConfigDiagnostic {
+                kind: crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnanalyzableGoSource,
+                config: None,
+                file: Some(path.to_path_buf()),
+                detail: detail.to_owned(),
+                candidates: Vec::new(),
+            }
+        }));
+    }
     let diagnostics = ordinary_report_diagnostics(shared, runtime_diagnostics, ordinary_excluded.as_ref());
     Ok(TraversalResult {
         entries,

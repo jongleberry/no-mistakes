@@ -11,6 +11,11 @@ With reason tracking enabled, optional `reasonCounts` summarizes declared
 categories. Site fields `reasonCategory` and `other` expose the category and
 upstream lock independently of the SQL lock type.
 
+For configured Go modules, `dependencies()` and `dependents()` report
+`go-implements` in `via` when a concrete type satisfies an interface.
+An unreadable or malformed Go file appears in `diagnostics` with kind
+`unanalyzable-go-source`. Results from other files remain available.
+
 A shared project analysis can answer several questions about the same source
 snapshot. For example, an editor can show the consumers of a changed file
 alongside the tests affected by that change. Each result retains the scope

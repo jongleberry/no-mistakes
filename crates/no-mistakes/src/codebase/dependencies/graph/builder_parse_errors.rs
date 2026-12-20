@@ -44,3 +44,32 @@ fn graph_fact_diagnostics(
     }
     diagnostics
 }
+
+fn record_go_diagnostics(
+    inputs: &GraphEdgeBuildInputs<'_>,
+    session: &AnalysisSession,
+    fact_diagnostics: &mut GraphFactDiagnostics,
+) {
+    if let Some(options) = inputs
+        .config_options
+        .filter(|o| inputs.plan.language_frontends && !o.go_modules.is_empty())
+    {
+        let sources = graph_edge_sources(session, inputs);
+        let native = session.lang_frontend_facts(
+            inputs.root,
+            &inputs.graph_files.all_shared(),
+            &lang_config_from_options(options),
+            &sources,
+        );
+        for path in &native.go.unread_files {
+            fact_diagnostics
+                .parse_errors
+                .insert(path.clone(), "could not read Go source".into());
+        }
+        for file in native.go.files.values().filter(|f| f.go_types.is_none()) {
+            fact_diagnostics
+                .parse_errors
+                .insert(file.path.clone(), "could not parse Go method sets".into());
+        }
+    }
+}

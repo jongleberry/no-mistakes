@@ -1,3 +1,4 @@
+mod caller_alias;
 pub(crate) mod file;
 pub(crate) mod map;
 pub(crate) use map::prepare;

@@ -18,8 +18,8 @@ declare namespace plugin {
   export type NoEagerPromiseFanoutOptions = Policy.NoEagerPromiseFanoutOptions;
   export interface NoObjectAssignErrorOptions extends Policy.NoObjectAssignErrorOptions {}
 
-  export interface NoSequentialIndependentAwaitsOptions
-    extends Policy.NoSequentialIndependentAwaitsOptions {}
+  export type AwaitCalleeImport = Policy.AwaitCalleeImport;
+  export type NoSequentialIndependentAwaitsOptions = Policy.NoSequentialIndependentAwaitsOptions;
 
   export type PaginationNoExactLimitHasNextOptions = PaginationOptions;
 

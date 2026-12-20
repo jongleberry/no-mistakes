@@ -1,6 +1,7 @@
 mod literal;
 mod paginator;
 pub mod syntax;
+mod unresolved;
 use super::facts::{DynamoFileFacts, DynamoLanguage, DynamoOperationFact, StaticValue};
 use syntax::{
     arg, binding, calls, children, functions, imports, literal, scope_end, selector, stable, text,
@@ -26,6 +27,10 @@ pub fn extract(file: &str, source: &str, root: Option<Node<'_>>) -> DynamoFileFa
     };
     let packages = imports(root, source);
     let package = packages.iter().find(|(_, path)| *path == SDK).map(|p| p.0);
+    if package.is_none() {
+        facts.unresolved_send_lines = unresolved::indirect_reads(root, source, &packages);
+        return facts;
+    }
     for function in functions(root) {
         let sdk = package.filter(|name| stable(function, source, name, None));
         let aws = packages
@@ -35,7 +40,7 @@ pub fn extract(file: &str, source: &str, root: Option<Node<'_>>) -> DynamoFileFa
         let mut clients = Vec::new();
         for invocation in calls(function) {
             let unresolved = |facts: &mut DynamoFileFacts| {
-                if possible_read(invocation, source) {
+                if unresolved::possible_read(invocation, source).is_some() {
                     facts
                         .unresolved_send_lines
                         .push(invocation.start_position().row + 1);
@@ -143,23 +148,4 @@ fn apply(
         "ExpressionAttributeNames" => op.expression_attribute_names_uncertain = true,
         _ => {}
     }
-}
-
-// Without a resolved client, require the SDK v2 context and input shape.
-// Ordinary SQL queries take a string and row scans take destinations.
-fn possible_read(call: Node<'_>, source: &str) -> bool {
-    let Some(field) = call
-        .child_by_field_name("function")
-        .and_then(|f| f.child_by_field_name("field"))
-    else {
-        return false;
-    };
-    matches!(text(field, source), "Query" | "Scan" | "GetItem")
-        && arg(call, 1).is_some()
-        && arg(call, 0).is_some_and(|first| {
-            !matches!(
-                first.kind(),
-                "interpreted_string_literal" | "raw_string_literal" | "unary_expression"
-            )
-        })
 }

@@ -147,6 +147,7 @@ groups, limits, diffs, and deleted-file behavior.
   added lock sites and tighten an opt-in baseline.
 - [postgres-lock-reason.md](references/rules/postgres-lock-reason.md): require
   `lock-reason:` comments (`prevents:` and `writer:`) on production locks.
+  For `category: order`, name the upstream lock in `other:`.
 - [postgres-source.md](references/postgres-source.md): pure async SQL source
   facts, partial diagnostics, and dependency completeness.
 - [impact-recipes.md](references/impact-recipes.md): selector, API shape,

@@ -1887,7 +1887,6 @@
     {"file":"crates/no-mistakes/tests/executed_postgres_source_api.rs","check":"test-subject","target":null},
     {"file":"crates/no-mistakes/tests/postgres_catalog_real/main.rs","check":"test-subject","target":null},
     {"file":"crates/no-mistakes/tests/suite_cli_package_config.rs","check":"test-subject","target":null},
-    {"file":"crates/no-mistakes/tests/suite_cli_postgres.rs","check":"test-subject","target":null},
     {"file":"crates/no-mistakes/tests/suite_cli_postgres_part1.rs","check":"test-subject","target":null},
     {"file":"crates/no-mistakes/tests/suite_cli_postgres_part2.rs","check":"test-subject","target":null},
     {"file":"crates/no-mistakes/tests/suite_cli_queries.rs","check":"test-subject","target":null},

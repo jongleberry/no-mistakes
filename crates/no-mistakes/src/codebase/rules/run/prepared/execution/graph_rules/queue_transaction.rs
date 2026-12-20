@@ -15,7 +15,7 @@ pub(super) fn collect(
         "analysis.rules.queue-no-enqueue-in-transaction",
         |graph| {
             let mut result = check(request.root, request.config, graph, request.shared)?;
-            asynq::collect(request, &mut result.findings)?;
+            asynq::collect(request, &mut result)?;
             Ok(result)
         },
         findings,

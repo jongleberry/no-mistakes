@@ -363,3 +363,11 @@ fn go_scopes_check_json_snapshot() {
     assert_eq!(init.table.known().map(String::as_str), Some("orders"));
     crate::check_json_snapshot::assert_saved_fixture("go_scopes", &[("go-scopes", root, config)]);
 }
+
+#[test]
+fn asynq_input_check_json_snapshot() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/queue-no-enqueue-in-transaction/go-input");
+    let config = root.join(".no-mistakes.yml");
+    crate::check_json_snapshot::assert_saved_fixture("asynq_input", &[("go", root, config)]);
+}

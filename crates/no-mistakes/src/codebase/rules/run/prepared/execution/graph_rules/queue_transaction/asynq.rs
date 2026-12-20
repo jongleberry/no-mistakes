@@ -1,4 +1,7 @@
+#[cfg(test)]
+mod tests;
 use super::{GraphRuleRequest, Result, RuleFinding, RULE_ID};
+use crate::codebase::{rules::analysis_policy::AnalysisDiagnostics, ts_source::SourceStore};
 use crate::codebase::{
     rules::selected_rule_files_matching_with_sources, ts_source::relative_slash_path,
 };
@@ -6,13 +9,14 @@ use no_mistakes_dynamodb_engine::go::syntax::{
     arg, binding, calls, executable, functions, imports, literal, scope_end, selector, stable, text,
 };
 use no_mistakes_rules_queues::queue_no_enqueue_in_transaction::options::{Options, Targets};
+use std::{path::Path, sync::Arc};
 use tree_sitter::Node;
 
 const ASYNQ: &str = "github.com/hibiken/asynq";
 
 pub(super) fn collect(
     request: &GraphRuleRequest<'_>,
-    findings: &mut Vec<RuleFinding>,
+    output: &mut AnalysisDiagnostics,
 ) -> Result<()> {
     let Some(sources) = request.sources else {
         return Ok(());
@@ -31,15 +35,12 @@ pub(super) fn collect(
             sources,
             |p| p.extension().is_some_and(|e| e == "go"),
         )?;
+        let policy = request.config.effective_rule_analysis(rule)?.unanalyzable;
         for path in files {
-            let source = sources.read_source_path(&path)?;
-            let Some(tree) = sources.go_tree(&path, &source) else {
+            let Some((source, tree)) = input(sources, request.root, &path, policy, output) else {
                 continue;
             };
             let root = tree.root_node();
-            if root.has_error() {
-                continue;
-            }
             let packages = imports(root, &source);
             let Some(&(sdk, _)) = packages.iter().find(|(_, path)| *path == ASYNQ) else {
                 continue;
@@ -47,7 +48,7 @@ pub(super) fn collect(
             for function in functions(root) {
                 for (line, task) in violations(function, &source, sdk, &packages, &targets) {
                     let body=format!("Asynq task `{task}` may run before the transaction commits. Enqueue after commit or use a transactional outbox.");
-                    findings.push(RuleFinding {
+                    output.findings.push(RuleFinding {
                         rule: RULE_ID.into(),
                         file: relative_slash_path(request.root, &path),
                         line,
@@ -149,4 +150,42 @@ fn violations<'s>(
         }
     }
     result
+}
+
+fn input(
+    sources: &SourceStore,
+    root: &Path,
+    path: &Path,
+    policy: crate::config::v2::Unanalyzable,
+    output: &mut AnalysisDiagnostics,
+) -> Option<(Arc<str>, tree_sitter::Tree)> {
+    let reason = match sources.read_source_path(path) {
+        Ok(source) => {
+            if let Some(tree) = sources
+                .go_tree(path, &source)
+                .filter(|tree| !tree.root_node().has_error())
+            {
+                return Some((source, tree));
+            }
+            "failed to parse Go source".to_owned()
+        }
+        Err(error) => format!("failed to read Go source ({error})"),
+    };
+    let message = format!(
+        "Cannot check Asynq enqueues because analysis {reason}. Fix the file and rerun the check."
+    );
+    output.unanalyzable(
+        policy,
+        RuleFinding {
+            rule: RULE_ID.into(),
+            file: relative_slash_path(root, path),
+            line: 1,
+            message,
+            import: None,
+            target: Some("unanalyzable".into()),
+            causes: Vec::new(),
+            uncovered_lines: Vec::new(),
+        },
+    );
+    None
 }

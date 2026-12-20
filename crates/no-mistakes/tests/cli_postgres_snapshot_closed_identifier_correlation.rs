@@ -29,3 +29,14 @@ fn postgres_closed_identifier_correlation_check_json_snapshot() {
     assert_eq!(row("`${kind}`")["target"], "unanalyzable");
     assert_eq!(row("admitNone(kind)")["target"], "unanalyzable");
 }
+
+#[test]
+fn postgres_derived_shapes_check_json_snapshot() {
+    let root = rules_path(
+        "postgres-bounded-statements",
+        "closed-identifier-correlation",
+        "fixture",
+    );
+    let cases = [("shapes", root.clone(), root.join("derived.yml"))];
+    assert_saved_fixture_report("postgres_derived_shapes", &cases, &[], &[]);
+}

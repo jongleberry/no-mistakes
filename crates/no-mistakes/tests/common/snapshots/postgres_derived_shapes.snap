@@ -1,0 +1,146 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "shapes": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "derived-choice-unsafe.ts",
+          "line": 6,
+          "message": "derived-choice-unsafe.ts:6: executed SQL is not statically recoverable for bounded statements",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "return query(`SELECT 1 FROM ${config.table} FOR UPDATE`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "derived-choice.ts",
+          "line": 6,
+          "message": "derived-choice.ts:6: SELECT can return every row of posts; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (config.table = 'posts')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "return query(`SELECT 1 FROM ${config.table} FOR UPDATE`);",
+          "target": "table:posts"
+        },
+        {
+          "file": "derived-choice.ts",
+          "line": 6,
+          "message": "derived-choice.ts:6: SELECT can return every row of users; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (config.table = 'users')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "return query(`SELECT 1 FROM ${config.table} FOR UPDATE`);",
+          "target": "table:users"
+        },
+        {
+          "file": "derived-conditional-unsafe.ts",
+          "line": 5,
+          "message": "derived-conditional-unsafe.ts:5: ROWS is not a closed set: callback `r => enabled(r) ? [{ table: `${r.name}s` }] : []` is not pure: it calls a function",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const row of ROWS) query(`DELETE FROM ${row.table}`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "derived-conditional.ts",
+          "line": 5,
+          "message": "derived-conditional.ts:5: DELETE can remove every row of users; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key (row.table = 'users')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const row of ROWS) query(`DELETE FROM ${row.table}`);",
+          "target": "table:users"
+        },
+        {
+          "file": "derived-fields-unsafe.ts",
+          "line": 5,
+          "message": "derived-fields-unsafe.ts:5: ROWS is not a resolved, unchanged module-level const array of literals",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const table of ROWS) query(`SELECT 1 FROM ${table} FOR UPDATE`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "derived-fields.ts",
+          "line": 5,
+          "message": "derived-fields.ts:5: SELECT can return every row of posts; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (table = 'posts')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const table of ROWS) query(`SELECT 1 FROM ${table} FOR UPDATE`);",
+          "target": "table:posts"
+        },
+        {
+          "file": "derived-fields.ts",
+          "line": 5,
+          "message": "derived-fields.ts:5: SELECT can return every row of users; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (table = 'users')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const table of ROWS) query(`SELECT 1 FROM ${table} FOR UPDATE`);",
+          "target": "table:users"
+        },
+        {
+          "file": "derived-find-unsafe.ts",
+          "line": 7,
+          "message": "derived-find-unsafe.ts:7: executed SQL is not statically recoverable for bounded statements",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "return query(`SELECT 1 FROM ${c.table} FOR UPDATE`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "derived-find.ts",
+          "line": 7,
+          "message": "derived-find.ts:7: SELECT can return every row of posts; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (c.table = 'posts')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "return query(`SELECT 1 FROM ${c.table} FOR UPDATE`);",
+          "target": "table:posts"
+        },
+        {
+          "file": "derived-find.ts",
+          "line": 7,
+          "message": "derived-find.ts:7: SELECT can return every row of users; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (c.table = 'users')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "return query(`SELECT 1 FROM ${c.table} FOR UPDATE`);",
+          "target": "table:users"
+        },
+        {
+          "file": "derived-nested-unsafe.ts",
+          "line": 7,
+          "message": "derived-nested-unsafe.ts:7: ROWS is not a closed set: callback `k => SIDES.filter(s => s.on).map(s => ({ table: `${k}${s.suffix}`, col: `${k}_id…` is not pure: SIDES is not a closed const array, so filter callback `s => s.on` cannot run",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const r of ROWS) query(`SELECT ${r.col} FROM ${r.table} FOR UPDATE`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "derived-nested.ts",
+          "line": 6,
+          "message": "derived-nested.ts:6: SELECT can return every row of posts; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (r.col = 'post_id', r.table = 'posts')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const r of ROWS) query(`SELECT ${r.col} FROM ${r.table} FOR UPDATE`);",
+          "target": "table:posts"
+        },
+        {
+          "file": "derived-nested.ts",
+          "line": 6,
+          "message": "derived-nested.ts:6: SELECT can return every row of users; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (r.col = 'user_id', r.table = 'users')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const r of ROWS) query(`SELECT ${r.col} FROM ${r.table} FOR UPDATE`);",
+          "target": "table:users"
+        },
+        {
+          "file": "derived-spread.ts",
+          "line": 8,
+          "message": "derived-spread.ts:8: SELECT can return every row of users; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (config.table = 'users')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${config.table} FOR UPDATE`);",
+          "target": "table:users"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

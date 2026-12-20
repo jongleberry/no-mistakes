@@ -126,3 +126,27 @@ pub(in crate::embedded::walk::closed_values::domains) fn destructured_row<'a>(
         _ => None,
     }
 }
+
+impl Uses {
+    pub(super) fn indexed_choice(
+        &mut self,
+        init: Option<&Expression<'_>>,
+        id: &oxc_ast::ast::BindingIdentifier<'_>,
+        stmts: &[Statement<'_>],
+    ) {
+        use oxc_span::GetSpan;
+        let Some(Expression::ConditionalExpression(c)) = init.map(unwrap_ts_wrappers) else {
+            return;
+        };
+        if let Some((xs, spans, _)) = super::find::choice::elements(c) {
+            self.safe.extend(spans);
+            self.elements.push(Element {
+                name: id.name.to_string(),
+                start: stmts[0].span().start,
+                end: stmts[stmts.len() - 1].span().end,
+                array: xs.to_string(),
+                field: None,
+            });
+        }
+    }
+}

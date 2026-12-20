@@ -34,6 +34,7 @@ pub(super) fn record_enqueue(
             job,
             job_import,
             worker_index: None,
+            ordering_key: crate::single_flight::key(call, 2, consts),
             self_dedup: false,
             priority,
         });
@@ -113,6 +114,7 @@ pub(super) fn record_flow(
         job,
         job_import,
         worker_index: None,
+        ordering_key: None,
         self_dedup: false,
         priority,
     });
@@ -140,6 +142,7 @@ fn record_bulk_item(
         job,
         job_import,
         worker_index: None,
+        ordering_key: None,
         self_dedup: false,
         priority,
     });

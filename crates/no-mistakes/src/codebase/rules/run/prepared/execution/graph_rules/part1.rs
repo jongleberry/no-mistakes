@@ -3,6 +3,7 @@ use super::{
     unconstructed_error_class, GraphRuleRequest, Result, RuleFinding, FORBIDDEN_DEPENDENCIES,
     REQUIRED_ENTRYPOINT_REACHABILITY, UNCONSTRUCTED_ERROR_CLASS,
 };
+use crate::codebase::rules::nextjs_no_interrupt_below_loading as navigation;
 
 pub(super) fn collect(
     request: &GraphRuleRequest<'_>,
@@ -18,6 +19,29 @@ pub(super) fn collect(
     let dependency_graph = request.dependency_graph;
     let inferred_roots = request.inferred_roots;
     let sources = request.sources;
+    if let Some(graph) = dependency_graph.filter(|_| rule_enabled(config, navigation::RULE_ID)) {
+        let result =
+            crate::perf_trace::rule("analysis.rules.nextjs-no-interrupt-below-loading", || {
+                navigation::check(
+                    root,
+                    config,
+                    shared.graph_file_universe(),
+                    graph,
+                    inferred_roots,
+                    session,
+                )
+            });
+        if let Some(session) = session {
+            findings.extend(
+                session
+                    .capture_check_result(navigation::RULE_ID, result)?
+                    .into_iter()
+                    .flatten(),
+            );
+        } else {
+            findings.extend(result?);
+        }
+    }
     if rule_enabled(config, FORBIDDEN_DEPENDENCIES) {
         let consumer = "forbidden-dependencies";
         if dependency_graph.is_some()

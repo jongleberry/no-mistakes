@@ -50,6 +50,7 @@ pub struct ScopedImportResolver<'a> {
     automatic_fixed_roots: Option<(ScopedPathBuf, ScopedPathBuf)>,
     caches: ScopedDashMap<ResolverCacheScopeKey, ScopedArc<ResolverResultCache>>,
     scope_caches: ScopedDashMap<ScopedResolverSelectionKey, ScopedArc<ResolverResultCache>>,
+    has_custom_conditions: bool,
     importer_selections: ScopedArc<ImporterSelectionCache>,
     scope_key_builds: ScopedAtomicUsize,
     scope_cache_lookups: ScopedAtomicUsize,

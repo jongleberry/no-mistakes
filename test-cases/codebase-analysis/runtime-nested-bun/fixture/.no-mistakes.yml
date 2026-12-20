@@ -1,0 +1,3 @@
+tests:
+  bun:
+    configs: unit/bunfig.toml

@@ -3,6 +3,11 @@
 The plan identifies tests relevant to a change. It records selection reasons and
 fallback decisions so reviewers can judge the scope of the proposed run.
 
+Configured Bun and Node projects use the same dependency graph. A shared
+helper can select both runners, while a Bun preload affects the tests owned
+by its configuration. The selected runner determines the command even when
+a Bun test imports Vitest.
+
 A known Playwright match can establish which project owns a file. An
 unresolved exclusion keeps broader selections in the plan.
 

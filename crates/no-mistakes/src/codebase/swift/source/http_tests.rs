@@ -48,6 +48,7 @@ func call(_ client: Client) {
     let url = URL(string: "/api/ping")!
     var req = URLRequest(url: url)
     req.httpMethod = "PUT"
+    URLSession.shared.dataTask(with: req).resume()
     client.delete("/api/orders")
     client.patch("/api/orders")
     _ = URL(string: "/api/direct")
@@ -119,7 +120,13 @@ fn request_names_are_local_to_each_function() {
     let mut file = SwiftFileFacts::default();
     collect(source, &mut file);
     let calls = &file.http_call_facts;
-    assert_eq!(calls.len(), 2, "{calls:?}");
+    assert_eq!(calls.len(), 4, "{calls:?}");
+    for path in ["/replacement", "/inline"] {
+        assert!(
+            calls.iter().any(|c| c.path == path && c.method == "GET"),
+            "{calls:?}"
+        );
+    }
     assert!(calls.iter().any(|c| c.path == "/one" && c.method == "POST"));
     assert!(calls.iter().any(|c| c.path == "/two" && c.method == "GET"));
 }

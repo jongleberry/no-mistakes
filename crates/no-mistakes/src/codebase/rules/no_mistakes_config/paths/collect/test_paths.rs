@@ -3,6 +3,7 @@ use crate::config::v2::NoMistakesConfig;
 
 pub(super) fn collect(config: &NoMistakesConfig, refs: &mut Vec<Ref>, origins: bool) {
     let tests = Field::new("tests", origins);
+    push_list(refs, tests.key("bun").key("configs"), Kind::File, &config.tests.bun.configs);
     let playwright = &config.tests.playwright;
     let field = tests.key("playwright");
     push_list(refs, field.key("configs"), Kind::File, &playwright.configs);

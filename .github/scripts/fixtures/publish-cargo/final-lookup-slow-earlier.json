@@ -1,0 +1,20 @@
+[
+  {
+    "name": "indexed accepted upload succeeds even when an earlier crate spends the final reserve",
+    "visibleAt": 294000,
+    "earlierReadMs": 5000,
+    "exitCode": 0,
+    "publishes": 1,
+    "pending": [],
+    "excluded": ["alpha", "beta", "gamma", "restricted"]
+  },
+  {
+    "name": "unindexed accepted upload still stops without reuploading when an earlier crate is slow",
+    "visibleAt": 301000,
+    "earlierReadMs": 5000,
+    "exitCode": 101,
+    "publishes": 1,
+    "pending": ["alpha", "beta"],
+    "excluded": ["gamma", "restricted"]
+  }
+]

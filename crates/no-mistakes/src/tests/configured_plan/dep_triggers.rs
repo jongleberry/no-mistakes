@@ -149,6 +149,8 @@ pub(in crate::tests) fn framework_plan(
         TestFramework::Kotlin => &config.test_plan.kotlin,
         TestFramework::Elixir => &config.test_plan.elixir,
         TestFramework::Dart => &config.test_plan.dart,
+        TestFramework::Bun => &config.test_plan.bun,
+        TestFramework::Node => &config.test_plan.node,
         TestFramework::Jest => &config.test_plan.jest,
     }
 }
@@ -161,22 +163,7 @@ fn ignored_changed_test_sets(
 ) -> Result<Vec<HashSet<PathBuf>>> {
     let mut sets = Vec::new();
     for framework in ignored {
-        let runner = match framework {
-            TestPlanIgnoredChangedTestsFramework::Dotnet => TestRunner::Dotnet,
-            TestPlanIgnoredChangedTestsFramework::Playwright => TestRunner::Playwright,
-            TestPlanIgnoredChangedTestsFramework::Vitest => TestRunner::Vitest,
-            TestPlanIgnoredChangedTestsFramework::Swift => TestRunner::Swift,
-            TestPlanIgnoredChangedTestsFramework::Python => TestRunner::Python,
-            TestPlanIgnoredChangedTestsFramework::Go => TestRunner::Go,
-            TestPlanIgnoredChangedTestsFramework::Cargo => TestRunner::Cargo,
-            TestPlanIgnoredChangedTestsFramework::Rails => TestRunner::Rails,
-            TestPlanIgnoredChangedTestsFramework::Php => TestRunner::Php,
-            TestPlanIgnoredChangedTestsFramework::Java => TestRunner::Java,
-            TestPlanIgnoredChangedTestsFramework::Kotlin => TestRunner::Kotlin,
-            TestPlanIgnoredChangedTestsFramework::Elixir => TestRunner::Elixir,
-            TestPlanIgnoredChangedTestsFramework::Dart => TestRunner::Dart,
-            TestPlanIgnoredChangedTestsFramework::Jest => TestRunner::Jest,
-        };
+        let runner = ignored_runner(*framework);
         let set = match prepared.discover_runner_tests(runner) {
             Ok(discovered) => discovered.tests.into_iter().collect(),
             Err(_) => changed_files

@@ -123,7 +123,7 @@ fn visit(
         }
         "property_declaration" => bind_prop(node, source, dirs, helpers, locals),
         "function_declaration" => {
-            let mut inner = HashMap::new();
+            let mut inner = super::swift_eval::parameter_bindings(node, source);
             if let Some(body) = node.child_by_field_name("body") {
                 visit(body, display, source, dirs, helpers, &mut inner, findings);
             }

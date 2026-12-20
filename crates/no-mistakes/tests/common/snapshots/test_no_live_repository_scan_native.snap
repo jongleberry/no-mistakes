@@ -169,6 +169,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "test-no-live-repository-scan",
           "sourceLine": "os.ReadDir(root)",
           "target": "os.ReadDir"
+        },
+        {
+          "file": "scan_test.go",
+          "line": 39,
+          "message": "`os.ReadDir` enumerates live repository path (os.Getwd). Use a bounded fixture directory or an owned temporary directory instead.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "os.ReadDir(root)",
+          "target": "os.ReadDir"
         }
       ],
       "skills": [
@@ -238,6 +246,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "test-no-live-repository-scan",
           "sourceLine": "os.ReadDir(root)",
           "target": "unresolved root"
+        },
+        {
+          "file": "scan_test.go",
+          "line": 39,
+          "message": "`os.ReadDir` enumerates live repository path (os.Getwd). Use a bounded fixture directory or an owned temporary directory instead.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "os.ReadDir(root)",
+          "target": "os.ReadDir"
         }
       ],
       "skills": [
@@ -315,6 +331,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "`contentsOfDirectory` enumerates live repository path (currentDirectoryPath). Use a bounded fixture directory or an owned temporary directory instead.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "_ = try fm.contentsOfDirectory(atPath: root)",
+          "target": "contentsOfDirectory"
+        },
+        {
+          "file": "ScanTests.swift",
+          "line": 31,
+          "message": "`contentsOfDirectory` enumerates live repository path (relative live path). Use a bounded fixture directory or an owned temporary directory instead.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "_ = try manager.contentsOfDirectory(atPath: \".\")",
           "target": "contentsOfDirectory"
         }
       ],

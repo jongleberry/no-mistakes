@@ -76,3 +76,12 @@ expect(messageCount, (messageCount += messageDelta, "message")).toBe(messageCoun
 
 let matcherSeq = 0;
 expect(matcherSeq)[(matcherSeq += 1, "toBe")](matcherSeq);
+
+const toasted = true;
+const crust = "rye";
+expect(toasted ? -1 : +1).toBe(toasted ? -1 : +1);
+expect(crust + `loaf`).toBe(crust + `loaf`);
+expect(toasted ? -1 : +1).toBe(toasted ? +1 : +1);
+expect(crust + `loaf`).toBe(crust + `roll`);
+expect(crust + `${getItem(0)}`).toBe(crust + `${getItem(0)}`);
+expect(toasted ? -1n : 0n).toBe(toasted ? -2n : 0n);

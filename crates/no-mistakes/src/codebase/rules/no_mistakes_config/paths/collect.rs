@@ -1,5 +1,5 @@
 use super::{Field, Kind, Ref};
-use crate::config::v2::schema::{StringOrList, TestPlanFrameworkConfig};
+use crate::config::v2::schema::StringOrList;
 use crate::config::v2::NoMistakesConfig;
 use serde_yaml::Value;
 mod rule_options;
@@ -34,26 +34,7 @@ pub(super) fn path_kind(value: &str) -> Kind {
     }
 }
 
-pub(crate) fn frameworks(
-    config: &NoMistakesConfig,
-) -> [(&'static str, &TestPlanFrameworkConfig); 14] {
-    [
-        ("dotnet", &config.test_plan.dotnet),
-        ("playwright", &config.test_plan.playwright),
-        ("vitest", &config.test_plan.vitest),
-        ("swift", &config.test_plan.swift),
-        ("python", &config.test_plan.python),
-        ("go", &config.test_plan.go),
-        ("cargo", &config.test_plan.cargo),
-        ("rails", &config.test_plan.rails),
-        ("php", &config.test_plan.php),
-        ("java", &config.test_plan.java),
-        ("kotlin", &config.test_plan.kotlin),
-        ("elixir", &config.test_plan.elixir),
-        ("dart", &config.test_plan.dart),
-        ("jest", &config.test_plan.jest),
-    ]
-}
+pub(crate) use crate::config::v2::test_plan::framework_plans as frameworks;
 
 fn push_list(refs: &mut Vec<Ref>, field: Field, kind: Kind, values: &Option<StringOrList>) {
     let Some(values) = values else {

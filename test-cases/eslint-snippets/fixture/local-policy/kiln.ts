@@ -27,4 +27,12 @@ function glaze(clay) {
   Promise.all(((a, work = clay.map(fire)) => work)(...[1, []]));
   Promise.all([...(function* () { yield* clay.map(fire); })()]);
   schedule(function* () { yield Promise.all(clay.map(fire)); });
+  new (class { pending = Promise.all(clay.map(fire)); })();
+  collect(class { pending = Promise.all(clay.map(fire)); });
+  Promise.all(Array.from((function* () { yield* clay.map(fire); })()));
+  Promise.all((function* () { yield* clay.map(fire); })() as Iterable<unknown>);
+  Promise.all([(function* () { yield* clay.map(fire); })() as Iterable<unknown>]);
+  Promise.all(Array.from([], (function* () { yield* clay.map(fire); })()));
+  Promise.all(((work = clay.map(fire)) => work).apply(null, void 0));
+  Promise.all(((work = clay.map(fire)) => work).apply(null, [void 0, []].slice(1)));
 }

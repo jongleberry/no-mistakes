@@ -15,20 +15,5 @@ pub struct PreparedRunnerProject {
 }
 
 pub(super) fn framework(runner: TestRunner) -> Framework {
-    match runner {
-        TestRunner::Dotnet => Framework::Dotnet,
-        TestRunner::Playwright => Framework::Playwright,
-        TestRunner::Vitest => Framework::Vitest,
-        TestRunner::Swift => Framework::Swift,
-        TestRunner::Python => Framework::Python,
-        TestRunner::Go => Framework::Go,
-        TestRunner::Cargo => Framework::Cargo,
-        TestRunner::Rails => Framework::Rails,
-        TestRunner::Php => Framework::Php,
-        TestRunner::Java => Framework::Java,
-        TestRunner::Kotlin => Framework::Kotlin,
-        TestRunner::Elixir => Framework::Elixir,
-        TestRunner::Dart => Framework::Dart,
-        TestRunner::Jest => Framework::Jest,
-    }
+    runner
 }

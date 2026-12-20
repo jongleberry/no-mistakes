@@ -38,6 +38,10 @@ pub(super) fn framework_present(
         TestFramework::Dart => {
             nonempty_or_plan(&config.tests.dart.packages, &config.test_plan.dart)
         }
+        TestFramework::Bun => {
+            config.tests.bun.configs.is_some() || !config.tests.bun.projects.is_empty()
+        }
+        TestFramework::Node => !config.tests.node.projects.is_empty(),
         TestFramework::Jest => jest_present(config),
     }
 }

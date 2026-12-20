@@ -66,7 +66,7 @@ fn imported_symbol_map(
                 }
             }
         } else if let Some(target) =
-            workspace_import_target(workspace, path, visible_files, import)
+            workspace_import_target(resolver, workspace, path, visible_files, import)
         {
             if !visible_files.contains_visible(&target) {
                 continue;
@@ -120,7 +120,7 @@ fn namespace_import_map(
                 }
             }
         } else if let Some(file) =
-            workspace_import_target(workspace, path, visible_files, import)
+            workspace_import_target(resolver, workspace, path, visible_files, import)
         {
             if !visible_files.contains_visible(&file) {
                 continue;

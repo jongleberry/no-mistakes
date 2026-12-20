@@ -172,7 +172,7 @@ pub(in crate::codebase::postgres) fn has_query_input(
     }
     let non_ts = config.effective_rule_analysis(rule)?.effort != crate::config::v2::Effort::Low
         && (super::scans::supports_non_ts(id)
-            || no_mistakes_postgres_engine::profiles::admits_rust_transaction_rules(id, &profile));
+            || no_mistakes_postgres_engine::profiles::admits_sqlx_rule(id, &profile));
     Ok(selected.iter().any(|path| {
         (is_indexable(path) || (non_ts && postgres::supports_non_ts_sql(path, &profile)))
             && filter.includes(&relative_slash_path(root, path))

@@ -1,5 +1,7 @@
 # `postgres-sql-statement-policy`
 
+For Rust SQLx, see [executor configuration](../docs/configuration/rules.md#rust-sqlx-executors).
+
 ## Setup
 
 For other statement policies, configure `postgres-sql-statement-policy` with

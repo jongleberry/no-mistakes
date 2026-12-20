@@ -50,6 +50,16 @@ fn no_raw_ephemeral_port_json_matches_snapshot() {
                 rules_path(RULE, "fixture", "pass-options-variable"),
                 empty.clone(),
             ),
+            (
+                "options_updates_fail",
+                rules_path(RULE, "fixture", "fail-options-updates"),
+                empty.clone(),
+            ),
+            (
+                "options_updates_pass",
+                rules_path(RULE, "fixture", "pass-options-updates"),
+                empty.clone(),
+            ),
             ("pass", rules_path(RULE, "fixture", "pass"), empty.clone()),
             (
                 "allow_binder",

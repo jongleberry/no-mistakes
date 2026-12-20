@@ -19,7 +19,7 @@ use rayon::prelude::*;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-pub(crate) use central_packages::{central_ancestor_files, central_package_imports};
+pub(crate) use central_packages::central_package_imports;
 pub(crate) use config::configured_projects;
 use csharp::parse_csharp_file_with_sources;
 pub(crate) use dependency_diff::{

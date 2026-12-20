@@ -24,6 +24,14 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
         )
         .map(drop)
     }),
+    (rules::SWIFT_MAX_LINES_PER_FILE, |rule, context| {
+        rules::swift_max_lines_per_file::prepared::PreparedRule::new(
+            &rule.strict_rule_options()?,
+            context.root,
+            &[],
+        )
+        .map(drop)
+    }),
     (rules::REQUIRE_STORYBOOK_STORIES, |rule, _| {
         rules::require_storybook_stories::types::validate_options(&rule.strict_rule_options()?)
             .map(drop)

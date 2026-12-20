@@ -1,0 +1,1 @@
+ÿstruct InvalidUtf8 {}

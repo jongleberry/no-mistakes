@@ -83,14 +83,18 @@ impl ServerRouteVisitor<'_> {
             let ObjectPropertyKind::ObjectProperty(entry) = prop else {
                 continue;
             };
+            let value = unwrap_ts_wrappers(&entry.value);
+            if matches!(value, Expression::BooleanLiteral(b) if !b.value) {
+                continue;
+            }
             let Some(raw_path) = self.bun_route_key(&entry.key) else {
+                self.facts.diagnostics.push((
+                    line_number(self.source, entry.span.start),
+                    "Unanalyzable Bun.serve route key. Use a string literal or a const string so the route can be indexed.".to_owned(),
+                ));
                 continue;
             };
             if !raw_path.starts_with('/') {
-                continue;
-            }
-            let value = unwrap_ts_wrappers(&entry.value);
-            if matches!(value, Expression::BooleanLiteral(b) if !b.value) {
                 continue;
             }
             if let Expression::ObjectExpression(methods_obj) = value {

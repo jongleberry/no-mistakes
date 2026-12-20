@@ -38,6 +38,10 @@ const CHECKS: &[(&str, Check)] = &[
         rules::require_files_in_subdirs::check_with_files,
     ),
     (
+        "swift-max-lines-per-file",
+        rules::swift_max_lines_per_file::check_with_files,
+    ),
+    (
         "swift-no-raw-print",
         rules::swift_no_raw_print::check_with_files,
     ),

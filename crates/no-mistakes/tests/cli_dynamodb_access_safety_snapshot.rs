@@ -342,3 +342,11 @@ fn go_native_check_json_snapshot() {
     assert_eq!(report.files, [expected]);
     crate::check_json_snapshot::assert_saved_fixture("go_native", &[("go-native", root, config)]);
 }
+
+#[test]
+fn go_scopes_check_json_snapshot() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/dynamodb-access-safety/fixture/go-scopes");
+    let config = root.join(".no-mistakes.yml");
+    crate::check_json_snapshot::assert_saved_fixture("go_scopes", &[("go-scopes", root, config)]);
+}

@@ -1,4 +1,6 @@
-use super::syntax::{arg, binding, call, selector, stable, statements, text};
+use super::syntax::{
+    arg, binding, call, calls, executable, scope_end, selector, stable, statements, text,
+};
 use crate::facts::{DynamoOpKind as Kind, DynamoPaginationState as State};
 use tree_sitter::Node;
 
@@ -11,14 +13,18 @@ pub(super) struct Read<'a> {
 
 pub(super) fn read<'s>(
     function: Node<'_>,
-    statement: Node<'_>,
     invocation: Node<'_>,
     source: &'s str,
     sdk: &str,
-    clients: &[&str],
+    clients: &[(&str, usize)],
 ) -> Option<Read<'s>> {
     let (receiver, method) = selector(invocation, source)?;
-    if clients.contains(&receiver) {
+    let client = |name: &str| {
+        clients
+            .iter()
+            .any(|&(id, end)| id == name && invocation.end_byte() <= end)
+    };
+    if client(receiver) {
         let (kind, pagination) = match method {
             "Scan" => (Kind::Scan, State::Unknown),
             "Query" => (Kind::Query, State::Unknown),
@@ -32,7 +38,7 @@ pub(super) fn read<'s>(
             pagination,
         });
     }
-    if receiver != sdk || !clients.contains(&text(arg(invocation, 0)?, source)) {
+    if receiver != sdk || !client(text(arg(invocation, 0)?, source)) {
         return None;
     }
     let (method, kind) = match method {
@@ -40,13 +46,16 @@ pub(super) fn read<'s>(
         "NewQueryPaginator" => ("Query", Kind::PaginateQuery),
         _ => return None,
     };
-    let id = binding(statement)?;
+    let id = binding(invocation)?;
     let name = text(id, source);
     if !stable(function, source, name, Some(id)) {
         return None;
     }
     // The constructor makes no request. Require NextPage on this binding.
-    for next in statements(function).filter(|n| n.start_byte() > statement.end_byte()) {
+    let end = scope_end(id);
+    for next in executable(function)
+        .filter(|n| n.start_byte() > invocation.end_byte() && n.end_byte() <= end)
+    {
         if next.kind() != "for_statement" {
             continue;
         }
@@ -56,15 +65,13 @@ pub(super) fn read<'s>(
         if selector(condition, source) != Some((name, "HasMorePages")) {
             continue;
         }
-        let mut body = statements(next);
-        let Some(page) = body.next().and_then(call) else {
+        let Some(page) = calls(next).find(|n| selector(*n, source) == Some((name, "NextPage")))
+        else {
             continue;
         };
-        if selector(page, source) != Some((name, "NextPage")) {
-            continue;
-        }
-        // Only a body consisting of the page fetch alone proves no early exit.
-        let pagination = if body.next().is_none() {
+        // Nested or conditional fetches do not prove the loop drains all pages.
+        let mut body = statements(next);
+        let pagination = if body.next().and_then(call) == Some(page) && body.next().is_none() {
             State::UnboundedPaginator
         } else {
             State::Unknown

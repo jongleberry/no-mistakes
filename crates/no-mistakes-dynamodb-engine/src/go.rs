@@ -1,7 +1,9 @@
 mod paginator;
 pub mod syntax;
 use super::facts::{DynamoFileFacts, DynamoLanguage, DynamoOperationFact, StaticValue};
-use syntax::{arg, binding, call, children, imports, literal, selector, stable, statements, text};
+use syntax::{
+    arg, binding, calls, children, functions, imports, literal, scope_end, selector, stable, text,
+};
 use tree_sitter::Node;
 
 const SDK: &str = "github.com/aws/aws-sdk-go-v2/service/dynamodb";
@@ -23,7 +25,7 @@ pub fn extract(file: &str, source: &str, root: Option<Node<'_>>) -> DynamoFileFa
     let Some(&(sdk, _)) = packages.iter().find(|(_, path)| *path == SDK) else {
         return facts;
     };
-    for function in children(root).filter(|n| n.kind() == "function_declaration") {
+    for function in functions(root) {
         if !stable(function, source, sdk, None) {
             continue;
         }
@@ -32,23 +34,19 @@ pub fn extract(file: &str, source: &str, root: Option<Node<'_>>) -> DynamoFileFa
             .find(|(name, path)| *path == AWS && stable(function, source, name, None))
             .map(|p| p.0);
         let mut clients = Vec::new();
-        for stmt in statements(function) {
-            let Some(invocation) = call(stmt) else {
-                continue;
-            };
+        for invocation in calls(function) {
             let Some((receiver, method)) = selector(invocation, source) else {
                 continue;
             };
             if receiver == sdk && matches!(method, "New" | "NewFromConfig") {
-                if let Some(id) = binding(stmt)
+                if let Some(id) = binding(invocation)
                     .filter(|id| stable(function, source, text(*id, source), Some(*id)))
                 {
-                    clients.push(text(id, source));
+                    clients.push((text(id, source), scope_end(id)));
                 }
                 continue;
             }
-            let Some(read) = paginator::read(function, stmt, invocation, source, sdk, &clients)
-            else {
+            let Some(read) = paginator::read(function, invocation, source, sdk, &clients) else {
                 continue;
             };
             let Some(body) = arg(invocation, 1).and_then(|n| input(n, source, sdk, read.method))

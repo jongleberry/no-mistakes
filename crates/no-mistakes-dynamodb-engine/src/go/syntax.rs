@@ -40,10 +40,54 @@ pub fn imports<'s>(root: Node<'_>, source: &'s str) -> Vec<(&'s str, &'s str)> {
             let path = literal(spec.child_by_field_name("path")?, source)?;
             let name = spec
                 .child_by_field_name("name")
-                .map_or_else(|| path.rsplit('/').next(), |n| Some(text(n, source)))?;
+                .map_or_else(|| package_name(path), |n| Some(text(n, source)))?;
             Some((name, path))
         })
         .collect()
+}
+
+fn package_name(path: &str) -> Option<&str> {
+    let mut parts = path.rsplit('/');
+    let last = parts.next()?;
+    let version = |v: &str| {
+        v.strip_prefix('v')
+            .is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
+    };
+    if version(last) {
+        return parts.next();
+    }
+    if path.starts_with("gopkg.in/") {
+        return last
+            .rsplit_once('.')
+            .filter(|(_, v)| version(v))
+            .map(|(name, _)| name);
+    }
+    Some(last)
+}
+
+pub fn functions(root: Node<'_>) -> impl Iterator<Item = Node<'_>> {
+    children(root).filter(|n| matches!(n.kind(), "function_declaration" | "method_declaration"))
+}
+
+// Visit in source order. A callback is entered only by its configured caller.
+pub fn executable(function: Node<'_>) -> impl Iterator<Item = Node<'_>> {
+    let mut stack: Vec<_> = function.child_by_field_name("body").into_iter().collect();
+    std::iter::from_fn(move || {
+        let node = stack.pop()?;
+        if !matches!(
+            node.kind(),
+            "func_literal" | "defer_statement" | "go_statement"
+        ) {
+            let start = stack.len();
+            stack.extend(children(node));
+            stack[start..].reverse();
+        }
+        Some(node)
+    })
+}
+
+pub fn calls(function: Node<'_>) -> impl Iterator<Item = Node<'_>> {
+    executable(function).filter(|n| n.kind() == "call_expression")
 }
 
 pub fn statements(function: Node<'_>) -> impl Iterator<Item = Node<'_>> {
@@ -111,13 +155,42 @@ pub fn stable(function: Node<'_>, source: &str, name: &str, declaration: Option<
     true
 }
 
-pub fn binding(statement: Node<'_>) -> Option<Node<'_>> {
-    if statement.kind() != "short_var_declaration" {
+pub fn binding(call: Node<'_>) -> Option<Node<'_>> {
+    let rhs = call.parent()?;
+    if rhs.kind() != "expression_list" || rhs.named_child_count() != 1 {
         return None;
     }
-    let lhs = statement.child_by_field_name("left")?;
-    if lhs.named_child_count() != 1 {
-        return None;
+    let statement = rhs.parent()?;
+    match statement.kind() {
+        "var_spec"
+            if statement.named_child_count()
+                == 2 + usize::from(statement.child_by_field_name("type").is_some()) =>
+        {
+            statement.child_by_field_name("name")
+        }
+        "short_var_declaration" => {
+            let lhs = statement.child_by_field_name("left")?;
+            (lhs.named_child_count() == 1)
+                .then(|| lhs.named_child(0))
+                .flatten()
+        }
+        _ => None,
     }
-    lhs.named_child(0)
+}
+
+// Initializers are local to their control statement, including its branches.
+pub fn scope_end(id: Node<'_>) -> usize {
+    std::iter::successors(id.parent(), |n| n.parent())
+        .find(|n| {
+            matches!(
+                n.kind(),
+                "block"
+                    | "statement_list"
+                    | "if_statement"
+                    | "for_statement"
+                    | "expression_switch_statement"
+                    | "type_switch_statement"
+            )
+        })
+        .map_or(id.end_byte(), |n| n.end_byte())
 }

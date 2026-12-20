@@ -3,7 +3,7 @@ use crate::codebase::{
     rules::selected_rule_files_matching_with_sources, ts_source::relative_slash_path,
 };
 use no_mistakes_dynamodb_engine::go::syntax::{
-    arg, binding, call, children, imports, literal, selector, stable, statements, text,
+    arg, binding, calls, functions, imports, literal, scope_end, selector, stable, text,
 };
 use no_mistakes_rules_queues::queue_no_enqueue_in_transaction::options::{Options, Targets};
 use tree_sitter::Node;
@@ -44,7 +44,7 @@ pub(super) fn collect(
             let Some(&(sdk, _)) = packages.iter().find(|(_, path)| *path == ASYNQ) else {
                 continue;
             };
-            for function in children(root).filter(|n| n.kind() == "function_declaration") {
+            for function in functions(root) {
                 for (line, task) in violations(function, &source, sdk, &packages, &targets) {
                     let body=format!("Asynq task `{task}` may run before the transaction commits. Enqueue after commit or use a transactional outbox.");
                     findings.push(RuleFinding {
@@ -80,27 +80,24 @@ fn violations<'s>(
     }
     let mut clients = Vec::new();
     let mut tasks = Vec::new();
-    for stmt in statements(function) {
-        let Some(invocation) = call(stmt) else {
-            continue;
-        };
+    for invocation in calls(function) {
         let Some((receiver, method)) = selector(invocation, source) else {
             continue;
         };
         if (receiver, method) == (sdk, "NewClient") {
-            if let Some(id) =
-                binding(stmt).filter(|id| stable(function, source, text(*id, source), Some(*id)))
+            if let Some(id) = binding(invocation)
+                .filter(|id| stable(function, source, text(*id, source), Some(*id)))
             {
-                clients.push(text(id, source));
+                clients.push((text(id, source), scope_end(id)));
             }
             continue;
         }
         if (receiver, method) == (sdk, "NewTask") {
-            if let Some(id) =
-                binding(stmt).filter(|id| stable(function, source, text(*id, source), Some(*id)))
+            if let Some(id) = binding(invocation)
+                .filter(|id| stable(function, source, text(*id, source), Some(*id)))
             {
                 if let Some(name) = arg(invocation, 0).and_then(|n| literal(n, source)) {
-                    tasks.push((text(id, source), name));
+                    tasks.push((text(id, source), name, scope_end(id)));
                 }
             }
             continue;
@@ -117,11 +114,14 @@ fn violations<'s>(
         let Some(callback) = arg(invocation, index).filter(|n| n.kind() == "func_literal") else {
             continue;
         };
-        for send in statements(callback).filter_map(call) {
+        for send in calls(callback) {
             let Some((client, "Enqueue")) = selector(send, source) else {
                 continue;
             };
-            if !clients.contains(&client) {
+            if !clients
+                .iter()
+                .any(|&(id, end)| id == client && send.end_byte() <= end)
+            {
                 continue;
             }
             let Some(task) = arg(send, 0) else { continue };
@@ -130,7 +130,7 @@ fn violations<'s>(
             } else {
                 tasks
                     .iter()
-                    .find(|(id, _)| *id == text(task, source))
+                    .find(|(id, _, end)| *id == text(task, source) && send.end_byte() <= *end)
                     .map(|t| t.1)
             };
             if let Some(name) = name {

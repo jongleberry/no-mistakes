@@ -40,3 +40,21 @@ fn path_depth(path: &Path) -> usize {
 fn real_path(path: &Path) -> Option<PathBuf> {
     path.canonicalize().ok().map(|path| normalize_path(&path))
 }
+
+fn project_config_candidate(root: &Path, is_visible: impl Fn(&Path) -> bool) -> Option<PathBuf> {
+    let root = normalize_path(root);
+    if root.extension() == Some(std::ffi::OsStr::new("json")) {
+        return is_visible(&root).then_some(root);
+    }
+    for name in ["tsconfig.json", "jsconfig.json"] {
+        let candidate = RepoPath::resolve_os_path(&root, name);
+        if is_visible(&candidate) {
+            return Some(candidate);
+        }
+    }
+    None
+}
+
+fn root_project_config(dir: &Path) -> Option<PathBuf> {
+    real_path(&dir.join("tsconfig.json")).or_else(|| real_path(&dir.join("jsconfig.json")))
+}

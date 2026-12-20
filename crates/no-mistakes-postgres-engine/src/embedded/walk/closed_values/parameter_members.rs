@@ -50,7 +50,7 @@ impl ScopeVisitor<'_> {
         let relation = alias
             .type_parameters
             .is_none()
-            .then(|| super::types::strings(self, &alias.type_annotation, 8, true))
+            .then(|| super::types::limited_strings(self, &alias.type_annotation, 8, true, 64))
             .flatten()
             .unwrap_or_default();
         self.literal_objects

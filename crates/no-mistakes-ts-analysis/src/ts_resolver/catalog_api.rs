@@ -104,7 +104,7 @@ impl TsConfigCatalog {
         if has_diagnostics {
             return None;
         }
-        let root_config = real_path(&self.empty.dir.join("tsconfig.json"));
+        let root_config = root_project_config(&self.empty.dir);
         let root_dir = match real_path(&self.empty.dir) {
             Some(path) => path,
             None => self.empty.dir.clone(),

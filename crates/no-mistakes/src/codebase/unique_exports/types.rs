@@ -134,11 +134,7 @@ impl Ord for ExportOrigin {
 }
 
 pub(super) fn export_source_load_kind(
-    type_only: bool,
+    export: &crate::codebase::ts_symbols::Export,
 ) -> crate::codebase::workspace_resolution::WorkspaceLoadKind {
-    if type_only {
-        crate::codebase::workspace_resolution::WorkspaceLoadKind::Type
-    } else {
-        crate::codebase::workspace_resolution::WorkspaceLoadKind::Import
-    }
+    crate::codebase::workspace_resolution::WorkspaceLoadKind::from(export.import_kind())
 }

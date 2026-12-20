@@ -1,4 +1,4 @@
-use super::{ExtractedImport, ImportKind};
+use super::ExtractedImport;
 
 pub(super) fn for_each_import_operation(
     import: &ExtractedImport,
@@ -7,13 +7,5 @@ pub(super) fn for_each_import_operation(
     visit(import);
     if let Some(type_import) = import.mixed_type_operation() {
         visit(&type_import);
-    }
-}
-
-pub(super) fn import_kind_for_type_only(is_type_only: bool) -> ImportKind {
-    if is_type_only {
-        ImportKind::Type
-    } else {
-        ImportKind::Static
     }
 }

@@ -65,7 +65,7 @@ fn class_method_callable_id(class: &Class<'_>, method: &MethodDefinition<'_>) ->
         .body
         .body
         .iter()
-        .filter_map(|element| match element {
+        .find_map(|element| match element {
             ClassElement::MethodDefinition(candidate)
                 if candidate.kind == method.kind
                     && candidate.r#static == method.r#static
@@ -78,7 +78,6 @@ fn class_method_callable_id(class: &Class<'_>, method: &MethodDefinition<'_>) ->
             }
             _ => None,
         })
-        .next()
         .unwrap_or(CallableId(method.value.span.start))
 }
 

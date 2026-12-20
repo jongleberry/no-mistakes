@@ -1,5 +1,6 @@
-use super::ecosystem::TomlKind;
+use super::ecosystem::{NugetLockValidationError, TomlKind};
 use super::{bun, ecosystem, npm, pnpm, yarn, PackageManager, ResolvedPackage};
+use crate::swift_resolved::SwiftResolvedDiagnostic;
 
 #[derive(Debug)]
 pub struct LockfileValidationError {
@@ -80,6 +81,8 @@ pub fn packages_for_diff(
             "lockfile-composer-malformed",
             "malformed composer.lock content",
         ),
+        PackageManager::Swift => validate_swift(content),
+        PackageManager::Nuget => validate_nuget(content),
     }
 }
 
@@ -154,6 +157,32 @@ fn validate_bun(content: &str) -> Result<(), LockfileValidationError> {
             description: "malformed bun lockfile content",
         }),
     }
+}
+
+fn validate_swift(content: &str) -> Result<Vec<ResolvedPackage>, LockfileValidationError> {
+    ecosystem::parse_swift_checked(content).map_err(|error| match error {
+        SwiftResolvedDiagnostic::Malformed => LockfileValidationError {
+            kind: "lockfile-swift-malformed",
+            description: "malformed Package.resolved content",
+        },
+        SwiftResolvedDiagnostic::UnsupportedSchema => LockfileValidationError {
+            kind: "lockfile-swift-unsupported-schema",
+            description: "unsupported Package.resolved schema",
+        },
+    })
+}
+
+fn validate_nuget(content: &str) -> Result<Vec<ResolvedPackage>, LockfileValidationError> {
+    ecosystem::parse_nuget_checked(content).map_err(|error| match error {
+        NugetLockValidationError::Malformed => LockfileValidationError {
+            kind: "lockfile-nuget-malformed",
+            description: "malformed packages.lock.json content",
+        },
+        NugetLockValidationError::UnsupportedSchema => LockfileValidationError {
+            kind: "lockfile-nuget-unsupported-schema",
+            description: "unsupported packages.lock.json schema",
+        },
+    })
 }
 
 #[cfg(test)]

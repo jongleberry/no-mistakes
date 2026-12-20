@@ -55,6 +55,13 @@ tool upgrade together.
 
 ## Checks that can start reporting
 
+- [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md)
+  can now report awaited calls through exported member aliases of **any**
+  configured external module. This includes packages outside Bun. The check
+  also follows imported factories that return Bun's Redis client. The
+  [saved example](../test-cases/rules/postgres-held-client-imported-calls/fixture/client-factories)
+  shows both calls alongside unrelated clients that stay quiet.
+
 - [Forbidden dependencies](rules/forbidden-dependencies.md#resource-reads-during-class-definition)
   can now report literal file reads in computed field keys and field decorator
   expressions. The shared graph previously treated these reads on ordinary

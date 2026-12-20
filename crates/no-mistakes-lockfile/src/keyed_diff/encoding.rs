@@ -2,7 +2,10 @@ use super::KeyFormat;
 use anyhow::{ensure, Context, Result};
 
 pub(super) fn decode_input(format: KeyFormat, source: &[u8]) -> Result<std::borrow::Cow<'_, str>> {
-    if matches!(format, KeyFormat::Strings | KeyFormat::Resx) {
+    if matches!(
+        format,
+        KeyFormat::Strings | KeyFormat::Stringsdict | KeyFormat::Resx
+    ) {
         if let Some(bytes) = source.strip_prefix(&[0xff, 0xfe]) {
             return decode_utf16(bytes, u16::from_le_bytes).map(Into::into);
         }

@@ -1,6 +1,6 @@
 /// Nested central package manifests do not inherit an ancestor automatically.
-/// They can, however, explicitly import one, so retain that dependency in the
-/// canonical graph instead of widening every parent central change.
+/// They can, however, explicitly import ancestors or shared MSBuild files, so
+/// retain those `<Import>` chains in the canonical graph.
 fn collect_dotnet_central_import_edges(
     facts: &crate::codebase::dotnet::DotnetFactMap,
     all_files: &[PathBuf],
@@ -18,25 +18,30 @@ fn collect_dotnet_central_import_edges(
         .values()
         .filter_map(|project| nearest_central_package_file(&project.project_dir, &central_files))
         .collect::<std::collections::BTreeSet<_>>();
+    pending.extend(facts.projects.keys().cloned());
+    if pending.is_empty() {
+        return;
+    }
+    let visible_files: crate::fx::FxHashSet<&Path> =
+        all_files.iter().map(PathBuf::as_path).collect();
     let mut visited = std::collections::BTreeSet::new();
-    while let Some(central) = pending.pop_first() {
-        if !visited.insert(central.clone()) {
+    while let Some(current) = pending.pop_first() {
+        if !visited.insert(current.clone()) {
             continue;
         }
-        let Some(source) = crate::codebase::ts_source::SourceStore::read_optional(sources, &central)
+        let Some(source) = crate::codebase::ts_source::SourceStore::read_optional(sources, &current)
         else {
             continue;
         };
-        let ancestors = crate::codebase::dotnet::central_ancestor_files(&central, &central_files)
-            .into_iter()
-            .collect::<std::collections::BTreeSet<_>>();
-        for imported in crate::codebase::dotnet::central_package_imports(&central, &source, &central_files)
-            .into_iter()
-            .filter(|imported| ancestors.contains(imported))
-        {
+        for imported in crate::codebase::dotnet::central_package_imports(
+            &current,
+            &source,
+            &visible_files,
+            &central_files,
+        ) {
             pending.insert(imported.clone());
             edges.push((
-                NodeId::file_in(interner, &central),
+                NodeId::file_in(interner, &current),
                 NodeId::file_in(interner, &imported),
                 EdgeKind::DotnetProjectDependency,
             ));

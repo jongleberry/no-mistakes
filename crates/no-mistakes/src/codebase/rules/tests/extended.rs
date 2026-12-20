@@ -298,6 +298,7 @@ fn filesystem_rule_ids_are_distinct() {
         RUST_MAX_LINES_PER_FILE,
         RUST_NO_INLINE_TESTS,
         RUST_NO_INLINE_ALLOWS,
+        SWIFT_MAX_LINES_PER_FILE,
         NEXTJS_NO_API_ROUTES,
         NEXTJS_NO_CACHING,
         NEXTJS_REDIRECT_DESTINATIONS,
@@ -338,6 +339,10 @@ fn run_filesystem_rules_execute_enabled_rules() {
             RUST_NO_INLINE_TESTS,
         ),
         ("rules/rust-no-inline-allows/fail", RUST_NO_INLINE_ALLOWS),
+        (
+            "rules/swift-max-lines-per-file/fail",
+            SWIFT_MAX_LINES_PER_FILE,
+        ),
     ] {
         let root = fixture(fixture_path);
         let findings = run_filesystem_rules(&root, Some(&root.join(".no-mistakes.yml"))).unwrap();

@@ -87,10 +87,41 @@ fn dart_kafka_fixture_projects_topic_edges() {
 }
 
 #[test]
+fn csharp_kafka_fixture_projects_topic_edges() {
+    assert_pair("csharp/produce.cs", "csharp/consume.cs");
+}
+
+#[test]
+fn swift_kafka_fixture_projects_topic_edges() {
+    assert_pair("swift/produce.swift", "swift/consume.swift");
+}
+
+#[test]
 fn two_clusters_reuse_one_topic_and_stay_distinct() {
-    let jobs = edge_jobs(&report().edges);
+    let report = report();
+    let jobs = edge_jobs(&report.edges);
     assert!(jobs.contains("billing:mail.welcome"));
     assert!(jobs.contains("notifications:mail.welcome"));
+    assert!(report.edges.iter().any(|edge| {
+        edge.kind == EdgeKind::QueueEnqueue
+            && edge.from.ends_with("clusters/billing/produce.cs")
+            && edge.to.ends_with("#billing:mail.welcome")
+    }));
+    assert!(report.edges.iter().any(|edge| {
+        edge.kind == EdgeKind::QueueWorker
+            && edge.to.ends_with("clusters/billing/consume.cs")
+            && edge.from.ends_with("#billing:mail.welcome")
+    }));
+    assert!(report.edges.iter().any(|edge| {
+        edge.kind == EdgeKind::QueueEnqueue
+            && edge.from.ends_with("clusters/notifications/produce.swift")
+            && edge.to.ends_with("#notifications:mail.welcome")
+    }));
+    assert!(report.edges.iter().any(|edge| {
+        edge.kind == EdgeKind::QueueWorker
+            && edge.to.ends_with("clusters/notifications/consume.swift")
+            && edge.from.ends_with("#notifications:mail.welcome")
+    }));
     assert_eq!(
         jobs,
         BTreeSet::from([

@@ -1,0 +1,7 @@
+__metadata:
+  version: 8
+
+"alpha@npm:^1.0.0":
+  version: 1.0.0
+  resolution: "alpha@npm:1.0.0"
+  checksum: aaa

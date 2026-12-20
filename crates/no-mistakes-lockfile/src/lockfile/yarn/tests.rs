@@ -158,3 +158,52 @@ fn extract_classic_name_scoped_no_version_specifier() {
     let result = extract_classic_name("@scope/bare");
     assert_eq!(result, "@scope/bare");
 }
+
+#[test]
+fn berry_classifies_resolution_kinds_and_detects_kind_flip() {
+    let base = parse(&fixture_text(
+        "fixtures/lockfile/yarn-resolution/berry-kinds.lock",
+    ));
+    let kind = |name: &str| base.iter().find(|p| p.name == name).unwrap().kind;
+    assert_eq!(kind("sample-reg"), ResolutionKind::Registry);
+    assert_eq!(kind("sample-ws"), ResolutionKind::Workspace);
+    assert_eq!(kind("sample-root"), ResolutionKind::Workspace);
+    assert_eq!(kind("sample-dir"), ResolutionKind::Directory);
+    assert_eq!(kind("sample-portal"), ResolutionKind::Directory);
+    assert_eq!(kind("sample-link"), ResolutionKind::Directory);
+    assert_eq!(kind("sample-tar"), ResolutionKind::Tarball);
+    assert_eq!(kind("sample-http-tar"), ResolutionKind::Tarball);
+    assert_eq!(kind("sample-git"), ResolutionKind::Git);
+    assert_eq!(kind("sample-github"), ResolutionKind::Git);
+    assert_eq!(kind("sample-virtual"), ResolutionKind::Registry);
+    assert_eq!(kind("sample-patch"), ResolutionKind::Registry);
+    assert_eq!(kind("@scope/sample-http-git"), ResolutionKind::Git);
+    assert_eq!(kind("sample-other"), ResolutionKind::Other);
+
+    let flip = parse(&fixture_text(
+        "fixtures/lockfile/yarn-resolution/berry-kind-flip.lock",
+    ));
+    let old_reg: Vec<_> = base
+        .into_iter()
+        .filter(|pkg| pkg.name == "sample-reg")
+        .collect();
+    assert_eq!(
+        crate::lockfile::diff(&old_reg, &flip).changed,
+        ["sample-reg"]
+    );
+}
+
+#[test]
+fn classic_classifies_resolution_kinds() {
+    let pkgs = parse(&fixture_text(
+        "fixtures/lockfile/yarn-resolution/classic-kinds.lock",
+    ));
+    let kind = |name: &str| pkgs.iter().find(|p| p.name == name).unwrap().kind;
+    assert_eq!(kind("sample-reg"), ResolutionKind::Registry);
+    assert_eq!(kind("sample-ws"), ResolutionKind::Workspace);
+    assert_eq!(kind("sample-dir"), ResolutionKind::Directory);
+    assert_eq!(kind("sample-tar"), ResolutionKind::Tarball);
+    assert_eq!(kind("sample-git"), ResolutionKind::Git);
+    assert_eq!(kind("sample-resolved-git"), ResolutionKind::Git);
+    assert_eq!(kind("sample-http-tar"), ResolutionKind::Tarball);
+}

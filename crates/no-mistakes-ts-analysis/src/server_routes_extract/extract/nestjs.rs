@@ -12,9 +12,22 @@ const NESTJS_COMMON: &str = "@nestjs/common";
 
 impl ServerRouteVisitor<'_> {
     pub(super) fn record_nestjs_class(&mut self, class: &Class<'_>) {
-        let Some(prefix) = self.nestjs_controller_prefix(&class.decorators) else {
+        let Some((_, start, call)) = class
+            .decorators
+            .iter()
+            .filter_map(decorator_callee)
+            .find(|(name, _, _)| self.nestjs_imported(name, "Controller"))
+        else {
             return;
         };
+        let prefixes = match call.arguments.first() {
+            Some(Argument::ArrayExpression(_)) => self.literal_args(&call.arguments[0]),
+            _ => decorator_path(call).into_iter().collect(),
+        };
+        if prefixes.is_empty() {
+            self.warn_route(start, "Cannot resolve NestJS controller path");
+            return;
+        }
         let binding = class
             .id
             .as_ref()
@@ -22,10 +35,10 @@ impl ServerRouteVisitor<'_> {
             .unwrap_or_else(|| "default".to_string());
         self.facts.bindings.insert(
             binding.clone(),
-            Binding::new(
-                Framework::Nestjs,
-                Some(prefix.clone()).filter(|path| !path.is_empty()),
-            ),
+            Binding {
+                framework: Framework::Nestjs,
+                prefixes,
+            },
         );
         for element in &class.body.body {
             let ClassElement::MethodDefinition(method) = element else {
@@ -78,16 +91,6 @@ impl ServerRouteVisitor<'_> {
         keys
     }
 
-    fn nestjs_controller_prefix(&self, decorators: &[Decorator<'_>]) -> Option<String> {
-        decorators.iter().find_map(|decorator| {
-            let (name, _, call) = decorator_callee(decorator)?;
-            if !self.nestjs_imported(name, "Controller") {
-                return None;
-            }
-            decorator_path(call)
-        })
-    }
-
     fn nestjs_verb_decorator(&self, decorator: &Decorator<'_>) -> Option<(String, String, u32)> {
         let (name, start, call) = decorator_callee(decorator)?;
         let imported = self.nestjs_imported_name(name)?;
@@ -96,7 +99,7 @@ impl ServerRouteVisitor<'_> {
         Some((method, path, start))
     }
 
-    fn nestjs_imported(&self, local: &str, imported: &str) -> bool {
+    pub(super) fn nestjs_imported(&self, local: &str, imported: &str) -> bool {
         self.nestjs_imported_name(local) == Some(imported)
     }
 
@@ -108,7 +111,7 @@ impl ServerRouteVisitor<'_> {
     }
 }
 
-fn decorator_callee<'a>(
+pub(super) fn decorator_callee<'a>(
     decorator: &'a Decorator<'a>,
 ) -> Option<(&'a str, u32, &'a CallExpression<'a>)> {
     let Expression::CallExpression(call) = &decorator.expression else {

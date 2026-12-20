@@ -1,0 +1,59 @@
+__metadata:
+  version: 8
+
+"sample-reg@npm:^1.0.0":
+  version: 1.0.0
+  resolution: "sample-reg@npm:1.0.0"
+  checksum: sha512-reg
+
+"sample-ws@workspace:packages/ws":
+  version: 0.0.0-use.local
+  resolution: "sample-ws@workspace:packages/ws"
+
+"sample-root@root:.":
+  version: 0.0.0-use.local
+  resolution: "sample-root@root:."
+
+"sample-dir@file:../local-dir":
+  version: 1.0.0
+  resolution: "sample-dir@file:../local-dir"
+
+"sample-portal@portal:../portal-dir":
+  version: 1.0.0
+  resolution: "sample-portal@portal:../portal-dir"
+
+"sample-link@link:../link-dir":
+  version: 1.0.0
+  resolution: "sample-link@link:../link-dir"
+
+"sample-tar@file:../archive.tgz":
+  version: 1.0.0
+  resolution: "sample-tar@file:../archive.tgz"
+
+"sample-http-tar@https://example.invalid/pkg.tar.gz":
+  version: 1.0.0
+  resolution: "sample-http-tar@https://example.invalid/pkg.tar.gz"
+
+"sample-git@git+https://example.invalid/repo.git#commit=abc123":
+  version: 1.0.0
+  resolution: "sample-git@git+https://example.invalid/repo.git#commit=abc123"
+
+"sample-github@github:example/repo#main":
+  version: 1.0.0
+  resolution: "sample-github@github:example/repo#main"
+
+"sample-virtual@npm:^1.0.0":
+  version: 1.0.0
+  resolution: "sample-virtual@virtual:hash#npm:1.0.0"
+
+"sample-patch@npm:^1.0.0":
+  version: 1.0.0
+  resolution: "sample-patch@patch:sample-patch@npm%3A1.0.0#./.yarn/patches/sample.patch"
+
+"@scope/sample-http-git@https://example.invalid/repo#commit=def456":
+  version: 1.0.0
+  resolution: "@scope/sample-http-git@https://example.invalid/repo#commit=def456"
+
+"sample-other@custom:opaque":
+  version: 1.0.0
+  resolution: "sample-other@custom:opaque"

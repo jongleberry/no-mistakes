@@ -129,6 +129,7 @@ const GROUPS: &[(RuleGroup, &[&str])] = &[
     (
         RuleGroup::Swift,
         &[
+            "swift-max-lines-per-file",
             "swift-no-raw-print",
             "swift-no-unguarded-darwin-import",
             "swift-viewmodel-main-actor",

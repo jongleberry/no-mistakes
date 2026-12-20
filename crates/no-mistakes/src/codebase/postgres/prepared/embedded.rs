@@ -6,6 +6,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 mod demand;
+mod errors;
+use errors::{preparation_error, record_parse_failure};
 
 pub(super) fn collect(
     root: &Path,
@@ -25,6 +27,11 @@ pub(super) fn collect(
         let extension = path.extension().and_then(|extension| extension.to_str());
         if !typescript && !matches!(extension, Some("rs" | "py")) {
             continue;
+        }
+        let source = std::cell::LazyCell::new(|| sources.read_source_path(path));
+        let rust = std::cell::OnceCell::new();
+        if plan.postgres_held && extension == Some("rs") {
+            prepare_held(path, source.as_deref().ok(), &rust, out);
         }
         let non_ts_calls = std::cell::OnceCell::new();
         let rel = crate::codebase::ts_source::relative_slash_path(root, path);
@@ -60,25 +67,22 @@ pub(super) fn collect(
                     continue;
                 }
                 let calls = non_ts_calls.get_or_init(|| {
-                    sources
-                        .read_source_path(path)
-                        .map(|source| match extension {
-                            Some("py") => {
-                                super::python_sql::extract(&source, plan.baseline_ratchet)
-                                    .map(|(calls, literals)| {
-                                        if !literals.is_empty() {
-                                            out.ratchet_python_literals
-                                                .insert(path.clone(), literals);
-                                        }
-                                        calls
-                                    })
-                                    .map_err(|error| {
-                                        format!("could not analyze Python SQL: {error}")
-                                    })
-                            }
-                            _ => super::rust_sql::calls(&source)
-                                .map_err(|error| format!("could not analyze Rust SQL: {error}")),
-                        })
+                    (*source).clone().map(|source| match extension {
+                        Some("py") => super::python_sql::extract(&source, plan.baseline_ratchet)
+                            .map(|(calls, literals)| {
+                                if !literals.is_empty() {
+                                    out.ratchet_python_literals.insert(path.clone(), literals);
+                                }
+                                calls
+                            })
+                            .map_err(|error| format!("could not analyze Python SQL: {error}")),
+                        _ => rust
+                            .get_or_init(|| syn::parse_file(&source))
+                            .as_ref()
+                            .map_err(Clone::clone)
+                            .and_then(super::rust_sql::parsed_calls)
+                            .map_err(|error| format!("could not analyze Rust SQL: {error}")),
+                    })
                 });
                 let (calls, parsed_ok) = match calls.as_ref() {
                     Ok(Ok(calls)) => (Ok(calls.as_slice()), true),
@@ -171,29 +175,14 @@ pub(super) fn collect(
     }
 }
 
-fn preparation_error(error: &anyhow::Error) -> Arc<PreparationError> {
-    Arc::new(PreparationError {
-        message: Arc::from(format!("failed to collect PostgreSQL facts: {error}")),
-        source_kind: None,
-    })
-}
-
-fn record_parse_failure(
-    out: &mut PreparedPostgresFacts,
+fn prepare_held(
     path: &Path,
-    relative: &str,
-    scans: &[crate::codebase::postgres_analysis::scans::EmbeddedSqlRuleScan],
-    message: String,
+    source: Option<&str>,
+    parsed: &std::cell::OnceCell<syn::Result<syn::File>>,
+    out: &mut PreparedPostgresFacts,
 ) {
-    out.embedded_parse_failures.extend(
-        scans
-            .iter()
-            .filter(|scan| scan.paths.includes(relative))
-            .filter_map(|scan| scan.non_ts_application.as_ref())
-            .map(|application| EmbeddedSqlParseFailure {
-                application: Arc::clone(application),
-                path: path.to_path_buf(),
-                message: message.clone(),
-            }),
-    );
+    let Some(source) = source else { return };
+    if let Ok(file) = parsed.get_or_init(|| syn::parse_file(source)) {
+        out.held.insert(path.to_owned(), super::held::collect(file));
+    }
 }

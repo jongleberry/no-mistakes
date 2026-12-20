@@ -1,0 +1,53 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "native_sqlx": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/lib.rs",
+          "import": "acquire",
+          "line": 34,
+          "message": "Reuse the held SQLx connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "let second = pool.acquire().await?;",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/lib.rs",
+          "import": "alias",
+          "line": 13,
+          "message": "Reuse the held SQLx connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "alias(primary).await?;",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/lib.rs",
+          "import": "courier::send",
+          "line": 17,
+          "message": "Release the SQLx connection before awaiting external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "courier::send().await;",
+          "target": "external-call"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-held-client-imported-calls"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -12,12 +12,12 @@ use std::path::{Path, PathBuf};
 
 mod project;
 mod project_bound;
-mod project_calls;
-mod project_facts;
 #[cfg(test)]
 mod project_bound_tests;
+mod project_calls;
 #[cfg(test)]
 mod project_calls_tests;
+mod project_facts;
 
 pub use no_mistakes_postgres_rules::held_client::RULE_ID;
 
@@ -39,7 +39,8 @@ pub(crate) fn check(
         return Ok(diagnostics);
     }
     let root = normalize_path(root);
-    let sources = session.and_then(|session| session.existing_sources_for(&root))
+    let sources = session
+        .and_then(|session| session.existing_sources_for(&root))
         .unwrap_or_else(|| super::source_store_for_files(facts.graph_file_universe()));
     let projected = project::project_graph(&root, graph, facts);
     for application in applications {
@@ -51,7 +52,12 @@ pub(crate) fn check(
             register_failed_helper_inputs(graph, facts, &selected_paths, session);
         }
         let audit = super::allow_audit::ExceptionAudit::new(
-            &root, config, application, &sources, "allowModules", &options.allow_modules,
+            &root,
+            config,
+            application,
+            &sources,
+            "allowModules",
+            &options.allow_modules,
         );
         let selected_ids: FxHashSet<_> = selected_paths
             .iter()
@@ -66,6 +72,34 @@ pub(crate) fn check(
                 .then_some(&audit.audit.usage),
         );
         diagnostics.findings.extend(findings);
+        for path in super::selected_rule_files(&root, config, application, &facts.files)? {
+            let Some(sites) = facts.postgres().held.get(&path) else {
+                continue;
+            };
+            for site in sites {
+                let (target, body) = match &site.external {
+                    Some(module) if compiled.is_external_module(module) && !options.allow_modules.contains(module) =>
+                        ("external-call", "Release the SQLx connection before awaiting external I/O"),
+                    Some(_) => continue,
+                    None => ("held-pool-query", "Reuse the held SQLx connection to avoid waiting for a second connection from the same pool"),
+                };
+                diagnostics
+                    .findings
+                    .push(no_mistakes_rule_kernel::finding::RuleFinding {
+                        rule: RULE_ID.into(),
+                        file: crate::codebase::ts_source::relative_slash_path(&root, &path),
+                        line: site.line,
+                        message: application
+                            .message
+                            .as_ref()
+                            .map_or_else(|| body.into(), |m| format!("{m}: {body}")),
+                        import: Some(site.callee.clone()),
+                        target: Some(target.into()),
+                        causes: Vec::new(),
+                        uncovered_lines: Vec::new(),
+                    });
+            }
+        }
         if graph.parse_errors().next().is_none() {
             for path in &selected_paths {
                 if projected.file_id(&normalize_path(path)).is_some() {
@@ -73,7 +107,11 @@ pub(crate) fn check(
                 }
             }
             diagnostics.findings.extend(audit.finish_application(
-                &root, config, application, &sources, session,
+                &root,
+                config,
+                application,
+                &sources,
+                session,
                 crate::codebase::dependencies::extract::is_indexable,
             )?);
         }
@@ -103,7 +141,8 @@ fn register_failed_helper_inputs(
             failed.push(file);
             continue;
         }
-        if let (Some(tf), Some(targets)) = (facts.get_ts_facts(&file), graph.import_targets.get(&file))
+        if let (Some(tf), Some(targets)) =
+            (facts.get_ts_facts(&file), graph.import_targets.get(&file))
         {
             let runtime_specs = tf
                 .imported_bindings
@@ -111,7 +150,11 @@ fn register_failed_helper_inputs(
                 .chain(tf.value_flow.commonjs_imported_bindings.iter())
                 .filter(|b| !b.is_type_only)
                 .map(|b| b.specifier.as_str())
-                .chain(tf.exported_bindings.iter().filter_map(|e| e.specifier.as_deref()))
+                .chain(
+                    tf.exported_bindings
+                        .iter()
+                        .filter_map(|e| e.specifier.as_deref()),
+                )
                 .chain(tf.star_reexport_specifiers.iter().map(String::as_str));
             for spec in runtime_specs {
                 if let Some(ImportTarget::File(next)) = targets.get(spec) {

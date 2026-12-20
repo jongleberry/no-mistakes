@@ -13,6 +13,7 @@ pub fn configure_prepared_postgres_plan(
     config: &NoMistakesConfig,
     plan: &mut crate::codebase::check_facts::CheckFactPlan,
 ) -> Result<()> {
+    plan.postgres_held |= config.rule_configured("postgres-held-client-imported-calls");
     plan.record_general_sql_locations();
     for (index, rule) in config.rules.iter().enumerate().filter(|(_, rule)| {
         rule.enabled

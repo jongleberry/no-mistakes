@@ -143,6 +143,7 @@ impl CheckFactPlan {
             .extend(other.postgres_schema_catalog_paths);
         self.postgres_schema_catalog_paths.sort();
         self.postgres_schema_catalog_paths.dedup();
+        self.postgres_held |= other.postgres_held;
         self.postgres_dml |= other.postgres_dml;
         self.postgres_variants |= other.postgres_variants;
         self.postgres_exact_locations |= other.postgres_exact_locations;

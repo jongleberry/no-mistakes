@@ -296,6 +296,10 @@ fn prefilter_preserves_fixture_findings() {
         "fail-listen",
         "fail-bun-serve",
         "pass-bun-serve",
+        "fail-bun-binding",
+        "pass-bun-binding",
+        "fail-options-variable",
+        "pass-options-variable",
         "pass",
         "allow",
         "disable",
@@ -422,4 +426,40 @@ fn literal_recall_deferred_suppression_retains_locations() {
             .map(|line| ("server.ts".to_string(), line)),
     );
     assert_eq!(findings, expected);
+}
+
+#[test]
+fn bun_binding_and_options_variable_edge_cases() {
+    let ts = Path::new("server.ts");
+    // Ambient TS declaration describes global Bun rather than shadowing it.
+    assert_eq!(
+        ast_lines(
+            ts,
+            "declare const Bun: { serve(o: { port: number }): void };\nBun.serve({ port: 0 });\n"
+        ),
+        vec![2]
+    );
+    // Aliasing globalThis still resolves to global Bun.
+    assert_eq!(
+        ast_lines(ts, "const g = globalThis;\ng.Bun.serve({ port: 0 });\n"),
+        vec![2]
+    );
+    // Computed property mutation disqualifies options binding; non-object / empty args are ignored.
+    assert!(ast_lines(
+        ts,
+        "const o = { port: 0 };\no['port'] = 3000;\nBun.serve(o);\nBun.serve();\nconst p = 0;\nBun.serve(p);\n"
+    )
+    .is_empty());
+    // Cyclic aliases hit MAX_DEPTH safely without panicking or false-flagging.
+    assert!(ast_lines(
+        ts,
+        "const a: any = b;\nconst b: any = a;\na.serve({ port: 0 });\nBun.serve(a);\nserver.listen(a);\n"
+    )
+    .is_empty());
+    // Unrelated destructuring, method properties, non-ident assignment targets, and non-globalThis member.
+    assert!(ast_lines(
+        ts,
+        "const { other } = Bun;\nother({ port: 0 });\ngetObj().Bun.serve({ port: 0 });\nconst [x] = [1];\nlet y;\ngetObj().port = 1;\n[y] = [2];\nBun.serve({ fetch() {}, port: 3000 });\n"
+    )
+    .is_empty());
 }

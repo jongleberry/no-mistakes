@@ -117,41 +117,41 @@ fn matching_subpath<'a, 'b>(
         return Some((value, None));
     }
 
-    // Honor explicit keys first. Keep loader suffixes out of wildcard captures.
-    let mut key = subpath;
-    if subpath.starts_with('#') {
-        key = crate::ts_resolver::strip_specifier_query_fragment(subpath);
-        if key.len() != subpath.len() {
-            if let Some(value) = map.get(key) {
-                return Some((value, None));
-            }
-        }
+    let key = if subpath.starts_with('#') {
+        crate::ts_resolver::strip_specifier_query_fragment(subpath)
+    } else {
+        subpath
+    };
+    let fallback = (key.len() != subpath.len()).then_some(key);
+    if let Some(value) = fallback.and_then(|key| map.get(key)) {
+        return Some((value, None));
     }
 
-    let mut patterns = Vec::new();
-    for (pattern, value) in map {
-        if let Some(star_idx) = pattern.find('*') {
-            patterns.push((pattern, value, star_idx));
-        }
-    }
+    let mut patterns: Vec<_> = map
+        .iter()
+        .filter_map(|(pattern, value)| Some((pattern, value, pattern.find('*')?)))
+        .collect();
     patterns.sort_by(compare_export_patterns);
 
-    for (pattern, value, star_idx) in patterns {
-        if pattern[star_idx + 1..].contains('*') {
-            continue;
+    // A suffix can be literal pattern text (#foo/*?raw), but a generic
+    // wildcard (#foo/*) must not substitute loader metadata into a filename.
+    for candidate in std::iter::once(subpath).chain(fallback) {
+        for &(pattern, value, star_idx) in &patterns {
+            let suffix = &pattern[star_idx + 1..];
+            let Some(capture) = candidate
+                .strip_prefix(&pattern[..star_idx])
+                .and_then(|rest| rest.strip_suffix(suffix))
+            else {
+                continue;
+            };
+            if suffix.contains('*')
+                || capture.is_empty()
+                || (fallback.is_some() && capture.contains(['?', '#']))
+            {
+                continue;
+            }
+            return Some((value, Some(capture)));
         }
-        let prefix = &pattern[..star_idx];
-        let suffix = &pattern[star_idx + 1..];
-        let Some(capture) = key
-            .strip_prefix(prefix)
-            .and_then(|rest| rest.strip_suffix(suffix))
-        else {
-            continue;
-        };
-        if capture.is_empty() {
-            continue;
-        }
-        return Some((value, Some(capture)));
     }
 
     None

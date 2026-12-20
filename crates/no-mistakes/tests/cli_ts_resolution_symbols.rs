@@ -94,6 +94,9 @@ fn root_package_imports_and_self_referencing_exports() {
         "src/utils/helper.ts"
     );
     assert_eq!(find_import(&report, "#missing?raw")["status"], "unresolved");
+    assert_eq!(find_import(&report, "#foo/a?raw")["resolved"], "a.mjs");
+    let (_, raw) = query("dependents", "a.mjs");
+    assert_eq!(raw["files"][0]["path"], "src/query.ts");
     let (_, local) = query("dependents", "src/local.ts");
     assert_eq!(local["files"][0]["path"], "src/query.ts");
 

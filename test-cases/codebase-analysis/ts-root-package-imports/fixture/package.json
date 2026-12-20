@@ -3,6 +3,7 @@
   "type": "module",
   "imports": {
     "#utils/*": "./src/utils/*.ts",
+    "#foo/*?raw": "./*.mjs",
     "#local": "./src/local.ts",
     "#local?custom": "./src/sub.ts",
     "#ext": "external-lib",

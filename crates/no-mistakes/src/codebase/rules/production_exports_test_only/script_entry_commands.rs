@@ -47,8 +47,6 @@ const VALUE_FLAGS: &[&str] = &[
     "--outdir",
     "--out-dir",
     "--out",
-    "--config",
-    "-c",
     "--format",
     "--platform",
     "--target",
@@ -59,34 +57,31 @@ pub(super) fn positional_entries(segment: &str) -> Vec<String> {
     let Some(words) = split_quoted_words(segment, Whitespace::Unicode) else {
         return Vec::new();
     };
-    let mut command_seen = false;
+    let mut words = words.into_iter();
+    let bundler = words
+        .find(|word| !is_environment_assignment(word))
+        .is_some_and(|word| is_bundler(&word));
     let mut skip_value = false;
-    let mut inject_value = false;
+    let mut input_value = false;
     let mut entries = Vec::new();
     for word in words {
-        if !command_seen {
-            if is_environment_assignment(&word) {
-                continue;
-            }
-            command_seen = true;
-            if !is_bundler(&word) {
-                return Vec::new();
-            }
-            continue;
-        }
         if skip_value {
             skip_value = false;
             continue;
         }
-        if inject_value {
-            inject_value = false;
+        if input_value {
+            input_value = false;
             if is_code_path(&word) {
                 entries.push(word);
             }
             continue;
         }
-        if word == "--inject" {
-            inject_value = true;
+        // Explicit config inputs consume the module even outside bundler commands.
+        if matches!(word.as_str(), "--config" | "-c") || (bundler && word == "--inject") {
+            input_value = true;
+            continue;
+        }
+        if !bundler {
             continue;
         }
         if let Some(path) = word

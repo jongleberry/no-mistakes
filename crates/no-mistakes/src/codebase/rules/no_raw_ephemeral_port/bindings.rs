@@ -28,12 +28,17 @@ impl<'a, 's> Bindings<'a, 's> {
                     record_declarator(decl, scoping, &mut inits, &mut serve_sources);
                 }
                 AstKind::AssignmentExpression(expr) => {
-                    if let Some(ident) = assigned_member_object(&expr.left) {
-                        if let Some(symbol) =
-                            scoping.get_reference(ident.reference_id()).symbol_id()
-                        {
-                            mutated_objects.insert(symbol);
-                        }
+                    if let Some(symbol) = assigned_member_object(&expr.left).and_then(|ident| {
+                        scoping.get_reference(ident.reference_id()).symbol_id()
+                    }) {
+                        mutated_objects.insert(symbol);
+                    }
+                }
+                AstKind::UpdateExpression(expr) => {
+                    if let Some(symbol) = simple_member_object(&expr.argument).and_then(|ident| {
+                        scoping.get_reference(ident.reference_id()).symbol_id()
+                    }) {
+                        mutated_objects.insert(symbol);
                     }
                 }
                 _ => {}
@@ -167,7 +172,12 @@ fn is_single_immutable_binding(scoping: &Scoping, symbol: SymbolId) -> bool {
 }
 
 fn assigned_member_object<'a>(target: &'a AssignmentTarget<'a>) -> Option<&'a IdentifierReference<'a>> {
-    let simple = target.as_simple_assignment_target()?;
+    simple_member_object(target.as_simple_assignment_target()?)
+}
+
+fn simple_member_object<'a>(
+    simple: &'a SimpleAssignmentTarget<'a>,
+) -> Option<&'a IdentifierReference<'a>> {
     let object = match simple {
         SimpleAssignmentTarget::StaticMemberExpression(member) => &member.object,
         SimpleAssignmentTarget::ComputedMemberExpression(member) => &member.object,

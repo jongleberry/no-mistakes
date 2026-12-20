@@ -220,12 +220,26 @@ fn nextjs_no_interrupt_below_loading_partial_snapshot() {
         &[],
     );
     let incomplete = &reports["partial"]["report"]["incomplete"];
-    assert_eq!(incomplete[0]["file"], "web/broken.ts", "{incomplete}");
+    let files: Vec<&str> = incomplete
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|entry| entry["file"].as_str().unwrap())
+        .collect();
     assert_eq!(
-        incomplete[0]["consumer"],
-        "nextjs-no-interrupt-below-loading"
+        files,
+        vec![
+            "web/broken-jsx.tsx",
+            "web/broken-reexport.tsx",
+            "web/broken.ts",
+        ],
+        "{incomplete}"
     );
-    assert_eq!(incomplete.as_array().unwrap().len(), 1);
+    assert!(incomplete
+        .as_array()
+        .unwrap()
+        .iter()
+        .all(|entry| entry["consumer"] == "nextjs-no-interrupt-below-loading"));
 }
 
 #[test]

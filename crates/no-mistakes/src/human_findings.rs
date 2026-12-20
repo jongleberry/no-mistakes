@@ -102,7 +102,7 @@ fn json_command(args: impl Iterator<Item = std::ffi::OsString>) -> String {
     let mut command = String::from("no-mistakes");
     let mut args = args;
     while let Some(arg) = args.next() {
-        let Some(value) = arg.to_str().filter(|s| !s.contains(char::is_control)) else {
+        let Some(value) = arg.to_str() else {
             return "the same invocation with --format json".into();
         };
         if value == "--format" {
@@ -112,7 +112,11 @@ fn json_command(args: impl Iterator<Item = std::ffi::OsString>) -> String {
         if value.starts_with("--format=") {
             continue;
         }
-        push_argument(&mut command, value);
+        command.push(' ');
+        let Some(argument) = no_mistakes_invocation::platform::rerun::argument(value) else {
+            return "the same invocation with --format json".into();
+        };
+        command.push_str(&argument);
     }
     command.push_str(" --format json");
     command

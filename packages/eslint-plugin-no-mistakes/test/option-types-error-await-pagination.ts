@@ -8,7 +8,10 @@ import pluginRequire = require("../src/index.js");
 export const errorAssignmentOptions: NoObjectAssignErrorOptions = {
   constructors: ["ServiceFailure"],
 };
-export const sequentialAwaitOptions: NoSequentialIndependentAwaitsOptions = { minRun: 4 };
+export const sequentialAwaitOptions: NoSequentialIndependentAwaitsOptions = {
+  minRun: 4,
+  ignoreCallees: ["requireAdmin"],
+};
 export const exactLimitPaginationOptions: PaginationNoExactLimitHasNextOptions = {
   names: ["nextPage"],
   bounds: ["pageSize", "options.limit"],
@@ -24,7 +27,15 @@ export const invalidAwaitThreshold: NoSequentialIndependentAwaitsOptions = { min
 export const memberPolicy: pluginRequire.RestrictedMemberReadsOptions = {
   members: ["unseal"],
   allowCalls: [
-    { file: "bench.ts", member: "unseal", source: "ceramics", imported: "Kiln", value: 0 },
+    {
+      file: "bench.ts",
+      member: "unseal",
+      source: "ceramics",
+      imported: "Kiln",
+      local: "Kiln",
+      constant: "MODE",
+      value: 0,
+    },
   ],
 };
 export const ownerPolicy: pluginRequire.RestrictedFactoryUsageOptions = {

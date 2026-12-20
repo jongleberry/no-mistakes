@@ -425,3 +425,12 @@ fn registry_comparison_documents_both_extractors_and_uncertainty() {
         assert!(reference.contains(option), "missing {option}");
     }
 }
+
+#[test]
+fn loading_boundary_rule_documents_helper_configuration() {
+    let root = repo_root();
+    let rule = "nextjs-no-interrupt-below-loading";
+    assert!(documented_rule_ids(&root).contains(rule));
+    assert!(skill_reference(&root, rule).contains("interruptHelpers"));
+    assert!(read(&root.join("docs/node-api.md")).contains(rule));
+}

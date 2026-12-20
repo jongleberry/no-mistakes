@@ -19,7 +19,9 @@ impl Parameters {
 
     pub(crate) fn finish(&mut self, program: &Program<'_>, options: &EmbeddedSqlOptions) {
         self.module.collect(program, options);
-        self.annotations.extend(self.derived.resolve());
+        let configured = self.module.configured_value_imports(options);
+        self.annotations
+            .extend(self.derived.resolve(|name| configured.contains(&name)));
         for (start, ty) in &mut self.annotations {
             shadow(ty, *start, &self.shadows);
         }

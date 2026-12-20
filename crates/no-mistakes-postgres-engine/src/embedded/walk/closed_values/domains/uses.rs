@@ -148,6 +148,9 @@ impl<'a> Visit<'a> for Uses {
                         self.field_reads.insert(row.span.start);
                     }
                     if let BindingPattern::BindingIdentifier(id) = &d.id {
+                        if decl.kind.is_const() {
+                            self.indexed_choice(d.init.as_ref(), id, stmts);
+                        }
                         if d.type_annotation.is_some() {
                             self.locals.push((
                                 id.name.to_string(),
@@ -171,7 +174,9 @@ impl<'a> Visit<'a> for Uses {
                         Some(Expression::CallExpression(c)),
                     ) = (&d.id, d.init.as_ref().map(unwrap_ts_wrappers))
                     {
-                        if let Some(((receiver, parameter), xs, _, _)) = find::shape(c, |_| None) {
+                        if let Some(((receiver, parameter), xs, _, _)) =
+                            find::shape(c, |_| None, |_, keys| Some(keys.into()))
+                        {
                             self.safe.insert(receiver);
                             self.safe.insert(parameter);
                             self.field_reads.insert(check);

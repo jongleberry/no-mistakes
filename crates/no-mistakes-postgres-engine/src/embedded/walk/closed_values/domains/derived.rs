@@ -5,7 +5,7 @@ pub(super) use chain::{
 };
 pub(in crate::embedded::walk) use join::join_text;
 use no_mistakes_ts_facts::derived_arrays::Val;
-pub(super) use no_mistakes_ts_facts::derived_arrays::{array_values, Ctx, Vals};
+pub(super) use no_mistakes_ts_facts::derived_arrays::{expression_values, Ctx, Vals};
 mod chain;
 mod effects;
 mod join;

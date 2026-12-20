@@ -11,3 +11,5 @@ rules:
         scenarioManifests:
           - file: derived-ids.mts
             binding: EXPLAIN_SCENARIO_IDS
+          - file: derived-fields.mts
+            binding: FIELD_IDS

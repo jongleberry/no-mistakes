@@ -1,3 +1,4 @@
+use super::super::literal_sql::CallCollector;
 use super::scope::{collect_file_shadows, collect_mutations, retain_unchanged};
 use super::types::{clean_ident, Binding, NpgsqlType, Scope, UsingScope};
 use crate::EmbeddedSqlCall;
@@ -5,33 +6,28 @@ use std::collections::BTreeSet;
 use tree_sitter::Node;
 
 pub(super) struct Collector<'a> {
-    pub(super) source: &'a str,
-    pub(super) calls: Vec<EmbeddedSqlCall>,
-    stamp: u32,
+    pub(super) state: CallCollector<'a>,
 }
 
 impl<'a> Collector<'a> {
     pub(super) fn new(source: &'a str) -> Self {
         Self {
-            source,
-            calls: Vec::new(),
-            stamp: 0,
+            state: CallCollector::new(source),
         }
     }
 
     pub(super) fn into_calls(self) -> Vec<EmbeddedSqlCall> {
-        self.calls
+        self.state.into_calls()
     }
 
     pub(super) fn run(&mut self, root: Node<'_>) {
         let mut usings = UsingScope::default();
-        collect_file_shadows(root, self.source, &mut usings);
+        collect_file_shadows(root, self.state.source, &mut usings);
         self.walk_container(root, &mut usings, &mut Scope::new());
     }
 
     pub(super) fn next_stamp(&mut self) -> u32 {
-        self.stamp = self.stamp.wrapping_add(1);
-        self.stamp
+        self.state.next_stamp()
     }
 
     fn walk_container(&mut self, node: Node<'_>, usings: &mut UsingScope, scope: &mut Scope) {
@@ -39,7 +35,7 @@ impl<'a> Collector<'a> {
         let mut cursor = node.walk();
         for child in node.named_children(&mut cursor) {
             match child.kind() {
-                "using_directive" => usings.record_using(child, self.source),
+                "using_directive" => usings.record_using(child, self.state.source),
                 "namespace_declaration"
                 | "file_scoped_namespace_declaration"
                 | "declaration_list"
@@ -75,13 +71,18 @@ impl<'a> Collector<'a> {
             let Some(name_node) = param.child_by_field_name("name") else {
                 continue;
             };
-            let name = clean_ident(self.source.get(name_node.byte_range()).unwrap_or_default());
+            let name = clean_ident(
+                self.state
+                    .source
+                    .get(name_node.byte_range())
+                    .unwrap_or_default(),
+            );
             if name.is_empty() {
                 continue;
             }
             let binding = param
                 .child_by_field_name("type")
-                .and_then(|ty| self.source.get(ty.byte_range()))
+                .and_then(|ty| self.state.source.get(ty.byte_range()))
                 .and_then(|raw| usings.resolve_type(raw))
                 .and_then(|kind| match kind {
                     NpgsqlType::Connection => Some(Binding::Connection),
@@ -155,7 +156,7 @@ impl<'a> Collector<'a> {
 
     fn walk_try_or_switch(&mut self, node: Node<'_>, usings: &mut UsingScope, scope: &mut Scope) {
         let mut mutated = BTreeSet::new();
-        collect_mutations(node, self.source, &mut mutated);
+        collect_mutations(node, self.state.source, &mut mutated);
         for name in &mutated {
             scope.remove(name);
         }
@@ -187,7 +188,7 @@ impl<'a> Collector<'a> {
 
     fn walk_loop(&mut self, node: Node<'_>, usings: &mut UsingScope, scope: &mut Scope) {
         let mut mutated = BTreeSet::new();
-        collect_mutations(node, self.source, &mut mutated);
+        collect_mutations(node, self.state.source, &mut mutated);
         for name in &mutated {
             scope.remove(name);
         }

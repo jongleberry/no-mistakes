@@ -6,10 +6,10 @@ use tree_sitter::Node;
 
 impl Collector<'_> {
     pub(super) fn walk_call(&mut self, node: Node<'_>, imports: &ImportScope, scope: &mut Scope) {
-        if let Some(call) = executed_call(node, self.source, imports, scope) {
-            self.calls.push(call);
+        if let Some(call) = executed_call(node, self.state.source, imports, scope) {
+            self.state.calls.push(call);
         }
-        let closure_binding = closure_binding_for_call(node, self.source, imports, scope);
+        let closure_binding = closure_binding_for_call(node, self.state.source, imports, scope);
         if let Some(callee) = call_callee(node) {
             self.walk_node(callee, imports, scope);
         }
@@ -47,7 +47,7 @@ impl Collector<'_> {
     ) {
         let mut lambda_scope = scope.clone();
         lambda_scope.remove("$0");
-        let params = lambda_param_names(node, self.source);
+        let params = lambda_param_names(node, self.state.source);
         for param in &params {
             lambda_scope.remove(*param);
         }

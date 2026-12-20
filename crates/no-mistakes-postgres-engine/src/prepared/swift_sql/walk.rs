@@ -1,3 +1,4 @@
+use super::super::literal_sql::CallCollector;
 use super::args::bind_parameters;
 use super::exprs::resolve_binding;
 use super::scope::{
@@ -9,33 +10,24 @@ use std::collections::BTreeSet;
 use tree_sitter::Node;
 
 pub(super) struct Collector<'a> {
-    pub(super) source: &'a str,
-    pub(super) calls: Vec<EmbeddedSqlCall>,
-    stamp: u32,
+    pub(super) state: CallCollector<'a>,
 }
 
 impl<'a> Collector<'a> {
     pub(super) fn new(source: &'a str) -> Self {
         Self {
-            source,
-            calls: Vec::new(),
-            stamp: 0,
+            state: CallCollector::new(source),
         }
     }
 
     pub(super) fn into_calls(self) -> Vec<EmbeddedSqlCall> {
-        self.calls
+        self.state.into_calls()
     }
 
     pub(super) fn run(&mut self, root: Node<'_>) {
         let mut imports = ImportScope::default();
-        collect_file_shadows(root, self.source, &mut imports);
+        collect_file_shadows(root, self.state.source, &mut imports);
         self.walk_node(root, &imports, &mut Scope::new());
-    }
-
-    fn next_stamp(&mut self) -> u32 {
-        self.stamp = self.stamp.wrapping_add(1);
-        self.stamp
     }
 
     pub(super) fn walk_node(&mut self, node: Node<'_>, imports: &ImportScope, scope: &mut Scope) {
@@ -64,7 +56,7 @@ impl<'a> Collector<'a> {
             | "while_statement"
             | "repeat_while_statement" => {
                 let mut mutated = BTreeSet::new();
-                collect_mutations(node, self.source, &mut mutated);
+                collect_mutations(node, self.state.source, &mut mutated);
                 for name in &mutated {
                     scope.remove(name);
                 }
@@ -83,12 +75,10 @@ impl<'a> Collector<'a> {
 
     fn walk_function(&mut self, node: Node<'_>, imports: &ImportScope) {
         let mut fn_scope = Scope::new();
-        let mut stamp = self.stamp;
-        bind_parameters(node, self.source, imports, &mut fn_scope, &mut || {
-            stamp = stamp.wrapping_add(1);
-            stamp
+        let source = self.state.source;
+        bind_parameters(node, source, imports, &mut fn_scope, &mut || {
+            self.state.next_stamp()
         });
-        self.stamp = stamp;
         let mut cursor = node.walk();
         for child in node.named_children(&mut cursor) {
             if child.kind() == "function_body" {
@@ -107,7 +97,7 @@ impl<'a> Collector<'a> {
     fn walk_property_decl(&mut self, node: Node<'_>, imports: &ImportScope, scope: &mut Scope) {
         let mut cursor = node.walk();
         let children: Vec<_> = node.named_children(&mut cursor).collect();
-        let name = super::scope::pattern_ident(&children, self.source);
+        let name = super::scope::pattern_ident(&children, self.state.source);
         let value = children.last().copied().filter(|last| {
             !matches!(
                 last.kind(),
@@ -116,7 +106,7 @@ impl<'a> Collector<'a> {
         });
         let binding = value.and_then(|expr| {
             self.walk_node(expr, imports, scope);
-            resolve_binding(expr, self.source, imports, scope)
+            resolve_binding(expr, self.state.source, imports, scope)
         });
         self.set_binding(name, binding, scope);
     }
@@ -130,9 +120,9 @@ impl<'a> Collector<'a> {
             .or_else(|| node.named_child(1));
         let binding = value.and_then(|expr| {
             self.walk_node(expr, imports, scope);
-            resolve_binding(expr, self.source, imports, scope)
+            resolve_binding(expr, self.state.source, imports, scope)
         });
-        let name = target.and_then(|target| extract_assignable_ident(target, self.source));
+        let name = target.and_then(|target| extract_assignable_ident(target, self.state.source));
         self.set_binding(name, binding, scope);
     }
 
@@ -147,7 +137,7 @@ impl<'a> Collector<'a> {
         };
         scope.remove(name);
         if let Some(binding) = binding {
-            let stamp = self.next_stamp();
+            let stamp = self.state.next_stamp();
             scope.insert(name.to_owned(), (binding, stamp));
         }
     }

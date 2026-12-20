@@ -9,7 +9,7 @@ impl Collector<'_> {
     pub(super) fn walk_var_decl(&mut self, node: Node<'_>, usings: &UsingScope, scope: &mut Scope) {
         let declared_type = node
             .child_by_field_name("type")
-            .and_then(|ty| self.source.get(ty.byte_range()))
+            .and_then(|ty| self.state.source.get(ty.byte_range()))
             .and_then(|raw| usings.resolve_type(raw));
         let mut cursor = node.walk();
         for declarator in node
@@ -19,14 +19,19 @@ impl Collector<'_> {
             let Some(name_node) = declarator.child_by_field_name("name") else {
                 continue;
             };
-            let name = clean_ident(self.source.get(name_node.byte_range()).unwrap_or_default());
+            let name = clean_ident(
+                self.state
+                    .source
+                    .get(name_node.byte_range())
+                    .unwrap_or_default(),
+            );
             if name.is_empty() {
                 continue;
             }
             let init = declarator_initializer(declarator, name_node);
             let binding = init.and_then(|expr| {
                 self.walk_expr(expr, usings, scope);
-                resolve_binding(expr, declared_type, self.source, usings, scope)
+                resolve_binding(expr, declared_type, self.state.source, usings, scope)
             });
             scope.remove(name);
             if let Some(binding) = binding {
@@ -39,8 +44,8 @@ impl Collector<'_> {
     pub(super) fn walk_expr(&mut self, node: Node<'_>, usings: &UsingScope, scope: &mut Scope) {
         match node.kind() {
             "invocation_expression" => {
-                if let Some(call) = executed_call(node, self.source, usings, scope) {
-                    self.calls.push(call);
+                if let Some(call) = executed_call(node, self.state.source, usings, scope) {
+                    self.state.calls.push(call);
                 }
                 let mut cursor = node.walk();
                 for child in node.named_children(&mut cursor) {
@@ -60,7 +65,7 @@ impl Collector<'_> {
             "lambda_expression" | "anonymous_method_expression" => {
                 let mut lambda_scope = scope.clone();
                 if let Some(params) = node.child_by_field_name("parameters") {
-                    remove_lambda_params(params, self.source, &mut lambda_scope);
+                    remove_lambda_params(params, self.state.source, &mut lambda_scope);
                 }
                 if let Some(body) = node.child_by_field_name("body") {
                     let mut usings_copy = usings.clone();
@@ -85,8 +90,9 @@ impl Collector<'_> {
     ) {
         match left.kind() {
             "identifier" => {
-                let name = clean_ident(self.source.get(left.byte_range()).unwrap_or_default());
-                let binding = resolve_binding(right, None, self.source, usings, scope);
+                let name =
+                    clean_ident(self.state.source.get(left.byte_range()).unwrap_or_default());
+                let binding = resolve_binding(right, None, self.state.source, usings, scope);
                 scope.remove(name);
                 if let Some(binding) = binding {
                     let stamp = self.next_stamp();
@@ -103,12 +109,18 @@ impl Collector<'_> {
                 if recv.kind() != "identifier" {
                     return;
                 }
-                let recv_name = clean_ident(self.source.get(recv.byte_range()).unwrap_or_default());
-                let prop = clean_ident(self.source.get(member.byte_range()).unwrap_or_default());
+                let recv_name =
+                    clean_ident(self.state.source.get(recv.byte_range()).unwrap_or_default());
+                let prop = clean_ident(
+                    self.state
+                        .source
+                        .get(member.byte_range())
+                        .unwrap_or_default(),
+                );
                 let Some((Binding::Command(mut state), _)) = scope.get(recv_name).cloned() else {
                     return;
                 };
-                apply_command_property(&mut state, prop, right, self.source, usings, scope);
+                apply_command_property(&mut state, prop, right, self.state.source, usings, scope);
                 let stamp = self.next_stamp();
                 scope.insert(recv_name.to_owned(), (Binding::Command(state), stamp));
             }

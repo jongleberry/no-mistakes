@@ -74,7 +74,7 @@ fn invalid_root_globs_fail_closed() {
     assert!(
         error.to_string().contains("error parsing glob")
             || error.to_string().contains("invalid")
-            || error.to_string().contains("["),
+            || error.to_string().contains('['),
         "{error:#}"
     );
 }

@@ -75,7 +75,7 @@ pub fn depth_zero_callee_with_jumps<'a>(
             continue;
         }
         let rest = &window[index..];
-        let offset = window_start as u64 + index as u64;
+        let offset = u64::from(window_start) + index as u64;
         while recorded
             .peek()
             .is_some_and(|(start, ..)| u64::from(*start) < offset)

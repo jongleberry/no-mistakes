@@ -14,7 +14,7 @@ impl super::InvocationObserver {
         };
         let started = Instant::now();
         let result = operation();
-        let nanos = started.elapsed().as_nanos().min(u64::MAX as u128) as u64;
+        let nanos = started.elapsed().as_nanos().min(u128::from(u64::MAX)) as u64;
         total_nanos.fetch_add(nanos, Ordering::Relaxed);
         result
     }

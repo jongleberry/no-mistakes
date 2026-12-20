@@ -6,15 +6,15 @@ use super::*;
 fn normalize_path_preserves_parent_dir_at_root() {
     let p = normalize_path(Path::new("/a/../../b"));
     let s = p.to_string_lossy();
-    assert!(s.contains("b"), "path should still reach b: {s}");
-    assert!(!s.contains("a"), "a should have been popped: {s}");
+    assert!(s.contains('b'), "path should still reach b: {s}");
+    assert!(!s.contains('a'), "a should have been popped: {s}");
 }
 
 #[test]
 fn normalize_path_double_parent_from_root() {
     let p = normalize_path(Path::new("/../../b"));
     let s = p.to_string_lossy();
-    assert!(s.contains("b"));
+    assert!(s.contains('b'));
 }
 
 #[test]

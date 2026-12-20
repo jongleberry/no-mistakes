@@ -28,7 +28,7 @@ fn namespace_local_executor_class_does_not_acquire_imported_type() {
         .iter()
         .flat_map(|(file, lines)| lines.iter().map(move |line| (file.as_str(), *line)))
         .collect();
-    wanted.sort();
+    wanted.sort_unstable();
     assert_eq!(
         findings
             .iter()

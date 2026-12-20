@@ -25,7 +25,7 @@ fn closed_stage_methods_and_invoked_thunks_reach_only_their_proven_queries() {
         "{findings:#?}"
     );
     let stage = findings.iter().find(|finding| finding.line == 11).unwrap();
-    assert!(stage.message.contains("q"), "{stage:?}");
+    assert!(stage.message.contains('q'), "{stage:?}");
     assert!(findings
         .iter()
         .find(|finding| finding.line == 15)

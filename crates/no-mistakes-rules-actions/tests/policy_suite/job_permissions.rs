@@ -313,8 +313,8 @@ fn ceilings_enforce_default_per_job_raise_and_suppression() {
         (".github/workflows/unlisted.yml", "unlisted-job"),
         (".github/workflows/unspecified-perms.yml", "unspecified"),
     ];
-    by_file_target.sort();
-    expected.sort();
+    by_file_target.sort_unstable();
+    expected.sort_unstable();
     assert_eq!(by_file_target, expected);
 
     let (scoped_opts, _, scoped_policy): (Options, _, _) =
@@ -324,7 +324,7 @@ fn ceilings_enforce_default_per_job_raise_and_suppression() {
         .iter()
         .map(|f| (f.file.as_str(), f.target.as_deref().unwrap_or("")))
         .collect();
-    scoped_targets.sort();
+    scoped_targets.sort_unstable();
     assert_eq!(
         scoped_targets,
         [

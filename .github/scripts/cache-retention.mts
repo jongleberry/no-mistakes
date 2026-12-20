@@ -148,10 +148,13 @@ function validateInventory(caches) {
   if (!Number.isSafeInteger(before)) throw new Error("Cache size exceeds safe integer range");
   return before;
 }
+function pullRequest(cache) {
+  return cache.ref?.match(/^refs\/pull\/([1-9]\d*)\/(?:merge|head)$/)?.[1];
+}
 function closedPrReason(cache, states) {
-  const pr = cache.ref?.match(/^refs\/pull\/([1-9]\d*)\/(?:merge|head)$/);
-  if (!pr || states[pr[1]] !== "closed") return undefined;
-  return `closed pull request ${pr[1]}`;
+  const pr = pullRequest(cache);
+  if (!pr || states[pr] !== "closed") return undefined;
+  return `closed pull request ${pr}`;
 }
 function mainRetirementReason(cache, newestShared, currentCoverage) {
   if (
@@ -255,14 +258,15 @@ function dropOrphanExecutables(caches, removed, evict) {
     if (owner && !removed.has(cache.id) && !live.has(owner)) evict(cache, ORPHANED_EXECUTABLE);
   }
 }
-function evictToBudget(caches, remove, kept, before, budget) {
+function evictToBudget(caches, remove, kept, before, budget, states) {
   remove.sort((a, b) => a.id - b.id);
   let after = before - remove.reduce((sum, cache) => sum + cache.size_in_bytes, 0);
   const removed = new Set(remove.map((cache) => cache.id));
   const expendable = caches.filter(
     (cache) =>
-      cache.ref === "refs/heads/main" &&
-      isExpendableKey(cache.key) &&
+      (cache.ref === "refs/heads/main"
+        ? isExpendableKey(cache.key)
+        : coverageWorkspaceV3(cache.key) && states[pullRequest(cache)] === "open") &&
       !removed.has(cache.id) &&
       Number.isFinite(Date.parse(cache.last_accessed_at)),
   );
@@ -274,6 +278,7 @@ function evictToBudget(caches, remove, kept, before, budget) {
   dropOrphanExecutables(caches, removed, evict);
   expendable.sort(
     (a, b) =>
+      Number(a.ref === "refs/heads/main") - Number(b.ref === "refs/heads/main") ||
       evictionRank(a.key) - evictionRank(b.key) ||
       Date.parse(a.last_accessed_at) - Date.parse(b.last_accessed_at) ||
       Date.parse(a.created_at) - Date.parse(b.created_at) ||
@@ -327,7 +332,7 @@ function plan(caches, states, budget = BUDGET, sourceRunStates = {}) {
   const kept = winners
     .filter((cache) => !supersededPnpm.has(cache.id))
     .map((cache) => ({ family: cache.name, id: cache.id, key: cache.key }));
-  return evictToBudget(caches, remove, kept, before, budget);
+  return evictToBudget(caches, remove, kept, before, budget, states);
 }
 function trustedEvent(name, event, repository, ref) {
   if (name === "push")
@@ -428,7 +433,7 @@ async function retain(request, apply = false) {
 }
 function summary(result) {
   const gib = (bytes) => (bytes / 1024 ** 3).toFixed(3);
-  return `## Cache retention\n\nSnapshot: ${gib(result.before)} GiB. Projected after ${result.applied ? "deletions" : "planned deletions"}: ${gib(result.after)} GiB; budget ${gib(result.budget)} GiB.\n\n${result.remove.length} obsolete records (${result.remove.filter((cache) => cache.reason === "budget-workspace").length} budget-workspace evictions); ${result.kept.length} current main families retained. Open pull request records are preserved.\n\n${result.withinBudget ? "Within snapshot budget." : "Budget remains exceeded; remaining families, open pull requests and unrecognized records are protected."} New saves after the listing are not included.\n`;
+  return `## Cache retention\n\nSnapshot: ${gib(result.before)} GiB. Projected after ${result.applied ? "deletions" : "planned deletions"}: ${gib(result.after)} GiB; budget ${gib(result.budget)} GiB.\n\n${result.remove.length} obsolete records (${result.remove.filter((cache) => cache.reason === "budget-workspace").length} budget-workspace evictions); ${result.kept.length} current main families retained. Only coverage workspace seeds are eligible for eviction on open pull requests.\n\n${result.withinBudget ? "Within snapshot budget." : "Budget remains exceeded; remaining records are protected."} New saves after the listing are not included.\n`;
 }
 async function main(env = process.env, argv = process.argv.slice(2)) {
   if (argv.some((arg) => arg !== "--apply"))

@@ -173,6 +173,7 @@ pub fn collect_and_filter_entries_prepared(
         let mut gaps = graph.parse_errors()
             .filter(|(path, _)| path.extension().is_some_and(|ext| ext == "go"))
             .collect::<Vec<_>>();
+        gaps.extend(graph.go_interface_gaps.iter().map(|(path, detail)| (path.as_path(), detail.as_str())));
         gaps.sort_unstable();
         runtime_diagnostics.extend(gaps.into_iter().map(|(path, detail)| {
             crate::codebase::ts_resolver::TsConfigDiagnostic {

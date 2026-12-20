@@ -62,6 +62,24 @@ fn go_interfaces_report_partial_results() {
             .iter()
             .any(|k| k == "go-implements"));
     }
+    let diagnostics = value["diagnostics"].as_array().unwrap();
+    assert_eq!(diagnostics.len(), 6);
+    for name in ["Hidden", "Extended", "Customized", "Variable", "Painter"] {
+        let diagnostic = diagnostics
+            .iter()
+            .find(|item| {
+                item["detail"]
+                    .as_str()
+                    .unwrap()
+                    .contains(&format!("interface {name} at line "))
+            })
+            .unwrap();
+        assert_eq!(diagnostic["kind"], "unanalyzable-go-source");
+        assert_eq!(
+            diagnostic["file"].as_str().unwrap().replace('\\', "/"),
+            "app/controls/unsupported.go"
+        );
+    }
     assert_eq!(value["diagnostics"][0]["kind"], "unanalyzable-go-source");
     assert_eq!(
         value["diagnostics"][0]["file"]

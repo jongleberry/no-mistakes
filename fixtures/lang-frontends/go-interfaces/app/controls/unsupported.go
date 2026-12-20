@@ -18,3 +18,7 @@ type Customized interface {
 type Variable interface {
 	Read(...int) int
 }
+
+type Painter interface {
+	Paint(Brush)
+}

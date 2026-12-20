@@ -9,6 +9,7 @@ use tree_sitter::{Node, Tree};
 pub(crate) struct Types {
     package: String,
     concrete: Vec<String>,
+    pub(crate) unsupported_interfaces: Vec<String>,
     interfaces: Vec<Vec<Method>>,
     methods: Vec<(String, Method)>,
     shadowed: BTreeSet<String>,
@@ -140,8 +141,13 @@ pub(crate) fn extract(tree: &Tree, source: &str) -> Option<Types> {
                                 .into_iter()
                                 .map(|n| method(n, source))
                                 .collect::<Option<Vec<_>>>();
-                            if let Some(set) = methods.filter(|s| !s.is_empty()) {
-                                facts.interfaces.push(set);
+                            match methods {
+                                Some(set) if !set.is_empty() => facts.interfaces.push(set),
+                                Some(_) => {}
+                                None => facts.unsupported_interfaces.push(format!(
+                                    "could not analyze requirements of Go interface {name} at line {}",
+                                    spec.start_position().row + 1
+                                )),
                             }
                         }
                         "struct_type" | "type_identifier" | "slice_type" | "array_type"

@@ -3,6 +3,7 @@ use crate::fetch::types::SkippedHttpHelperCall;
 
 #[derive(Default)]
 struct GraphFactDiagnostics {
+    go_interface_gaps: Vec<(PathBuf, String)>,
     parse_errors: HashMap<PathBuf, String>,
     skipped_http_helpers: Vec<(PathBuf, Vec<SkippedHttpHelperCall>)>,
 }
@@ -66,7 +67,15 @@ fn record_go_diagnostics(
                 .parse_errors
                 .insert(path.clone(), "could not read Go source".into());
         }
-        for file in native.go.files.values().filter(|f| f.go_types.is_none()) {
+        for file in native.go.files.values() {
+            if let Some(types) = &file.go_types {
+                for detail in &types.unsupported_interfaces {
+                    fact_diagnostics
+                        .go_interface_gaps
+                        .push((file.path.clone(), detail.clone()));
+                }
+                continue;
+            }
             fact_diagnostics
                 .parse_errors
                 .insert(file.path.clone(), "could not parse Go method sets".into());

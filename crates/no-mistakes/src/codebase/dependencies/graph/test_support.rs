@@ -64,6 +64,7 @@ pub(crate) fn from_typed_maps(root: PathBuf, forward: EdgeMap, reverse: EdgeMap)
         call_sites_by_file: fx_map(),
         vitest_setup_projects: Vec::new(),
         effective_edges: std::sync::OnceLock::new(),
+        go_interface_gaps: Vec::new(),
         parse_errors: HashMap::new(),
         resource_edge_details: fx_map(),
         selector_import_sites: SelectorImportSites::default(),

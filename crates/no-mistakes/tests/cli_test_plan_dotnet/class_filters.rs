@@ -9,6 +9,7 @@ fn native_class_filters() {
         ("swift", "suite/Tests/OrbitChecks/Pair.swift"),
         ("swift", "suite/Tests/OrbitChecks/More.swift"),
         ("swift", "suite/Tests/OrbitChecks/Mixed.swift"),
+        ("swift", "suite/Tests/OrbitChecks/Unnamed.swift"),
         ("swift", "suite/Tests/OrbitChecks/Shared.swift"),
         ("dotnet", "managed/Pair.cs"),
         ("dotnet", "managed/Shared.cs"),

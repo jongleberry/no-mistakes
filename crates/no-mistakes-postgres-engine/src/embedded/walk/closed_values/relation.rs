@@ -143,9 +143,7 @@ fn tuple_element_string(element: &TSTupleElement<'_>) -> Option<String> {
         return None;
     };
     match &lit.literal {
-        TSLiteral::StringLiteral(text) => {
-            Some(no_mistakes_ts_facts::ast::js_literal(text).into_owned())
-        }
+        TSLiteral::StringLiteral(text) => Some(text.value.as_str()?.to_owned()),
         _ => None,
     }
 }
@@ -186,7 +184,7 @@ fn as_const_array_literals(expr: &Expression<'_>) -> Option<Vec<String>> {
         else {
             return None;
         };
-        let value = no_mistakes_ts_facts::ast::js_literal(text).into_owned();
+        let value = text.value.as_str()?.to_owned();
         if !values.contains(&value) {
             values.push(value);
             if values.len() > MAX_EMBEDDED_SQL_VARIANTS {

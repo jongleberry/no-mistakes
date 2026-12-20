@@ -10,6 +10,7 @@ pub fn build_report(
     rows.sort_unstable_by(|(left, _), (right, _)| left.cmp(right));
     let mut report = LockInventoryReport {
         sites: Vec::new(),
+        reason_counts: BTreeMap::new(),
         counts: BTreeMap::new(),
         unanalyzed: Vec::new(),
         unanalyzed_by_reason: BTreeMap::new(),
@@ -71,7 +72,9 @@ fn append_file(
             .or_insert_with(|| (fingerprint(&[file, &site.category, &site.fingerprint]), 0));
         *ordinal += 1;
         *report.counts.entry(site.category.clone()).or_insert(0) += 1;
-        let entry = LockInventorySite {
+        let mut entry = LockInventorySite {
+            reason_category: None,
+            other: None,
             file: file.into(),
             line: site.line.max(1),
             category: site.category.clone(),
@@ -80,12 +83,17 @@ fn append_file(
         if let Some(window) =
             reason_window.filter(|_| !matches!(entry.category.as_str(), "nowait" | "skip-locked"))
         {
-            if row
+            if let Some((_, reason)) = row
                 .reason_lines
                 .range(entry.line.saturating_sub(window)..=entry.line)
-                .next()
-                .is_none()
+                .next_back()
             {
+                if let Some(category) = &reason.category {
+                    *report.reason_counts.entry(category.clone()).or_default() += 1;
+                    entry.reason_category = Some(category.clone());
+                    entry.other = reason.other.clone();
+                }
+            } else {
                 report.unmarked.push(entry.clone());
             }
         }

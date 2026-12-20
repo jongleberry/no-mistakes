@@ -13,8 +13,8 @@ fn and_retains_nullishness_for_outer_fallbacks_without_treating_false_as_null() 
         (7, vec!["SELECT 19", "SELECT 20"]),
     ] {
         let mut actual = texts(&calls[index]);
-        actual.sort();
-        expected.sort();
+        actual.sort_unstable();
+        expected.sort_unstable();
         assert_eq!(actual, expected, "{index}: {:#?}", calls[index]);
     }
     for index in [3, 6, 8, 9] {

@@ -52,7 +52,7 @@ pub(crate) fn run(args: RegistryExtensionArgs) -> Result<ExitCode> {
                 .iter()
                 .filter_map(|entry| entry.entry_import.as_ref().map(|i| i.specifier.as_str()))
                 .collect();
-            specifiers.sort();
+            specifiers.sort_unstable();
             specifiers.dedup();
             for specifier in specifiers {
                 println!("{specifier}");

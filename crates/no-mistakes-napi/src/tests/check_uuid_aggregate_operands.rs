@@ -35,7 +35,7 @@ fn transformed_uuid_aggregate_values_and_comparison_operands_match_public_apis()
                 )
             })
             .collect::<Vec<_>>();
-        actual.sort();
+        actual.sort_unstable();
         let expected = [
             ("public-aggregate-operands.sql", 12, "users.id"),
             ("public-aggregate-operands.sql", 13, "users.id"),

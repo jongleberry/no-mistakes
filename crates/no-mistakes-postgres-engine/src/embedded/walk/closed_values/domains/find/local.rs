@@ -2,7 +2,6 @@ use super::super::{
     unwrap_ts_wrappers, uses::destructured_row, Arc, Domain, Expression, Row, Rows, ScopeVisitor,
 };
 use super::shape;
-use no_mistakes_ts_facts::ast::js_literal;
 use oxc_ast::ast::{BindingPattern, VariableDeclarator};
 
 impl ScopeVisitor<'_> {
@@ -28,10 +27,26 @@ impl ScopeVisitor<'_> {
         let BindingPattern::BindingIdentifier(id) = &d.id else {
             return;
         };
+        if let Some(Expression::StringLiteral(value)) = d.init.as_ref().map(unwrap_ts_wrappers) {
+            if let (Some(identity), Some(text)) = (
+                self.lookup(id.name.as_str())
+                    .and_then(|binding| binding.value_identity),
+                value.value.as_str(),
+            ) {
+                self.literal_objects
+                    .closed
+                    .domains
+                    .const_strings
+                    .insert(identity, text.to_owned());
+            }
+        }
         if let Some(ty) = &d.type_annotation {
             if let Some(Expression::StringLiteral(value)) = d.init.as_ref().map(unwrap_ts_wrappers)
             {
-                let row = Row::from_iter([(String::new(), js_literal(value).into_owned())]);
+                let Some(text) = value.value.as_str() else {
+                    return;
+                };
+                let row = Row::from_iter([(String::new(), text.to_owned())]);
                 let rows = Arc::new(Rows {
                     items: vec![row],
                     count: 1,
@@ -56,8 +71,10 @@ impl ScopeVisitor<'_> {
         };
         let Some((_, xs, field, key)) = shape(c, |name| {
             let binding = self.lookup(name)?;
-            self.scalar_literals.get(&binding.value_identity?)?;
-            binding.sql
+            self.domains()
+                .const_strings
+                .get(&binding.value_identity?)
+                .cloned()
         }) else {
             return;
         };

@@ -111,7 +111,7 @@ fn run_analyze_inner_rejects_invalid_target_globs() {
 
     let err = run_analyze_inner(&root, &file_config, &["[".to_string()], None).unwrap_err();
 
-    assert!(format!("{err:#}").contains("["));
+    assert!(format!("{err:#}").contains('['));
 }
 
 #[test]

@@ -4,6 +4,8 @@
 
 An eager iterator starts work before the aggregate waits. Even a small batch can overlap access to a resource that requires serial use.
 
+Immediate calls, including `.call`, `.apply` and template tags, can start the same work. A supplied value skips a parameter default. A synchronous generator body runs when the aggregate consumes its iterator, and static fields run at class definition. Anonymous callbacks can start their own aggregate within a serial function.
+
 ## Disallowed
 
 ```ts

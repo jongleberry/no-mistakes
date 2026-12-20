@@ -3,14 +3,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
   "audit": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
       "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [],
+      "rules": [
+        {
+          "file": "audit.yml",
+          "import": "test-no-duplicate-bodies",
+          "line": 18,
+          "message": "stale test-no-duplicate-bodies exclude entry `absent.test.js` matched no visible file; remove the unused glob",
+          "rule": "unused-allow-entry",
+          "sourceLine": "exclude: [absent.test.js]",
+          "target": "absent.test.js"
+        }
+      ],
       "suppressed": [],
       "warnings": []
     }

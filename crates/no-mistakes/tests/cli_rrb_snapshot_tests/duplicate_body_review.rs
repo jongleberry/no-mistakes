@@ -360,9 +360,10 @@ fn test_no_duplicate_bodies_checks_a_nested_git_project() {
         &[],
         &["--include-suppressed"],
     );
-    for case in ["audit", "sibling"] {
-        assert_eq!(reports[case]["report"]["rules"], serde_json::json!([]));
-    }
+    assert_eq!(reports["sibling"]["report"]["rules"], serde_json::json!([]));
+    let audit = &reports["audit"]["report"]["rules"];
+    assert_eq!(audit.as_array().unwrap().len(), 1);
+    assert_eq!(audit[0]["target"], "absent.test.js");
     for (case, count) in [("nested", 2), ("project", 1)] {
         let report = &reports[case]["report"];
         assert_eq!(report["rules"].as_array().unwrap().len(), count, "{report}");

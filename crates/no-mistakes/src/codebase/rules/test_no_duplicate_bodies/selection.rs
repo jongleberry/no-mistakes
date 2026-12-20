@@ -79,7 +79,7 @@ impl TestBodySelection {
                         rule,
                         files,
                         sources,
-                        snapshot.map(|view| (view, &mut nested)),
+                        snapshot.map(|view| (view, Purpose::Execute(&mut nested))),
                     )?,
                 })
             })
@@ -111,13 +111,18 @@ impl TestBodySelection {
     }
 }
 
+pub(in crate::codebase::rules) enum Purpose<'a> {
+    Execute(&'a mut BTreeSet<PathBuf>),
+    Audit,
+}
+
 pub(in crate::codebase::rules) fn selected(
     root: &Path,
     config: &NoMistakesConfig,
     rule: &RuleDef,
     files: &[PathBuf],
     sources: &SourceStore,
-    scope: Option<(&VisiblePathSnapshot, &mut BTreeSet<PathBuf>)>,
+    scope: Option<(&VisiblePathSnapshot, Purpose<'_>)>,
 ) -> Result<Vec<PathBuf>> {
     anyhow::ensure!(
         !rule.include.is_empty(),
@@ -134,8 +139,8 @@ pub(in crate::codebase::rules) fn selected(
         sources,
         super::super::complexity::is_ts_source,
         |roots, in_scope, paths| {
-            if let Some((snapshot, nested)) = scope {
-                literals::complete(root, rule, roots, in_scope, paths, snapshot, nested)?;
+            if let Some((snapshot, purpose)) = scope {
+                literals::complete(root, rule, roots, in_scope, paths, snapshot, purpose)?;
             }
             Ok(())
         },

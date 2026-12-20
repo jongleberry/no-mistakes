@@ -65,19 +65,18 @@ pub fn findings(
                 continue;
             }
             // Nested Git projects and literal includes can extend the request inventory.
-            // A missing excluded literal can make pre-exclusion selection incomplete.
             let snapshot = session.visible_paths(root);
-            let Ok(paths) = test_no_duplicate_bodies::selection::selected(
+            checked_paths = test_no_duplicate_bodies::selection::selected(
                 root,
                 config,
                 &probe,
                 &sources.inventory().paths(),
                 sources,
-                Some((&snapshot, &mut Default::default())),
-            ) else {
-                continue;
-            };
-            checked_paths = paths;
+                Some((
+                    &snapshot,
+                    test_no_duplicate_bodies::selection::Purpose::Audit,
+                )),
+            )?;
         } else if rule.rule == package_json_registry_only::RULE_ID {
             let options: package_json_registry_only::Options = rule.try_rule_options()?;
             if let Some(lockfile) = options.lockfile {

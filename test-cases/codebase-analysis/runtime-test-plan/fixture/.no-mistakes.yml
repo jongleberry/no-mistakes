@@ -1,0 +1,7 @@
+tests:
+  bun:
+    configs: bunfig.toml
+  node:
+    projects:
+      native:
+        include: ["native/*.mjs"]

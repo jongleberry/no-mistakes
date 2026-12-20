@@ -8,6 +8,13 @@ fn postgres_sql_statement_policy_scenario_manifests() {
     let root = rules_path(RULE, "fixture", "scenario-manifest");
     let cases = [
         "scan-assigned",
+        "scan-default-row",
+        "scan-default-object",
+        "scan-default-keyed",
+        "scan-default-nested",
+        "scan-default-fallback-escape",
+        "scan-default-rest-row",
+        "scan-default-read",
         "scan-rest-target-slot",
         "scan-rest-target",
         "scan-rest-slot",
@@ -157,6 +164,13 @@ fn postgres_sql_statement_policy_scenario_manifests() {
         &[],
     );
     assert_eq!(reports["scan-array-target"]["exitCode"], 1);
+    assert_eq!(reports["scan-default-row"]["exitCode"], 1);
+    assert_eq!(reports["scan-default-object"]["exitCode"], 1);
+    assert_eq!(reports["scan-default-keyed"]["exitCode"], 1);
+    assert_eq!(reports["scan-default-nested"]["exitCode"], 1);
+    assert_eq!(reports["scan-default-fallback-escape"]["exitCode"], 1);
+    assert_eq!(reports["scan-default-rest-row"]["exitCode"], 1);
+    assert_eq!(reports["scan-default-read"]["exitCode"], 0);
     assert_eq!(reports["scan-object-target"]["exitCode"], 1);
     assert_eq!(reports["scan-nested-target"]["exitCode"], 1);
     assert_eq!(reports["scan-target-read"]["exitCode"], 0);

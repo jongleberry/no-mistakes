@@ -1,4 +1,4 @@
-import { Queue, Worker } from "bullmq";
+import { Queue, Worker } from "glide-mq";
 import { sweep as clean } from "@fixture/maintenance";
 
 export const queue = new Queue("maintenance");

@@ -1,0 +1,5 @@
+tests:
+  dotnet:
+    projects:
+      app:
+        project: dotnet/App/App.csproj

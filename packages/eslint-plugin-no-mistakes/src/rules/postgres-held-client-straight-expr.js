@@ -1,5 +1,6 @@
 "use strict";
 
+const { staticImportSource } = require("./async-target-bindings");
 const { findVariable } = require("./postgres-cursor-ast");
 const {
   dropHold,
@@ -106,7 +107,7 @@ function receiverModule(receiver, context) {
   const variable = findVariable(context, receiver);
   if (variable?.defs.length !== 1) return null;
   const [definition] = variable.defs;
-  if (definition.type === "ImportBinding") return definition.parent.source.value;
+  if (definition.type === "ImportBinding") return staticImportSource(definition);
   if (definition.type !== "Variable") return null;
   if (variable.references.some((reference) => reference.isWrite() && !reference.init)) return null;
   const init = unwrap(definition.node.init);
@@ -114,10 +115,10 @@ function receiverModule(receiver, context) {
   const constructor = unwrap(init.callee);
   const imported = findVariable(
     context,
-    constructor.type === "MemberExpression" ? unwrap(constructor.object) : constructor,
+    constructor?.type === "MemberExpression" ? unwrap(constructor.object) : constructor,
   );
   const [binding] = imported?.defs ?? [];
-  return binding?.type === "ImportBinding" ? binding.parent.source.value : null;
+  return staticImportSource(binding);
 }
 
 module.exports = { scanExpr };

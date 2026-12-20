@@ -1,5 +1,3 @@
-//! Saved-fixture tests verifying hand-checked McCabe complexity counts for TS/JS and Rust.
-
 use no_mistakes_metrics::{
     collect_rust_complexity, collect_ts_complexity, ComplexityOptions, FunctionComplexity,
 };
@@ -494,6 +492,8 @@ fn outer_sig(_: [(); { fn hidden(x: bool) { if x {} } 0 }]) {
     assert_eq!(by_name(&fns, "outer_sig::closure#1::hidden_c"), 2);
 }
 
+#[path = "complexity_fixtures/native.rs"]
+mod native;
 #[path = "complexity_fixtures/symbol_keys.rs"]
 mod symbol_keys;
 #[path = "complexity_fixtures/ts_declarations.rs"]

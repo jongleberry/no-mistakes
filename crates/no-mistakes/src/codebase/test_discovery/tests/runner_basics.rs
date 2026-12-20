@@ -303,7 +303,13 @@ fn framework_preparation_plan_expands_only_required_runner_dependencies() {
             tests: true,
             ..Default::default()
         });
-    assert_eq!(tests.runners().count(), 14);
+    assert_eq!(tests.runners().count(), 16);
+    for runner in [TestRunner::Bun, TestRunner::Node] {
+        assert!(tests.contains(runner));
+        assert_eq!(TestRunner::from_name(runner.as_str()), Some(runner));
+        let single = FrameworkPreparationPlan::for_runners([runner]);
+        assert_eq!(single.runners().collect::<Vec<_>>(), [runner]);
+    }
 
     let vitest = FrameworkPreparationPlan::for_runners([TestRunner::Vitest]);
     assert!(vitest.contains(TestRunner::Vitest));

@@ -1,0 +1,9 @@
+rules:
+  - rule: postgres-generated-column-predicates
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: ["db/**/*.sql"]
+      functions: [abs]
+      extraGeneratedColumns:
+        - { table: public.samples, column: magnitude, sourceColumn: id }

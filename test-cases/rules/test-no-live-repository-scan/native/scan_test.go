@@ -32,3 +32,11 @@ func TestSwap(t *testing.T) {
 	_, root = unknownPair()
 	os.ReadDir(root)
 }
+
+func TestWorkingDirectory(t *testing.T) {
+	root, err := os.Getwd()
+	if err != nil { t.Fatal(err) }
+	os.ReadDir(root)
+	root, _ = os.MkdirTemp("", "sample")
+	os.ReadDir(root)
+}

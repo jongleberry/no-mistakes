@@ -137,6 +137,9 @@ fn resolve_receiver_types(
     bindings: &HashMap<String, BTreeSet<String>>,
 ) -> Vec<String> {
     match expr.kind() {
+        "this" | "this_expression" => super::csharp_declarations::enclosing_type_name(expr, source)
+            .into_iter()
+            .collect(),
         "identifier" => resolve_ident(&clean_ident(expr, source), bindings),
         "object_creation_expression" => expr
             .child_by_field_name("type")

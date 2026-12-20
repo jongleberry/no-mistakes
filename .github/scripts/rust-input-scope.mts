@@ -5,7 +5,10 @@ import { join } from "node:path";
 import { extraOwnersForPath, isRustIndependentPath } from "./rust-crate-scope.mts";
 
 const MARKDOWN = /\.(?:mdx?|markdown)$/i;
-const RUST_MARKDOWN_PREFIXES = readFileSync(join(import.meta.dirname, "rust-markdown-inputs.txt"), "utf8")
+const RUST_MARKDOWN_PREFIXES = readFileSync(
+  join(import.meta.dirname, "rust-markdown-inputs.txt"),
+  "utf8",
+)
   .trim()
   .split(/\r?\n/);
 const RUST_TREES = ["crates/", "fixtures/", "test-cases/"];
@@ -57,11 +60,13 @@ const NATIVE_MARKDOWN_PREFIXES = [
   "fixtures/napi/",
   "fixtures/check/aggregate-agents-md-max-size/",
   "fixtures/check-runner/empty/",
+  "fixtures/parser-count/signature-impact/",
   "fixtures/test-plan/dotnet-linked-filters/",
   "fixtures/test-plan/dotnet-linked-filters-over-budget/",
   "fixtures/test-plan/native-class-filters/",
   "fixtures/test-plan/test-runner-selector-grouping/",
   "fixtures/tsconfig/paths-precedence/",
+  "fixtures/tsconfig/symlink-workspace/",
   "fixtures/codebase/dependencies/bounded-import-closure/",
   "test-cases/codebase-analysis/check-configured-only/fixture/",
   "test-cases/integration-tests/declared-deadlines/fixture/",

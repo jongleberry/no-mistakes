@@ -31,4 +31,6 @@ public class SkippedTests
 
     [Test]
     public void CheckAvailability() { if (!Available()) Assert.Ignore("offline"); }
+    [Fact(Skip = null)]
+    public void EnabledFact() {}
 }

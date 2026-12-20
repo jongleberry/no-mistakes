@@ -1,0 +1,35 @@
+[
+  {
+    "name": "accepted upload indexed while slow non-accepted lookup crosses into reserve and all crates are indexed",
+    "visibleAt": 292000,
+    "alphaIndexed": true,
+    "slowAtElapsed": 270000,
+    "alphaReadMs": 25000,
+    "exitCode": 0,
+    "publishes": 1,
+    "pending": [],
+    "excluded": ["alpha", "beta", "gamma", "restricted"]
+  },
+  {
+    "name": "accepted upload indexed while slow non-accepted lookup crosses into reserve and remaining crate publishes",
+    "visibleAt": 292000,
+    "alphaIndexed": false,
+    "slowAtElapsed": 270000,
+    "alphaReadMs": 25000,
+    "exitCode": 0,
+    "publishes": 2,
+    "pending": ["alpha"],
+    "excluded": ["beta", "gamma", "restricted"]
+  },
+  {
+    "name": "unindexed accepted upload gets final lookup and still stops without reuploading",
+    "visibleAt": 301000,
+    "alphaIndexed": false,
+    "slowAtElapsed": 270000,
+    "alphaReadMs": 25000,
+    "exitCode": 101,
+    "publishes": 1,
+    "pending": ["alpha", "beta"],
+    "excluded": ["gamma", "restricted"]
+  }
+]

@@ -1,3 +1,17 @@
+impl<'a> WorkspaceFallbackResolver<'a> {
+    pub fn new(
+        inner: &'a dyn ImportResolverFacade,
+        workspace: &'a crate::workspace_resolution::IndexedWorkspaceMap,
+        visible: &'a dyn VisiblePathLookup,
+    ) -> Self {
+        Self {
+            inner,
+            workspace,
+            visible,
+        }
+    }
+}
+
 impl WorkspaceFallbackResolver<'_> {
     /// Nearest package manifest `type` for an importing file, when workspace
     /// preparation discovered that manifest.
@@ -8,6 +22,10 @@ impl WorkspaceFallbackResolver<'_> {
 }
 
 impl ImportResolverFacade for WorkspaceFallbackResolver<'_> {
+    fn custom_conditions(&self, importer: &Path) -> &[String] {
+        self.inner.custom_conditions(importer)
+    }
+
     fn resolve(&self, specifier: &str, importing_file: &Path) -> Option<PathBuf> {
         self.resolve_for_load(specifier, importing_file, ImportKind::Static)
     }
@@ -21,7 +39,8 @@ impl ImportResolverFacade for WorkspaceFallbackResolver<'_> {
         self.inner
             .resolve_for_load(specifier, importing_file, kind)
             .or_else(|| {
-                self.workspace.resolve_specifier_from_file_visible_for_load(
+                self.inner.workspace_target(
+                    self.workspace,
                     specifier,
                     importing_file,
                     self.visible,

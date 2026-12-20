@@ -1,4 +1,4 @@
-<!-- cspell:ignore proptest -->
+<!-- cspell:ignore proptest Getwd -->
 # `test-no-live-repository-scan`
 
 <!-- cspell:ignore fdir realpath subshells -->
@@ -350,7 +350,7 @@ files using `tree-sitter-go`, `tree-sitter-c-sharp`, or `tree-sitter-swift`:
 
 - **Go (`go`)**: `os.ReadDir`, `filepath.Walk` / `WalkDir` / `Glob`, and
   `ioutil.ReadDir` inside `Test*` / `Benchmark*` / `Fuzz*` functions, honoring
-  import aliases, `t.TempDir()`, `os.MkdirTemp()`, `ioutil.TempDir()`,
+  import aliases, two-value `os.Getwd()` assignments, `t.TempDir()`, `os.MkdirTemp()`, `ioutil.TempDir()`,
   same-file helper returns, `fixtureDirs` (catching `..` escapes), and
   `unresolvedRoot` (`advise` or `report`).
 - **C# (`csharp`)**: `Directory.GetFiles` / `GetDirectories` /
@@ -360,7 +360,7 @@ files using `tree-sitter-go`, `tree-sitter-c-sharp`, or `tree-sitter-swift`:
   subdirectories (`CreateTempSubdirectory`, `Path.Combine(Path.GetTempPath(),
   Guid.NewGuid())`) and `fixtureDirs` pass.
 - **Swift (`swift`)**: `FileManager` `contentsOfDirectory`,
-  `subpathsOfDirectory`, and `enumerator` when `Foundation` is imported,
+  `subpathsOfDirectory`, and `enumerator` when `Foundation` is imported, including calls on typed `FileManager` parameters,
   distinguishing `currentDirectoryPath` / `temporaryDirectory` /
   `NSTemporaryDirectory()` from owned `UUID().uuidString` subdirectories and
   `fixtureDirs`.

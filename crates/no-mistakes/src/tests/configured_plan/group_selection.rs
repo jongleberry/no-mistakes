@@ -36,6 +36,7 @@ pub(super) fn select_configured_groups(
         coverage_hints,
         groups,
         target_only_group_index,
+        deleted,
         targeted_candidates,
         lockfile_seed_result,
         native_semantic_candidates,
@@ -80,6 +81,10 @@ pub(super) fn select_configured_groups(
                 &mut warnings_seen,
             )
         };
+        if !target_only_group && !deleted.is_empty() {
+            let recovered = super::super::plan::deleted_group_candidates(deleted, group.type_);
+            merge_targeted_candidates(root, &mut candidates, &recovered, &used, &mut selected_map);
+        }
         if recover_targeted_overlaps {
             targeted_overlaps.merge_existing(root, &mut candidates, &used, &mut selected_map);
         }

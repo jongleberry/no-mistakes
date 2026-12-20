@@ -145,3 +145,26 @@ fn cargo_filters_without_projects_reuse_the_prepared_source_store() {
         "repeated compatibility lookup shares manifest reads"
     );
 }
+
+#[test]
+fn dependents_selects_conditions_for_reexport_symbols() {
+    let root = fixture_root("conditional-runtime");
+    let plan = graph::GraphBuildPlan::imports_and_workspace().with_symbols(true);
+    let mut shared = prepare(&root, plan).unwrap();
+    let graph = shared.canonical_graph().unwrap();
+    for (importer, expected, excluded) in [
+        ("configured/main.ts", "kit/source.ts", "kit/standard.ts"),
+        ("plain/main.ts", "kit/standard.ts", "kit/source.ts"),
+    ] {
+        let symbol = |file: &str| graph::NodeId::symbol(root.join(file), "value");
+        let edges = graph.dependencies_of_node(&symbol(importer)).unwrap();
+        assert!(
+            edges.iter().any(|(node, _)| node == &symbol(expected)),
+            "{edges:?}"
+        );
+        assert!(
+            edges.iter().all(|(node, _)| node != &symbol(excluded)),
+            "{edges:?}"
+        );
+    }
+}

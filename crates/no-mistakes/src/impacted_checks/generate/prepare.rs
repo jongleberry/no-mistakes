@@ -118,6 +118,8 @@ fn configured_frameworks(
         TestFramework::Kotlin,
         TestFramework::Elixir,
         TestFramework::Dart,
+        TestFramework::Bun,
+        TestFramework::Node,
         TestFramework::Jest,
     ]
     .into_iter()

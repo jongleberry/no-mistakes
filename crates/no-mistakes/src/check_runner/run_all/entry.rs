@@ -144,7 +144,7 @@ fn write_baseline_mode(
     })
 }
 
-pub(in crate::check_runner) fn run_all_with_session_options(
+pub(crate) fn run_all_with_session_options(
     session: &std::sync::Arc<no_mistakes::codebase::analysis_session::AnalysisSession>,
     root: PathBuf,
     config_path: Option<PathBuf>,

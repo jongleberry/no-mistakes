@@ -6,9 +6,11 @@ fn complexity_json_matches_snapshot() {
     let mixed = rules_path("complexity", "fixture", "mixed");
     let baseline = rules_path("complexity", "fixture", "baseline");
     let unanalyzable = rules_path("complexity", "fixture", "unanalyzable");
+    let native = rules_path("complexity", "fixture", "native");
     let result = assert_saved_fixture_report(
         "complexity",
         &[
+            ("native", native.clone(), native.join(".no-mistakes.yml")),
             ("file-total", total.clone(), total.join(".no-mistakes.yml")),
             (
                 "duplicate-file-total",

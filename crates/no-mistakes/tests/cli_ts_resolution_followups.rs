@@ -106,6 +106,8 @@ fn cjs_split_fixtures_replacement_properties_and_rebinding() {
         "cjs-obj.js",
         "cjs-props.js",
         "cjs-rebind.js",
+        "chain.js",
+        "replace.js",
         "--format",
         "json",
     ]);
@@ -131,6 +133,8 @@ fn cjs_split_fixtures_replacement_properties_and_rebinding() {
     assert_eq!(props_exports[0]["line"], 11);
     assert_eq!(props_exports[1]["kind"], "function");
     assert_eq!(names("cjs-rebind.js"), vec!["kept", "attached", "rebound"]);
+    assert_eq!(names("chain.js"), vec!["seed", "sprout"]);
+    assert_eq!(names("replace.js"), vec!["bud", "leaf"]);
 
     for file in ["cjs-obj.js", "cjs-props.js", "cjs-rebind.js"] {
         let (_, dead) = run_json(&["dead-exports", "--root", root_s, file, "--format", "json"]);

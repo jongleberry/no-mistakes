@@ -52,9 +52,14 @@ function usesDefault(context, items, index) {
   return true;
 }
 
-function invocationOf(context, fn) {
+function outerExpression(fn) {
   let target = fn;
   while (unwrap(target.parent) === fn) target = target.parent;
+  return target;
+}
+
+function invocationOf(context, fn) {
+  const target = outerExpression(fn);
   const parent = target.parent;
   if (parent.type === "TaggedTemplateExpression" && parent.tag === target)
     return { call: parent, items: [parent.quasi, ...parent.quasi.expressions] };
@@ -69,6 +74,7 @@ function invocationOf(context, fn) {
   const array = rest[0];
   if (
     !array ||
+    (array.type === "UnaryExpression" && array.operator === "void") ||
     globalName(context, array, "undefined") ||
     (array.type === "Literal" && array.value === null)
   )
@@ -97,9 +103,16 @@ function executes(context, fn, child, aggregate, methods, combinators) {
   if (child.type === "AssignmentPattern")
     return items && usesDefault(context, items, fn.params.indexOf(child));
   if (!fn.generator) return true;
+  if (fn.async) return false;
+  const iterator = outerExpression(call);
+  const consumer = iterator.parent;
+  const from = method(context, consumer, ["from"]);
   return (
-    !fn.async &&
-    (call.parent.type === "SpreadElement" || aggregateArgument(context, call, combinators))
+    consumer.type === "SpreadElement" ||
+    aggregateArgument(context, iterator, combinators) ||
+    (from &&
+      consumer.arguments[0] === iterator &&
+      globalName(context, unwrap(from.object), "Array"))
   );
 }
 
@@ -124,8 +137,10 @@ module.exports = policy(
             }
             if (!executes(context, parent, child, aggregate, methods, combinators)) return;
           }
-          if (parent.type === "PropertyDefinition" && !parent.static && parent.value === child)
-            return;
+          if (parent.type === "PropertyDefinition" && !parent.static && parent.value === child) {
+            const owner = outerExpression(parent.parent.parent);
+            if (owner.parent.type !== "NewExpression" || owner.parent.callee !== owner) return;
+          }
           if (aggregateArgument(context, child, combinators)) aggregate = true;
         }
       },

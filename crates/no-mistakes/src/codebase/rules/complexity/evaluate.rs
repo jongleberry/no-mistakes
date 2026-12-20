@@ -116,7 +116,7 @@ pub(in crate::codebase::rules) fn collect_inputs(
 ) -> Result<Vec<FileComplexityInput>> {
     files
         .par_iter()
-        .filter(|path| is_ts_js_source(path) || is_rust_source(path))
+        .filter(|path| super::is_supported_source(path))
         .map(|path| collect_single_file(root, path, count_optional_chaining, facts, sources))
         .collect()
 }
@@ -169,6 +169,25 @@ fn collect_single_file(
             });
         }
     };
+    if !is_rust_source(path) {
+        let mut unanalyzable = Vec::new();
+        let functions = sources
+            .native_complexity(path, &source, &file, count_optional_chaining)
+            .unwrap_or_else(|error| {
+                unanalyzable.push(unanalyzable_source(
+                    root,
+                    path,
+                    RULE_ID,
+                    format!("failed to parse source: {error}"),
+                ));
+                Vec::new()
+            });
+        return Ok(FileComplexityInput {
+            file,
+            functions,
+            unanalyzable,
+        });
+    }
     let result = sources.rust_complexity(path, &source, &file);
     Ok(rust_input(root, path, file, result))
 }

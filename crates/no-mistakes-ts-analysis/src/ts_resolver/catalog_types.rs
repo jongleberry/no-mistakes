@@ -57,6 +57,7 @@ struct CatalogConfig {
     path: PathBuf,
     config: TsConfig,
     matcher: ConfigMatcher,
+    custom_conditions: Vec<String>,
     module_resolution: Option<String>,
     module: Option<String>,
     verbatim_module_syntax: bool,
@@ -64,9 +65,12 @@ struct CatalogConfig {
 }
 
 impl CatalogConfig {
-    fn forced(path: PathBuf, config: TsConfig, verbatim_module_syntax: bool, module: Option<String>) -> Self {
+    fn forced(path: PathBuf, config: TsConfig, effective: Option<EffectiveConfig>) -> Self {
         let matcher = ConfigMatcher::all(config.dir.clone());
-        Self { path, config, matcher, module_resolution: None, module, verbatim_module_syntax, identity: Vec::new() }
+        let verbatim_module_syntax = effective.as_ref().is_some_and(EffectiveConfig::verbatim_module_syntax);
+        let custom_conditions = effective.as_ref().and_then(|c| c.custom_conditions.clone()).unwrap_or_default();
+        let module = effective.and_then(|config| config.module.flatten());
+        Self { path, config, matcher, custom_conditions, module_resolution: None, module, verbatim_module_syntax, identity: Vec::new() }
     }
 
     fn automatic(path: PathBuf, effective: EffectiveConfig) -> Self {
@@ -76,7 +80,7 @@ impl CatalogConfig {
         let module = effective.module.clone().flatten();
         let verbatim_module_syntax = effective.verbatim_module_syntax();
         let identity = effective.identity.into_iter().collect();
-        Self { path, config, matcher, module_resolution, module, verbatim_module_syntax, identity }
+        Self { path, config, matcher, custom_conditions: effective.custom_conditions.unwrap_or_default(), module_resolution, module, verbatim_module_syntax, identity }
     }
 }
 

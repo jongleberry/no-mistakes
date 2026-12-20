@@ -1,4 +1,4 @@
-import { Queue, Worker } from "bullmq";
+import { Queue, Worker } from "glide-mq";
 import { sweep as clean } from "@fixture/maintenance";
 import { sweep } from "@fixture/other";
 
@@ -12,6 +12,7 @@ queue.add("shadow", {}, { ordering: { key: "shadow", concurrency: 1 } });
 queue.add("dynamic", {}, { ordering: { key: "dynamic", concurrency: 1 }, ...options });
 queue.add("parallel", {}, { ordering: { key: "parallel", concurrency: 2 } });
 queue.add("computed", {}, { ordering: { key: "computed", concurrency: 1 }, [opt]: value });
+queue.add("ordering-spread", {}, { ordering: { ...orderingOptions, key: "ordering-spread" } });
 queue.add("unknown", {}, options);
 
 new Worker("maintenance", async job => {
@@ -29,6 +30,7 @@ new Worker("maintenance", async job => {
     }
     case "parallel": return clean();
     case "computed": return clean();
+    case "ordering-spread": return clean();
     case "dynamic": return clean();
     case "unknown": return clean();
     case "other": return sweep();

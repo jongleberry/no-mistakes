@@ -37,7 +37,11 @@ pub(super) fn has_skip_arg(attr: Node<'_>, source: &str, target: &str) -> bool {
             .child_by_field_name("name")
             .and_then(|n| source.get(n.byte_range()))
             .map(str::trim);
-        matches!(name, Some("Skip")) && is_xunit
+        matches!(name, Some("Skip"))
+            && is_xunit
+            && !arg
+                .named_children(&mut arg.walk())
+                .any(|value| value.kind() == "null_literal")
             || matches!(name, Some("Ignore" | "IgnoreReason")) && is_nunit_case
     });
     matched

@@ -274,19 +274,71 @@ test(
       },
     );
     const plan = JSON.parse(stdout);
+    const eastFilter =
+      "FullyQualifiedName~EastRegionalAlphaScenario|FullyQualifiedName~EastRegionalBetaScenario";
+    const northFilter = "FullyQualifiedName~NorthRegionalIntegrationScenario";
+    const linkedGroupFilter = `${eastFilter}|${northFilter}`;
+
+    assert.equal(plan.selectedTests.length, 2);
     const east = plan.selectedTests.find((test) => test.testFile === "managed/East.cs");
     assert.equal(east.fullSuite, false);
+    assert.equal(east.fullSuiteReason, undefined);
     assert.equal(east.targets.length, 2);
     const checks = east.targets.find((target) => target.config === "managed/Checks.csproj");
     const linked = east.targets.find((target) => target.config === "managed/LinkedChecks.csproj");
-    assert.ok(checks.runnerArgs.includes("--filter"));
-    assert.ok(linked.runnerArgs.includes("--filter"));
-    assert.ok(checks.runnerArgs.join(" ").includes("EastRegionalAlphaScenario"));
-    assert.ok(!checks.runnerArgs.join(" ").includes("NorthRegionalIntegrationScenario"));
+    assert.equal(checks.project, "Checks");
+    assert.deepEqual(checks.runnerArgs, [
+      "managed/Checks.csproj",
+      "--no-restore",
+      "--filter",
+      eastFilter,
+    ]);
+    assert.equal(linked.project, "LinkedChecks");
+    assert.deepEqual(linked.runnerArgs, [
+      "managed/LinkedChecks.csproj",
+      "--no-restore",
+      "--filter",
+      eastFilter,
+    ]);
+
     const north = plan.selectedTests.find((test) => test.testFile === "managed/North.cs");
     assert.equal(north.fullSuite, false);
-    assert.ok(north.targets[0].runnerArgs.includes("--filter"));
-    assert.ok(north.targets[0].runnerArgs.join(" ").includes("NorthRegionalIntegrationScenario"));
+    assert.equal(north.fullSuiteReason, undefined);
+    assert.equal(north.targets.length, 1);
+    const northTarget = north.targets[0];
+    assert.equal(northTarget.config, "managed/LinkedChecks.csproj");
+    assert.equal(northTarget.project, "LinkedChecks");
+    assert.deepEqual(northTarget.runnerArgs, [
+      "managed/LinkedChecks.csproj",
+      "--no-restore",
+      "--filter",
+      northFilter,
+    ]);
+
+    assert.equal(plan.executionTargets.length, 2);
+    const checksGroup = plan.executionTargets.find(
+      (target) => target.config === "managed/Checks.csproj",
+    );
+    const linkedGroup = plan.executionTargets.find(
+      (target) => target.config === "managed/LinkedChecks.csproj",
+    );
+    assert.equal(checksGroup.project, "Checks");
+    assert.deepEqual(checksGroup.testFiles, ["managed/East.cs"]);
+    assert.deepEqual(checksGroup.runnerArgs, [
+      "managed/Checks.csproj",
+      "--no-restore",
+      "--filter",
+      eastFilter,
+    ]);
+    assert.equal(linkedGroup.project, "LinkedChecks");
+    assert.deepEqual(linkedGroup.testFiles, ["managed/East.cs", "managed/North.cs"]);
+    assert.deepEqual(linkedGroup.runnerArgs, [
+      "managed/LinkedChecks.csproj",
+      "--no-restore",
+      "--filter",
+      linkedGroupFilter,
+    ]);
+    assert.notEqual(checksGroup.runnerArgs[3], linkedGroup.runnerArgs[3]);
   },
 );
 

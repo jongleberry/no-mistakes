@@ -29,6 +29,28 @@ fn complete_expression_may_be_mapping(value: &str) -> bool {
 }
 
 #[doc(hidden)]
+pub fn ci_with_references(
+    root: &std::path::Path,
+    workflows: &ParsedWorkflowSet,
+    tracked: &BTreeSet<String>,
+    tracked_paths: &[PathBuf],
+    project_source_inputs: &super::ProjectSourceInputs,
+    local_actions: &local_actions::LocalActionCatalog,
+    references: &crate::no_check::References,
+) -> BTreeSet<String> {
+    reusable::collect_with_references(
+        root,
+        workflows,
+        tracked,
+        tracked_paths,
+        project_source_inputs,
+        local_actions,
+        Some(references),
+    )
+    .0
+}
+
+#[doc(hidden)]
 pub fn ci_typechecked_projects_with_local_actions(
     root: &std::path::Path,
     workflows: &ParsedWorkflowSet,

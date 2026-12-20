@@ -24,6 +24,13 @@ fn interpreter_script(words: &[String]) -> Option<&str> {
         operands = &operands[1..];
     }
     let candidate = operands.first()?.as_str();
+    if interpreter == "bun" && matches!(candidate, "test" | "lint" | "fmt" | "build") {
+        let inputs = &operands[1..];
+        let index = no_mistakes_rules_actions::workflow_script_paths::bun_input(
+            inputs.iter().map(String::as_str),
+        )?;
+        return Some(&inputs[index]);
+    }
     if candidate == "--" {
         return operands.get(1).map(String::as_str);
     }

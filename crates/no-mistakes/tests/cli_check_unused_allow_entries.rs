@@ -14,6 +14,11 @@ fn unused_allow_entries_check_json_snapshot() {
             PathBuf::new(),
         ),
         (
+            "explicit_inputs",
+            repository.join("test-cases/check/unused-exclude/fixture"),
+            repository.join("test-cases/check/unused-exclude/fixture/inputs.yml"),
+        ),
+        (
             "other_lists",
             repository.join("fixtures/rules/unused-allow-other"),
             PathBuf::new(),

@@ -2,8 +2,9 @@ use super::{
     AllowAudit, DisableDirectivePolicy, NoMistakesConfig, Path, RuleFinding, SourceStore, RULE_ID,
 };
 use crate::codebase::rules::{
-    dynamodb_access_budgets, package_json_registry_only, path_filter::RulePathFilter,
-    target_roots_with_inferred,
+    dependency_license_policy, doc_consistency, dynamodb_access_budgets,
+    package_json_registry_only, path_filter::RulePathFilter, pnpm_release_age_policy,
+    target_roots_with_inferred, vitest_default_excludes,
 };
 use anyhow::Result;
 
@@ -64,20 +65,8 @@ pub fn findings(
                         .map(|base| base.join(&lockfile)),
                 );
             }
-        } else if rule.rule == dynamodb_access_budgets::RULE_ID {
-            let options: dynamodb_access_budgets::Options = rule.try_rule_options()?;
-            checked_paths.extend(
-                options
-                    .metrics_paths
-                    .iter()
-                    .map(|path| crate::config::resolve(root, Path::new(path))),
-            );
-        } else if let Some(path) = rule
-            .options
-            .get("schemaCatalogPath")
-            .and_then(serde_yaml::Value::as_str)
-        {
-            checked_paths.push(crate::config::resolve(root, Path::new(path.trim())));
+        } else {
+            checked_paths = explicit_inputs(root, rule)?;
         }
         if !checked_paths.is_empty() || !missing.is_empty() {
             let scope = RulePathFilter::new_with_inferred(root, config, &probe, &mut inferred)?;
@@ -111,4 +100,69 @@ pub fn findings(
         }
     }
     Ok(out)
+}
+
+fn explicit_inputs(
+    root: &Path,
+    rule: &crate::config::v2::schema::RuleDef,
+) -> Result<Vec<std::path::PathBuf>> {
+    let mut checked_paths = Vec::new();
+    let normalized = |path: &str| {
+        crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(root, Path::new(path)))
+    };
+    if rule.rule == dynamodb_access_budgets::RULE_ID {
+        let options: dynamodb_access_budgets::Options = rule.try_rule_options()?;
+        checked_paths.extend(
+            options
+                .metrics_paths
+                .iter()
+                .map(|path| crate::config::resolve(root, Path::new(path))),
+        );
+    } else if rule.rule == doc_consistency::RULE_ID {
+        let options: doc_consistency::options::Options = rule.try_rule_options()?;
+        checked_paths.extend(
+            options
+                .required_substrings
+                .iter()
+                .map(|spec| normalized(&spec.file)),
+        );
+    } else if rule.rule == dependency_license_policy::RULE_ID {
+        if let Some(path) = rule
+            .options
+            .get("inputPath")
+            .and_then(serde_yaml::Value::as_str)
+        {
+            checked_paths.push(normalized(path.trim()));
+        }
+    } else if rule.rule == pnpm_release_age_policy::RULE_ID {
+        let options: pnpm_release_age_policy::Options = rule.try_rule_options()?;
+        if options.configured() {
+            checked_paths.extend(
+                [
+                    options.workspace_yaml,
+                    options.dependabot_path,
+                    options.lockfile_path,
+                ]
+                .into_iter()
+                .flatten()
+                .map(|path| crate::config::resolve(root, Path::new(&path))),
+            );
+        }
+    } else if rule.rule == vitest_default_excludes::RULE_ID {
+        let options: no_mistakes_rules_testing::vitest_default_excludes::Options =
+            rule.try_rule_options()?;
+        if let Some(path) = options
+            .config
+            .filter(|_| !options.required_globs.is_empty())
+        {
+            checked_paths.push(normalized(&path));
+        }
+    } else if let Some(path) = rule
+        .options
+        .get("schemaCatalogPath")
+        .and_then(serde_yaml::Value::as_str)
+    {
+        checked_paths.push(crate::config::resolve(root, Path::new(path.trim())));
+    }
+    Ok(checked_paths)
 }

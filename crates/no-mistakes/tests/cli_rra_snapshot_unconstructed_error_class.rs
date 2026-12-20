@@ -351,7 +351,7 @@ fn bundle_scope_check_json_snapshot() {
     let fixture = root("bundle-scope");
     assert_saved_fixture(
         "bundle_scope",
-        &["narrow", "flow", "exclude"]
+        &["narrow", "flow", "exclude", "skip", "miss", "mixed"]
             .map(|case| (case, fixture.clone(), fixture.join(format!("{case}.yml")))),
     );
 }

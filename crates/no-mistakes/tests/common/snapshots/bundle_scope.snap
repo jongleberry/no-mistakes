@@ -26,6 +26,49 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "miss": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "mixed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "unconstructed-error-class",
+          "file": "dist/vendor.min.js",
+          "message": "value-flow extraction skipped by valueFlowExclude"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "dist/vendor.min.js",
+          "import": "import",
+          "line": 1,
+          "message": "dist/vendor.min.js reaches forbidden file 'src/app.mts' via import. Reproduce: no-mistakes dependencies 'dist/vendor.min.js' --filter 'src/app.mts' --relationship import --format json",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "import{BundleError as E}from\"../src/app.mjs\";throw new E();",
+          "target": "src/app.mts"
+        }
+      ],
+      "warnings": [
+        "unconstructed-error-class `dist/vendor.min.js`: value-flow extraction skipped by valueFlowExclude"
+      ]
+    }
+  },
   "narrow": {
     "exitCode": 1,
     "report": {
@@ -45,6 +88,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "warnings": []
+    }
+  },
+  "skip": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "unconstructed-error-class",
+          "file": "dist/vendor.min.js",
+          "message": "value-flow extraction skipped by valueFlowExclude"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "unconstructed-error-class `dist/vendor.min.js`: value-flow extraction skipped by valueFlowExclude"
+      ]
     }
   }
 }

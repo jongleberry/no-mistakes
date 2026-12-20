@@ -51,3 +51,8 @@ The [Node API reference](../plugins/no-mistakes/skills/no-mistakes/references/do
 contains the CLI mapping, runtime exports, call examples and report fields.
 
 The DynamoDB report from `analyzeDynamodb` (CLI `dynamodb analyze`) lists unverified sends in each file’s optional `unresolvedSendLines` array. These lines do not contribute to `operationsCount`.
+
+The asynchronous `check()` API reads `valueFlowExclude` from the selected
+configuration. A skipped graph prerequisite appears in `CheckReport.incomplete`
+with its file, consumer and reason, alongside a warning. Import findings remain
+available. Treat an incomplete report with no findings as inconclusive.

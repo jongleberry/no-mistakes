@@ -14,7 +14,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "timing.ts",
           "line": 105,
-          "message": "timing.ts:105: cannot resolve found because AFTER_STATIC_FIELD is not a closed set: exported root STATIC_FIELD_ROOT may have changed before the projection",
+          "message": "timing.ts:105: cannot resolve found because AFTER_STATIC_FIELD is not a closed set: STATIC_FIELD_ROOT may have changed through an export before the projection",
           "rule": "postgres-bounded-statements",
           "sourceLine": "return query(`SELECT id FROM a_votes WHERE ${found.column} = $1`, [1]);",
           "target": "unanalyzable"
@@ -30,7 +30,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "timing.ts",
           "line": 119,
-          "message": "timing.ts:119: cannot resolve found because AFTER_IMPURE_JOIN is not a closed set: exported root IMPURE_JOIN_ROOT may have changed before the projection",
+          "message": "timing.ts:119: cannot resolve found because AFTER_IMPURE_JOIN is not a closed set: IMPURE_JOIN_ROOT may have changed through an export before the projection",
           "rule": "postgres-bounded-statements",
           "sourceLine": "return query(`SELECT id FROM a_votes WHERE ${found.column} = $1`, [1]);",
           "target": "unanalyzable"
@@ -38,7 +38,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "timing.ts",
           "line": 126,
-          "message": "timing.ts:126: cannot resolve found because AFTER_STALE_JOIN is not a closed set: exported root AFTER_STALE_TARGET may have changed before the projection",
+          "message": "timing.ts:126: cannot resolve found because AFTER_STALE_JOIN is not a closed set: AFTER_STALE_TARGET may have changed through an export before the projection",
           "rule": "postgres-bounded-statements",
           "sourceLine": "return query(`SELECT id FROM a_votes WHERE ${found.column} = $1`, [1]);",
           "target": "unanalyzable"
@@ -46,7 +46,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "timing.ts",
           "line": 77,
-          "message": "timing.ts:77: cannot resolve found because AFTER_STATIC_BLOCK is not a closed set: exported root STATIC_BLOCK_ROOT may have changed before the projection",
+          "message": "timing.ts:77: cannot resolve found because AFTER_STATIC_BLOCK is not a closed set: STATIC_BLOCK_ROOT may have changed through an export before the projection",
           "rule": "postgres-bounded-statements",
           "sourceLine": "return query(`SELECT id FROM a_votes WHERE ${found.column} = $1`, [1]);",
           "target": "unanalyzable"
@@ -54,7 +54,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "timing.ts",
           "line": 84,
-          "message": "timing.ts:84: cannot resolve found because AFTER_NS is not a closed set: exported root NS_ROOT may have changed before the projection",
+          "message": "timing.ts:84: cannot resolve found because AFTER_NS is not a closed set: NS_ROOT may have changed through an export before the projection",
           "rule": "postgres-bounded-statements",
           "sourceLine": "return query(`SELECT id FROM a_votes WHERE ${found.column} = $1`, [1]);",
           "target": "unanalyzable"

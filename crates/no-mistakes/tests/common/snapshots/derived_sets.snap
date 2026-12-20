@@ -110,7 +110,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "edges.ts",
           "line": 170,
-          "message": "edges.ts:170: cannot prove a closed identifier set for row.table",
+          "message": "edges.ts:170: DUPLICATE_KEY is not a closed set: ROOT may have changed through an export before the projection",
           "rule": "postgres-bounded-statements",
           "sourceLine": "for (const row of DUPLICATE_KEY) await query(`SELECT 1 FROM ${row.table}`)",
           "target": "unanalyzable"
@@ -118,7 +118,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "edges.ts",
           "line": 172,
-          "message": "edges.ts:172: REST_PARAM is not a closed set: callback `(...c) => c` is not pure: it does not take exactly one element parameter",
+          "message": "edges.ts:172: REST_PARAM is not a closed set: ROOT may have changed through an export before the projection",
           "rule": "postgres-bounded-statements",
           "sourceLine": "for (const row of REST_PARAM) await query(`SELECT 1 FROM ${row.table}`)",
           "target": "unanalyzable"
@@ -1243,7 +1243,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "root.ts",
           "line": 24,
-          "message": "root.ts:24: cannot resolve found because LOOKUP is not a closed set: exported root ROOT may have changed before the projection",
+          "message": "root.ts:24: cannot resolve found because LOOKUP is not a closed set: ROOT may have changed through an export before the projection",
           "rule": "postgres-bounded-statements",
           "sourceLine": "return query(`SELECT id FROM a_votes WHERE ${found.column} = $1`, [1])",
           "target": "unanalyzable"
@@ -1267,7 +1267,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "root.ts",
           "line": 42,
-          "message": "root.ts:42: cannot resolve found because LATE is not a closed set: exported root SECOND may have changed before the projection",
+          "message": "root.ts:42: cannot resolve found because LATE is not a closed set: SECOND may have changed through an export before the projection",
           "rule": "postgres-bounded-statements",
           "sourceLine": "return query(`SELECT id FROM a_votes WHERE ${found.column} = $1`, [1])",
           "target": "unanalyzable"
@@ -1283,7 +1283,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "root.ts",
           "line": 56,
-          "message": "root.ts:56: cannot resolve found because MUTATED is not a closed set: exported root ROOT may have changed before the projection",
+          "message": "root.ts:56: cannot resolve found because MUTATED is not a closed set: ROOT may have changed through an export before the projection",
           "rule": "postgres-bounded-statements",
           "sourceLine": "return query(`SELECT id FROM a_votes WHERE ${found.column} = $1`, [1])",
           "target": "unanalyzable"
@@ -1291,10 +1291,55 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "root.ts",
           "line": 67,
-          "message": "root.ts:67: cannot resolve found because COPIED is not a closed set: exported root THIRD may have changed before the projection",
+          "message": "root.ts:67: cannot resolve found because COPIED is not a closed set: THIRD may have changed through an export before the projection",
           "rule": "postgres-bounded-statements",
           "sourceLine": "return query(`SELECT id FROM a_votes WHERE ${found.column} = $1`, [1])",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "shared": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "shared.ts",
+          "line": 19,
+          "message": "shared.ts:19: cannot resolve found because LEFT is not a closed set: PRIVATE may have changed through an export before the projection",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "return query(`SELECT id FROM a_votes WHERE ${found.column} = $1`, [1]);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "shared.ts",
+          "line": 25,
+          "message": "shared.ts:25: cannot resolve found because RIGHT is not a closed set: PRIVATE_COPY may have changed through an export before the projection",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "return query(`SELECT id FROM a_votes WHERE ${found.column} = $1`, [1]);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "shared.ts",
+          "line": 31,
+          "message": "shared.ts:31: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (found.column = 'id')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "return query(`SELECT id FROM a_votes WHERE ${found.column} = $1`, [1]);",
+          "target": "table:a_votes"
         }
       ],
       "skills": [

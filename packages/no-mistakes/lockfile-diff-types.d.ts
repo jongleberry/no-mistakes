@@ -35,7 +35,9 @@ export interface LockfileDiffEntry {
     | "go"
     | "cargo"
     | "gemfile"
-    | "composer";
+    | "composer"
+    | "swift"
+    | "nuget";
   added: string[];
   removed: string[];
   changed: string[];

@@ -1,0 +1,35 @@
+changes:
+  categories:
+    cargo:
+      paths: ["Cargo.lock"]
+      id: { keysOf: cargo }
+      tests: ["tests/**/*.test.ts"]
+      match: 'cargo("{id}")'
+      fallback: full-suite
+    yarn:
+      paths: ["yarn.lock"]
+      id: { keysOf: yarn }
+      tests: ["tests/**/*.test.ts"]
+      match: 'yarn("{id}")'
+      fallback: full-suite
+    bun:
+      paths: ["bun.lock"]
+      id: { keysOf: bun }
+      tests: ["tests/**/*.test.ts"]
+      match: 'bun("{id}")'
+      fallback: full-suite
+    xcstrings:
+      paths: ["Localizable.xcstrings"]
+      id: { keysOf: xcstrings }
+      tests: ["tests/**/*.test.ts"]
+      match: 'xc("{id}")'
+      fallback: full-suite
+    stringsdict:
+      paths: ["Localizable.stringsdict"]
+      id: { keysOf: stringsdict }
+      tests: ["tests/**/*.test.ts"]
+      match: 'sd("{id}")'
+      fallback: full-suite
+tests:
+  vitest:
+    configs: vitest.config.mts

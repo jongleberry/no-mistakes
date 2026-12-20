@@ -13,6 +13,8 @@ projects:
         - kotlin/produce.kt
         - elixir/produce.ex
         - dart/produce.dart
+        - csharp/produce.cs
+        - swift/produce.swift
       workers:
         - go/consume.go
         - rust/consume.rs
@@ -22,6 +24,8 @@ projects:
         - kotlin/consume.kt
         - elixir/consume.ex
         - dart/consume.dart
+        - csharp/consume.cs
+        - swift/consume.swift
   billing:
     type: server
     root: clusters/billing
@@ -29,8 +33,10 @@ projects:
       cluster: billing
       enqueues:
         - produce.go
+        - produce.cs
       workers:
         - consume.go
+        - consume.cs
   notifications:
     type: server
     root: clusters/notifications
@@ -38,5 +44,7 @@ projects:
       cluster: notifications
       enqueues:
         - produce.go
+        - produce.swift
       workers:
         - consume.go
+        - consume.swift

@@ -44,6 +44,13 @@ finding names the callback, so rewrite it in that form or write the list out.
 A `.find` row can be destructured (`const { table } = row`) or read by member,
 after the exit on `!row`; the compared key follows the same row inside the
 guard's reach, with a literal union filtered to values the row set can return.
+At module scope, project fields before any intervening call or `await`
+because an importer can change an exported list during that interval.
+For example, move `const names = [...rows.map(row => row.name)]` above
+`configure()`, or keep both `rows` and every shallow copy private.
+Spreading rows shares their objects in either direction. Spreading strings
+before the call preserves the independent string values.
+
 Inside a function, an exported list is expanded only when it is declared
 `export const NAME = [...] as const` with no type annotation and no spread, its
 elements are string literals or objects with string literal values, and no file

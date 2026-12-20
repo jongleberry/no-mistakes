@@ -223,3 +223,36 @@ fn parse_four_element_no_integrity_falls_back_to_resolved() {
     let pkgs = parse(content);
     assert_eq!(pkgs[0].fingerprint, "https://example.com/my-pkg.tgz");
 }
+
+#[test]
+fn parses_resolution_kinds_workspaces_and_validates_overrides() {
+    let base_text = fixture_text("fixtures/lockfile/bun-resolution/kinds-base.lock");
+    let head_text = fixture_text("fixtures/lockfile/bun-resolution/kinds-head.lock");
+    let base = parse_checked(&base_text).unwrap();
+    let head = parse_checked(&head_text).unwrap();
+    let find = |name: &str| base.iter().find(|p| p.name == name).unwrap();
+    assert_eq!(find("sample-reg").kind, ResolutionKind::Registry);
+    assert_eq!(find("@sample/alpha").kind, ResolutionKind::Workspace);
+    assert_eq!(find("@sample/alpha").version, "1.2.0");
+    assert_eq!(find("@sample/leaf").kind, ResolutionKind::Workspace);
+    assert_eq!(find("@sample/leaf").version, "0.4.0");
+    assert_eq!(find("sample-root").kind, ResolutionKind::Workspace);
+    assert_eq!(find("sample-dir").kind, ResolutionKind::Directory);
+    assert_eq!(find("sample-tar").kind, ResolutionKind::Tarball);
+    assert_eq!(find("sample-git").kind, ResolutionKind::Git);
+    assert_eq!(find("sample-other").kind, ResolutionKind::Other);
+    assert_eq!(base.iter().filter(|p| p.name == "@sample/alpha").count(), 1);
+    assert_eq!(
+        crate::lockfile::diff(&base, &head).changed,
+        ["@sample/alpha", "@sample/leaf", "sample-git"]
+    );
+
+    for invalid in ["invalid-workspaces.lock", "invalid-overrides.lock"] {
+        let content = fixture_text(format!("fixtures/lockfile/bun-resolution/{invalid}"));
+        assert_eq!(
+            parse_checked(&content),
+            Err(BunValidationError::Malformed),
+            "{invalid}"
+        );
+    }
+}

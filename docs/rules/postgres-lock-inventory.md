@@ -11,6 +11,12 @@ resolved invocation. Two awaited calls to the same helper can add two keys to
 an existing baseline. Review each reported site and its lock purpose before
 accepting the updated baseline.
 
+When a partially parsed SQL file contains a recovered routine or procedural
+statement, the check also reports top-level locks and configured helper calls
+from the statements it could read. A parse gap still marks the unreadable
+part. A locking subquery in procedural control flow contributes a lock site
+or a gap when its location cannot be established.
+
 An unresolved TypeScript call keeps its key when its result type or enclosing
 function name changes. Changing the SQL argument changes the key. A complete
 scan reports both the displaced allowance and the new input, so reviewers can

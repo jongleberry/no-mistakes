@@ -187,13 +187,18 @@ fn implicit_interface_and_lowercase_member_calls_exclude_raw_examples() {
     assert!(!export_names(&syms).contains(&"hide"));
     let report = dead_val(&root, file, &[]);
     assert_eq!(dead_row(&report, "Quoted")["referenced"], false);
-    for name in ["sample", "bulb"] {
+    for name in
+        "sample bulb forInside foreachInside usingInside catchInside tupleInside".split_whitespace()
+    {
         assert_eq!(dead_row(&report, name)["referenced"], false, "{name}");
     }
-    for name in ["shine", "gleam", "glow", "event"] {
+    for name in "shine gleam glow event forAfter foreachAfter usingAfter catchAfter tupleAfter"
+        .split_whitespace()
+    {
         assert_eq!(
             caller_files(&impact_val(&root, file, name)["productionCallers"]),
-            vec!["dotnet/App/Beam.cs"]
+            vec!["dotnet/App/Beam.cs"],
+            "{name}"
         );
     }
 }

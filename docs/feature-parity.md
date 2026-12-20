@@ -541,8 +541,8 @@ per-language surface when those stacks are configured.
 | Domain                  | Module graph                                   | Test plan                                                                | HTTP routes                                                                             | Queues                                                                            | Status                           |
 | ----------------------- | ---------------------------------------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | -------------------------------- |
 | TypeScript / JavaScript | yes                                            | Vitest, Playwright, Jest, Bun, Node                                      | Express, Hono, Koa, Fastify, NestJS, Next.js, Remix file routes                         | BullMQ, glide-mq; Kafka static topics                                             | shipped (tRPC procedures opt-in) |
-| Swift                   | `swift-import`, `swift-ref`, `swift-package`   | `tests plan swift`, semantic `Package.swift` / `Package.resolved` impact | opt-in Vapor/Hummingbird routes (`projects.*.routes`); client `http` edges | declined: no documented language-specific producer or worker                      | shipped (v1 + HTTP + test lint)  |
-| .NET / C#               | `dotnet-using`, `dotnet-ref`, `dotnet-project` | `tests plan dotnet`, semantic project / central NuGet / lock impact      | ASP.NET minimal APIs (`MapGroup`, helpers) + `[Route]`/`[HttpGet]` AST + `HttpClient` AST | declined: no documented language-specific producer or worker                      | shipped (v1 + HTTP + test lint)  |
+| Swift                   | `swift-import`, `swift-ref`, `swift-package`   | `tests plan swift`, semantic `Package.swift` / `Package.resolved` impact | opt-in Vapor/Hummingbird routes (`projects.*.routes`); client `http` edges | declined: no documented language-specific producer or worker; Kafka static topics | shipped (v1 + HTTP + test lint)  |
+| .NET / C#               | `dotnet-using`, `dotnet-ref`, `dotnet-project` | `tests plan dotnet`, semantic project / central NuGet / lock impact      | ASP.NET minimal APIs (`MapGroup`, helpers) + `[Route]`/`[HttpGet]` AST + `HttpClient` AST | declined: no documented language-specific producer or worker; Kafka static topics | shipped (v1 + HTTP + test lint)  |
 | Python, Django, Celery  | `python-import`, `python-ref`                  | `tests plan python`                                                      | Django `path(`, Flask, FastAPI                                                          | Celery `.delay(` / `@shared_task`                                                 | shipped (v1 extractors + plan)   |
 | Go, Asynq               | `go-import`, `go-ref`                          | `tests plan go`                                                          | net/http (incl. Go 1.22 verbs), Chi `.Route`/`.Mount`, Gin, Echo, Fiber AST + `net/http` client AST | Asynq `NewTask` / `HandleFunc`; Kafka static topics                               | shipped (v1 + HTTP + test lint)  |
 | Kafka                   | n/a                                            | n/a                                                                      | n/a                                                                                     | static topic produce/consume                                                      | shipped (v1 extractors)          |
@@ -695,8 +695,8 @@ those language edges into the existing report. They do not get private graph
 shapes. Swift, .NET, Java, Kotlin, Elixir, Dart, and Rust frontends
 record no language-specific queue jobs. The shared Kafka scanner still
 checks files under configured globs for the documented literal shapes below
-(Java, Kotlin, Go, Rust, Ruby, PHP, Elixir, Dart, and JS/Python `.send(...)` /
-`subscribe(...)`; it does not match C# or Swift Kafka SDK APIs).
+(Java, Kotlin, Go, Rust, Ruby, PHP, Elixir, Dart, C#, Swift, and JS/Python
+`.send(...)` / `subscribe(...)`).
 
 Configured TypeScript queue enqueue wrappers support object-argument property
 selectors, immutable returned-callable aliases with per-call options, and
@@ -807,7 +807,8 @@ public object GetOrders() => new object();
 Configure projects through `tests.dotnet.projects` the same way `tests plan
 dotnet` already does. Empty project lists disable the extractor; there is no
 hardcoded `Controllers/` glob. Queues are declined: no documented static
-producer or worker (the shared Kafka scanner does not match C# Kafka SDKs).
+language-specific producer or worker; Kafka static topics still match under
+configured `projects.*.queues` globs (see [Kafka](#kafka)).
 ASP.NET route literals stay the HTTP surface. A method-name
 pattern would invent a framework these docs do not name. Shipped C# check rules
 include [`coverage-patch`](rules/coverage-patch.md),
@@ -983,6 +984,19 @@ consumer.subscribe(listOf("mail.welcome"))
 ```dart
 producer.produce(topic: "mail.welcome", messages: messages);
 consumer.subscribe(["mail.welcome"]);
+```
+
+```csharp
+using Confluent.Kafka;
+producer.ProduceAsync("mail.welcome", message);
+consumer.Subscribe("mail.welcome");
+consumer.Subscribe(new[] { "mail.welcome" });
+```
+
+```swift
+import Kafka
+try producer.send(KafkaProducerMessage(topic: "mail.welcome", value: payload))
+try await consumer.subscribe(topics: ["mail.welcome"])
 ```
 
 Topic names built at runtime, regex subscriptions, and broker admin APIs are
@@ -1417,9 +1431,8 @@ Go, Rust, Rails, PHP, Java, Kotlin, Elixir, and Dart packages. Named route
 extractors are shipped where the status table names them. Named queue
 extractors are shipped for TypeScript, Python, Go, Kafka, Rails, and PHP.
 Swift, .NET, Java, Kotlin, Elixir, Dart, and Rust have declined
-language-specific queue cells. Java, Kotlin, Elixir, Dart, and Rust files
-remain eligible for shared Kafka literal scanning under configured globs
-(the shared Kafka scanner does not match C# or Swift Kafka SDKs).
+language-specific queue cells; all seven remain eligible for shared Kafka
+literal scanning under configured globs.
 One invocation covers every configured language. Use `dependents --relationship <lang|route|queue|http>` and
 `tests plan swift|dotnet|python|go|cargo|rails|php|java|kotlin|elixir|dart` for the shipped
 questions instead of `rg`.

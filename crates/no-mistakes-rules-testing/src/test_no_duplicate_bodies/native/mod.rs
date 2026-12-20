@@ -5,9 +5,12 @@ use std::path::Path;
 use tree_sitter::Node;
 
 mod csharp;
+mod csharp_usings;
 pub(crate) mod go;
 mod rust;
 pub(crate) mod swift;
+
+pub use csharp_usings::{csharp_attr_resolver, CsharpUsings};
 
 pub fn is_native_test_source(path: &Path) -> bool {
     matches!(
@@ -94,78 +97,6 @@ pub(super) fn collect_block_segments(
     segments
 }
 
-pub fn csharp_attr_resolver(source: &str, root: Node<'_>) -> CsharpUsings {
-    let mut usings = CsharpUsings::default();
-    let mut stack = vec![root];
-    while let Some(node) = stack.pop() {
-        if node.kind() == "using_directive" {
-            let mut cursor = node.walk();
-            let is_static = node.children(&mut cursor).any(|c| c.kind() == "static");
-            if !is_static {
-                let alias = node
-                    .child_by_field_name("name")
-                    .and_then(|n| source.get(n.byte_range()))
-                    .map(normalize_cs_name);
-                let target = node
-                    .named_children(&mut cursor)
-                    .filter(|n| !n.is_extra())
-                    .last()
-                    .and_then(|n| source.get(n.byte_range()))
-                    .map(normalize_cs_name);
-                if let Some(target) = target {
-                    if let Some(alias) = alias {
-                        usings.aliases.push((alias, target));
-                    } else {
-                        usings.namespaces.push(target);
-                    }
-                }
-            }
-        }
-        let mut cursor = node.walk();
-        stack.extend(node.named_children(&mut cursor));
-    }
-    usings
-}
-
-#[derive(Default)]
-pub struct CsharpUsings {
-    aliases: Vec<(String, String)>,
-    namespaces: Vec<String>,
-}
-
-impl CsharpUsings {
-    pub fn resolve_attr(&self, raw: &str) -> Vec<String> {
-        let name = normalize_cs_name(raw);
-        let name = name.strip_prefix("global::").unwrap_or(&name);
-        let mut out = Vec::new();
-        let head = name.split(['.', ':']).next().unwrap_or("");
-        for (alias, target) in &self.aliases {
-            if alias == head {
-                let tail = &name[head.len()..];
-                out.push(strip_attr_suffix(&format!("{target}{tail}")));
-            }
-        }
-        if !out.is_empty() {
-            return out;
-        }
-        let short = strip_attr_suffix(name);
-        out.push(short.clone());
-        for ns in &self.namespaces {
-            out.push(format!("{ns}.{short}"));
-        }
-        out
-    }
-}
-
-pub(super) fn normalize_cs_name(raw: &str) -> String {
-    raw.split_whitespace()
-        .collect::<String>()
-        .replace('@', "")
-        .replace("::", ".")
-        .trim_start_matches("global.")
-        .to_string()
-}
-
 pub(super) fn push_block_body(
     node: Node<'_>,
     source: &str,
@@ -191,8 +122,4 @@ pub(super) fn push_block_body(
         segments,
         expression: false,
     });
-}
-
-fn strip_attr_suffix(name: &str) -> String {
-    name.strip_suffix("Attribute").unwrap_or(name).to_string()
 }

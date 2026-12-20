@@ -53,6 +53,15 @@ fn forbidden_lint_suppressions_native_json_matches_snapshot() {
 }
 
 #[test]
+fn forbidden_lint_suppressions_csharp_suppress_args_json_matches_snapshot() {
+    let root = rules_path("forbidden-lint-suppressions", "csharp-suppress-args", ".");
+    assert_saved_fixture(
+        "forbidden_lint_suppressions_csharp_suppress_args",
+        &[("default", root.clone(), root.join(".no-mistakes.yml"))],
+    );
+}
+
+#[test]
 fn included_comments_json_matches_snapshot() {
     let root = rules_path("forbidden-lint-suppressions", "included", ".");
     assert_saved_fixture(

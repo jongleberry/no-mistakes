@@ -50,18 +50,12 @@ pub(super) fn shape<'a>(
         field.property.name.as_str(),
         match unwrap_ts_wrappers(&b.right) {
             Expression::ConditionalExpression(c) if choice::selector(c)? != id.name.as_str() => {
-                let (Expression::StringLiteral(a), Expression::StringLiteral(b)) = (
-                    unwrap_ts_wrappers(&c.consequent),
-                    unwrap_ts_wrappers(&c.alternate),
-                ) else {
-                    return None;
-                };
                 Some(choose(
                     c,
-                    [a.value.as_str()?.to_owned(), b.value.as_str()?.to_owned()],
+                    [literal(&c.consequent)?, literal(&c.alternate)?],
                 )?)
             }
-            Expression::StringLiteral(key) => Some(vec![key.value.as_str()?.to_owned()]),
+            key @ Expression::StringLiteral(_) => Some(vec![literal(key)?]),
             Expression::Identifier(key) if key.name != id.name => {
                 resolve(key.name.as_str()).map(|s| vec![s])
             }
@@ -105,4 +99,11 @@ pub(super) fn guard(first: &Statement<'_>, second: &Statement<'_>) -> Option<(u3
             | Statement::ContinueStatement(_)
     )
     .then_some((id.span.start, check.span.start, test.span.end))
+}
+
+fn literal(expr: &Expression<'_>) -> Option<String> {
+    let Expression::StringLiteral(value) = unwrap_ts_wrappers(expr) else {
+        return None;
+    };
+    Some(value.value.as_str()?.to_owned())
 }

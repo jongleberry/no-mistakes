@@ -44,6 +44,8 @@ export interface LockInventorySite {
   file: string;
   line: number;
   category: string;
+  reasonCategory?: string;
+  other?: string;
 }
 
 /** A configured SQL site whose lock behavior could not be analyzed. */
@@ -96,6 +98,7 @@ export type LockInventoryBaseline = [
 /** Structured result from `postgresLockInventory()`. */
 export interface LockInventoryReport {
   sites: LockInventorySite[];
+  reasonCounts?: Record<string, number>;
   counts: Record<string, number>;
   unanalyzed: UnanalyzedLockSite[];
   /** Files whose inventory could not be established. Omitted when every file was scanned. */

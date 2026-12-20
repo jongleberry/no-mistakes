@@ -361,3 +361,13 @@ const TUPLE_COPY: readonly ['a_votes'] = [...TUPLE_DERIVED]
 export async function tupleParam(table: (typeof TUPLE_COPY)[number]) {
   await query(`SELECT 1 FROM ${table}`)
 }
+
+export async function nestedLet(name: string, flag: boolean) {
+  const hit = FOUND.find(c => c.table === name)
+  if (!hit) return
+  if (flag) {
+    let { table } = hit
+    void `${table}`
+  }
+  await query(`SELECT 1 FROM ${hit.table}`)
+}

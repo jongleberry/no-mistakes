@@ -239,7 +239,7 @@ fn postgres_bounded_statements_variants_preserve_physical_statement_occurrences(
         .iter()
         .map(|finding| finding["target"].as_str().unwrap())
         .collect::<Vec<_>>();
-    targets.sort();
+    targets.sort_unstable();
     assert_eq!(
         targets,
         ["table:feeds, table:items", "table:items"],

@@ -211,7 +211,10 @@ test("waits for an accepted upload to reach the index before retrying", () => {
         { status: 0, stdout: "", stderr: "" },
       ],
     },
-    { sleep: (milliseconds) => delays.push(milliseconds) },
+    {
+      now: () => delays.reduce((a, b) => a + b, 0),
+      sleep: (milliseconds) => delays.push(milliseconds),
+    },
   );
 
   assert.equal(outcome.result.exitCode, 0);
@@ -248,7 +251,10 @@ test("waits for every uploaded crate from the timed-out attempt", () => {
         { status: 0, stdout: "", stderr: "" },
       ],
     },
-    { sleep: (milliseconds) => delays.push(milliseconds) },
+    {
+      now: () => delays.reduce((a, b) => a + b, 0),
+      sleep: (milliseconds) => delays.push(milliseconds),
+    },
   );
 
   assert.equal(outcome.result.exitCode, 0);
@@ -279,7 +285,10 @@ test("fails instead of reuploading an accepted crate that stays unindexed", () =
         { status: 0, stdout: "", stderr: "" },
       ],
     },
-    { sleep: (milliseconds) => delays.push(milliseconds) },
+    {
+      now: () => delays.reduce((a, b) => a + b, 0),
+      sleep: (milliseconds) => delays.push(milliseconds),
+    },
   );
 
   assert.equal(outcome.result.exitCode, 1);
@@ -292,7 +301,7 @@ test("fails instead of reuploading an accepted crate that stays unindexed", () =
     delays.reduce((total, delay) => total + delay, 0),
     300000,
   );
-  assert.equal(outcome.urls.length, 64);
+  assert.equal(outcome.urls.length, 60);
 });
 
 test("stops when the timeout output does not identify a workspace upload", () => {
@@ -502,7 +511,11 @@ test("resumed chain waits for the build output to be indexed before publishing a
       return { base: ["1.2.3"], lib: reads >= 3 ? ["1.2.3"] : ["1.2.2"] };
     },
   });
-  const result = publishCargo("1.2.3", { ...mocks, sleep: (ms) => delays.push(ms) });
+  const result = publishCargo("1.2.3", {
+    ...mocks,
+    now: () => delays.reduce((a, b) => a + b, 0),
+    sleep: (ms) => delays.push(ms),
+  });
   assert.equal(result.exitCode, 0);
   assert.deepEqual(delays, [1000]);
   assert.deepEqual(
@@ -517,7 +530,14 @@ test("resumed chain waits for the build output to be indexed before publishing a
 test("a successful upload that stays invisible blocks the next batch", () => {
   const mocks = harness(chain, {});
   const delays = [];
-  assert.equal(publishCargo("1.2.3", { ...mocks, sleep: (ms) => delays.push(ms) }).exitCode, 1);
+  assert.equal(
+    publishCargo("1.2.3", {
+      ...mocks,
+      now: () => delays.reduce((a, b) => a + b, 0),
+      sleep: (ms) => delays.push(ms),
+    }).exitCode,
+    1,
+  );
   assert.deepEqual(
     mocks.cargo.slice(1).map((args) => args.slice(4)),
     [["--exclude", "app", "--exclude", "lib"]],
@@ -536,4 +556,60 @@ test("cyclic metadata stops before any upload", () => {
   const mocks = harness(cycle, {});
   assert.throws(() => publishCargo("1.2.3", mocks), /Circular Cargo dependencies/);
   assert.equal(mocks.cargo.length, 1);
+});
+
+test("versioned path dev dependencies wait for indexing while path-only cycles are ignored", () => {
+  const metadata = cargo([
+    "metadata",
+    "--offline",
+    "--no-deps",
+    "--format-version",
+    "1",
+    "--manifest-path",
+    path.join(import.meta.dirname, "fixtures/publish-cargo/dev/Cargo.toml"),
+  ]);
+  assert.equal(metadata.status, 0, metadata.stderr);
+  const names = JSON.parse(metadata.stdout).packages.map((pkg) => pkg.name);
+  const mocks = harness(metadata.stdout, {
+    versions: () =>
+      Object.fromEntries(
+        mocks.cargo
+          .slice(1)
+          .flatMap((args) =>
+            names.filter((name) => !args.includes(name)).map((name) => [name, ["1.2.3"]]),
+          ),
+      ),
+  });
+  assert.equal(publishCargo("1.2.3", mocks).exitCode, 0);
+  assert.deepEqual(
+    mocks.cargo.slice(1).map((args) => names.filter((name) => !args.includes(name))),
+    [["sample-base-7852"], ["sample-helper-7852"], ["sample-consumer-7852"]],
+  );
+});
+
+test("slow sparse reads spend the wait budget without a duplicate upload", () => {
+  let elapsed = 0;
+  const limits = [];
+  const mocks = harness(metadataFixture, {
+    publishResults: [{ status: 101, stderr: alphaIndexTimeoutLog }],
+  });
+  const result = publishCargo("1.2.3", {
+    ...mocks,
+    now: () => elapsed,
+    sleep: (ms) => {
+      elapsed += ms;
+    },
+    runCurl(args) {
+      if (mocks.cargo.length > 1) {
+        const seconds = Number(args[args.indexOf("--max-time") + 1]);
+        limits.push(seconds);
+        elapsed += seconds * 1000;
+      }
+      return mocks.runCurl(args);
+    },
+  });
+  assert.equal(result.exitCode, 101);
+  assert.equal(mocks.cargo.length, 2);
+  assert.equal(elapsed, 300000);
+  assert.equal(limits.at(-1), 27);
 });

@@ -70,6 +70,8 @@ expect(name).toBeDefined();
 
 #### `same-value`
 
+The rule compares repeated `+`, logical and conditional expressions when every leaf is a primitive literal or a constant bound to one. Assert an independently known result instead.
+
 ```ts
 // Disallowed:
 expect("ok").toBe("ok");

@@ -53,7 +53,7 @@ fn collect_helper_refs_from_object_expression<'a>(
                     refs,
                 );
             }
-        };
+        }
     }
 }
 

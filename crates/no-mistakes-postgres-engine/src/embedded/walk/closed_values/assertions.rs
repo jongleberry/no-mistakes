@@ -51,7 +51,7 @@ fn assertion_values(
         for (i, item) in items.into_iter().enumerate() {
             let Node::Text(_) = item else { return None };
             let mut choices = arm.choices.clone();
-            choices.push((call.span.start as u64 | (1 << 63), i as u32));
+            choices.push((u64::from(call.span.start) | (1 << 63), i as u32));
             result.push(Arm {
                 node: item,
                 choices,
@@ -94,7 +94,7 @@ fn helper_values(
             .identifier_clause_values(name, &alternative.args)?
         {
             let mut choices = alternative.choices.clone();
-            choices.push((call.span.start as u64 | (1 << 63), arms.len() as u32));
+            choices.push((u64::from(call.span.start) | (1 << 63), arms.len() as u32));
             arms.push(Arm {
                 node: Node::Text(text),
                 choices,

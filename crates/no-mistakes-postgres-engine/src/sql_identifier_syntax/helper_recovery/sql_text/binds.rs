@@ -33,10 +33,10 @@ pub(super) fn valid(text: &SqlText) -> bool {
             return false;
         };
         positions.contains(&(
-            start_line as u64,
-            start_column as u64,
-            end_line as u64,
-            end_column as u64,
+            u64::from(start_line),
+            u64::from(start_column),
+            u64::from(end_line),
+            u64::from(end_column),
         ))
     })
 }

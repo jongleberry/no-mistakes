@@ -21,7 +21,7 @@ pub use types::*;
 pub struct FileInventory {
     pub sites: Vec<Occurrence>,
     pub gaps: Vec<Gap>,
-    pub reason_lines: std::collections::BTreeSet<usize>,
+    pub reason_lines: std::collections::BTreeMap<usize, reasons::Reason>,
     pub(crate) parse_failure_lines: std::collections::BTreeSet<usize>,
     pub scan_failure: Option<&'static str>,
     pub native_scan_failed: bool,

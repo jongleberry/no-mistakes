@@ -386,7 +386,7 @@ fn tests_plan_paths_outputs_newline_separated_paths() {
     assert!(output.status.success());
     let paths_str = stdout(&output);
     let mut paths: Vec<&str> = paths_str.lines().collect();
-    paths.sort();
+    paths.sort_unstable();
     assert_eq!(paths, vec!["a.test.mts", "dynamic.test.mts"]);
 }
 

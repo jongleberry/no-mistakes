@@ -77,7 +77,7 @@ pub fn diagnose_duplicate_workflow_names(
             .iter()
             .map(|workflow| workflow.path.as_str())
             .collect();
-        paths.sort();
+        paths.sort_unstable();
         for workflow in conflicts {
             let quoted_name = serde_json::to_string(&workflow.name).unwrap_or_default();
             diagnostics.push(model::WorkflowTopologyDiagnostic::new(

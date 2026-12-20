@@ -5,6 +5,12 @@ import type {
 } from "../src/index.js";
 import pluginRequire = require("../src/index.js");
 
+declare module "../src/index.js" {
+  interface NoSequentialIndependentAwaitsOptions {
+    consumerAugmentation?: boolean;
+  }
+}
+
 export const errorAssignmentOptions: NoObjectAssignErrorOptions = {
   constructors: ["ServiceFailure"],
 };
@@ -12,6 +18,11 @@ export const gate: pluginRequire.AwaitCalleeImport = { source: "./auth", importe
 export const sequentialAwaitOptions: NoSequentialIndependentAwaitsOptions = {
   minRun: 4,
   ignoreCallees: [gate, "checkAccess"],
+};
+export const augmentedSequentialAwaitOptions: NoSequentialIndependentAwaitsOptions = {
+  minRun: 2,
+  ignoreCallees: [gate],
+  consumerAugmentation: true,
 };
 export const invalidGate: NoSequentialIndependentAwaitsOptions = {
   // @ts-expect-error An import selector needs an exported name.

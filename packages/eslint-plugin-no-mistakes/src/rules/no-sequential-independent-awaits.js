@@ -15,19 +15,44 @@ function calleeName(expression) {
   return undefined;
 }
 
+function isIgnoredCall(node, context, ignored) {
+  return (
+    node.type === "CallExpression" &&
+    ignored.some((selector) =>
+      typeof selector === "string"
+        ? calleeName(node.callee) === selector
+        : matchesRuntimeImport(node.callee, selector, context),
+    )
+  );
+}
+
+function containsIgnoredGate(expression, context, ignored) {
+  if (!ignored.length) return false;
+  const node = unwrapExpression(expression);
+  if (!node) return false;
+  if (isIgnoredCall(node, context, ignored)) return true;
+  if (node.type === "ConditionalExpression") {
+    return (
+      containsIgnoredGate(node.test, context, ignored) ||
+      containsIgnoredGate(node.consequent, context, ignored) ||
+      containsIgnoredGate(node.alternate, context, ignored)
+    );
+  }
+  if (node.type === "LogicalExpression") {
+    return (
+      containsIgnoredGate(node.left, context, ignored) ||
+      containsIgnoredGate(node.right, context, ignored)
+    );
+  }
+  return false;
+}
+
 function awaitedStatement(statement, context, ignored) {
   function counts(awaited) {
     if (awaited?.type !== "AwaitExpression") return false;
     const operand = unwrapExpression(awaited.argument);
     if (operand.type === "Identifier" || operand.type === "MemberExpression") return false;
-    return (
-      operand.type !== "CallExpression" ||
-      !ignored.some((selector) =>
-        typeof selector === "string"
-          ? calleeName(operand.callee) === selector
-          : matchesRuntimeImport(operand.callee, selector, context),
-      )
-    );
+    return !containsIgnoredGate(operand, context, ignored);
   }
   if (statement.type === "VariableDeclaration" && statement.declarations.length === 1) {
     const awaited = unwrapExpression(statement.declarations[0].init);

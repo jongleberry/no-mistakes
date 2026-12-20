@@ -1,4 +1,4 @@
-use super::{DepGraph, EdgeKind, FxHashSet, HashSet, PathBuf, RULE_ID, Result, site_source_node};
+use super::{site_source_node, DepGraph, EdgeKind, FxHashSet, HashSet, PathBuf, Result, RULE_ID};
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_outcome::CheckInputFailure;
 use std::collections::BTreeSet;
@@ -43,19 +43,18 @@ pub(super) fn register(
 }
 
 pub(super) fn check_factory(
+    graph: &DepGraph,
     shared: &crate::codebase::check_facts::CheckFactMap,
+    sources: Option<&crate::codebase::ts_source::SourceStore>,
     file: &std::path::Path,
     session: Option<&AnalysisSession>,
 ) -> Result<()> {
-    if let Some(factory) = shared.ts.get(file).and_then(|facts| {
+    let Some((target, local)) = graph.resolve_exported_value_binding(file, "default") else {
+        return Ok(());
+    };
+    let Some(factory) = shared.ts.get(target).and_then(|facts| {
         use crate::codebase::dependencies::extract::ValueExpression;
         let ts = &facts.ts;
-        // Direct default expressions have a synthetic binding named "default".
-        let local = ts
-            .exported_bindings
-            .iter()
-            .find(|export| export.exported == "default" && export.specifier.is_none())
-            .map_or("default", |export| export.local.as_str());
         let binding = ts
             .value_flow
             .bindings
@@ -69,16 +68,25 @@ pub(super) fn check_factory(
             .iter()
             .find(|call| call.offset == start && call.end == end)
             .map(|call| &call.source_callee)
-    }) {
-        let failure = CheckInputFailure::source(
-            file,
-            format!(
-                "Cannot analyze the default component returned by {factory}(). Export a function component directly so navigation interrupts can be traced."
-            ),
-        );
-        record(session, failure)?;
+    }) else {
+        return Ok(());
+    };
+    if sources
+        .and_then(|sources| sources.suppressions_for_path(file))
+        .is_some_and(|comments| comments.matching(RULE_ID, None, false).is_some())
+    {
+        if let Some(session) = session {
+            session.record_check_file_analysis_gap(RULE_ID, file);
+        }
+        return Ok(());
     }
-    Ok(())
+    let failure = CheckInputFailure::source(
+        file,
+        format!(
+            "Cannot analyze the default component returned by {factory}(). Export a function component directly so navigation interrupts can be traced."
+        ),
+    );
+    record(session, failure)
 }
 
 fn record(session: Option<&AnalysisSession>, failure: CheckInputFailure) -> Result<()> {

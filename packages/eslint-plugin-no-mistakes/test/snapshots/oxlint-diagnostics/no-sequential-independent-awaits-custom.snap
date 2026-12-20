@@ -1,0 +1,58 @@
+[
+  {
+    "code": "no-mistakes(no-sequential-independent-awaits)",
+    "column": 3,
+    "file": "custom.mjs",
+    "line": 2,
+    "message": "Batch these 2 independent awaits with Promise.all, a helper, or a single query."
+  },
+  {
+    "code": "no-mistakes(no-sequential-independent-awaits)",
+    "column": 3,
+    "file": "custom.mjs",
+    "line": 23,
+    "message": "Batch these 2 independent awaits with Promise.all, a helper, or a single query."
+  },
+  {
+    "code": "no-mistakes(no-sequential-independent-awaits)",
+    "column": 3,
+    "file": "custom.mjs",
+    "line": 26,
+    "message": "Batch these 2 independent awaits with Promise.all, a helper, or a single query."
+  },
+  {
+    "code": "no-mistakes(no-sequential-independent-awaits)",
+    "column": 3,
+    "file": "custom.mjs",
+    "line": 31,
+    "message": "Batch these 2 independent awaits with Promise.all, a helper, or a single query."
+  },
+  {
+    "code": "no-mistakes(no-sequential-independent-awaits)",
+    "column": 3,
+    "file": "custom.mjs",
+    "line": 44,
+    "message": "Batch these 2 independent awaits with Promise.all, a helper, or a single query."
+  },
+  {
+    "code": "no-mistakes(no-sequential-independent-awaits)",
+    "column": 3,
+    "file": "custom.mjs",
+    "line": 78,
+    "message": "Batch these 2 independent awaits with Promise.all, a helper, or a single query."
+  },
+  {
+    "code": "no-mistakes(no-sequential-independent-awaits)",
+    "column": 3,
+    "file": "custom.mjs",
+    "line": 82,
+    "message": "Batch these 2 independent awaits with Promise.all, a helper, or a single query."
+  },
+  {
+    "code": "no-mistakes(no-sequential-independent-awaits)",
+    "column": 3,
+    "file": "custom.mjs",
+    "line": 86,
+    "message": "Batch these 2 independent awaits with Promise.all, a helper, or a single query."
+  }
+]

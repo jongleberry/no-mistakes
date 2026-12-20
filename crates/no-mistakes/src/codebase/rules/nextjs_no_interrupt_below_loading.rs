@@ -67,6 +67,7 @@ pub(crate) fn check(
     config: &NoMistakesConfig,
     shared: &crate::codebase::check_facts::CheckFactMap,
     graph: &DepGraph,
+    sources: Option<&crate::codebase::ts_source::SourceStore>,
     inferred: Option<&crate::codebase::config::InferredRoots>,
     session: Option<&crate::codebase::analysis_session::AnalysisSession>,
 ) -> Result<Vec<RuleFinding>> {
@@ -128,7 +129,7 @@ pub(crate) fn check(
                 .resolve_exported_callable_root(file, "default")
                 .unwrap_or_default();
             if entries.is_empty() {
-                prerequisites::check_factory(shared, file, session)?;
+                prerequisites::check_factory(graph, shared, sources, file, session)?;
             }
             let message = rule.message.as_deref().unwrap_or(
                 "Navigation can interrupt after streaming starts, leaving status 200. Move the check above the loading boundary or move the boundary below it.",

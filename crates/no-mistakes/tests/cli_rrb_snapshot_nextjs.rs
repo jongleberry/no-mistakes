@@ -240,14 +240,22 @@ fn nextjs_no_interrupt_below_loading_factory_snapshot() {
         &[],
         &[],
     );
-    let incomplete = &reports["factory"]["report"]["incomplete"];
+    let incomplete = reports["factory"]["report"]["incomplete"]
+        .as_array()
+        .unwrap();
+    let files: Vec<_> = incomplete
+        .iter()
+        .map(|entry| entry["file"].as_str().unwrap())
+        .collect();
     assert_eq!(
-        incomplete[0]["file"], "web/app/account/page.tsx",
-        "{incomplete}"
+        files,
+        vec![
+            "web/app/account/page.tsx",
+            "web/app/imported-factory/page.tsx",
+            "web/app/reexport-factory/page.tsx",
+        ]
     );
-    assert!(incomplete[0]["message"]
-        .as_str()
-        .unwrap()
-        .contains("makePage"));
-    assert_eq!(incomplete.as_array().unwrap().len(), 1);
+    for entry in incomplete {
+        assert!(entry["message"].as_str().unwrap().contains("makePage"));
+    }
 }

@@ -14,6 +14,8 @@ pub(crate) enum KafkaFile {
     Kotlin,
     Elixir,
     Dart,
+    CSharp,
+    Swift,
     Shared,
 }
 
@@ -28,6 +30,8 @@ impl KafkaFile {
             Some("kt" | "kts") => Self::Kotlin,
             Some("ex" | "exs") => Self::Elixir,
             Some("dart") => Self::Dart,
+            Some("cs") => Self::CSharp,
+            Some("swift") => Self::Swift,
             _ => Self::Shared,
         }
     }
@@ -48,34 +52,18 @@ impl KafkaFile {
     }
 }
 
-fn ruby_marker(text: &str, marker: &str) -> bool {
-    text.strip_prefix(marker)
-        .is_some_and(|rest| rest.chars().next().is_none_or(char::is_whitespace))
-}
-
-fn blank_ruby_block_comments(source: &str) -> String {
-    let mut open = false;
-    let mut out = String::with_capacity(source.len());
-    for line in source.split_inclusive('\n') {
-        let text = line.trim_end_matches(['\r', '\n']);
-        let starts = !open && ruby_marker(text, "=begin");
-        let ends = open && ruby_marker(text, "=end");
-        if starts || open {
-            out.push_str(&line[text.len()..]);
-        } else {
-            out.push_str(line);
-        }
-        open = starts || (open && !ends);
-    }
-    out
-}
-
 pub(crate) fn extract_kafka_topics_for(
     source: &str,
     file: KafkaFile,
 ) -> (Vec<String>, Vec<String>) {
+    match file {
+        KafkaFile::CSharp => return super::kafka_csharp::extract(source),
+        KafkaFile::Swift => return super::kafka_swift::extract(source),
+        _ => {}
+    }
     // The Ruby grammar also ends block comments at longer names starting with "=end".
-    let ruby_source = matches!(file, KafkaFile::Ruby).then(|| blank_ruby_block_comments(source));
+    let ruby_source = matches!(file, KafkaFile::Ruby)
+        .then(|| super::kafka_ruby_keywords::blank_ruby_block_comments(source));
     let source = ruby_source.as_deref().unwrap_or(source);
     let super::kafka_named_produce::Scan {
         source,

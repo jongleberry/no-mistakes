@@ -7,19 +7,65 @@ const { test } = require("node:test");
 const { isolateGitEnvironment, nativeArtifacts } = require("./common/native-artifacts.cjs");
 
 const repository = resolve(__dirname, "../../..");
-const fixture = join(repository, "test-cases/keyed-diff/npm/fixture");
 
-test("the CLI and Node addon expose the lockfile crate's npm diff", async (context) => {
+const CASES = [
+  {
+    scenario: "npm",
+    lockfile: "package-lock.json",
+    ext: "json",
+    expected: [
+      {
+        lockfile: "package-lock.json",
+        manager: "npm",
+        added: ["added"],
+        removed: ["removed"],
+        changed: ["alpha"],
+      },
+    ],
+  },
+  {
+    scenario: "swift",
+    lockfile: "Package.resolved",
+    ext: "json",
+    expected: [
+      {
+        lockfile: "Package.resolved",
+        manager: "swift",
+        added: ["added"],
+        removed: ["removed"],
+        changed: ["alpha"],
+      },
+    ],
+  },
+  {
+    scenario: "nuget",
+    lockfile: "packages.lock.json",
+    ext: "json",
+    expected: [
+      {
+        lockfile: "packages.lock.json",
+        manager: "nuget",
+        added: ["net8.0:Added"],
+        removed: ["net8.0:Removed"],
+        changed: ["net8.0:Alpha"],
+      },
+    ],
+  },
+];
+
+test("the CLI and Node addon expose the lockfile crate's npm, swift, and nuget diffs", async (context) => {
   isolateGitEnvironment(context);
   const { cli, addon } = nativeArtifacts();
   const root = mkdtempSync(join(tmpdir(), "nm-lockfile-contract-"));
   context.after(() => rmSync(root, { recursive: true, force: true }));
 
-  const lockfile = "package-lock.json";
-  copyFileSync(join(fixture, "base.json"), join(root, lockfile));
   const git = (args) => execFileSync("git", args, { cwd: root, encoding: "utf8" });
   git(["init", "--quiet"]);
-  git(["add", "--", lockfile]);
+  for (const entry of CASES) {
+    const fixture = join(repository, `test-cases/keyed-diff/${entry.scenario}/fixture`);
+    copyFileSync(join(fixture, `base.${entry.ext}`), join(root, entry.lockfile));
+  }
+  git(["add", "--", ...CASES.map((entry) => entry.lockfile)]);
   git([
     "-c",
     "user.name=Lockfile Test",
@@ -32,23 +78,24 @@ test("the CLI and Node addon expose the lockfile crate's npm diff", async (conte
     "commit",
     "--quiet",
     "-m",
-    "Base lockfile",
+    "Base lockfiles",
   ]);
-  copyFileSync(join(fixture, "head.json"), join(root, lockfile));
+  for (const entry of CASES) {
+    const fixture = join(repository, `test-cases/keyed-diff/${entry.scenario}/fixture`);
+    copyFileSync(join(fixture, `head.${entry.ext}`), join(root, entry.lockfile));
+  }
 
   const nativeModule = { exports: {} };
   process.dlopen(nativeModule, addon);
-  const cliOutput = execFileSync(
-    cli,
-    ["lockfile", "diff", "--root", root, "--base", "HEAD", "--lockfile", lockfile],
-    { encoding: "utf8" },
-  );
-  const options = Buffer.from(JSON.stringify({ root, base: "HEAD", lockfile }));
-  const napiOutput = await nativeModule.exports.lockfileDiffJson(options);
-
-  const expected = [
-    { lockfile, manager: "npm", added: ["added"], removed: ["removed"], changed: ["alpha"] },
-  ];
-  assert.deepEqual(JSON.parse(cliOutput), expected);
-  assert.deepEqual(JSON.parse(napiOutput), expected);
+  for (const { lockfile, expected } of CASES) {
+    const cliOutput = execFileSync(
+      cli,
+      ["lockfile", "diff", "--root", root, "--base", "HEAD", "--lockfile", lockfile],
+      { encoding: "utf8" },
+    );
+    const options = Buffer.from(JSON.stringify({ root, base: "HEAD", lockfile }));
+    const napiOutput = await nativeModule.exports.lockfileDiffJson(options);
+    assert.deepEqual(JSON.parse(cliOutput), expected, lockfile);
+    assert.deepEqual(JSON.parse(napiOutput), expected, lockfile);
+  }
 });

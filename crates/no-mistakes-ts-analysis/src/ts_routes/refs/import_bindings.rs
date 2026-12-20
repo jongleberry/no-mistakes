@@ -4,6 +4,15 @@ fn collect_import_bindings<'a>(stmts: &'a [Statement<'a>]) -> RouterBindings<'a>
         let Statement::ImportDeclaration(import) = stmt else {
             continue;
         };
+        if import.import_kind == oxc_ast::ast::ImportOrExportKind::Value {
+            for specifier in import.specifiers.iter().flatten() {
+                if let ImportDeclarationSpecifier::ImportDefaultSpecifier(default) = specifier {
+                    if no_mistakes_ts_facts::ast::js_literal(&import.source).as_ref() == "axios" {
+                        bindings.axios.insert(default.local.name.as_str());
+                    }
+                }
+            }
+        }
         if no_mistakes_ts_facts::ast::js_literal(&import.source).as_ref() != "next/navigation" {
             mark_shadowed_fetch_import(import, &mut bindings);
             continue;

@@ -1,0 +1,27 @@
+{
+  "sourceLanguage": "fr",
+  "version": "1.0",
+  "strings": {
+    "alpha": {
+      "localizations": {
+        "en": {
+          "stringUnit": { "state": "translated", "value": "Alpha 1" }
+        }
+      }
+    },
+    "moving": {
+      "localizations": {
+        "en": {
+          "stringUnit": { "state": "translated", "value": "Moving" }
+        }
+      }
+    },
+    "removed": {
+      "localizations": {
+        "en": {
+          "stringUnit": { "state": "translated", "value": "Removed" }
+        }
+      }
+    }
+  }
+}

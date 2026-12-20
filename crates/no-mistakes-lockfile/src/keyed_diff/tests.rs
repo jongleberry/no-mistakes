@@ -6,14 +6,19 @@ use std::collections::BTreeMap;
 mod lockfiles;
 mod malformed;
 
-const CASES: [(&str, KeyFormat, &str); 8] = [
+const CASES: [(&str, KeyFormat, &str); 13] = [
     ("npm", KeyFormat::Npm, "json"),
     ("pnpm", KeyFormat::Pnpm, "yaml"),
+    ("cargo", KeyFormat::Cargo, "lock"),
+    ("yarn", KeyFormat::Yarn, "lock"),
+    ("bun", KeyFormat::Bun, "lock"),
     ("swift", KeyFormat::Swift, "json"),
     ("nuget", KeyFormat::Nuget, "json"),
     ("json-object", KeyFormat::Json, "json"),
     ("json-array", KeyFormat::Json, "json"),
     ("strings", KeyFormat::Strings, "strings"),
+    ("xcstrings", KeyFormat::Xcstrings, "xcstrings"),
+    ("stringsdict", KeyFormat::Stringsdict, "stringsdict"),
     ("resx", KeyFormat::Resx, "resx"),
 ];
 
@@ -58,10 +63,12 @@ fn keyed_diff_selects_nested_arrays_by_dotted_path_or_pointer() {
 
 #[test]
 fn keyed_diff_decodes_saved_catalogs_as_utf16_with_both_byte_orders() {
-    for (name, format, extension) in CASES
-        .into_iter()
-        .filter(|(_, format, _)| matches!(format, KeyFormat::Strings | KeyFormat::Resx))
-    {
+    for (name, format, extension) in CASES.into_iter().filter(|(_, format, _)| {
+        matches!(
+            format,
+            KeyFormat::Strings | KeyFormat::Stringsdict | KeyFormat::Resx
+        )
+    }) {
         let options = KeyOptions {
             format,
             array: None,
@@ -136,7 +143,16 @@ fn saved_keyed_diff_formats() {
             id_field: (scenario == "json-array").then(|| "id".to_string()),
         };
         let edited = diff(&options, Some(&base), Some(&head)).unwrap();
-        if matches!(format, KeyFormat::Npm | KeyFormat::Pnpm) {
+        if matches!(
+            format,
+            KeyFormat::Npm
+                | KeyFormat::Pnpm
+                | KeyFormat::Cargo
+                | KeyFormat::Yarn
+                | KeyFormat::Bun
+                | KeyFormat::Swift
+                | KeyFormat::Nuget
+        ) {
             assert_lockfile_parity(format, &base, &head, &edited);
         }
         report.insert(
@@ -160,17 +176,22 @@ fn saved_keyed_diff_formats() {
 fn assert_lockfile_parity(format: KeyFormat, base: &[u8], head: &[u8], edited: &KeyChanges) {
     use crate::lockfile;
 
-    let manager = if format == KeyFormat::Npm {
-        lockfile::PackageManager::Npm
-    } else {
-        lockfile::PackageManager::Pnpm
+    let manager = match format {
+        KeyFormat::Npm => lockfile::PackageManager::Npm,
+        KeyFormat::Pnpm => lockfile::PackageManager::Pnpm,
+        KeyFormat::Cargo => lockfile::PackageManager::Cargo,
+        KeyFormat::Yarn => lockfile::PackageManager::Yarn,
+        KeyFormat::Bun => lockfile::PackageManager::Bun,
+        KeyFormat::Swift => lockfile::PackageManager::Swift,
+        KeyFormat::Nuget => lockfile::PackageManager::Nuget,
+        _ => unreachable!("non-lockfile format"),
     };
-    let old = lockfile::parse_lockfile(manager, std::str::from_utf8(base).unwrap());
-    let new = lockfile::parse_lockfile(manager, std::str::from_utf8(head).unwrap());
+    let old = lockfile::packages_for_diff(manager, std::str::from_utf8(base).unwrap()).unwrap();
+    let new = lockfile::packages_for_diff(manager, std::str::from_utf8(head).unwrap()).unwrap();
     let legacy = lockfile::diff(&old, &new);
-    assert_eq!(legacy.changed, edited.changed);
-    assert_eq!(legacy.added, edited.added);
-    assert_eq!(legacy.removed, edited.removed);
+    assert_eq!(legacy.changed, edited.changed, "{manager:?} changed");
+    assert_eq!(legacy.added, edited.added, "{manager:?} added");
+    assert_eq!(legacy.removed, edited.removed, "{manager:?} removed");
 }
 
 fn fixture(scenario: &str, name: &str, extension: &str) -> Vec<u8> {

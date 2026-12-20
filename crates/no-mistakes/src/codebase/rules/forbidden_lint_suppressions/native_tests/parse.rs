@@ -80,6 +80,29 @@ public class Bad {
 }
 
 #[test]
+fn csharp_property_assignment_does_not_shift_constructor_position() {
+    let (items, err) = csharp::collect_selected(
+        r#"
+using System = Custom.FakeSystem;
+public class Sample {
+    [global :: System . Diagnostics . CodeAnalysis . SuppressMessage("Design", "CA1001")]
+    [global::System.Diagnostics.CodeAnalysis.SuppressMessage(Justification = "Design", "CA1001")]
+    public void Run() {}
+}
+"#,
+        true,
+    );
+    assert_eq!(items.len(), 1, "{items:?}");
+    assert_eq!(items[0].line, 4);
+    assert_eq!(items[0].rules, vec!["CA1001"]);
+    assert!(
+        err.as_deref()
+            .is_some_and(|m| m.contains("line 5: SuppressMessage checkId must be a static string literal")),
+        "{err:?}"
+    );
+}
+
+#[test]
 fn swift_directives_block_comments_and_reasons() {
     let (items, err) = swift::collect(
         r#"

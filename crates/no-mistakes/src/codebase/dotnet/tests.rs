@@ -272,6 +272,9 @@ fn msbuild_command_uses_the_configured_project_directory() {
     let command = msbuild_command(&project_path, "dotnet");
 
     assert_eq!(command.get_current_dir(), project_path.parent());
+    assert!(command
+        .get_args()
+        .any(|arg| arg == std::ffi::OsStr::new("-nodeReuse:false")));
     assert_eq!(
         msbuild_command(Path::new("/"), "dotnet").get_current_dir(),
         Some(Path::new("."))

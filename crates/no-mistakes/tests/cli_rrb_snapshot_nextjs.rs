@@ -269,7 +269,10 @@ fn nextjs_no_interrupt_below_loading_factory_snapshot() {
         files,
         vec![
             "web/app/account/page.tsx",
+            "web/app/aliased-factory/page.tsx",
+            "web/app/imported-aliased-factory/page.tsx",
             "web/app/imported-factory/page.tsx",
+            "web/app/local-alias-imported-factory/page.tsx",
             "web/app/reexport-factory/page.tsx",
         ]
     );

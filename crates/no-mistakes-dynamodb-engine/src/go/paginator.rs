@@ -72,12 +72,10 @@ pub(super) fn read<'s>(
             continue;
         };
         // Nested or conditional fetches do not prove the loop drains all pages.
-        let mut body = statements(next);
-        let pagination = if body.next().and_then(call) == Some(page) && body.next().is_none() {
-            State::UnboundedPaginator
-        } else {
-            State::Unknown
-        };
+        let pagination = statements(next)
+            .find(|stmt| call(*stmt) == Some(page))
+            .filter(|stmt| !has_early_exit(next, next_page_err(*stmt, source), source))
+            .map_or(State::Unknown, |_| State::UnboundedPaginator);
         return Some(Read {
             method,
             kind,
@@ -87,6 +85,67 @@ pub(super) fn read<'s>(
         });
     }
     None
+}
+
+fn next_page_err<'s>(stmt: Node<'_>, source: &'s str) -> Option<&'s str> {
+    if !matches!(
+        stmt.kind(),
+        "short_var_declaration" | "assignment_statement"
+    ) {
+        return None;
+    }
+    let err = stmt.child_by_field_name("left")?.named_child(1)?;
+    let name = text(err, source);
+    (err.kind() == "identifier" && name != "_").then_some(name)
+}
+
+fn is_err_guard(node: Node<'_>, err_var: &str, source: &str) -> bool {
+    let Some(cond) = node
+        .child_by_field_name("condition")
+        .filter(|c| c.kind() == "binary_expression")
+    else {
+        return false;
+    };
+    let op = cond
+        .child_by_field_name("operator")
+        .map(|n| text(n, source));
+    let left = cond.child_by_field_name("left").map(|n| text(n, source));
+    let right = cond.child_by_field_name("right").map(|n| text(n, source));
+    op == Some("!=")
+        && (matches!((left, right), (Some(l), Some("nil")) if l == err_var)
+            || matches!((left, right), (Some("nil"), Some(r)) if r == err_var))
+}
+
+fn has_early_exit(loop_node: Node<'_>, err_var: Option<&str>, source: &str) -> bool {
+    let mut stack: Vec<_> = loop_node
+        .child_by_field_name("body")
+        .into_iter()
+        .map(|body| (body, false))
+        .collect();
+    while let Some((node, nested)) = stack.pop() {
+        match node.kind() {
+            "func_literal" => continue,
+            "return_statement" | "goto_statement" => return true,
+            "break_statement" if !nested || node.named_child_count() > 0 => return true,
+            "if_statement" if err_var.is_some_and(|e| is_err_guard(node, e, source)) => {
+                if let Some(alt) = node.child_by_field_name("alternative") {
+                    stack.push((alt, nested));
+                }
+            }
+            kind => {
+                let child_nested = nested
+                    || matches!(
+                        kind,
+                        "for_statement"
+                            | "expression_switch_statement"
+                            | "type_switch_statement"
+                            | "select_statement"
+                    );
+                stack.extend(children(node).map(|child| (child, child_nested)));
+            }
+        }
+    }
+    false
 }
 
 fn loop_range(call: Node<'_>) -> Option<bool> {

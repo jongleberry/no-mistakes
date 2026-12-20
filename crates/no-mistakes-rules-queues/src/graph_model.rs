@@ -80,6 +80,7 @@ pub struct ProjectReport {
 pub struct InternalProducer {
     pub site: crate::extract::ProducerSite,
     pub queue: Option<QueueKey>,
+    pub library: Option<crate::extract_model::QueueLibrary>,
 }
 
 #[derive(Debug, Clone)]

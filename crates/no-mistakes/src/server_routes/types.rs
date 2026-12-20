@@ -17,9 +17,19 @@ pub struct ServerRoute {
     #[doc(hidden)]
     #[serde(skip)]
     pub matching_paths: Vec<String>,
+    #[doc(hidden)]
+    #[serde(skip)]
+    pub implicit_head: bool,
 }
 
 impl ServerRoute {
+    pub(crate) fn serves_head_for_get(&self) -> bool {
+        self.implicit_head
+            || matches!(
+                self.framework,
+                Framework::Express | Framework::Fastify | Framework::Hono
+            )
+    }
     pub(crate) fn matching_sources(&self) -> impl Iterator<Item = &str> {
         let reported = self
             .matching_paths
@@ -52,6 +62,7 @@ impl ServerRoute {
         {
             return false;
         }
+        self.implicit_head |= other.implicit_head;
         if self.matching_paths.is_empty() && other.matching_paths.is_empty() {
             return true;
         }

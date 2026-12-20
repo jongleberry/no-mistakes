@@ -13,8 +13,20 @@ example, `[beginTransaction, registerAfterCommit]` excludes the registration
 for wrappers that transport the executor. Calls inside the callback still count.
 
 Result type arguments on unresolved calls no longer contribute to their keys.
-When upgrading, review paired removed and added keys for previously baselined
-generic calls and replace the old keys after verifying the runtime arguments.
+For a version 2 catalog written before #8062, run the following on the
+revision that produced the catalog, before editing any type arguments.
+
+```sh
+no-mistakes check
+no-mistakes postgres lock-inventory --write-baseline
+no-mistakes check
+```
+
+The first check recognizes the old key from the file, full executor call
+(including runtime arguments and result type), and occurrence number. The
+writer replaces it with the runtime key. Review and commit the catalog diff.
+An extra unresolved call or changed runtime argument still blocks the write.
+A removed call leaves a stale allowance that the write can drop.
 
 Inspect the structured inventory before changing a baseline:
 

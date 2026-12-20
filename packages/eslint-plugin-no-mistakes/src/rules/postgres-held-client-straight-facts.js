@@ -1,6 +1,7 @@
 "use strict";
 
 const { literalString } = require("./ast-property-name");
+const { resolveRuntimeVariable } = require("./async-target-bindings");
 
 function unwrap(node) {
   let current = node;
@@ -36,17 +37,23 @@ function propName(member) {
   return null;
 }
 
-function isPoolNew(node, pools, imports, env) {
+function importBinding(node, imports, context) {
+  const value = unwrap(node);
+  if (value?.type !== "Identifier") return null;
+  const variable = resolveRuntimeVariable(value, context);
+  return variable ? (imports.get(variable) ?? null) : null;
+}
+
+function isPoolNew(node, imports, env, context) {
   const value = unwrap(node);
   if (!value || value.type !== "NewExpression") return false;
   const callee = unwrap(value.callee);
   if (callee?.type === "Identifier") {
-    const binding = imports.get(callee.name);
+    const binding = importBinding(callee, imports, context);
     return Boolean(binding && env.pgModules.has(binding.source) && binding.imported === "Pool");
   }
   if (callee?.type === "MemberExpression" && propName(callee) === "Pool") {
-    const object = identName(callee.object);
-    const binding = object && imports.get(object);
+    const binding = importBinding(callee.object, imports, context);
     return Boolean(
       binding &&
       env.pgModules.has(binding.source) &&
@@ -56,12 +63,12 @@ function isPoolNew(node, pools, imports, env) {
   return false;
 }
 
-function isFactoryCall(node, imports, locals, env) {
+function isFactoryCall(node, imports, locals, env, context) {
   const value = unwrap(node);
   if (!value || value.type !== "CallExpression") return false;
   const name = identName(value.callee);
   if (!name || !env.poolFactories.has(name) || locals.has(name)) return false;
-  const binding = imports.get(name);
+  const binding = importBinding(value.callee, imports, context);
   return !binding || !env.pgModules.has(binding.source);
 }
 
@@ -90,8 +97,12 @@ function releaseName(node) {
   return identName(callee.object);
 }
 
-function collectImports(ast) {
+function collectImports(ast, context) {
   const imports = new Map();
+  const record = (identifier, info) => {
+    const variable = resolveRuntimeVariable(identifier, context);
+    if (variable) imports.set(variable, info);
+  };
   for (const raw of ast.body ?? []) {
     const stmt = raw.type === "ExportNamedDeclaration" ? raw.declaration : raw;
     if (stmt?.type === "TSImportEqualsDeclaration") {
@@ -100,7 +111,7 @@ function collectImports(ast) {
       if (ref?.type !== "TSExternalModuleReference") continue;
       const source = literalString(unwrap(ref.expression));
       if (typeof source === "string") {
-        imports.set(stmt.id.name, { source, imported: "*", kind: "namespace" });
+        record(stmt.id, { source, imported: "*", kind: "namespace" });
       }
       continue;
     }
@@ -109,15 +120,15 @@ function collectImports(ast) {
     for (const spec of stmt.specifiers ?? []) {
       if (spec.importKind === "type") continue;
       if (spec.type === "ImportSpecifier") {
-        imports.set(spec.local.name, {
+        record(spec.local, {
           source,
           imported: spec.imported.name || spec.imported.value,
           kind: "named",
         });
       } else if (spec.type === "ImportDefaultSpecifier") {
-        imports.set(spec.local.name, { source, imported: "default", kind: "default" });
+        record(spec.local, { source, imported: "default", kind: "default" });
       } else if (spec.type === "ImportNamespaceSpecifier") {
-        imports.set(spec.local.name, { source, imported: "*", kind: "namespace" });
+        record(spec.local, { source, imported: "*", kind: "namespace" });
       }
     }
   }
@@ -167,6 +178,7 @@ module.exports = {
   dropHold,
   holdByName,
   identName,
+  importBinding,
   isFactoryCall,
   isPoolNew,
   propName,

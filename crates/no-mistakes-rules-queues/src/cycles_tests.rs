@@ -34,10 +34,12 @@ fn cycle_edges_skip_a_missing_worker_and_an_unresolved_worker_queue() {
         InternalProducer {
             site: site(Some(3)),
             queue: target.clone(),
+            library: None,
         },
         InternalProducer {
             site: site(Some(0)),
             queue: target,
+            library: None,
         },
     ];
     let workers = vec![InternalWorker {
@@ -84,6 +86,7 @@ fn cycle_walk_visits_a_queue_that_does_not_enqueue() {
             queue_file: queues.clone(),
             queue_name: "leaf".to_string(),
         }),
+        library: None,
     }];
     let workers = vec![InternalWorker {
         site: WorkerSite {

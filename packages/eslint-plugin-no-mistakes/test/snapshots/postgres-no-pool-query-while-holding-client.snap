@@ -705,6 +705,12 @@
     "options": null
   },
   {
+    "file": "postgres-no-pool-query-while-holding-client/shadowed-pg-import.ts",
+    "findings": [],
+    "kind": "valid",
+    "options": null
+  },
+  {
     "file": "postgres-no-pool-query-while-holding-client/straight-query.js",
     "findings": [
       {

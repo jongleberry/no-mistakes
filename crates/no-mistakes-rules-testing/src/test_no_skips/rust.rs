@@ -1,3 +1,4 @@
+use super::rust_aliases::ModuleUseIndex;
 use super::{make_finding, AllowKind};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use syn::{Attribute, Item, ItemFn};
@@ -5,26 +6,34 @@ use syn::{Attribute, Item, ItemFn};
 pub(super) fn scan(display: &str, source: &str) -> Result<Vec<(AllowKind, RuleFinding)>, String> {
     let parsed =
         syn::parse_file(source).map_err(|err| format!("failed to parse Rust file: {err}"))?;
+    let index = ModuleUseIndex::build(&parsed.items);
     let mut out = Vec::new();
-    visit_items(&parsed.items, display, &mut out);
+    visit_items(&parsed.items, &[], &index, display, &mut out);
     Ok(out)
 }
 
-fn visit_items(items: &[Item], display: &str, out: &mut Vec<(AllowKind, RuleFinding)>) {
-    let mut aliases = Vec::new();
-    for item in items {
-        if let Item::Use(import) = item {
-            collect_aliases(&import.tree, &mut Vec::new(), &mut aliases);
-        }
-    }
+fn visit_items(
+    items: &[Item],
+    current_mod: &[String],
+    index: &ModuleUseIndex,
+    display: &str,
+    out: &mut Vec<(AllowKind, RuleFinding)>,
+) {
     for item in items {
         match item {
             Item::Mod(m) => {
                 if let Some((_, inner)) = &m.content {
-                    visit_items(inner, display, out);
+                    let mut child = current_mod.to_vec();
+                    child.push(m.ident.to_string());
+                    visit_items(inner, &child, index, display, out);
                 }
             }
-            Item::Fn(func) if func.attrs.iter().any(|attr| is_test_attr(attr, &aliases)) => {
+            Item::Fn(func)
+                if func
+                    .attrs
+                    .iter()
+                    .any(|attr| index.is_test_path(current_mod, &attr_segments(attr))) =>
+            {
                 scan_fn(func, display, out);
             }
             _ => {}
@@ -67,48 +76,6 @@ fn scan_fn(func: &ItemFn, display: &str, out: &mut Vec<(AllowKind, RuleFinding)>
             ));
         }
     }
-}
-
-fn collect_aliases(tree: &syn::UseTree, path: &mut Vec<String>, aliases: &mut Vec<String>) {
-    use syn::UseTree;
-    match tree {
-        UseTree::Path(part) => {
-            path.push(part.ident.to_string());
-            collect_aliases(&part.tree, path, aliases);
-            path.pop();
-        }
-        UseTree::Group(group) => {
-            for child in &group.items {
-                collect_aliases(child, path, aliases);
-            }
-        }
-        UseTree::Rename(rename) => {
-            path.push(rename.ident.to_string());
-            if known_test(path) {
-                aliases.push(rename.rename.to_string());
-            }
-            path.pop();
-        }
-        _ => {}
-    }
-}
-
-fn is_test_attr(attr: &Attribute, aliases: &[String]) -> bool {
-    let segs = attr_segments(attr);
-    known_test(&segs) || matches!(segs.as_slice(), [name] if aliases.contains(name))
-}
-
-fn known_test(segs: &[String]) -> bool {
-    let refs: Vec<&str> = segs.iter().map(String::as_str).collect();
-    matches!(
-        refs.as_slice(),
-        ["test"]
-            | ["core", "prelude", "v1", "test"]
-            | ["tokio", "test"]
-            | ["async_std", "test"]
-            | ["actix_rt", "test"]
-            | ["rstest"]
-    )
 }
 
 fn is_always_false_cfg(attr: &Attribute) -> bool {

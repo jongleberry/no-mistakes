@@ -1,4 +1,4 @@
-use super::super::allow as allow_rules;
+use crate::codebase::rules::call_site_allow as allow_rules;
 use super::super::config::{Allowance, Options};
 use super::super::traces::Pending;
 use super::super::traces::{

@@ -25,6 +25,7 @@ fn client_matching_patterns_preserve_optional_and_catchall_modifiers() {
         query_params: Vec::new(),
         framework: Framework::Express,
         matching_paths: matching_paths.into_iter().map(str::to_string).collect(),
+        implicit_head: false,
     };
     let patterns = |server_route: &ServerRoute| -> Vec<String> {
         server_route.client_matching_patterns().collect()

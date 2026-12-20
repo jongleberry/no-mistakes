@@ -1,8 +1,15 @@
-use super::csharp_eval::{bind_locals, eval_expr, first_arg, has_system_io_using};
+use super::csharp_eval::{eval_expr, first_arg};
+use super::csharp_locals::{bind_locals, has_system_io_using, is_dir_info_expr, is_dir_info_type};
 use super::{finding, unanalyzable, PathKind};
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use tree_sitter::{Node, Parser};
+
+#[derive(Default)]
+pub(super) struct CsharpLocals {
+    pub(super) paths: HashMap<String, PathKind>,
+    pub(super) dir_infos: HashSet<String>,
+}
 
 pub(super) fn scan(
     display: &str,
@@ -38,7 +45,7 @@ pub(super) fn scan(
         helpers: &helpers,
     };
     let mut findings = Vec::new();
-    let mut locals = HashMap::new();
+    let mut locals = CsharpLocals::default();
     visit(tree.root_node(), display, &ctx, &mut locals, &mut findings);
     (findings, Vec::new())
 }
@@ -65,7 +72,7 @@ fn collect_helpers(
                 .and_then(|n| source.get(n.byte_range()))
                 .unwrap_or("");
             if let Some(body) = node.child_by_field_name("body") {
-                let (mut locals, mut ret, mut c) = (HashMap::new(), None, body.walk());
+                let (mut locals, mut ret, mut c) = (CsharpLocals::default(), None, body.walk());
                 let ctx = CsharpCtx {
                     source,
                     dirs,
@@ -76,7 +83,9 @@ fn collect_helpers(
                     if stmt.kind() == "local_declaration_statement" {
                         bind_locals(stmt, &ctx, &mut locals);
                     } else if stmt.kind() == "return_statement" {
-                        ret = stmt.named_child(0).map(|e| eval_expr(e, &ctx, &locals));
+                        ret = stmt
+                            .named_child(0)
+                            .map(|e| eval_expr(e, &ctx, &locals.paths));
                     }
                 }
                 if let Some(r) = ret {
@@ -94,19 +103,19 @@ fn visit(
     node: Node<'_>,
     display: &str,
     ctx: &CsharpCtx<'_>,
-    locals: &mut HashMap<String, PathKind>,
+    locals: &mut CsharpLocals,
     findings: &mut Vec<RuleFinding>,
 ) {
     match node.kind() {
         "assignment_expression" => {
-            super::assign(node, ctx.source, locals, |rhs, locals| {
-                eval_expr(rhs, ctx, locals)
+            super::assign(node, ctx.source, &mut locals.paths, |rhs, paths| {
+                eval_expr(rhs, ctx, paths)
             });
         }
         "local_declaration_statement" => bind_locals(node, ctx, locals),
         "method_declaration" => {
             if let Some(body) = node.child_by_field_name("body") {
-                visit(body, display, ctx, &mut HashMap::new(), findings);
+                visit(body, display, ctx, &mut CsharpLocals::default(), findings);
             }
             return;
         }
@@ -123,7 +132,7 @@ fn check_invocation(
     node: Node<'_>,
     display: &str,
     ctx: &CsharpCtx<'_>,
-    locals: &HashMap<String, PathKind>,
+    locals: &CsharpLocals,
     findings: &mut Vec<RuleFinding>,
 ) {
     let Some(func) = node
@@ -137,6 +146,7 @@ fn check_invocation(
         .and_then(|r| ctx.source.get(r.byte_range()))
         .unwrap_or("")
         .trim();
+    let recv_clean = recv_text.trim_start_matches("global::");
     let member = func
         .child_by_field_name("name")
         .and_then(|n| ctx.source.get(n.byte_range()))
@@ -153,23 +163,31 @@ fn check_invocation(
     ) {
         return;
     }
-    let target = if recv_text == "System.IO.Directory" || (ctx.has_io && recv_text == "Directory") {
-        first_arg(node).map(|arg| ("Directory", arg))
+    let target = if recv_clean == "System.IO.Directory" || (ctx.has_io && recv_clean == "Directory")
+    {
+        first_arg(node).map(|arg| ("Directory", eval_expr(arg, ctx, &locals.paths)))
+    } else if let Some(r) = recv.filter(|r| r.kind() == "object_creation_expression") {
+        let ty = r
+            .child_by_field_name("type")
+            .and_then(|t| ctx.source.get(t.byte_range()))
+            .unwrap_or("");
+        is_dir_info_type(ty, ctx.has_io)
+            .then(|| first_arg(r).map(|arg| ("DirectoryInfo", eval_expr(arg, ctx, &locals.paths))))
+            .flatten()
+    } else if recv.is_some_and(|r| r.kind() == "identifier") && locals.dir_infos.contains(recv_text)
+    {
+        let kind = locals
+            .paths
+            .get(recv_text)
+            .copied()
+            .unwrap_or(PathKind::Unresolved);
+        Some(("DirectoryInfo", kind))
     } else {
-        recv.filter(|r| r.kind() == "object_creation_expression")
-            .and_then(|r| {
-                let ty = r
-                    .child_by_field_name("type")
-                    .and_then(|t| ctx.source.get(t.byte_range()))
-                    .unwrap_or("")
-                    .trim();
-                (ty == "System.IO.DirectoryInfo" || (ctx.has_io && ty == "DirectoryInfo"))
-                    .then(|| first_arg(r).map(|arg| ("DirectoryInfo", arg)))
-                    .flatten()
-            })
+        recv.filter(|r| is_dir_info_expr(*r, ctx, locals))
+            .map(|r| ("DirectoryInfo", eval_expr(r, ctx, &locals.paths)))
     };
-    if let Some((prefix, arg)) = target {
-        if let Some(origin) = eval_expr(arg, ctx, locals).is_live() {
+    if let Some((prefix, kind)) = target {
+        if let Some(origin) = kind.is_live() {
             findings.push(finding(
                 display,
                 node.start_position().row + 1,

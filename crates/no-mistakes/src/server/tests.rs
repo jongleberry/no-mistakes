@@ -18,6 +18,7 @@ fn sample_route() -> ServerRoute {
         query_params: Vec::new(),
         framework: Framework::Express,
         matching_paths: Vec::new(),
+        implicit_head: false,
     }
 }
 

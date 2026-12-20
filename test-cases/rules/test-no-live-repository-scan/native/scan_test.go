@@ -40,3 +40,36 @@ func TestWorkingDirectory(t *testing.T) {
 	root, _ = os.MkdirTemp("", "sample")
 	os.ReadDir(root)
 }
+
+func TestWildcardBeforeFixture(t *testing.T) {
+	_, _ = filepath.Glob("*/fixtures/*.go")
+	_, _ = filepath.Glob(filepath.Join("*", "fixtures", "*.go"))
+	_, _ = filepath.Glob("fixtures/*.go")
+}
+
+func TestConditionalWrites(t *testing.T) {
+	flag := os.Getenv("FLAG") == "1"
+	root := "."
+	if flag {
+		root = t.TempDir()
+	}
+	_, _ = os.ReadDir(root)
+
+	sw := "."
+	switch flag {
+	case true:
+		sw = t.TempDir()
+	}
+	_, _ = os.ReadDir(sw)
+
+	lp := "."
+	for i := 0; i < 1; i++ {
+		lp = t.TempDir()
+	}
+	_, _ = os.ReadDir(lp)
+
+	if flag {
+		owned := t.TempDir()
+		_, _ = os.ReadDir(owned)
+	}
+}

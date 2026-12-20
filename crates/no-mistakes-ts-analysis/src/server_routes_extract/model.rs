@@ -33,6 +33,7 @@ pub struct RouteSite {
     pub path: String,
     pub query_params: Vec<String>,
     pub framework: Framework,
+    pub implicit_head: bool,
 }
 
 #[derive(Debug, Clone, Eq, PartialEq)]

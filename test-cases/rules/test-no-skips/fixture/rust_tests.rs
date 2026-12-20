@@ -36,3 +36,33 @@ async fn ignored_alias() {}
 #[entry]
 #[ignore]
 async fn unrelated_alias() {}
+
+mod shim {
+    pub use tokio::test as t;
+    pub use tokio::main as not_a_test;
+    use tokio::test as private_t;
+}
+
+use shim::{t, not_a_test};
+
+#[t]
+#[ignore]
+async fn ignored_reexported_alias() {}
+
+#[not_a_test]
+#[ignore]
+async fn ignored_reexported_non_test() {}
+
+mod nested_reexport {
+    use super::shim::t;
+
+    #[t]
+    #[ignore]
+    async fn ignored_super_reexport() {}
+}
+
+use test_case::test_case;
+
+#[test_case(1)]
+#[ignore]
+fn external_same_name_macro() {}

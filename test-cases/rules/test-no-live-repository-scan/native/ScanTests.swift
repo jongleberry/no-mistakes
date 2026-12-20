@@ -31,3 +31,18 @@ func inspect(_ manager: Foundation.FileManager, other: FakeFS) throws {
     _ = try manager.contentsOfDirectory(atPath: ".")
     _ = try other.contentsOfDirectory(atPath: ".")
 }
+
+func forwardManager(_ manager: Foundation.FileManager) -> Foundation.FileManager {
+    return manager
+}
+
+func forwardFake(_ fake: FakeFS) -> FakeFS {
+    return fake
+}
+
+func scanThroughForwardedHelper() throws {
+    let fm = forwardManager(FileManager.default)
+    _ = try fm.contentsOfDirectory(atPath: FileManager.default.currentDirectoryPath)
+    let fake = forwardFake(FakeFS())
+    _ = try fake.contentsOfDirectory(atPath: FileManager.default.currentDirectoryPath)
+}

@@ -45,6 +45,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "test-no-live-repository-scan",
           "sourceLine": "Directory.GetFiles(fixture.CreateTempSubdirectory().FullName);",
           "target": "unresolved root"
+        },
+        {
+          "file": "ScanTests.cs",
+          "line": 52,
+          "message": "unresolved root: `DirectoryInfo.EnumerateDirectories` enumerates a directory whose root cannot be proven bounded. Pass a fixture path or an owned temporary directory.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "unknown.EnumerateDirectories();",
+          "target": "unresolved root"
         }
       ],
       "codebase": [],
@@ -86,7 +94,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "ScanTests.cs",
-          "line": 39,
+          "line": 40,
           "message": "`Directory.GetFiles` enumerates live repository path (Directory.GetCurrentDirectory). Use a bounded fixture directory or an owned temporary directory instead.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "Directory.GetFiles(System.IO.Directory.GetCurrentDirectory());",
@@ -94,11 +102,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "ScanTests.cs",
-          "line": 40,
+          "line": 41,
           "message": "`Directory.GetFiles` enumerates live repository path (Path.GetTempPath). Use a bounded fixture directory or an owned temporary directory instead.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "Directory.GetFiles(System.IO.Path.GetTempPath());",
           "target": "Directory.GetFiles"
+        },
+        {
+          "file": "ScanTests.cs",
+          "line": 48,
+          "message": "`DirectoryInfo.GetFiles` enumerates live repository path (Environment.CurrentDirectory). Use a bounded fixture directory or an owned temporary directory instead.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "live.GetFiles();",
+          "target": "DirectoryInfo.GetFiles"
+        },
+        {
+          "file": "ScanTests.cs",
+          "line": 50,
+          "message": "`DirectoryInfo.EnumerateFiles` enumerates live repository path (AppContext.BaseDirectory). Use a bounded fixture directory or an owned temporary directory instead.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "implicitLive.EnumerateFiles();",
+          "target": "DirectoryInfo.EnumerateFiles"
         }
       ],
       "skills": [
@@ -130,6 +154,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "unresolved root: `os.ReadDir` enumerates a directory whose root cannot be proven bounded. Pass a fixture path or an owned temporary directory.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "os.ReadDir(root)",
+          "target": "unresolved root"
+        },
+        {
+          "file": "scan_test.go",
+          "line": 56,
+          "message": "unresolved root: `os.ReadDir` enumerates a directory whose root cannot be proven bounded. Pass a fixture path or an owned temporary directory.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "_, _ = os.ReadDir(root)",
+          "target": "unresolved root"
+        },
+        {
+          "file": "scan_test.go",
+          "line": 63,
+          "message": "unresolved root: `os.ReadDir` enumerates a directory whose root cannot be proven bounded. Pass a fixture path or an owned temporary directory.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "_, _ = os.ReadDir(sw)",
+          "target": "unresolved root"
+        },
+        {
+          "file": "scan_test.go",
+          "line": 69,
+          "message": "unresolved root: `os.ReadDir` enumerates a directory whose root cannot be proven bounded. Pass a fixture path or an owned temporary directory.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "_, _ = os.ReadDir(lp)",
           "target": "unresolved root"
         }
       ],
@@ -177,6 +225,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "test-no-live-repository-scan",
           "sourceLine": "os.ReadDir(root)",
           "target": "os.ReadDir"
+        },
+        {
+          "file": "scan_test.go",
+          "line": 45,
+          "message": "`filepath.Glob` enumerates live repository path (relative live path). Use a bounded fixture directory or an owned temporary directory instead.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "_, _ = filepath.Glob(\"*/fixtures/*.go\")",
+          "target": "filepath.Glob"
+        },
+        {
+          "file": "scan_test.go",
+          "line": 46,
+          "message": "`filepath.Glob` enumerates live repository path (relative live path). Use a bounded fixture directory or an owned temporary directory instead.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "_, _ = filepath.Glob(filepath.Join(\"*\", \"fixtures\", \"*.go\"))",
+          "target": "filepath.Glob"
         }
       ],
       "skills": [
@@ -254,6 +318,46 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "test-no-live-repository-scan",
           "sourceLine": "os.ReadDir(root)",
           "target": "os.ReadDir"
+        },
+        {
+          "file": "scan_test.go",
+          "line": 45,
+          "message": "`filepath.Glob` enumerates live repository path (relative live path). Use a bounded fixture directory or an owned temporary directory instead.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "_, _ = filepath.Glob(\"*/fixtures/*.go\")",
+          "target": "filepath.Glob"
+        },
+        {
+          "file": "scan_test.go",
+          "line": 46,
+          "message": "`filepath.Glob` enumerates live repository path (relative live path). Use a bounded fixture directory or an owned temporary directory instead.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "_, _ = filepath.Glob(filepath.Join(\"*\", \"fixtures\", \"*.go\"))",
+          "target": "filepath.Glob"
+        },
+        {
+          "file": "scan_test.go",
+          "line": 56,
+          "message": "unresolved root: `os.ReadDir` enumerates a directory whose root cannot be proven bounded. Pass a fixture path or an owned temporary directory.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "_, _ = os.ReadDir(root)",
+          "target": "unresolved root"
+        },
+        {
+          "file": "scan_test.go",
+          "line": 63,
+          "message": "unresolved root: `os.ReadDir` enumerates a directory whose root cannot be proven bounded. Pass a fixture path or an owned temporary directory.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "_, _ = os.ReadDir(sw)",
+          "target": "unresolved root"
+        },
+        {
+          "file": "scan_test.go",
+          "line": 69,
+          "message": "unresolved root: `os.ReadDir` enumerates a directory whose root cannot be proven bounded. Pass a fixture path or an owned temporary directory.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "_, _ = os.ReadDir(lp)",
+          "target": "unresolved root"
         }
       ],
       "skills": [
@@ -339,6 +443,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "`contentsOfDirectory` enumerates live repository path (relative live path). Use a bounded fixture directory or an owned temporary directory instead.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "_ = try manager.contentsOfDirectory(atPath: \".\")",
+          "target": "contentsOfDirectory"
+        },
+        {
+          "file": "ScanTests.swift",
+          "line": 45,
+          "message": "`contentsOfDirectory` enumerates live repository path (currentDirectoryPath). Use a bounded fixture directory or an owned temporary directory instead.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "_ = try fm.contentsOfDirectory(atPath: FileManager.default.currentDirectoryPath)",
           "target": "contentsOfDirectory"
         }
       ],

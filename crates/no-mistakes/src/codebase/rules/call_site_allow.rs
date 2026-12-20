@@ -1,7 +1,6 @@
-use super::{
-    config::{Allowance, Options},
-    CheckFactMap, ResolvedCallSite, TsFactLookup,
-};
+use crate::codebase::check_facts::CheckFactMap;
+use crate::codebase::dependencies::graph::{ResolvedCallSite, TsFactLookup};
+use no_mistakes_rules_quality::query_reached_per_item::Allowance;
 use crate::codebase::rules::{
     allow_audit::{AllowAudit, CheckedScope},
     path_filter::RulePathFilter,
@@ -28,7 +27,7 @@ pub(super) fn finish(
     facts: &CheckFactMap,
     sources: Option<&SourceStore>,
     filter: &RulePathFilter,
-    options: &Options,
+    allow: &[Allowance],
     audit: &AllowAudit,
 ) -> Vec<RuleFinding> {
     let graph_usable = !facts.graph_file_universe().iter().any(|file| {
@@ -69,16 +68,16 @@ pub(super) fn finish(
                 .all(|file| primary.contains(file) && graph_files.contains(file))
         });
     audit.finish_files(
-        |index| graph_usable && scope.exact(&options.allow[index].file),
+        |index| graph_usable && scope.exact(&allow[index].file),
         |index| {
             if complete {
-                options.allow[index].file.clone()
+                allow[index].file.clone()
             } else {
                 String::new()
             }
         },
         |index| {
-            let entry = &options.allow[index];
+            let entry = &allow[index];
             let mut selector = entry.file.clone();
             if let Some(line) = entry.line {
                 selector.push_str(&format!(":{line}"));

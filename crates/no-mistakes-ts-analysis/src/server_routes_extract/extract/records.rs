@@ -155,6 +155,7 @@ impl ServerRouteVisitor<'_> {
             path: path.to_string(),
             query_params,
             framework,
+            implicit_head: false,
         });
     }
 

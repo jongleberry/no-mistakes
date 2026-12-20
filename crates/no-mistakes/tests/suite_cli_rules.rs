@@ -68,6 +68,8 @@ mod cli_check_react_empty_components;
 mod cli_container_image_policy_snapshot;
 #[path = "cli_dependency_license_policy_snapshot.rs"]
 mod cli_dependency_license_policy_snapshot;
+#[path = "cli_entrypoint_effect_barrier.rs"]
+mod cli_entrypoint_effect_barrier;
 #[path = "cli_gha_snapshot_docker_build_secrets.rs"]
 mod cli_gha_snapshot_docker_build_secrets;
 #[path = "cli_postgres_snapshot_column_check_constraints.rs"]

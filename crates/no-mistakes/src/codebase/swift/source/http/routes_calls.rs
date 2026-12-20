@@ -143,11 +143,13 @@ fn push_route(
         join_literal_segments(path_args, source),
         handler_from_args(handler_args, source),
     ) {
+        let implicit_head = method == "GET";
         out.push(NativeRouteFact {
             method,
             path: join_if(base, &path),
             handler,
             line: node.start_position().row + 1,
+            implicit_head,
         });
     }
 }

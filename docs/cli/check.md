@@ -28,6 +28,11 @@ reason.
 PostgreSQL checks retain findings backed by matching migrations when a
 saved catalog is missing. A warning identifies the missing path.
 
+The opt-in `entrypoint-effect-barrier` rule proves call paths from configured
+handler entrypoint files to configured effects. A configured cache, viewer, or
+policy barrier ends a path; findings name the handler, effect call site, and
+call path.
+
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/check.md)
 
 ## Generated files beside source

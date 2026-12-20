@@ -23,6 +23,7 @@ pub(super) const GRAPH_CONSUMERS: &[&str] = &[
     "coverage-producer-assertion-owner",
     "test-no-live-repository-scan",
     "query-reached-per-item",
+    "entrypoint-effect-barrier",
     "no-single-enqueue-in-loop",
     "queue-rate-limit-error-delay",
     queue_no_enqueue_in_transaction::RULE_ID,

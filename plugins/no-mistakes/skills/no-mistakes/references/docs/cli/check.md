@@ -487,6 +487,12 @@ phase, slowest first with rule ID as the tie-breaker. Combined passes are
 labeled as such. Parallel durations overlap and are non-additive. Verbose mode
 implies timings and adds graph/Playwright sub-phases and work counts. See [Performance diagnostics](diagnostics.md).
 
+The opt-in [entrypoint-effect-barrier](../../rules/entrypoint-effect-barrier.md)
+rule starts at exported callables and module-level registrations in configured
+handler files, follows canonical call edges, and reports configured effect
+calls whose path does not pass through a configured barrier. Loader callbacks
+passed only to a barrier and calls inside the barrier module are exempt.
+
 The opt-in [query-reached-per-item](../../rules/query-reached-per-item.md) rule
 uses configured effect families and canonical call paths to identify repeated
 single-item round trips through helpers. `options.languages` runs a best-effort

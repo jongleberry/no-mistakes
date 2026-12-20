@@ -54,12 +54,12 @@ impl TestConfig {
     }
 }
 
-struct FactsPathRemapper {
+pub struct FactsPathRemapper {
     paths: PathSet,
 }
 
 impl FactsPathRemapper {
-    fn from_facts(facts: &HashMap<PathBuf, FileFacts>) -> Self {
+    pub fn from_facts(facts: &HashMap<PathBuf, FileFacts>) -> Self {
         Self {
             paths: facts.keys().cloned().collect(),
         }

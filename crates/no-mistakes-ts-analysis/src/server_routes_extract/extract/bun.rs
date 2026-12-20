@@ -140,6 +140,7 @@ impl ServerRouteVisitor<'_> {
             path: raw_path.to_string(),
             query_params,
             framework: Framework::Bun,
+            implicit_head: false,
         });
     }
 

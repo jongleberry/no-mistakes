@@ -259,6 +259,13 @@ reports using the same `RuleFinding` (`target: "held-pool-query"` or `"external-
 `PostgresHeldClientImportedCallsTransactionHelper` describe its YAML rule
 options.
 
+Configured [`entrypoint-effect-barrier`](../rules/entrypoint-effect-barrier.md)
+runs through asynchronous `check({ root, config })` and `analyzeProject()`
+check reports using the same `RuleFinding` as CLI `check`. There is no new
+runtime binding. The exported `EntrypointEffectBarrierOptions`,
+`EntrypointEffectBarrierBarrier`, and `EntrypointEffectBarrierAllowEntry`
+types describe the YAML rule options.
+
 `query-reached-per-item` accepts `exemptCappedCursorPageReads` and `languages`
 in the rule's YAML `options`, selected by `check({ root, config })` or an
 `analyzeProject()` check report. `exemptCappedCursorPageReads` defaults to

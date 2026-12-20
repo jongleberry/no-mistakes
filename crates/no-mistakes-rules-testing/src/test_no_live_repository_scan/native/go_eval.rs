@@ -1,8 +1,16 @@
-use super::go::{GoCtx, GoImports};
+use super::go::GoCtx;
 use super::{classify_literal, extend, finding, PathKind};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::{HashMap, HashSet};
 use tree_sitter::Node;
+
+#[derive(Default)]
+pub(super) struct GoImports {
+    pub(super) os: HashSet<String>,
+    pub(super) filepath: HashSet<String>,
+    pub(super) ioutil: HashSet<String>,
+    pub(super) testing: HashSet<String>,
+}
 
 pub(super) fn collect_imports(root: Node<'_>, source: &str) -> GoImports {
     let mut imp = GoImports::default();

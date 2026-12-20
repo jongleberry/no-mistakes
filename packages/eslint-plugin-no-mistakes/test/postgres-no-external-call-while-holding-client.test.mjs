@@ -85,11 +85,13 @@ it("snapshots awaited calls outside Postgres while a client is held", async () =
       externalCase("import-equals-external.ts", [
         { externalModules: ["service"], allowModules: ["service"] },
       ]),
+      externalCase("shadowed-imports.ts", [{ externalModules: ["service"] }]),
     ],
     invalid: [
       externalCase("straight-fetch.js"),
       externalCase("straight-sdk.js"),
       externalCase("import-equals-external.ts", [{ externalModules: ["service"] }]),
+      externalCase("esm-direct-external.ts", [{ externalModules: ["service"] }]),
     ],
   };
   await expect(snapshotDocument(snapshotSuite(rule, languageOptions, suite))).toMatchFileSnapshot(

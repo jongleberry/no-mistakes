@@ -100,12 +100,12 @@ fn sql_seed_closure_preserves_imported_helper_findings_and_skips_unrelated_walks
         findings(&root, &files, &sources, &config, &full)
     );
     assert_eq!(findings(&root, &files, &sources, &config, &narrow).len(), 1);
-    assert!(
+    assert_eq!(
         narrow.ts[&root.join("helpers/paging.mts")]
             .postgres()
             .embedded_sql
-            .len()
-            == 1
+            .len(),
+        1
     );
     assert!(narrow.ts[&root.join("unrelated/dense.mts")]
         .postgres()

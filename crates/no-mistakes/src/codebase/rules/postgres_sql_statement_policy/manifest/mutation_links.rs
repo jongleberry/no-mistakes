@@ -4,6 +4,9 @@ use oxc_ast_visit::Visit;
 use oxc_semantic::{Scoping, SymbolId};
 use std::collections::{HashMap, HashSet};
 
+#[path = "mutation_destructure.rs"]
+mod destructure;
+
 #[derive(Clone, Copy)]
 enum Link {
     Alias,
@@ -22,7 +25,16 @@ pub(super) struct Links {
 impl Links {
     pub fn record(&mut self, decl: &VariableDeclarator<'_>, scope: &Scoping) {
         if let (BindingPattern::ArrayPattern(pattern), Some(expr)) = (&decl.id, &decl.init) {
-            let element = self.shape(expr, scope).element();
+            let array = self.shape(expr, scope);
+            let element = array.element();
+            if let Some(rest) = &pattern.rest {
+                for id in rest.argument.get_binding_identifiers() {
+                    if let Some(dest) = id.symbol_id.get() {
+                        self.connect(dest, expr, Link::Copy, scope);
+                        self.shapes.insert(dest, array.clone());
+                    }
+                }
+            }
             for item in pattern
                 .elements
                 .iter()

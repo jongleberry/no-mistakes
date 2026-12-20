@@ -2,7 +2,7 @@ reportUnusedAllowEntries: report
 rules:
   - rule: test-no-retries
     scope: repository
-    exclude: [legacy.spec.ts]
+    exclude: [legacy.spec.ts, gone.spec.ts]
     options:
       allowlist:
         - path: "*.spec.ts"

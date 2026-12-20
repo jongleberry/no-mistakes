@@ -54,6 +54,7 @@ pub(super) struct QueueVisitor<'a> {
     pub wait_aliases: FxHashMap<SymbolId, u32>,
     pub current_case: Option<String>,
     pub sweep_labels: Vec<String>,
+    pub single_flight: super::single_flight::State,
     pub namespace_imports: HashMap<String, String>,
     /// `(processor span start, end, worker index)` for factory and `new Worker` processors.
     pub processor_spans: Vec<(u32, u32, usize)>,
@@ -80,6 +81,7 @@ impl<'a> Visit<'a> for QueueVisitor<'a> {
     fn visit_variable_declarator(&mut self, decl: &VariableDeclarator<'a>) {
         self.note_wait_variable(decl);
         super::extract_job_id::note_const(self, decl);
+        super::single_flight::note_variable(self, decl);
         self.note_rate_limit_const(decl);
         self.note_variable(decl);
     }

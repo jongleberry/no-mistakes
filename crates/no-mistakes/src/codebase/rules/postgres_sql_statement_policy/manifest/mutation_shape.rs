@@ -24,7 +24,7 @@ impl Shape {
             _ => Self::Unknown,
         }
     }
-    fn field(&self, key: &str) -> Self {
+    pub(super) fn field(&self, key: &str) -> Self {
         match self {
             Self::Array(_) if key == "length" => Self::Scalar,
             Self::Object(fields) => fields.get(key).cloned().unwrap_or_default(),

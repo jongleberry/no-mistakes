@@ -13,6 +13,7 @@ use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::paths::relative_slash_path;
 use rayon::prelude::*;
 use scan::scan_workflow_with_message;
+pub use scope::selector_paths;
 use scope::WorkflowApplicationScope;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};

@@ -4,6 +4,7 @@ rules:
     scope: repository
     exclude:
       - ".github/workflows/legacy.yml"
+      - ".github/workflows/unused.yml"
     options:
       allowedLabels:
         - fleet-large

@@ -52,13 +52,13 @@ pub(super) fn note_enqueue<'a>(
         job_import,
         raw_job,
         worker_index: visitor.worker_stack.last().copied(),
-        ordering_key: options
-            .and_then(|i| crate::single_flight::key(call, i, &visitor.const_strings)),
+        ordering_key: None,
         self_dedup: false,
         priority,
     });
     crate::job_options::note_argument_options(visitor, &binding, &job, call, options);
     if let Some(index) = options {
+        crate::single_flight::note_ordering_key(visitor, call, index, recorded);
         if let Some(expr) = call.arguments.get(index).and_then(Argument::as_expression) {
             super::super::dedup::note_dedup_argument(visitor, call, expr, job, recorded);
         }

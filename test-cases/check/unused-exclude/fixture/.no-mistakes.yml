@@ -1,0 +1,23 @@
+reportUnusedAllowEntries: report
+rules:
+  - rule: file-extension-policy
+    scope: repository
+    exclude:
+      - src/*.js
+      - gone/*.js
+    options:
+      scopes: [{path: src, bannedExtensions: [.jsx]}]
+  - rule: playwright-test-flow
+    exclude: ["e2e/*.spec.ts", "removed/*.spec.ts"]
+  - rule: dynamodb-access-budgets
+    scope: repository
+    exclude: [missing-metrics.json]
+    options:
+      metricsPaths: [missing-metrics.json]
+      defaultBudget:
+        maxRequests: 5
+tests:
+  playwright:
+    configs: playwright.config.ts
+    apps:
+      browser: {}

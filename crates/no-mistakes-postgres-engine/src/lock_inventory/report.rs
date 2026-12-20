@@ -24,6 +24,7 @@ pub fn build_report(
         unanalyzed_removed: Vec::new(),
         baseline_updated: false,
         failed_scans: Vec::new(),
+        original_keys: BTreeMap::new(),
         observed_parse_failures: Vec::new(),
     };
     for (file, row) in rows {
@@ -116,11 +117,33 @@ fn append_file(
     }
     row.gaps.sort_unstable();
     let mut gap_ordinals = BTreeMap::new();
+    let mut original_ordinals = BTreeMap::new();
     for gap in row.gaps {
+        let runtime = row
+            .runtime_calls
+            .get(&gap.fingerprint)
+            .unwrap_or(&gap.fingerprint);
         let (hash, ordinal) = gap_ordinals
-            .entry(gap.fingerprint.clone())
-            .or_insert_with(|| (fingerprint(&[file, &gap.fingerprint]), 0));
+            .entry(runtime.clone())
+            .or_insert_with(|| (fingerprint(&[file, runtime]), 0));
         *ordinal += 1;
+        let key = format!("{hash:032x}#{ordinal}");
+        if !row.runtime_calls.is_empty() {
+            // Plain and generic calls can now share a counter. Replay both
+            // original counters so either ordering consumes each key once.
+            let (old_hash, original) = original_ordinals
+                .entry(gap.fingerprint.clone())
+                .or_insert_with(|| (fingerprint(&[file, &gap.fingerprint]), 0));
+            *original += 1;
+            report.original_keys.insert(
+                key.clone(),
+                super::OriginalKey {
+                    group: *hash,
+                    generic: *old_hash != *hash,
+                    key: format!("{old_hash:032x}#{original}"),
+                },
+            );
+        }
         *report
             .unanalyzed_by_reason
             .entry(gap.reason.into())
@@ -129,7 +152,7 @@ fn append_file(
             file: file.into(),
             line: gap.line.max(1),
             reason: gap.reason.into(),
-            key: Some(format!("{hash:032x}#{ordinal}")),
+            key: Some(key),
         });
     }
 }

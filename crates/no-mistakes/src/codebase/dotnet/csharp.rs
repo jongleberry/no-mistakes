@@ -26,7 +26,7 @@ pub(crate) fn parse_csharp_file_with_sources(
         unzip_declaration_records(csharp_decls.records);
     let refs_source = crate::codebase::rules::csharp_code_mask(&csharp_decls.masked_source);
     let references = extract_references(&refs_source);
-    let member_refs = extract_csharp_member_refs(&tree, &source, &references);
+    let member_refs = extract_csharp_member_refs(&tree, &source);
     let attributes = collect_attribute_flags_from_tree(&tree, &source);
     let routes = csharp_http::extract_http_route_facts(&source);
     let route_handlers = crate::codebase::lang_frontends::route_pairs_from_facts(&routes);
@@ -92,7 +92,8 @@ fn extract_references(source: &str) -> Vec<String> {
             .captures_iter(source)
             .filter_map(|cap| {
                 let raw = cap.get(0)?.as_str();
-                (!keywords.contains(raw)).then(|| raw.to_string())
+                (raw.starts_with('@') || !keywords.contains(raw))
+                    .then(|| raw.trim_start_matches('@').to_string())
             }),
     )
 }
@@ -154,7 +155,7 @@ fn csharp_method_regex() -> &'static Regex {
 
 pub(super) fn csharp_reference_regex() -> &'static Regex {
     CSHARP_REFERENCE_REGEX
-        .get_or_init(|| Regex::new(r"\b[\p{L}_][\p{L}\p{N}_]*\b").expect("valid regex"))
+        .get_or_init(|| Regex::new(r"@?\b[\p{L}_][\p{L}\p{N}_]*\b").expect("valid regex"))
 }
 
 fn sorted_unique<I>(values: I) -> Vec<String>

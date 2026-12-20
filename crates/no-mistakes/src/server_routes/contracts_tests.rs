@@ -104,6 +104,7 @@ fn contracts_ignore_automatic_ignored_tsconfig_and_sources_but_honor_explicit_co
             query_params: vec!["visible".to_string()],
             framework: crate::server_routes::types::Framework::Express,
             matching_paths: Vec::new(),
+            implicit_head: false,
         }],
         edges: Vec::new(),
         diagnostics: Vec::new(),
@@ -129,6 +130,7 @@ fn contract_helpers_match_routes_and_extract_query_parts() {
         query_params: vec!["include".to_string(), "page".to_string()],
         framework: crate::server_routes::types::Framework::Express,
         matching_paths: Vec::new(),
+        implicit_head: false,
     };
     let patterns: Vec<_> = route
         .client_matching_patterns()
@@ -181,6 +183,7 @@ fn analyze_contracts_reports_client_query_params_missing_from_server_route() {
             query_params: vec!["include".to_string()],
             framework: crate::server_routes::types::Framework::Express,
             matching_paths: Vec::new(),
+            implicit_head: false,
         }],
         edges: Vec::new(),
         diagnostics: Vec::new(),

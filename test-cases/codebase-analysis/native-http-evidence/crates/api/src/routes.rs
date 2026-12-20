@@ -12,6 +12,7 @@ fn order_routes() -> Router {
 pub fn build_axum(dynamic_prefix: &str) -> Router {
     Router::new()
         .nest("/api/v1", order_routes())
+        .route("/api/v1/axum-head", get(list_orders))
         .nest(dynamic_prefix, Router::new().route("/ignored", get(list_orders)))
 }
 

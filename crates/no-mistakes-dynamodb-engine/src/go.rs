@@ -147,7 +147,49 @@ fn apply(
                 .unwrap_or_default();
             op.consistent_read_uncertain = op.consistent_read.known().is_none();
         }
-        "ExpressionAttributeNames" => op.expression_attribute_names_uncertain = true,
+        "ExpressionAttributeNames" => apply_attribute_names(op, value, source),
         _ => {}
     }
+}
+
+fn apply_attribute_names(op: &mut DynamoOperationFact, value: Node<'_>, source: &str) {
+    op.expression_attribute_names.clear();
+    if value.kind() == "nil" {
+        op.expression_attribute_names_uncertain = false;
+        return;
+    }
+    let Some(body) = (value.kind() == "composite_literal")
+        .then(|| value.child_by_field_name("type"))
+        .flatten()
+        .filter(|ty| ty.kind() == "map_type")
+        .and_then(|_| value.child_by_field_name("body"))
+    else {
+        op.expression_attribute_names_uncertain = true;
+        return;
+    };
+    let mut uncertain = false;
+    let entry_literal = |entry: Node<'_>, idx| {
+        (entry.kind() == "keyed_element")
+            .then(|| entry.named_child(idx))
+            .flatten()
+            .and_then(|n| n.named_child(0))
+            .and_then(|n| literal(n, source))
+    };
+    for entry in children(body) {
+        match (entry_literal(entry, 0), entry_literal(entry, 1)) {
+            (Some(k), Some(v)) => {
+                op.expression_attribute_names
+                    .insert(k.to_owned(), v.to_owned());
+            }
+            (Some(k), None) => {
+                op.expression_attribute_names.remove(k);
+                uncertain = true;
+            }
+            (None, _) => {
+                op.expression_attribute_names.clear();
+                uncertain = true;
+            }
+        }
+    }
+    op.expression_attribute_names_uncertain = uncertain;
 }

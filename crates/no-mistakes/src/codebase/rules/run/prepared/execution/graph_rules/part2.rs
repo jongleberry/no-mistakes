@@ -49,6 +49,7 @@ pub(super) fn collect(
             }
         }
     }
+    super::entrypoint_barrier::collect(request, session, findings)?;
     collect_single_enqueue_in_loop(request, session, findings)?;
     if rule_enabled(
         config,

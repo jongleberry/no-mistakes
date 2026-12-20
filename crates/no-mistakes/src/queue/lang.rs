@@ -134,6 +134,7 @@ fn language_producer(
             priority: crate::queue::extract_model::EnqueuePriority::Dynamic,
         },
         queue: Some(queue_key(root, cluster)),
+        library: None,
     }
 }
 

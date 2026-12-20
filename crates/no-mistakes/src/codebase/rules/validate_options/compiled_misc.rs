@@ -71,6 +71,12 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
         )
         .map(drop)
     }),
+    (
+        rules::entrypoint_effect_barrier::RULE_ID,
+        |rule, context| {
+            rules::entrypoint_effect_barrier::validate(&rule.strict_rule_options()?, context.config)
+        },
+    ),
     (rules::test_email_domain_policy::RULE_ID, |rule, _| {
         rules::test_email_domain_policy::compile_options(&rule.strict_rule_options()?).map(drop)
     }),

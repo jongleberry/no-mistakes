@@ -45,6 +45,7 @@ export type * from "./test-reliability-types";
 export type * from "./test-no-skips-types";
 export type * from "./postgres-bounded-statements-types";
 export type * from "./query-reached-per-item-types";
+export type * from "./entrypoint-effect-barrier-types";
 export type * from "./vitest-default-excludes-types";
 export type * from "./complexity-types";
 export type * from "./coverage-patch-types";

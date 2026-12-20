@@ -51,7 +51,10 @@ pub(super) fn register(
     collect_failed_jsx_renders(graph, shared, &reached, &mut failed);
     for file in failed {
         if let Some(error) = graph.parse_error(file) {
-            record(session, CheckInputFailure::source(file.to_path_buf(), error))?;
+            record(
+                session,
+                CheckInputFailure::source(file.to_path_buf(), error),
+            )?;
         }
     }
     Ok(())
@@ -96,23 +99,11 @@ pub(super) fn check_factory(
     let Some((target, local)) = graph.resolve_exported_value_binding(file, "default") else {
         return Ok(());
     };
-    let Some(factory) = shared.ts.get(target).and_then(|facts| {
-        use crate::codebase::dependencies::extract::ValueExpression;
-        let ts = &facts.ts;
-        let binding = ts
-            .value_flow
-            .bindings
-            .iter()
-            .find(|binding| binding.scope == 0 && binding.name == local)?;
-        let ValueExpression::Call(start, end) = binding.value else {
-            return None;
-        };
-        ts.value_flow
-            .calls
-            .iter()
-            .find(|call| call.offset == start && call.end == end)
-            .map(|call| &call.source_callee)
-    }) else {
+    let Some(factory) = shared
+        .ts
+        .get(target)
+        .and_then(|facts| factory_callee(&facts.ts, local))
+    else {
         return Ok(());
     };
     let message = format!(
@@ -141,6 +132,42 @@ pub(super) fn check_factory(
         }
     }
     record(session, CheckInputFailure::source(file, message))
+}
+
+fn factory_callee<'a>(
+    ts: &'a crate::codebase::ts_source::facts::TsFileFacts,
+    mut local: &'a str,
+) -> Option<&'a str> {
+    use crate::codebase::dependencies::extract::ValueExpression;
+    let mut scope = 0usize;
+    let mut seen = FxHashSet::default();
+    while seen.insert((scope, local)) {
+        let binding = ts
+            .value_flow
+            .bindings
+            .iter()
+            .find(|binding| binding.scope == scope && binding.name == local)?;
+        match &binding.value {
+            ValueExpression::Call(start, end) => {
+                return ts
+                    .value_flow
+                    .calls
+                    .iter()
+                    .find(|call| call.offset == *start && call.end == *end)
+                    .map(|call| call.source_callee.as_str());
+            }
+            ValueExpression::Named {
+                name,
+                scope: next_scope,
+                ..
+            } => {
+                local = name.as_str();
+                scope = next_scope.unwrap_or(0);
+            }
+            _ => return None,
+        }
+    }
+    None
 }
 
 fn record(session: Option<&AnalysisSession>, failure: CheckInputFailure) -> Result<()> {

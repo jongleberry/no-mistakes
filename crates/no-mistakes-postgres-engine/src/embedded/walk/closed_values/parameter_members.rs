@@ -23,6 +23,7 @@ pub(super) fn arms(values: impl IntoIterator<Item = Node>, identity: u32) -> Vec
 
 impl ScopeVisitor<'_> {
     pub(in crate::embedded::walk) fn shadow_parameter_type(&mut self, name: &str) {
+        self.literal_objects.closed.domains.note_alias(name, None);
         self.literal_objects
             .closed
             .type_frames
@@ -41,6 +42,15 @@ impl ScopeVisitor<'_> {
         &mut self,
         alias: &TSTypeAliasDeclaration<'_>,
     ) {
+        let pending = alias
+            .type_parameters
+            .is_none()
+            .then(|| self.pending_type(&alias.type_annotation))
+            .flatten();
+        self.literal_objects
+            .closed
+            .domains
+            .note_alias(alias.id.name.as_str(), pending);
         let inline = alias
             .type_parameters
             .is_none()

@@ -2,6 +2,9 @@
 
 ## Why and when
 
+Configured Rust SQLx literals use the same statement checks as SQL files.
+Dynamic SQL and unrelated functions named `query` cannot establish a violation.
+
 Statement kinds come from SQL statements, not comment banners or identifiers
 containing words such as `table`. Findings point to their own statement.
 

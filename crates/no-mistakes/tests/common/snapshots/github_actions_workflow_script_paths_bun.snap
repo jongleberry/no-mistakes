@@ -151,5 +151,78 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ],
       "warnings": []
     }
+  },
+  "bun-rewrites": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "bun-rewrites-uncovered": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/main.yml",
+          "line": 11,
+          "message": ".github/workflows/main.yml:11: job `check` step 2 runs repository script `tools/ci/run.ts`, which is not covered by on.push.paths. Add `tools/ci/run.ts` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "run: bun run --if-present --cwd=ci run.ts",
+          "target": "tools/ci/run.ts"
+        },
+        {
+          "file": ".github/workflows/main.yml",
+          "line": 12,
+          "message": ".github/workflows/main.yml:12: job `check` step 3 runs repository script `scripts/root.ts`, which is not covered by on.push.paths. Add `scripts/root.ts` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: bun test scripts/root.ts --max-concurrency 4",
+          "target": "scripts/root.ts"
+        },
+        {
+          "file": ".github/workflows/main.yml",
+          "line": 13,
+          "message": ".github/workflows/main.yml:13: job `check` step 4 runs repository script `scripts/root.ts`, which is not covered by on.push.paths. Add `scripts/root.ts` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: bun build scripts/root.ts --asset-naming '[name].[ext]'",
+          "target": "scripts/root.ts"
+        },
+        {
+          "file": ".github/workflows/main.yml",
+          "line": 14,
+          "message": ".github/workflows/main.yml:14: job `check` step 5 runs repository script `tools/ci/unit.test.ts`, which is not covered by on.push.paths. Add `tools/ci/unit.test.ts` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: bun test --config bunfig.toml tools/ci/unit.test.ts",
+          "target": "tools/ci/unit.test.ts"
+        },
+        {
+          "file": ".github/workflows/main.yml",
+          "line": 9,
+          "message": ".github/workflows/main.yml:9: job `check` step 1 runs repository script `tools/ci/unit.test.ts`, which is not covered by on.push.paths. Add `tools/ci/unit.test.ts` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: bun --cwd tools test --bail --only ci/unit.test.ts",
+          "target": "tools/ci/unit.test.ts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-workflow-script-paths"
+          ]
+        }
+      ],
+      "warnings": []
+    }
   }
 }

@@ -37,3 +37,11 @@ func FuzzSkip(f *tst.F) {
 	f.Fuzz(func(t *tst.T, value string) { t.Skip() })
 	f.Skip()
 }
+
+func TestShadowedSkipRestoresOuterT(t *tst.T) {
+	{
+		t := struct{ Skip func() }{}
+		t.Skip()
+	}
+	t.Skip()
+}

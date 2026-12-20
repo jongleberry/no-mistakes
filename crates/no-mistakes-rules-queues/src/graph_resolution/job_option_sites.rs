@@ -129,8 +129,8 @@ impl<R: ImportResolverFacade> SiteResolveCtx<'_, R> {
                             binding,
                         )
                     })
-                    .filter(|(_, name)| name == &key.queue_name)
-                    .map(|(origin_path, _)| origin_path)
+                    .filter(|origin| origin.queue_name == key.queue_name)
+                    .map(|origin| origin.path)
             });
         if let Some(definition) = origin.as_ref().and_then(|origin| paths.get(origin)) {
             Some(ResolvedSite {

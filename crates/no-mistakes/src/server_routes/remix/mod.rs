@@ -82,6 +82,7 @@ fn route_site(path: &Path, remix_roots: &[PathBuf]) -> Option<RouteSite> {
         path: route,
         query_params: Vec::new(),
         framework: Framework::Remix,
+        implicit_head: false,
     })
 }
 

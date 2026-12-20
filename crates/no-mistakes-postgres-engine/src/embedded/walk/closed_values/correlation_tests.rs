@@ -157,3 +157,31 @@ fn key_exits_use_each_domains_field_between_finds() {
         ]
     );
 }
+
+#[test]
+fn deferred_import_members_follow_one_decision() {
+    use crate::embedded::{extract_embedded_sql_from_source, EmbeddedSqlOptions, ImportedLiterals};
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres/imported-element-type/imported-filter.mts");
+    let source = std::fs::read_to_string(&path).unwrap();
+    let mut facts = extract_embedded_sql_from_source(
+        &path,
+        &source,
+        &EmbeddedSqlOptions::configured("@example/db", &[]),
+    );
+    let demand = facts.pending_relative.imports.unwrap();
+    let mut values = ImportedLiterals::default();
+    values.insert(
+        &demand.requests[0],
+        vec![
+            "alpha_rows".into(),
+            "skipped_rows".into(),
+            "beta_rows".into(),
+        ],
+    );
+    let call = &mut facts.calls[0];
+    call.resolve_imports(&values);
+    assert_eq!(call.variants.len(), 2);
+    assert!(call.variants[0].sql_text.contains("deleted_at"));
+    assert!(!call.variants[1].sql_text.contains("deleted_at"));
+}

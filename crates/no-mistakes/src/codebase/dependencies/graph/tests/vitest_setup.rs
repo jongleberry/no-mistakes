@@ -214,8 +214,26 @@ fn vitest_project(
     include: &str,
     setup: &Path,
 ) -> VitestSetupProject {
+    runner_project(
+        crate::codebase::test_discovery::TestRunner::Vitest,
+        config,
+        "config.ts",
+        scope,
+        include,
+        setup,
+    )
+}
+
+fn runner_project(
+    runner: crate::codebase::test_discovery::TestRunner,
+    config: &str,
+    ext: &str,
+    scope: Option<&str>,
+    include: &str,
+    setup: &Path,
+) -> VitestSetupProject {
     let project = crate::integration_tests::types::ConfigProject {
-        config: Some(format!("{config}.config.ts")),
+        config: Some(format!("{config}.{ext}")),
         workspace: false,
         policy_name: None,
         runner_project_arg: None,
@@ -229,7 +247,7 @@ fn vitest_project(
         vitest_setup: Vec::new(),
     };
     VitestSetupProject {
-        runner: crate::codebase::test_discovery::TestRunner::Vitest,
+        runner,
         config: project.config.clone(),
         scope: project.scope.clone(),
         filter: crate::codebase::test_discovery::compile_project_filter(&project)
@@ -237,4 +255,57 @@ fn vitest_project(
         tests: Vec::new(),
         setups: vec![(setup.to_path_buf(), VitestSetupField::SetupFiles)],
     }
+}
+
+#[test]
+fn setup_scope_dominance_is_isolated_per_runner_in_both_nesting_orders() {
+    use crate::codebase::test_discovery::TestRunner;
+    let test = p("/repo/unit/shared.test.ts");
+    let outer_setup = p("/repo/outer.ts");
+    let inner_setup = p("/repo/inner.ts");
+
+    for (outer, inner) in [
+        (TestRunner::Bun, TestRunner::Vitest),
+        (TestRunner::Vitest, TestRunner::Bun),
+    ] {
+        let graph = from_typed_maps(
+            p("/repo"),
+            [(NodeId::file(test.clone()), Vec::new())]
+                .into_iter()
+                .collect(),
+            EdgeMap::default(),
+        )
+        .with_vitest_setup_projects(vec![
+            runner_project(outer, "outer", "cfg", Some("."), "unit/**/*.test.ts", &outer_setup),
+            runner_project(inner, "inner", "cfg", Some("unit"), "unit/**/*.test.ts", &inner_setup),
+        ]);
+        let deps = graph.dependencies_of_node(&NodeId::file(test.clone())).unwrap();
+        assert!(
+            deps.contains(&(NodeId::file(outer_setup.clone()), EdgeKind::VitestSetup(VitestSetupField::SetupFiles))),
+            "outer {outer:?} suppressed by inner {inner:?}: {deps:?}"
+        );
+        assert!(
+            deps.contains(&(NodeId::file(inner_setup.clone()), EdgeKind::VitestSetup(VitestSetupField::SetupFiles))),
+            "inner {inner:?} missing with outer {outer:?}: {deps:?}"
+        );
+    }
+
+    let same_runner = from_typed_maps(
+        p("/repo"),
+        [(NodeId::file(test.clone()), Vec::new())]
+            .into_iter()
+            .collect(),
+        EdgeMap::default(),
+    )
+    .with_vitest_setup_projects(vec![
+        runner_project(TestRunner::Bun, "root-bunfig", "toml", Some("."), "**/*.test.ts", &outer_setup),
+        runner_project(TestRunner::Bun, "unit/bunfig", "toml", Some("unit"), "unit/**/*.test.ts", &inner_setup),
+    ]);
+    assert_eq!(
+        same_runner.dependencies_of_node(&NodeId::file(test)),
+        Some(&vec![(
+            NodeId::file(inner_setup),
+            EdgeKind::VitestSetup(VitestSetupField::SetupFiles),
+        )]),
+    );
 }

@@ -53,6 +53,7 @@ impl ServerRouteVisitor<'_> {
                 path: raw_path,
                 query_params: Vec::new(),
                 framework: Framework::Nestjs,
+                implicit_head: false,
             });
         }
     }

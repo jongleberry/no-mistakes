@@ -63,6 +63,7 @@ fn apply_route(
                 path: normalize_route_path(&res_path),
                 handler,
                 line,
+                implicit_head: false,
             });
         }
         return;
@@ -74,20 +75,24 @@ fn apply_route(
         return;
     }
     let parsed = if active_scope.is_some() {
-        actix_route_arg(arg).or_else(|| axum_method_router_arg(arg))
+        actix_route_arg(arg)
+            .map(|(v, h)| (v, h, false))
+            .or_else(|| axum_method_router_arg(arg).map(|(v, h)| (v, h, true)))
     } else {
-        axum_method_router_arg(arg)
+        axum_method_router_arg(arg).map(|(v, h)| (v, h, true))
     };
-    if let Some((verb, handler)) = parsed {
+    if let Some((verb, handler, is_axum)) = parsed {
         let full = match active_scope {
             Some(scope) => join_route_prefix(&scope, &path),
             None => normalize_route_path(&path),
         };
+        let implicit_head = is_axum && verb == "GET";
         routes.push(NativeRouteFact {
             method: verb,
             path: full,
             handler,
             line,
+            implicit_head,
         });
     }
 }

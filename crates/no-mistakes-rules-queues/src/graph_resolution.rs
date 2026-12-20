@@ -6,6 +6,8 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 mod job_option_sites;
+mod producer_library;
+mod value_exports;
 
 pub(super) use job_option_sites::resolve_job_option_sites;
 
@@ -47,7 +49,7 @@ pub(super) fn resolve_workers<R: ImportResolverFacade>(
                 .as_ref()
                 .and_then(|spec| resolver.resolve(spec, path))
                 .and_then(|path| remapper.remap(&path));
-            resolve_sweep_modules(root, path, &mut site, resolver, remapper);
+            resolve_sweep_modules(root, path, &mut site, facts, resolver, remapper);
             adopt_processor_jobs(&mut site, facts);
             let reachable_files =
                 if queue.is_none() && site.queue_name.is_none() && site.queue_name_import.is_none()
@@ -73,6 +75,7 @@ fn resolve_sweep_modules<R: ImportResolverFacade>(
     root: &Path,
     importer: &Path,
     site: &mut crate::extract::WorkerSite,
+    facts: &HashMap<PathBuf, FileFacts>,
     resolver: &R,
     remapper: &dyn crate::PathRemapper,
 ) {
@@ -81,6 +84,14 @@ fn resolve_sweep_modules<R: ImportResolverFacade>(
             .resolve(&sweep.module, importer)
             .and_then(|path| remapper.remap(&path))
         {
+            let resolved = value_exports::resolve_value_origin(
+                facts,
+                resolver,
+                remapper,
+                &resolved,
+                &sweep.export,
+            )
+            .unwrap_or(resolved);
             sweep.identity = format!("file:{}", resolved.display());
             sweep.module = crate::source::relative_string(root, &resolved);
         } else if importer_scoped(&sweep.module) {

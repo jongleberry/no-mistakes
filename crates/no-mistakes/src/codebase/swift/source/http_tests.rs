@@ -120,13 +120,33 @@ fn request_names_are_local_to_each_function() {
     let mut file = SwiftFileFacts::default();
     collect(source, &mut file);
     let calls = &file.http_call_facts;
-    assert_eq!(calls.len(), 4, "{calls:?}");
-    for path in ["/replacement", "/inline"] {
+    for (path, method) in [
+        ("/replacement", "GET"),
+        ("/inline", "GET"),
+        ("/one", "POST"),
+        ("/two", "GET"),
+        ("/branched", "POST"),
+        ("/branched", "PUT"),
+        ("/maybe-delete", "GET"),
+        ("/maybe-delete", "DELETE"),
+        ("/switched", "HEAD"),
+        ("/switched", "OPTIONS"),
+        ("/repeated", "POST"),
+        ("/repeated", "PATCH"),
+    ] {
         assert!(
-            calls.iter().any(|c| c.path == path && c.method == "GET"),
-            "{calls:?}"
+            calls.iter().any(|c| c.path == path && c.method == method),
+            "missing {method} {path}: {calls:?}"
         );
     }
-    assert!(calls.iter().any(|c| c.path == "/one" && c.method == "POST"));
-    assert!(calls.iter().any(|c| c.path == "/two" && c.method == "GET"));
+    assert!(
+        !calls
+            .iter()
+            .any(|c| c.path == "/branched" && c.method == "GET"),
+        "if/else overwrite must not keep GET: {calls:?}"
+    );
+    assert!(
+        !calls.iter().any(|c| c.path == "/unsent"),
+        "unsent request must not emit: {calls:?}"
+    );
 }

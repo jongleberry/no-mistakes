@@ -26,3 +26,11 @@ func sendDynamic(name string) {
 	})
 	client.Enqueue(task)
 }
+
+func sendUnknown(other Fake, name string) {
+	task := asynq.NewTask(name, nil)
+	db.Within(func() {
+		other.Enqueue(asynq.NewTask(name, nil))
+		other.EnqueueContext(ctx, task)
+	})
+}

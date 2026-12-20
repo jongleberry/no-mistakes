@@ -1,70 +1,42 @@
-use super::{findings, supports_ordering};
+use super::{findings, producer_supports_ordering};
 use crate::boundary::EmptyTestScope;
 use crate::extract_model::{
-    EnqueuePriority, FileFacts, LocalQueue, OrderingKey, ProducerBinding, ProducerSite,
-    QueueLibrary, SweepCall, WorkerSite,
+    EnqueuePriority, OrderingKey, ProducerBinding, ProducerSite, QueueLibrary, SweepCall,
+    WorkerSite,
 };
 use crate::graph_model::{InternalProducer, InternalWorker};
 use crate::types::{JobKey, QueueKey};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
-fn job(path: &str) -> JobKey {
-    JobKey {
-        queue_file: PathBuf::from(path),
-        queue_name: "maintenance".to_string(),
-        job: "daily".to_string(),
+fn provenance(library: Option<QueueLibrary>) -> InternalProducer {
+    InternalProducer {
+        site: ProducerSite {
+            file: PathBuf::from("producer.ts"),
+            line: 1,
+            binding: ProducerBinding::Unknown,
+            job: None,
+            job_import: None,
+            raw_job: None,
+            worker_index: None,
+            ordering_key: None,
+            self_dedup: false,
+            priority: EnqueuePriority::Unprioritized,
+        },
+        queue: None,
+        library,
     }
 }
 
-fn facts(libraries: &[Option<QueueLibrary>]) -> HashMap<PathBuf, FileFacts> {
-    let queue_file = PathBuf::from("queues.ts");
-    let mut file = FileFacts::default();
-    for (index, library) in libraries.iter().enumerate() {
-        let declaration = index as u32;
-        file.queue_declarations
-            .insert(declaration, LocalQueue::Known("maintenance".to_string()));
-        if let Some(library) = library {
-            file.queue_declaration_libraries
-                .insert(declaration, *library);
-        }
-    }
-    HashMap::from([(queue_file, file)])
-}
-
 #[test]
-fn proven_bullmq_only_queues_do_not_use_ordering_lanes() {
-    assert!(!supports_ordering(
-        &facts(&[Some(QueueLibrary::BullMq)]),
-        &job("queues.ts"),
-    ));
-}
-
-#[test]
-fn glide_or_unknown_queue_construction_keeps_ordering_lanes() {
-    assert!(supports_ordering(
-        &facts(&[Some(QueueLibrary::GlideMq)]),
-        &job("queues.ts"),
-    ));
-    assert!(supports_ordering(&facts(&[None]), &job("queues.ts")));
-    assert!(supports_ordering(
-        &facts(&[Some(QueueLibrary::BullMq), None]),
-        &job("queues.ts"),
-    ));
-}
-
-#[test]
-fn missing_or_unmatched_queue_definitions_do_not_prove_bullmq() {
-    assert!(supports_ordering(&HashMap::new(), &job("queues.ts")));
-    let mut by_file = facts(&[Some(QueueLibrary::BullMq)]);
-    let file = by_file.get_mut(&PathBuf::from("queues.ts")).unwrap();
-    file.queue_declarations.remove(&0);
-    file.queue_declaration_libraries.remove(&0);
-    file.queue_declarations
-        .insert(9, LocalQueue::Known("other".to_string()));
-    file.queue_declaration_libraries
-        .insert(9, QueueLibrary::BullMq);
-    assert!(supports_ordering(&by_file, &job("queues.ts")));
+fn only_proven_bullmq_producers_skip_ordering_lanes() {
+    assert!(!producer_supports_ordering(&provenance(Some(
+        QueueLibrary::BullMq
+    ))));
+    assert!(producer_supports_ordering(&provenance(Some(
+        QueueLibrary::GlideMq
+    ))));
+    assert!(producer_supports_ordering(&provenance(None)));
 }
 
 fn producer(root: &Path, job: &str, key: &str, line: usize) -> InternalProducer {
@@ -82,6 +54,7 @@ fn producer(root: &Path, job: &str, key: &str, line: usize) -> InternalProducer 
             priority: EnqueuePriority::Unprioritized,
         },
         queue: None,
+        library: None,
     }
 }
 
@@ -130,7 +103,7 @@ fn one_configured_sweep_anchors_resolved_module_outside_ordering_lanes() {
         worker(root, &queue, "family", false),
     ];
 
-    let report = findings(root, &producers, &workers, &HashMap::new(), &EmptyTestScope);
+    let report = findings(root, &producers, &workers, &EmptyTestScope);
 
     assert_eq!(report.len(), 1);
     assert!(report[0].message.contains("shared/maintenance.ts#sweep"));

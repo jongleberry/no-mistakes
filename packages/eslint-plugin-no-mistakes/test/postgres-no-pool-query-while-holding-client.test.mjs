@@ -129,6 +129,7 @@ it("snapshots pool checkouts taken while a client is held", async () => {
       poolCase("labeled-continues-no-inner-update.js"),
       poolCase("do-while-labeled-break-abrupt.js"),
       poolCase("object-method-connect-callback-quiet.js"),
+      poolCase("shadowed-pg-import.ts"),
     ],
     invalid: [
       poolCase("straight-query.js"),

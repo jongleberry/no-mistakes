@@ -1,8 +1,8 @@
 For Rust SQLx, configure `postgres-bounded-statements`, `postgres-explicit-columns`,
 `postgres-no-offset`, or `postgres-no-transformed-uuid-predicates` at max effort.
 Use a qualified SQLx path or explicit import for the configured function or macro.
-`postgres-sql-statement-policy` only scans embedded SQL in TypeScript and
-JavaScript. `postgres-lock-written-rows-only` and
+The same SQLx configuration enables `postgres-sql-statement-policy` and
+`postgres-required-predicates`. `postgres-lock-written-rows-only` and
 `postgres-require-query-annotation` also prove awaited Rust SQLx transactions
 and leading comments. See the
 [Rust executor configuration](../docs/configuration/rules.md#rust-sqlx-executors).

@@ -28,6 +28,11 @@ reason.
 PostgreSQL checks retain findings backed by matching migrations when a
 saved catalog is missing. A warning identifies the missing path.
 
+The opt-in `entrypoint-effect-barrier` rule proves call paths from configured
+handler entrypoint files to configured effects. A configured cache, viewer, or
+policy barrier ends a path; findings name the handler, effect call site, and
+call path.
+
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/check.md)
 
 ## Generated files beside source
@@ -37,3 +42,10 @@ For expensive generated callers, `valueFlowExclude` trades that proof for a
 smaller value-flow analysis. Affected graph checks report incomplete analysis
 and a warning. Import checks can still report forbidden dependencies in the
 same file. With no exclusions, callers outside reporting filters still count.
+
+### Unused exclusions
+
+With `reportUnusedAllowEntries: report`, each rule application audits its
+shared `exclude` globs within its targeted projects. A file in `west` cannot
+justify an exclusion on a rule targeting only `east`. When one application
+targets both projects, a match in either is enough.

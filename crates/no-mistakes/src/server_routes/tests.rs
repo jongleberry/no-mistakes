@@ -451,6 +451,7 @@ fn stored_client_calls_match_braced_and_literal_server_routes() {
         path: raw_path.to_string(),
         query_params: Vec::new(),
         framework: Framework::Heuristic,
+        implicit_head: false,
     };
     let routes = vec![route_site("/users/{id}"), route_site("/health")];
     let facts = HashMap::from([

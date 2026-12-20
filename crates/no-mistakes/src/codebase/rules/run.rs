@@ -179,6 +179,7 @@ fn any_codebase_rule_enabled(config: &crate::config::v2::NoMistakesConfig) -> bo
         || rule_enabled(config, UNCONSTRUCTED_ERROR_CLASS)
         || config.rule_configured(super::production_exports_test_only::RULE_ID)
         || rule_enabled(config, QUERY_REACHED_PER_ITEM)
+        || rule_enabled(config, super::entrypoint_effect_barrier::RULE_ID)
         || rule_enabled(config, POSTGRES_NO_MUTABLE_SQL_REGISTRY)
         || rule_enabled(config, POSTGRES_NO_UNBOUNDED_SQL_IDENTIFIER)
         || rule_enabled(config, POSTGRES_SQL_FRAGMENT_ESCAPE)

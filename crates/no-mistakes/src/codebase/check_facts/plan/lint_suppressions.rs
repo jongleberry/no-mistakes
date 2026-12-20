@@ -32,7 +32,9 @@ impl CheckFactPlan {
     ) -> CheckFileFacts {
         let (payload, parse_error) =
             crate::codebase::rules::forbidden_lint_suppressions::collect_non_ts_opaque(
-                path, &source,
+                path,
+                &source,
+                self.csharp_attribute_paths.contains(path),
             );
         let ts_source = (self.graph.source || stored_source.is_some()).then_some(source);
         CheckFileFacts {

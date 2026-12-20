@@ -95,3 +95,17 @@ test("async check recognizes SQLx macros and explicit aliases", { skip: !compile
     ],
   );
 });
+
+test("async check limits SQLx policies to proven statements", { skip: !compiled }, async () => {
+  const { check } = require("../index.js");
+  const report = await check({
+    root: join(
+      __dirname,
+      "../../../test-cases/rules/postgres-sql-statement-policy/fixture/rust-sqlx-policies",
+    ),
+  });
+  assert.deepEqual(report.rules.map(({ rule, file, line }) => [rule, file, line]).sort(), [
+    ["postgres-required-predicates", "src/queries.rs", 3],
+    ["postgres-sql-statement-policy", "src/queries.rs", 2],
+  ]);
+});

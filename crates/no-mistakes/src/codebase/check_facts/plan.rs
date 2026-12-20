@@ -14,6 +14,7 @@ pub struct CheckFactPlan {
     #[doc(hidden)]
     pub nested_control_paths: Arc<std::collections::BTreeSet<PathBuf>>,
     /// Exact configured files whose AST comments are requested.
+    pub csharp_attribute_paths: Arc<std::collections::BTreeSet<PathBuf>>,
     pub lint_suppression_paths: Arc<std::collections::BTreeSet<PathBuf>>,
     #[doc(hidden)]
     pub vitest_default_exclude_paths: Arc<std::collections::BTreeSet<PathBuf>>,

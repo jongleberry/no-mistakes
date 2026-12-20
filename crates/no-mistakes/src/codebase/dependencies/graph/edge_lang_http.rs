@@ -101,12 +101,17 @@ fn http_edges_for_client_files(
     if callers.peek().is_none() {
         return Vec::new();
     }
-    let routes: Vec<(&Path, &str, String)> = files
+    let routes: Vec<(&Path, &str, String, bool)> = files
         .iter()
         .filter(|file| route_allowed(file.path))
         .flat_map(|file| {
             let typed = file.route_facts.iter().map(move |r| {
-                (file.path, r.method.as_str(), normalize_route_pattern(&r.path))
+                (
+                    file.path,
+                    r.method.as_str(),
+                    normalize_route_pattern(&r.path),
+                    r.implicit_head,
+                )
             });
             let untyped = file
                 .route_facts
@@ -114,7 +119,7 @@ fn http_edges_for_client_files(
                 .then_some(file.routes.iter())
                 .into_iter()
                 .flatten()
-                .map(move |(route, _)| (file.path, "*", normalize_route_pattern(route)));
+                .map(move |(route, _)| (file.path, "*", normalize_route_pattern(route), false));
             typed.chain(untyped)
         })
         .collect();
@@ -125,9 +130,9 @@ fn http_edges_for_client_files(
     for caller in callers {
         if !caller.call_facts.is_empty() {
             for call in caller.call_facts {
-                for (route_file, route_method, pattern) in &routes {
+                for (route_file, route_method, pattern, implicit_head) in &routes {
                     if *route_file != caller.path
-                        && methods_compatible(&call.method, route_method)
+                        && methods_compatible(&call.method, route_method, *implicit_head)
                         && matcher::matches(&call.path, pattern)
                     {
                         edges.push((
@@ -140,7 +145,7 @@ fn http_edges_for_client_files(
             }
         } else {
             for call in caller.calls {
-                for (route_file, _route_method, pattern) in &routes {
+                for (route_file, _route_method, pattern, _) in &routes {
                     if *route_file != caller.path && matcher::matches(call, pattern) {
                         edges.push((
                             NodeId::file_in(interner, caller.path),

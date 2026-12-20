@@ -124,6 +124,7 @@ fn extract_method_routes(
                     path: full_path,
                     handler: handler.to_string(),
                     line: line_of(attr),
+                    implicit_head: false,
                 });
             }
         }

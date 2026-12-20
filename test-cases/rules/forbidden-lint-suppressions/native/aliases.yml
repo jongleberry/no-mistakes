@@ -1,0 +1,8 @@
+version: 2
+rules:
+  - rule: forbidden-lint-suppressions
+    scope: repository
+    options:
+      files: ['src/Global.cs', 'src/Local.cs', 'src/Custom.cs']
+      directives: ['SuppressMessage']
+      rulePrefixes: ['CA']

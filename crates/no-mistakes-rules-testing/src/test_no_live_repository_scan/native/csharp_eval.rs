@@ -1,56 +1,8 @@
 use super::csharp::CsharpCtx;
+use super::csharp_locals::is_dir_info_type;
 use super::{classify_literal, extend, PathKind};
 use std::collections::HashMap;
 use tree_sitter::Node;
-
-pub(super) fn has_system_io_using(root: Node<'_>, source: &str) -> bool {
-    let mut stack = vec![root];
-    while let Some(node) = stack.pop() {
-        if node.kind() == "using_directive" {
-            let text = source.get(node.byte_range()).unwrap_or("");
-            if text.contains("System.IO") {
-                return true;
-            }
-        }
-        let mut c = node.walk();
-        stack.extend(node.named_children(&mut c));
-    }
-    false
-}
-
-pub(super) fn bind_locals(
-    stmt: Node<'_>,
-    ctx: &CsharpCtx<'_>,
-    locals: &mut HashMap<String, PathKind>,
-) {
-    let mut c = stmt.walk();
-    for var_decl in stmt
-        .named_children(&mut c)
-        .filter(|n| n.kind() == "variable_declaration")
-    {
-        let mut vc = var_decl.walk();
-        for d in var_decl
-            .named_children(&mut vc)
-            .filter(|n| n.kind() == "variable_declarator")
-        {
-            let val = d.child_by_field_name("value").or_else(|| {
-                let mut dc = d.walk();
-                let found = d
-                    .children(&mut dc)
-                    .find(|t| t.kind() == "=")
-                    .and_then(|eq| eq.next_named_sibling());
-                found
-            });
-            if let (Some(name), Some(val)) = (
-                d.child_by_field_name("name")
-                    .and_then(|n| ctx.source.get(n.byte_range())),
-                val,
-            ) {
-                locals.insert(name.to_string(), eval_expr(val, ctx, locals));
-            }
-        }
-    }
-}
 
 pub(super) fn eval_expr(
     expr: Node<'_>,
@@ -96,6 +48,12 @@ pub(super) fn eval_expr(
                 _ => PathKind::Unresolved,
             }
         }
+        "object_creation_expression" => expr
+            .child_by_field_name("type")
+            .and_then(|t| ctx.source.get(t.byte_range()))
+            .filter(|ty| is_dir_info_type(ty, ctx.has_io))
+            .and_then(|_| first_arg(expr))
+            .map_or(PathKind::Unresolved, |arg| eval_expr(arg, ctx, locals)),
         "invocation_expression" => eval_invocation(expr, ctx, locals),
         _ => PathKind::Unresolved,
     }
@@ -121,7 +79,8 @@ fn eval_invocation(
             .child_by_field_name("expression")
             .and_then(|r| ctx.source.get(r.byte_range()))
             .unwrap_or("")
-            .trim();
+            .trim()
+            .trim_start_matches("global::");
         let member = func
             .child_by_field_name("name")
             .and_then(|n| ctx.source.get(n.byte_range()))
@@ -173,7 +132,13 @@ pub(super) fn first_arg(node: Node<'_>) -> Option<Node<'_>> {
 }
 
 fn all_args(node: Node<'_>) -> Vec<Node<'_>> {
-    let Some(args) = node.child_by_field_name("arguments") else {
+    let Some(args) = node.child_by_field_name("arguments").or_else(|| {
+        let mut c = node.walk();
+        let found = node
+            .named_children(&mut c)
+            .find(|n| n.kind() == "argument_list");
+        found
+    }) else {
         return Vec::new();
     };
     let mut c = args.walk();

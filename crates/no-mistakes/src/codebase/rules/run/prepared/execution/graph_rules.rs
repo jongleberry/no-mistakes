@@ -5,12 +5,14 @@ use super::{
     FORBIDDEN_DEPENDENCIES, REQUIRED_ENTRYPOINT_REACHABILITY, UNCONSTRUCTED_ERROR_CLASS,
 };
 
+use crate::codebase::rules::entrypoint_effect_barrier;
 use crate::codebase::rules::test_correspondence::{self, Baselines};
 use crate::codebase::rules::test_no_live_repository_scan::Resolution;
 
 mod correspondence;
 mod coverage;
 mod cross_module;
+mod entrypoint_barrier;
 mod fragment_escape;
 mod part0;
 mod part1;

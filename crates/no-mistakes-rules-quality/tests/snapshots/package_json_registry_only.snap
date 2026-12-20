@@ -681,7 +681,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "<repo>/test-cases/rules/package-json-registry-only/configs/no-lockfile-excluded.yml",
           "import": "package-json-registry-only",
           "line": 13,
-          "message": "stale package-json-registry-only exclude entry `admin/pnpm-lock.yaml` matched no visible file; remove the unused glob",
+          "message": "stale package-json-registry-only exclude entry `admin/pnpm-lock.yaml` matched no visible file in targeted projects [web, admin]; remove the unused glob",
           "rule": "unused-allow-entry",
           "sourceLine": "- admin/pnpm-lock.yaml",
           "target": "admin/pnpm-lock.yaml"

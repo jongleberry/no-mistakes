@@ -7,12 +7,7 @@ use tree_sitter::{Node, Parser};
 mod strings;
 use strings::string_literal_value;
 
-const ALLOWED_SUPPRESS_TARGETS: [&str; 4] = [
-    "SuppressMessage",
-    "System.Diagnostics.CodeAnalysis.SuppressMessage",
-    "Diagnostics.CodeAnalysis.SuppressMessage",
-    "CodeAnalysis.SuppressMessage",
-];
+const TARGET: &str = "System.Diagnostics.CodeAnalysis.SuppressMessage";
 
 pub(super) fn is_csharp_source(path: &std::path::Path) -> bool {
     path.extension()
@@ -20,7 +15,10 @@ pub(super) fn is_csharp_source(path: &std::path::Path) -> bool {
         .is_some_and(|ext| ext.eq_ignore_ascii_case("cs"))
 }
 
-pub(super) fn collect(source: &str) -> (Vec<Suppression>, Option<String>) {
+pub(super) fn collect_selected(
+    source: &str,
+    attributes: bool,
+) -> (Vec<Suppression>, Option<String>) {
     let mut parser = Parser::new();
     parser
         .set_language(&tree_sitter_c_sharp::LANGUAGE.into())
@@ -42,7 +40,28 @@ pub(super) fn collect(source: &str) -> (Vec<Suppression>, Option<String>) {
                     out.push(item);
                 }
             }
-            "attribute" => {
+            "using_directive"
+                if attributes
+                    && node.child_by_field_name("name").is_some()
+                    && node.child(0).is_some_and(|n| n.kind() == "global") =>
+            {
+                let target = node
+                    .named_children(&mut node.walk())
+                    .filter(|n| !n.is_extra())
+                    .last()
+                    .unwrap();
+                if usings
+                    .resolve_attr(&source[target.byte_range()])
+                    .iter()
+                    .any(|s| s == TARGET)
+                {
+                    errors.push(format!(
+                        "line {}: cannot resolve global SuppressMessage alias across files",
+                        node.start_position().row + 1
+                    ));
+                }
+            }
+            "attribute" if attributes => {
                 if let Some(item) = parse_attribute(node, source, &usings, &mut errors) {
                     out.push(item);
                 }
@@ -123,19 +142,14 @@ fn parse_attribute(
     if !usings
         .resolve_attr(name)
         .iter()
-        .any(|target| ALLOWED_SUPPRESS_TARGETS.contains(&target.as_str()))
+        .any(|target| target == TARGET)
     {
         return None;
     }
     let line = node.start_position().row + 1;
-    let check_id = extract_check_id_expr(node, source);
-    let Some(expr) = check_id else {
-        errors.push(format!(
-            "line {line}: SuppressMessage checkId must be a static string literal"
-        ));
-        return None;
-    };
-    let Some(value) = string_literal_value(expr, source) else {
+    let Some(value) =
+        extract_check_id_expr(node, source).and_then(|expr| string_literal_value(expr, source))
+    else {
         errors.push(format!(
             "line {line}: SuppressMessage checkId must be a static string literal"
         ));

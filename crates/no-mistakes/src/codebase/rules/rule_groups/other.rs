@@ -170,6 +170,7 @@ const GROUPS: &[(RuleGroup, &[&str])] = &[
             "crap",
             "csp-allowed-origins",
             "duplication",
+            "entrypoint-effect-barrier",
             "forbidden-calls",
             "forbidden-dependencies",
             "forbidden-lint-suppressions",

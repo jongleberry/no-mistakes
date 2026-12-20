@@ -93,6 +93,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "go_tests.go",
+          "line": 46,
+          "message": "Go test call `t.Skip(...)` skips test execution.",
+          "rule": "test-no-skips",
+          "sourceLine": "t.Skip()",
+          "target": "skip"
+        },
+        {
+          "file": "go_tests.go",
           "line": 8,
           "message": "Go test call `t.Skip(...)` skips test execution.",
           "rule": "test-no-skips",
@@ -119,6 +127,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "rust_tests.rs",
           "line": 33,
           "message": "Rust test `ignored_alias` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "rust_tests.rs",
+          "line": 49,
+          "message": "Rust test `ignored_reexported_alias` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "rust_tests.rs",
+          "line": 60,
+          "message": "Rust test `ignored_super_reexport` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
           "rule": "test-no-skips",
           "sourceLine": "#[ignore]",
           "target": "ignore"
@@ -274,6 +298,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "go_tests.go",
+          "line": 46,
+          "message": "Go test call `t.Skip(...)` skips test execution.",
+          "rule": "test-no-skips",
+          "sourceLine": "t.Skip()",
+          "target": "skip"
+        },
+        {
+          "file": "go_tests.go",
           "line": 8,
           "message": "Go test call `t.Skip(...)` skips test execution.",
           "rule": "test-no-skips",
@@ -316,6 +348,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "rust_tests.rs",
           "line": 33,
           "message": "Rust test `ignored_alias` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "rust_tests.rs",
+          "line": 49,
+          "message": "Rust test `ignored_reexported_alias` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "rust_tests.rs",
+          "line": 60,
+          "message": "Rust test `ignored_super_reexport` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
           "rule": "test-no-skips",
           "sourceLine": "#[ignore]",
           "target": "ignore"
@@ -424,6 +472,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "rust_tests.rs",
           "line": 33,
           "message": "Rust test `ignored_alias` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "rust_tests.rs",
+          "line": 49,
+          "message": "Rust test `ignored_reexported_alias` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "rust_tests.rs",
+          "line": 60,
+          "message": "Rust test `ignored_super_reexport` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
           "rule": "test-no-skips",
           "sourceLine": "#[ignore]",
           "target": "ignore"

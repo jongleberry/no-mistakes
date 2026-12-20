@@ -17,7 +17,10 @@ fn parses(fixture: &str) -> HashMap<String, usize> {
     );
     let plan = CheckFactPlan {
         embedded_sql: true,
-        embedded_sql_options: vec![EmbeddedSqlOptions::configured("@example/db", &[])],
+        embedded_sql_options: vec![
+            EmbeddedSqlOptions::configured("@example/db", &[]),
+            EmbeddedSqlOptions::configured("@example/db", &["read".into(), "write".into()]),
+        ],
         ..CheckFactPlan::default()
     };
     crate::ast::begin_parse_count(&root);
@@ -41,10 +44,11 @@ fn parses(fixture: &str) -> HashMap<String, usize> {
 }
 
 #[test]
-fn only_importing_files_are_parsed_again() {
+fn every_file_is_parsed_once_across_profiles() {
     let parsed = parses("imported-element-type");
+    assert!(parsed.values().all(|count| *count == 1), "{parsed:?}");
     for importer in ["imported-type.mts", "imported-filter.mts"] {
-        assert_eq!(parsed.get(importer), Some(&2), "{importer}: {parsed:?}");
+        assert_eq!(parsed.get(importer), Some(&1), "{importer}: {parsed:?}");
     }
     for exporter in [
         "kinds.mts",
@@ -66,8 +70,9 @@ fn a_run_without_pending_imports_has_nothing_to_join() {
 }
 
 #[test]
-fn followup_exporters_are_parsed_once() {
+fn followup_files_are_parsed_once_across_profiles() {
     let parsed = parses("imported-element-type-followups");
+    assert!(parsed.values().all(|count| *count == 1), "{parsed:?}");
     for importer in [
         "queries/find-string.mts",
         "queries/find-object.mts",
@@ -75,7 +80,7 @@ fn followup_exporters_are_parsed_once() {
         "queries/big-union.mts",
         "queries/indexed-read-filter.mts",
     ] {
-        assert_eq!(parsed.get(importer), Some(&2), "{importer}: {parsed:?}");
+        assert_eq!(parsed.get(importer), Some(&1), "{importer}: {parsed:?}");
     }
     for exporter in [
         "shared/providers.mts",

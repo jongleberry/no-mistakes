@@ -20,6 +20,7 @@ pub mod api {
 
 pub struct MacroOnlyTarget;
 
+pub const SECOND_LIMIT: usize = 5;
 pub const FORMAT_ONLY_LIMIT: usize = 16;
 
 pub enum GreetingStyle {

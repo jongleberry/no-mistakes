@@ -175,6 +175,7 @@ fn record_map_call(
         path,
         handler,
         line: line_of(node),
+        implicit_head: false,
     });
 }
 

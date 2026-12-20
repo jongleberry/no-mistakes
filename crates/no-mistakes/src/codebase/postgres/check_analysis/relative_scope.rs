@@ -89,9 +89,7 @@ pub(crate) fn project_relative_executor_scopes(
         // Before the other projections read this file's pending work.
         if exports {
             imported_literals::project(files, sources, |specifier, from| {
-                scoped.resolve(specifier, from).or_else(|| {
-                    workspace.resolve_specifier_from_file_visible(specifier, from, &visible)
-                })
+                resolve_scoped_workspace(scoped, &workspace, &visible, specifier, from)
             });
         }
         let declarations = typed::Declarations {
@@ -103,29 +101,13 @@ pub(crate) fn project_relative_executor_scopes(
             resolver: &resolver,
         };
         typed::project(files, &workspace, &declarations, |specifier, from| {
-            scoped.resolve(specifier, from).or_else(|| {
-                scoped.workspace_target(
-                    &workspace,
-                    specifier,
-                    from,
-                    &visible,
-                    WorkspaceLoadKind::Import,
-                )
-            })
+            resolve_scoped_workspace(scoped, &workspace, &visible, specifier, from)
         });
     }
     project_packages(files, sources, &workspace, &resolver);
     if let Some(resolver) = scoped {
         let resolve = |specifier: &str, from: &Path| {
-            resolver.resolve(specifier, from).or_else(|| {
-                resolver.workspace_target(
-                    &workspace,
-                    specifier,
-                    from,
-                    &visible,
-                    WorkspaceLoadKind::Import,
-                )
-            })
+            resolve_scoped_workspace(&resolver, &workspace, &visible, specifier, from)
         };
         if aliases {
             caller_alias::project(files, resolve);
@@ -176,6 +158,24 @@ pub(crate) fn project_relative_executor_scopes(
         }
     }
     finish_unproven(files)
+}
+
+fn resolve_scoped_workspace(
+    resolver: &ScopedImportResolver<'_>,
+    workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
+    visible: &PathSet,
+    specifier: &str,
+    from: &Path,
+) -> Option<std::path::PathBuf> {
+    resolver.resolve(specifier, from).or_else(|| {
+        resolver.workspace_target(
+            workspace,
+            specifier,
+            from,
+            visible,
+            WorkspaceLoadKind::Import,
+        )
+    })
 }
 
 fn finish_unproven(files: &FileIdMap<CheckFileFacts>) -> u32 {

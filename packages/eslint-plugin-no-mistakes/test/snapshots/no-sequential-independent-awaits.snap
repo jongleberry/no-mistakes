@@ -61,13 +61,113 @@
         "messageId": "sequential",
         "ruleId": "no-mistakes/no-sequential-independent-awaits",
         "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 17,
+        "endLine": 35,
+        "file": "test-cases/eslint-snippets/fixture/no-sequential-independent-awaits/invalid.mjs",
+        "line": 35,
+        "message": "Batch these 3 independent awaits with Promise.all, a helper, or a single query.",
+        "messageId": "sequential",
+        "ruleId": "no-mistakes/no-sequential-independent-awaits",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 23,
+        "endLine": 40,
+        "file": "test-cases/eslint-snippets/fixture/no-sequential-independent-awaits/invalid.mjs",
+        "line": 40,
+        "message": "Batch these 3 independent awaits with Promise.all, a helper, or a single query.",
+        "messageId": "sequential",
+        "ruleId": "no-mistakes/no-sequential-independent-awaits",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 37,
+        "endLine": 45,
+        "file": "test-cases/eslint-snippets/fixture/no-sequential-independent-awaits/invalid.mjs",
+        "line": 45,
+        "message": "Batch these 3 independent awaits with Promise.all, a helper, or a single query.",
+        "messageId": "sequential",
+        "ruleId": "no-mistakes/no-sequential-independent-awaits",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 29,
+        "endLine": 52,
+        "file": "test-cases/eslint-snippets/fixture/no-sequential-independent-awaits/invalid.mjs",
+        "line": 52,
+        "message": "Batch these 3 independent awaits with Promise.all, a helper, or a single query.",
+        "messageId": "sequential",
+        "ruleId": "no-mistakes/no-sequential-independent-awaits",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 37,
+        "endLine": 58,
+        "file": "test-cases/eslint-snippets/fixture/no-sequential-independent-awaits/invalid.mjs",
+        "line": 58,
+        "message": "Batch these 3 independent awaits with Promise.all, a helper, or a single query.",
+        "messageId": "sequential",
+        "ruleId": "no-mistakes/no-sequential-independent-awaits",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 27,
+        "endLine": 63,
+        "file": "test-cases/eslint-snippets/fixture/no-sequential-independent-awaits/invalid.mjs",
+        "line": 63,
+        "message": "Batch these 3 independent awaits with Promise.all, a helper, or a single query.",
+        "messageId": "sequential",
+        "ruleId": "no-mistakes/no-sequential-independent-awaits",
+        "severity": 2
       }
     ],
     "options": null
   },
   {
     "file": "test-cases/eslint-snippets/fixture/no-sequential-independent-awaits/custom.mjs",
-    "findings": [],
+    "findings": [
+      {
+        "column": 3,
+        "endColumn": 27,
+        "endLine": 23,
+        "file": "test-cases/eslint-snippets/fixture/no-sequential-independent-awaits/custom.mjs",
+        "line": 23,
+        "message": "Batch these 5 independent awaits with Promise.all, a helper, or a single query.",
+        "messageId": "sequential",
+        "ruleId": "no-mistakes/no-sequential-independent-awaits",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 17,
+        "endLine": 36,
+        "file": "test-cases/eslint-snippets/fixture/no-sequential-independent-awaits/custom.mjs",
+        "line": 36,
+        "message": "Batch these 5 independent awaits with Promise.all, a helper, or a single query.",
+        "messageId": "sequential",
+        "ruleId": "no-mistakes/no-sequential-independent-awaits",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 21,
+        "endLine": 49,
+        "file": "test-cases/eslint-snippets/fixture/no-sequential-independent-awaits/custom.mjs",
+        "line": 49,
+        "message": "Batch these 3 independent awaits with Promise.all, a helper, or a single query.",
+        "messageId": "sequential",
+        "ruleId": "no-mistakes/no-sequential-independent-awaits",
+        "severity": 2
+      }
+    ],
     "options": null
   },
   {
@@ -83,9 +183,60 @@
         "messageId": "sequential",
         "ruleId": "no-mistakes/no-sequential-independent-awaits",
         "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 27,
+        "endLine": 23,
+        "file": "test-cases/eslint-snippets/fixture/no-sequential-independent-awaits/custom.mjs",
+        "line": 23,
+        "message": "Batch these 2 independent awaits with Promise.all, a helper, or a single query.",
+        "messageId": "sequential",
+        "ruleId": "no-mistakes/no-sequential-independent-awaits",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 24,
+        "endLine": 26,
+        "file": "test-cases/eslint-snippets/fixture/no-sequential-independent-awaits/custom.mjs",
+        "line": 26,
+        "message": "Batch these 2 independent awaits with Promise.all, a helper, or a single query.",
+        "messageId": "sequential",
+        "ruleId": "no-mistakes/no-sequential-independent-awaits",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 16,
+        "endLine": 31,
+        "file": "test-cases/eslint-snippets/fixture/no-sequential-independent-awaits/custom.mjs",
+        "line": 31,
+        "message": "Batch these 2 independent awaits with Promise.all, a helper, or a single query.",
+        "messageId": "sequential",
+        "ruleId": "no-mistakes/no-sequential-independent-awaits",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 24,
+        "endLine": 44,
+        "file": "test-cases/eslint-snippets/fixture/no-sequential-independent-awaits/custom.mjs",
+        "line": 44,
+        "message": "Batch these 2 independent awaits with Promise.all, a helper, or a single query.",
+        "messageId": "sequential",
+        "ruleId": "no-mistakes/no-sequential-independent-awaits",
+        "severity": 2
       }
     ],
     "options": {
+      "ignoreCallees": [
+        "checkAccess",
+        {
+          "imported": "requireAdmin",
+          "source": "./auth"
+        }
+      ],
       "minRun": 2
     }
   }

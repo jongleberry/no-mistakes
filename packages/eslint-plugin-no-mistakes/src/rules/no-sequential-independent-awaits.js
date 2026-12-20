@@ -4,17 +4,40 @@ const { rule } = require("../helpers");
 const { ruleSuppression } = require("../rule-suppression");
 const { traverse, unwrapExpression } = require("./async-ast");
 const { resolveVariable } = require("./async-target-bindings");
+const { importSelectorSchema, matchesRuntimeImport } = require("./configured-runtime-import");
 
-function awaitedStatement(statement, context) {
+function calleeName(expression) {
+  const callee = unwrapExpression(expression);
+  if (callee.type === "Identifier") return callee.name;
+  if (callee.type === "MemberExpression") {
+    return callee.computed ? callee.property.value : callee.property.name;
+  }
+  return undefined;
+}
+
+function awaitedStatement(statement, context, ignored) {
+  function counts(awaited) {
+    if (awaited?.type !== "AwaitExpression") return false;
+    const operand = unwrapExpression(awaited.argument);
+    if (operand.type === "Identifier" || operand.type === "MemberExpression") return false;
+    return (
+      operand.type !== "CallExpression" ||
+      !ignored.some((selector) =>
+        typeof selector === "string"
+          ? calleeName(operand.callee) === selector
+          : matchesRuntimeImport(operand.callee, selector, context),
+      )
+    );
+  }
   if (statement.type === "VariableDeclaration" && statement.declarations.length === 1) {
     const awaited = unwrapExpression(statement.declarations[0].init);
-    if (awaited?.type === "AwaitExpression") {
+    if (counts(awaited)) {
       return context.sourceCode.getDeclaredVariables(statement);
     }
   }
   if (statement.type !== "ExpressionStatement") return null;
   const expression = unwrapExpression(statement.expression);
-  if (expression.type === "AwaitExpression") return [];
+  if (counts(expression)) return [];
   if (
     expression.type !== "AssignmentExpression" ||
     expression.operator !== "=" ||
@@ -23,7 +46,7 @@ function awaitedStatement(statement, context) {
     return null;
   const awaited = unwrapExpression(expression.right);
   const variable = resolveVariable(expression.left, context);
-  return variable && awaited?.type === "AwaitExpression" ? [variable] : null;
+  return variable && counts(awaited) ? [variable] : null;
 }
 
 function inspectStatement(statement, context) {
@@ -66,7 +89,13 @@ module.exports = rule(
     schema: [
       {
         type: "object",
-        properties: { minRun: { type: "integer", minimum: 2 } },
+        properties: {
+          minRun: { type: "integer", minimum: 2 },
+          ignoreCallees: {
+            type: "array",
+            items: { anyOf: [{ type: "string" }, importSelectorSchema] },
+          },
+        },
         additionalProperties: false,
       },
     ],
@@ -77,6 +106,7 @@ module.exports = rule(
   },
   (context) => {
     const minRun = context.options[0]?.minRun ?? 3;
+    const ignored = context.options[0]?.ignoreCallees ?? [];
     const suppressed = ruleSuppression(context, "no-sequential-independent-awaits");
     function check(statements) {
       let first = null;
@@ -93,7 +123,7 @@ module.exports = rule(
         written.clear();
       }
       for (const statement of statements) {
-        const entry = awaitedStatement(statement, context);
+        const entry = awaitedStatement(statement, context, ignored);
         const facts = entry && inspectStatement(statement, context);
         if (!facts || facts.writes) {
           finish();

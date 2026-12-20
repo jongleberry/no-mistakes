@@ -15,6 +15,7 @@ fn site(worker_index: Option<usize>) -> ProducerSite {
         job_import: None,
         raw_job: None,
         worker_index,
+        ordering_key: None,
         self_dedup: false,
         priority: EnqueuePriority::Unprioritized,
     }
@@ -48,6 +49,7 @@ fn cycle_edges_skip_a_missing_worker_and_an_unresolved_worker_queue() {
             jobs: vec!["ping".to_string()],
             processor_specifier: None,
             processor_file: None,
+            sweep_calls: Vec::new(),
             wildcard: false,
         },
         queue: None,
@@ -74,6 +76,7 @@ fn cycle_walk_visits_a_queue_that_does_not_enqueue() {
             job_import: None,
             raw_job: None,
             worker_index: Some(0),
+            ordering_key: None,
             self_dedup: false,
             priority: EnqueuePriority::Unprioritized,
         },
@@ -91,6 +94,7 @@ fn cycle_walk_visits_a_queue_that_does_not_enqueue() {
             jobs: vec!["ping".to_string()],
             processor_specifier: None,
             processor_file: None,
+            sweep_calls: Vec::new(),
             wildcard: false,
         },
         queue: Some(QueueKey {

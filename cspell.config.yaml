@@ -185,6 +185,7 @@ words:
   - subdirs
   - subpackages
   - subpaths
+  - tableoid
   - tablesample
   - tokei
   - localtime

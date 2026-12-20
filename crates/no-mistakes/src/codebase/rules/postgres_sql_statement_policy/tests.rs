@@ -140,7 +140,7 @@ fn derived_scenario_manifest_contents_match_nested_projection() {
     let options: Options = serde_yaml::from_value(rule.options.clone()).unwrap();
     let compiled = compile_options(&options).unwrap();
     let plan = compiled.policy.plan_evidence.as_ref().unwrap();
-    let files = [root.join("derived-ids.mts")];
+    let files = [root.join("derived-ids.mts"), root.join("derived-fields.mts")];
     let sources = super::super::source_store_for_files(&files);
     let ids = manifest::allowed_ids(&root, &sources, None, plan.manifests()).unwrap();
     let ids = ids.into_iter().collect::<Vec<_>>();
@@ -151,6 +151,8 @@ fn derived_scenario_manifest_contents_match_nested_projection() {
             "archive-small-offline",
             "feed-large",
             "feed-small",
+            "search-large",
+            "search-small",
         ]
     );
 }

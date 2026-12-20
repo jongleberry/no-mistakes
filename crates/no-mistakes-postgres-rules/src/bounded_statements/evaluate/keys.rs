@@ -61,15 +61,10 @@ pub(super) fn prepare(
             domain_rows::spec(table, &item.column_aliases, vec![column.to_owned()], false)
         }))
         .collect();
-    if table.relation_kind != RelationKind::PartitionedTable
-        && (item.only || !catalog.has_inheritance_descendants(name))
-        && !item.column_aliases.iter().any(|alias| alias == "ctid")
-    {
-        specs.push(domain_rows::Spec {
-            columns: vec![("ctid".to_owned(), "ctid".to_owned())],
-            eligible: false,
-        });
-    }
+    // A tuple address is local to one physical relation.
+    let multiple = table.relation_kind == RelationKind::PartitionedTable
+        || (!item.only && catalog.has_inheritance_descendants(name));
+    specs.extend(domain_rows::tuple_key(&item.column_aliases, multiple));
     // Static read/cast evidence is independent of the fixed point, including failed proofs.
     let sources: Vec<_> = item
         .pins

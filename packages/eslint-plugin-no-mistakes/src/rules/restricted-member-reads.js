@@ -2,6 +2,7 @@
 
 const {
   policy,
+  staticValue,
   list,
   text,
   object,
@@ -20,14 +21,21 @@ const exception = object(
     source: text,
     imported: text,
     option: text,
+    local: text,
+    constant: text,
     value: { type: ["string", "number", "boolean", "null"] },
   },
   ["file", "member", "source", "imported", "value"],
 );
 
-function literal(context, node, value) {
-  const resolved = constant(context, node);
-  return resolved?.type === "Literal" && resolved.value === value;
+function literal(context, node, rule) {
+  if (rule.constant) {
+    const id = unwrap(node);
+    if (id.type !== "Identifier" || id.name !== rule.constant) return false;
+    const variable = binding(context, id);
+    if (variable?.scope.block.type !== "Program" || variable.defs.length !== 1) return false;
+  }
+  return staticValue(constant(context, node)) === rule.value;
 }
 
 // A const binding does not freeze its object. Reject previous escapes and
@@ -76,8 +84,7 @@ function effective(context, node, rule, seen) {
     } else {
       const name = key(context, prop);
       if (name == null) return false;
-      if (name === rule.option)
-        return prop.kind === "init" && literal(context, prop.value, rule.value);
+      if (name === rule.option) return prop.kind === "init" && literal(context, prop.value, rule);
     }
   }
   seen.delete(obj);
@@ -99,9 +106,10 @@ function allowed(context, node, rule) {
     )
       return false;
     receiver = unwrap(init.callee);
-  } else if (call.arguments.length !== 1 || !literal(context, call.arguments[0], rule.value))
+  } else if (call.arguments.length !== 1 || !literal(context, call.arguments[0], rule))
     return false;
   if (receiver.type !== "Identifier") return false;
+  if (rule.local && receiver.name !== rule.local) return false;
   const defs = binding(context, receiver)?.defs;
   const origin = defs?.length === 1 && imported(defs[0]);
   return origin?.source === rule.source && origin.name === rule.imported;

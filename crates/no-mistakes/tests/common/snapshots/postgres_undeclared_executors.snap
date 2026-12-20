@@ -1803,6 +1803,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "append-head-demand.ts",
           "line": 10,
+          "reason": "createPool: missing declaration of createPool from @example/db",
           "receiver": "pool",
           "sourceLine": "pool.query(q);"
         },
@@ -1829,36 +1830,42 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "coverage-gap-transactions.ts",
           "line": 11,
+          "reason": "beginTransaction: missing declaration of beginTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "if (false) await tx.query(`/* takenFalse */ SELECT 1`);"
         },
         {
           "file": "coverage-gap-transactions.ts",
           "line": 12,
+          "reason": "beginTransaction: missing declaration of beginTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "else await tx.query(`/* takenFalseElse */ SELECT 2`);"
         },
         {
           "file": "coverage-gap-transactions.ts",
           "line": 18,
+          "reason": "beginTransaction: missing declaration of beginTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "else await tx.query(`/* unknownThrow */ SELECT 1`);"
         },
         {
           "file": "coverage-gap-transactions.ts",
           "line": 23,
+          "reason": "beginTransaction: missing declaration of beginTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "if (flag) await tx.query(`/* unknownElseThrow */ SELECT 1`);"
         },
         {
           "file": "coverage-gap-transactions.ts",
           "line": 29,
+          "reason": "beginTransaction: missing declaration of beginTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "if (flag) await tx.query(`/* unknownJoin */ SELECT 1`);"
         },
         {
           "file": "coverage-gap-transactions.ts",
           "line": 30,
+          "reason": "beginTransaction: missing declaration of beginTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "else await tx.query(`/* unknownJoinElse */ SELECT 2`);"
         },
@@ -1872,12 +1879,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "coverage-gap-transactions.ts",
           "line": 5,
+          "reason": "beginTransaction: missing declaration of beginTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "if (true) await tx.query(`/* takenTrue */ SELECT 1`);"
         },
         {
           "file": "coverage-gap-transactions.ts",
           "line": 6,
+          "reason": "beginTransaction: missing declaration of beginTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "else await tx.query(`/* takenTrueElse */ SELECT 2`);"
         },
@@ -1998,6 +2007,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "factory-member-query-assignment.ts",
           "line": 3,
+          "reason": "beginTransaction: missing declaration of beginTransaction from @example/db",
           "receiver": "transaction",
           "sourceLine": "function saved() { return transaction.query('SELECT stale'); }"
         },
@@ -2273,6 +2283,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "review-positive-controls.ts",
           "line": 10,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "tx.query('SELECT id FROM control_factory')"
         },
@@ -2299,18 +2310,21 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "review-scoped-receivers.ts",
           "line": 18,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "first",
           "sourceLine": "first.query('SELECT id FROM factory_before')"
         },
         {
           "file": "review-scoped-receivers.ts",
           "line": 20,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "first",
           "sourceLine": "first.query('SELECT id FROM factory_after')"
         },
         {
           "file": "review-scoped-receivers.ts",
           "line": 21,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "other",
           "sourceLine": "other.query('SELECT id FROM factory_other')"
         },
@@ -2373,12 +2387,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "scoped-factory-member-query.ts",
           "line": 5,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "await tx.query('SELECT id FROM member_query')"
         },
         {
           "file": "scoped-factory-member-query.ts",
           "line": 6,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "return tx['query']('SELECT id FROM computed_query')"
         },
@@ -2422,6 +2438,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "transaction-lock-profile.ts",
           "line": 4,
+          "reason": "beginTransaction: missing declaration of beginTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "await tx.query(`SELECT pg_advisory_xact_lock(hashtextextended('global', 0))`);"
         },
@@ -2435,18 +2452,21 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "transaction-membership.ts",
           "line": 18,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "await tx.query('SELECT $1', [globalKey]);"
         },
         {
           "file": "transaction-membership.ts",
           "line": 19,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "await tx.query('SELECT $1', [key]);"
         },
         {
           "file": "transaction-membership.ts",
           "line": 21,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "await tx.query('SELECT $1', [key]);"
         },
@@ -2459,54 +2479,63 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "transaction-membership.ts",
           "line": 28,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "tx.query('SELECT 1');"
         },
         {
           "file": "transaction-membership.ts",
           "line": 30,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "await tx.query('COMMIT');"
         },
         {
           "file": "transaction-membership.ts",
           "line": 31,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "await tx.query('SELECT 1');"
         },
         {
           "file": "transaction-membership.ts",
           "line": 34,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "other",
           "sourceLine": "await other.query('SELECT 1');"
         },
         {
           "file": "transaction-membership.ts",
           "line": 38,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "if (flag) await tx.query('SELECT 1');"
         },
         {
           "file": "transaction-membership.ts",
           "line": 39,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "await tx.query('SELECT $2', [...keys, key]);"
         },
         {
           "file": "transaction-membership.ts",
           "line": 4,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "await tx.query('SELECT $1', [key]);"
         },
         {
           "file": "transaction-membership.ts",
           "line": 5,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "await tx.query('SELECT $1', [key]);"
         },
         {
           "file": "transaction-membership.ts",
           "line": 9,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "await tx.query('SELECT $1', [key]);"
         },
@@ -2525,30 +2554,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "transaction-resource-gate-legacy.ts",
           "line": 8,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "stable",
           "sourceLine": "await stable.query('SELECT $1', [id]);"
         },
         {
           "file": "transaction-resource-gate.ts",
           "line": 4,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "await tx.query('SELECT $1', [id]);"
         },
         {
           "file": "transaction-resource-gate.ts",
           "line": 6,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "other",
           "sourceLine": "await other.query('SELECT $1', [id]);"
         },
         {
           "file": "transaction-resource-gate.ts",
           "line": 8,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "stable",
           "sourceLine": "await stable.query('SELECT $1', [id]);"
         },
         {
           "file": "transaction-resource-options.ts",
           "line": 12,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "await tx.query('SELECT $1', [key]);"
         },
@@ -2561,18 +2595,21 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "transaction-resource-options.ts",
           "line": 4,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "await tx.query('SELECT $1', [key]);"
         },
         {
           "file": "transaction-resource-options.ts",
           "line": 9,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "await tx.query('SELECT $1', [key]);"
         },
         {
           "file": "transaction-variants.ts",
           "line": 5,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "await tx.query(sql, [id]);"
         },
@@ -2969,6 +3006,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "append-head-demand.ts",
           "line": 10,
+          "reason": "createPool: missing declaration of createPool from @example/db",
           "receiver": "pool",
           "sourceLine": "pool.query(q);"
         },
@@ -2995,36 +3033,42 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "coverage-gap-transactions.ts",
           "line": 11,
+          "reason": "beginTransaction: missing declaration of beginTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "if (false) await tx.query(`/* takenFalse */ SELECT 1`);"
         },
         {
           "file": "coverage-gap-transactions.ts",
           "line": 12,
+          "reason": "beginTransaction: missing declaration of beginTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "else await tx.query(`/* takenFalseElse */ SELECT 2`);"
         },
         {
           "file": "coverage-gap-transactions.ts",
           "line": 18,
+          "reason": "beginTransaction: missing declaration of beginTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "else await tx.query(`/* unknownThrow */ SELECT 1`);"
         },
         {
           "file": "coverage-gap-transactions.ts",
           "line": 23,
+          "reason": "beginTransaction: missing declaration of beginTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "if (flag) await tx.query(`/* unknownElseThrow */ SELECT 1`);"
         },
         {
           "file": "coverage-gap-transactions.ts",
           "line": 29,
+          "reason": "beginTransaction: missing declaration of beginTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "if (flag) await tx.query(`/* unknownJoin */ SELECT 1`);"
         },
         {
           "file": "coverage-gap-transactions.ts",
           "line": 30,
+          "reason": "beginTransaction: missing declaration of beginTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "else await tx.query(`/* unknownJoinElse */ SELECT 2`);"
         },
@@ -3038,12 +3082,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "coverage-gap-transactions.ts",
           "line": 5,
+          "reason": "beginTransaction: missing declaration of beginTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "if (true) await tx.query(`/* takenTrue */ SELECT 1`);"
         },
         {
           "file": "coverage-gap-transactions.ts",
           "line": 6,
+          "reason": "beginTransaction: missing declaration of beginTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "else await tx.query(`/* takenTrueElse */ SELECT 2`);"
         },
@@ -3164,6 +3210,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "factory-member-query-assignment.ts",
           "line": 3,
+          "reason": "beginTransaction: missing declaration of beginTransaction from @example/db",
           "receiver": "transaction",
           "sourceLine": "function saved() { return transaction.query('SELECT stale'); }"
         },
@@ -3439,6 +3486,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "review-positive-controls.ts",
           "line": 10,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "tx.query('SELECT id FROM control_factory')"
         },
@@ -3465,18 +3513,21 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "review-scoped-receivers.ts",
           "line": 18,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "first",
           "sourceLine": "first.query('SELECT id FROM factory_before')"
         },
         {
           "file": "review-scoped-receivers.ts",
           "line": 20,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "first",
           "sourceLine": "first.query('SELECT id FROM factory_after')"
         },
         {
           "file": "review-scoped-receivers.ts",
           "line": 21,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "other",
           "sourceLine": "other.query('SELECT id FROM factory_other')"
         },
@@ -3539,12 +3590,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "scoped-factory-member-query.ts",
           "line": 5,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "await tx.query('SELECT id FROM member_query')"
         },
         {
           "file": "scoped-factory-member-query.ts",
           "line": 6,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "return tx['query']('SELECT id FROM computed_query')"
         },
@@ -3588,6 +3641,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "transaction-lock-profile.ts",
           "line": 4,
+          "reason": "beginTransaction: missing declaration of beginTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "await tx.query(`SELECT pg_advisory_xact_lock(hashtextextended('global', 0))`);"
         },
@@ -3601,18 +3655,21 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "transaction-membership.ts",
           "line": 18,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "await tx.query('SELECT $1', [globalKey]);"
         },
         {
           "file": "transaction-membership.ts",
           "line": 19,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "await tx.query('SELECT $1', [key]);"
         },
         {
           "file": "transaction-membership.ts",
           "line": 21,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "await tx.query('SELECT $1', [key]);"
         },
@@ -3625,54 +3682,63 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "transaction-membership.ts",
           "line": 28,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "tx.query('SELECT 1');"
         },
         {
           "file": "transaction-membership.ts",
           "line": 30,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "await tx.query('COMMIT');"
         },
         {
           "file": "transaction-membership.ts",
           "line": 31,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "await tx.query('SELECT 1');"
         },
         {
           "file": "transaction-membership.ts",
           "line": 34,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "other",
           "sourceLine": "await other.query('SELECT 1');"
         },
         {
           "file": "transaction-membership.ts",
           "line": 38,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "if (flag) await tx.query('SELECT 1');"
         },
         {
           "file": "transaction-membership.ts",
           "line": 39,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "await tx.query('SELECT $2', [...keys, key]);"
         },
         {
           "file": "transaction-membership.ts",
           "line": 4,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "await tx.query('SELECT $1', [key]);"
         },
         {
           "file": "transaction-membership.ts",
           "line": 5,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "await tx.query('SELECT $1', [key]);"
         },
         {
           "file": "transaction-membership.ts",
           "line": 9,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "await tx.query('SELECT $1', [key]);"
         },
@@ -3691,30 +3757,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "transaction-resource-gate-legacy.ts",
           "line": 8,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "stable",
           "sourceLine": "await stable.query('SELECT $1', [id]);"
         },
         {
           "file": "transaction-resource-gate.ts",
           "line": 4,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "await tx.query('SELECT $1', [id]);"
         },
         {
           "file": "transaction-resource-gate.ts",
           "line": 6,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "other",
           "sourceLine": "await other.query('SELECT $1', [id]);"
         },
         {
           "file": "transaction-resource-gate.ts",
           "line": 8,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "stable",
           "sourceLine": "await stable.query('SELECT $1', [id]);"
         },
         {
           "file": "transaction-resource-options.ts",
           "line": 12,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "await tx.query('SELECT $1', [key]);"
         },
@@ -3727,18 +3798,21 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "transaction-resource-options.ts",
           "line": 4,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "await tx.query('SELECT $1', [key]);"
         },
         {
           "file": "transaction-resource-options.ts",
           "line": 9,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "await tx.query('SELECT $1', [key]);"
         },
         {
           "file": "transaction-variants.ts",
           "line": 5,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "await tx.query(sql, [id]);"
         },
@@ -4216,6 +4290,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "append-head-demand.ts",
           "line": 10,
+          "reason": "createPool: missing declaration of createPool from @example/db",
           "receiver": "pool",
           "sourceLine": "pool.query(q);"
         },
@@ -4242,36 +4317,42 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "coverage-gap-transactions.ts",
           "line": 11,
+          "reason": "beginTransaction: missing declaration of beginTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "if (false) await tx.query(`/* takenFalse */ SELECT 1`);"
         },
         {
           "file": "coverage-gap-transactions.ts",
           "line": 12,
+          "reason": "beginTransaction: missing declaration of beginTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "else await tx.query(`/* takenFalseElse */ SELECT 2`);"
         },
         {
           "file": "coverage-gap-transactions.ts",
           "line": 18,
+          "reason": "beginTransaction: missing declaration of beginTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "else await tx.query(`/* unknownThrow */ SELECT 1`);"
         },
         {
           "file": "coverage-gap-transactions.ts",
           "line": 23,
+          "reason": "beginTransaction: missing declaration of beginTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "if (flag) await tx.query(`/* unknownElseThrow */ SELECT 1`);"
         },
         {
           "file": "coverage-gap-transactions.ts",
           "line": 29,
+          "reason": "beginTransaction: missing declaration of beginTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "if (flag) await tx.query(`/* unknownJoin */ SELECT 1`);"
         },
         {
           "file": "coverage-gap-transactions.ts",
           "line": 30,
+          "reason": "beginTransaction: missing declaration of beginTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "else await tx.query(`/* unknownJoinElse */ SELECT 2`);"
         },
@@ -4285,12 +4366,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "coverage-gap-transactions.ts",
           "line": 5,
+          "reason": "beginTransaction: missing declaration of beginTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "if (true) await tx.query(`/* takenTrue */ SELECT 1`);"
         },
         {
           "file": "coverage-gap-transactions.ts",
           "line": 6,
+          "reason": "beginTransaction: missing declaration of beginTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "else await tx.query(`/* takenTrueElse */ SELECT 2`);"
         },
@@ -4411,6 +4494,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "factory-member-query-assignment.ts",
           "line": 3,
+          "reason": "beginTransaction: missing declaration of beginTransaction from @example/db",
           "receiver": "transaction",
           "sourceLine": "function saved() { return transaction.query('SELECT stale'); }"
         },
@@ -4686,6 +4770,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "review-positive-controls.ts",
           "line": 10,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "tx.query('SELECT id FROM control_factory')"
         },
@@ -4712,18 +4797,21 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "review-scoped-receivers.ts",
           "line": 18,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "first",
           "sourceLine": "first.query('SELECT id FROM factory_before')"
         },
         {
           "file": "review-scoped-receivers.ts",
           "line": 20,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "first",
           "sourceLine": "first.query('SELECT id FROM factory_after')"
         },
         {
           "file": "review-scoped-receivers.ts",
           "line": 21,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "other",
           "sourceLine": "other.query('SELECT id FROM factory_other')"
         },
@@ -4786,12 +4874,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "scoped-factory-member-query.ts",
           "line": 5,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "await tx.query('SELECT id FROM member_query')"
         },
         {
           "file": "scoped-factory-member-query.ts",
           "line": 6,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "return tx['query']('SELECT id FROM computed_query')"
         },
@@ -4835,6 +4925,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "transaction-lock-profile.ts",
           "line": 4,
+          "reason": "beginTransaction: missing declaration of beginTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "await tx.query(`SELECT pg_advisory_xact_lock(hashtextextended('global', 0))`);"
         },
@@ -4848,18 +4939,21 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "transaction-membership.ts",
           "line": 18,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "await tx.query('SELECT $1', [globalKey]);"
         },
         {
           "file": "transaction-membership.ts",
           "line": 19,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "await tx.query('SELECT $1', [key]);"
         },
         {
           "file": "transaction-membership.ts",
           "line": 21,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "await tx.query('SELECT $1', [key]);"
         },
@@ -4872,54 +4966,63 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "transaction-membership.ts",
           "line": 28,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "tx.query('SELECT 1');"
         },
         {
           "file": "transaction-membership.ts",
           "line": 30,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "await tx.query('COMMIT');"
         },
         {
           "file": "transaction-membership.ts",
           "line": 31,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "await tx.query('SELECT 1');"
         },
         {
           "file": "transaction-membership.ts",
           "line": 34,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "other",
           "sourceLine": "await other.query('SELECT 1');"
         },
         {
           "file": "transaction-membership.ts",
           "line": 38,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "if (flag) await tx.query('SELECT 1');"
         },
         {
           "file": "transaction-membership.ts",
           "line": 39,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "await tx.query('SELECT $2', [...keys, key]);"
         },
         {
           "file": "transaction-membership.ts",
           "line": 4,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "await tx.query('SELECT $1', [key]);"
         },
         {
           "file": "transaction-membership.ts",
           "line": 5,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "await tx.query('SELECT $1', [key]);"
         },
         {
           "file": "transaction-membership.ts",
           "line": 9,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "await tx.query('SELECT $1', [key]);"
         },
@@ -4938,30 +5041,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "transaction-resource-gate-legacy.ts",
           "line": 8,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "stable",
           "sourceLine": "await stable.query('SELECT $1', [id]);"
         },
         {
           "file": "transaction-resource-gate.ts",
           "line": 4,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "await tx.query('SELECT $1', [id]);"
         },
         {
           "file": "transaction-resource-gate.ts",
           "line": 6,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "other",
           "sourceLine": "await other.query('SELECT $1', [id]);"
         },
         {
           "file": "transaction-resource-gate.ts",
           "line": 8,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "stable",
           "sourceLine": "await stable.query('SELECT $1', [id]);"
         },
         {
           "file": "transaction-resource-options.ts",
           "line": 12,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "await tx.query('SELECT $1', [key]);"
         },
@@ -4974,18 +5082,21 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "transaction-resource-options.ts",
           "line": 4,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "await tx.query('SELECT $1', [key]);"
         },
         {
           "file": "transaction-resource-options.ts",
           "line": 9,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "await tx.query('SELECT $1', [key]);"
         },
         {
           "file": "transaction-variants.ts",
           "line": 5,
+          "reason": "openTransaction: missing declaration of openTransaction from @example/db",
           "receiver": "tx",
           "sourceLine": "await tx.query(sql, [id]);"
         },

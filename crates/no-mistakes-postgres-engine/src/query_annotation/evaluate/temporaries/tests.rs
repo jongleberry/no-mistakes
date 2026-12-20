@@ -1,4 +1,4 @@
-use super::{retain, FxHashSet, TransientRoot, Value};
+use super::{retain, TransientRoot, Value};
 
 #[test]
 fn shared_temporary_containers_keep_each_heap_identity_once() {
@@ -15,9 +15,9 @@ fn shared_temporary_containers_keep_each_heap_identity_once() {
     }
     let value = Value::Promise(Box::new(Value::Evaluated(Box::new(value), true)));
     let mut roots = Vec::new();
-    let mut visited = FxHashSet::default();
-    retain(&value, &mut roots, &mut visited);
-    assert_eq!(visited.len(), 13);
+    retain(&value, &mut roots);
+    roots.clear();
+    retain(&value, &mut roots);
     assert_eq!(roots.len(), 2);
     assert!(matches!(roots[0], TransientRoot::Argument(8)));
     assert!(matches!(roots[1], TransientRoot::Builder(7)));
@@ -37,8 +37,26 @@ fn scalar_temporary_containers_do_not_allocate_root_entries() {
         value = Value::Aggregate(vec![value.clone(), value].into());
     }
     let mut roots = Vec::new();
-    let mut visited = FxHashSet::default();
-    retain(&value, &mut roots, &mut visited);
+    retain(&value, &mut roots);
     assert_eq!(roots.capacity(), 0);
-    assert_eq!(visited.capacity(), 0);
+}
+
+#[test]
+fn projection_tracks_copy_on_write_and_in_place_changes() {
+    let original = Value::Object(vec![Value::Array(1)].into());
+    let mut roots = Vec::new();
+    retain(&original, &mut roots);
+    let Value::Object(mut changed) = original.clone() else {
+        unreachable!()
+    };
+    assert_eq!(
+        changed.projection(|| unreachable!()),
+        &[TransientRoot::Argument(1)]
+    );
+    changed[0] = Value::Arguments(2);
+    retain(&Value::Object(changed.clone()), &mut roots);
+    changed[0] = Value::Arguments(3);
+    retain(&Value::Object(changed), &mut roots);
+    retain(&original, &mut roots);
+    assert_eq!(roots, [1, 2, 3, 1].map(TransientRoot::Argument));
 }

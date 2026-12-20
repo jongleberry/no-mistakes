@@ -194,3 +194,36 @@ fn nextjs_fact_eligibility_json_matches_snapshot() {
         ],
     );
 }
+
+#[test]
+fn nextjs_no_interrupt_below_loading_json_matches_snapshot() {
+    assert_saved_fixture(
+        "nextjs_no_interrupt_below_loading",
+        &[c(
+            "routes",
+            "nextjs-no-interrupt-below-loading",
+            "check.yml",
+        )],
+    );
+}
+
+#[test]
+fn nextjs_no_interrupt_below_loading_partial_snapshot() {
+    let reports = super::check_json_snapshot::assert_saved_fixture_report(
+        "nextjs_no_interrupt_below_loading_partial",
+        &[c(
+            "partial",
+            "nextjs-no-interrupt-below-loading-partial",
+            "check.yml",
+        )],
+        &[],
+        &[],
+    );
+    let incomplete = &reports["partial"]["report"]["incomplete"];
+    assert_eq!(incomplete[0]["file"], "web/broken.ts", "{incomplete}");
+    assert_eq!(
+        incomplete[0]["consumer"],
+        "nextjs-no-interrupt-below-loading"
+    );
+    assert_eq!(incomplete.as_array().unwrap().len(), 1);
+}

@@ -31,7 +31,7 @@ fn earlier_predicate_survives_an_empty_final_catalog() {
     statements.path = first.path.clone();
     let options = compile_options(&Options::default()).unwrap();
     let (evaluation, _) =
-        Evaluation::prepare(&[&first, &last], &options, |_, _, _, _| unreachable!());
+        Evaluation::prepare(&[&first, &last], &options, &[], |_, _, _, _| unreachable!());
     let mut lines = Vec::new();
     evaluation.unwrap().evaluate(
         "01.sql",

@@ -11,7 +11,14 @@ pub fn compile_options(opts: &Options) -> Result<CompiledOptions> {
         Some(values) => validate::unique_names(values, "functions", "function")?,
     };
     let (where_clause, join_clause, order_clause) = validate::clauses(opts.clauses.as_deref())?;
+    let mut paths = opts.schema_catalog_paths.clone();
+    if !opts.schema_catalog_path.trim().is_empty() {
+        paths.push(opts.schema_catalog_path.clone());
+    }
+    paths.sort();
+    paths.dedup();
     Ok(CompiledOptions {
+        schema_catalog_paths: paths,
         schema: PostgresSchemaOptions {
             sql_include: no_mistakes_postgres_sql::sql_include_policy::effective_sql_include(
                 &opts.sql_include,

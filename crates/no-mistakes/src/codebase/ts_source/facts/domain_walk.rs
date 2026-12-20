@@ -64,7 +64,7 @@ impl DomainCallVisitor<'_, '_> {
         }
         if self.collect_trpc {
             if let Some(path) = procedure_path_from_call(call) {
-                self.hits.trpc_calls.push(TrpcCallFact { path });
+                self.hits.trpc_calls.push(path);
             }
         }
         if self.collect_call_sites {

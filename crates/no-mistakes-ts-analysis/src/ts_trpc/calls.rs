@@ -3,38 +3,55 @@ use oxc_ast::ast::{CallExpression, Expression};
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct TrpcCallFact {
     pub path: String,
+    pub receiver: Option<String>,
 }
 
 pub fn finish_trpc_calls(calls: &mut Vec<TrpcCallFact>) {
-    calls.sort_by(|left, right| left.path.cmp(&right.path));
-    calls.dedup_by(|left, right| left.path == right.path);
+    calls.sort_by(|left, right| (&left.path, &left.receiver).cmp(&(&right.path, &right.receiver)));
+    calls.dedup();
 }
 
-pub fn procedure_path_from_call(call: &CallExpression<'_>) -> Option<String> {
+pub fn procedure_path_from_call(call: &CallExpression<'_>) -> Option<TrpcCallFact> {
     let Expression::StaticMemberExpression(terminal) = &call.callee else {
         return None;
     };
     if !matches!(
         terminal.property.name.as_str(),
-        "query" | "mutate" | "mutation"
+        "query"
+            | "mutate"
+            | "mutation"
+            | "subscribe"
+            | "subscription"
+            | "useQuery"
+            | "useMutation"
+            | "useSuspenseQuery"
+            | "useInfiniteQuery"
     ) {
         return None;
     }
     let mut segments = Vec::new();
     let mut current = &terminal.object;
-    loop {
+    let receiver = loop {
         match current {
             Expression::StaticMemberExpression(member) => {
                 segments.push(member.property.name.to_string());
                 current = &member.object;
             }
-            Expression::Identifier(_) => break,
+            Expression::Identifier(id) => break id.name.to_string(),
             _ => return None,
         }
-    }
-    if segments.len() < 2 {
+    };
+    if segments.is_empty() {
         return None;
     }
     segments.reverse();
-    Some(segments.join("."))
+    let restricted = segments.len() == 1
+        || !matches!(
+            terminal.property.name.as_str(),
+            "query" | "mutation" | "mutate"
+        );
+    Some(TrpcCallFact {
+        path: segments.join("."),
+        receiver: restricted.then_some(receiver),
+    })
 }

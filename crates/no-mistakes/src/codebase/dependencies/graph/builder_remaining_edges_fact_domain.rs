@@ -90,7 +90,7 @@ fn collect_fact_domain_remaining_edges(
     Ok(FactDomainRemainingEdges {
         routes,
         queues,
-        trpc: collect_trpc_edges_for_plan(edge_inputs, facts),
+        trpc: collect_trpc_edges_for_plan(edge_inputs, facts, resolver),
         http_process,
         react,
         resources: resources?,

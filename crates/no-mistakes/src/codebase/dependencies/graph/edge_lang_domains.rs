@@ -124,6 +124,7 @@ fn reference_target_allowed(file: &LangFileFacts, target: &LangFileFacts, refere
     if target.module.as_deref().is_some_and(|module| {
         file.imports
             .iter()
+            .chain(file.path_modules.iter())
             .any(|import| import_reaches_module(import, module, reference))
     }) {
         return true;

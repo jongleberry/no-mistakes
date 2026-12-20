@@ -40,13 +40,25 @@ pub fn run_rules_check(
         },
     );
     let (output, warning) = rules_output(result);
+    // A skipped Go file can hide a transaction even when other files are clean.
+    let analysis_warnings = output
+        .findings
+        .iter()
+        .chain(&output.advisories)
+        .filter(|finding| {
+            finding.rule == "queue-no-enqueue-in-transaction"
+                && finding.target.as_deref() == Some("unanalyzable")
+                && finding.file.ends_with(".go")
+        })
+        .map(|finding| format!("{}: {}", finding.file, finding.message))
+        .collect();
     Ok(CheckTask {
         findings: output.findings,
         pre_suppressed: output.suppressed,
         react_suppression_targets: Vec::new(),
         suppression_sources: output.suppression_sources,
         advisories: output.advisories,
-        analysis_warnings: Vec::new(),
+        analysis_warnings,
         warning,
         duration,
     })

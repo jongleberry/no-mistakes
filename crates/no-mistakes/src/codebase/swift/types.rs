@@ -38,6 +38,7 @@ pub(crate) struct SwiftFileFacts {
     pub imports: Vec<String>,
     pub declarations: Vec<String>,
     pub declaration_lines: Vec<u32>,
+    pub declaration_kinds: Vec<&'static str>,
     pub references: Vec<String>,
     pub helper_calls: Vec<String>,
     pub endpoint_paths: Vec<String>,

@@ -1,4 +1,5 @@
 use super::{CallSite, CallSitesArgs, CallSitesReport};
+use crate::codebase::queries::lang_refs::{CallSiteRows, PreparedLangContext};
 use anyhow::Result;
 
 pub(super) fn from_args(args: &CallSitesArgs) -> Result<Option<CallSitesReport>> {
@@ -11,6 +12,26 @@ pub(super) fn from_args(args: &CallSitesArgs) -> Result<Option<CallSitesReport>>
     else {
         return Ok(None);
     };
+    Ok(Some(to_report(rows, &args.export_name)))
+}
+
+pub fn from_prepared(
+    file: &std::path::Path,
+    export_name: &str,
+    prepared: PreparedLangContext<'_>,
+) -> Result<Option<CallSitesReport>> {
+    let Some(rows) = crate::codebase::queries::lang_refs::language_call_rows_with_prepared(
+        file,
+        export_name,
+        prepared,
+    )?
+    else {
+        return Ok(None);
+    };
+    Ok(Some(to_report(rows, export_name)))
+}
+
+fn to_report(rows: CallSiteRows, export_name: &str) -> CallSitesReport {
     let call_sites = rows
         .sites
         .into_iter()
@@ -24,10 +45,10 @@ pub(super) fn from_args(args: &CallSitesArgs) -> Result<Option<CallSitesReport>>
             reference_only: true,
         })
         .collect();
-    Ok(Some(CallSitesReport {
+    CallSitesReport {
         file: rows.file,
-        export: args.export_name.clone(),
+        export: export_name.to_string(),
         call_sites,
         diagnostics: std::sync::Arc::new(rows.diagnostics),
-    }))
+    }
 }

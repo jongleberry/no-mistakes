@@ -248,3 +248,10 @@ Read it before configuring the rule.
 - [`postgres-grouping-not-aggregation`](references/rules/postgres-grouping-not-aggregation.md)
 - [`github-actions-pinned-hash`](references/rules/github-actions-pinned-hash.md)
 - [`github-actions-download-integrity`](references/rules/github-actions-download-integrity.md)
+
+For a generated bundle beside source, set top-level
+`valueFlowExclude: ["src/vendor.min.js"]` in the check YAML only if incomplete
+graph results are acceptable. List exact root-relative files. Globs do not
+match. The default is empty. Check `incomplete` and `warnings` in JSON and
+remove the entry to restore full caller evidence. Prefer narrowing discovery
+when the entire generated directory is unnecessary.

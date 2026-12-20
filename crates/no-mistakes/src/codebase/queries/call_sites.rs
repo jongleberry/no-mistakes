@@ -72,6 +72,7 @@ mod language;
 pub mod prepared;
 mod sites;
 
+pub use language::from_prepared as language_report_with_prepared;
 pub use sites::PreparedCallSitesProjection;
 
 fn compute(args: &CallSitesArgs) -> Result<CallSitesReport> {

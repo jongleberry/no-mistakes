@@ -7,21 +7,20 @@ use super::{
     normalize_path, project_static::parse_with_sources, resolve_msbuild_path, DotnetConfigProject,
     DotnetProjectFacts,
 };
+use crate::codebase::ts_source::SourceStore;
+use std::process::Command;
 
 pub(in crate::codebase::dotnet) fn parse_project(
     root: &Path,
     all_files: &[PathBuf],
     config: &DotnetConfigProject,
-    sources: Option<&crate::codebase::ts_source::SourceStore>,
+    sources: Option<&SourceStore>,
 ) -> (Option<DotnetProjectFacts>, Vec<String>) {
     let root = normalize_path(root);
     let project_path = normalize_path(&crate::config::resolve(&root, Path::new(&config.project)));
     let project_dir = project_path.parent().unwrap_or(&root).to_path_buf();
     let mut warnings = Vec::new();
-    let source = match crate::codebase::ts_source::SourceStore::read_prepared_or_open(
-        sources,
-        &project_path,
-    ) {
+    let source = match SourceStore::read_prepared_or_open(sources, &project_path) {
         Ok(source) => source,
         Err(error) => {
             warnings.push(format!(
@@ -103,17 +102,15 @@ pub(in crate::codebase::dotnet) fn evaluate_project_with_program(
     )
 }
 
-pub(in crate::codebase::dotnet) fn msbuild_command(
-    project_path: &Path,
-    program: &str,
-) -> std::process::Command {
-    let mut command = std::process::Command::new(program);
+pub(in crate::codebase::dotnet) fn msbuild_command(project_path: &Path, program: &str) -> Command {
+    let mut command = Command::new(program);
     command
-        .arg("msbuild")
+        .args(["msbuild", "-nodeReuse:false"])
         .arg(project_path)
         .arg("-getProperty:AssemblyName,RootNamespace,IsTestProject,TargetFramework,TargetFrameworks,DefineConstants")
         .arg("-getItem:Compile,ProjectReference,PackageReference")
-        .current_dir(project_path.parent().unwrap_or_else(|| Path::new(".")));
+        .env("MSBUILDDISABLENODEREUSE", "1")
+        .current_dir(project_path.parent().unwrap_or(Path::new(".")));
     command
 }
 

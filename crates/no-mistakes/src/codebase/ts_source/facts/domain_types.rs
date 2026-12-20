@@ -7,6 +7,7 @@ use std::sync::Arc;
 pub struct TsFactContext {
     pub(crate) literal_targets:
         Arc<HashMap<PathBuf, crate::codebase::ts_source::facts::literal_sets::Targets>>,
+    pub value_flow_exclude: Arc<std::collections::BTreeSet<PathBuf>>,
     pub root: PathBuf,
     pub backend_route_extractors: Vec<BackendRouteExtractor>,
     pub queue_factory_specifier: Option<String>,

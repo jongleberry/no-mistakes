@@ -90,6 +90,10 @@ impl PreparedScopePlan {
         if check.is_some() {
             check_plan.include(report_plan.clone());
         }
+        // callSites requests value flow independently of graph edges. Keep check-only exclusions local.
+        if build_plan.calls || report_plan.graph.call_sites {
+            check_plan.graph_context.value_flow_exclude = Default::default();
+        }
         let playwright = prepare_playwright_views(options, &traversal, check.as_ref())?;
         let mut files = check
             .as_ref()

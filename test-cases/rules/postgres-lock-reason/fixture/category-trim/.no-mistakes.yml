@@ -1,0 +1,8 @@
+rules:
+  - rule: postgres-lock-reason
+    scope: repository
+    severity: error
+    include: ["**/*.sql"]
+    options:
+      executorNames: []
+      sqlInclude: ["**/*.sql"]

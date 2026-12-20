@@ -116,3 +116,54 @@ fn reason_status_merge_and_multi_tag_parsing_cover_all_branches() {
         assert!(!reason_message("a.sql", 1, "for-update", status, "lock-reason").is_empty());
     }
 }
+
+#[test]
+fn category_trim_matches_order_and_ux_without_accepting_other_values() {
+    for text in [
+        "lock-reason: prevents: deadlock; writer: rename; category: order.",
+        "lock-reason: prevents: deadlock; writer: rename; category: order |",
+        "lock-reason: prevents: deadlock; writer: rename; category: (order)",
+        "lock-reason: prevents: deadlock; writer: rename; category: \"order\"",
+        "lock-reason: prevents: deadlock; writer: rename; category: | order |",
+    ] {
+        assert_eq!(
+            parse_reason_text("lock-reason:", text),
+            ReasonStatus::MissingOther,
+            "{text}"
+        );
+    }
+
+    assert_eq!(
+        parse_reason_text(
+            "lock-reason:",
+            "lock-reason: prevents: deadlock; writer: updateParent; category: order | other: fn_project"
+        ),
+        ReasonStatus::Valid
+    );
+
+    for text in [
+        "lock-reason: prevents: slow response; writer: checkout; category: ux.",
+        "lock-reason: prevents: slow response; writer: checkout; category: ux |",
+    ] {
+        assert_eq!(
+            parse_reason_text("lock-reason:", text),
+            ReasonStatus::Ux,
+            "{text}"
+        );
+    }
+
+    for text in [
+        "lock-reason: prevents: deadlock; writer: rename; category: order-only",
+        "lock-reason: prevents: deadlock; writer: rename; category: order | extra note",
+        "lock-reason: prevents: deadlock; writer: rename; category: order/ux",
+        "lock-reason: prevents: slow response; writer: checkout; category: ux-hint",
+        "lock-reason: prevents: deadlock; writer: rename; category: _order_",
+        "lock-reason: prevents: deadlock; writer: rename; category: ...",
+    ] {
+        assert_eq!(
+            parse_reason_text("lock-reason:", text),
+            ReasonStatus::Valid,
+            "{text}"
+        );
+    }
+}

@@ -10,6 +10,7 @@ use std::{
 /// Immutable snapshots share nested values until a container is written.
 struct Data {
     values: Vec<Value>,
+    projection: OnceLock<Box<[super::temporaries::TransientRoot]>>,
     contains_reference: OnceLock<bool>,
     environments: OnceLock<FxHashSet<Environment>>,
     contains_arguments: OnceLock<bool>,
@@ -18,6 +19,7 @@ impl Clone for Data {
     fn clone(&self) -> Self {
         Self {
             values: self.values.clone(),
+            projection: OnceLock::new(),
             contains_reference: OnceLock::new(),
             environments: OnceLock::new(),
             contains_arguments: OnceLock::new(),
@@ -37,6 +39,15 @@ impl PartialEq for Values {
 impl Eq for Values {}
 
 impl Values {
+    // Only direct identities belong to the snapshot. Reachability through
+    // mutable heaps and frames is resolved afresh by the current evaluator.
+    pub(super) fn projection(
+        &self,
+        build: impl FnOnce() -> Box<[super::temporaries::TransientRoot]>,
+    ) -> &[super::temporaries::TransientRoot] {
+        self.0.projection.get_or_init(build)
+    }
+
     pub(super) fn identity(&self) -> *const () {
         Arc::as_ptr(&self.0).cast()
     }
@@ -57,6 +68,7 @@ impl From<Vec<Value>> for Values {
     fn from(values: Vec<Value>) -> Self {
         Self(Arc::new(Data {
             values,
+            projection: OnceLock::new(),
             contains_reference: OnceLock::new(),
             environments: OnceLock::new(),
             contains_arguments: OnceLock::new(),
@@ -73,6 +85,7 @@ impl Deref for Values {
 impl DerefMut for Values {
     fn deref_mut(&mut self) -> &mut Self::Target {
         let data = Arc::make_mut(&mut self.0);
+        data.projection.take();
         data.contains_reference.take();
         data.environments.take();
         data.contains_arguments.take();

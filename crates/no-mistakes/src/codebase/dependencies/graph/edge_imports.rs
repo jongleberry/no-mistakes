@@ -142,3 +142,4 @@ fn collect_workspace_edges(
         })
         .collect()
 }
+include!("edge_import_meta_glob.rs");

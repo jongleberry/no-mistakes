@@ -8,15 +8,14 @@ use std::path::PathBuf;
 
 impl NoMistakesConfig {
     pub fn queue_factory_roles(&self) -> QueueFactoryRoles {
-        self.queues
-            .factories
-            .clone()
-            .with_project_wait_scopes_from(self.projects.values().map(|project| {
-                (
-                    project.root.as_deref(),
-                    project.queues.wait_scopes.as_slice(),
-                )
-            }))
+        let mut roles = self.queues.factories.clone();
+        roles.single_flight.clone_from(&self.queues.single_flight);
+        roles.with_project_wait_scopes_from(self.projects.values().map(|project| {
+            (
+                project.root.as_deref(),
+                project.queues.wait_scopes.as_slice(),
+            )
+        }))
     }
 
     pub fn rule_applications<'a>(&'a self, rule_id: &str) -> Vec<&'a RuleDef> {

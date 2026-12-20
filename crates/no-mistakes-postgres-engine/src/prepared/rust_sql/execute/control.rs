@@ -162,12 +162,6 @@ fn merged(left: &Checkpoint, right: &Checkpoint) -> Checkpoint {
     }
 }
 
-pub(super) fn run_body(flow: &mut Flow, visit: impl FnOnce(&mut Flow)) {
-    let saved = (flow.dead, flow.may_exit);
-    flow.nested(visit);
-    (flow.dead, flow.may_exit) = saved;
-}
-
 pub(super) fn invoked(flow: &mut Flow, closure: &syn::ExprClosure) {
     flow.locals
         .push(crate::prepared::rust_sql::bindings::Bindings::closure(
@@ -176,7 +170,7 @@ pub(super) fn invoked(flow: &mut Flow, closure: &syn::ExprClosure) {
     let names = closure.inputs.iter().flat_map(super::mutations::bindings);
     flow.scopes
         .push(names.map(|name| (name, Handle::Unknown)).collect());
-    run_body(flow, |flow| flow.visit_expr(&closure.body));
+    flow.run_body(|flow| flow.visit_expr(&closure.body));
     flow.scopes.pop();
     flow.locals.pop();
 }

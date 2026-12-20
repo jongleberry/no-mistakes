@@ -120,15 +120,16 @@ fn collect_import_edges_for_core(
     if !edge_inputs.plan.imports {
         return ImportPass::default();
     }
-    collect_import_edges(
+    let mut pass = collect_import_edges(
         parsed_imports,
         resolver,
         workspace,
         edge_inputs.graph_files,
         &edge_inputs.interner,
-    )
+    );
+    append_glob_edges(edge_inputs, parsed_imports, &mut pass);
+    pass
 }
-
 fn collect_route_import_edges_for_core(
     edge_inputs: &GraphEdgeBuildInputs<'_>,
     facts: Option<&dyn TsFactLookup>,

@@ -29,6 +29,27 @@ impl Module {
         }
     }
 
+    /// Local names bound by value imports from the configured executor module.
+    pub(super) fn configured_value_imports<'a>(
+        &'a self,
+        options: &super::EmbeddedSqlOptions,
+    ) -> Vec<&'a str> {
+        self.values
+            .iter()
+            .filter(|(_, ty)| {
+                matches!(
+                    ty,
+                    Type::Import(source, _)
+                        if crate::embedded::scoped_bindings::from_configured_module(
+                            source,
+                            &options.import_specifier,
+                        )
+                )
+            })
+            .map(|(name, _)| name.as_str())
+            .collect()
+    }
+
     fn value(&mut self, name: &str, ty: Type, exported: bool) {
         self.values.insert(name.to_string(), ty);
         if exported {

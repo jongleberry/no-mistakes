@@ -14,6 +14,7 @@ pub(super) const GRAPH_CONSUMERS: &[&str] = &[
     FORBIDDEN_DEPENDENCIES,
     REQUIRED_ENTRYPOINT_REACHABILITY,
     crate::codebase::rules::NO_CROSS_PACKAGE_RELATIVE_IMPORTS,
+    crate::codebase::rules::NEXTJS_NO_INTERRUPT_BELOW_LOADING,
     crate::codebase::rules::TEST_CORRESPONDENCE,
     UNCONSTRUCTED_ERROR_CLASS,
     crate::codebase::rules::cross_module::NEVER_REEXPORTS,

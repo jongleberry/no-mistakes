@@ -453,3 +453,21 @@ and aggregate programmatic reports, so repeated analyses retain identical order.
 
 Configured returned enqueue callables inside workers also preserve the
 `self-dedup-enqueue` check when they reuse the active job's id.
+
+## Single-flight ordering
+
+Declare the exact import specifier and exports in the top-level queue policy.
+
+```yaml
+queues:
+  singleFlight:
+    "@fixture/maintenance": [sweep]
+```
+
+Run `no-mistakes queues check --format json`. For `single-flight-ordering`,
+use one queue and one ordering key for both enqueues or separate the state they own.
+The check matches direct named or default imports, including aliases, in
+inline processors inside named `switch (job.name)` cases, including fall-through. It compares
+static keys on `.add` and configured enqueue calls with inline options and
+literal concurrency one. It skips indirect wrappers, unresolved keys and
+bulk jobs. Omit the declaration for independent per-entity sweeps.

@@ -50,11 +50,16 @@ impl<'ast> Visit<'ast> for Flow<'_> {
         self.scopes.push(std::collections::BTreeMap::new());
         let dead = self.dead;
         self.dead = false;
-        for stmt in &block.stmts {
+        for (index, stmt) in block.stmts.iter().enumerate() {
             if self.dead {
                 break;
             }
-            self.visit_stmt(stmt);
+            if let Some(local) = super::deferred::unused(self, stmt, &block.stmts[index + 1..]) {
+                super::control::deferred(self, |flow| syn::visit::visit_local(flow, local));
+                self.bind_local(local);
+            } else {
+                self.visit_stmt(stmt);
+            }
         }
         let ended = self.dead;
         self.dead = dead || ended;
@@ -127,7 +132,12 @@ impl<'ast> Visit<'ast> for Flow<'_> {
                 return super::control::invoked(self, closure);
             }
         }
-        if self.in_fn && !self.dead && is_drop(self, call) {
+        if self.in_fn && !self.dead && super::deferred::is_drop(self, call) {
+            if let Some(body @ (Expr::Closure(_) | Expr::Async(_))) =
+                call.args.first().map(super::place::peel_paren)
+            {
+                return super::control::deferred(self, |flow| flow.visit_expr(body));
+            }
             if let Some(arg) = call.args.first().and_then(super::scope::moved_name) {
                 if let Some(Handle::Transaction { id, .. }) =
                     super::scope::lookup(&self.scopes, &arg)
@@ -160,14 +170,13 @@ impl<'ast> Visit<'ast> for Flow<'_> {
     }
 
     fn visit_expr_closure(&mut self, expr: &'ast ExprClosure) {
-        self.locals
-            .push(crate::prepared::rust_sql::bindings::Bindings::closure(expr));
-        super::control::deferred(self, |flow| syn::visit::visit_expr_closure(flow, expr));
-        self.locals.pop();
+        super::control::isolate(self, |flow| super::control::invoked(flow, expr));
     }
 
     fn visit_expr_async(&mut self, expr: &'ast ExprAsync) {
-        super::control::deferred(self, |flow| syn::visit::visit_expr_async(flow, expr));
+        super::control::isolate(self, |flow| {
+            super::control::run_body(flow, |flow| flow.visit_block(&expr.block))
+        });
     }
 
     fn visit_expr_binary(&mut self, expr: &'ast ExprBinary) {
@@ -181,16 +190,4 @@ impl<'ast> Visit<'ast> for Flow<'_> {
         syn::visit::visit_expr_binary(self, expr);
         super::control::compound_assign(self, expr);
     }
-}
-
-fn is_drop(flow: &Flow<'_>, call: &ExprCall) -> bool {
-    let Some(path) = crate::prepared::rust_sql::callee::path(&call.func) else {
-        return false;
-    };
-    let Some(name) = path.get_ident() else {
-        return false;
-    };
-    name == "drop"
-        && !flow.locals.iter().any(|scope| scope.shadows("drop"))
-        && crate::prepared::rust_sql::resolve(&flow.bindings, &flow.locals, path, false).is_none()
 }

@@ -25,6 +25,29 @@ fn non_ts_batch_reports(root: &Path, reports: Value) -> (Vec<Value>, [Option<u64
 
 #[test]
 fn non_ts_analyze_project_matches_cli_and_standalone_napi() {
+    // Nine independent requests would each start MSBuild for both projects.
+    // Exercise the static project reader consistently, without changing PATH
+    // for sibling tests or depending on the host SDK.
+    const CHILD: &str = "NO_MISTAKES_STATIC_PARITY_CHILD";
+    if std::env::var_os(CHILD).is_none() {
+        let output = std::process::Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "analyze_project::domain_parity_tests::non_ts_analyze_project_matches_cli_and_standalone_napi",
+            ])
+            .env(CHILD, "1")
+            .env("PATH", non_ts_symbols_root())
+            .output()
+            .unwrap();
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        assert!(
+            output.status.success() && stdout.contains("1 passed"),
+            "{stdout}{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        return;
+    }
+
     use no_mistakes::cli::Format;
     use no_mistakes::codebase::queries::call_sites::{run_json as call_json, CallSitesArgs};
     use no_mistakes::codebase::queries::dead_exports::{run_json as dead_json, DeadExportsArgs};

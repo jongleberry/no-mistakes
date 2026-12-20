@@ -143,6 +143,7 @@ fn coverage_helpers_handle_unresolved_and_reexport_edges() {
                              is_require: false,
                         }],
                         imports: Vec::new(),
+                        incomplete_cjs_exports: false,
                     })),
                     ..Default::default()
                 },
@@ -198,6 +199,7 @@ fn coverage_helpers_handle_unresolved_and_reexport_edges() {
                             },
                         ],
                         imports: Vec::new(),
+                        incomplete_cjs_exports: false,
                     })),
                     ..Default::default()
                 },
@@ -218,6 +220,7 @@ fn coverage_helpers_handle_unresolved_and_reexport_edges() {
                              is_require: false,
                         }],
                         imports: Vec::new(),
+                        incomplete_cjs_exports: false,
                     })),
                     ..Default::default()
                 },
@@ -286,6 +289,7 @@ fn coverage_helpers_handle_unresolved_and_reexport_edges() {
                              is_require: false,
                         }],
                         imports: Vec::new(),
+                        incomplete_cjs_exports: false,
                     })),
                     ..Default::default()
                 },

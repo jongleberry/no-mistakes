@@ -77,6 +77,7 @@ fn symbol_edges_reject_workspace_targets_outside_visible_files() {
                 is_require: false,
             },
         ],
+        incomplete_cjs_exports: false,
     };
     let mut facts = TsFactMap::new();
     facts.insert(
@@ -111,6 +112,7 @@ fn symbol_edges_reject_workspace_targets_outside_visible_files() {
                      is_require: false,
                 }],
                 imports: vec![],
+                incomplete_cjs_exports: false,
             })),
             ..TsFileFacts::default()
         },

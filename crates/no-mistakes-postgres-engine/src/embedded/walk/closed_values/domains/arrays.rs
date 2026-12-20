@@ -43,20 +43,30 @@ impl ScopeVisitor<'_> {
                 let Some(init) = item.init.as_ref().map(unwrap_ts_wrappers) else {
                     continue;
                 };
-                if let Expression::CallExpression(_) = init {
+                if let Expression::CallExpression(call) = init {
                     let ctx = Ctx::new(&speculative, source);
-                    if let Ok(values) = derived::expression_values(init, &ctx) {
-                        let name = name.name.to_string();
-                        for (span, root) in ctx.receiver_reads() {
-                            uses.safe.insert(span);
-                            spreads.push((name.clone(), root));
+                    let values = match derived::expression_values(init, &ctx) {
+                        Ok(values) => values,
+                        Err(reason) => {
+                            if matches!(unwrap_ts_wrappers(&call.callee),
+                                Expression::StaticMemberExpression(member)
+                                if matches!(member.property.name.as_str(), "filter" | "map" | "flatMap"))
+                            {
+                                domains.reasons.insert(name.name.to_string(), reason);
+                            }
+                            continue;
                         }
-                        if matches!(stmt, Statement::ExportDeclaration(_)) {
-                            domains.exported.insert(name.clone());
-                        }
-                        speculative.insert(name.clone(), values);
-                        candidates.push((name, init, None, false));
+                    };
+                    let name = name.name.to_string();
+                    for (span, root) in ctx.receiver_reads() {
+                        uses.safe.insert(span);
+                        spreads.push((name.clone(), root));
                     }
+                    if matches!(stmt, Statement::ExportDeclaration(_)) {
+                        domains.exported.insert(name.clone());
+                    }
+                    speculative.insert(name.clone(), values);
+                    candidates.push((name, init, None, false));
                 } else if let Expression::ArrayExpression(array) = init {
                     let name = name.name.to_string();
                     if matches!(stmt, Statement::ExportDeclaration(_))

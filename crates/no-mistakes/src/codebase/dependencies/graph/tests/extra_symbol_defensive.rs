@@ -47,7 +47,7 @@ fn symbol_edge_helpers_cover_defensive_symbol_branches() {
         TsFileFacts {
             symbols: Some(std::sync::Arc::new(FileSymbols {
                 exports: vec![non_reexport.clone()],
-                imports: vec![],
+                ..FileSymbols::default()
             })),
             ..TsFileFacts::default()
         },
@@ -83,7 +83,7 @@ fn symbol_edge_helpers_cover_defensive_symbol_branches() {
 
     let direct_symbols = FileSymbols {
         exports: vec![non_reexport],
-        imports: vec![],
+        ..FileSymbols::default()
     };
     let direct_inputs = ExportEdgeInputs {
         path: &current,
@@ -131,7 +131,7 @@ fn symbol_edge_helpers_cover_defensive_symbol_branches() {
                     is_type_only: false,
                      is_require: false,
                 }],
-                imports: vec![],
+                ..FileSymbols::default()
             })),
             ..TsFileFacts::default()
         },
@@ -151,7 +151,7 @@ fn symbol_edge_helpers_cover_defensive_symbol_branches() {
                     is_type_only: false,
                      is_require: false,
                 }],
-                imports: vec![],
+                ..FileSymbols::default()
             })),
             ..TsFileFacts::default()
         },
@@ -187,7 +187,7 @@ fn symbol_edge_helpers_cover_defensive_symbol_branches() {
                     is_type_only: false,
                      is_require: false,
                 }],
-                imports: vec![],
+                ..FileSymbols::default()
             })),
             ..TsFileFacts::default()
         },
@@ -221,7 +221,7 @@ fn symbol_edge_helpers_cover_defensive_symbol_branches() {
                          is_require: false,
                     },
                 ],
-                imports: vec![],
+                ..FileSymbols::default()
             })),
             ..TsFileFacts::default()
         },
@@ -300,6 +300,7 @@ fn symbol_edge_helpers_cover_defensive_symbol_branches() {
                     line: 3,
                     is_type_only: false, is_require: false,
                 }],
+                ..FileSymbols::default()
             })),
             ..TsFileFacts::default()
         },
@@ -403,7 +404,7 @@ fn star_reexport_dense_cycle_completes_and_preserves_intermediate_provenance() {
     let make_facts = |exports| TsFileFacts {
         symbols: Some(std::sync::Arc::new(FileSymbols {
             exports,
-            imports: vec![],
+            ..FileSymbols::default()
         })),
         ..TsFileFacts::default()
     };

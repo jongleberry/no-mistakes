@@ -85,11 +85,62 @@ fn is_void_zero(expr: &Expression<'_>) -> bool {
         )
 }
 
-fn push_default_export_dedup(out: &mut FileSymbols, name: String, line: u32, is_type_only: bool) {
-    if out.exports.iter().any(|existing| existing.kind == ExportKind::Default) {
+#[derive(Default)]
+struct CjsExportState {
+    exports: Vec<Export>,
+    stubs: HashSet<String>,
+    exports_detached: bool,
+    incomplete: bool,
+}
+
+struct ObjectExportsOutcome {
+    emitted: bool,
+    unenumerable: bool,
+}
+
+enum CjsExportTarget {
+    ModuleRoot,
+    ExportsRoot,
+    ModuleNamed(String),
+    ExportsNamed(String),
+}
+
+fn classify_cjs_target(left: &AssignmentTarget<'_>, shadowed: &ShadowedCjs) -> Option<CjsExportTarget> {
+    match left.as_simple_assignment_target()? {
+        SimpleAssignmentTarget::AssignmentTargetIdentifier(id)
+            if id.name == "exports" && !shadowed.exports =>
+        {
+            Some(CjsExportTarget::ExportsRoot)
+        }
+        SimpleAssignmentTarget::StaticMemberExpression(member) => {
+            classify_cjs_member(&member.object, member.property.name.as_str(), shadowed)
+        }
+        SimpleAssignmentTarget::ComputedMemberExpression(member) => {
+            let prop = static_string_expr(&member.expression)?;
+            classify_cjs_member(&member.object, &prop, shadowed)
+        }
+        _ => None,
+    }
+}
+
+fn classify_cjs_member(object: &Expression<'_>, prop: &str, shadowed: &ShadowedCjs) -> Option<CjsExportTarget> {
+    if is_unshadowed_ident(object, "module", shadowed.module) && prop == "exports" {
+        return Some(CjsExportTarget::ModuleRoot);
+    }
+    if is_unshadowed_ident(object, "exports", shadowed.exports) {
+        return (prop != "__esModule").then(|| CjsExportTarget::ExportsNamed(prop.to_string()));
+    }
+    if is_unshadowed_module_exports(object, shadowed.module) {
+        return (prop != "__esModule").then(|| CjsExportTarget::ModuleNamed(prop.to_string()));
+    }
+    None
+}
+
+fn push_default_export_dedup(exports: &mut Vec<Export>, name: String, line: u32, is_type_only: bool) {
+    if exports.iter().any(|existing| existing.kind == ExportKind::Default) {
         return;
     }
-    out.exports.push(Export {
+    exports.push(Export {
         name,
         local: is_type_only.then(|| "default".to_string()),
         kind: ExportKind::Default,

@@ -70,6 +70,7 @@ fn mixed_legacy_success_keeps_standard_symbols_isolated() {
             is_require: false,
         }],
         imports: Vec::new(),
+        incomplete_cjs_exports: false,
     });
     let legacy = Arc::new(crate::codebase::ts_symbols::FileSymbols {
         exports: vec![crate::codebase::ts_symbols::Export {
@@ -81,6 +82,7 @@ fn mixed_legacy_success_keeps_standard_symbols_isolated() {
             is_require: false,
         }],
         imports: Vec::new(),
+        incomplete_cjs_exports: false,
     });
     let mut results = vec![Some(CheckFileFacts {
         ts: Arc::new(TsFileFacts {

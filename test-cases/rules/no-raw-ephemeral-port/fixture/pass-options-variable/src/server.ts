@@ -1,3 +1,5 @@
+import { overrides } from "./overrides";
+
 export function startWithSafeOptionsVariables(
   server: { listen(arg: number | { port: number }): void },
   externalOptions: { port: number; fetch: () => Response },
@@ -20,9 +22,16 @@ export function startWithSafeOptionsVariables(
   const base = { port: 0 };
   Bun.serve({ ...base, port: 3000, fetch });
 
+  const overriddenBunOptions = { port: 0, fetch, ...overrides };
+  Bun.serve(overriddenBunOptions);
+  Bun.serve({ port: 0, fetch, ...overrides });
+
   Bun.serve(externalOptions);
 
   const safeListenOptions = { port: 3000 };
   server.listen(safeListenOptions);
+  const overriddenListenOptions = { port: 0, ...overrides };
+  server.listen(overriddenListenOptions);
+  server.listen({ port: 0, ...overrides });
   server.listen(externalOptions);
 }

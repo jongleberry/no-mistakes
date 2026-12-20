@@ -78,52 +78,54 @@ impl<'a> ListenVisitor<'a, '_> {
     fn argument_is_ephemeral_port_object(&self, argument: &Argument<'a>) -> bool {
         argument
             .as_expression()
-            .is_some_and(|expr| self.object_expr_port_is_zero(expr, 0) == Some(true))
+            .is_some_and(|expr| self.object_expr_port(expr, 0) == ObjectPort::Known(true))
     }
 
     fn expression_is_ephemeral_port(&self, expr: &Expression<'a>, depth: u8) -> bool {
-        self.object_expr_port_is_zero(expr, depth) == Some(true)
+        self.object_expr_port(expr, depth) == ObjectPort::Known(true)
             || self.expression_is_numeric_zero(expr, depth)
     }
 
-    fn object_expr_port_is_zero(&self, expr: &Expression<'a>, depth: u8) -> Option<bool> {
+    fn object_expr_port(&self, expr: &Expression<'a>, depth: u8) -> ObjectPort {
         if depth >= MAX_DEPTH {
-            return None;
+            return ObjectPort::Unknown;
         }
         match unwrap_ts_wrappers(expr) {
-            Expression::ObjectExpression(object) => self.object_port_is_zero(object, depth + 1),
+            Expression::ObjectExpression(object) => self.object_port(object, depth + 1),
             Expression::Identifier(ident) => self
                 .bindings
                 .resolve_init(ident)
-                .and_then(|init| self.object_expr_port_is_zero(init, depth + 1)),
-            _ => None,
+                .map_or(ObjectPort::Unknown, |init| {
+                    self.object_expr_port(init, depth + 1)
+                }),
+            _ => ObjectPort::Unknown,
         }
     }
 
-    fn object_port_is_zero(&self, object: &ObjectExpression<'a>, depth: u8) -> Option<bool> {
+    fn object_port(&self, object: &ObjectExpression<'a>, depth: u8) -> ObjectPort {
         if depth >= MAX_DEPTH {
-            return None;
+            return ObjectPort::Unknown;
         }
-        let mut port_is_zero = None;
+        let mut port = ObjectPort::Absent;
         for property in &object.properties {
             match property {
                 ObjectPropertyKind::ObjectProperty(property) => {
                     if static_property_key_name(&property.key).as_deref() == Some("port") {
-                        port_is_zero =
-                            Some(self.expression_is_numeric_zero(&property.value, depth + 1));
+                        port = ObjectPort::Known(
+                            self.expression_is_numeric_zero(&property.value, depth + 1),
+                        );
                     }
                 }
                 ObjectPropertyKind::SpreadProperty(spread) => {
-                    if let Some(spread_port) =
-                        self.object_expr_port_is_zero(&spread.argument, depth + 1)
-                    {
-                        port_is_zero = Some(spread_port);
+                    match self.object_expr_port(&spread.argument, depth + 1) {
+                        ObjectPort::Absent => {}
+                        other => port = other,
                     }
                 }
                 ObjectPropertyKind::MethodProperty(_) => {}
             }
         }
-        port_is_zero
+        port
     }
 
     fn expression_is_numeric_zero(&self, expr: &Expression<'a>, depth: u8) -> bool {
@@ -141,6 +143,13 @@ impl<'a> ListenVisitor<'a, '_> {
             .resolve_init(ident)
             .is_some_and(|init| self.expression_is_numeric_zero(init, depth + 1))
     }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ObjectPort {
+    Absent,
+    Known(bool),
+    Unknown,
 }
 
 fn is_listen_callee(callee: &Expression<'_>) -> bool {

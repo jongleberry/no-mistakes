@@ -462,4 +462,12 @@ fn bun_binding_and_options_variable_edge_cases() {
         "const { other } = Bun;\nother({ port: 0 });\ngetObj().Bun.serve({ port: 0 });\nconst [x] = [1];\nlet y;\ngetObj().port = 1;\n[y] = [2];\nBun.serve({ fetch() {}, port: 3000 });\n"
     )
     .is_empty());
+    // Unresolved spread clears an earlier port: 0; resolved spread without port preserves it; later port decides.
+    assert_eq!(
+        ast_lines(
+            ts,
+            "const extra = { host: '127.0.0.1' };\nBun.serve({ port: 0, ...overrides });\nserver.listen({ port: 0, ...overrides });\nBun.serve({ port: 0, ...extra });\nBun.serve({ port: 0, ...overrides, port: 0 });\n"
+        ),
+        vec![4, 5]
+    );
 }

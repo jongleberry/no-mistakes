@@ -139,7 +139,15 @@ impl ScopeVisitor<'_> {
         let mut vals = Vals::default();
         let mut derived_sets = FxHashSet::default();
         for candidate in candidates {
-            if !unsafe_names.contains(&candidate.0) {
+            if unsafe_names.contains(&candidate.0) {
+                // Escaping the result does not make a completed projection impure.
+                // Discard its values and keep unknown calls in the effect set.
+                let ctx = Ctx::new(&speculative, source);
+                let _ = derived::expression_values(candidate.1, &ctx);
+                for end in ctx.take_projection_ends() {
+                    domains.reassigned.effects.remove(&end);
+                }
+            } else {
                 close(
                     candidate,
                     &mut vals,

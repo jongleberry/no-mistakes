@@ -1242,40 +1242,40 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "root.ts",
-          "line": 19,
-          "message": "root.ts:19: cannot resolve found because LOOKUP is not a closed set: exported root ROOT may have changed before the projection",
+          "line": 20,
+          "message": "root.ts:20: cannot resolve found because LOOKUP is not a closed set: exported root ROOT may have changed before the projection",
           "rule": "postgres-bounded-statements",
           "sourceLine": "return query(`SELECT id FROM a_votes WHERE ${found.column} = $1`, [1])",
           "target": "unanalyzable"
         },
         {
           "file": "root.ts",
-          "line": 25,
-          "message": "root.ts:25: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (found.column = 'id')",
+          "line": 26,
+          "message": "root.ts:26: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (found.column = 'id')",
           "rule": "postgres-bounded-statements",
           "sourceLine": "return query(`SELECT id FROM a_votes WHERE ${found.column} = $1`, [1])",
           "target": "table:a_votes"
         },
         {
           "file": "root.ts",
-          "line": 31,
-          "message": "root.ts:31: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (found.column = 'id')",
+          "line": 32,
+          "message": "root.ts:32: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (found.column = 'id')",
           "rule": "postgres-bounded-statements",
           "sourceLine": "return query(`SELECT id FROM a_votes WHERE ${found.column} = $1`, [1])",
           "target": "table:a_votes"
         },
         {
           "file": "root.ts",
-          "line": 37,
-          "message": "root.ts:37: cannot resolve found because LATE is not a closed set: exported root SECOND may have changed before the projection",
+          "line": 38,
+          "message": "root.ts:38: cannot resolve found because LATE is not a closed set: exported root SECOND may have changed before the projection",
           "rule": "postgres-bounded-statements",
           "sourceLine": "return query(`SELECT id FROM a_votes WHERE ${found.column} = $1`, [1])",
           "target": "unanalyzable"
         },
         {
           "file": "root.ts",
-          "line": 43,
-          "message": "root.ts:43: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (found.column = 'id')",
+          "line": 45,
+          "message": "root.ts:45: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (found.column = 'id')",
           "rule": "postgres-bounded-statements",
           "sourceLine": "return query(`SELECT id FROM a_votes WHERE ${found.column} = $1`, [1])",
           "target": "table:a_votes"

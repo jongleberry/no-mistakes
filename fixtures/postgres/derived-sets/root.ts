@@ -4,6 +4,7 @@ import { configure } from './config'
 export const FIRST = [{ table: 'a_votes', column: 'id' }]
 const PRIVATE = [{ table: 'a_votes', column: 'id' }]
 const EARLY = [...FIRST.map(c => ({ table: c.table, column: c.column }))]
+const NAMES = [...FIRST.map(c => c.table)]
 const AGAIN = [...FIRST.map(c => ({ table: c.table, column: c.column }))]
 export const ROOT = [{ table: 'a_votes', column: 'id' }]
 configure()
@@ -38,6 +39,7 @@ export async function readLate(table: string) {
 }
 
 export async function readAgain(table: string) {
+  console.log(NAMES)
   const found = AGAIN.find(c => c.table === table)
   if (!found) return
   return query(`SELECT id FROM a_votes WHERE ${found.column} = $1`, [1])

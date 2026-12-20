@@ -34,10 +34,7 @@ test(
   { skip: !compiled },
   async () => {
     const { check } = require("../index.js");
-    const root = join(
-      __dirname,
-      "../../../test-cases/rules/no-raw-ephemeral-port/fixture/native",
-    );
+    const root = join(__dirname, "../../../test-cases/rules/no-raw-ephemeral-port/fixture/native");
     const config = join(root, "../../configs/empty.yml");
     const report = await check({ root, config });
     assert.deepEqual(

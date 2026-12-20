@@ -121,39 +121,7 @@ fn trace_server_analysis<T>(
     }
 }
 
-fn print_routes(report: &ProjectReport, files: &[String], format: Format) -> Result<()> {
-    let routes: Vec<&ServerRoute> = if files.is_empty() {
-        report.routes.iter().collect()
-    } else {
-        report
-            .routes
-            .iter()
-            .filter(|r| files.iter().any(|f| f == &r.file || f == &r.route))
-            .collect()
-    };
-    match format {
-        Format::Json => print_json(&routes),
-        Format::Yml => println!("{}", serde_yaml::to_string(&routes)?),
-        Format::Md => {
-            println!("# Server routes");
-            for route in &routes {
-                println!("- `{}` {} `{}`", route.file, route.method, route.route);
-            }
-        }
-        Format::Paths => {
-            let files: BTreeSet<&str> = routes.iter().map(|r| r.file.as_str()).collect();
-            for f in files {
-                println!("{f}");
-            }
-        }
-        Format::Human => {
-            for route in &routes {
-                println!("{} {} -> {}", route.method, route.file, route.route);
-            }
-        }
-    }
-    Ok(())
-}
+include!("server_routes_print.rs");
 
 fn print_edges(edges: &[Edge], format: Format) -> Result<()> {
     match format {

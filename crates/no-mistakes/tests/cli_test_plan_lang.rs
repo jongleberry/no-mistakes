@@ -491,9 +491,10 @@ fn test_plan_python_fixture_override_uses_requesting_scope() {
     let chain = "ink/nested/test_chain.py";
     let inherited = "ink/other/test_inherited.py";
     let overridden = "ink/nested/test_override.py";
-    assert_eq!(selected_files(&outer), [chain, inherited]);
+    assert_eq!(selected_files(&outer), [chain, inherited, "ink/test_database.py"]);
     assert_eq!(selected_files(&nested), [chain, overridden]);
     let warning = &nested["warnings"][0];
     assert_eq!(warning["type"], "python-fixture-unanalyzable");
     assert_eq!(warning["file"], "ink/other/test_broken.py");
+    assert_eq!(nested["warnings"][1]["file"], "ink/other/test_dynamic.py");
 }

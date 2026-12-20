@@ -1,3 +1,6 @@
+mod resolve;
+pub(crate) use resolve::providers;
+
 use super::{LangFactMap, LangFileFacts};
 use crate::codebase::ts_source::SourceStore;
 use ruff_python_ast::{Expr, Stmt, StmtFunctionDef};
@@ -6,8 +9,15 @@ use std::path::{Path, PathBuf};
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(crate) struct Fixtures {
+    module: Scope,
+    classes: Vec<Scope>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+struct Scope {
     definitions: BTreeMap<String, Vec<String>>,
     requests: Vec<String>,
+    dynamic_name: bool,
 }
 
 impl SourceStore {
@@ -67,21 +77,28 @@ pub(super) fn extract(path: &Path, source: &str, sources: &SourceStore) -> Optio
                     }
                 }
             }
-            Stmt::FunctionDef(function) => facts.collect(function, provider, false, &decorators),
+            Stmt::FunctionDef(function) => {
+                facts.module.collect(function, provider, false, &decorators)
+            }
             Stmt::ClassDef(class) if !provider && class.name.starts_with("Test") => {
+                let mut scope = Scope::default();
                 for item in &class.body {
                     if let Stmt::FunctionDef(function) = item {
-                        facts.collect(function, false, true, &decorators);
+                        scope.collect(function, false, true, &decorators);
                     }
                 }
+                facts.classes.push(scope);
             }
             _ => {}
         }
     }
+    if facts.module.dynamic_name || facts.classes.iter().any(|scope| scope.dynamic_name) {
+        sources.record_python_error(path, "unresolved non-literal pytest fixture name".into());
+    }
     Some(facts)
 }
 
-impl Fixtures {
+impl Scope {
     fn collect(
         &mut self,
         function: &StmtFunctionDef,
@@ -97,15 +114,23 @@ impl Fixtures {
             .chain(&params.kwonlyargs)
             .filter(|p| p.default.is_none())
             .map(|p| p.parameter.name.to_string());
-        if let Some(name) = fixture_name(function, decorators) {
-            self.definitions.insert(name, arguments.collect());
-        } else if !provider && function.name.starts_with("test") {
-            self.requests.extend(arguments);
+        match fixture_name(function, decorators) {
+            Some(Ok(name)) => {
+                self.definitions.insert(name, arguments.collect());
+            }
+            Some(Err(())) => self.dynamic_name = true,
+            None if !provider && function.name.starts_with("test") => {
+                self.requests.extend(arguments)
+            }
+            None => {}
         }
     }
 }
 
-fn fixture_name(function: &StmtFunctionDef, decorators: &BTreeSet<String>) -> Option<String> {
+fn fixture_name(
+    function: &StmtFunctionDef,
+    decorators: &BTreeSet<String>,
+) -> Option<Result<String, ()>> {
     function.decorator_list.iter().find_map(|decorator| {
         let (expr, rename) = match &decorator.expression {
             Expr::Call(call) => (call.func.as_ref(), call.arguments.find_keyword("name")),
@@ -125,54 +150,9 @@ fn fixture_name(function: &StmtFunctionDef, decorators: &BTreeSet<String>) -> Op
             return None;
         }
         match rename.map(|kw| &kw.value) {
-            Some(Expr::StringLiteral(s)) => Some(s.value.to_str().to_owned()),
-            None => Some(function.name.to_string()),
-            _ => None,
+            Some(Expr::StringLiteral(s)) => Some(Ok(s.value.to_str().to_owned())),
+            None => Some(Ok(function.name.to_string())),
+            _ => Some(Err(())),
         }
     })
-}
-
-// Resolve dependencies from the requesting test's perspective, including
-// overrides of dependencies used by an inherited fixture.
-pub(crate) fn providers(test: &LangFileFacts, facts: &LangFactMap) -> BTreeSet<PathBuf> {
-    let mut targets = BTreeSet::new();
-    let Some(local) = facts.pytest.get(&test.path) else {
-        return targets;
-    };
-    if local.requests.is_empty() {
-        return targets;
-    }
-    let scopes: Vec<_> = std::iter::once(test)
-        .chain(
-            test.path
-                .ancestors()
-                .skip(1)
-                .filter_map(|dir| facts.files.get(&dir.join("conftest.py")))
-                .filter(|file| file.package == test.package),
-        )
-        .collect();
-    let mut pending: Vec<_> = local.requests.iter().map(|name| (name, 0)).collect();
-    let mut seen = BTreeSet::new();
-    while let Some((name, start)) = pending.pop() {
-        if !seen.insert((name, start)) {
-            continue;
-        }
-        for (index, file) in scopes.iter().enumerate().skip(start) {
-            let Some(args) = facts
-                .pytest
-                .get(&file.path)
-                .and_then(|f| f.definitions.get(name))
-            else {
-                continue;
-            };
-            targets.insert(file.path.clone());
-            // A fixture requesting its own name extends the next outer definition.
-            pending.extend(
-                args.iter()
-                    .map(|arg| (arg, if arg == name { index + 1 } else { 0 })),
-            );
-            break;
-        }
-    }
-    targets
 }

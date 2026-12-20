@@ -9,3 +9,8 @@ def pigment():
 @pytest.fixture
 def tint(pigment):
     return pigment
+
+
+@pytest.fixture
+def database():
+    return "shared"

@@ -36,6 +36,12 @@ export interface NoTopLevelAwaitOptions {
   message?: string;
 }
 
+export interface AwaitCalleeImport {
+  source: string;
+  imported: string;
+}
+
 export interface NoSequentialIndependentAwaitsOptions {
   minRun?: number;
+  ignoreCallees?: AwaitCalleeImport[];
 }

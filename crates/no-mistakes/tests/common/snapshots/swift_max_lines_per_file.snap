@@ -1,0 +1,423 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "allow_audit": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": ".no-mistakes.yml",
+          "import": "swift-max-lines-per-file",
+          "line": 8,
+          "message": "stale swift-max-lines-per-file allow entry `UnusedUnderLimit.swift` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- UnusedUnderLimit.swift",
+          "target": "UnusedUnderLimit.swift"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "custom_test_roots": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Tests/OrderTests.swift",
+          "line": 1,
+          "message": "6 code lines (max 3) - split into smaller types or files",
+          "rule": "swift-max-lines-per-file",
+          "sourceLine": "struct OrderTests {"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "disable_line": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Control.swift",
+          "line": 1,
+          "message": "4 code lines (max 3) - split into smaller types or files",
+          "rule": "swift-max-lines-per-file",
+          "sourceLine": "struct ControlItem {"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "disabled": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "Suppressed.swift",
+          "line": 1,
+          "message": "directive names disabled or out-of-scope rule `swift-max-lines-per-file`; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "// no-mistakes-disable-file swift-max-lines-per-file",
+          "target": "swift-max-lines-per-file"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "fail": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "MultilineString.swift",
+          "line": 1,
+          "message": "5 code lines (max 3) - split into smaller types or files",
+          "rule": "swift-max-lines-per-file",
+          "sourceLine": "let reportHeader = \"\"\""
+        },
+        {
+          "file": "OverLimit.swift",
+          "line": 1,
+          "message": "5 code lines (max 3) - split into smaller types or files",
+          "rule": "swift-max-lines-per-file",
+          "sourceLine": "struct OrderService {"
+        },
+        {
+          "file": "sub/NestedOverLimit.swift",
+          "line": 1,
+          "message": "4 code lines (max 3) - split into smaller types or files",
+          "rule": "swift-max-lines-per-file",
+          "sourceLine": "struct NestedOverLimit {"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "first_line_next_line_directive": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "Directive.swift",
+          "line": 1,
+          "message": "directive for `swift-max-lines-per-file` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line swift-max-lines-per-file",
+          "target": "swift-max-lines-per-file"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Control.swift",
+          "line": 1,
+          "message": "4 code lines (max 3) - split into smaller types or files",
+          "rule": "swift-max-lines-per-file",
+          "sourceLine": "struct ControlItem {"
+        },
+        {
+          "file": "Directive.swift",
+          "line": 1,
+          "message": "4 code lines (max 3) - split into smaller types or files",
+          "rule": "swift-max-lines-per-file",
+          "sourceLine": "// no-mistakes-disable-next-line swift-max-lines-per-file"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "roots": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Sources/OverLimit.swift",
+          "line": 1,
+          "message": "4 code lines (max 3) - split into smaller types or files",
+          "rule": "swift-max-lines-per-file",
+          "sourceLine": "struct SourcesOverLimit {"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "syntax_advise": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "Broken.swift",
+          "line": 1,
+          "message": "cannot verify swift-max-lines-per-file: cannot parse Swift: syntax error in Swift source; repair source syntax so this check can verify the file",
+          "rule": "swift-max-lines-per-file",
+          "sourceLine": "/* outer /* inner */",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "ValidOverLimit.swift",
+          "line": 1,
+          "message": "4 code lines (max 3) - split into smaller types or files",
+          "rule": "swift-max-lines-per-file",
+          "sourceLine": "struct ValidOverLimit {"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "syntax_ignore": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "SuppressedBroken.swift",
+          "line": 1,
+          "message": "directive for `swift-max-lines-per-file` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-file swift-max-lines-per-file",
+          "target": "swift-max-lines-per-file"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "ValidOverLimit.swift",
+          "line": 1,
+          "message": "4 code lines (max 3) - split into smaller types or files",
+          "rule": "swift-max-lines-per-file",
+          "sourceLine": "struct ValidOverLimit {"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "syntax_report": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Broken.swift",
+          "line": 1,
+          "message": "cannot verify swift-max-lines-per-file: cannot parse Swift: syntax error in Swift source; repair source syntax so this check can verify the file",
+          "rule": "swift-max-lines-per-file",
+          "sourceLine": "/* outer /* inner */",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "ValidOverLimit.swift",
+          "line": 1,
+          "message": "4 code lines (max 3) - split into smaller types or files",
+          "rule": "swift-max-lines-per-file",
+          "sourceLine": "struct ValidOverLimit {"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "test_max_exceeded": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "AllowedLegacy.swift",
+          "line": 1,
+          "message": "6 code lines (max 3) - split into smaller types or files",
+          "rule": "swift-max-lines-per-file",
+          "sourceLine": "struct AllowedLegacy {"
+        },
+        {
+          "file": "Generated/Schema.swift",
+          "line": 1,
+          "message": "6 code lines (max 3) - split into smaller types or files",
+          "rule": "swift-max-lines-per-file",
+          "sourceLine": "struct GeneratedSchema {"
+        },
+        {
+          "file": "MultilineString.swift",
+          "line": 1,
+          "message": "5 code lines (max 3) - split into smaller types or files",
+          "rule": "swift-max-lines-per-file",
+          "sourceLine": "let reportHeader = \"\"\""
+        },
+        {
+          "file": "OverLimit.swift",
+          "line": 1,
+          "message": "5 code lines (max 3) - split into smaller types or files",
+          "rule": "swift-max-lines-per-file",
+          "sourceLine": "struct OrderService {"
+        },
+        {
+          "file": "Tests/OrderServiceTests.swift",
+          "line": 1,
+          "message": "7 code lines (max 4) - split into smaller types or files",
+          "rule": "swift-max-lines-per-file",
+          "sourceLine": "struct OrderServiceTests {"
+        },
+        {
+          "file": "sub/NestedOverLimit.swift",
+          "line": 1,
+          "message": "4 code lines (max 3) - split into smaller types or files",
+          "rule": "swift-max-lines-per-file",
+          "sourceLine": "struct NestedOverLimit {"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "under_limit": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "Suppressed.swift",
+          "line": 1,
+          "message": "directive for `swift-max-lines-per-file` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-file swift-max-lines-per-file",
+          "target": "swift-max-lines-per-file"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "utf8_advise": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "bad.swift",
+          "line": 1,
+          "message": "cannot verify swift-max-lines-per-file: cannot read source: invalid utf-8 sequence of 1 bytes from index 0; restore read access and save valid UTF-8 source so this check can verify the file",
+          "rule": "swift-max-lines-per-file",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "definite.swift",
+          "line": 1,
+          "message": "4 code lines (max 3) - split into smaller types or files",
+          "rule": "swift-max-lines-per-file",
+          "sourceLine": "struct DefiniteOverLimit {"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "utf8_ignore": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "suppressed.swift",
+          "line": 1,
+          "message": "directive for `swift-max-lines-per-file` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "target": "swift-max-lines-per-file"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "definite.swift",
+          "line": 1,
+          "message": "4 code lines (max 3) - split into smaller types or files",
+          "rule": "swift-max-lines-per-file",
+          "sourceLine": "struct DefiniteOverLimit {"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "utf8_report": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "bad.swift",
+          "line": 1,
+          "message": "cannot verify swift-max-lines-per-file: cannot read source: invalid utf-8 sequence of 1 bytes from index 0; restore read access and save valid UTF-8 source so this check can verify the file",
+          "rule": "swift-max-lines-per-file",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "definite.swift",
+          "line": 1,
+          "message": "4 code lines (max 3) - split into smaller types or files",
+          "rule": "swift-max-lines-per-file",
+          "sourceLine": "struct DefiniteOverLimit {"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

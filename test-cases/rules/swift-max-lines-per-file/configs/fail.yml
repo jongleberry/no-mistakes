@@ -1,0 +1,10 @@
+rules:
+  - rule: swift-max-lines-per-file
+    scope: repository
+    options:
+      srcMax: 3
+      testMax: 10
+      allow:
+        - AllowedLegacy.swift
+      excludes:
+        - Generated/**

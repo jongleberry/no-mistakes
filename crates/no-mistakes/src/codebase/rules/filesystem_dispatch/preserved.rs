@@ -73,6 +73,7 @@ fn rule_supports_discovery_roots(rule_id: &str) -> bool {
             | super::RUST_MAX_LINES_PER_FILE
             | super::RUST_NO_INLINE_ALLOWS
             | super::RUST_NO_INLINE_TESTS
+            | super::SWIFT_MAX_LINES_PER_FILE
     )
 }
 

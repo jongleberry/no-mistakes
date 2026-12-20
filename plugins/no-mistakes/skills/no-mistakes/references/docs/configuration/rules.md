@@ -408,6 +408,10 @@ Use rule scope and path filters to select the type re-export statements or JSX c
 
 [`react-no-nested-buttons-and-links`](../../rules/react-no-nested-buttons-and-links.md) checks native control nesting in selected JSX and TSX files. Use common scope and path filters. Its `options.unanalyzable` inherits repository `unanalyzable` when set and otherwise defaults to `advise`.
 
+Use the opt-in [`swift-max-lines-per-file`](../../rules/swift-max-lines-per-file.md)
+rule to cap Swift source and test files by code lines (`srcMax`, `testMax`,
+`roots`, `excludes`, `allow`, `testRoots`).
+
 Use the opt-in [`swift-no-unguarded-darwin-import`](../../rules/swift-no-unguarded-darwin-import.md)
 rule on portable SwiftPM test targets. It defaults to `Darwin` and skips
 non-test targets and Xcode/XcodeGen app projects without `Package.swift`. A

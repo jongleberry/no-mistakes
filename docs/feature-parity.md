@@ -1324,6 +1324,7 @@ The CLI and async Node check APIs also share TypeScript type re-export and JSX c
 
 The CLI and async Node check APIs share the opt-in [`react-no-nested-buttons-and-links`](rules/react-no-nested-buttons-and-links.md) rule for native buttons and links in selected JSX and TSX files.
 The CLI and async Node check APIs share the opt-in
+[`swift-max-lines-per-file`](rules/swift-max-lines-per-file.md),
 [`swift-no-unguarded-darwin-import`](rules/swift-no-unguarded-darwin-import.md),
 [`swift-no-raw-print`](rules/swift-no-raw-print.md), and
 [`swift-viewmodel-main-actor`](rules/swift-viewmodel-main-actor.md) rules for

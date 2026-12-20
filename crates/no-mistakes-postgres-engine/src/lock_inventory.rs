@@ -23,7 +23,6 @@ pub struct FileInventory {
     pub gaps: Vec<Gap>,
     // Full call spelling to runtime spelling for pre-8062 allowances.
     runtime_calls: std::collections::BTreeMap<String, String>,
-    pub routine_reasons: std::collections::BTreeMap<(usize, usize), Option<reasons::Reason>>,
     pub reason_lines: std::collections::BTreeMap<usize, reasons::Reason>,
     pub(crate) parse_failure_lines: std::collections::BTreeSet<usize>,
     pub scan_failure: Option<&'static str>,
@@ -136,4 +135,6 @@ pub struct Occurrence {
     pub column: usize,
     pub category: String,
     pub fingerprint: String,
+    pub legacy_fingerprint: Option<String>,
+    pub routine_reason: Option<Option<reasons::Reason>>,
 }

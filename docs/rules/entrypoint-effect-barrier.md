@@ -17,10 +17,11 @@ A finding names the handler callable, effect kind, effect call site, and call
 path. When several handlers reach the same effect call site, the rule reports
 the site once with the shortest proven handler path.
 
-A barrier ends the path. Calls inside the barrier's own module, including a
-loader invoked by the barrier, are implementation details of that barrier and
-are not reported. Barrier selectors must resolve to repository callables so a
-mistyped module or export cannot silently disable the policy.
+A barrier ends the path at the configured export. A handler that calls a sibling
+helper directly can still reach an effect. Passing a loader to the barrier
+protects that invocation, even if another caller runs the same loader directly.
+Barrier selectors must resolve to repository callables so a mistyped module
+or export cannot silently disable the policy.
 
 ## Valid example
 

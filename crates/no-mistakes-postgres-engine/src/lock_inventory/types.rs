@@ -92,6 +92,8 @@ pub struct LockInventoryReport {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub failed_scans: Vec<UnanalyzedLockSite>,
     #[serde(skip)]
+    pub(super) legacy_sites: BTreeMap<String, OriginalKey>,
+    #[serde(skip)]
     pub(super) original_keys: BTreeMap<String, OriginalKey>,
     #[serde(skip)]
     pub(super) observed_parse_failures: Vec<UnanalyzedLockSite>,
@@ -100,7 +102,7 @@ pub struct LockInventoryReport {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct OriginalKey {
     pub group: u128,
-    pub generic: bool,
+    pub changed: bool,
     pub key: String,
 }
 

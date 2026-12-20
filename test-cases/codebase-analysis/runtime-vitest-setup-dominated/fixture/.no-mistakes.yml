@@ -1,0 +1,5 @@
+tests:
+  vitest:
+    configs:
+      - vitest.config.ts
+      - unit/nested/vitest.config.ts

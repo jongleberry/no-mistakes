@@ -18,7 +18,6 @@ type PrepareRequestedRuleConfig = fn(
 type CollectCspAllowedOrigins =
     fn(&Path, &str, &Program<'_>, &CheckFactPlan) -> Option<Box<dyn Any + Send + Sync>>;
 type CollectLintSuppressions = fn(&Program<'_>, &str) -> Box<dyn Any + Send + Sync>;
-type CollectNonTsLintSuppressions = fn(&Path, &str) -> (Box<dyn Any + Send + Sync>, Option<String>);
 type LintSuppressionRequiredFiles =
     fn(&Path, &NoMistakesConfig, &[PathBuf]) -> Result<Arc<BTreeSet<PathBuf>>>;
 
@@ -26,7 +25,6 @@ pub(crate) struct Hooks {
     pub(crate) prepare_requested_rule_config: PrepareRequestedRuleConfig,
     pub(crate) collect_csp_allowed_origins: CollectCspAllowedOrigins,
     pub(crate) collect_lint_suppressions: CollectLintSuppressions,
-    pub(crate) collect_non_ts_lint_suppressions: CollectNonTsLintSuppressions,
     pub(crate) lint_suppression_required_files: LintSuppressionRequiredFiles,
 }
 
@@ -66,13 +64,6 @@ pub(crate) fn collect_lint_suppressions(
     source: &str,
 ) -> Box<dyn Any + Send + Sync> {
     (hooks().collect_lint_suppressions)(program, source)
-}
-
-pub(crate) fn collect_non_ts_lint_suppressions(
-    path: &Path,
-    source: &str,
-) -> (Box<dyn Any + Send + Sync>, Option<String>) {
-    (hooks().collect_non_ts_lint_suppressions)(path, source)
 }
 
 pub(crate) fn lint_suppression_required_files(

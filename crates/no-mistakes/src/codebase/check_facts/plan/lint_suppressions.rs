@@ -31,7 +31,9 @@ impl CheckFactPlan {
         stored_source: Option<Arc<str>>,
     ) -> CheckFileFacts {
         let (payload, parse_error) =
-            crate::codebase::rule_analysis_hooks::collect_non_ts_lint_suppressions(path, &source);
+            crate::codebase::rules::forbidden_lint_suppressions::collect_non_ts_opaque(
+                path, &source,
+            );
         let ts_source = (self.graph.source || stored_source.is_some()).then_some(source);
         CheckFileFacts {
             ts: Arc::new(TsFileFacts {

@@ -4,7 +4,7 @@ use super::{
 use crate::codebase::rules::{
     dependency_license_policy, doc_consistency, dynamodb_access_budgets,
     package_json_registry_only, path_filter::RulePathFilter, pnpm_release_age_policy,
-    target_roots_with_inferred, vitest_default_excludes,
+    target_roots_with_inferred, test_no_duplicate_bodies, vitest_default_excludes,
 };
 use anyhow::Result;
 
@@ -56,7 +56,29 @@ pub fn findings(
         config.apply_playwright_apps_target(&mut probe);
         // Explicit inputs can be excluded before the rule diagnoses a missing file.
         let mut checked_paths = Vec::new();
-        if rule.rule == package_json_registry_only::RULE_ID {
+        if rule.rule == test_no_duplicate_bodies::RULE_ID {
+            // The runner adds external project views outside the request inventory.
+            if target_roots_with_inferred(root, config, rule, &mut inferred)
+                .iter()
+                .any(|base| !base.starts_with(root))
+            {
+                continue;
+            }
+            // Nested Git projects and literal includes can extend the request inventory.
+            // A missing excluded literal can make pre-exclusion selection incomplete.
+            let snapshot = session.visible_paths(root);
+            let Ok(paths) = test_no_duplicate_bodies::selection::selected(
+                root,
+                config,
+                &probe,
+                &sources.inventory().paths(),
+                sources,
+                Some((&snapshot, &mut Default::default())),
+            ) else {
+                continue;
+            };
+            checked_paths = paths;
+        } else if rule.rule == package_json_registry_only::RULE_ID {
             let options: package_json_registry_only::Options = rule.try_rule_options()?;
             if let Some(lockfile) = options.lockfile {
                 checked_paths.extend(

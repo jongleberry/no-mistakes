@@ -15,7 +15,7 @@ use std::{
 };
 
 pub(crate) mod project_paths;
-mod selection;
+pub(super) mod selection;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;
 #[doc(hidden)]

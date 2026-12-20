@@ -2,6 +2,19 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "audit": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
   "nested": {
     "exitCode": 1,
     "report": {
@@ -92,6 +105,19 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "test(\"alternate\", () => verify());"
         }
       ],
+      "warnings": []
+    }
+  },
+  "sibling": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "suppressed": [],
       "warnings": []
     }
   }

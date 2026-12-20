@@ -348,12 +348,21 @@ fn test_no_duplicate_bodies_checks_a_nested_git_project() {
     let reports = assert_saved_fixture_report(
         "test_no_duplicate_bodies_nested_project",
         &[
+            c(
+                "sibling",
+                "test-no-duplicate-bodies/review/sibling/request",
+                "audit-exclude.yml",
+            ),
+            ("audit", root.to_path_buf(), root.join("audit.yml")),
             ("nested", root.to_path_buf(), root.join(".no-mistakes.yml")),
             ("project", root.to_path_buf(), root.join("project-only.yml")),
         ],
         &[],
         &["--include-suppressed"],
     );
+    for case in ["audit", "sibling"] {
+        assert_eq!(reports[case]["report"]["rules"], serde_json::json!([]));
+    }
     for (case, count) in [("nested", 2), ("project", 1)] {
         let report = &reports[case]["report"];
         assert_eq!(report["rules"].as_array().unwrap().len(), count, "{report}");

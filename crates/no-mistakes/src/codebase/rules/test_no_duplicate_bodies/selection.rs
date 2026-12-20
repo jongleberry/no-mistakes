@@ -111,7 +111,7 @@ impl TestBodySelection {
     }
 }
 
-pub(super) fn selected(
+pub(in crate::codebase::rules) fn selected(
     root: &Path,
     config: &NoMistakesConfig,
     rule: &RuleDef,

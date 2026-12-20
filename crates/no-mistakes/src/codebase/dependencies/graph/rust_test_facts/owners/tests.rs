@@ -26,7 +26,24 @@ fn shared_rust_syntax_preserves_scope_and_parse_failures() {
         assert_eq!(super::parse(&file, &sources).is_some(), valid);
         assert_eq!(scans.output(&root, &file, key).is_some(), selected);
     }
+    assert_eq!(sources.rust_parse_count(), 3);
     let output = check_rust(&root, &config, &files, &sources, false).unwrap();
     assert_eq!(output.findings.len(), 2);
     assert!(output.findings.iter().all(|f| f.file != "src/excluded.rs"));
+    assert_eq!(sources.rust_parse_count(), 3);
+}
+
+#[test]
+fn unprepared_rust_scan_re_parses_selected_files() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/test-no-live-repository-scan/rust/shared")
+        .canonicalize()
+        .unwrap();
+    let config = load_v2_config(&root, None).unwrap();
+    let snapshot = VisiblePathSnapshot::new(&root);
+    let files = snapshot.paths_for(&root);
+    let fresh_sources = snapshot.source_store_for(&root);
+    let output = check_rust(&root, &config, &files, &fresh_sources, false).unwrap();
+    assert_eq!(output.findings.len(), 2);
+    assert_eq!(fresh_sources.rust_parse_count(), 2);
 }

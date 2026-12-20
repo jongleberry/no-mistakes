@@ -1,0 +1,62 @@
+//! Exported literal `as const` arrays. An importer could write to one, so it
+//! stays refused inside functions until the request-wide pass has read every
+//! importer. This pass only names the arrays that pass could admit.
+use super::super::super::const_literals::LiteralObjects;
+use super::super::relation::unwrap_const_preserving;
+use super::unwrap_ts_wrappers;
+use oxc_ast::ast::{
+    ArrayExpressionElement, BindingPattern, Declaration, Expression, ObjectPropertyKind, Program,
+    Statement, VariableDeclarator,
+};
+
+/// No annotation to widen it, no spread to share rows with a mutable source,
+/// and only string values, so every field read hands out a primitive.
+pub(super) fn literal_as_const(item: &VariableDeclarator<'_>) -> bool {
+    let Some(init) = item.init.as_ref() else {
+        return false;
+    };
+    let (Expression::ArrayExpression(array), true) = unwrap_const_preserving(init) else {
+        return false;
+    };
+    item.type_annotation.is_none() && array.elements.iter().all(literal_element)
+}
+
+fn literal_element(element: &ArrayExpressionElement<'_>) -> bool {
+    match element.as_expression().map(unwrap_ts_wrappers) {
+        Some(Expression::StringLiteral(_)) => true,
+        Some(Expression::ObjectExpression(object)) => object.properties.iter().all(|property| {
+            matches!(property, ObjectPropertyKind::ObjectProperty(p) if !p.key.is_computed()
+                && matches!(unwrap_ts_wrappers(&p.value), Expression::StringLiteral(_)))
+        }),
+        _ => false,
+    }
+}
+
+pub(in crate::embedded) fn eligible_exports(program: &Program<'_>) -> Vec<String> {
+    program
+        .body
+        .iter()
+        .filter_map(|statement| match statement {
+            Statement::ExportDeclaration(export) => match &export.declaration {
+                Declaration::VariableDeclaration(v) if v.kind.is_const() => Some(v),
+                _ => None,
+            },
+            _ => None,
+        })
+        .flat_map(|declaration| &declaration.declarations)
+        .filter(|item| literal_as_const(item))
+        .filter_map(|item| match &item.id {
+            BindingPattern::BindingIdentifier(name) => Some(name.name.to_string()),
+            _ => None,
+        })
+        .collect()
+}
+
+impl LiteralObjects {
+    /// The projection that treats eligible exports as unwritten.
+    pub(in crate::embedded::walk) fn trusting(trust_exports: bool) -> Self {
+        let mut objects = Self::default();
+        objects.closed.domains.trust_exports = trust_exports;
+        objects
+    }
+}

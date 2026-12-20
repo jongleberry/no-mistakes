@@ -188,6 +188,22 @@ fn narrowing_runtime_union_check_json_snapshot() {
 }
 
 #[test]
+fn exported_paired_find_check_json_snapshot() {
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres/exported-paired-find");
+    let demo = root.with_file_name("exported-paired-find-demo");
+    check_json_snapshot::assert_saved_fixture_with_env_and_args(
+        "exported_paired_find",
+        &[
+            ("demo", demo.clone(), demo.join(".no-mistakes.yml")),
+            ("importers", root.clone(), root.join(".no-mistakes.yml")),
+        ],
+        &[],
+        &["--include-sql-verdicts"],
+    );
+}
+
+#[test]
 fn postgres_lock_reason_order_check_json_snapshot() {
     use no_mistakes::postgres_lock_inventory::{run, PostgresLockInventoryOptions};
     let root = check_json_snapshot::rules_path("postgres-lock-reason", "fixture", "order");

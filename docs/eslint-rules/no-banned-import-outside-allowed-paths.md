@@ -4,6 +4,7 @@
 
 Some APIs must be centralized in helpers so permissions, caching, and error
 handling stay consistent. Re-exporting a banned binding keeps it reachable.
+Calling a method on a banned named export uses that capability, even when the import is renamed.
 
 ## Disallowed
 

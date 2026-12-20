@@ -17,7 +17,6 @@ include!("shadowing.rs");
 include!("statements.rs");
 include!("expressions.rs");
 include!("patterns.rs");
-include!("http_options.rs");
 include!("helper_bindings.rs");
 include!("helper_bindings_namespace_aliases.rs");
 include!("helper_patterns.rs");

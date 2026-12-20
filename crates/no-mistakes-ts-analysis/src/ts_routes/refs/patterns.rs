@@ -154,3 +154,5 @@ pub fn should_skip(pattern: &str) -> bool {
     }
     false
 }
+
+include!("http_options.rs");

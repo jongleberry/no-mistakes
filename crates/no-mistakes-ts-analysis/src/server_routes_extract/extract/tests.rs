@@ -1,4 +1,4 @@
-use super::extract::extract_program;
+use super::extract_program;
 use std::path::Path;
 
 #[test]

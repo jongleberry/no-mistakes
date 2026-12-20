@@ -13,6 +13,8 @@ mod nestjs;
 mod query_params;
 mod records;
 mod shape;
+#[cfg(test)]
+mod tests;
 
 use crate::server_routes_extract::model::FileFacts;
 pub use commonjs::is_client_http_module;

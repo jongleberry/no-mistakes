@@ -353,3 +353,17 @@ fn runtime_edge_kinds_exclude_call_and_extends() {
     let plan = GraphBuildPlan::from_allowed(Some(&kinds));
     assert!(!plan.calls && !plan.extends);
 }
+
+#[test]
+fn import_meta_glob_requires_eager_loading_to_prove_runtime_reachability() {
+    let lazy = run(vec![application(
+        "sourceGlobs: [sources/static.ts]\nentrypoints: [entrypoints/glob-lazy.ts]",
+    )]);
+    assert_eq!(lazy.len(), 1);
+    assert_eq!(lazy[0].file, "sources/static.ts");
+
+    let eager = run(vec![application(
+        "sourceGlobs: [sources/static.ts]\nentrypoints: [entrypoints/glob-eager.ts]",
+    )]);
+    assert!(eager.is_empty(), "unexpected findings: {eager:?}");
+}

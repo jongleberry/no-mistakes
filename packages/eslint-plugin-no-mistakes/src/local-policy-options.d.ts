@@ -3,6 +3,8 @@ export interface MemberCallException {
   member: string;
   source: string;
   imported: string;
+  local?: string;
+  constant?: string;
   option?: string;
   value: string | number | boolean | null;
 }
@@ -38,4 +40,5 @@ export interface NoTopLevelAwaitOptions {
 
 export interface NoSequentialIndependentAwaitsOptions {
   minRun?: number;
+  ignoreCallees?: string[];
 }

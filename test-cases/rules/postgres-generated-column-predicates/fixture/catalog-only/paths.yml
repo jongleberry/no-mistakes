@@ -1,0 +1,7 @@
+rules:
+  - rule: postgres-generated-column-predicates
+    scope: repository
+    options:
+      importSpecifier: "@example/db"
+      schemaCatalogPaths: [archive.json, schema.json]
+      sqlInclude: ['queries.sql']

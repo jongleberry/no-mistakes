@@ -104,6 +104,7 @@ impl QueueVisitor<'_> {
             line: line_number(self.source, new_expr.span.start),
             queue_name,
             queue_name_import,
+            sweep_calls: Vec::new(),
             wildcard: true,
             jobs: Vec::new(),
             processor_specifier,
@@ -167,5 +168,21 @@ impl QueueVisitor<'_> {
 
     pub fn tracks_job_token(&self, expr: &Expression<'_>) -> bool {
         no_mistakes_ts_analysis::ts_queues::values::tracks_job_token(&self.job_frames, expr)
+    }
+}
+
+impl QueueVisitor<'_> {
+    pub(crate) fn enter_worker(&mut self, span: oxc_span::Span) -> bool {
+        let Some(index) = self
+            .processor_spans
+            .iter()
+            .filter(|record| span.start >= record.0 && span.end <= record.1)
+            .min_by_key(|record| record.1.saturating_sub(record.0))
+            .map(|record| record.2)
+        else {
+            return false;
+        };
+        self.worker_stack.push(index);
+        true
     }
 }

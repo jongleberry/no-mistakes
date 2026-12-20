@@ -1,5 +1,11 @@
 # `postgres-generated-column-predicates`
 
+Use `schemaCatalogPath: schema.json` for one baseline or
+`schemaCatalogPaths: [accounts.json, orders.json]` for separate schemas.
+The rule reads each generated column’s `generatedExpression` and primary key
+before replaying migrations. A generated flag alone cannot identify the source
+column. Keep `extraGeneratedColumns` for definitions missing that evidence.
+
 Keep migration filenames in execution order. A later move, rename or drop
 does not suppress an earlier predicate. After `SET SCHEMA archive`, check
 new findings on `archive.items.created_at` against the moved definition.
@@ -48,7 +54,7 @@ application queries that read those generated columns.
 ## What it catches/requires
 
 The rule reads bare column uses from statement facts and generated columns from
-migration schema facts. It tracks a generated column when the expression is a
+catalog and migration schema facts. It tracks a generated column when the expression is a
 call to one of `functions`, that call has one bare column argument, and, by
 default, that argument is the table's only primary-key column.
 `extraGeneratedColumns` adds columns whose tables are created outside the
@@ -92,7 +98,9 @@ defaults to `true`. `clauses` defaults to `[where, join, order-by]`. An empty
 list, an empty name, a duplicate, or an unknown value is a config error.
 `extraGeneratedColumns` defaults to `[]`. An empty table, column, or
 `sourceColumn`, or a duplicate table and column, is a config error. An entry
-that names a generated column already found in schema SQL is a stale finding.
+is stale when schema SQL or a catalog supplies enough evidence to decide
+whether to track the generated column. Keep the entry if the catalog lacks
+a parseable generation expression or a required primary key.
 
 ### Executor configuration
 

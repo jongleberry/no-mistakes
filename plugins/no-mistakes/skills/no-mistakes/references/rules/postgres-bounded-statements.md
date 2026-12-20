@@ -1,5 +1,10 @@
 # `postgres-bounded-statements`
 
+A limited page can identify rows across partitions or inheritance children
+with `target.tableoid = page.tableoid AND target.ctid = page.ctid`.
+A tuple address can repeat in different physical tables, so matching only
+`ctid` is insufficient when the target spans multiple tables.
+
 For interpolated identifiers, use a module-level `const` array of literal
 strings or objects with literal string fields. Keep the array unchanged.
 Spreads can combine these arrays. Iterate with `for (const row of rows)`

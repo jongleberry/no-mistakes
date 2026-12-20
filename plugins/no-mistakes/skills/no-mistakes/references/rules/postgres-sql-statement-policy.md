@@ -110,9 +110,10 @@ intersections (a property on any member counts; an `any` member abstains), and
 a workspace package's declared `types`/`exports` entry, such as `dist/*.d.mts`.
 For `input.query(sql)` with `input: { query: QueryExecutor }`, declare a call
 signature on the configured executor type. For an arrow callback, declare
-its parameter type in the helper signature. For a transaction handle from a
-factory, bind the factory's result in the file and declare the factory's return
-type, including the async disposal method `await using` needs:
+its parameter type in the helper signature. For a transaction handle, declare
+the return type of the function that produces it, including the async disposal
+method `await using` needs. The function may be a factory result bound in the
+file or a value imported directly from the configured executor module:
 
 ```ts
 // @scope/psql declares:
@@ -121,20 +122,23 @@ export interface Transaction {
   [Symbol.asyncDispose](): Promise<void>
 }
 export declare function makeBegin(options: object): () => Promise<Transaction>
+export declare function begin(): Promise<Transaction>
 
 // caller.ts
-import { makeBegin } from '@scope/psql'
+import { begin as beginDirect, makeBegin } from '@scope/psql'
 const begin = makeBegin({})
 await using tx = await begin()
 await tx.client.query(sql) // proven: Client is in executorTypeNames
+await using direct = await beginDirect()
+await direct.client.query(sql) // proven the same way
 ```
 
-The proof reads `begin`'s type from the `makeBegin(...)` call it is bound to. A
-`begin` imported directly (`import { begin } from '@scope/psql'`) is not proven,
-even when its declaration returns the same `Transaction`. Its query is listed in
-`unprovenMemberQuerySites`, and adding `begin` to `executorFactoryNames` or
-`Transaction` to `executorTypeNames` does not change that. Bind the handle from
-the factory, as above.
+The proof reads the type of the function that produced the handle: the
+`makeBegin(...)` call for a factory result, or the imported value's declaration
+when that value comes from the configured executor module. A same-shaped
+`begin` imported from another module is not followed; its query stays in
+`unprovenMemberQuerySites`. A declared `Promise<any>` return also abstains.
+
 An inline `(await pool.connect()).query(sql)` or a `const client = await pool.connect()` takes the declared return type of
 `connect` on the type of `pool`, read from the package's declaration (for
 example `@types/pg`). It abstains on an overloaded or undeclared method, an
@@ -689,7 +693,7 @@ from another module (point at the module that declares the array). A cycle
 between bindings is also an error. A later assignment, delete, or mutating
 call on any array in the chain, such as `IDS[0] = "new"` or `IDS.push("new")`,
 is the same incomplete result. This includes a nested row-field write or
-delete, a nested mutating call, handing part of the array to another function,
+delete, a nested mutating call, passing a mutable row or array to another function,
 a computed mutating member, a computed member whose name cannot be determined
 statically, a type-wrapped receiver, and a type-wrapped mutating member callee
 (static or computed, such as `(LEAF.pop as () => string)()` or
@@ -701,6 +705,12 @@ unchanged or that a member write does not alter it. The check does not run the
 mutation.
 An impure derivation callback is the same incomplete result and names that
 callback.
+
+For a string array `IDS`, both `publish(IDS.length)` and `publish(IDS[0])`
+pass proven scalar values. Neither lets the callee change the manifest.
+For an array of objects `ROWS`, `publish(ROWS[0])` lets the row escape.
+The callee could change its fields, so the manifest is incomplete.
+
 Those bindings, an id outside the
 character set, a module that fails to parse, and a file that cannot be read are reported
 as `incomplete` for `postgres-sql-statement-policy`. The message names the

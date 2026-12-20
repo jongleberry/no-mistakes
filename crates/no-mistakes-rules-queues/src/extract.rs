@@ -119,6 +119,7 @@ fn extract_queue_facts<'a>(
         claimed_processors: Vec::new(),
         active_processor: None,
         current_case: None,
+        sweep_labels: Vec::new(),
         namespace_imports: HashMap::new(),
         processor_spans: index.processor_spans,
         dispatch_dynamic_workers: HashSet::new(),

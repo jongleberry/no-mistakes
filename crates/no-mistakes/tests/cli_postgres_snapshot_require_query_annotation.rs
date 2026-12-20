@@ -358,6 +358,9 @@ fn postgres_annotation_multi_root_shared_walks_check_json_snapshot() {
         .join("../../fixtures/performance/annotation-multi-root-shared-walks");
     let cases =
         ["low", "max"].map(|effort| (effort, root.clone(), root.join(format!("{effort}.yml"))));
+    let shared = root.with_file_name("annotation-shared-projection");
+    let [low, max] = cases;
+    let cases = [low, max, ("mixed", shared.clone(), shared.join("max.yml"))];
     assert_saved_fixture_with_env_and_args(
         "postgres_annotation_multi_root_shared_walks",
         &cases,

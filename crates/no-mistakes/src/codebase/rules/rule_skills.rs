@@ -38,6 +38,7 @@ pub(super) const RULE_SKILLS: &[(&str, &[&str])] = &[
         &[
             "nextjs-no-api-routes",
             "nextjs-no-caching",
+            "nextjs-no-interrupt-below-loading",
             "nextjs-redirect-destinations",
             "react-no-nested-buttons-and-links",
             "server-route-client-boundary",

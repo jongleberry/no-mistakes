@@ -42,3 +42,10 @@ For expensive generated callers, `valueFlowExclude` trades that proof for a
 smaller value-flow analysis. Affected graph checks report incomplete analysis
 and a warning. Import checks can still report forbidden dependencies in the
 same file. With no exclusions, callers outside reporting filters still count.
+
+### Unused exclusions
+
+With `reportUnusedAllowEntries: report`, each rule application audits its
+shared `exclude` globs within its targeted projects. A file in `west` cannot
+justify an exclusion on a rule targeting only `east`. When one application
+targets both projects, a match in either is enough.

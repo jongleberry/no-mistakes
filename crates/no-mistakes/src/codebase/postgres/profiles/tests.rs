@@ -41,6 +41,22 @@ fn postgres_rust_sqlx_query_input_counts_only_proved_rust_files() {
     let sqlx = "importSpecifier: sqlx\nexecutorNames: [query]\n";
     let sql_only = "executorNames: []\n";
 
+    for id in [
+        "postgres-sql-statement-policy",
+        "postgres-required-predicates",
+    ] {
+        let files = std::slice::from_ref(&rust);
+        assert!(ask(&rule(id, sqlx, None), files));
+        assert!(!ask(
+            &rule(id, sqlx, Some(crate::config::v2::Effort::Low)),
+            files
+        ));
+        assert!(!ask(&rule(id, sql_only, None), files));
+        assert!(!ask(
+            &rule(id, "importSpecifier: psycopg\nexecutorNames: [query]", None),
+            files
+        ));
+    }
     assert!(ask(&rule("postgres-table-shape", "{}", None), &[]));
     assert!(ask(
         &rule("postgres-lock-written-rows-only", "{}", None),

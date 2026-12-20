@@ -162,3 +162,38 @@ fn github_actions_job_timeouts_allow_shrink_locations() {
         &["--base", "HEAD~1", "--only", RULE],
     );
 }
+
+#[test]
+fn explicit_config_link_check_json_snapshot() {
+    let dir = super::saved_fixture::materialize_path(&saved("links"));
+    let root = dir.path();
+    let link = root.join("policy.yml");
+    // The fixture materializer only copies links on platforms that support them.
+    if !link.is_symlink() {
+        return;
+    }
+    git(root, &["init", "-q", "--initial-branch=main"]);
+    git(root, &["add", "."]);
+    git(root, &["commit", "-q", "-m", "original policy"]);
+    std::fs::rename(root.join("next.yml"), &link).unwrap();
+    git(root, &["commit", "-qam", "change policy link"]);
+    assert_saved_fixture_with_env_and_args(
+        "explicit_config_link",
+        &[
+            ("retargeted", root.to_path_buf(), link),
+            ("unchanged", root.to_path_buf(), root.join("new.yml")),
+        ],
+        &[],
+        &["--base", "HEAD~1", "--only", RULE],
+    );
+}
+
+#[test]
+fn allow_shrink_rejects_explicit_config_outside_worktree() {
+    let dir = repo(&[("tracked.txt", "tracked.txt")]);
+    let outside = saved("head-raised.yml");
+    let error =
+        no_mistakes_rule_kernel::allow_shrink::read_base_files(dir.path(), "HEAD", Some(&outside))
+            .unwrap_err();
+    assert!(error.to_string().contains("outside the Git worktree"));
+}

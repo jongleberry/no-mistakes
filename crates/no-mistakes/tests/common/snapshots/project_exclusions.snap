@@ -1,0 +1,27 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "shared": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".no-mistakes.yml",
+          "import": "require-storybook-stories",
+          "line": 8,
+          "message": "stale require-storybook-stories exclude entry `bud.ts` matched no visible file in targeted projects [east]; remove the unused glob",
+          "rule": "unused-allow-entry",
+          "sourceLine": "exclude: [bud.ts, leaf.ts]",
+          "target": "bud.ts"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

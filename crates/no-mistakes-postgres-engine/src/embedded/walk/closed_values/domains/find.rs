@@ -81,27 +81,6 @@ pub(super) fn shape<'a>(
     ))
 }
 
-pub(super) fn guarded_receiver<'a>(
-    first: &'a Statement<'a>,
-    second: &'a Statement<'a>,
-) -> Option<&'a str> {
-    guard(first, second)?;
-    let Statement::VariableDeclaration(decl) = first else {
-        return None;
-    };
-    if !decl.kind.is_const() {
-        return None;
-    }
-    let [item] = decl.declarations.as_slice() else {
-        return None;
-    };
-    let Expression::CallExpression(call) = item.init.as_ref().map(unwrap_ts_wrappers)? else {
-        return None;
-    };
-    let (_, xs, _, _) = shape(call, |_| None, |_, keys| Some(keys.into()))?;
-    Some(xs)
-}
-
 pub(super) fn guard(first: &Statement<'_>, second: &Statement<'_>) -> Option<(u32, u32, u32)> {
     let Statement::VariableDeclaration(decl) = first else {
         return None;

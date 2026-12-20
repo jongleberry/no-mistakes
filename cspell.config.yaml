@@ -102,6 +102,7 @@ words:
   - globset
   - brod
   - bstr
+  - bunfig
   - btrim
   - greppable
   - gomod

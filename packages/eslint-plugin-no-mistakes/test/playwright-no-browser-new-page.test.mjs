@@ -46,6 +46,7 @@ describe(rule, () => {
     const oxlintFiles = [
       "direct-and-aliases.spec.ts",
       "allowed.spec.ts",
+      "declare-function-valid.spec.ts",
       "unanalyzable.spec.ts",
       "custom-options.spec.ts",
       "suppressions.spec.ts",
@@ -75,6 +76,7 @@ describe(rule, () => {
         fixtureName: "appPage",
       }),
       eslintCase("allowed browser and non-Playwright usage", "allowed.spec.ts"),
+      eslintCase("body-less callback declarations", "declare-function-valid.spec.ts"),
       eslintCase("wrapped registrar with imported callbacks", "wrapped-imported-callbacks.spec.ts"),
       eslintCase("unanalyzable default finding mode", "unanalyzable.spec.ts"),
       eslintCase("unanalyzable ignore mode", "unanalyzable.spec.ts", {

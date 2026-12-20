@@ -879,6 +879,12 @@ jobs:
       - name: Install ast-grep
         timeout-minutes: 3
         uses: ./.github/actions/install-ast-grep
+      - name: Install Bun
+        timeout-minutes: 2
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.5.0
+          token: ""
       - name: Run JavaScript tests
         if: ${{ github.event_name == 'pull_request' }}
         timeout-minutes: 4

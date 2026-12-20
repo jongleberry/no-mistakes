@@ -214,6 +214,5 @@ mod for_of_ownership;
 
 mod resolution_alias_boundaries;
 
-mod edge_dotnet_central;
 mod import_target_recording;
 mod namespace_import_boundaries;

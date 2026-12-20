@@ -84,3 +84,49 @@ fn central_package_imports_cover_unclosed_comments_msbuild_and_ancestors() {
     );
     assert_eq!(cdata, vec![parent]);
 }
+
+#[test]
+fn dotnet_msbuild_imports_follow_non_ancestor_and_differently_named_chains() {
+    use crate::codebase::dependencies::{collect_and_filter_entries, Direction, TraverseArgs};
+    use clap::Parser;
+
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/codebase-analysis/dotnet-msbuild-imports/fixture"),
+    );
+    let dependents_for = |target: &str| -> BTreeSet<String> {
+        let args =
+            TraverseArgs::try_parse_from(["dependents", "--root", root.to_str().unwrap(), target])
+                .expect("valid traverse args");
+        let mut timings = crate::codebase::timing::PhaseTimings::start();
+        let result = collect_and_filter_entries(&args, Direction::Dependents, &root, &mut timings)
+            .expect("dependents traversal should succeed");
+        result
+            .file_paths()
+            .map(|p| {
+                no_mistakes_invocation::RepoPath::slash_os_display(
+                    p.strip_prefix(&root).unwrap_or(p),
+                )
+            })
+            .collect()
+    };
+
+    assert_eq!(
+        dependents_for("shared/base.props"),
+        BTreeSet::from([
+            "apps/WebApp/Directory.Packages.props".to_string(),
+            "apps/WebApp/Program.cs".to_string(),
+            "apps/WebApp/WebApp.csproj".to_string(),
+            "shared/versions.props".to_string(),
+        ])
+    );
+    assert_eq!(
+        dependents_for("shared/common.targets"),
+        BTreeSet::from([
+            "apps/WebApp/Program.cs".to_string(),
+            "apps/WebApp/WebApp.csproj".to_string(),
+        ])
+    );
+    assert!(dependents_for("shared/unused.props").is_empty());
+    assert!(dependents_for("apps/Unrelated/Sdk.props").is_empty());
+}

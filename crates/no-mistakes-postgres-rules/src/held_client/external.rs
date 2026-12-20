@@ -91,17 +91,20 @@ fn binding_construct_is_external(
 }
 
 fn call_is_external_package(
-    file: &FileProjection,
+    project: &ProjectProjection,
+    file_id: FileId,
     matcher: ExternalMatcher<'_>,
     offset: u32,
 ) -> bool {
+    let file = project.file(file_id);
     file.call_sites
         .iter()
         .find(|s| s.offset == offset)
         .is_some_and(|s| {
             matches!(&s.target, CallTarget::PackageExport { specifier, export_path } if matcher.matches_package(specifier, Some(export_path)))
                 || (matcher.matches_bun_redis_global()
-                    && matches!(&s.callee_expr, ArgExpr::Member(recv, _) if is_global_bun_redis(file, recv)))
+                    && (bindings::returns_bun_redis(project, &s.target)
+                        || matches!(&s.callee_expr, ArgExpr::Member(recv, _) if is_global_bun_redis(file, recv))))
         })
 }
 
@@ -176,7 +179,7 @@ fn expr_is_external_receiver(
                     expr_is_external_receiver(project, matcher, file_id, &a.target, visited)
                 })
         }
-        ArgExpr::Call(offset) => call_is_external_package(project.file(file_id), matcher, *offset),
+        ArgExpr::Call(offset) => call_is_external_package(project, file_id, matcher, *offset),
         ArgExpr::Array | ArgExpr::Object(_) | ArgExpr::Callable(_) | ArgExpr::Unknown => false,
     }
 }

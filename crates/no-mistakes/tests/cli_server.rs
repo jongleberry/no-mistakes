@@ -397,6 +397,9 @@ fn server_routes_preserves_acyclic_paths_through_cyclic_shared_mounts() {
     );
 }
 
+#[path = "cli_server_bun.rs"]
+mod bun;
+
 #[test]
 fn server_routes_bun_serve_json_edges_and_http_static_paths() {
     let root = server_fixture("bun");
@@ -408,6 +411,13 @@ fn server_routes_bun_serve_json_edges_and_http_static_paths() {
         "routes",
     ]);
     assert!(output.status.success());
+    let warnings = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(
+        warnings.matches("Unanalyzable Bun.serve route key").count(),
+        2,
+        "{warnings}"
+    );
+    assert!(warnings.contains("src/server.ts:26:"), "{warnings}");
     let routes: Vec<serde_json::Value> = serde_json::from_str(&stdout(&output)).unwrap();
     let paths: Vec<_> = routes
         .iter()

@@ -80,6 +80,18 @@ fn solution_projects(
     (projects, errors)
 }
 
+pub(crate) fn is_dotnet_lockfile(path: &Path) -> bool {
+    let Some(name) = path.file_name().and_then(|name| name.to_str()) else {
+        return false;
+    };
+    if name == "packages.lock.json" {
+        return true;
+    }
+    name.strip_prefix("packages.")
+        .and_then(|suffix| suffix.strip_suffix(".lock.json"))
+        .is_some_and(|variant| !variant.is_empty())
+}
+
 pub(crate) fn is_solution_path(path: &str) -> bool {
     let lower = path.to_ascii_lowercase();
     lower.ends_with(".sln") || lower.ends_with(".slnx")

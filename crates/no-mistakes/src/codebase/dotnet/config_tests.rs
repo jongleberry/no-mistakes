@@ -40,10 +40,13 @@ fn configured_projects_with_diagnostics_distinguishes_malformed_and_empty_slnx()
             .join("../../test-cases/rules/forbidden-dependencies/fixture/dotnet-slnx-malformed"),
     );
     let malformed_config = crate::config::v2::load_v2_config(&malformed_root, None).unwrap();
-    let malformed = configured_projects_with_diagnostics(&malformed_root, &malformed_config.tests.dotnet);
+    let malformed =
+        configured_projects_with_diagnostics(&malformed_root, &malformed_config.tests.dotnet);
     assert!(malformed.projects.is_empty());
     assert_eq!(malformed.solution_errors.len(), 1);
-    assert!(malformed.solution_errors[0].path.ends_with("Workspace.slnx"));
+    assert!(malformed.solution_errors[0]
+        .path
+        .ends_with("Workspace.slnx"));
     assert!(malformed.solution_errors[0]
         .message
         .starts_with(MALFORMED_SLNX_PREFIX));

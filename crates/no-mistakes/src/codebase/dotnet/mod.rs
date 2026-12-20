@@ -21,24 +21,21 @@ use std::path::{Path, PathBuf};
 
 pub(crate) use central_packages::{central_ancestor_files, msbuild_file_imports};
 pub use config::MALFORMED_SLNX_PREFIX;
-pub(crate) use config::{configured_projects, configured_projects_with_diagnostics, is_solution_path, parse_solution_projects_for_path};
+pub(crate) use config::{
+    configured_projects, configured_projects_with_diagnostics, is_dotnet_lockfile,
+    is_solution_path, parse_solution_projects_for_path,
+};
 use csharp::parse_csharp_file_with_sources;
-pub(crate) use dependency_diff::{dependency_only_central_packages_change, dependency_only_lockfile_change, dependency_only_project_change, DotnetDependencyDiagnostic};
+pub(crate) use dependency_diff::{
+    dependency_only_central_packages_change, dependency_only_lockfile_change,
+    dependency_only_project_change, DotnetDependencyDiagnostic,
+};
 use project::parse_project;
 use project_index::project_index;
-pub(crate) use types::{DotnetConfigProject, DotnetConfiguredProjects, DotnetFactMap, DotnetFileFacts, DotnetProjectFacts, DotnetSolutionDiagnostic};
-
-pub(crate) fn is_dotnet_lockfile(path: &Path) -> bool {
-    let Some(name) = path.file_name().and_then(|name| name.to_str()) else {
-        return false;
-    };
-    if name == "packages.lock.json" {
-        return true;
-    }
-    name.strip_prefix("packages.")
-        .and_then(|suffix| suffix.strip_suffix(".lock.json"))
-        .is_some_and(|variant| !variant.is_empty())
-}
+pub(crate) use types::{
+    DotnetConfigProject, DotnetConfiguredProjects, DotnetFactMap, DotnetFileFacts,
+    DotnetProjectFacts, DotnetSolutionDiagnostic,
+};
 
 pub(crate) fn collect_dotnet_facts(
     root: &Path,

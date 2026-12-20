@@ -187,7 +187,10 @@ fn implicit_interface_and_lowercase_member_calls_exclude_raw_examples() {
     assert!(!export_names(&syms).contains(&"hide"));
     let report = dead_val(&root, file, &[]);
     assert_eq!(dead_row(&report, "Quoted")["referenced"], false);
-    for name in ["shine", "gleam", "glow"] {
+    for name in ["sample", "bulb"] {
+        assert_eq!(dead_row(&report, name)["referenced"], false, "{name}");
+    }
+    for name in ["shine", "gleam", "glow", "event"] {
         assert_eq!(
             caller_files(&impact_val(&root, file, name)["productionCallers"]),
             vec!["dotnet/App/Beam.cs"]

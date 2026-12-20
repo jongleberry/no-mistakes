@@ -56,6 +56,8 @@ impl CheckFactPlan {
                 paths.entry(path.clone()).or_default().include(*demand);
             }
         }
+        Arc::make_mut(&mut self.csharp_attribute_paths)
+            .extend(other.csharp_attribute_paths.iter().cloned());
         if !other.lint_suppression_paths.is_empty() {
             Arc::make_mut(&mut self.lint_suppression_paths)
                 .extend(other.lint_suppression_paths.iter().cloned());

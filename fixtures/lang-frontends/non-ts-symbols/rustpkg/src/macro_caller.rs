@@ -7,5 +7,6 @@ macro_rules! make_macro_target {
 
 pub fn format_limit_label() -> String {
     use crate::greeter::*;
-    format!("{FORMAT_ONLY_LIMIT} {}", "{SAMPLE_LIMIT}")
+    format!("\n{FORMAT_ONLY_LIMIT} {}
+{SECOND_LIMIT}", "{SAMPLE_LIMIT}")
 }

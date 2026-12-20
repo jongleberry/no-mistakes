@@ -1,0 +1,8 @@
+version: 2
+rules:
+  - rule: forbidden-lint-suppressions
+    scope: repository
+    options:
+      files: ['src/DynamicSuppress.cs', 'src/Service.cs']
+      directives: ['#pragma warning disable']
+      rulePrefixes: ['CA']

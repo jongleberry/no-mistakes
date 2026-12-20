@@ -1,22 +1,15 @@
+mod static_imports;
 use std::collections::{BTreeSet, HashMap};
 use tree_sitter::{Node, Tree};
 
-pub(super) fn extract_csharp_member_refs(
-    tree: &Tree,
-    source: &str,
-    references: &[String],
-) -> BTreeSet<(String, String)> {
+pub(super) fn extract_csharp_member_refs(tree: &Tree, source: &str) -> BTreeSet<(String, String)> {
     let mut bindings: HashMap<String, BTreeSet<String>> = HashMap::new();
     let mut static_usings: BTreeSet<String> = BTreeSet::new();
     collect_bindings(tree.root_node(), source, &mut bindings, &mut static_usings);
 
     let mut refs = BTreeSet::new();
     collect_member_accesses(tree.root_node(), source, &bindings, &mut refs);
-    for owner in &static_usings {
-        for name in references {
-            refs.insert((owner.clone(), name.clone()));
-        }
-    }
+    static_imports::collect(tree, source, &static_usings, &mut refs);
     refs
 }
 

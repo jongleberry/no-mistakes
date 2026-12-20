@@ -2,7 +2,7 @@ use super::super::{csharp, swift};
 
 #[test]
 fn csharp_pragma_and_suppress_message_branches() {
-    let (items, err) = csharp::collect(
+    let (items, err) = csharp::collect_selected(
         r#"
 using System.Diagnostics.CodeAnalysis;
 using MyAlias = System.Diagnostics.CodeAnalysis;
@@ -26,6 +26,7 @@ public class Sample {
     public void Ok() {}
 }
 "#,
+        true,
     );
     assert!(
         err.as_deref()
@@ -58,7 +59,7 @@ public class Sample {
 
 #[test]
 fn csharp_empty_and_escaped_and_broken_check_id_fail_closed() {
-    let (items, err) = csharp::collect(
+    let (items, err) = csharp::collect_selected(
         r#"
 using System.Diagnostics.CodeAnalysis;
 public class Bad {
@@ -70,6 +71,7 @@ public class Bad {
     public void Run() {}
 }
 "#,
+        true,
     );
     assert_eq!(items.len(), 1, "{items:?}");
     let err = err.expect("must fail closed");

@@ -53,6 +53,7 @@ fn prepared_native_suppressions_are_borrowed_without_second_reads() {
             &native_fixture(),
             (paths.iter().cloned().collect(), Vec::new()),
             CheckFactPlan {
+                csharp_attribute_paths: Arc::clone(&paths),
                 lint_suppression_paths: Arc::clone(&paths),
                 ..Default::default()
             },
@@ -61,8 +62,15 @@ fn prepared_native_suppressions_are_borrowed_without_second_reads() {
         )
     };
     let reads = sources.physical_read_count();
-    let actual =
-        check_prepared(&native_fixture(), &config, &files, &sources, Some(&facts), false).unwrap();
+    let actual = check_prepared(
+        &native_fixture(),
+        &config,
+        &files,
+        &sources,
+        Some(&facts),
+        false,
+    )
+    .unwrap();
     assert!(!actual.is_empty());
     assert_eq!(sources.physical_read_count(), reads);
     assert_eq!(
@@ -81,7 +89,8 @@ fn native_lexical_and_normalized_aliases_share_prepared_identity() {
             .iter()
             .map(|path| crate::codebase::ts_resolver::normalize_path(path)),
     );
-    let actual = check_with_files(&native_fixture(), &native_config("default.yml"), &files).unwrap();
+    let actual =
+        check_with_files(&native_fixture(), &native_config("default.yml"), &files).unwrap();
     assert!(actual.iter().any(|f| f.file == "src/Service.cs"));
     assert!(actual.iter().any(|f| f.file == "Sources/App.swift"));
     assert!(!actual.iter().any(|f| f.file.starts_with("outside/")));
@@ -109,6 +118,7 @@ fn batch_check_fact_collection_handles_native_suppressions_without_oxc() {
                 files: files.clone(),
                 graph_files: Vec::new(),
                 plan: CheckFactPlan {
+                    csharp_attribute_paths: Arc::clone(&paths),
                     lint_suppression_paths: Arc::clone(&paths),
                     ..Default::default()
                 },
@@ -119,8 +129,7 @@ fn batch_check_fact_collection_handles_native_suppressions_without_oxc() {
         )
     };
     assert_eq!(maps.len(), 1);
-    let findings =
-        check_prepared(&root, &config, &files, &sources, Some(&maps[0]), false).unwrap();
+    let findings = check_prepared(&root, &config, &files, &sources, Some(&maps[0]), false).unwrap();
     assert!(findings.iter().any(|f| f.file == "src/Service.cs"));
     assert!(findings.iter().any(|f| f.file == "Sources/App.swift"));
     assert_eq!(observer.snapshot().work.get("parse.files"), None);
@@ -148,6 +157,7 @@ fn batch_preserves_both_native_payloads_alongside_supplemental_typescript() {
             graph_files: Vec::new(),
             plan: CheckFactPlan {
                 production_import_paths: Arc::clone(&paths),
+                csharp_attribute_paths: Arc::clone(&paths),
                 lint_suppression_paths: paths,
                 nested_control_paths: Arc::new([extra.clone()].into_iter().collect()),
                 ..Default::default()

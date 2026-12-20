@@ -32,6 +32,8 @@ fn forbidden_lint_suppressions_native_json_matches_snapshot() {
         "forbidden_lint_suppressions_native",
         &[
             ("default", root.clone(), root.join("default.yml")),
+            ("aliases", root.clone(), root.join("aliases.yml")),
+            ("pragma", root.clone(), root.join("pragma.yml")),
             ("blanket", root.clone(), root.join("blanket.yml")),
             ("overlap", root.clone(), root.join("overlap.yml")),
             (

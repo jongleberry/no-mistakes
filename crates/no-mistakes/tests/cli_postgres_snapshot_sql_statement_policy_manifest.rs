@@ -7,6 +7,20 @@ fn postgres_sql_statement_policy_scenario_manifests() {
     assert_eq!(RULE, "postgres-sql-statement-policy");
     let root = rules_path(RULE, "fixture", "scenario-manifest");
     let cases = [
+        "scan-assigned",
+        "scan-callback-alias",
+        "scan-bound-row",
+        "scan-selected",
+        "scan-spread-index",
+        "scan-spread-find",
+        "scan-spread-bound",
+        "scan-selected-copy",
+        "scan-find-copy",
+        "scan-double-copy",
+        "scan-bound-read",
+        "scan-assigned-slot",
+        "scan-bound-projection",
+        "scan-callback-read",
         "scan-alias-length",
         "scan-copy-length",
         "scan-alias-fields",
@@ -134,6 +148,20 @@ fn postgres_sql_statement_policy_scenario_manifests() {
         &[],
         &[],
     );
+    assert_eq!(reports["scan-assigned"]["exitCode"], 1);
+    assert_eq!(reports["scan-callback-alias"]["exitCode"], 1);
+    assert_eq!(reports["scan-bound-row"]["exitCode"], 1);
+    assert_eq!(reports["scan-selected"]["exitCode"], 1);
+    assert_eq!(reports["scan-spread-index"]["exitCode"], 1);
+    assert_eq!(reports["scan-spread-find"]["exitCode"], 1);
+    assert_eq!(reports["scan-spread-bound"]["exitCode"], 1);
+    assert_eq!(reports["scan-selected-copy"]["exitCode"], 0);
+    assert_eq!(reports["scan-find-copy"]["exitCode"], 1);
+    assert_eq!(reports["scan-double-copy"]["exitCode"], 0);
+    assert_eq!(reports["scan-bound-read"]["exitCode"], 0);
+    assert_eq!(reports["scan-assigned-slot"]["exitCode"], 0);
+    assert_eq!(reports["scan-bound-projection"]["exitCode"], 0);
+    assert_eq!(reports["scan-callback-read"]["exitCode"], 0);
     assert_eq!(reports["scan-alias-length"]["exitCode"], 0);
     assert_eq!(reports["scan-copy-length"]["exitCode"], 0);
     assert_eq!(reports["scan-alias-fields"]["exitCode"], 0);

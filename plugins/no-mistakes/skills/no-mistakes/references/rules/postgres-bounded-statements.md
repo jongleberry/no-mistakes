@@ -41,8 +41,9 @@ Inside a function, an exported list is expanded only when it is declared
 elements are string literals or objects with string literal values, and no file
 in the checked tree can write it. An importer may read `NAME.length`, read
 `NAME[i].field`, call `every`, `findIndex`, `forEach`, `map` or `some` with one
-inline arrow whose single parameter is only read as `row.field`, and use
-`typeof NAME`. A field that is assigned, updated, deleted or called is not a
+inline arrow whose single parameter is only read as `row.field`, and name
+its type with a TypeScript type query such as `(typeof NAME)[number]`. A
+runtime `typeof NAME` expression is not one of these reads. A field that is assigned, updated, deleted or called is not a
 read, even through a cast. Anything else keeps the list open: `for...of`, `find`, `filter`,
 destructuring, passing or returning a row, a cast, a default or namespace
 import, a re-export, `import()`, `require`, or any module in the checked tree

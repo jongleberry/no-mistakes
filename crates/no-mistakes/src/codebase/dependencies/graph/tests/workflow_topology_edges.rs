@@ -398,3 +398,44 @@ fn workflow_command_parsing_is_literal_and_conservative() {
         Some("build")
     );
 }
+
+#[test]
+fn bun_workflow_inputs_use_command_local_directories() {
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/rules/github-actions-workflow-script-paths/fixture/bun"),
+    );
+    let graph = DepGraph::build_with_plan(&root, &TsConfig::default(), GraphBuildPlan::all())
+        .expect("Bun workflow fixture");
+    for (step, file) in [
+        (0, "unit.test"),
+        (1, "lint"),
+        (2, "format"),
+        (3, "build"),
+        (4, "run"),
+        (9, "verify"),
+        (11, "run"),
+    ] {
+        assert!(
+            graph_has_edge(
+                &graph,
+                workflow_step(&root, "check", step),
+                NodeId::file(root.join(format!("tools/ci/{file}.ts"))),
+                EdgeKind::WorkflowRun
+            ),
+            "{file}"
+        );
+    }
+    for step in 0..31 {
+        assert_eq!(
+            graph_has_edge(
+                &graph,
+                workflow_step(&root, "check", step),
+                NodeId::file(root.join("scripts/root.ts")),
+                EdgeKind::WorkflowRun
+            ),
+            matches!(step, 21..=25 | 30),
+            "root script at step {step}"
+        );
+    }
+}

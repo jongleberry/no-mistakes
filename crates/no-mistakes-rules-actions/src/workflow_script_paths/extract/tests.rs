@@ -15,7 +15,10 @@ fn package_runner_options_keep_the_script_path_or_report_a_directory_override() 
         .iter()
         .map(
             |command| match interpreter_script_arg(&command.words[0].text, &command.words, 1) {
-                Some(ScriptArg::Path(word)) => ("script", word.text.as_str()),
+                Some(ScriptArg::Unsupported(word)) => ("unsupported", word.text.as_str()),
+                Some(ScriptArg::BunPath(word, _, _) | ScriptArg::Path(word)) => {
+                    ("script", word.text.as_str())
+                }
                 Some(ScriptArg::DirectoryFlag(word)) => ("directory", word.text.as_str()),
                 None => ("none", ""),
             },

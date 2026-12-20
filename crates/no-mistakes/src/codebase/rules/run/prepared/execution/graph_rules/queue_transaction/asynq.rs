@@ -3,7 +3,7 @@ use crate::codebase::{
     rules::selected_rule_files_matching_with_sources, ts_source::relative_slash_path,
 };
 use no_mistakes_dynamodb_engine::go::syntax::{
-    arg, binding, calls, functions, imports, literal, scope_end, selector, stable, text,
+    arg, binding, calls, executable, functions, imports, literal, scope_end, selector, stable, text,
 };
 use no_mistakes_rules_queues::queue_no_enqueue_in_transaction::options::{Options, Targets};
 use tree_sitter::Node;
@@ -80,6 +80,9 @@ fn violations<'s>(
     }
     let mut clients = Vec::new();
     let mut tasks = Vec::new();
+    // Calls arrive before their arguments, so mark direct submissions when we
+    // encounter the transaction and resolve them after visiting local bindings.
+    let mut submissions = std::collections::HashSet::new();
     for invocation in calls(function) {
         let Some((receiver, method)) = selector(invocation, source) else {
             continue;
@@ -102,22 +105,9 @@ fn violations<'s>(
             }
             continue;
         }
-        let Some(&(_, module)) = packages.iter().find(|(name, _)| *name == receiver) else {
-            continue;
-        };
-        let Some(&index) = targets.transactions.get(&(module, method)) else {
-            continue;
-        };
-        if !stable(function, source, receiver, None) {
-            continue;
-        }
-        let Some(callback) = arg(invocation, index).filter(|n| n.kind() == "func_literal") else {
-            continue;
-        };
-        for send in calls(callback) {
-            let Some((client, "Enqueue")) = selector(send, source) else {
-                continue;
-            };
+        if method == "Enqueue" && submissions.remove(&invocation.id()) {
+            let send = invocation;
+            let client = receiver;
             if !clients
                 .iter()
                 .any(|&(id, end)| id == client && send.end_byte() <= end)
@@ -135,6 +125,26 @@ fn violations<'s>(
             };
             if let Some(name) = name {
                 result.push((send.start_position().row + 1, name));
+            }
+            continue;
+        }
+        let Some(&(_, module)) = packages.iter().find(|(name, _)| *name == receiver) else {
+            continue;
+        };
+        let Some(&index) = targets.transactions.get(&(module, method)) else {
+            continue;
+        };
+        if !stable(function, source, receiver, None) {
+            continue;
+        }
+        let Some(callback) = arg(invocation, index).filter(|n| n.kind() == "func_literal") else {
+            continue;
+        };
+        for send in executable(callback, true) {
+            if send.kind() == "call_expression"
+                && selector(send, source).is_some_and(|(_, method)| method == "Enqueue")
+            {
+                submissions.insert(send.id());
             }
         }
     }

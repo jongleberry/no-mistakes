@@ -69,15 +69,17 @@ pub fn functions(root: Node<'_>) -> impl Iterator<Item = Node<'_>> {
     children(root).filter(|n| matches!(n.kind(), "function_declaration" | "method_declaration"))
 }
 
-// Visit in source order. A callback is entered only by its configured caller.
-pub fn executable(function: Node<'_>) -> impl Iterator<Item = Node<'_>> {
+// Discovery visits all bodies. Transaction membership stops at execution boundaries.
+pub fn executable(function: Node<'_>, direct_only: bool) -> impl Iterator<Item = Node<'_>> {
     let mut stack: Vec<_> = function.child_by_field_name("body").into_iter().collect();
     std::iter::from_fn(move || {
         let node = stack.pop()?;
-        if !matches!(
-            node.kind(),
-            "func_literal" | "defer_statement" | "go_statement"
-        ) {
+        if !direct_only
+            || !matches!(
+                node.kind(),
+                "func_literal" | "defer_statement" | "go_statement"
+            )
+        {
             let start = stack.len();
             stack.extend(children(node));
             stack[start..].reverse();
@@ -87,7 +89,7 @@ pub fn executable(function: Node<'_>) -> impl Iterator<Item = Node<'_>> {
 }
 
 pub fn calls(function: Node<'_>) -> impl Iterator<Item = Node<'_>> {
-    executable(function).filter(|n| n.kind() == "call_expression")
+    executable(function, false).filter(|n| n.kind() == "call_expression")
 }
 
 pub fn statements(function: Node<'_>) -> impl Iterator<Item = Node<'_>> {

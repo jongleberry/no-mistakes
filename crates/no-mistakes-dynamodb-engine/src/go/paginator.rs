@@ -53,7 +53,7 @@ pub(super) fn read<'s>(
     }
     // The constructor makes no request. Require NextPage on this binding.
     let end = scope_end(id);
-    for next in executable(function)
+    for next in executable(function, false)
         .filter(|n| n.start_byte() > invocation.end_byte() && n.end_byte() <= end)
     {
         if next.kind() != "for_statement" {

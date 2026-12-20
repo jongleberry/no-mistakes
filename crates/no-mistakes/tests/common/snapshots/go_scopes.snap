@@ -40,6 +40,33 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "main.go",
+          "import": "Enqueue",
+          "line": 73,
+          "message": "Asynq task `handler` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "client.Enqueue(asynq.NewTask(\"handler\", nil))",
+          "target": "handler"
+        },
+        {
+          "file": "main.go",
+          "import": "Enqueue",
+          "line": 86,
+          "message": "Asynq task `local` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "client.Enqueue(localTask)",
+          "target": "local"
+        },
+        {
+          "file": "main.go",
+          "import": "Enqueue",
+          "line": 88,
+          "message": "Asynq task `outer` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "localClient.Enqueue(task)",
+          "target": "outer"
+        },
+        {
+          "file": "main.go",
           "line": 18,
           "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
           "rule": "dynamodb-access-safety",
@@ -69,6 +96,46 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "dynamodb-access-safety",
           "sourceLine": "if _, err := pages.NextPage(ctx); err != nil {",
           "target": "scan"
+        },
+        {
+          "file": "main.go",
+          "line": 63,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "store.Scan(ctx, &dynamodb.ScanInput{TableName: aws.String(\"orders\")})",
+          "target": "scan"
+        },
+        {
+          "file": "main.go",
+          "line": 64,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "go store.Scan(ctx, &dynamodb.ScanInput{TableName: aws.String(\"orders\")})",
+          "target": "scan"
+        },
+        {
+          "file": "main.go",
+          "line": 65,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "defer store.Scan(ctx, &dynamodb.ScanInput{TableName: aws.String(\"orders\")})",
+          "target": "scan"
+        },
+        {
+          "file": "main.go",
+          "line": 69,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "pages.NextPage(ctx)",
+          "target": "scan"
+        },
+        {
+          "file": "main.go",
+          "line": 69,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "pages.NextPage(ctx)",
+          "target": "unbounded-paginator"
         }
       ],
       "skills": [

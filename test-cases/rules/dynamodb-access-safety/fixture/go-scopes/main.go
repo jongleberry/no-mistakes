@@ -55,3 +55,36 @@ func conditional() {
 		}
 	}
 }
+
+func register() {
+	store := dynamodb.NewFromConfig(cfg)
+	client := asynq.NewClient(opts)
+	handle(func() {
+		store.Scan(ctx, &dynamodb.ScanInput{TableName: aws.String("orders")})
+		go store.Scan(ctx, &dynamodb.ScanInput{TableName: aws.String("orders")})
+		defer store.Scan(ctx, &dynamodb.ScanInput{TableName: aws.String("orders")})
+		go func() {
+			pages := dynamodb.NewScanPaginator(store, &dynamodb.ScanInput{TableName: aws.String("orders")})
+			for pages.HasMorePages() {
+				pages.NextPage(ctx)
+			}
+		}()
+		db.Within(func() {
+			client.Enqueue(asynq.NewTask("handler", nil))
+			go client.Enqueue(asynq.NewTask("async", nil))
+			defer client.Enqueue(asynq.NewTask("deferred", nil))
+			later(func() { client.Enqueue(asynq.NewTask("later", nil)) })
+		})
+	})
+}
+
+func callbackBindings() {
+	client := asynq.NewClient(opts)
+	task := asynq.NewTask("outer", nil)
+	db.Within(func() {
+		localTask := asynq.NewTask("local", nil)
+		client.Enqueue(localTask)
+		localClient := asynq.NewClient(opts)
+		localClient.Enqueue(task)
+	})
+}

@@ -1,5 +1,5 @@
 use super::syntax::{
-    arg, binding, call, calls, executable, scope_end, selector, stable, statements, text,
+    arg, binding, call, calls, children, executable, scope_end, selector, stable, statements, text,
 };
 use crate::facts::{DynamoOpKind as Kind, DynamoPaginationState as State};
 use tree_sitter::Node;
@@ -35,7 +35,7 @@ pub(super) fn read<'s>(
         return Some(Read {
             method,
             line: invocation.start_position().row + 1,
-            in_loop: in_loop(invocation),
+            in_loop: in_loop(invocation, method != "Scan"),
             kind,
             pagination,
         });
@@ -83,13 +83,13 @@ pub(super) fn read<'s>(
             kind,
             pagination,
             line: page.start_position().row + 1,
-            in_loop: in_loop(page),
+            in_loop: in_loop(page, false),
         });
     }
     None
 }
 
-fn in_loop(call: Node<'_>) -> bool {
+fn in_loop(call: Node<'_>, require_range: bool) -> bool {
     std::iter::successors(call.parent(), Node::parent)
         .take_while(|node| {
             !matches!(
@@ -97,5 +97,10 @@ fn in_loop(call: Node<'_>) -> bool {
                 "func_literal" | "function_declaration" | "method_declaration"
             )
         })
-        .any(|node| node.kind() == "for_statement")
+        // Counter and condition loops can retry a read or advance a cursor.
+        // Only attribute a per-row read to the immediately enclosing range.
+        .find(|node| node.kind() == "for_statement")
+        .is_some_and(|node| {
+            !require_range || children(node).any(|child| child.kind() == "range_clause")
+        })
 }

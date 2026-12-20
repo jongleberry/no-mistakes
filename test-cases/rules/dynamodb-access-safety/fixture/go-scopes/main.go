@@ -4,11 +4,11 @@ import (
 	"example.org/db"
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/dynamodb"
+	"github.com/aws/aws-sdk-go-v2/service/dynamodb/types"
 	"github.com/hibiken/asynq"
 	"github.com/jackc/pgx/v5"
 	"gopkg.in/unit.v2"
 )
-
 type worker struct{}
 
 func (w worker) run() error {
@@ -91,10 +91,36 @@ func callbackBindings() {
 
 func readOrders() {
 	store := dynamodb.NewFromConfig(cfg)
-	for active {
+	for range ids {
 		store.GetItem(ctx, &dynamodb.GetItemInput{TableName: aws.String("orders")})
 		registerCallback(func() {
 			store.GetItem(ctx, &dynamodb.GetItemInput{TableName: aws.String("orders")})
 		})
+	}
+}
+
+func retryRead() {
+	store := dynamodb.NewFromConfig(cfg)
+	for attempt := 0; attempt < 3; attempt++ {
+		if _, err := store.GetItem(ctx, &dynamodb.GetItemInput{TableName: aws.String("orders")}); err == nil {
+			break
+		}
+	}
+}
+
+func readPages() {
+	store := dynamodb.NewFromConfig(cfg)
+	var cursor map[string]types.AttributeValue
+	for page := 0; page < 5; page++ {
+		out, err := store.Query(ctx, &dynamodb.QueryInput{
+			TableName:              aws.String("orders"),
+			KeyConditionExpression: aws.String("id = :id"),
+			Limit:                  aws.Int32(10),
+			ExclusiveStartKey:      cursor,
+		})
+		if err != nil || len(out.LastEvaluatedKey) == 0 {
+			break
+		}
+		cursor = out.LastEvaluatedKey
 	}
 }

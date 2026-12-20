@@ -38,13 +38,17 @@ pub(super) fn close(
     let evaluated = derived::expression_values(init, &ctx);
     // Primitive copies stop aliasing the source but still depend on its
     // values at the read. Report the first affected receiver in source order.
+    // A call ending at the initializer boundary built the array itself.
     let effects = &domains.reassigned.effects;
     if let Some((_, root)) = ctx
         .receiver_reads()
         .filter(|(read, root)| {
-            exports
-                .get(root)
-                .is_some_and(|end| end <= read && effects.range(*end..*read).next().is_some())
+            exports.get(root).is_some_and(|end| {
+                effects
+                    .range(..*read)
+                    .next_back()
+                    .is_some_and(|at| at > end)
+            })
         })
         .min_by_key(|(read, _)| *read)
     {

@@ -1,0 +1,7 @@
+{
+  "name": "@ws/app",
+  "type": "module",
+  "imports": {
+    "#local/helper": "./src/helper.ts"
+  }
+}

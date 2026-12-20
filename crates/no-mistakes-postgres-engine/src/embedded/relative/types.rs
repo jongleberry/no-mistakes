@@ -40,4 +40,13 @@ pub struct PendingRelativeScope {
     /// Sequence numbers parallel to confirmed `calls`, set only when provisional spans exist.
     pub confirmed_order: Vec<u32>,
     pub call_spans: std::collections::BTreeMap<u32, (u32, u32)>,
+    /// This file's facts if its exported literal lists are never written.
+    pub export_trust: Option<Box<ExportTrust>>,
+}
+
+/// An alternative projection, applied only after every importer is read-only.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ExportTrust {
+    pub names: Vec<String>,
+    pub facts: crate::embedded::EmbeddedSqlFileFacts,
 }

@@ -134,6 +134,7 @@ fn scan_one(
         }
     };
     let display = relative_slash_path(root, path);
+    sources.record_rust_parse();
     scan_source(display, &source, options)
 }
 

@@ -94,15 +94,11 @@ fn collect_reexport_selector_sites(
 ) {
     for export in &inputs.symbols.exports {
         if let ExportKind::ReExport { source, .. } = &export.kind {
-            if selector_target(inputs, source, selector_load_kind(export.is_type_only)).is_none() {
+            let load = WorkspaceLoadKind::from(export.import_kind());
+            if selector_target(inputs, source, load).is_none() {
                 selector_unknown(
-                    inputs,
-                    source,
-                    export.line as usize,
-                    "unresolved re-export selector",
-                    selector_load_kind(export.is_type_only),
-                    edges,
-                    sites,
+                    inputs, source, export.line as usize, "unresolved re-export selector", load,
+                    edges, sites,
                 );
             }
         }

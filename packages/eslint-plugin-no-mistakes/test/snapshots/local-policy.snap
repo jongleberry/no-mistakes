@@ -121,6 +121,13 @@
       "Replace the member without reading its live value."
     ]
   ],
+  "require-default.ts": [
+    [
+      1,
+      1,
+      "Invoke or export this factory only from its owner."
+    ]
+  ],
   "kiln.ts": [
     [
       2,

@@ -30,7 +30,9 @@ impl IndexedWorkspaceMap {
             return None;
         }
         let (name, subpath) = package_name_and_subpath(&redirect)?;
-        let package = self.package_by_name(&name)?;
+        let package = self
+            .package_by_name(&name)
+            .or_else(|| self.self_referencing_package(&name, Some(importing_file)))?;
         let base = match subpath {
             Some(subpath) => package.strict_require_subpath_base(&subpath)?,
             None => package.strict_require_root_base(

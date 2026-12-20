@@ -84,7 +84,7 @@ fn star_export_origin(
     if let Some(export) = concrete_named_export(symbols, name, namespace) {
         if let ExportKind::ReExport { source, imported } = &export.kind {
             if imported != "*" {
-                let (next, _) = resolve_star_source(inputs, file, source, export.is_type_only)?;
+                let (next, _) = resolve_star_source(inputs, file, source, export)?;
                 return star_export_origin(inputs, &next, imported, namespace, seen);
             }
         }
@@ -126,7 +126,7 @@ fn origin_through_stars(
         if imported != "*" || export.name != "*" {
             continue;
         }
-        let Some((next, _)) = resolve_star_source(inputs, file, source, export.is_type_only) else {
+        let Some((next, _)) = resolve_star_source(inputs, file, source, export) else {
             continue;
         };
         let Some(origin) = star_export_origin(inputs, &next, name, namespace, seen) else {

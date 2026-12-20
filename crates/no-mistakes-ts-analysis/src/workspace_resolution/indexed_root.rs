@@ -1,0 +1,36 @@
+impl IndexedWorkspaceMap {
+    pub fn has_resolvable_packages(&self) -> bool {
+        self.workspace.has_resolvable_packages()
+    }
+
+    pub fn recognizes_specifier_from(&self, specifier: &str, importing_file: &Path) -> bool {
+        if specifier.starts_with('#') {
+            return self.nearest_package(importing_file).is_some_and(|package| {
+                package
+                    .imports
+                    .as_ref()
+                    .is_some_and(|imports| matching_subpath(imports, specifier).is_some())
+            });
+        }
+        package_name_and_subpath(specifier).is_some_and(|(name, _)| {
+            self.package_by_name(&name).is_some()
+                || self
+                    .self_referencing_package(&name, Some(importing_file))
+                    .is_some()
+        })
+    }
+
+    fn root_package_at(&self, dir: &Path) -> Option<&WorkspacePackage> {
+        (self.indexes.root_dir.as_deref() == Some(dir)).then_some(self.root_package.as_ref())?
+    }
+
+    fn self_referencing_package(
+        &self,
+        name: &str,
+        importing_file: Option<&Path>,
+    ) -> Option<&WorkspacePackage> {
+        let package = self.nearest_package(importing_file?)?;
+        (!package.name.is_empty() && package.name == name && package.exports.is_some())
+            .then_some(package)
+    }
+}

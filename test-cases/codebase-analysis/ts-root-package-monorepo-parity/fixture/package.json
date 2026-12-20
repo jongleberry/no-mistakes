@@ -1,0 +1,12 @@
+{
+  "name": "mono-root",
+  "private": true,
+  "type": "module",
+  "workspaces": ["packages/*"],
+  "imports": {
+    "#root": "./src/root.ts"
+  },
+  "exports": {
+    "./root": "./src/root.ts"
+  }
+}

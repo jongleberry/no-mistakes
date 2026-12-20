@@ -16,6 +16,7 @@ mod read;
 mod regular_paths;
 mod roots;
 mod rust_complexity;
+mod rust_parses;
 mod structured_yaml;
 mod validation;
 mod yaml;
@@ -56,6 +57,7 @@ pub struct SourceStore {
     guarded_workflows: DashSet<PathBuf>,
     trusted_regular_paths: DashSet<PathBuf>,
     physical_reads: AtomicUsize,
+    rust_parse_count: AtomicUsize,
     json_parse_count: AtomicUsize,
     yaml_parse_count: AtomicUsize,
 }
@@ -93,6 +95,7 @@ impl SourceStore {
             guarded_workflows: DashSet::new(),
             trusted_regular_paths: DashSet::new(),
             physical_reads: AtomicUsize::new(0),
+            rust_parse_count: AtomicUsize::new(0),
             json_parse_count: AtomicUsize::new(0),
             yaml_parse_count: AtomicUsize::new(0),
         }

@@ -1,0 +1,24 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "factory": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "nextjs-no-interrupt-below-loading",
+          "file": "web/app/account/page.tsx",
+          "message": "Cannot analyze the default component returned by makePage(). Export a function component directly so navigation interrupts can be traced."
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

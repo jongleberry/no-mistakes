@@ -14,6 +14,14 @@ or `(typeof rows)[number]['table']` can also describe a closed identifier.
 For indexed types, preserve the literal types with `as const`. An inferred
 `string[]` permits arbitrary caller values even when the array never changes.
 
+A caller can invalidate a scalar parameter type without a cast. For example,
+after `const row: { table: string } = tables[0]` and `row.table = input`,
+`run(tables[0].table)` may pass a value outside the declared union. The check
+abstains for direct module-level calls through named imports when the exported
+function interpolates that parameter directly in an executor template.
+Pass a validated value or copy the row before editing it. Using the tuple
+only in a type query preserves expansion.
+
 Assign `.map`, `.flatMap` or `.filter` directly to a module-level `const`,
 as in `const tables = ROWS.map(row => row.table)`. You can also map or
 filter an array field such as `row.tables.filter(name => name !== "old")`.

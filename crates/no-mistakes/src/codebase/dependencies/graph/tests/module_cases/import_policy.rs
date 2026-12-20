@@ -229,7 +229,30 @@ fn import_meta_glob_uses_visible_files_and_preserves_load_kind() {
                 .any(|entry| { entry.node == NodeId::file(root.join("routes/private.ts")) })
         );
     }
-    for importer in ["apps/web/src/index.ts", "apps/web/src/lib/relative.ts"] {
+    let has_edge = |file, target: &str| {
+        dependencies(file)
+            .iter()
+            .any(|entry| entry.node == NodeId::file(root.join(target)))
+    };
+    for target in ["routes/.hidden.ts", "routes/.nested/page.ts"] {
+        assert!(!has_edge("ordinary.ts", target));
+        assert!(has_edge("all.ts", target));
+    }
+    assert!(has_edge("explicit.ts", "routes/.nested/page.ts"));
+    assert!(has_edge("explicit.ts", "routes/.hidden.ts"));
+    assert!(has_edge("recursive.ts", "routes/.nested/page.ts"));
+    assert!(has_edge("rootHidden.ts", "routes/.hidden.ts"));
+    assert!(!has_edge("rootHidden.ts", "routes/.nested/page.ts"));
+    assert!(has_edge("ordinary.ts", "routes/public.ts"));
+    assert!(has_edge("based.ts", "routes/public.ts"));
+    assert!(!has_edge("based.ts", "routes/private.ts"));
+    assert!(!has_edge("based.ts", "lazy.ts"));
+    assert!(!has_edge("based.ts", "routes/.hidden.ts"));
+    for importer in [
+        "apps/web/src/rooted.ts",
+        "apps/web/src/index.ts",
+        "apps/web/src/lib/relative.ts",
+    ] {
         let deps = dependencies(importer);
         assert!(
             deps.iter()

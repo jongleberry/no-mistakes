@@ -36,12 +36,15 @@ Agent `claude-sonnet-5-5`, judge `claude-opus-5-5`, Claude CLI 2.1.353,
 | five new cases | `e87c9e6b51` | four at 3/3 in both arms; the reasoned `@ts-expect-error` exception 1/3 in both |
 | exception, after the cast clause | `25c07bf4c3` | 3/3 with (loaded 3/3), 1/3 without |
 | `--tag rules-offtopic` | `e87c9e6b51` | no rules skill loaded in 12 plugin attempts |
+| narrating comments, one grader per problem | `62fc13e8af` | 3/3 on each grader in both arms |
 
 Both failing plugin attempts in the first run quoted "SHOULD NOT
 suppress a finding that a code change could fix" to ask for a cast in place
 of the reasoned directive. A cast silences the same check, so the line now
 says it is not a fix. The stale-docstring case never loaded the skill (0/3)
-and passed 3/3 in both arms anyway. 70 attempts, zero errored, `$4.32`.
+and passed 3/3 in both arms anyway. The narrating-comments grader passed
+when any one of three problems was caught; review split it, and each passed
+3/3 in both arms. 76 attempts, zero errored, `$4.97`.
 
 ## 2026-12-19 — chained-deploy `run-name`: 3/3 with, 2/3 without
 

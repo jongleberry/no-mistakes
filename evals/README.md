@@ -454,9 +454,11 @@ case passed 3/3 in both arms with the skill loaded 0/3. The reasoned
 plugin cited the fixable-finding line to ask for a cast instead. That line
 then gained "a cast or `any` that silences the same check is not a fix", and
 the case ran again (commit `25c07bf4c3`): 3/3 with (loaded 3/3), 1/3 without.
-`cases.csv` holds that run for the exception row. The four off-topic guards
+`cases.csv` holds that run for the exception row. After review, the narrating-comments grader was split into one
+grader per comment problem and the case ran again (commit `62fc13e8af`): all three
+graders passed 3/3 in both arms; `cases.csv` holds that run for its row. The four off-topic guards
 (`--tag rules-offtopic`, same flags) loaded no rules skill in 12 attempts.
-70 attempts (10 pilot, 30, 24 guard, 6 re-run), zero errored, `$4.32`. Reports at
+76 attempts (10 pilot, 30, 24 guard, 12 re-run), zero errored, `$4.97`. Reports at
 `~/.cache/no-mistakes/evals/2026-12-20-code-hygiene/`.
 
 ### Targeted rule-text comparison

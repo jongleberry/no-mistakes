@@ -9,6 +9,7 @@ const spreadRules = JSON.parse(fixture("local-policy/spread.json")).rules;
 const spreadConfig = resolve(cwd, "spread.json");
 const spreadSources = {
   "spread-require.ts": fixture("local-policy/spread-require.ts"),
+  "spread-require-direct.ts": fixture("local-policy/spread-require-direct.ts"),
   "spread-create-require.ts": fixture("local-policy/spread-create-require.ts"),
   "spread-namespace.ts": fixture("local-policy/spread-namespace.ts"),
   "spread-await.ts": fixture("local-policy/spread-await.ts"),

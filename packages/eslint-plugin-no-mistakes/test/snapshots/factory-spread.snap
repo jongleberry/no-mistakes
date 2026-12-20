@@ -6,6 +6,13 @@
       "Invoke or export this factory only from its owner."
     ]
   ],
+  "spread-require-direct.ts": [
+    [
+      1,
+      14,
+      "Invoke or export this factory only from its owner."
+    ]
+  ],
   "spread-create-require.ts": [
     [
       5,

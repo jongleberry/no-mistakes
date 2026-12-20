@@ -1,3 +1,4 @@
+mod argument;
 mod cd;
 mod paths;
 mod pipeline;

@@ -3,7 +3,6 @@ fn interpreter_script(words: &[String]) -> Option<&str> {
     if !matches!(
         interpreter,
         "node"
-            | "bun"
             | "deno"
             | "tsx"
             | "ts-node"
@@ -24,13 +23,6 @@ fn interpreter_script(words: &[String]) -> Option<&str> {
         operands = &operands[1..];
     }
     let candidate = operands.first()?.as_str();
-    if interpreter == "bun" && matches!(candidate, "test" | "lint" | "fmt" | "build") {
-        let inputs = &operands[1..];
-        let index = no_mistakes_rules_actions::workflow_script_paths::bun_input(
-            inputs.iter().map(String::as_str),
-        )?;
-        return Some(&inputs[index]);
-    }
     if candidate == "--" {
         return operands.get(1).map(String::as_str);
     }
@@ -57,7 +49,7 @@ fn package_script_command(words: &[String]) -> Option<&str> {
             words.get(2).map(String::as_str)
         }
         "npm" if words.get(1).map(String::as_str) == Some("test") => Some("test"),
-        "pnpm" | "bun" if words.get(1).map(String::as_str) == Some("run") => {
+        "pnpm" if words.get(1).map(String::as_str) == Some("run") => {
             words.get(2).map(String::as_str)
         }
         "pnpm" => words.get(1).map(String::as_str),

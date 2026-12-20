@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import seeds from "../../test-cases/cache-retention/pr-seeds.json" with { type: "json" };
 import retiredStandaloneMacos from "../../test-cases/cache-retention/retired-standalone-macos-dependencies.json" with { type: "json" };
 import coverageWorkspaceGenerations from "../../test-cases/cache-retention/coverage-workspace-generations.json" with { type: "json" };
 import criticalPathBudget from "../../test-cases/cache-retention/critical-path-budget.json" with { type: "json" };
@@ -864,4 +865,24 @@ test("rust-quality-validation-v1 stays active without aliasing linux-runtime-v1"
     result.kept.map(({ id }) => id).sort((a, b) => a - b),
     [33, 37],
   );
+});
+
+test("the least recently used open PR coverage seed goes before an older main workspace", () => {
+  const result = plan(seeds.caches, seeds.states, 400);
+  assert.deepEqual(
+    result.remove.map(({ id }) => id),
+    [3],
+  );
+  assert.equal(result.after, 400);
+  assert.deepEqual(plan(seeds.caches, seeds.states, 500).remove, []);
+});
+
+test("main follows PR seeds while unrelated PR and branch caches stay protected", () => {
+  const result = plan(seeds.caches, seeds.states, 100);
+  assert.deepEqual(
+    result.remove.map(({ id }) => id),
+    [1, 2, 3],
+  );
+  assert.equal(result.after, 200);
+  assert.equal(result.withinBudget, false);
 });

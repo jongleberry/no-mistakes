@@ -177,7 +177,7 @@ fn imported_value_receivers_get_actionable_unknown_type_diagnostics_at_low_and_m
                 .chain(&report.advisories)
                 .map(|finding| (finding.file.as_str(), finding.line))
                 .collect::<Vec<_>>();
-            diagnostic_files.sort();
+            diagnostic_files.sort_unstable();
             if policy == "ignore" {
                 assert!(diagnostic_files.is_empty());
             } else {

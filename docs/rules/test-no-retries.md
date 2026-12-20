@@ -16,6 +16,7 @@ visible in review.
 
 | Runner | Settings and calls |
 | --- | --- |
+| Bun | Literal `retry` counts in options on `test` or `it` imported from `bun:test`. |
 | Vitest | `test.retry` in configuration, including inline project configuration, and `retry` in test and suite options. |
 | Playwright | `retries` in configuration, inline projects, selected config factories, and `test.describe.configure()` calls on Playwright's `test` or local fixtures extended from it. |
 | Jest | `jest.retryTimes()`. |

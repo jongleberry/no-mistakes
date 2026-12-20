@@ -157,7 +157,7 @@ fn run_all_keeps_filesystem_files_when_fact_collection_is_needed() {
         results.rules[0].rule.as_str(),
         results.rules[1].rule.as_str(),
     ];
-    rule_ids.sort();
+    rule_ids.sort_unstable();
     assert_eq!(
         rule_ids,
         vec![RUST_MAX_LINES_PER_FILE, RUST_NO_INLINE_TESTS]

@@ -120,7 +120,7 @@ impl CatalogBuilder<'_> {
                         format!("referenced config {} does not exist", lexical.display()),
                     ));
                 }
-            };
+            }
         }
     }
 }

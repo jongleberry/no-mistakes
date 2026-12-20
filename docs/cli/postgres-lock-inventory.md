@@ -7,4 +7,9 @@ owns the scan scope and baseline location. Its site list covers the complete cur
 inventory for successfully scanned files, including sites already allowed by
 the baseline.
 
+With reason tracking enabled, the report also counts declared
+order-only and user-experience locks separately from SQL lock types. Order-only
+sites identify the upstream lock when named. Reason changes leave baseline
+identity intact.
+
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/postgres-lock-inventory.md)

@@ -1,4 +1,4 @@
-use super::{join_relative, normalize_repo_relative, scan_tokens, static_tokens};
+use super::{join_relative, normalize_repo_relative, scan_tokens_with_references, static_tokens};
 
 mod comments;
 mod failures;
@@ -18,6 +18,7 @@ pub(super) fn scan_shell_body_for_typechecked_projects(
     script: &str,
     initial_cwd: &str,
     failure_enforced: bool,
+    references: Option<&crate::no_check::References>,
 ) -> Vec<String> {
     let script = strip_static_comments(script);
     if !shape::shell_body_has_safe_static_shape(&script) {
@@ -69,7 +70,7 @@ pub(super) fn scan_shell_body_for_typechecked_projects(
                 continue;
             };
             if failure_enforced || final_group {
-                projects.extend(scan_tokens(tokens, base));
+                projects.extend(scan_tokens_with_references(tokens, base, references));
             }
         }
     }

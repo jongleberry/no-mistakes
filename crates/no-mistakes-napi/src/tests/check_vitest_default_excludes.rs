@@ -248,7 +248,7 @@ fn invalid_rule_options_reject_with_cli_and_batch_parity() {
         let lines: Vec<_> = cli_message.lines().collect();
         assert_eq!(lines.len(), expected_lines, "{config_name}: {cli_message}");
         let mut sorted = lines.clone();
-        sorted.sort();
+        sorted.sort_unstable();
         assert_eq!(lines, sorted, "{config_name}: {cli_message}");
     }
 

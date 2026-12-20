@@ -4,7 +4,7 @@
 
 Run `no-mistakes check --root <root> --format json` with this rule enabled.
 
-Check Vitest `test.retry` and suite or test `retry` options, Playwright
+Check Bun test and it retry options, Vitest `test.retry` and suite or test `retry` options, Playwright
 `retries` and `test.describe.configure()`, Jest `jest.retryTimes()`, and
 GitHub Actions retry steps. The rule reports counts above the cap and
 settings whose count it cannot determine.

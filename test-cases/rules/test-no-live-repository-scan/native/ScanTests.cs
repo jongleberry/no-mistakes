@@ -30,3 +30,13 @@ class Writes {
         Directory.GetFiles(root);
     }
 }
+
+class FixturePaths {
+    void Scan(Fixture fixture) {
+        Directory.GetFiles(fixture.GetCurrentDirectory());
+        Directory.GetFiles(fixture.GetTempPath());
+        Directory.GetFiles(fixture.CreateTempSubdirectory().FullName);
+        Directory.GetFiles(System.IO.Directory.GetCurrentDirectory());
+        Directory.GetFiles(System.IO.Path.GetTempPath());
+    }
+}

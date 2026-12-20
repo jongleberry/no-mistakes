@@ -22,3 +22,13 @@ func TestScans(t *testing.T) {
 }
 
 func BenchmarkOwned(b *testing.B) { os.ReadDir(b.TempDir()) }
+
+func TestSwap(t *testing.T) {
+	root := t.TempDir()
+	live := "."
+	live, root = root, live
+	os.ReadDir(root)
+	os.ReadDir(live)
+	_, root = unknownPair()
+	os.ReadDir(root)
+}

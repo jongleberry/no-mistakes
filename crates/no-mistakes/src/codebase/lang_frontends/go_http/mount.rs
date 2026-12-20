@@ -15,7 +15,7 @@ pub(super) fn handle_mount(
     owner: Option<String>,
     source: &str,
     helpers: &HashMap<String, GoHelper<'_>>,
-    env: &HashMap<String, RouterState>,
+    env: &mut HashMap<String, RouterState>,
     depth: usize,
     mounted: &mut HashSet<String>,
     owners: &mut Vec<Option<String>>,
@@ -36,6 +36,10 @@ pub(super) fn handle_mount(
         let Some(sub_name) = source.get(sub.byte_range()) else {
             return;
         };
+        env.insert(
+            sub_name.to_owned(),
+            RouterState::Prefix(full_prefix.clone()),
+        );
         for (route, route_owner) in out.iter_mut().zip(owners.iter_mut()) {
             if route_owner.as_deref() == Some(sub_name) {
                 route.path = join_route_prefix(&full_prefix, &route.path);

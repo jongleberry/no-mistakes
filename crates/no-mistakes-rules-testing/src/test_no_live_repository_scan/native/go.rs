@@ -170,9 +170,24 @@ fn bind_assign(
         node.child_by_field_name("left"),
         node.child_by_field_name("right"),
     ) {
-        if let (Some(lhs), Some(rhs)) = (l.named_child(0), r.named_child(0)) {
-            if let Some(name) = ctx.source.get(lhs.byte_range()) {
-                locals.insert(name.to_string(), eval_expr(rhs, ctx, t_names, locals));
+        // Go evaluates all right-hand expressions before updating any target.
+        let values: Vec<_> = r
+            .named_children(&mut r.walk())
+            .filter(|expr| !expr.is_extra())
+            .map(|expr| eval_expr(expr, ctx, t_names, locals))
+            .collect();
+        let targets: Vec<_> = l
+            .named_children(&mut l.walk())
+            .filter(|expr| !expr.is_extra())
+            .collect();
+        let mut values = (targets.len() == values.len())
+            .then_some(values)
+            .into_iter()
+            .flatten();
+        for lhs in targets {
+            let value = values.next().unwrap_or(PathKind::Unresolved);
+            if lhs.kind() == "identifier" {
+                locals.insert(ctx.source[lhs.byte_range()].to_owned(), value);
             }
         }
     }

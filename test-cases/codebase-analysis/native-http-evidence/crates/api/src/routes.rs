@@ -40,3 +40,9 @@ impl Server {
 async fn start(listener: Listener) {
     axum::serve(listener, Router::new().route("/inline", get(list_orders))).await.unwrap();
 }
+
+pub fn serve() {
+    actix_web::HttpServer::new(|| {
+        actix_web::App::new().service(web::resource("/factory").route(web::get().to(actix_health)))
+    }).run();
+}

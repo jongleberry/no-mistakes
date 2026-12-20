@@ -37,6 +37,7 @@ func SetupRoutes(dynamicPrefix string) {
 	sub := chi.NewRouter()
 	sub.Get("/ping", handleMounted)
 	r.Mount("/internal", sub)
+	sub.Get("/late", handleMounted)
 
 	r.Group(func(g chi.Router) {
 		g.Get(dynamicPrefix+"/ignored", handleListOrders)

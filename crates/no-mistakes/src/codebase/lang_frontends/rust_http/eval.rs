@@ -112,7 +112,7 @@ fn eval_call(
     let Expr::Path(p) = call.func.as_ref() else {
         return RouterValue::NotRouter;
     };
-    let segs: Vec<String> = p
+    let segs: Vec<_> = p
         .path
         .segments
         .iter()
@@ -120,6 +120,10 @@ fn eval_call(
         .collect();
     let refs: Vec<&str> = segs.iter().map(String::as_str).collect();
     match refs.as_slice() {
+        ["HttpServer", "new"] | ["actix_web", "HttpServer", "new"] => match call.args.first() {
+            Some(Expr::Closure(factory)) => eval_expr(&factory.body, attrs, helpers, env, mounted),
+            _ => RouterValue::NotRouter,
+        },
         ["Router", "new"]
         | ["axum", "Router", "new"]
         | ["App", "new"]
@@ -182,11 +186,9 @@ fn eval_method_call(
     mounted: &mut HashSet<String>,
 ) -> RouterValue {
     let mut base = eval_expr(&mc.receiver, attrs, helpers, env, mounted);
-    let method_name = mc.method.to_string();
-    let line = mc.method.span().start().line;
     super::eval_methods::apply_method(
-        method_name.as_str(),
-        line,
+        &mc.method.to_string(),
+        mc.method.span().start().line,
         mc,
         &mut base,
         attrs,

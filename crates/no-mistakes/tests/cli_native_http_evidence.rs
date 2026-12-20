@@ -53,6 +53,11 @@ fn native_http_evidence_routes_are_typed_and_swift_is_opt_in() {
     };
 
     for (file, verb, path) in [
+        ("OrdersController.cs", "GET", "/legacy/orders"),
+        ("OrdersController.cs", "DELETE", "/legacy"),
+        ("OrdersController.cs", "DELETE", "/api/v1"),
+        ("routes.rs", "GET", "/factory"),
+        ("routes.go", "GET", "/internal/late"),
         ("Program.cs", "GET", "/api/v1/extra"),
         ("Program.cs", "GET", "/named"),
         ("Program.cs", "POST", "/callback"),
@@ -70,6 +75,7 @@ fn native_http_evidence_routes_are_typed_and_swift_is_opt_in() {
     }
     for path in [
         "/extra",
+        "/late",
         "/orders",
         "/local",
         "/unused",

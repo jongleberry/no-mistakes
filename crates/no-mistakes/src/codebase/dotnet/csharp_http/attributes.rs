@@ -4,23 +4,29 @@ use tree_sitter::{Node, Tree};
 
 pub(super) fn extract(tree: &Tree, source: &str) -> Vec<NativeRouteFact> {
     let mut out = Vec::new();
-    walk_node(tree.root_node(), source, None, false, &mut out);
+    walk_node(tree.root_node(), source, &[], false, &mut out);
     out
 }
 
 fn walk_node(
     node: Node<'_>,
     source: &str,
-    class_prefix: Option<&str>,
+    class_prefix: &[String],
     class_prefix_tainted: bool,
     out: &mut Vec<NativeRouteFact>,
 ) {
     match node.kind() {
         "class_declaration" | "record_declaration" => {
-            let (prefix, tainted) = extract_class_route_prefix(node, source);
+            let (prefixes, tainted) = extract_class_route_prefix(node, source);
             let mut cursor = node.walk();
             for child in node.named_children(&mut cursor) {
-                walk_node(child, source, prefix.as_deref(), tainted, out);
+                walk_node(
+                    child,
+                    source,
+                    &prefixes,
+                    tainted && prefixes.is_empty(),
+                    out,
+                );
             }
         }
         "method_declaration" => {
@@ -35,8 +41,8 @@ fn walk_node(
     }
 }
 
-fn extract_class_route_prefix(node: Node<'_>, source: &str) -> (Option<String>, bool) {
-    let mut prefix = None;
+fn extract_class_route_prefix(node: Node<'_>, source: &str) -> (Vec<String>, bool) {
+    let mut prefix = Vec::new();
     let mut tainted = false;
     for attr in attribute_nodes(node) {
         let Some(name) = attr_last_name(attr, source) else {
@@ -46,11 +52,10 @@ fn extract_class_route_prefix(node: Node<'_>, source: &str) -> (Option<String>, 
         if matches!(short, "Route" | "RoutePrefix") {
             match attr_first_positional_literal(attr, source) {
                 Some(Some(val)) if !val.contains('[') && !val.contains(']') => {
-                    prefix = Some(val);
+                    prefix.push(val);
                 }
                 _ => {
                     tainted = true;
-                    prefix = None;
                 }
             }
         }
@@ -61,7 +66,7 @@ fn extract_class_route_prefix(node: Node<'_>, source: &str) -> (Option<String>, 
 fn extract_method_routes(
     node: Node<'_>,
     source: &str,
-    class_prefix: Option<&str>,
+    class_prefix: &[String],
     class_prefix_tainted: bool,
     out: &mut Vec<NativeRouteFact>,
 ) {
@@ -90,7 +95,7 @@ fn extract_method_routes(
             continue;
         };
         let verb_path = attr_first_positional_literal(attr, source);
-        let inherited = verb_path.is_none() && templates.is_empty() && class_prefix.is_some();
+        let inherited = verb_path.is_none() && templates.is_empty() && !class_prefix.is_empty();
         for path in templates
             .iter()
             .flatten()
@@ -102,19 +107,25 @@ fn extract_method_routes(
             if (!absolute && class_prefix_tainted) || path.contains(['[', ']']) {
                 continue;
             }
-            let full_path = if absolute {
-                join_or_normalize(None, path.trim_start_matches('~'))
-            } else if path.is_empty() {
-                join_or_normalize(None, class_prefix.unwrap_or_default())
-            } else {
-                join_or_normalize(class_prefix, path)
-            };
-            out.push(NativeRouteFact {
-                method: method.to_string(),
-                path: full_path,
-                handler: handler.to_string(),
-                line: line_of(attr),
-            });
+            let prefixes = class_prefix.iter().map(|p| Some(p.as_str()));
+            for prefix in prefixes
+                .take(if absolute { 0 } else { class_prefix.len() })
+                .chain((absolute || class_prefix.is_empty()).then_some(None))
+            {
+                let full_path = if absolute {
+                    join_or_normalize(None, path.trim_start_matches('~'))
+                } else if path.is_empty() {
+                    join_or_normalize(None, prefix.unwrap_or_default())
+                } else {
+                    join_or_normalize(prefix, path)
+                };
+                out.push(NativeRouteFact {
+                    method: method.to_string(),
+                    path: full_path,
+                    handler: handler.to_string(),
+                    line: line_of(attr),
+                });
+            }
         }
     }
 }

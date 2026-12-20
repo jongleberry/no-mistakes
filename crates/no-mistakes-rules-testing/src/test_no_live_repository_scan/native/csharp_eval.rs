@@ -127,13 +127,17 @@ fn eval_invocation(
             .and_then(|n| ctx.source.get(n.byte_range()))
             .unwrap_or("")
             .trim();
-        if (recv == "System.IO.Path" || (ctx.has_io && recv == "Path")) && member == "Combine" {
+        let path = recv == "System.IO.Path" || (ctx.has_io && recv == "Path");
+        let directory = recv == "System.IO.Directory" || (ctx.has_io && recv == "Directory");
+        if path && member == "Combine" {
             return eval_combine(&all_args(expr), ctx, locals);
         }
         return match member {
-            "CreateTempSubdirectory" => PathKind::OwnedTemp(0),
-            "GetCurrentDirectory" => PathKind::Root("Directory.GetCurrentDirectory", 0),
-            "GetTempPath" => PathKind::Root("Path.GetTempPath", 0),
+            "CreateTempSubdirectory" if directory => PathKind::OwnedTemp(0),
+            "GetCurrentDirectory" if directory => {
+                PathKind::Root("Directory.GetCurrentDirectory", 0)
+            }
+            "GetTempPath" if path => PathKind::Root("Path.GetTempPath", 0),
             _ => PathKind::Unresolved,
         };
     }

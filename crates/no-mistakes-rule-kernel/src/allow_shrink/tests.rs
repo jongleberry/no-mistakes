@@ -192,7 +192,7 @@ fn follows_only_in_tree_config_links_at_the_base() {
     run(&["mv", ".no-mistakes.yml", "config.yml"]);
     let link = |name: &str, path: &str| {
         let fixture = Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../../test-cases/rules/github-actions-job-timeouts/allow-shrink")
+            .join("../../test-cases/allow-shrink-links")
             .join(name);
         let oid = run(&["hash-object", "-w", fixture.to_str().unwrap()]);
         run(&[

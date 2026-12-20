@@ -466,3 +466,32 @@ fn token_scanner_covers_pnpm_and_project_argument_edge_cases() {
     );
     assert_eq!(join_relative("app", "../tsconfig.json"), None);
 }
+
+#[test]
+fn bun_check_requires_whole_project_inputs() {
+    for flag in ["-p ", "--project ", "--project=", "-p="] {
+        let command = format!("bun check -i --no-pretty --threads 2 {flag}tsconfig.lib.json");
+        assert_eq!(
+            scan_shell_for_typechecked_projects(&command, "lib"),
+            ["lib/tsconfig.lib.json"]
+        );
+    }
+    assert_eq!(
+        scan_shell_for_typechecked_projects("bun check --threads=2", "lib"),
+        ["lib/tsconfig.json"]
+    );
+    for command in [
+        "bun test",
+        "bun check src",
+        "bun check -p lib src/index.ts",
+        "bun check --project=",
+        "bun check -p a -p b",
+        "bun check --threads file.ts",
+    ] {
+        assert!(scan_shell_for_typechecked_projects(command, ".").is_empty());
+    }
+}
+
+fn scan_tokens(tokens: &[String], cwd: &str) -> Vec<String> {
+    scan_tokens_with_references(tokens, cwd, None)
+}

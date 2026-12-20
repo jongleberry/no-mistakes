@@ -27,28 +27,13 @@ impl<'ast> ScopeVisitor<'ast> {
         test: &Expression<'_>,
         positive: bool,
     ) -> Option<DomainGuard> {
-        let test = unwrap_ts_wrappers(test);
-        if let Expression::UnaryExpression(unary) = test {
-            if unary.operator == UnaryOperator::LogicalNot {
-                return self.domain_guard(&unary.argument, !positive);
-            }
-            return None;
-        }
-        let Expression::BinaryExpression(binary) = test else {
-            return None;
-        };
-        let equality = match binary.operator {
-            BinaryOperator::StrictEquality => true,
-            BinaryOperator::StrictInequality => false,
-            _ => return None,
-        };
-        let (subject, literal) = literal_comparison(&binary.left, &binary.right)?;
+        let (subject, literal, include) = guard_comparison(test, positive)?;
         let (domain, key) = self.domain_target(subject)?;
         Some(DomainGuard {
             domain,
             key,
             literals: vec![literal],
-            include: equality == positive,
+            include,
             runtime_proof: false,
         })
     }
@@ -120,20 +105,53 @@ impl<'ast> ScopeVisitor<'ast> {
             (false, true) => true,
             _ => return,
         };
-        if let Some(guard) = self.domain_guard(&if_statement.test, positive) {
+        if let Some((subject, literal, include)) = guard_comparison(&if_statement.test, positive) {
+            let guards = self
+                .domain_targets(subject)
+                .into_iter()
+                .map(|(domain, key)| DomainGuard {
+                    domain,
+                    key,
+                    literals: vec![literal.clone()],
+                    include,
+                    runtime_proof: false,
+                });
             self.literal_objects
                 .closed
                 .domains
                 .domain_guards
-                .push(guard);
+                .extend(guards);
         }
     }
 }
 
-fn literal_comparison<'a>(
-    left: &'a Expression<'a>,
-    right: &'a Expression<'a>,
-) -> Option<(&'a Expression<'a>, String)> {
+fn guard_comparison<'a, 'b>(
+    test: &'a Expression<'b>,
+    positive: bool,
+) -> Option<(&'a Expression<'b>, String, bool)> {
+    let test = unwrap_ts_wrappers(test);
+    if let Expression::UnaryExpression(unary) = test {
+        if unary.operator == UnaryOperator::LogicalNot {
+            return guard_comparison(&unary.argument, !positive);
+        }
+        return None;
+    }
+    let Expression::BinaryExpression(binary) = test else {
+        return None;
+    };
+    let equality = match binary.operator {
+        BinaryOperator::StrictEquality => true,
+        BinaryOperator::StrictInequality => false,
+        _ => return None,
+    };
+    let (subject, literal) = literal_comparison(&binary.left, &binary.right)?;
+    Some((subject, literal, equality == positive))
+}
+
+fn literal_comparison<'a, 'b>(
+    left: &'a Expression<'b>,
+    right: &'a Expression<'b>,
+) -> Option<(&'a Expression<'b>, String)> {
     match (string(left), string(right)) {
         (None, Some(literal)) => Some((left, literal)),
         (Some(literal), None) => Some((right, literal)),

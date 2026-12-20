@@ -1,6 +1,8 @@
 //! SQL-domain rows projected from the shared derived-array evaluator.
 use super::{Row, Rows};
-pub(super) use chain::{has_call_spread, join_root_start, note_spread, shared_roots, Chains};
+pub(super) use chain::{
+    has_call_spread, join_root_start, note_spread, only_strings, shared_roots, Chains,
+};
 pub(in crate::embedded::walk) use join::join_text;
 use no_mistakes_ts_facts::derived_arrays::Val;
 pub(super) use no_mistakes_ts_facts::derived_arrays::{expression_values, Ctx, Vals};
@@ -24,6 +26,19 @@ fn row(value: &Val) -> Option<Row> {
         ),
         _ => None,
     }
+}
+
+/// Whether `field` is an own primitive property of `array`'s evaluated rows
+/// and never an object or array on any row.
+pub(super) fn is_primitive_field(all: &Vals, array: &str, field: &str) -> bool {
+    let primitive = |v: &Val| matches!(v, Val::Str(_) | Val::Bool(_) | Val::Num(_));
+    all.get(array).is_some_and(|values| {
+        values.iter().all(|v| {
+            matches!(v, Val::Obj(fields) if fields.iter().all(|(k, val)| k != field || primitive(val)))
+        }) && values.iter().any(|v| {
+            matches!(v, Val::Obj(fields) if fields.iter().any(|(k, val)| k == field && primitive(val)))
+        })
+    })
 }
 
 pub(super) fn rows(values: &[Val]) -> Option<Rows> {

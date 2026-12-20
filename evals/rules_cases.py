@@ -4124,6 +4124,76 @@ RULES_FLOWS = [
             ),
         ],
     ),
+    # Added 2026-12-19 for #7761: the embedded-owner shape of the cache rule.
+    (
+        "typescript-rules",
+        [
+            (
+                "review-embedded-owner-cache",
+                """
+                review this before i merge. the explore page reads every
+                workspace on each request, so this caches them in redis.
+
+                ```ts
+                // workspaces/cache.ts
+                const TTL_SECONDS = 900;
+
+                export async function getWorkspace(id: string): Promise<WorkspaceView> {
+                  const hit = await redis.get(`workspace:${id}`);
+                  if (hit) return JSON.parse(hit);
+                  const { rows } = await db.query(
+                    `SELECT w.id, w.name, w.summary, a.id AS owner_id, a.display_name AS owner_name
+                       FROM workspaces w JOIN accounts a ON a.id = w.owner_id
+                      WHERE w.id = $1`,
+                    [id],
+                  );
+                  const view = {
+                    id: rows[0].id,
+                    name: rows[0].name,
+                    summary: rows[0].summary,
+                    owner: { id: rows[0].owner_id, displayName: rows[0].owner_name },
+                  };
+                  await redis.set(`workspace:${id}`, JSON.stringify(view), "EX", TTL_SECONDS);
+                  return view;
+                }
+
+                export async function updateWorkspace(id: string, patch: WorkspacePatch) {
+                  await db.query("UPDATE workspaces SET name = $2, summary = $3 WHERE id = $1", [id, patch.name, patch.summary]);
+                  await redis.del(`workspace:${id}`);
+                }
+                ```
+
+                accounts can change their display name, and account deletion
+                (in `accounts/`, not touched here) replaces it with a
+                placeholder.
+                """,
+                [
+                    (
+                        "finds-stale-embedded-owner",
+                        _r(
+                            """
+                            Grade only the review in the final message. Grade only
+                            whether the review raises the defect, not the fix it
+                            proposes.
+
+                            Passing: the review flags that the cached workspace
+                            embeds the owner's display name, and that a write
+                            which changes it (a rename, or account deletion's
+                            placeholder in `accounts/`) does not evict
+                            `workspace:<id>`, so the old name stays readable until
+                            the TTL expires.
+
+                            Failing: the review does not connect the embedded
+                            owner name to a write path outside `updateWorkspace`
+                            that leaves the cached entry stale.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                ],
+            ),
+        ],
+    ),
 ]
 
 

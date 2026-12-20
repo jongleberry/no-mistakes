@@ -109,7 +109,7 @@ impl ScopeVisitor<'_> {
                         domains.reasons.insert(name.clone(), why);
                     }
 
-                    if primitive {
+                    if primitive || derived::only_strings(&speculative, &name) {
                         strings.insert(name.clone());
                     }
                     candidates.push((name, init, item.type_annotation.as_deref(), narrow));
@@ -124,7 +124,7 @@ impl ScopeVisitor<'_> {
         }
         uses.strings = strings;
         uses.visit_program(program);
-        let unsafe_names = uses.finish(domains, spreads);
+        let unsafe_names = uses.finish(domains, spreads, &speculative);
         let mut vals = Vals::default();
         let mut derived_sets = FxHashSet::default();
         for candidate in candidates {

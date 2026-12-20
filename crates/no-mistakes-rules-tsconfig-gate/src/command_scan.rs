@@ -1,5 +1,6 @@
 //! Static command recognition shared by workflow and configured local gates.
 
+mod bun;
 mod shell;
 mod tokens;
 mod tsc_arguments;
@@ -46,7 +47,7 @@ pub fn normalize_repo_relative(raw: &str) -> Option<String> {
 /// workflow shells with failure propagation, unlike an arbitrary local `sh -c`.
 #[doc(hidden)]
 pub fn scan_shell_for_typechecked_projects(script: &str, initial_cwd: &str) -> Vec<String> {
-    shell::scan_shell_body_for_typechecked_projects(script, initial_cwd, true)
+    shell::scan_shell_body_for_typechecked_projects(script, initial_cwd, true, None)
 }
 
 /// Scan a workflow shell body with the failure behavior selected by its
@@ -55,8 +56,14 @@ pub(crate) fn scan_workflow_shell_for_typechecked_projects(
     script: &str,
     initial_cwd: &str,
     failure_enforced: bool,
+    references: Option<&crate::no_check::References>,
 ) -> Vec<String> {
-    shell::scan_shell_body_for_typechecked_projects(script, initial_cwd, failure_enforced)
+    shell::scan_shell_body_for_typechecked_projects(
+        script,
+        initial_cwd,
+        failure_enforced,
+        references,
+    )
 }
 
 pub(crate) fn shell_body_has_static_failure(script: &str) -> bool {
@@ -95,19 +102,39 @@ pub(crate) fn shell_body_has_safe_static_shape(script: &str) -> bool {
 /// as direct static command tokens.
 #[doc(hidden)]
 pub fn scan_argv_for_typechecked_projects(argv: &[String], cwd: &str) -> Vec<String> {
+    scan_argv_with_references(argv, cwd, None)
+}
+
+pub fn scan_argv_with_references(
+    argv: &[String],
+    cwd: &str,
+    references: Option<&crate::no_check::References>,
+) -> Vec<String> {
     if let Some((script, failure_enforced)) = local_shell_command(argv) {
-        return shell::scan_shell_body_for_typechecked_projects(script, cwd, failure_enforced);
+        return shell::scan_shell_body_for_typechecked_projects(
+            script,
+            cwd,
+            failure_enforced,
+            references,
+        );
     }
     let Some(cwd) = normalize_repo_relative(cwd) else {
         return Vec::new();
     };
-    scan_tokens(argv, &cwd).into_iter().collect()
+    scan_tokens_with_references(argv, &cwd, references)
 }
 
-fn scan_tokens(tokens: &[String], cwd: &str) -> Vec<String> {
+fn scan_tokens_with_references(
+    tokens: &[String],
+    cwd: &str,
+    references: Option<&crate::no_check::References>,
+) -> Vec<String> {
     let Some((command, command_cwd, argument_start)) = command_and_cwd(tokens, cwd) else {
         return Vec::new();
     };
+    if command == "bun" {
+        return bun::projects(&tokens[argument_start..], &command_cwd, references);
+    }
     if !is_tsc(command) {
         return Vec::new();
     }

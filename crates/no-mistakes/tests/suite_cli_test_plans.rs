@@ -99,4 +99,5 @@ mod cli_vitest_workspace_precedence;
 mod cli_config_strict_workflow;
 #[path = "cli_test_plan_playwright_helpers.rs"]
 mod cli_test_plan_playwright_helpers;
+#[path = "cargo_live_why.rs"]
 mod cargo_live_why;

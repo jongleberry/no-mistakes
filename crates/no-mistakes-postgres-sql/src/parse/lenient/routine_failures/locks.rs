@@ -39,10 +39,25 @@ impl SqlStatementFileFacts {
         }
         let prepared = PreparedSql::new(&body.sql);
         let mut collector = Collector::new(&prepared, &[], None, false);
+        if procedural {
+            collector.scope_fingerprints();
+        }
         let mut calls = Vec::new();
+        let mut executed = Vec::new();
+        let mut excluded_for = crate::fx::FxHashSet::default();
         for item in &parsed {
-            crate::function_calls::collect(&item.statement, &mut calls);
-            collector.collect(&item.statement, item.source.as_deref(), |_| None);
+            executed.clear();
+            crate::statements::walk_executed(&item.statement, &mut executed);
+            collector.exclude_non_query_for(
+                &item.statement,
+                item.policy_start(),
+                !executed.is_empty(),
+                &mut excluded_for,
+            );
+            for statement in &executed {
+                crate::function_calls::collect(statement, &mut calls);
+                collector.collect(statement, item.source.as_deref(), |_| None);
+            }
         }
         let unresolved = parsed.iter().any(|item| {
             item.recovery_failure
@@ -50,7 +65,7 @@ impl SqlStatementFileFacts {
                 .is_some_and(|failure| failure.statement_unanalyzable)
         }) || procedural
             && (!prepared.keyword_is_absent(sqlparser::keywords::Keyword::EXECUTE)
-                || collector.has_unprojected_row_lock());
+                || collector.has_unprojected_row_lock(&excluded_for, procedural));
         // Advisory calls retain their existing helper and uncertainty handling.
         if unresolved
             || calls
@@ -75,10 +90,9 @@ impl SqlStatementFileFacts {
                 _ => 1,
             });
         let sql: Arc<str> = Arc::from(body.sql.as_str());
-        let origins: Arc<[_]> = Arc::from(body.origins.as_slice());
         for mut lock in locks {
-            lock.routine_origins = origins.clone();
             lock.in_stored_routine = true;
+            lock.routine_lock_line = lock.line;
             lock.routine_statement = Some((
                 sql.clone(),
                 lock.statement_start_line,
@@ -132,8 +146,17 @@ impl SqlStatementFileFacts {
             || self.parse_failures.iter().any(|f| f.procedural_body)
     }
 
+    fn has_unscoped_lock_parse_failure(&self) -> bool {
+        self.lock_parse_failure_sites().any(|(site, _)| match site {
+            SqlFactSite::ParseFailure(i) => !self.parse_failures[i].procedural_body,
+            _ => true,
+        })
+    }
+
     #[doc(hidden)]
     pub fn lock_scan_failed(&self) -> bool {
-        self.parse_failed && self.no_complete_statements && !self.has_native_lock_facts()
+        self.parse_failed
+            && self.no_complete_statements
+            && (!self.has_native_lock_facts() || self.has_unscoped_lock_parse_failure())
     }
 }

@@ -1,0 +1,1 @@
+CREATE FUNCTION e_quoted_reasons() RETURNS void LANGUAGE sql AS E'SELECT id FROM jobs FOR UPDATE;\n-- lock-reason: category: ux; prevents: double-claim; writer: worker\nSELECT id FROM tasks FOR SHARE;\nSELECT id FROM items FOR SHARE;';

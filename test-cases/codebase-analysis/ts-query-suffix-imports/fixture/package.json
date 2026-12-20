@@ -1,0 +1,7 @@
+{
+  "name": "query-suffix-pkg",
+  "type": "module",
+  "imports": {
+    "#local/*": "./src/*.ts"
+  }
+}

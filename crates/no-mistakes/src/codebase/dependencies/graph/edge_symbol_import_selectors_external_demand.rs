@@ -18,7 +18,7 @@ impl ExternalStarProjection<'_> {
                     if export.name != "*" || imported != "*" {
                         return false;
                     }
-                    let kind = import_kind_for_type_only(export.is_type_only);
+                    let kind = export.import_kind();
                     let classification = self.resolver.classify_import(
                         source,
                         path,
@@ -62,7 +62,7 @@ impl ExternalStarProjection<'_> {
         from: &Path,
         source: &str,
         external: bool,
-        type_only: bool,
+        kind: ImportKind,
     ) -> Option<(PathBuf, bool)> {
         if external {
             if matches!(
@@ -95,7 +95,6 @@ impl ExternalStarProjection<'_> {
                 .resolve(source, from)
                 .map(|path| (path, true));
         }
-        let kind = import_kind_for_type_only(type_only);
         let classification = self.resolver.classify_import(
             source,
             from,
@@ -137,13 +136,14 @@ impl ExternalStarProjection<'_> {
         path: &Path,
         source: &str,
         imported: &str,
-        type_only: bool,
+        kind: ImportKind,
         active: &mut FxHashSet<PathBuf>,
     ) -> Option<ExternalStarSymbol> {
         if imported == "*" {
             return None;
         }
-        let (target, external) = self.target(path, source, true, type_only)?;
+        let type_only = kind == ImportKind::Type;
+        let (target, external) = self.target(path, source, true, kind)?;
         let nested = self.exports(&target, external, active)?;
         let typed_key = external_star_key(imported, type_only);
         let origin = nested

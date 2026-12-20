@@ -81,7 +81,16 @@ fn type_reexport_source_uses_the_types_condition() {
         }]);
     let remapper =
         crate::codebase::ts_source::FrozenPathRemapper::from_paths(visible.iter().cloned());
-    for (type_only, expected) in [(false, runtime), (true, types)] {
+    for (load, expected) in [
+        (
+            crate::codebase::workspace_resolution::WorkspaceLoadKind::Import,
+            runtime,
+        ),
+        (
+            crate::codebase::workspace_resolution::WorkspaceLoadKind::Type,
+            types,
+        ),
+    ] {
         assert_eq!(
             super::origin::resolve_export_source(
                 "@fixture/core",
@@ -89,7 +98,7 @@ fn type_reexport_source_uses_the_types_condition() {
                 &resolver,
                 &workspace,
                 &remapper,
-                type_only,
+                load,
             ),
             Some(expected)
         );
@@ -124,7 +133,7 @@ fn pass4b_unique_origin_skips_ignored_local_and_workspace_candidates() {
             &resolver,
             &workspace,
             &remapper,
-            false,
+            crate::codebase::workspace_resolution::WorkspaceLoadKind::Import,
         ),
         Some(root.join("unique/target.ts"))
     );
@@ -135,7 +144,7 @@ fn pass4b_unique_origin_skips_ignored_local_and_workspace_candidates() {
             &resolver,
             &workspace,
             &remapper,
-            false,
+            crate::codebase::workspace_resolution::WorkspaceLoadKind::Import,
         ),
         Some(root.join("packages/pkg/src/feature.ts"))
     );

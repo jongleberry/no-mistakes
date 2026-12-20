@@ -52,6 +52,7 @@ fn caller_helper_predicates_cover_test_files_exports_and_identities() {
             kind: ExportKind::Const,
             line: 1,
             is_type_only: false,
+             is_require: false,
         }],
         imports: vec![],
     };

@@ -137,6 +137,7 @@ fn type_imports_in_exported_symbol_scopes_are_reachable() {
                     kind: crate::codebase::ts_symbols::ExportKind::TypeAlias,
                     line: 1,
                     is_type_only: true,
+                     is_require: false,
                 }],
                 imports: vec![],
             },

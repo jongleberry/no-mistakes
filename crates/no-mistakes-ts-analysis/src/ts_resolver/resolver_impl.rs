@@ -116,6 +116,7 @@ impl<'a> ImportResolver<'a> {
     /// `resolve-check` to flag a configured alias whose target is missing as a
     /// real error rather than an external/bare specifier.
     pub fn matches_alias(&self, specifier: &str) -> bool {
+        let specifier = strip_specifier_query_fragment(specifier);
         self.tsconfig()
             .paths
             .iter()

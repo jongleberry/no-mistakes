@@ -1,32 +1,131 @@
-use super::{code_captures, regexes, static_path};
-use crate::codebase::rules::csharp_code_mask;
-use regex::Regex;
-use std::sync::OnceLock;
+use super::super::http_evidence::{static_client_path, NativeHttpCallFact};
+use tree_sitter::{Node, Parser};
 
-pub(crate) fn extract_dotnet(source: &str) -> Vec<String> {
-    let code = csharp_code_mask(source);
-    let mut paths: Vec<_> = code_captures(source, regexes::dotnet_message(), |start| {
-        code.as_bytes()[start] == source.as_bytes()[start]
+pub(crate) fn extract_dotnet_facts(source: &str) -> Vec<NativeHttpCallFact> {
+    let mut parser = Parser::new();
+    parser
+        .set_language(&tree_sitter_c_sharp::LANGUAGE.into())
+        .expect("compatible C# grammar");
+    let Some(tree) = parser.parse(source, None) else {
+        return Vec::new();
+    };
+    let mut calls = Vec::new();
+    let mut stack = vec![tree.root_node()];
+    while let Some(node) = stack.pop() {
+        match node.kind() {
+            "invocation_expression" => {
+                if let Some(fact) = extract_client_invocation(node, source) {
+                    calls.push(fact);
+                }
+            }
+            "object_creation_expression" => {
+                if let Some(fact) = extract_request_message(node, source) {
+                    calls.push(fact);
+                }
+            }
+            _ => {}
+        }
+        let mut cursor = node.walk();
+        stack.extend(node.named_children(&mut cursor));
+    }
+    calls.sort();
+    calls.dedup();
+    calls
+}
+
+fn extract_client_invocation(node: Node<'_>, source: &str) -> Option<NativeHttpCallFact> {
+    let func = node.child_by_field_name("function")?;
+    let name_node = match func.kind() {
+        "member_access_expression" => func.child_by_field_name("name")?,
+        _ => return None,
+    };
+    let raw_method = source.get(name_node.byte_range())?;
+    let method_name = raw_method.split('<').next().unwrap_or(raw_method).trim();
+    let http_method = dotnet_client_method(method_name)?;
+    let args = call_args(node);
+    let path = string_literal(args.first().copied()?, source)?;
+    Some(NativeHttpCallFact {
+        method: http_method.to_string(),
+        path: dotnet_path(&path)?,
+        line: node.start_position().row + 1,
     })
-    .filter_map(|capture| {
-        let (_, [path]) = capture.extract();
-        dotnet_path(path)
+}
+
+fn extract_request_message(node: Node<'_>, source: &str) -> Option<NativeHttpCallFact> {
+    let ty = node
+        .child_by_field_name("type")
+        .and_then(|t| source.get(t.byte_range()))?;
+    let short = ty.rsplit(['.', ':']).next().unwrap_or(ty).trim();
+    if short != "HttpRequestMessage" {
+        return None;
+    }
+    let args = call_args(node);
+    let http_method = request_method(args.first().copied()?, source)?;
+    let path = string_literal(args.get(1).copied()?, source)?;
+    Some(NativeHttpCallFact {
+        method: http_method.to_string(),
+        path: dotnet_path(&path)?,
+        line: node.start_position().row + 1,
     })
-    .collect();
-    paths.extend(dotnet_method().find_iter(&code).filter_map(|method| {
-        let tail = source[method.end()..].trim_start();
-        let args = if tail.starts_with('<') {
-            after_type_arguments(tail)?.trim_start()
-        } else {
-            tail
-        };
-        let capture = literal_argument().captures(args)?;
-        let (_, [path]) = capture.extract();
-        dotnet_path(path)
-    }));
-    paths.sort();
-    paths.dedup();
-    paths
+}
+
+fn dotnet_client_method(name: &str) -> Option<&'static str> {
+    match name {
+        "GetAsync" | "GetFromJsonAsync" => Some("GET"),
+        "PostAsync" | "PostAsJsonAsync" => Some("POST"),
+        "PutAsync" | "PutAsJsonAsync" => Some("PUT"),
+        "PatchAsync" | "PatchAsJsonAsync" => Some("PATCH"),
+        "DeleteAsync" => Some("DELETE"),
+        _ => None,
+    }
+}
+
+fn request_method(node: Node<'_>, source: &str) -> Option<&'static str> {
+    let text = source.get(node.byte_range())?.trim();
+    let last = text.rsplit(['.', ':']).next().unwrap_or(text);
+    match last.to_ascii_uppercase().as_str() {
+        "GET" => Some("GET"),
+        "POST" => Some("POST"),
+        "PUT" => Some("PUT"),
+        "PATCH" => Some("PATCH"),
+        "DELETE" => Some("DELETE"),
+        "HEAD" => Some("HEAD"),
+        "OPTIONS" => Some("OPTIONS"),
+        _ => None,
+    }
+}
+
+fn call_args(node: Node<'_>) -> Vec<Node<'_>> {
+    let Some(args) = node.child_by_field_name("arguments") else {
+        return Vec::new();
+    };
+    let mut cursor = args.walk();
+    args.named_children(&mut cursor)
+        .filter_map(|arg| {
+            if arg.kind() == "argument" {
+                arg.named_child(0)
+            } else {
+                Some(arg)
+            }
+        })
+        .collect()
+}
+
+fn string_literal(node: Node<'_>, source: &str) -> Option<String> {
+    match node.kind() {
+        "string_literal" => source
+            .get(node.byte_range())?
+            .strip_prefix('"')?
+            .strip_suffix('"')
+            .map(str::to_string),
+        "verbatim_string_literal" => source
+            .get(node.byte_range())?
+            .strip_prefix("@\"")?
+            .strip_suffix('"')
+            .map(|s| s.replace("\"\"", "\"")),
+        "parenthesized_expression" => string_literal(node.named_child(0)?, source),
+        _ => None,
+    }
 }
 
 fn dotnet_path(raw: &str) -> Option<String> {
@@ -34,42 +133,5 @@ fn dotnet_path(raw: &str) -> Option<String> {
     if path.contains('\\') {
         return None;
     }
-    static_path(Some(raw))
-}
-
-fn after_type_arguments(tail: &str) -> Option<&str> {
-    let mut depth = 0;
-    for token in type_punctuation().find_iter(tail) {
-        match token.as_str() {
-            "<" => depth += 1,
-            ">" => {
-                depth -= 1;
-                if depth == 0 {
-                    return Some(&tail[token.end()..]);
-                }
-            }
-            _ => return None,
-        }
-    }
-    None
-}
-
-fn type_punctuation() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| Regex::new(r"[^\w\s.,?\[\]():]").expect("C# type punctuation"))
-}
-
-fn dotnet_method() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| {
-        Regex::new(r"\.(?:GetAsync|PostAsync|PutAsync|PatchAsync|DeleteAsync|GetFromJsonAsync|PostAsJsonAsync|PutAsJsonAsync|PatchAsJsonAsync)\b")
-            .expect("dotnet client method")
-    })
-}
-
-fn literal_argument() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| {
-        Regex::new(r#"^\(\s*"((?:[^"\\\r\n]|\\[^\r\n])+)"\s*[,)]"#).expect("dotnet client argument")
-    })
+    static_client_path(raw, false)
 }

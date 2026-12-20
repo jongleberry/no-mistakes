@@ -7,7 +7,7 @@ use super::{
     POSTGRES_EXPLAIN_WRITE_ROLLBACK, POSTGRES_LOCK_REASON, REACT_NO_NESTED_BUTTONS_AND_LINKS,
     VITEST_DEFAULT_EXCLUDES, VITEST_PROJECT_POLICY,
 };
-use crate::codebase::rules::test_no_duplicate_bodies;
+use crate::codebase::rules::{test_no_duplicate_bodies, test_no_skips};
 
 mod deferred;
 mod postgres;
@@ -95,6 +95,16 @@ pub(super) fn run(request: RunRuleRequest<'_>) -> Result<Vec<RuleFinding>> {
             config,
             files,
             facts,
+            sources,
+            session,
+            defer_suppression,
+        );
+    }
+    if rule_id == test_no_skips::RULE_ID {
+        return test_no_skips::check_prepared(
+            root,
+            config,
+            files,
             sources,
             session,
             defer_suppression,

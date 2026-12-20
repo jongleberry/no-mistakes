@@ -13,6 +13,25 @@ pub enum Language {
     #[default]
     Typescript,
     Rust,
+    Go,
+    Csharp,
+    Swift,
+}
+
+impl Language {
+    pub fn is_native(self) -> bool {
+        !matches!(self, Self::Typescript)
+    }
+
+    pub fn extension(self) -> Option<&'static str> {
+        match self {
+            Self::Typescript => None,
+            Self::Rust => Some("rs"),
+            Self::Go => Some("go"),
+            Self::Csharp => Some("cs"),
+            Self::Swift => Some("swift"),
+        }
+    }
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -128,15 +147,18 @@ impl Options {
         if self.language == Language::Typescript
             && (!self.entrypoints.is_empty() || self.baseline_file.is_some())
         {
-            bail!("{RULE_ID}: entrypoints and baselineFile require language `rust`");
+            bail!("{RULE_ID}: entrypoints and baselineFile require a native language");
         }
-        if self.language == Language::Rust {
+        if self.language.is_native() {
             if self.roots.is_some()
                 || self.exclude_roots.is_some()
                 || !self.enumerators.is_empty()
                 || !self.runtime_assets.is_empty()
             {
-                bail!("{RULE_ID}: language `rust` does not support roots, excludeRoots, enumerators, or runtimeAssets");
+                bail!("{RULE_ID}: native languages do not support roots, excludeRoots, enumerators, or runtimeAssets");
+            }
+            if self.language != Language::Rust && !self.entrypoints.is_empty() {
+                bail!("{RULE_ID}: entrypoints requires language `rust`");
             }
             if !self.entrypoints.iter().all(|e| valid_rust_entrypoint(e)) {
                 bail!("{RULE_ID}: entrypoints entries must be Rust identifiers or :: paths");

@@ -129,3 +129,24 @@ fn strength(kind: LockType, tokens: &[Lexeme<'_>]) -> Option<(RowLockMode, usize
         _ => None,
     }
 }
+
+impl crate::lock_inventory::Collector<'_> {
+    /// Procedural recovery can accept a control statement without projecting
+    /// its nested query. Check each physical clause before remapping body lines.
+    pub(crate) fn has_unprojected_row_lock(&self) -> bool {
+        let recorded: crate::fx::FxHashSet<_> = self
+            .inventory
+            .iter()
+            .map(|lock| (lock.line, lock.column))
+            .collect();
+        self.primary.segments.iter().any(|segment| {
+            segment.tokens.iter().enumerate().any(|(index, token)| {
+                let tail = &segment.tokens[index + 1..];
+                token.word("for")
+                    && (strength(LockType::Update, tail).is_some()
+                        || strength(LockType::Share, tail).is_some())
+                    && !recorded.contains(&(token.at().line as usize, token.at().column as usize))
+            })
+        })
+    }
+}

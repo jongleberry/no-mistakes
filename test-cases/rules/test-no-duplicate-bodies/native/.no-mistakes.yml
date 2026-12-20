@@ -1,0 +1,9 @@
+version: 2
+rules:
+  - rule: test-no-duplicate-bodies
+    scope: repository
+    include:
+      - rust_dups.rs
+      - csharp_dups.cs
+      - swift_dups.swift
+      - go_dups.go

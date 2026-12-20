@@ -17,6 +17,7 @@ it("keeps portability and async matcher checks opt-in", () => {
 it("checks Playwright shortcuts and async assertions in both engines", async () => {
   const files = [
     "parameters.test.mts",
+    "declare-function.spec.ts",
     "custom.spec.ts",
     "extensions.spec.ts",
     "shortcuts.spec.ts",

@@ -23,6 +23,15 @@ pub fn has_rust_application(config: &NoMistakesConfig) -> bool {
     })
 }
 
+pub fn has_native_application(config: &NoMistakesConfig) -> bool {
+    config.rule_applications(RULE_ID).into_iter().any(|rule| {
+        matches!(
+            rule.try_rule_options::<Options>(),
+            Ok(opts) if opts.language.is_native()
+        )
+    })
+}
+
 pub(crate) fn graph_plan(config: &NoMistakesConfig) -> Option<GraphBuildPlan> {
     has_typescript_application(config).then(|| {
         let mut plan = GraphBuildPlan::imports_and_workspace();

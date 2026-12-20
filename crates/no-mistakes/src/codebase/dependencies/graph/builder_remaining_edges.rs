@@ -71,8 +71,10 @@ fn collect_remaining_edges(
     crate::invocation::check_timeout()?;
     let sources = graph_edge_sources(session, edge_inputs);
     let dotnet = prepare_dotnet_http_facts(edge_inputs, &sources);
+    let swift = prepare_swift_http_facts(edge_inputs, &sources);
     let edge_inputs = &GraphEdgeBuildInputs {
         dotnet_facts: edge_inputs.dotnet_facts.or(dotnet.as_ref()),
+        swift_facts: edge_inputs.swift_facts.or(swift.as_ref()),
         interner: edge_inputs.interner.clone(),
         ..*edge_inputs
     };

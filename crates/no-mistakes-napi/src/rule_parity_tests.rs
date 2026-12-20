@@ -184,3 +184,4 @@ fn root_mock_boundaries_have_node_api_parity() {
 
 #[cfg(feature = "test-instrumentation")]
 mod duplicate_bodies;
+mod native_test_rules;

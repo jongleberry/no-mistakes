@@ -258,3 +258,20 @@ fn combined_projection_counts_physical_clauses_and_preserves_each_target_mode() 
         ]
     );
 }
+
+#[test]
+fn procedural_lock_gaps() {
+    let sql = fixture("control-locks.sql");
+    let mut facts = extract_sql_statement_facts(&sql);
+    facts.project_routine_locks(&sql, crate::parse::PreparedSql::new(&sql).tokens());
+    let covered: Vec<_> = (1..=13)
+        .filter(|&line| {
+            facts.lock_inventory.iter().any(|lock| lock.line == line)
+                || facts.native_lock_gaps(|_| false).any(|site| site.0 == line)
+        })
+        .collect();
+    assert_eq!(covered, (1..=12).collect::<Vec<_>>());
+    assert!(facts.lock_inventory.iter().any(|lock| lock.line == 14));
+    assert!(!facts.native_lock_gaps(|_| false).any(|site| site.0 == 14));
+    assert!(facts.native_lock_gaps(|_| false).any(|site| site.0 == 15));
+}

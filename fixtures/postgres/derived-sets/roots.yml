@@ -1,0 +1,12 @@
+version: 2
+effort: max
+rules:
+  - rule: postgres-bounded-statements
+    scope: repository
+    include: ["root.ts", "config.ts", "schema.json", "schema.sql"]
+    options:
+      importSpecifier: "@example/db"
+      executorNames: ["query"]
+      unanalyzableSql: "fail"
+      schemaCatalogPath: schema.json
+      sqlInclude: ["schema.sql"]

@@ -1,4 +1,14 @@
-use super::extract_http_routes;
+fn extract_http_routes(source: &str) -> Vec<(String, String)> {
+    crate::codebase::lang_frontends::route_pairs_from_facts(&super::extract_http_route_facts(
+        source,
+    ))
+}
+
+fn extract_dotnet(source: &str) -> Vec<String> {
+    crate::codebase::lang_frontends::call_paths_from_facts(
+        &crate::codebase::lang_frontends::extract_dotnet_facts(source),
+    )
+}
 
 #[test]
 fn map_get_and_http_get_literals_extract_handlers() {
@@ -6,12 +16,14 @@ fn map_get_and_http_get_literals_extract_handlers() {
         r#"
 app.MapGet("/users", ListUsers);
 app.MapPost("/users", UserHandlers.CreateUser);
-[HttpGet("orders/{id}")]
-public Task<IActionResult> GetOrder(int id) => Task.FromResult<IActionResult>(null);
-[Microsoft.AspNetCore.Mvc.HttpGet("/prefixed")]
-public IActionResult Prefixed() => Ok();
-[HttpPost("/orders")]
-public IActionResult CreateOrder() => Ok();
+class OrdersController {
+    [HttpGet("orders/{id}")]
+    public Task<IActionResult> GetOrder(int id) => Task.FromResult<IActionResult>(null);
+    [Microsoft.AspNetCore.Mvc.HttpGet("/prefixed")]
+    public IActionResult Prefixed() => Ok();
+    [HttpPost("/orders")]
+    public IActionResult CreateOrder() => Ok();
+}
 "#,
     );
     assert_eq!(
@@ -43,22 +55,39 @@ public IActionResult Named() => Ok();
 
 #[test]
 fn comment_map_get_examples_are_not_routes() {
-    let source = super::super::csharp_strip::strip_comments_keep_strings(
-        r#"
+    let source = r#"
 // app.MapGet("/docs", Hidden);
 app.MapGet("/users", ListUsers);
 var unused = "not a \"route\"";
-"#,
-    );
+"#;
     assert_eq!(
-        extract_http_routes(&source),
+        extract_http_routes(source),
         vec![("/users".into(), "ListUsers".into())]
     );
 }
 
 #[test]
+fn verbatim_raw_and_parenthesized_string_literals_extract() {
+    let source = r##"
+app.MapGet(@"/verbatim", ListVerbatim);
+app.MapGet(("/paren"), ListParen);
+app.MapGet("""
+/raw
+""", ListRaw);
+"##;
+    assert_eq!(
+        extract_http_routes(source),
+        vec![
+            ("/paren".into(), "ListParen".into()),
+            ("/raw".into(), "ListRaw".into()),
+            ("/verbatim".into(), "ListVerbatim".into()),
+        ]
+    );
+}
+
+#[test]
 fn generic_dotnet_clients_match_optional_and_catch_all_routes() {
-    use crate::codebase::lang_frontends::{extract_dotnet, normalize_route_pattern};
+    use crate::codebase::lang_frontends::normalize_route_pattern;
     use crate::codebase::ts_routes::matcher;
 
     let source = include_str!(concat!(
@@ -82,7 +111,7 @@ fn generic_dotnet_clients_match_optional_and_catch_all_routes() {
             "/slugs/abc"
         ]
     );
-    let routes: Vec<_> = super::extract_http_routes(source)
+    let routes: Vec<_> = extract_http_routes(source)
         .into_iter()
         .map(|(route, _)| normalize_route_pattern(&route))
         .collect();

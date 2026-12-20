@@ -1,5 +1,10 @@
 use super::*;
 
+fn collect_project_server_route_defs(inputs: ProjectRouteDefInputs<'_>) -> Vec<(PathBuf, String)> {
+    let root = inputs.root;
+    project_server_route_defs(root, collect_project_server_routes(inputs))
+}
+
 #[test]
 fn project_route_globs_drive_graph_route_edges_without_guardrails() {
     let root = crate::codebase::ts_resolver::normalize_path(&fixture("graph-project-route-config"));

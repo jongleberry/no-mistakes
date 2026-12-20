@@ -24,7 +24,7 @@ pub(super) fn unanalyzed_routines(statements: &[Statement]) -> Vec<(usize, usize
         .collect()
 }
 
-pub(super) struct Collector<'sql> {
+pub(crate) struct Collector<'sql> {
     primary: Segments<'sql>,
     recovery: FxHashMap<(*const TokenWithSpan, usize), Segments<'sql>>,
     inventory: Vec<InventoryLockFact>,
@@ -100,7 +100,7 @@ impl<'sql> Collector<'sql> {
         }
     }
 
-    fn finish<'call>(
+    pub(crate) fn finish<'call>(
         mut self,
         calls: impl IntoIterator<Item = &'call SqlFunctionCallFact>,
     ) -> Vec<InventoryLockFact> {

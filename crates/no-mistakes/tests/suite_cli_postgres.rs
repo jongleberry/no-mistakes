@@ -127,7 +127,10 @@ fn derived_sets_check_json_snapshot() {
         .join("../../fixtures/postgres/derived-sets");
     check_json_snapshot::assert_saved_fixture(
         "derived_sets",
-        &[("members", root.clone(), root.join(".no-mistakes.yml"))],
+        &[
+            ("members", root.clone(), root.join(".no-mistakes.yml")),
+            ("roots", root.clone(), root.join("roots.yml")),
+        ],
     );
 }
 

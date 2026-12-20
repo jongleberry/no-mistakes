@@ -1,0 +1,9 @@
+version: 2
+rules:
+  - rule: test-no-skips
+    scope: repository
+    include:
+      - rust_tests.rs
+      - csharp_tests.cs
+      - swift_tests.swift
+      - go_tests.go

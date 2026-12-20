@@ -171,6 +171,9 @@ pub fn project<T>(
                         .filter(|failure| failure.statement_unanalyzable)
                         .cloned()
                         .collect();
+                    if plan.postgres_lock_inventory {
+                        value.project_routine_locks(source.as_ref().unwrap(), prepared.tokens());
+                    }
                     value.path = path.to_path_buf();
                     Arc::new(vec![value])
                 },

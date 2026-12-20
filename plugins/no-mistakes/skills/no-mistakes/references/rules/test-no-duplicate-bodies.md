@@ -15,8 +15,9 @@ Named `bun:test` imports and default or named `node:test` imports are recognized
 
 ## Options and defaults
 
-Set the required rule-level `include` to the JavaScript and TypeScript test
-files to compare. Use `exclude` to omit files from the comparison.
+Set the required rule-level `include` to the JavaScript, TypeScript, Rust
+(`.rs`), C# (`.cs`), Swift (`.swift`), or Go (`.go`) test files to compare.
+Use `exclude` to omit files from the comparison.
 
 A full check requires each active literal include to match a visible test
 relative to the repository or at least one selected project. Update or

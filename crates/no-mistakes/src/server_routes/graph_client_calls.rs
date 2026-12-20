@@ -52,16 +52,15 @@ fn client_call_relationships(
 
 fn stored_client_call_relationships(
     facts: &HashMap<PathBuf, FileFacts>,
+    native_calls: &HashMap<PathBuf, Vec<crate::codebase::lang_frontends::NativeHttpCallFact>>,
     routes: &[ServerRoute],
 ) -> Vec<RelationshipEdge> {
-    use crate::codebase::lang_frontends::normalize_route_pattern;
+    use crate::codebase::lang_frontends::{methods_compatible, normalize_route_pattern};
     use crate::codebase::ts_routes::matcher;
 
-    let mut callers = facts
-        .iter()
-        .filter(|(_, file)| !file.client_calls.is_empty())
-        .peekable();
-    if callers.peek().is_none() {
+    let has_legacy = facts.values().any(|file| !file.client_calls.is_empty());
+    let has_native = native_calls.values().any(|calls| !calls.is_empty());
+    if !has_legacy && !has_native {
         return Vec::new();
     }
     let patterns: Vec<_> = routes
@@ -73,18 +72,35 @@ fn stored_client_call_relationships(
                 } else {
                     pattern
                 };
-                (&route.route, pattern)
+                (&route.route, route.method.as_str(), pattern)
             })
         })
         .collect();
     let mut relationships = Vec::new();
-    for (path, file_facts) in callers {
+    for (path, file_facts) in facts.iter().filter(|(_, file)| !file.client_calls.is_empty()) {
         for reference in &file_facts.client_calls {
             relationships.extend(
                 patterns
                     .iter()
-                    .filter(|(_, pattern)| matcher::matches(reference, pattern))
-                    .map(|(route, _)| RelationshipEdge {
+                    .filter(|(_, _, pattern)| matcher::matches(reference, pattern))
+                    .map(|(route, _, _)| RelationshipEdge {
+                        from: RelationshipNode::File(path.clone()),
+                        to: RelationshipNode::Route((*route).clone()),
+                        kind: EdgeKind::ClientCall,
+                    }),
+            );
+        }
+    }
+    for (path, calls) in native_calls {
+        for call in calls {
+            relationships.extend(
+                patterns
+                    .iter()
+                    .filter(|(_, method, pattern)| {
+                        methods_compatible(&call.method, method)
+                            && matcher::matches(&call.path, pattern)
+                    })
+                    .map(|(route, _, _)| RelationshipEdge {
                         from: RelationshipNode::File(path.clone()),
                         to: RelationshipNode::Route((*route).clone()),
                         kind: EdgeKind::ClientCall,

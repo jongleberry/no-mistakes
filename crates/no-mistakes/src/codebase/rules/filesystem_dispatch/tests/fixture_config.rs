@@ -60,6 +60,9 @@ fn write_config(dir: &std::path::Path, rules: &[&str]) -> std::path::PathBuf {
         if *id == crate::codebase::rules::test_no_duplicate_bodies::RULE_ID {
             yaml.push_str("    include: ['**/*.test.ts']\n");
         }
+        if *id == crate::codebase::rules::test_no_skips::RULE_ID {
+            yaml.push_str("    include: ['**/*.test.ts']\n");
+        }
         if !options.is_empty() {
             yaml.push_str(&format!("    options:\n{options}"));
         }

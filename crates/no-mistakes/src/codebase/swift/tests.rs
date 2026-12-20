@@ -1,4 +1,5 @@
 use super::*;
+use std::collections::BTreeMap;
 
 #[test]
 fn collect_swift_facts_returns_empty_without_configured_packages() {

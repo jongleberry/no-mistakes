@@ -1,0 +1,30 @@
+version: 2
+projects:
+  swift-server:
+    routes:
+      - Packages/App/Sources/Server/**/*.swift
+  csharp-api:
+    routes:
+      - Services/Api/**/*.cs
+  rust-api:
+    routes:
+      - crates/api/src/routes.rs
+  go-api:
+    routes:
+      - go-service/routes*.go
+tests:
+  swift:
+    packages:
+      - Packages/App
+  dotnet:
+    projects:
+      api:
+        project: Services/Api/Api.csproj
+      client:
+        project: Services/Client/Client.csproj
+  rust:
+    packages:
+      - crates/api
+  go:
+    modules:
+      - go-service

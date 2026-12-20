@@ -997,7 +997,15 @@ with `advise` and `ignore` available).
 
 [`test-no-duplicate-bodies`](../../rules/test-no-duplicate-bodies.md) compares
 identical test bodies across files and strict statement prefixes within a
-suite.
+suite, including Rust, C#, Swift, and Go native test files matched by
+`include`.
+
+### Skipped native tests
+
+[`test-no-skips`](../../rules/test-no-skips.md) reports skip, ignore, and
+disable directives in explicitly selected Rust, C#, Swift, and Go test files.
+Use `options.allow` (`ignore`, `skip`, `conditional`, `disabled`) for reviewed
+exceptions.
 
 ### Vitest discovery exclusions
 

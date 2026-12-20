@@ -28,8 +28,11 @@ use std::path::{Path, PathBuf};
 pub const RULE_ID: &str = super::call_policy::TEST_NO_LIVE_REPOSITORY_SCAN_RULE_ID;
 
 pub(crate) use config::graph_plan;
-pub use config::{has_rust_application, has_typescript_application, vitest_roots_configured};
-pub use rust::{prepare_rust_scans, check_rust, check_rust_findings};
+pub use config::{
+    has_native_application, has_rust_application, has_typescript_application,
+    vitest_roots_configured,
+};
+pub use rust::{check_native, check_native_findings, check_rust, check_rust_findings, prepare_rust_scans};
 
 pub(crate) fn check_with_graph(
     root: &Path,

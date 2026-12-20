@@ -1,0 +1,53 @@
+<!-- cspell:ignore rstest Skipf subtests -->
+
+# `test-no-skips`
+
+Reports unconditional and conditional skip or disable directives in explicitly
+selected native test files.
+
+## Why and when
+
+Skipped and ignored tests leave regressions silent in CI. Keeping skip
+directives explicit and reviewed ensures disabled tests are either fixed or
+removed rather than silently bypassed.
+
+For JavaScript and TypeScript (Vitest and Playwright), use the file-local
+ESLint/Oxlint plugin rule
+[`no-mistakes/test-no-skips`](../eslint-rules/test-no-skips.md). This Rust
+`check` rule covers Rust, C#, Swift, and Go using each language's real parser
+and only scans files matched by the rule's required `include` globs.
+
+## What it catches
+
+| Language | Parser | Constructs |
+| --- | --- | --- |
+| Rust | `syn` | `#[ignore]`, `#[ignore = "..."]`, `#[cfg(any())]`, `#[cfg(false)]`, and `#[cfg_attr(..., ignore)]` on recognized test functions (`#[test]`, `#[tokio::test]`, `#[async_std::test]`, `#[actix_rt::test]`, `#[rstest]`). |
+| C# | `tree-sitter-c-sharp` | xUnit `[Fact(Skip = ...)]` / `[Theory(Skip = ...)]` / data-attribute `Skip`, NUnit `[Ignore]` / `[Explicit]` / `TestCase` `Ignore`, MSTest `[Ignore]`, and `Assert.Ignore` / `Assume.That` / `Assert.Inconclusive`, respecting `using` directives and type aliases. |
+| Swift | `tree-sitter-swift` | Swift Testing `@Test(.disabled(...))`, `@Suite(.enabled(if: ...))`, `@Test(.enabled(if: ...))`, and XCTest `XCTSkip` / `XCTSkipIf` / `XCTSkipUnless` inside test methods (rejecting unrelated member calls like `FakeSkipper.XCTSkip()`). |
+| Go | `tree-sitter-go` | `Skip`, `Skipf`, and `SkipNow` on `*testing.T`, `*testing.B`, and `*testing.F` parameters, including aliased imports, `Run` subtests, and `Fuzz` callbacks. Skips inside `if` or `switch` blocks are conditional. |
+
+Non-test helper functions and unrelated attributes or method names with the
+same spelling are ignored. Unparseable files produce a structured `incomplete`
+entry naming the file and parser reason.
+
+## Counterexample
+
+```rust
+#[test]
+#[ignore = "waiting on fixture"]
+fn validates_response() {}
+```
+
+## Valid example
+
+```rust
+#[test]
+fn validates_response() {
+    assert_eq!(1 + 1, 2);
+}
+```
+
+Use `options.allow` (`ignore`, `skip`, `conditional`, `disabled`) only for
+reviewed categories. The
+[agent skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/test-no-skips.md)
+covers configuration and suppression.

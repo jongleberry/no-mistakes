@@ -5,10 +5,8 @@ use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
 use super::{
-    csharp_attributes::collect_attribute_flags,
-    csharp_http,
-    csharp_strip::{strip_comments_and_strings, strip_comments_keep_strings},
-    DotnetFileFacts,
+    csharp_attributes::collect_attribute_flags, csharp_http,
+    csharp_strip::strip_comments_and_strings, DotnetFileFacts,
 };
 
 pub(crate) fn parse_csharp_file_with_sources(
@@ -18,11 +16,14 @@ pub(crate) fn parse_csharp_file_with_sources(
 ) -> Option<DotnetFileFacts> {
     let source = crate::codebase::ts_source::SourceStore::read_optional(sources, path)?;
     let stripped = strip_comments_and_strings(&source);
-    let kept = strip_comments_keep_strings(&source);
     let declarations_source = crate::codebase::rules::csharp_code_mask(&source);
     let declaration_lines = named_declarations(&declarations_source, csharp_declaration_regex());
     let (declarations, declaration_lines) = declaration_lines.into_iter().unzip();
     let attributes = collect_attribute_flags(&source);
+    let routes = csharp_http::extract_http_route_facts(&source);
+    let route_handlers = crate::codebase::lang_frontends::route_pairs_from_facts(&routes);
+    let http_call_facts = crate::codebase::lang_frontends::extract_dotnet_facts(&source);
+    let http_calls = crate::codebase::lang_frontends::call_paths_from_facts(&http_call_facts);
     let mut file = DotnetFileFacts {
         path: path.to_path_buf(),
         project,
@@ -39,8 +40,10 @@ pub(crate) fn parse_csharp_file_with_sources(
         has_assembly_attribute: attributes.has_assembly,
         attributes: attributes.imports,
         methods: extract_methods(&stripped),
-        route_handlers: csharp_http::extract_http_routes(&kept),
-        http_calls: crate::codebase::lang_frontends::extract_dotnet(&kept),
+        route_handlers,
+        routes,
+        http_calls,
+        http_call_facts,
     };
     if file.project.is_none() {
         super::csharp_attributes::resolve_pending(&mut file, &[]);

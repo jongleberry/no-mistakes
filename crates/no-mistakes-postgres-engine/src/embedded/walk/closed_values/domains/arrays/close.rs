@@ -17,6 +17,7 @@ pub(super) fn close(
     derived_sets: &mut FxHashSet<String>,
     source: &str,
     domains: &mut Domains,
+    exports: &crate::fx::FxHashMap<String, u32>,
 ) {
     let array = match init {
         Expression::ArrayExpression(a) => Some(a),
@@ -33,7 +34,16 @@ pub(super) fn close(
                     if derived_sets.contains(id.name.as_str())))
             })
         });
-    match derived::expression_values(init, &Ctx::new(vals, source)) {
+    let ctx = Ctx::new(vals, source);
+    let evaluated = derived::expression_values(init, &ctx);
+    if let Some(root) = check_projections(ctx, domains, exports) {
+        domains.reasons.insert(
+            name,
+            format!("exported root {root} may have changed before the projection"),
+        );
+        return;
+    }
+    match evaluated {
         // A spread of a derived set that kept stored rows takes the plain path,
         // which also checks a tuple annotation against them.
         Ok(values) if derived && !call && array.and_then(|a| rows(a, domains)).is_some() => {
@@ -67,4 +77,38 @@ pub(super) fn close(
         domains.widened_fields.insert(name.clone(), fields);
     }
     domains.arrays.insert(name, Arc::new(rows));
+}
+
+pub(super) fn check_projections(
+    ctx: Ctx<'_>,
+    domains: &mut Domains,
+    exports: &crate::fx::FxHashMap<String, u32>,
+) -> Option<String> {
+    // Earlier pure spreads can precede another read even in this initializer.
+    // Remove only calls the evaluator completed, leaving unknown effects intact.
+    let ends = ctx.take_projection_ends();
+    for end in &ends {
+        domains.reassigned.effects.remove(end);
+    }
+    // Primitive copies stop aliasing the source but still depend on its
+    // values at the read. Report the first affected receiver in source order.
+    // A call ending at the initializer boundary built the array itself.
+    let effects = &domains.reassigned.effects;
+    let stale = ctx
+        .receiver_reads()
+        .filter(|(read, root)| {
+            exports.get(root).is_some_and(|end| {
+                effects
+                    .range(..*read)
+                    .next_back()
+                    .is_some_and(|at| at > end)
+            })
+        })
+        .min_by_key(|(read, _)| *read);
+    // A stale receiver can select a different callback branch at runtime.
+    // Keep the calls as possible mutations of later exports in that case.
+    if stale.is_some() {
+        domains.reassigned.effects.extend(ends);
+    }
+    stale.map(|(_, root)| root)
 }

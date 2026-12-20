@@ -159,7 +159,7 @@ fn scan_statement(statement: &Block, hits: &mut Vec<ScanHit>) {
         return;
     };
     let mut has_unanalyzable = false;
-    for item in items.iter() {
+    for item in items {
         match classify_resource_item(unparenthesize(item)) {
             ItemStatus::Wildcard => {
                 push_attr(hits, resources, ScanHitKind::Wildcard);

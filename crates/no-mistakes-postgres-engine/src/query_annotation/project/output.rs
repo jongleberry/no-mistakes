@@ -21,7 +21,7 @@ pub(super) fn projected_sql(value: &Value) -> Option<Vec<ProjectedSql>> {
         Value::Evaluated(value, _) => projected_sql(value),
         Value::Joined(values) if !values.is_empty() => {
             let mut alternatives = Vec::new();
-            for value in values.iter() {
+            for value in values {
                 for candidate in projected_sql(value)? {
                     if !alternatives.contains(&candidate) {
                         alternatives.push(candidate);

@@ -96,7 +96,7 @@ impl<F: Fn(&str, &std::path::Path) -> Option<PathBuf>> Evaluator<'_, F> {
                     records.insert(values.identity());
                 }
                 if visited_values.insert(values.identity()) {
-                    for value in values.iter() {
+                    for value in values {
                         self.collect_exposed_records(
                             value,
                             records,

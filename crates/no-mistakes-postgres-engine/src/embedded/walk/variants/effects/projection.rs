@@ -35,7 +35,7 @@ impl Effects<'_, '_> {
                 .parameter_builder(name.name.as_str())
                 .expect("call_builder_effect selected this prepared helper");
             if !helper.fragments.is_empty() {
-                for argument in call.arguments.get(helper.parameter_index).into_iter() {
+                if let Some(argument) = call.arguments.get(helper.parameter_index) {
                     let argument = match argument {
                         Argument::SpreadElement(spread) => &spread.argument,
                         argument => argument

@@ -23,9 +23,6 @@ fn collect_dotnet_edges(
     let facts = prepared_facts
         .or(owned_facts.as_ref())
         .expect("Dotnet facts are prepared or collected");
-    if facts.files.is_empty() {
-        return Vec::new();
-    }
 
     let mut edges = Vec::new();
     collect_dotnet_using_edges(facts, &mut edges, interner);
@@ -180,3 +177,7 @@ fn collect_dotnet_reference_edges(
         }
     }
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "edge_dotnet_tests.rs"]
+mod edge_dotnet_tests;

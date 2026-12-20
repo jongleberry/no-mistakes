@@ -1,5 +1,9 @@
-use super::*;
+use super::{
+    configured_roots, exclude_nested_go_modules, files_under, parse_go_file, read_go_module,
+    HashMap, LangFactMap, Path, PathBuf, SourceStore,
+};
 use crate::config::v2::schema::GoBuild;
+use no_mistakes_invocation::RepoPath;
 
 pub(crate) fn collect_go_facts(
     root: &Path,
@@ -49,7 +53,7 @@ pub(crate) fn collect(
     if !failures.is_empty() {
         let files: Vec<_> = failures
             .iter()
-            .map(|p| p.strip_prefix(root).unwrap_or(p).to_string_lossy())
+            .map(|p| RepoPath::relative_os_display(root, p))
             .collect();
         eprintln!(
             "{}",
@@ -83,7 +87,7 @@ fn platform(build: &GoBuild, tag: &str) -> bool {
 }
 
 fn filename_matches(path: &Path, build: &GoBuild) -> bool {
-    let name = path.file_name().unwrap_or_default().to_string_lossy();
+    let name = RepoPath::slash_os_display(Path::new(path.file_name().unwrap_or_default()));
     if name.starts_with(['.', '_']) {
         return false;
     }

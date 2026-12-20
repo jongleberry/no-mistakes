@@ -1,6 +1,7 @@
 use crate::config::v2::schema::GoConfig;
 use anyhow::{ensure, Context, Result};
-use std::path::{Component, Path};
+use no_mistakes_invocation::RepoPath;
+use std::path::Path;
 
 pub(super) fn expand(
     root: &Path,
@@ -10,7 +11,7 @@ pub(super) fn expand(
     if !go.workspace {
         return Ok(());
     }
-    let text = read(&root.join("go.work")).context("reading go.work")?;
+    let text = read(&RepoPath::resolve_os_path(root, "go.work")).context("reading go.work")?;
     let mut parser = tree_sitter::Parser::new();
     parser.set_language(&konomanoasa_tree_sitter_gowork::LANGUAGE.into())?;
     let tree = parser.parse(&text, None).context("parsing go.work")?;
@@ -29,26 +30,11 @@ pub(super) fn expand(
                 .context("missing go.work use path")?
                 .utf8_text(text.as_bytes())?;
             let path = raw.trim_matches(['"', '`']);
-            ensure!(
-                !path.is_empty()
-                    && Path::new(path)
-                        .components()
-                        .all(|c| matches!(c, Component::CurDir | Component::Normal(_))),
-                "go.work use path outside root: {raw}"
-            );
-            let normalized = Path::new(path)
-                .components()
-                .filter_map(|c| match c {
-                    Component::Normal(s) => s.to_str(),
-                    _ => None,
-                })
-                .collect::<Vec<_>>()
-                .join("/");
-            let module = if normalized.is_empty() {
-                ".".to_owned()
-            } else {
-                normalized
-            };
+            ensure!(!path.is_empty(), "empty go.work use path");
+            let module = RepoPath::parse(path)
+                .map_err(|_| anyhow::anyhow!("go.work use path outside root: {raw}"))?
+                .display_or_dot()
+                .to_owned();
             if !go.modules.contains(&module) {
                 go.modules.push(module);
             }

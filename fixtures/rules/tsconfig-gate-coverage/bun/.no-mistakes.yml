@@ -1,0 +1,10 @@
+version: 2
+checks:
+  commands:
+    - name: types
+      command: [bun, check, --build, --project=app]
+      fileArgs: none
+      always: true
+rules:
+  - rule: tsconfig-gate-coverage
+    scope: repository

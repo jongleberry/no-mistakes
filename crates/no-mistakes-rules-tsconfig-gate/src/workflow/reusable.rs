@@ -34,6 +34,26 @@ pub(super) fn collect_ci_projects_with_local_actions(
     project_source_inputs: &ProjectSourceInputs,
     local_actions: &LocalActionCatalog,
 ) -> (BTreeSet<String>, usize) {
+    collect_with_references(
+        root,
+        parsed,
+        tracked,
+        tracked_paths,
+        project_source_inputs,
+        local_actions,
+        None,
+    )
+}
+
+pub(super) fn collect_with_references(
+    root: &std::path::Path,
+    parsed: &ParsedWorkflowSet,
+    tracked: &BTreeSet<String>,
+    tracked_paths: &[PathBuf],
+    project_source_inputs: &ProjectSourceInputs,
+    local_actions: &LocalActionCatalog,
+    references: Option<&crate::no_check::References>,
+) -> (BTreeSet<String>, usize) {
     let workflows = parsed
         .documents
         .iter()
@@ -53,6 +73,7 @@ pub(super) fn collect_ci_projects_with_local_actions(
         })
         .collect();
     let context = ScanContext {
+        references,
         workflows,
         tracked,
         visible_paths: tracked_paths

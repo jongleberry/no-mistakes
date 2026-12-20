@@ -3,6 +3,8 @@
 #[cfg(test)]
 pub(crate) mod test_support;
 
+mod test_module;
+
 pub mod coverage_patch;
 pub mod coverage_producer_assertion_owner;
 pub mod test_correspondence;

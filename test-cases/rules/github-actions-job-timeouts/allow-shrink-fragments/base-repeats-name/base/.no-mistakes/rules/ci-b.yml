@@ -5,4 +5,4 @@
     maxMinutes: 10
     allow:
       - job: a.yml#x
-        maxMinutes: 5
+        maxMinutes: 9

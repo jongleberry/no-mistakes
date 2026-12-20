@@ -1,0 +1,8 @@
+name: Check
+on: push
+jobs:
+  types:
+    runs-on: ubuntu-latest
+    steps:
+      - working-directory: app/src
+        run: bun check -b --threads 2

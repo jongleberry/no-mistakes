@@ -1,4 +1,7 @@
-use super::{unwrap_ts_wrappers, BindingPattern, Expression, Statement, Uses};
+use super::{
+    finish::Element, unwrap_ts_wrappers, BindingPattern, Expression, IdentifierReference,
+    Statement, Uses,
+};
 use oxc_ast::ast::VariableDeclaration;
 
 /// Every `const` or `let` declaration in the blocks, branches and loop bodies nested in
@@ -73,9 +76,7 @@ impl Uses {
                 else {
                     continue;
                 };
-                let Some((_, start, end, array)) =
-                    finds.iter().find(|(name, ..)| name == init.name.as_str())
-                else {
+                let Some(elem) = finds.iter().find(|e| e.name == init.name.as_str()) else {
                     continue;
                 };
                 let names: Option<Vec<_>> = p
@@ -83,18 +84,45 @@ impl Uses {
                     .iter()
                     .map(|prop| match &prop.value {
                         BindingPattern::BindingIdentifier(id) if !prop.key.is_computed() => {
-                            Some(id.name.to_string())
+                            let field = super::super::cooked_property_key_name(&prop.key)?;
+                            Some((id.name.to_string(), field.into_owned()))
                         }
                         _ => None,
                     })
                     .collect();
                 if let (Some(names), None) = (names, &p.rest) {
                     self.field_reads.insert(init.span.start);
-                    for name in names {
-                        self.elements.push((name, *start, *end, array.clone()));
+                    for (name, field) in names {
+                        self.elements.push(Element {
+                            name,
+                            start: elem.start,
+                            end: elem.end,
+                            array: elem.array.clone(),
+                            field: Some(field),
+                        });
                     }
                 }
             }
         }
+    }
+}
+
+// Exclude defaults, computed keys and rest patterns from plain field reads.
+pub(in crate::embedded::walk::closed_values::domains) fn destructured_row<'a>(
+    d: &'a super::super::VariableDeclarator<'a>,
+) -> Option<&'a IdentifierReference<'a>> {
+    let BindingPattern::ObjectPattern(pattern) = &d.id else {
+        return None;
+    };
+    if pattern.rest.is_some()
+        || pattern.properties.iter().any(|p| {
+            p.key.is_computed() || !matches!(p.value, BindingPattern::BindingIdentifier(_))
+        })
+    {
+        return None;
+    }
+    match unwrap_ts_wrappers(d.init.as_ref()?) {
+        Expression::Identifier(id) => Some(id),
+        _ => None,
     }
 }

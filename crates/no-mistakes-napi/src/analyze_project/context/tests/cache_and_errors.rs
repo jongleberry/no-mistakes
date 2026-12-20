@@ -74,7 +74,7 @@ fn omitted_automatic_and_explicit_tsconfig_use_separate_scopes() {
         .keys()
         .map(|scope| scope.automatic_tsconfig)
         .collect::<Vec<_>>();
-    automatic_modes.sort();
+    automatic_modes.sort_unstable();
     assert_eq!(automatic_modes, vec![false, true]);
 }
 

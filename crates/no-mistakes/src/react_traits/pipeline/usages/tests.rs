@@ -23,7 +23,7 @@ fn usages_with_symbol_reports_callsites_stories_tests_and_prop_types() {
     // Sorted by (file, line).
     let files: Vec<&str> = report.callsites.iter().map(|c| c.file.as_str()).collect();
     let mut sorted = files.clone();
-    sorted.sort();
+    sorted.sort_unstable();
     assert_eq!(files, sorted);
 
     let home = report

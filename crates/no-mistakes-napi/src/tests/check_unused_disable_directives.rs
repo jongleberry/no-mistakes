@@ -103,7 +103,7 @@ fn hygiene_defaults_to_advisory_and_accounts_exact_consumed_directives() {
             )
         })
         .collect();
-    actual.sort();
+    actual.sort_unstable();
     assert_eq!(
         actual,
         vec![

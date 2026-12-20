@@ -81,7 +81,7 @@ pub(super) fn count_physical_lines(content: &str) -> usize {
     if content.is_empty() {
         0
     } else {
-        content.split('\n').count() - if content.ends_with('\n') { 1 } else { 0 }
+        content.split('\n').count() - usize::from(content.ends_with('\n'))
     }
 }
 

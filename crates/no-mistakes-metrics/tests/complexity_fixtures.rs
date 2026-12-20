@@ -311,7 +311,7 @@ const obj = {
         ComplexityOptions::default(),
     );
     let mut col_names: Vec<&str> = col_fns.iter().map(|f| f.name.as_str()).collect();
-    col_names.sort();
+    col_names.sort_unstable();
     assert_eq!(col_names.len(), 3);
     assert!(col_names.contains(&"obj::f#1"));
     assert!(col_names.windows(2).all(|pair| pair[0] != pair[1]));

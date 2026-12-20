@@ -98,7 +98,7 @@ fn p6_prepared_call_sites_success_returns_the_config_callers() {
         .iter()
         .map(|site| site["file"].as_str().unwrap())
         .collect::<Vec<_>>();
-    callers.sort();
+    callers.sort_unstable();
     assert_eq!(
         callers,
         ["packages/unit/vitest.config.ts", "playwright.config.ts"]

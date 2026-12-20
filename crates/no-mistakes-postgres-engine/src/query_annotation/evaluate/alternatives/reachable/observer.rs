@@ -66,10 +66,7 @@ fn reachability_entrypoints_resolve_observer_once_each() {
                 snapshot.work.get("postgres.annotation.reachability_walks"),
                 observer.verbose().then_some(&3),
             );
-            assert_eq!(
-                snapshot.timings.len(),
-                if observer.detailed() { 1 } else { 0 }
-            );
+            assert_eq!(snapshot.timings.len(), usize::from(observer.detailed()));
             if observer.detailed() {
                 assert_eq!(
                     snapshot.timings[0].label,

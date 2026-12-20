@@ -64,3 +64,44 @@ fn complexity_json_surfaces_unanalyzable_rust_file_without_aborting_other_files(
     assert!(complexity_json_impl(json!({ "unknownField": true })).is_err());
     assert!(complexity_json_impl(json!({ "root": "/nonexistent-complexity-root-4854" })).is_err());
 }
+
+#[test]
+fn native_complexity_and_check_reports() {
+    let raw = complexity_json_impl(json!({
+        "root": metrics_fixture_dir(), "files": ["Branch.cs", "Branch.swift"]
+    }))
+    .unwrap();
+    let report: serde_json::Value = serde_json::from_str(&raw).unwrap();
+    assert_eq!(report["filesAnalyzed"], 2);
+    let functions = report["functions"].as_array().unwrap();
+    for (name, score) in [("Branch::Pick", 3), ("pick", 4)] {
+        assert!(functions
+            .iter()
+            .any(|f| f["name"] == name && f["complexity"] == score));
+    }
+    for rule in ["complexity", "crap"] {
+        let root = no_mistakes::test_support::rule_fixture_root(rule).join("native");
+        let raw =
+            crate::check_json_impl(crate::options::test_json_arg(json!({"root":root}))).unwrap();
+        let check: serde_json::Value = serde_json::from_str(&raw).unwrap();
+        for file in ["src/Branch.cs", "src/Branch.swift"] {
+            assert!(
+                check["rules"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .any(|f| f["rule"] == rule && f["file"] == file),
+                "{check}"
+            );
+        }
+        #[cfg(feature = "test-instrumentation")]
+        {
+            let raw = crate::analyze_project_json_impl(crate::options::test_json_arg(json!({
+                "root": root, "reports": [{"type":"check"}]
+            })))
+            .unwrap();
+            let project: serde_json::Value = serde_json::from_str(&raw).unwrap();
+            assert_eq!(project["reports"][0]["result"], check);
+        }
+    }
+}

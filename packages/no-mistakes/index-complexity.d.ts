@@ -1,7 +1,7 @@
 import type { ComplexityOptions, ComplexityReport } from "./complexity-types";
 import type { WithInvocationOptions, WithInvocationResult } from "./invocation-types";
 
-/** Compute per-function McCabe cyclomatic complexity for TS/JS and Rust files asynchronously. */
+/** Compute per-function McCabe cyclomatic complexity for TS/JS, Rust, C# and Swift files asynchronously. */
 export function complexity(
   options?: WithInvocationOptions<ComplexityOptions>,
 ): Promise<WithInvocationResult<ComplexityReport>>;

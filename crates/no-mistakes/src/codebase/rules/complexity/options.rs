@@ -26,7 +26,12 @@ pub(super) fn is_rust_source(path: &Path) -> bool {
 }
 
 pub(in crate::codebase::rules) fn is_supported_source(path: &Path) -> bool {
-    is_ts_js_source(path) || is_rust_source(path)
+    is_ts_js_source(path)
+        || is_rust_source(path)
+        || matches!(
+            path.extension().and_then(|e| e.to_str()),
+            Some("cs" | "swift")
+        )
 }
 
 pub(super) struct Application<'a> {

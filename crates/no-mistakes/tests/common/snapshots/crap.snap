@@ -113,6 +113,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "native": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/Branch.cs",
+          "line": 4,
+          "message": "function `Branch::Pick` has CRAP score 4.12 (complexity 3, 50.0% line coverage), above limit 2; add tests or simplify branching",
+          "rule": "crap",
+          "sourceLine": "int Pick(string value) {",
+          "target": "Branch::Pick"
+        },
+        {
+          "file": "src/Branch.swift",
+          "line": 1,
+          "message": "function `pick` has CRAP score 6.00 (complexity 4, 50.0% line coverage), above limit 2; add tests or simplify branching",
+          "rule": "crap",
+          "sourceLine": "func pick(_ value: Int?) -> Int {",
+          "target": "pick"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "project": {
     "exitCode": 1,
     "report": {

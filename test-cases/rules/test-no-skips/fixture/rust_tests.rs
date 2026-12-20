@@ -60,3 +60,9 @@ mod nested_reexport {
     #[ignore]
     async fn ignored_super_reexport() {}
 }
+
+use test_case::test_case;
+
+#[test_case(1)]
+#[ignore]
+fn external_same_name_macro() {}

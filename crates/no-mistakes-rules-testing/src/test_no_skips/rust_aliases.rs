@@ -44,7 +44,7 @@ impl ModuleUseIndex {
         current_mod: &[String],
         segs: &[String],
         require_exported: bool,
-        seen: &mut HashSet<(Vec<String>, Vec<String>, bool)>,
+        seen_bindings: &mut HashSet<(Vec<String>, String)>,
     ) -> bool {
         if known_test(segs) {
             return true;
@@ -52,37 +52,41 @@ impl ModuleUseIndex {
         let Some((head, tail)) = segs.split_first() else {
             return false;
         };
-        if !seen.insert((current_mod.to_vec(), segs.to_vec(), require_exported)) {
-            return false;
-        }
         if head == "self" {
-            return self.resolve_test(current_mod, tail, require_exported, seen);
+            return self.resolve_test(current_mod, tail, require_exported, seen_bindings);
         }
         if head == "super" {
             return !current_mod.is_empty()
-                && self.resolve_test(&current_mod[..current_mod.len() - 1], tail, false, seen);
+                && self.resolve_test(
+                    &current_mod[..current_mod.len() - 1],
+                    tail,
+                    false,
+                    seen_bindings,
+                );
         }
         if head == "crate" {
-            return self.resolve_test(&[], tail, false, seen);
+            return self.resolve_test(&[], tail, false, seen_bindings);
         }
         if let Some((target, exported)) = self
             .modules
             .get(current_mod)
             .and_then(|bindings| bindings.get(head))
         {
-            if (!require_exported || *exported) && {
+            if (!require_exported || *exported)
+                && seen_bindings.insert((current_mod.to_vec(), head.clone()))
+            {
                 let mut expanded = target.clone();
                 expanded.extend_from_slice(tail);
-                self.resolve_test(current_mod, &expanded, false, seen)
-            } {
-                return true;
+                if self.resolve_test(current_mod, &expanded, false, seen_bindings) {
+                    return true;
+                }
             }
         }
         if !tail.is_empty() {
             let mut child_mod = current_mod.to_vec();
             child_mod.push(head.clone());
             if self.modules.contains_key(&child_mod) {
-                return self.resolve_test(&child_mod, tail, true, seen);
+                return self.resolve_test(&child_mod, tail, true, seen_bindings);
             }
         }
         false

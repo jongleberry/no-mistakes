@@ -1,0 +1,9 @@
+{
+  "name": "@ws/lib",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./sub": "./src/sub.ts",
+    "./types": "./src/types.ts"
+  }
+}

@@ -146,7 +146,7 @@ fn deferred_reexports_keep_named_reexports_lexically_visible() {
             &resolver,
             &workspace,
             &remapper,
-            false,
+            crate::codebase::workspace_resolution::WorkspaceLoadKind::Import,
         ),
         Some(root.join("src/source.ts"))
     );

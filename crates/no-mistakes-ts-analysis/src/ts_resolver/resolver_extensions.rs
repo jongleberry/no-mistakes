@@ -1,7 +1,19 @@
 const EXPLICIT_EXTENSIONS: &[&str] = &[
     "mts", "ts", "tsx", "mjs", "js", "jsx", "cjs", "cts", "json", "css", "scss", "sass", "less",
-    "svg", "png", "jpg", "jpeg", "gif", "webp", "avif", "txt", "wasm",
+    "svg", "png", "jpg", "jpeg", "gif", "webp", "avif", "txt", "wasm", "woff", "woff2", "ttf",
+    "otf", "mp4", "webm", "pdf", "yaml", "yml", "mdx", "graphql", "sql",
 ];
+
+pub(crate) fn strip_specifier_query_fragment(specifier: &str) -> &str {
+    // Preserve leading `#` for Node.js subpath `#imports`; strip only trailing
+    // `?query` or `#fragment` suffixes.
+    if let Some(rest) = specifier.strip_prefix('#') {
+        rest.find(['?', '#'])
+            .map_or(specifier, |index| &specifier[..index + 1])
+    } else {
+        specifier.split(['?', '#']).next().unwrap_or(specifier)
+    }
+}
 
 fn explicit_extension(path: &Path) -> Option<&str> {
     path.extension()
@@ -10,5 +22,22 @@ fn explicit_extension(path: &Path) -> Option<&str> {
 }
 
 pub fn has_explicit_non_source_extension(path: &Path) -> bool {
+    let stripped = path.to_str().map(strip_specifier_query_fragment);
+    let path = stripped.map(Path::new).unwrap_or(path);
     explicit_extension(path).is_some() && !no_mistakes_ts_facts::extract::is_indexable(path)
+}
+
+fn is_relative_specifier(specifier: &str) -> bool {
+    matches!(specifier, "." | "..") || specifier.starts_with("./") || specifier.starts_with("../")
+}
+
+fn is_directory_relative_specifier(specifier: &str) -> bool {
+    matches!(specifier, "." | "..") || specifier.ends_with('/')
+}
+
+fn is_queue_source(path: &Path) -> bool {
+    matches!(
+        path.extension().and_then(|extension| extension.to_str()),
+        Some("mts" | "ts" | "tsx" | "mjs" | "js" | "jsx" | "cjs" | "cts")
+    )
 }

@@ -90,3 +90,10 @@ pub(super) fn binding_names<'a>(pattern: &'a BindingPattern<'_>) -> Vec<&'a str>
         .map(|(name, _)| name)
         .collect()
 }
+
+pub(super) fn failure(pattern: &BindingPattern<'_>, name: &str, reason: &str) -> String {
+    match pattern {
+        BindingPattern::ObjectPattern(_) => format!("cannot resolve {name} because {reason}"),
+        _ => reason.to_owned(),
+    }
+}

@@ -1,5 +1,6 @@
 pub(super) use super::origin::find_target_export_origin;
 use super::origin::{origin_for_export, resolve_export_source};
+use super::types::export_source_load_kind;
 use super::{ExportBucket, ExportOccurrence, ExportOrigin, SourceFile};
 use crate::codebase::symbols::export_kind_str;
 use crate::codebase::ts_resolver::{normalize_path, ImportResolverFacade};
@@ -50,7 +51,7 @@ pub(super) fn collect_file_exports<R: ImportResolverFacade>(
                     resolver,
                     workspace,
                     remapper,
-                    export.is_type_only,
+                    export_source_load_kind(export),
                 ) else {
                     continue;
                 };
@@ -82,7 +83,7 @@ pub(super) fn collect_file_exports<R: ImportResolverFacade>(
                     resolver,
                     workspace,
                     remapper,
-                    export.is_type_only,
+                    export_source_load_kind(export),
                 );
                 let resolved_origin = resolved.as_ref().and_then(|target| {
                     find_target_export_origin(

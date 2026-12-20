@@ -153,6 +153,7 @@ fn identifier_expansion_check_json_snapshot() {
         &[
             ("paired", root.clone(), root.join(".no-mistakes.yml")),
             ("members", root.clone(), root.join("shapes.yml")),
+            ("refine", root.clone(), root.join("refine.yml")),
         ],
     );
 }

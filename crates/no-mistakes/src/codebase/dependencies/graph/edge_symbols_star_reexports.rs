@@ -12,7 +12,7 @@ fn collect_star_reexport_edges_with_provenance(
         if imported != "*" || export.name != "*" {
             continue;
         }
-        let target = resolve_star_source(inputs, inputs.path, source, export.is_type_only);
+        let target = resolve_star_source(inputs, inputs.path, source, export);
         let Some((target, source_kind)) = target else {
             continue;
         };
@@ -143,7 +143,7 @@ fn resolve_nested_star_reexport(
     if imported != "*" {
         return None;
     }
-    let (nested, nested_kind) = resolve_star_source(inputs, target, source, export.is_type_only)?;
+    let (nested, nested_kind) = resolve_star_source(inputs, target, source, export)?;
     let source_kind = with_type_only_edge_kind(
         nested_kind,
         matches!(
@@ -163,21 +163,21 @@ fn resolve_star_source(
     inputs: &ExportEdgeInputs<'_>,
     from: &Path,
     source: &str,
-    is_type_only: bool,
+    export: &crate::codebase::ts_symbols::Export,
 ) -> Option<(PathBuf, EdgeKind)> {
     if let Some(target) = inputs.resolver.resolve(source, from) {
         inputs
             .graph_files
             .visible_path(&target)
-            .map(|target| (target.to_path_buf(), symbol_edge_kind(is_type_only)))
+            .map(|target| (target.to_path_buf(), symbol_edge_kind(export.is_type_only)))
     } else {
         inputs
             .workspace
             .resolve_specifier_from_file_visible_for_load(
-                source, from, inputs.visible_files, selector_load_kind(is_type_only),
+                source, from, inputs.visible_files, WorkspaceLoadKind::from(export.import_kind()),
             )
             .and_then(|target| inputs.graph_files.visible_path(&target).map(Path::to_path_buf))
-            .map(|target| (target, workspace_symbol_edge_kind(is_type_only)))
+            .map(|target| (target, workspace_symbol_edge_kind(export.is_type_only)))
     }
 }
 

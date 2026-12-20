@@ -16,6 +16,9 @@ pub struct WorkspacePackage {
 #[derive(Debug, Clone)]
 pub struct WorkspaceMap {
     pub packages: Vec<WorkspacePackage>,
+    /// Root `package.json` metadata when it declares `imports` or self-referencing
+    /// `exports`. Kept separate from `packages` so workspace-member rules stay unchanged.
+    pub root_package: Option<WorkspacePackage>,
 }
 
 impl Default for WorkspaceMap {
@@ -27,7 +30,19 @@ impl Default for WorkspaceMap {
 impl WorkspaceMap {
     /// Build a workspace map and its deterministic package lookup indexes.
     pub fn from_packages(packages: Vec<WorkspacePackage>) -> Self {
-        Self { packages }
+        Self {
+            packages,
+            root_package: None,
+        }
+    }
+
+    pub fn with_root_package(mut self, root_package: Option<WorkspacePackage>) -> Self {
+        self.root_package = root_package;
+        self
+    }
+
+    pub fn has_resolvable_packages(&self) -> bool {
+        !self.packages.is_empty() || self.root_package.is_some()
     }
 
     /// Return the package with the requested workspace name.
@@ -126,24 +141,49 @@ impl WorkspaceMap {
         visible_files: Option<&dyn VisiblePathLookup>,
         load: WorkspaceLoadKind,
     ) -> Option<PathBuf> {
-        if specifier.starts_with('#') {
+        let redirect;
+        let specifier = if specifier.starts_with('#') {
             let package = self.nearest_package(importing_file)?;
-            let target = package.import_target(specifier, load)?;
-            if target.starts_with("./") {
+            redirect = package.import_target(specifier, load)?;
+            if redirect.starts_with("./") {
                 return resolve_workspace_path(
-                    &normalize_path(&package.dir.join(target)),
+                    &normalize_path(&package.dir.join(redirect)),
                     visible_files,
                 );
             }
-            return self.resolve_specifier_inner(&target, visible_files, load);
+            &redirect
+        } else {
+            specifier
+        };
+        let (name, subpath) = package_name_and_subpath(specifier)?;
+        let package = self
+            .package_by_name(&name)
+            .or_else(|| self.self_referencing_package(&name, Some(importing_file)))?;
+        if let Some(subpath) = subpath {
+            return package.resolve_subpath_for_load(&subpath, visible_files, load);
         }
-        self.resolve_specifier_inner(specifier, visible_files, load)
+        let base = package.root_base_for_load(load)?;
+        resolve_workspace_path(&base, visible_files)
+    }
+
+    fn self_referencing_package(
+        &self,
+        name: &str,
+        importing_file: Option<&Path>,
+    ) -> Option<&WorkspacePackage> {
+        let package = self.nearest_package(importing_file?)?;
+        (!package.name.is_empty() && package.name == name && package.exports.is_some())
+            .then_some(package)
     }
 
     fn nearest_package(&self, importing_file: &Path) -> Option<&WorkspacePackage> {
         let importing_file = normalize_path(importing_file);
-        importing_file
-            .ancestors()
-            .find_map(|candidate| self.package_by_dir(candidate))
+        importing_file.ancestors().find_map(|candidate| {
+            self.package_by_dir(candidate).or_else(|| {
+                self.root_package
+                    .as_ref()
+                    .filter(|root| normalize_path(&root.dir) == candidate)
+            })
+        })
     }
 }

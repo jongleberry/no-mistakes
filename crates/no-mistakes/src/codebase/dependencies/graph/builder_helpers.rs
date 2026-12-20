@@ -1,7 +1,8 @@
+use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::ts_source::SourceStore;
 
 fn graph_edge_sources(
-    session: &crate::codebase::analysis_session::AnalysisSession,
+    session: &AnalysisSession,
     edge_inputs: &GraphEdgeBuildInputs<'_>,
 ) -> Arc<SourceStore> {
     session
@@ -64,6 +65,7 @@ fn collect_http_process_edges(
 ) -> Vec<Edge> {
     let mut edges = Vec::new();
     if inputs.plan.http {
+        let sources = graph_edge_sources(session, inputs);
         edges.extend(collect_http_call_edges(
             inputs.root,
             facts,
@@ -71,6 +73,7 @@ fn collect_http_process_edges(
             inputs.graph_files.indexable(),
             inputs.graph_files.all(),
             inputs.config_options,
+            &sources,
             &inputs.interner,
         ));
         edges.extend(collect_lang_http_client_edges(inputs, session));
@@ -185,15 +188,6 @@ fn sort_adjacency_lists(forward: &mut EdgeMap, reverse: &mut EdgeMap) {
     });
 }
 
-fn push_route_ref_edge(
-    edges: &mut Vec<Edge>,
-    source: &Path,
-    target: &Path,
-    interner: &PathInterner,
-) {
-    edges.push((
-        NodeId::file_in(interner, source),
-        NodeId::file_in(interner, target),
-        EdgeKind::RouteRef,
-    ));
+fn push_route_ref_edge(edges: &mut Vec<Edge>, source: &Path, target: &Path, interner: &PathInterner) {
+    edges.push((NodeId::file_in(interner, source), NodeId::file_in(interner, target), EdgeKind::RouteRef));
 }

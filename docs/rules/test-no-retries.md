@@ -21,6 +21,8 @@ visible in review.
 | Playwright | `retries` in configuration, inline projects, selected config factories, and `test.describe.configure()` calls on Playwright's `test` or local fixtures extended from it. |
 | Jest | `jest.retryTimes()`. |
 | GitHub Actions | The `nick-fields/retry` and `Wandalen/wretry.action` actions, and Bash or `sh` rerun loops containing a configured test command. |
+| cargo-nextest (opt-in) | `retries` in `.config/nextest.toml` / `*.nextest.toml` profiles and overrides when matched by `include`. |
+| NUnit / C# (opt-in) | `[Retry(N)]` resolved to `NUnit.Framework.Retry` via `tree-sitter-c-sharp` when matched by `include`. |
 
 A retry repeats the same test input. A workflow loop that runs the suite
 once per browser can cover different inputs. A loop that runs the same

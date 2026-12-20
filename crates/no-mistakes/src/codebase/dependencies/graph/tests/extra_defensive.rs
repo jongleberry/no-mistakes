@@ -120,6 +120,9 @@ fn graph_collectors_cover_defensive_empty_and_error_paths() {
         &mut forward,
         &mut reverse,
     );
+    let empty_store = crate::codebase::ts_source::SourceStore::new(std::sync::Arc::new(
+        crate::codebase::ts_source::FileInventory::from_paths(&[]),
+    ));
     assert!(
         collect_http_call_edges(
             &root.join("missing"),
@@ -128,6 +131,7 @@ fn graph_collectors_cover_defensive_empty_and_error_paths() {
             &[],
             &[],
             None,
+            &empty_store,
             &crate::codebase::analysis_session::PathInterner::new()
         )
         .is_empty()

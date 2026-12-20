@@ -71,11 +71,11 @@ pub(super) fn spawn<'a>(
                 .push(("rust-rules-combined", result));
         });
     }
-    if crate::codebase::rules::test_no_live_repository_scan::has_rust_application(config) {
+    if crate::codebase::rules::test_no_live_repository_scan::has_native_application(config) {
         let rule_id = crate::codebase::rules::TEST_NO_LIVE_REPOSITORY_SCAN;
         scope.spawn(move |_| {
             let result = super::trace_rule(sources, rule_id, || {
-                crate::codebase::rules::test_no_live_repository_scan::check_rust_findings(
+                crate::codebase::rules::test_no_live_repository_scan::check_native_findings(
                     root,
                     config,
                     all_files,

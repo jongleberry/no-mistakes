@@ -64,24 +64,35 @@ fn parse_rust_file(
     let module = src_root
         .as_ref()
         .and_then(|pkg| rust_module_from_path(pkg, path));
-    let (records, re_exports, references, path_modules) =
-        if let Some(parsed) = rust_syn::extract_rust_syn(&source, module.as_deref()) {
-            (
-                parsed.declarations,
-                parsed.re_exports,
-                parsed.references,
-                parsed.path_modules,
-            )
-        } else {
-            let masked = super::syntax_mask::rust(&source);
-            (
-                rust_fallback::fallback_declarations(&masked),
-                Vec::new(),
-                rust_fallback::fallback_references(&masked),
-                Vec::new(),
-            )
-        };
+    let parsed_rs = syn::parse_file(&source).ok();
+    let (records, re_exports, references, path_modules) = if let Some(file) = parsed_rs.as_ref() {
+        let parsed = rust_syn::extract_rust_syn(file, module.as_deref());
+        (
+            parsed.declarations,
+            parsed.re_exports,
+            parsed.references,
+            parsed.path_modules,
+        )
+    } else {
+        let masked = super::syntax_mask::rust(&source);
+        (
+            rust_fallback::fallback_declarations(&masked),
+            Vec::new(),
+            rust_fallback::fallback_references(&masked),
+            Vec::new(),
+        )
+    };
     let (declarations, declaration_lines, declaration_kinds) = unzip_declaration_records(records);
+    let routes = parsed_rs
+        .as_ref()
+        .map(http::extract_from_file)
+        .unwrap_or_default();
+    let route_handlers = super::http_evidence::route_pairs_from_facts(&routes);
+    let http_call_facts = parsed_rs
+        .as_ref()
+        .map(super::http_clients::extract_rust_facts_from_file)
+        .unwrap_or_default();
+    let http_calls = super::http_evidence::call_paths_from_facts(&http_call_facts);
     Some(LangFileFacts {
         path: path.to_path_buf(),
         package,
@@ -93,8 +104,10 @@ fn parse_rust_file(
         declaration_kinds,
         re_exports,
         references,
-        route_handlers: http::extract_http_routes(&text),
-        http_calls: super::http_clients::extract_rust(&text),
+        route_handlers,
+        routes,
+        http_calls,
+        http_call_facts,
         queue_enqueues: Vec::new(),
         queue_workers: Vec::new(),
         mods: rust_mod_names(&text, path, src_root.as_deref()),

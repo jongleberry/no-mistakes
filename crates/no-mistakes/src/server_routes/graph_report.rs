@@ -1,13 +1,15 @@
 fn build_report_with_session(
     prepared: &PreparedServerAnalysis,
     facts: &HashMap<PathBuf, FileFacts>,
+    native_calls: &HashMap<PathBuf, Vec<crate::codebase::lang_frontends::NativeHttpCallFact>>,
     client_paths: &[PathBuf],
 ) -> ProjectReport {
     let visible = facts.keys().cloned().collect::<crate::fx::PathSet>();
     let resolver = ImportResolver::new_in_session(&prepared.tsconfig, Some(&visible), &prepared.session);
-    build_report_with_resolver(
+    build_report_with_resolver_and_calls(
         &prepared.root,
         facts,
+        native_calls,
         Some(ClientRelationshipInputs {
             source_paths: client_paths,
             facts: &prepared.facts,
@@ -23,12 +25,24 @@ pub(super) fn build_report_with_resolver(
     client_inputs: Option<ClientRelationshipInputs<'_>>,
     resolver: &dyn ImportResolution,
 ) -> ProjectReport {
-    build_report_and_relationships(root, facts, client_inputs, resolver).0
+    let empty = HashMap::new();
+    build_report_with_resolver_and_calls(root, facts, &empty, client_inputs, resolver)
+}
+
+fn build_report_with_resolver_and_calls(
+    root: &Path,
+    facts: &HashMap<PathBuf, FileFacts>,
+    native_calls: &HashMap<PathBuf, Vec<crate::codebase::lang_frontends::NativeHttpCallFact>>,
+    client_inputs: Option<ClientRelationshipInputs<'_>>,
+    resolver: &dyn ImportResolution,
+) -> ProjectReport {
+    build_report_and_relationships(root, facts, native_calls, client_inputs, resolver).0
 }
 
 pub(super) fn build_prepared_report(
     prepared: &PreparedServerAnalysis,
     facts: &HashMap<PathBuf, FileFacts>,
+    native_calls: &HashMap<PathBuf, Vec<crate::codebase::lang_frontends::NativeHttpCallFact>>,
     client_paths: &[PathBuf],
 ) -> PreparedProjectReport {
     let visible = facts.keys().cloned().collect::<crate::fx::PathSet>();
@@ -36,6 +50,7 @@ pub(super) fn build_prepared_report(
     let (report, relationships) = build_report_and_relationships(
         &prepared.root,
         facts,
+        native_calls,
         Some(ClientRelationshipInputs {
             source_paths: client_paths,
             facts: &prepared.facts,
@@ -57,6 +72,7 @@ pub(super) fn build_prepared_report(
 fn build_report_and_relationships(
     root: &Path,
     facts: &HashMap<PathBuf, FileFacts>,
+    native_calls: &HashMap<PathBuf, Vec<crate::codebase::lang_frontends::NativeHttpCallFact>>,
     client_inputs: Option<ClientRelationshipInputs<'_>>,
     resolver: &dyn ImportResolution,
 ) -> (ProjectReport, Vec<RelationshipEdge>) {
@@ -96,7 +112,7 @@ fn build_report_and_relationships(
     if let Some(inputs) = client_inputs {
         relationships.extend(client_call_relationships(inputs, &routes));
     }
-    relationships.extend(stored_client_call_relationships(facts, &routes));
+    relationships.extend(stored_client_call_relationships(facts, native_calls, &routes));
     relationships.sort();
     relationships.dedup();
     let mut edges = relationships

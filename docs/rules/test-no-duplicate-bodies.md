@@ -1,7 +1,14 @@
 # `test-no-duplicate-bodies`
 
-Reports repeated JavaScript and TypeScript test bodies within the configured
-scope.
+Reports repeated JavaScript, TypeScript, Rust, C#, Swift, and Go test bodies
+within the configured scope.
+
+Native test files (`.rs`, `.cs`, `.swift`, `.go`) are parsed with `syn`,
+`tree-sitter-c-sharp`, `tree-sitter-swift`, and `tree-sitter-go` respectively.
+Only recognized test functions (Rust `#[test]`, C# `[Fact]`/`[Test]`/`[TestMethod]`,
+Swift `@Test`/XCTest `test*`, Go `Test*(t *testing.T)`) are compared;
+parameterized tests and non-test helper functions are skipped. Malformed native
+files produce a structured `incomplete` entry.
 
 A full check reports a configuration error when a literal include names a
 missing test in the active scope. For example, after a rename, an include

@@ -14,20 +14,19 @@ pub(super) struct RustSynFacts {
     pub path_modules: Vec<String>,
 }
 
-pub(super) fn extract_rust_syn(source: &str, module: Option<&str>) -> Option<RustSynFacts> {
-    let file = syn::parse_file(source).ok()?;
+pub(super) fn extract_rust_syn(file: &syn::File, module: Option<&str>) -> RustSynFacts {
     let mut declarations = DeclarationRecords::new();
     let mut re_exports = Vec::new();
     for item in &file.items {
         collect_item_declaration(item, module, &mut declarations, &mut re_exports);
     }
-    let (references, path_modules) = refs::collect_references(&file, module);
-    Some(RustSynFacts {
+    let (references, path_modules) = refs::collect_references(file, module);
+    RustSynFacts {
         declarations,
         re_exports,
         references,
         path_modules,
-    })
+    }
 }
 
 fn collect_item_declaration(

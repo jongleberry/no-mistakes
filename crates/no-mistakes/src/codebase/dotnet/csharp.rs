@@ -9,7 +9,7 @@ use super::{
     csharp_declarations::{extract_csharp_declarations, parse_csharp_tree},
     csharp_http,
     csharp_member_refs::extract_csharp_member_refs,
-    csharp_strip::{strip_comments_and_strings, strip_comments_keep_strings},
+    csharp_strip::strip_comments_and_strings,
     DotnetFileFacts,
 };
 
@@ -21,7 +21,6 @@ pub(crate) fn parse_csharp_file_with_sources(
     let source = crate::codebase::ts_source::SourceStore::read_optional(sources, path)?;
     let tree = parse_csharp_tree(&source);
     let stripped = strip_comments_and_strings(&source);
-    let kept = strip_comments_keep_strings(&source);
     let csharp_decls = extract_csharp_declarations(&tree, &source);
     let (declarations, declaration_lines, declaration_kinds) =
         unzip_declaration_records(csharp_decls.records);
@@ -29,6 +28,10 @@ pub(crate) fn parse_csharp_file_with_sources(
     let references = extract_references(&refs_source);
     let member_refs = extract_csharp_member_refs(&tree, &source, &references);
     let attributes = collect_attribute_flags_from_tree(&tree, &source);
+    let routes = csharp_http::extract_http_route_facts(&source);
+    let route_handlers = crate::codebase::lang_frontends::route_pairs_from_facts(&routes);
+    let http_call_facts = crate::codebase::lang_frontends::extract_dotnet_facts(&source);
+    let http_calls = crate::codebase::lang_frontends::call_paths_from_facts(&http_call_facts);
     let mut file = DotnetFileFacts {
         path: path.to_path_buf(),
         project,
@@ -48,8 +51,10 @@ pub(crate) fn parse_csharp_file_with_sources(
         has_assembly_attribute: attributes.has_assembly,
         attributes: attributes.imports,
         methods: extract_methods(&stripped),
-        route_handlers: csharp_http::extract_http_routes(&kept),
-        http_calls: crate::codebase::lang_frontends::extract_dotnet(&kept),
+        route_handlers,
+        routes,
+        http_calls,
+        http_call_facts,
     };
     if file.project.is_none() {
         super::csharp_attributes::resolve_pending(&mut file, &[]);

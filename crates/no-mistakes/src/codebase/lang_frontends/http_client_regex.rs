@@ -11,61 +11,11 @@ pub(super) fn python() -> &'static Regex {
     })
 }
 
-pub(super) fn go_get() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| {
-        Regex::new(r#"\bhttp\.(?:Get|Post|Head|PostForm)\(\s*(?:"([^"]+)"|`([^`]+)`)[ \t]*[,)]"#)
-            .expect("go client")
-    })
-}
-
-pub(super) fn go_request() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| {
-        Regex::new(
-            r#"\bhttp\.NewRequest\(\s*(?:"[A-Z]+"|http\.Method[A-Za-z]+)\s*,\s*(?:"([^"]+)"|`([^`]+)`)[ \t]*[,)]"#,
-        )
-        .expect("go request")
-    })
-}
-
-pub(super) fn go_request_with_context() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| {
-        Regex::new(r"\bhttp\.NewRequestWithContext\(").expect("go request context prefix")
-    })
-}
-
 pub(super) fn go_context_tokens() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| {
         Regex::new(r#""(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`[^`]*`|[()\[\]{},'"`]"#)
             .expect("go context tokens")
-    })
-}
-
-pub(super) fn go_method_and_url() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| {
-        Regex::new(
-            r#"^\s*(?:"[A-Z]+"|http\.Method[A-Za-z]+)\s*,\s*(?:"([^"]+)"|`([^`]+)`)[ \t]*[,)]"#,
-        )
-        .expect("go request context method and URL")
-    })
-}
-
-pub(super) fn rust_get() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| Regex::new(r#"\breqwest::get\(\s*"([^"]+)"\s*[,)]"#).expect("reqwest"))
-}
-
-pub(super) fn rust_client() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| {
-        Regex::new(
-            r#"\breqwest::Client::new\(\)\s*\.(?:get|post|put|patch|delete)\(\s*"([^"]+)"\s*[,)]"#,
-        )
-        .expect("reqwest client")
     })
 }
 
@@ -138,15 +88,5 @@ pub(super) fn elixir() -> &'static Regex {
             r#"\b(?:HTTPoison|Req|Tesla)\.(?:get|post|put|patch|delete)!?\(\s*"([^"]+)"\s*[,)]"#,
         )
         .expect("elixir client")
-    })
-}
-
-pub(super) fn dotnet_message() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| {
-        Regex::new(
-            r#"\bnew\s+HttpRequestMessage\(\s*HttpMethod\.\w+\s*,\s*"((?:[^"\\\r\n]|\\[^\r\n])+)"\s*[,)]"#,
-        )
-        .expect("dotnet message")
     })
 }

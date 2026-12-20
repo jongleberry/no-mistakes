@@ -1,14 +1,44 @@
-use super::{
-    extract_dotnet, extract_elixir, extract_jvm, extract_php, extract_ruby, extract_rust,
-    normalize_route_pattern,
-};
+use super::{extract_elixir, extract_jvm, extract_php, extract_ruby, normalize_route_pattern};
 
-fn python_paths(source: &str) -> Vec<String> {
-    super::extract_python(source, &super::super::strip::mask_strings(source))
+fn extract_dotnet(source: &str) -> Vec<String> {
+    super::super::http_evidence::call_paths_from_facts(&super::extract_dotnet_facts(source))
 }
 
 fn extract_go(source: &str) -> Vec<String> {
-    super::extract_go(source, &super::go_in_code(source))
+    let mut parser = tree_sitter::Parser::new();
+    parser
+        .set_language(&tree_sitter_go::LANGUAGE.into())
+        .expect("compatible Go grammar");
+    let Some(tree) = parser.parse(source, None) else {
+        return Vec::new();
+    };
+    let facts = if tree.root_node().has_error()
+        && !source
+            .lines()
+            .any(|line| line.trim_start().starts_with("package "))
+    {
+        let wrapped = format!("package _\nfunc _() {{\n{source}\n}}");
+        parser
+            .parse(&wrapped, None)
+            .map(|t| super::extract_go_facts_from_tree(&t, &wrapped))
+            .unwrap_or_default()
+    } else {
+        super::extract_go_facts_from_tree(&tree, source)
+    };
+    super::super::http_evidence::call_paths_from_facts(&facts)
+}
+
+fn extract_rust(source: &str) -> Vec<String> {
+    let parsed =
+        syn::parse_file(source).or_else(|_| syn::parse_file(&format!("fn f() {{\n{source};\n}}")));
+    let Ok(file) = parsed else {
+        return Vec::new();
+    };
+    super::super::http_evidence::call_paths_from_facts(&super::extract_rust_facts_from_file(&file))
+}
+
+fn python_paths(source: &str) -> Vec<String> {
+    super::extract_python(source, &super::super::strip::mask_strings(source))
 }
 
 #[test]
@@ -171,4 +201,13 @@ fn opposite_quotes_do_not_end_static_url_literals() {
         extract_php(php),
         ["/escaped-php", "/escaped-request", "/teams", "/users"]
     );
+}
+
+#[test]
+fn go_post_form_records_the_target() {
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/codebase-analysis/native-http-evidence/go-service/client.go"
+    ));
+    assert!(extract_go(source).contains(&"/wrapped".to_owned()));
 }

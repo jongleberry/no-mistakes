@@ -7,6 +7,7 @@ mod elixir;
 mod facts;
 mod go;
 mod http_clients;
+pub(crate) mod http_evidence;
 pub(super) mod http_routes;
 mod java;
 mod jvm;
@@ -69,13 +70,18 @@ pub(crate) use cli::{
     queue_globs_from_v2, QueueGlobMatchers,
 };
 pub(crate) use correspondence_facts::CorrespondenceFacts;
-pub(crate) use dart::{collect_dart_facts, extract_http_paths};
+pub(crate) use dart::{collect_dart_facts, extract_http_call_facts};
 pub(crate) use elixir::collect_elixir_facts;
 pub(crate) use facts::{
     configured_roots, module_from_path, LangFactMap, LangFileFacts, SubjectSymbols,
 };
 pub(crate) use go::collect_go_facts;
-pub(crate) use http_clients::{extract_dotnet, normalize_route_pattern};
+pub(crate) use http_clients::{extract_dotnet_facts, normalize_route_pattern};
+pub(crate) use http_evidence::{
+    call_paths_from_facts, join_route_prefix, methods_compatible, normalize_http_method,
+    normalize_route_path, route_pairs_from_facts, static_client_path, NativeHttpCallFact,
+    NativeRouteFact,
+};
 pub(crate) use java::collect_java_facts;
 pub(crate) use kafka::{scan_file as scan_kafka_file, topic_identity};
 pub(crate) use kotlin::collect_kotlin_facts;

@@ -1,0 +1,89 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "default": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "csharp_dups.cs",
+          "line": 5,
+          "message": "Identical test bodies: \"First\" at csharp_dups.cs:5, \"Second\" at csharp_dups.cs:13. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "[Fact]"
+        },
+        {
+          "file": "go_dups.go",
+          "line": 5,
+          "message": "Identical test bodies: \"TestFirst\" at go_dups.go:5, \"TestSecond\" at go_dups.go:13. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "func TestFirst(t *testing.T) {"
+        },
+        {
+          "file": "rust_dups.rs",
+          "line": 2,
+          "message": "Identical test bodies: \"dup_one\" at rust_dups.rs:2, \"dup_two\" at rust_dups.rs:9. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "fn dup_one() {"
+        },
+        {
+          "file": "swift_dups.swift",
+          "line": 4,
+          "message": "Identical test bodies: \"first\" at swift_dups.swift:4, \"second\" at swift_dups.swift:11. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "@Test"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-duplicate-bodies"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "partial": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "test-no-duplicate-bodies",
+          "file": "broken.rs",
+          "message": "failed to parse Rust file: cannot parse string into token stream. Repair this file so test-no-duplicate-bodies can compare its tests."
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "rust_dups.rs",
+          "line": 2,
+          "message": "Identical test bodies: \"dup_one\" at rust_dups.rs:2, \"dup_two\" at rust_dups.rs:9. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "fn dup_one() {"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-duplicate-bodies"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

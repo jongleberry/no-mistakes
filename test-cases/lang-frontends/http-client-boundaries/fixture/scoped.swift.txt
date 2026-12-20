@@ -1,0 +1,10 @@
+import Foundation
+func first() {
+    let url = URL(string: "/one")!
+    var request = URLRequest(url: url)
+    request.httpMethod = "POST"
+}
+func second() {
+    let url = URL(string: "/two")!
+    var request = URLRequest(url: url)
+}

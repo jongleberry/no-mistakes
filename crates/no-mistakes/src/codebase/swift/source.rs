@@ -3,6 +3,7 @@ use std::path::Path;
 
 mod aliases;
 mod extract;
+mod http;
 mod patterns;
 mod test_declarations;
 use extract::{extract_declarations, extract_references};
@@ -30,8 +31,11 @@ pub(super) fn parse_swift_file_with_sources(
         declaration_kinds,
         references: extract_references(&code_mask),
         endpoint_paths: extract_endpoint_paths(&stripped),
+        http_call_facts: Vec::new(),
+        routes: Vec::new(),
         ..Default::default()
     };
+    http::collect(&source, &mut file);
     if test_target || source.contains("typealias") {
         file.is_support = test_declarations::collect(&source, &mut file, test_target);
     }

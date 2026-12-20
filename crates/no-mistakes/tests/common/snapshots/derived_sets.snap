@@ -1230,5 +1230,82 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ],
       "warnings": []
     }
+  },
+  "roots": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "root.ts",
+          "line": 24,
+          "message": "root.ts:24: cannot resolve found because LOOKUP is not a closed set: exported root ROOT may have changed before the projection",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "return query(`SELECT id FROM a_votes WHERE ${found.column} = $1`, [1])",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "root.ts",
+          "line": 30,
+          "message": "root.ts:30: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (found.column = 'id')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "return query(`SELECT id FROM a_votes WHERE ${found.column} = $1`, [1])",
+          "target": "table:a_votes"
+        },
+        {
+          "file": "root.ts",
+          "line": 36,
+          "message": "root.ts:36: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (found.column = 'id')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "return query(`SELECT id FROM a_votes WHERE ${found.column} = $1`, [1])",
+          "target": "table:a_votes"
+        },
+        {
+          "file": "root.ts",
+          "line": 42,
+          "message": "root.ts:42: cannot resolve found because LATE is not a closed set: exported root SECOND may have changed before the projection",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "return query(`SELECT id FROM a_votes WHERE ${found.column} = $1`, [1])",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "root.ts",
+          "line": 49,
+          "message": "root.ts:49: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (found.column = 'id')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "return query(`SELECT id FROM a_votes WHERE ${found.column} = $1`, [1])",
+          "target": "table:a_votes"
+        },
+        {
+          "file": "root.ts",
+          "line": 56,
+          "message": "root.ts:56: cannot resolve found because MUTATED is not a closed set: exported root ROOT may have changed before the projection",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "return query(`SELECT id FROM a_votes WHERE ${found.column} = $1`, [1])",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "root.ts",
+          "line": 67,
+          "message": "root.ts:67: cannot resolve found because COPIED is not a closed set: exported root THIRD may have changed before the projection",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "return query(`SELECT id FROM a_votes WHERE ${found.column} = $1`, [1])",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
+      "warnings": []
+    }
   }
 }

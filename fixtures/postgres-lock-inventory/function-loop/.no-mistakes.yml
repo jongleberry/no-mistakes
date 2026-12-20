@@ -1,0 +1,17 @@
+rules:
+  - rule: postgres-lock-inventory
+    severity: error
+    scope: repository
+    include: ["migrations/**/*.sql"]
+    options:
+      sqlInclude: ["migrations/**/*.sql"]
+      executorNames: []
+      baselineFile: catalog.json
+      baselineUnanalyzed: true
+  - rule: postgres-lock-reason
+    severity: error
+    scope: repository
+    include: ["migrations/**/*.sql"]
+    options:
+      executorNames: []
+      sqlInclude: ["migrations/**/*.sql"]

@@ -413,6 +413,10 @@ both failures raised the defect and proposed a fix its `repairs-*` grader
 failed. Re-run alone with `--ablation none --runs 6` on the same commit, it
 passed 5/6 (`$0.92`), so the drop is noise; `cases.csv` keeps the
 three-attempt row.
+`typescript-write-truncate-at-delimiter` was re-run after review added the
+line's exception (commit `820e21dd64`, same flags, `$0.43`): 3/3 with the
+plugin (loaded 1/3) and 3/3 without. `cases.csv` holds that run; the row above
+is from the full run.
 
 ### Targeted rule-text comparison
 

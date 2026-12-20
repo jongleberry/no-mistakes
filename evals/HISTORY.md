@@ -55,6 +55,11 @@ with-without`, agent `claude-sonnet-5-5`, judge `claude-opus-5-5`, Claude CLI
   2026-12-18. Both failures raised the defect and proposed a fix the
   `repairs-*` grader failed; the new lines do not touch views. Re-run alone
   with `--ablation none --runs 6`, it passed 5/6 (`$0.92`).
+- Review asked the `-1` MUST NOT to name its known exception, so it now
+  says that code whose missing-delimiter result is intended already handles
+  `-1` (`slice(lastIndexOf('/') + 1)`). `typescript-write-truncate-at-delimiter`
+  re-run on that text at commit `820e21dd64`, same flags: 3/3 with (loaded
+  1/3), 3/3 without, `$0.43`.
 
 ## 2026-12-19 — safety-01 at six attempts per arm; plan-mode nudge closed
 

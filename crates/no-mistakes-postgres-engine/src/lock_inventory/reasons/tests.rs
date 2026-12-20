@@ -1,4 +1,16 @@
-use super::{compile, sql_markers, ts_lines};
+use super::compile;
+fn sql_markers(source: &str, marker: &str) -> Vec<(usize, usize)> {
+    super::sql_markers(source, marker)
+        .into_iter()
+        .map(|(line, col, _)| (line, col))
+        .collect()
+}
+fn ts_lines(source: &str, spans: &[(u32, u32)], marker: &str) -> Vec<usize> {
+    super::ts_lines(source, spans, marker)
+        .into_iter()
+        .map(|(line, _)| line)
+        .collect()
+}
 use std::path::PathBuf;
 
 fn fixture_sql(file: &str) -> String {

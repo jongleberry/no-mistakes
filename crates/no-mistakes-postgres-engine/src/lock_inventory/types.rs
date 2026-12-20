@@ -8,6 +8,10 @@ pub struct LockInventorySite {
     pub file: String,
     pub line: usize,
     pub category: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason_category: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub other: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -70,6 +74,8 @@ pub struct LockInventoryBaseline {
 #[serde(rename_all = "camelCase")]
 pub struct LockInventoryReport {
     pub sites: Vec<LockInventorySite>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub reason_counts: BTreeMap<String, usize>,
     pub counts: BTreeMap<String, usize>,
     pub unanalyzed: Vec<UnanalyzedLockSite>,
     pub unanalyzed_by_reason: BTreeMap<String, usize>,

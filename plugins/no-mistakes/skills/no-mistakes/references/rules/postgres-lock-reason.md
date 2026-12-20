@@ -289,3 +289,10 @@ sites.
   checks row-lock targets and transaction ownership.
 - [`postgres-lock-ordering`](postgres-lock-ordering.md) checks acquisition order
   and uses `no-mistakes: deadlock-safe` annotations.
+
+## Order-only locks
+
+For a lock taken solely to avoid waiting or deadlock behind another lock,
+keep `prevents:` and `writer:` and add `category: order; other: fn_project`.
+Replace `fn_project` with the function, trigger, or statement annotation
+that takes the other lock. A missing or empty name raises a finding.

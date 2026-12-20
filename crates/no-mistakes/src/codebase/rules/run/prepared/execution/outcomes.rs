@@ -46,6 +46,27 @@ fn configured_graph_consumers(
     })
 }
 
+// Value-flow failures leave correspondence and import-only checks runnable.
+// Their projections must share one graph even when both are configured.
+pub(super) fn partial_graph_plan(
+    config: &crate::config::v2::NoMistakesConfig,
+    session: &AnalysisSession,
+) -> Option<super::GraphBuildPlan> {
+    use crate::codebase::rules::{test_correspondence, TEST_CORRESPONDENCE};
+
+    let imports = forbidden_dependencies::eligible_partial_graph_plan(config)
+        .filter(|_| session.check_consumer_ready(FORBIDDEN_DEPENDENCIES));
+    let correspondence = test_correspondence::graph_plan(config)
+        .filter(|_| session.check_consumer_ready(TEST_CORRESPONDENCE));
+    imports
+        .into_iter()
+        .chain(correspondence)
+        .reduce(|mut plan, other| {
+            plan.include(other);
+            plan
+        })
+}
+
 pub(super) fn graph_failed(
     config: &crate::config::v2::NoMistakesConfig,
     session: &AnalysisSession,

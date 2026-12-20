@@ -76,11 +76,7 @@ fn symlink_parent_alias_matches_full_canonicalize() {
     for path in [&link, &lexical, &sibling, &missing] {
         let normalized = super::super::normalize_os_path(path);
         let alias = cached_alias(&cache, path, &normalized, || calls += 1);
-        assert_eq!(
-            alias,
-            canonical_alias_direct(path, &normalized),
-            "{path:?}"
-        );
+        assert_eq!(alias, canonical_alias_direct(path, &normalized), "{path:?}");
     }
 
     if super::super::metadata_proves_path_spelling() {
@@ -109,7 +105,10 @@ fn rejected_suffix_falls_back_to_canonicalize() {
     // Control: NotFound under a verified prefix skips canonicalize where reuse is enabled.
     let before = calls;
     let missing = root.join("real").join("src").join("missing.ts");
-    assert_eq!(cached_alias(&cache, &missing, &missing, || calls += 1), None);
+    assert_eq!(
+        cached_alias(&cache, &missing, &missing, || calls += 1),
+        None
+    );
     assert_eq!(calls - before, usize::from(!reuse));
 
     // Symlink in suffix under verified root must fall back to canonicalize.

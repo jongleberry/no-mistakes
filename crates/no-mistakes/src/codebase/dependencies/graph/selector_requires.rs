@@ -34,26 +34,36 @@ fn collect_literal_requires<'a>(
             );
             continue;
         };
-        let Some(symbols) = inputs
-            .facts
-            .get_ts_facts(&target)
-            .and_then(|facts| facts.symbols.as_ref())
-        else {
+        let file = FileNode::new(inputs.interner.intern_path(&target));
+        let Some(runtime) = exported.runtime.get(&file) else {
             continue;
         };
-        let selected = module.require_selectors.get(&load.span.start);
-        for export in &symbols.exports {
-            if selected.is_some_and(|names| !names.contains(&export.name)) {
+        let importer = NodeId::file_in(inputs.interner, inputs.path);
+        if let Some((names, calls)) = module.require_selectors.get(&load.span.start) {
+            if !receiver_safe(inputs, &target, calls) {
+                selector_unknown(
+                    inputs,
+                    specifier,
+                    line as usize,
+                    "dynamic or require selector",
+                    WorkspaceLoadKind::Require,
+                    edges,
+                    sites,
+                );
                 continue;
             }
-            let symbol = NodeId::symbol_in(inputs.interner, &target, &export.name);
-            if exported.contains(&symbol, false) {
-                edges.push((
-                    NodeId::file_in(inputs.interner, inputs.path),
-                    symbol,
-                    EdgeKind::SymbolImport,
-                ));
+            for name in names {
+                let symbol = NodeId::symbol_in(inputs.interner, &target, name);
+                if runtime.contains(&symbol) {
+                    edges.push((importer.clone(), symbol, EdgeKind::SymbolImport));
+                }
             }
+        } else {
+            edges.extend(
+                runtime
+                    .iter()
+                    .map(|symbol| (importer.clone(), symbol.clone(), EdgeKind::SymbolImport)),
+            );
         }
     }
     handled

@@ -135,13 +135,13 @@ pub struct TypeScriptModuleFacts {
     /// They stay in `diagnostics` so module completeness is unchanged.
     #[serde(skip)]
     pub importer_safe: Vec<(u32, u32)>,
-    /// Literal loads through a `createRequire(import.meta.url)` binding. Only
+    /// Literal loads through bound and inline `createRequire(import.meta.url)` calls. Only
     /// the importer rule reads them; public `loads` is unchanged.
     #[serde(skip)]
     pub created_requires: Vec<ModuleLoad>,
-    /// Selected properties by literal require offset. An escaping module consumes all exports.
+    /// Selected properties and receiver calls by literal require offset.
     #[serde(skip)]
-    pub require_selectors: crate::fx::FxHashMap<u32, Vec<String>>,
+    pub require_selectors: crate::fx::FxHashMap<u32, (Vec<String>, Vec<String>)>,
     /// Start offset and message of created-loader uses the importer rule
     /// cannot follow (escaping references, non-literal specifiers).
     #[serde(skip)]

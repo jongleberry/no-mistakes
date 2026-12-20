@@ -4,6 +4,7 @@ const { binding, staticValue, key, imported, globalName, unwrap } = require("./l
 
 const { selectedReturn } = require("./factory-paths");
 const { reachingWrites } = require("./factory-writes");
+const { collectPropertyWrites, excludedAfter } = require("./factory-property-writes");
 
 const {
   traceObject,
@@ -24,22 +25,12 @@ function traceFactory(context, target, returns, node, exporting, writes) {
   function identifier(id, path) {
     const variable = binding(context, id);
     if (!variable) return false;
-    if (
-      exporting &&
-      !path.length &&
-      variable.references.some(({ identifier }) => {
-        const member = identifier.parent;
-        const write = member.parent;
-        return (
-          member.type === "MemberExpression" &&
-          member.object === identifier &&
-          write.type === "AssignmentExpression" &&
-          write.left === member &&
-          trace(write.right, [])
-        );
-      })
-    )
-      return true;
+    let overwritten = new Map();
+    if (exporting && !path.length) {
+      const checked = collectPropertyWrites(context, variable, id, returns, trace);
+      if (checked.exposed) return true;
+      overwritten = checked.overwritten;
+    }
     const live =
       exporting &&
       id === node &&
@@ -66,8 +57,11 @@ function traceFactory(context, target, returns, node, exporting, writes) {
           const remaining = ref.memberWrite
             ? path.slice(1)
             : [...projection(ref.identifier, context), ...path];
-          if (trace(ref.writeExpr, remaining, restExcluded(context, ref.identifier, excluded)))
-            return true;
+          const rest = restExcluded(context, ref.identifier, excluded);
+          const overrides = remaining.length
+            ? rest
+            : excludedAfter(context, ref, returns, overwritten, rest);
+          if (trace(ref.writeExpr, remaining, overrides)) return true;
         } finally {
           iterations = current;
         }

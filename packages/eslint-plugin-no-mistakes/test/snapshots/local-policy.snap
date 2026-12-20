@@ -1017,6 +1017,23 @@
       "Invoke or export this factory only from its owner."
     ]
   ],
+  "property-writes.ts": [
+    [
+      27,
+      10,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      35,
+      10,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      40,
+      10,
+      "Invoke or export this factory only from its owner."
+    ]
+  ],
   "studio.ts": [],
   "glaze.ts": [
     [

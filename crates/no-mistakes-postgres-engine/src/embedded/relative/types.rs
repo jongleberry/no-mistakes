@@ -40,6 +40,8 @@ pub struct PendingRelativeScope {
     /// Sequence numbers parallel to confirmed `calls`, set only when provisional spans exist.
     pub confirmed_order: Vec<u32>,
     pub call_spans: std::collections::BTreeMap<u32, (u32, u32)>,
+    /// Imported names whose members may close this file's identifiers.
+    pub imports: Option<Box<ImportDemand>>,
     /// This file's facts if its exported literal lists are never written.
     pub export_trust: Option<Box<ExportTrust>>,
 }
@@ -49,4 +51,12 @@ pub struct PendingRelativeScope {
 pub struct ExportTrust {
     pub names: Vec<String>,
     pub facts: crate::embedded::EmbeddedSqlFileFacts,
+}
+
+/// What the second walk needs once a file's imports are resolved.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ImportDemand {
+    pub requests: Vec<crate::embedded::walk::ImportRequest>,
+    pub exact_sql_origins: bool,
+    pub ratchet_member_sql: bool,
 }

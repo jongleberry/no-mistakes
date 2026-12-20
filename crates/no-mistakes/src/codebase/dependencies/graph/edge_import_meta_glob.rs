@@ -56,35 +56,89 @@ fn glob_matchers(
     patterns: &[String],
     base_option: Option<&str>,
 ) -> Option<Vec<(std::path::PathBuf, ImportGlob, bool)>> {
-    let directory = importer.parent()?;
+    let tsconfig = inputs
+        .tsconfig_catalog
+        .map(|catalog| catalog.config_for(importer))
+        .unwrap_or(inputs.tsconfig);
     let directory = match base_option {
-        Some(base) => {
-            let path = match base.strip_prefix('/') {
-                Some(relative) => glob_project_root(inputs, importer).join(relative),
-                None => directory.join(base),
-            };
-            crate::codebase::ts_resolver::normalize_path(&path)
-        }
-        None => directory.to_owned(),
+        Some(base) => resolve_glob_base(inputs, importer, tsconfig, base)?,
+        None => importer.parent()?.to_owned(),
     };
-    patterns
-        .iter()
-        .map(|pattern| {
-            let negative = pattern.starts_with('!');
-            let pattern = pattern.strip_prefix('!').unwrap_or(pattern);
-            let (mut base, mut rest) = if let Some(rest) = pattern.strip_prefix('/') {
-                (glob_project_root(inputs, importer), rest)
-            } else {
-                (directory.as_path(), pattern)
-            };
+    let mut matchers = Vec::new();
+    for pattern in patterns {
+        let negative = pattern.starts_with('!');
+        let pattern = pattern.strip_prefix('!').unwrap_or(pattern);
+        for (mut base, raw) in expand_glob_pattern(inputs, importer, &directory, tsconfig, pattern)? {
+            let mut rest = raw.as_str();
             while let Some(parent) = rest.strip_prefix("./").unwrap_or(rest).strip_prefix("../") {
-                base = base.parent()?;
+                base = base.parent()?.to_owned();
                 rest = parent;
             }
             let matcher = ImportGlob::new(rest.strip_prefix("./").unwrap_or(rest))?;
-            Some((base.to_owned(), matcher, negative))
-        })
-        .collect()
+            matchers.push((crate::codebase::ts_resolver::normalize_path(&base), matcher, negative));
+        }
+    }
+    Some(matchers)
+}
+
+fn resolve_glob_base(
+    inputs: &GraphEdgeBuildInputs<'_>,
+    importer: &Path,
+    tsconfig: &TsConfig,
+    base: &str,
+) -> Option<std::path::PathBuf> {
+    let path = if let Some(relative) = base.strip_prefix('/') {
+        glob_project_root(inputs, importer).join(relative)
+    } else if base.starts_with("./") || base.starts_with("../") {
+        importer.parent()?.join(base)
+    } else {
+        let (root, expanded) = expand_alias_glob(tsconfig, base)?.into_iter().next()?;
+        no_mistakes_invocation::RepoPath::resolve_os_path(&root, &expanded)
+    };
+    Some(crate::codebase::ts_resolver::normalize_path(&path))
+}
+
+fn expand_glob_pattern(
+    inputs: &GraphEdgeBuildInputs<'_>,
+    importer: &Path,
+    directory: &Path,
+    tsconfig: &TsConfig,
+    pattern: &str,
+) -> Option<Vec<(std::path::PathBuf, String)>> {
+    if let Some(rest) = pattern.strip_prefix('/') {
+        Some(vec![(glob_project_root(inputs, importer).to_owned(), rest.to_owned())])
+    } else if pattern.starts_with("./") || pattern.starts_with("../") {
+        Some(vec![(directory.to_owned(), pattern.to_owned())])
+    } else {
+        expand_alias_glob(tsconfig, pattern)
+    }
+}
+
+fn expand_alias_glob(tsconfig: &TsConfig, pattern: &str) -> Option<Vec<(std::path::PathBuf, String)>> {
+    let mut best: Option<(usize, Vec<String>)> = None;
+    for (alias, targets) in &tsconfig.paths {
+        let matched = if let Some((prefix, suffix)) = alias.split_once('*') {
+            pattern
+                .strip_prefix(prefix)
+                .and_then(|rest| rest.strip_suffix(suffix))
+                .map(|mid| (prefix.len(), targets.iter().map(|t| t.replacen('*', mid, 1)).collect()))
+        } else if pattern == alias {
+            Some((usize::MAX, targets.clone()))
+        } else {
+            None
+        };
+        if let Some((score, expanded)) = matched {
+            if best.as_ref().is_none_or(|(prev, _)| score > *prev) {
+                best = Some((score, expanded));
+            }
+        }
+    }
+    best.map(|(_, expanded)| {
+        expanded
+            .into_iter()
+            .map(|target| (tsconfig.paths_dir.clone(), target))
+            .collect()
+    })
 }
 
 // Runner configs can be visible without being parsed as graph sources.
@@ -105,56 +159,4 @@ fn glob_project_root<'a>(inputs: &'a GraphEdgeBuildInputs<'_>, importer: &'a Pat
         .unwrap_or(inputs.root)
 }
 
-struct ImportGlob {
-    full: globset::GlobMatcher,
-    segments: Vec<globset::GlobMatcher>,
-}
-
-impl ImportGlob {
-    fn new(pattern: &str) -> Option<Self> {
-        let full = globset::GlobBuilder::new(pattern)
-            .literal_separator(true)
-            .build()
-            .ok()?
-            .compile_matcher();
-        let segments = pattern
-            .split('/')
-            .map(|part| globset::Glob::new(part).map(|glob| glob.compile_matcher()))
-            .collect::<Result<_, _>>()
-            .unwrap_or_default();
-        Some(Self { full, segments })
-    }
-
-    fn matches(&self, relative: &Path, exhaustive: bool) -> bool {
-        self.full.is_match(relative)
-            && (exhaustive
-                || !relative
-                    .iter()
-                    .any(|part| part.as_encoded_bytes().starts_with(b"."))
-                || self.matches_hidden(relative))
-    }
-
-    // Track reachable path prefixes so ** can consume zero or more visible
-    // components without shifting the dot check onto the wrong segment.
-    fn matches_hidden(&self, relative: &Path) -> bool {
-        let parts: Vec<_> = relative.iter().collect();
-        let mut reachable = vec![false; parts.len() + 1];
-        reachable[0] = true;
-        for segment in &self.segments {
-            let pattern = segment.glob().glob();
-            if pattern == "**" {
-                for (i, part) in parts.iter().enumerate() {
-                    reachable[i + 1] |= reachable[i] && !part.as_encoded_bytes().starts_with(b".");
-                }
-            } else {
-                for (i, part) in parts.iter().enumerate().rev() {
-                    reachable[i + 1] = reachable[i]
-                        && (pattern.starts_with('.') || !part.as_encoded_bytes().starts_with(b"."))
-                        && segment.is_match(part);
-                }
-                reachable[0] = false;
-            }
-        }
-        reachable[parts.len()]
-    }
-}
+include!("edge_import_meta_glob_matcher.rs");

@@ -20,7 +20,7 @@ mod assertions;
 mod controls_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod correlation_tests;
-pub(super) mod domains;
+pub mod domains;
 pub(in crate::embedded) use domains::export_trust::eligible_exports;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod edge_tests;

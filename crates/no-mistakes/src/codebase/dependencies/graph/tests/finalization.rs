@@ -166,11 +166,13 @@ fn with_materialized_vitest_cache(mut graph: DepGraph) -> DepGraph {
                 matcher_warnings: Vec::new(),
                 vitest_concurrent: false,
                 vitest_setup: Vec::new(),
+                module_name_mapper: Vec::new(),
             },
         )
         .unwrap(),
         tests: Vec::new(),
         setups: Vec::new(),
+        module_name_mapper: Vec::new(),
     }]);
     let _ = graph.dependents_of_node(&n("/repo/unused.ts"));
     assert!(graph.vitest_setup_edges_materialized());

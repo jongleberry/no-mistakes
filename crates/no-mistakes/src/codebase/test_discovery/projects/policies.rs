@@ -118,6 +118,7 @@ fn configured_project(
         directory_fallback: None,
         matcher_warnings: Vec::new(),
         vitest_setup: runtime.setups,
+        module_name_mapper: Vec::new(),
         vitest_concurrent: runtime.concurrent,
         declared_deadlines: runtime.deadlines,
     })

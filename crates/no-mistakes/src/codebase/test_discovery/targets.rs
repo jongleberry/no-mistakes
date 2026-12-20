@@ -56,7 +56,12 @@ pub(super) fn target_for_with_base(
     }
     if let Some(project) = project.filter(|_| !matches!(runner, TestRunner::Node | TestRunner::Bun))
     {
-        runner_args.push("--project".to_string());
+        let flag = if runner == TestRunner::Jest {
+            "--selectProjects"
+        } else {
+            "--project"
+        };
+        runner_args.push(flag.to_string());
         runner_args.push(project.to_string());
     }
     runner_args.push(test_file_arg(runner, test_file));

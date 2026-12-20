@@ -9,7 +9,7 @@ impl PreparedTestProjects {
         visible_paths: &[std::path::PathBuf],
         workspace: &crate::codebase::workspaces::IndexedWorkspaceMap,
     ) {
-        let runners = [TestRunner::Vitest, TestRunner::Bun];
+        let runners = [TestRunner::Vitest, TestRunner::Bun, TestRunner::Jest];
         if !runners.into_iter().any(|runner| {
             self.projects
                 .get(&runner)
@@ -34,6 +34,20 @@ impl PreparedTestProjects {
                     .as_deref()
                     .map(|scope| crate::config::resolve(root, std::path::Path::new(scope)))
                     .unwrap_or_else(|| root.to_path_buf());
+                let mapper_resolver = (!project.module_name_mapper.is_empty())
+                    .then(|| {
+                        crate::integration_tests::test_config::jest::mapper::ModuleNameMapperResolver::new(
+                            &resolver,
+                            &project.module_name_mapper,
+                        )
+                        .ok()
+                    })
+                    .flatten();
+                let active_resolver: &dyn crate::codebase::ts_resolver::ImportResolution =
+                    match mapper_resolver.as_ref() {
+                        Some(mapped) => mapped,
+                        None => &resolver,
+                    };
                 for setup in &mut project.vitest_setup {
                     // Explicit policies intentionally clear the project scope.
                     // Parsed setup declarations retain their original effective
@@ -47,7 +61,7 @@ impl PreparedTestProjects {
                         std::iter::once(setup),
                         &resolution_base,
                         root,
-                        &resolver,
+                        active_resolver,
                     );
                 }
             }

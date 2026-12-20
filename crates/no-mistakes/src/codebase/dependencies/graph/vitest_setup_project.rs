@@ -9,4 +9,5 @@ pub(crate) struct VitestSetupProject {
     /// node before lazy setup edges are materialized.
     pub(crate) tests: Vec<PathBuf>,
     pub(crate) setups: Vec<(PathBuf, VitestSetupField)>,
+    pub(crate) module_name_mapper: Vec<crate::integration_tests::types::ModuleNameMapping>,
 }

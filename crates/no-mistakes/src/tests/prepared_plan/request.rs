@@ -14,11 +14,9 @@ impl PreparedTestPlanRequest {
     pub(crate) fn prepare(args: &PlanArgs) -> Result<Self> {
         PreparedTestPlanInputs::prepare(args)?.finish()
     }
-
     pub(crate) fn args(&self) -> &PlanArgs {
         &self.args
     }
-
     pub(crate) fn dotnet_facts(&self) -> Option<&no_mistakes::codebase::dotnet::DotnetFactMap> {
         self.prepared_test_projects.dotnet_facts()
     }
@@ -28,12 +26,12 @@ impl PreparedTestPlanRequest {
             Some("swift") => self
                 .prepared_test_projects
                 .swift_facts()
-                .and_then(|facts| facts.files.get(path))
-                .is_some_and(|file| file.is_support),
+                .and_then(|f| f.files.get(path))
+                .is_some_and(|f| f.is_support),
             Some("cs") => self
                 .dotnet_facts()
-                .and_then(|facts| facts.files.get(path))
-                .is_some_and(|file| file.is_support),
+                .and_then(|f| f.files.get(path))
+                .is_some_and(|f| f.is_support),
             _ => false,
         }
     }
@@ -41,7 +39,6 @@ impl PreparedTestPlanRequest {
     pub(crate) fn root_visible_paths(&self) -> &[PathBuf] {
         &self.root_visible_paths
     }
-
     pub(crate) fn changed_file_inventory(&self) -> Vec<String> {
         let mut files: Vec<String> = self
             .collected
@@ -53,18 +50,15 @@ impl PreparedTestPlanRequest {
         files.dedup();
         files
     }
-
     pub(crate) fn config_path(&self) -> Option<&Path> {
         self.config_path.as_deref()
     }
-
     pub(crate) fn plan_inventory(&self) -> PlanInventory {
         if let Some(Ok(prepared)) = self.graph.get() {
             return prepared.inventory.clone();
         }
         self.seed_inventory.inventory.clone()
     }
-
     pub(crate) fn inventory_warnings(&self) -> &[Warning] {
         &self.seed_inventory.warnings
     }
@@ -188,13 +182,18 @@ impl PreparedTestPlanRequest {
         self.prepared_test_projects
             .prepared_projects(TestRunner::Playwright)
     }
-    /// Parsed Vitest project metadata from the request's single runner-config
-    /// pass. Callers use this for conservative setup diagnostics and must not
-    /// reparse configuration when Vitest was not requested.
-    pub(crate) fn vitest_projects(
+    pub(crate) fn setup_projects(
         &self,
+        framework: crate::tests::TestFramework,
     ) -> Option<&[no_mistakes::integration_tests::types::ConfigProject]> {
-        self.prepared_test_projects
-            .prepared_projects(TestRunner::Vitest)
+        match framework {
+            crate::tests::TestFramework::Vitest => self
+                .prepared_test_projects
+                .prepared_projects(TestRunner::Vitest),
+            crate::tests::TestFramework::Jest => self
+                .prepared_test_projects
+                .prepared_projects(TestRunner::Jest),
+            _ => None,
+        }
     }
 }

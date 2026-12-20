@@ -42,8 +42,9 @@ pub(super) fn generate_configured_plan_with_prepared(
         // A possible Cargo host must not suppress a configured trigger for source edits.
         let fallback_tests = cargo_view.as_ref().map_or(discovered_tests, |view| &view.unfiltered_discovered);
         let all_tests = fallback_tests.tests.clone();
-        let vitest_setup_warnings =
-            vitest_setup_fallback::framework_warnings(framework, root, prepared.vitest_projects());
+        let vitest_setup_warnings = vitest_setup_fallback::framework_warnings(
+            framework, root, prepared.setup_projects(framework),
+        );
         let all_test_set: HashSet<PathBuf> = discovered_tests.tests.iter().cloned().collect();
         let effective_limit = override_limit(env.limit.as_ref(), args);
         let has_global_limit = effective_limit.is_some();
@@ -145,7 +146,7 @@ pub(super) fn generate_configured_plan_with_prepared(
         let target_only_group_index =
             insert_synthesized_dependency_group(&mut groups, has_semantic_dependency_candidates);
         let mut vitest_setup_fallback = VitestSetupFallback::new(VitestSetupFallbackInputs {
-            framework, root, changed_files, deleted_files, projects: prepared.vitest_projects(),
+            framework, root, changed_files, deleted_files, projects: prepared.setup_projects(framework),
             discovered: discovered_tests, has_global_limit, all_test_count: all_tests.len(),
         });
         let selection = select_configured_groups(GroupSelectionInputs {

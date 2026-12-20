@@ -15,7 +15,9 @@ mod diagnostics;
 mod scope;
 pub(super) use apply::apply_selection;
 pub(super) use diagnostics::framework_warnings;
+#[cfg(test)]
 pub(crate) use diagnostics::warnings;
+pub(crate) use diagnostics::warnings_for_framework;
 use scope::{
     config_path, deleted_transitive_trigger_paths, is_unsafe, owner_is_known, owner_tests,
     project_name, resolved_config_trigger_paths, trigger_paths,
@@ -32,6 +34,7 @@ pub(crate) struct SetupFallback {
 /// Select a conservative, project-bounded fallback only after an unsafe setup
 /// declaration is relevant to this change. `used` is applied before the global
 /// plan limit so ordinary candidates retain their established priority.
+#[cfg(test)]
 pub(crate) fn selection(
     root: &Path,
     changed_files: &[PathBuf],
@@ -41,10 +44,30 @@ pub(crate) fn selection(
     used: &HashSet<String>,
     limit: usize,
 ) -> Option<SetupFallback> {
-    select_with_budget(
+    selection_for_framework(
+        TestFramework::Vitest,
         root,
-        changed_files,
-        deleted_files,
+        (changed_files, deleted_files),
+        projects,
+        discovered,
+        used,
+        limit,
+    )
+}
+
+pub(crate) fn selection_for_framework(
+    framework: TestFramework,
+    root: &Path,
+    (changed_files, deleted_files): (&[PathBuf], &[PathBuf]),
+    projects: Option<&[ConfigProject]>,
+    discovered: &DiscoveredTests,
+    used: &HashSet<String>,
+    limit: usize,
+) -> Option<SetupFallback> {
+    select_with_budget(
+        framework,
+        root,
+        (changed_files, deleted_files),
         projects,
         discovered,
         used,
@@ -53,15 +76,20 @@ pub(crate) fn selection(
 }
 
 fn select_with_budget(
+    framework: TestFramework,
     root: &Path,
-    changed_files: &[PathBuf],
-    deleted_files: &[PathBuf],
+    (changed_files, deleted_files): (&[PathBuf], &[PathBuf]),
     projects: Option<&[ConfigProject]>,
     discovered: &DiscoveredTests,
     used: &HashSet<String>,
     (limit, counted): (usize, &HashSet<String>),
 ) -> Option<SetupFallback> {
     let projects = projects?;
+    let (label, runner_name) = if framework == TestFramework::Jest {
+        ("Jest", "jest")
+    } else {
+        ("Vitest", "vitest")
+    };
     let mut candidates = BTreeMap::new();
     let mut selected_owner = false;
     let mut selected_framework = false;
@@ -83,13 +111,8 @@ fn select_with_budget(
             } else {
                 let config = resolved_config_trigger_paths(setup, changed_files, deleted_files);
                 let deleted = deleted_transitive_trigger_paths(setup, deleted_files);
-                let config_triggered = !config.is_empty();
-                let deleted_triggered = !deleted.is_empty();
-                (
-                    config.into_iter().chain(deleted).collect(),
-                    config_triggered,
-                    deleted_triggered,
-                )
+                let (c, d) = (!config.is_empty(), !deleted.is_empty());
+                (config.into_iter().chain(deleted).collect(), c, d)
             };
             if triggers.is_empty() {
                 continue;
@@ -101,12 +124,7 @@ fn select_with_budget(
                 deleted_resolved_triggered |= deleted_resolved;
             }
             resolved_config_triggered |= resolved_config;
-            let owner_tests = owner_tests(root, project, discovered);
-            // An owner is established by the parsed project identity, not by
-            // whether that owner happens to have an eligible test in this
-            // environment. Reclassifying an empty, known owner as framework
-            // wide would let a disabled/excluded project select unrelated
-            // tests.
+            let owner_tests = owner_tests(root, project, discovered, runner_name);
             let owner_known = owner_is_known(project);
             let fallback_tests = if owner_known {
                 &owner_tests
@@ -116,13 +134,11 @@ fn select_with_budget(
             let mut added_candidate = false;
             selected_owner |= owner_known;
             selected_framework |= !owner_known;
+            let reason_label = format!("{label} setup fallback");
             for trigger in triggers {
-                for candidate in selected_from_paths(
-                    root,
-                    fallback_tests,
-                    "Vitest setup fallback",
-                    Some(&trigger),
-                ) {
+                for candidate in
+                    selected_from_paths(root, fallback_tests, &reason_label, Some(&trigger))
+                {
                     if used.contains(&candidate.test_file) {
                         continue;
                     }
@@ -134,7 +150,7 @@ fn select_with_budget(
                 }
             }
             if unsafe_setup && added_candidate {
-                diagnostics.push(diagnostics::fallback_warning(root, setup));
+                diagnostics.push(diagnostics::fallback_warning(framework, root, setup));
             }
         }
     }
@@ -143,36 +159,20 @@ fn select_with_budget(
         return None;
     }
     let scope = match (selected_owner, selected_framework) {
-        (true, false) => "selected owning project tests",
-        (false, true) => "selected discovered Vitest tests",
-        (true, true) => "selected owning project and discovered Vitest tests",
-        (false, false) => unreachable!("a relevant Vitest setup fallback has an owner decision"),
+        (true, false) => "selected owning project tests".to_string(),
+        (false, true) => format!("selected discovered {label} tests"),
+        (true, true) => format!("selected owning project and discovered {label} tests"),
+        (false, false) => unreachable!("a relevant setup fallback has an owner decision"),
     };
-    let reason = match (
-        unresolved_triggered,
-        deleted_resolved_triggered,
-        resolved_config_triggered,
-    ) {
-        (false, false, true) => format!("Vitest setup configuration changed; {scope}"),
-        (true, false, false) => {
-            format!("Vitest setup dependencies could not be resolved statically; {scope}")
-        }
-        (false, true, false) => {
-            format!("A transitive dependency of a resolved setup was deleted; {scope}")
-        }
-        (true, true, false) => format!(
-            "Vitest setup dependencies could not be resolved statically and a transitive dependency of a resolved setup was deleted; {scope}"
-        ),
-        (true, false, true) => format!(
-            "Vitest setup dependencies could not be resolved statically and setup configuration changed; {scope}"
-        ),
-        (false, true, true) => format!(
-            "A transitive dependency of a resolved setup was deleted and setup configuration changed; {scope}"
-        ),
-        (true, true, true) => format!(
-            "Vitest setup dependencies could not be resolved statically, a transitive dependency of a resolved setup was deleted, and setup configuration changed; {scope}"
-        ),
-        (false, false, false) => unreachable!("a relevant Vitest setup fallback has a trigger type"),
+    let reason = match (unresolved_triggered, deleted_resolved_triggered, resolved_config_triggered) {
+        (false, false, true) => format!("{label} setup configuration changed; {scope}"),
+        (true, false, false) => format!("{label} setup dependencies could not be resolved statically; {scope}"),
+        (false, true, false) => format!("A transitive dependency of a resolved setup was deleted; {scope}"),
+        (true, true, false) => format!("{label} setup dependencies could not be resolved statically and a transitive dependency of a resolved setup was deleted; {scope}"),
+        (true, false, true) => format!("{label} setup dependencies could not be resolved statically and setup configuration changed; {scope}"),
+        (false, true, true) => format!("A transitive dependency of a resolved setup was deleted and setup configuration changed; {scope}"),
+        (true, true, true) => format!("{label} setup dependencies could not be resolved statically, a transitive dependency of a resolved setup was deleted, and setup configuration changed; {scope}"),
+        (false, false, false) => unreachable!("a relevant setup fallback has a trigger type"),
     };
     diagnostics.sort_by(|a, b| (&a.file, a.line, &a.message).cmp(&(&b.file, b.line, &b.message)));
     diagnostics.dedup();

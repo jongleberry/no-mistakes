@@ -1,0 +1,169 @@
+// no-mistakes-disable-file test-correspondence: CLI subprocess test exercises the compiled no-mistakes binary
+use std::path::PathBuf;
+use std::process::Command;
+
+fn run_cli(args: &[&str]) -> serde_json::Value {
+    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(args)
+        .output()
+        .expect("no-mistakes should run");
+    assert!(
+        output.status.success(),
+        "stderr: {}\nstdout: {}",
+        String::from_utf8_lossy(&output.stderr),
+        String::from_utf8_lossy(&output.stdout),
+    );
+    serde_json::from_slice(&output.stdout).expect("stdout should be valid JSON")
+}
+
+fn selected_files(plan: &serde_json::Value) -> Vec<String> {
+    plan["selected_tests"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|item| item["test_file"].as_str().unwrap().to_string())
+        .collect()
+}
+
+#[test]
+fn jest_setup_edit_selects_only_owning_project_and_excludes_ignored_tests() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/jest-projects-ownership");
+    let root_str = root.to_str().unwrap();
+
+    // Editing alpha's transitive setup helper selects only alpha's non-ignored, in-roots test.
+    let alpha_plan = run_cli(&[
+        "test",
+        "plan",
+        "jest",
+        "--root",
+        root_str,
+        "--changed-file",
+        "packages/alpha/setup/env-helper.ts",
+        "--json",
+    ]);
+    assert_eq!(selected_files(&alpha_plan), vec!["packages/alpha/src/alpha.test.ts"]);
+    assert_eq!(alpha_plan["fallback_triggered"], false);
+    let args = alpha_plan["selected_tests"][0]["targets"][0]["runner_args"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|v| v.as_str().unwrap())
+        .collect::<Vec<_>>();
+    assert_eq!(
+        args,
+        vec![
+            "--config",
+            "jest.config.js",
+            "--selectProjects",
+            "alpha",
+            "packages/alpha/src/alpha.test.ts"
+        ]
+    );
+
+    // Editing beta's setup selects only beta's non-ignored test (excluding e2e/).
+    let beta_plan = run_cli(&[
+        "test",
+        "plan",
+        "jest",
+        "--root",
+        root_str,
+        "--changed-file",
+        "packages/beta/setup/beta-setup.ts",
+        "--json",
+    ]);
+    assert_eq!(selected_files(&beta_plan), vec!["packages/beta/src/beta.test.ts"]);
+
+    // Editing gamma's package.json jest setup selects only gamma's non-ignored test (excluding skip/).
+    let gamma_plan = run_cli(&[
+        "test",
+        "plan",
+        "jest",
+        "--root",
+        root_str,
+        "--changed-file",
+        "packages/gamma/setup/gamma-setup.ts",
+        "--json",
+    ]);
+    assert_eq!(selected_files(&gamma_plan), vec!["packages/gamma/tests/gamma.test.ts"]);
+
+    // Editing root globalSetup helper selects all three projects' non-ignored tests.
+    let global_plan = run_cli(&[
+        "test",
+        "plan",
+        "jest",
+        "--root",
+        root_str,
+        "--changed-file",
+        "shared/global-helper.ts",
+        "--json",
+    ]);
+    assert_eq!(
+        selected_files(&global_plan),
+        vec![
+            "packages/alpha/src/alpha.test.ts",
+            "packages/beta/src/beta.test.ts",
+            "packages/gamma/tests/gamma.test.ts",
+        ]
+    );
+}
+
+#[test]
+fn jest_module_name_mapper_scopes_aliases_per_project() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/jest-projects-ownership");
+    let root_str = root.to_str().unwrap();
+
+    let alpha_alias_plan = run_cli(&[
+        "test",
+        "plan",
+        "jest",
+        "--root",
+        root_str,
+        "--changed-file",
+        "packages/alpha/src/aliased/token.ts",
+        "--json",
+    ]);
+    assert_eq!(
+        selected_files(&alpha_alias_plan),
+        vec!["packages/alpha/src/alpha.test.ts"]
+    );
+
+    let beta_alias_plan = run_cli(&[
+        "test",
+        "plan",
+        "jest",
+        "--root",
+        root_str,
+        "--changed-file",
+        "packages/beta/lib/helper.ts",
+        "--json",
+    ]);
+    assert_eq!(
+        selected_files(&beta_alias_plan),
+        vec!["packages/beta/src/beta.test.ts"]
+    );
+}
+
+#[test]
+fn jest_dynamic_setup_warns_and_falls_back_to_owning_project_only() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/jest-projects-dynamic");
+    let plan = run_cli(&[
+        "test",
+        "plan",
+        "jest",
+        "--root",
+        root.to_str().unwrap(),
+        "--changed-file",
+        "jest.config.js",
+        "--json",
+    ]);
+    assert_eq!(plan["fallback_triggered"], true, "{plan:#}");
+    assert!(plan["warnings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|warning| warning["type"] == "jest-setup-dynamic"));
+    assert!(selected_files(&plan).contains(&"packages/dynamic/src/dynamic.test.ts".to_string()));
+}

@@ -652,10 +652,16 @@ Framework selection filters test endpoints before graph traversal terminates.
 `tests plan vitest` can terminate only at Vitest-owned tests, and
 `tests plan playwright` only at Playwright-owned tests; canonical dependency and
 resource edges between ordinary files remain available to both traversals.
-`tests plan jest` uses explicit `tests.jest.configs` (or `tests.jest.projects`)
-and parses static `testMatch` / `testRegex` literals. Empty `configs: []`
-disables Jest discovery; there is no default-on `jest.config.*` scan. Jest
-plans do not follow Vitest `setupFiles` / `globalSetup` edges.
+`tests plan jest` uses explicit `tests.jest.configs` (or `tests.jest.projects`),
+supporting JS/TS configs, JSON configs, and `package.json` `"jest"` blocks. It
+resolves `projects` (inline objects, config/directory paths, and globs),
+`rootDir`, `roots`, `testMatch`, `testRegex`, `testPathIgnorePatterns` (as
+full-path regexes), `setupFiles`, `setupFilesAfterEnv`, `globalSetup`,
+`globalTeardown`, `moduleNameMapper`, and `testTimeout`, scoping setup edges and
+module aliases to each project and emitting `--selectProjects` for named
+projects. Empty `configs: []` disables Jest discovery; there is no default-on
+`jest.config.*` scan. Jest plans do not copy Vitest `setupFiles` / `globalSetup`
+edges.
 Vitest `setupFiles` and `globalSetup` are included in the test dependency
 graph automatically. Literal setup paths resolve from each effective Vitest project
 root, with or without a leading `./`; package and tsconfig alias resolution takes

@@ -1,0 +1,14 @@
+import request from "axios";
+request({ url: "/seed" });
+request({ url: "/feed/seed", ...options });
+other.request({ url: "/feed/seed" });
+fetch(new URL("/feed/seed", "https://away.invalid"));
+fetch("/birds/song");
+request.request({ url: "/feed/seed", baseURL: remote });
+request({ url: "/feed/seed", method: dynamic });
+request({ url: "/feed/seed", [key]: value });
+request("/feed/seed");
+fetch(new URL("/feed/seed", remote));
+fetch(new URL("/feed/seed", other.origin));
+fetch(new URL("/feed/seed", window.location.href));
+fetch(new Other("/feed/seed", location.origin));

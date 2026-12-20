@@ -143,7 +143,7 @@ impl ServerRouteVisitor<'_> {
         self.path_from_chain(&member.object)
     }
 
-    fn push_route(&mut self, call: &CallExpression<'_>, binding: &str, method: &str, path: &str) {
+    pub(super) fn push_route(&mut self, call: &CallExpression<'_>, binding: &str, method: &str, path: &str) {
         let framework = self.framework_for(binding);
         let query_params = self.query_params_from_call(call, &self.named_handler_query_params);
         self.facts.routes.push(RouteSite {

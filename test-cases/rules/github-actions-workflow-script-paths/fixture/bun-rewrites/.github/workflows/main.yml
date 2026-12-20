@@ -1,0 +1,14 @@
+name: Bun Rewrites
+on:
+  push:
+    paths: ['src/**', 'tools/ci/**', 'scripts/**']
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - run: bun --cwd tools test --bail --only ci/unit.test.ts
+      - working-directory: tools
+        run: bun run --if-present --cwd=ci run.ts
+      - run: bun test scripts/root.ts --max-concurrency 4
+      - run: bun build scripts/root.ts --asset-naming '[name].[ext]'
+      - run: bun test --config bunfig.toml tools/ci/unit.test.ts

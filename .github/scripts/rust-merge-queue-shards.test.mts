@@ -8,6 +8,7 @@ const test = globalThis.test ?? nodeTest;
 import {
   archive,
   listCargo,
+  listingStatus,
   captureCargo,
   command,
   main,
@@ -377,13 +378,29 @@ test("stalled discovery streams stderr before timing out and reports the process
   };
   const diagnostics = [];
   const log = { write: (chunk) => diagnostics.push(chunk) };
-  // Linux ps -s selects the session. macOS ps lacks that selector.
-  const processName = process.platform === "darwin" ? "cargo nextest" : ".*no_mistakes.*";
+  // Linux ps selects the detached session. macOS lacks that selector.
+  const active = process.platform === "darwin" ? "unavailable" : ".*no_mistakes --list.*";
   await assert.rejects(
     listCargo(["nextest", "list"], env, 1000, log),
-    new RegExp(String.raw`timed out after \d+ ms \(${processName}\)
-stderr: extracting archive
-discovery stalled`),
+    new RegExp(
+      String.raw`timed out after \d+ ms \(test discovery; processes: ${active}\)\nstderr: extracting archive`,
+    ),
   );
-  assert.match(diagnostics.join(""), /extracting archive\ndiscovery stalled/);
+  assert.match(diagnostics.join(""), /Extracted 2 files\ndiscovery stalled/);
+  await assert.rejects(
+    listCargo(["nextest", "list"], { ...env, STALL: "extract" }, 1000, log),
+    /timed out after \d+ ms \(archive extraction; processes:/,
+  );
+});
+
+test("listing timeout identifies active binaries without dumping arbitrary arguments", () => {
+  const { extracting, snapshot } = JSON.parse(
+    readFileSync(path.join(import.meta.dirname, "fixtures/nextest-list/status.json"), "utf8"),
+  );
+  assert.equal(
+    listingStatus(extracting, snapshot),
+    "test discovery; processes: cargo-nextest, suite_a --list, suite_b --list",
+  );
+  assert.equal(listingStatus(extracting, null), "archive extraction; processes: unavailable");
+  assert.equal(listingStatus("", ""), "startup; processes: unavailable");
 });

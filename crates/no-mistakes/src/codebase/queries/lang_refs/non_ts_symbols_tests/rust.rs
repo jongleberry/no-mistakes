@@ -177,6 +177,10 @@ fn only_template_captures_count_at_the_literal_line() {
         10
     );
     assert_eq!(
+        call_val(&root, file, "SECOND_LIMIT")["callSites"][0]["line"],
+        11
+    );
+    assert_eq!(
         dead_row(&dead_val(&root, file, &[]), "SAMPLE_LIMIT")["referenced"],
         false
     );

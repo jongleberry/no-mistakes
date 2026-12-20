@@ -13,6 +13,11 @@ pub fn configure_prepared_postgres_plan(
     config: &NoMistakesConfig,
     plan: &mut crate::codebase::check_facts::CheckFactPlan,
 ) -> Result<()> {
+    for rule in config.rule_applications(crate::codebase::rules::postgres_held_client::RULE_ID) {
+        let scan =
+            crate::codebase::postgres_analysis::scans::HeldClientScan::new(root, config, rule)?;
+        plan.postgres_held_scans.push(std::sync::Arc::new(scan));
+    }
     plan.record_general_sql_locations();
     for (index, rule) in config.rules.iter().enumerate().filter(|(_, rule)| {
         rule.enabled

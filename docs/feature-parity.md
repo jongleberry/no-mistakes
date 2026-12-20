@@ -190,6 +190,10 @@ client is held across branches, loops, and `try`/`finally`. Rust, CLI `check`,
 async Node `check()`, and `analyzeProject()` check reports share the same
 pool identity, callable summaries, and suppression.
 
+Rust source coverage starts with explicit SQLx `PgPool` parameters, local
+moves, direct acquisitions, same-file acquisition helpers and configured
+external awaits. Other native drivers have no held-client projection yet.
+
 Statically named top-level `const` CommonJS namespace, destructured, and member
 bindings use the same canonical imported-call projection. Shadowed bindings stay
 separate, and unsupported loads retain the
@@ -668,7 +672,8 @@ graph exists. Full-suite fallback remains explicit opt-in.
 
 **HTTP routes.** `server routes`, `server edges`, `server related`, and
 `server contracts` list configured TS/JS route definitions and static client
-calls. Language v1 extractors emit `route` edges into `DepGraph` for Django,
+calls. NestJS contracts include static keys from named `@Query` parameters.
+Language v1 extractors emit `route` edges into `DepGraph` for Django,
 Flask, FastAPI, Go HTTP, Rails, Laravel, Symfony, Rust Axum/Actix/Rocket,
 ASP.NET `MapGet` / `[HttpGet]`, Swift Vapor/Hummingbird, and Spring `@RequestMapping` / `@GetMapping`
 in configured Java and Kotlin packages;

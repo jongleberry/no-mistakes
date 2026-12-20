@@ -56,6 +56,8 @@ impl CheckFactPlan {
                 paths.entry(path.clone()).or_default().include(*demand);
             }
         }
+        Arc::make_mut(&mut self.csharp_attribute_paths)
+            .extend(other.csharp_attribute_paths.iter().cloned());
         if !other.lint_suppression_paths.is_empty() {
             Arc::make_mut(&mut self.lint_suppression_paths)
                 .extend(other.lint_suppression_paths.iter().cloned());
@@ -144,6 +146,7 @@ impl CheckFactPlan {
             .extend(other.postgres_schema_catalog_paths);
         self.postgres_schema_catalog_paths.sort();
         self.postgres_schema_catalog_paths.dedup();
+        self.postgres_held_scans.extend(other.postgres_held_scans);
         self.postgres_dml |= other.postgres_dml;
         self.postgres_variants |= other.postgres_variants;
         self.postgres_exact_locations |= other.postgres_exact_locations;

@@ -50,7 +50,16 @@ impl ImportResolverFacade for WorkspaceFallbackResolver<'_> {
     }
 
     fn resolution_candidates(&self, specifier: &str, importing_file: &Path) -> BTreeSet<PathBuf> {
-        self.inner.resolution_candidates(specifier, importing_file)
+        let mut candidates = self.inner.resolution_candidates(specifier, importing_file);
+        if !specifier.starts_with('.') {
+            candidates.extend(self.workspace.resolution_candidates(
+                specifier,
+                importing_file,
+                crate::workspace_resolution::WorkspaceLoadKind::Import,
+                self.inner.custom_conditions(importing_file),
+            ));
+        }
+        candidates
     }
 
     fn verbatim_module_syntax(&self, importing_file: &Path) -> bool {

@@ -29,9 +29,10 @@ pub(crate) fn is_supported_source(path: &Path) -> bool {
 pub(crate) fn collect_non_ts_opaque(
     path: &Path,
     source: &str,
+    attributes: bool,
 ) -> (Box<dyn std::any::Any + Send + Sync>, Option<String>) {
     let (items, error) = if csharp::is_csharp_source(path) {
-        csharp::collect(source)
+        csharp::collect_selected(source, attributes)
     } else if swift::is_swift_source(path) {
         swift::collect(source)
     } else {
@@ -60,6 +61,8 @@ pub fn required_files(
     }
     Ok(Arc::new(selected))
 }
+
+pub(crate) mod attribute_paths;
 
 // Candidate paths are shared across applications. An explicit include in
 // one application must not reopen a skipped directory for an implicit scope.
@@ -97,6 +100,7 @@ pub(crate) fn check_with_files(
 ) -> Result<Vec<RuleFinding>> {
     let sources = super::source_store_for_files(files);
     let plan = crate::codebase::check_facts::CheckFactPlan {
+        csharp_attribute_paths: attribute_paths::selected(root, config, files)?,
         lint_suppression_paths: required_files(root, config, files)?,
         ..Default::default()
     };

@@ -115,7 +115,7 @@ fn prepare_tsconfig_catalog_with_framework_projects_and_cache(
         std::sync::Arc::clone(&catalog),
         std::sync::Arc::clone(&sources),
     );
-    projects.reresolve_vitest_setups(root, &catalog, root_visible_paths);
+    projects.reresolve_vitest_setups(root, &catalog, root_visible_paths, workspace);
     Ok((catalog, Box::new(projects)))
 }
 

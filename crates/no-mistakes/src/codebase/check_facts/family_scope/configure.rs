@@ -19,6 +19,10 @@ pub fn configure_family_path_scopes(
 ) -> Result<()> {
     plan.playwright_test_flow =
         config.rule_configured(crate::playwright::rules::PLAYWRIGHT_TEST_FLOW);
+    plan.csharp_attribute_paths =
+        crate::codebase::rules::forbidden_lint_suppressions::attribute_paths::selected(
+            root, config, files,
+        )?;
     plan.lint_suppression_paths =
         crate::codebase::rule_analysis_hooks::lint_suppression_required_files(root, config, files)?;
     if plan.symbols {

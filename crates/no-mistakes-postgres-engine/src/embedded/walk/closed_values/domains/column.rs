@@ -2,7 +2,7 @@
 //! reach. Guards dominating the call drop rows first; paired fields stay on
 //! the same surviving row.
 use super::{unwrap_ts_wrappers, Column, Domain, ScopeVisitor};
-use oxc_ast::ast::Expression;
+use oxc_ast::ast::{Expression, IdentifierReference};
 
 impl ScopeVisitor<'_> {
     /// The domain identity and row key an identifier or member read projects,
@@ -14,6 +14,48 @@ impl ScopeVisitor<'_> {
     ) -> Option<(u32, String)> {
         let (domain, key) = self.domain_entry(expr)?;
         Some((domain.id, key))
+    }
+
+    pub(in crate::embedded::walk) fn domain_targets(
+        &self,
+        expr: &Expression<'_>,
+    ) -> Vec<(u32, String)> {
+        let Some((id, field, scope)) = self.domain_subject(expr) else {
+            return Vec::new();
+        };
+        let mut targets = Vec::new();
+        for domain in self
+            .domain_pair(scope, id.name.as_str(), id.span.start)
+            .into_iter()
+            .flatten()
+        {
+            if targets.first().is_none_or(|(id, _)| *id != domain.id) {
+                if let Some((domain, key)) = project_field(domain, field) {
+                    targets.push((domain.id, key));
+                }
+            }
+        }
+        targets
+    }
+
+    pub(super) fn complete_key_targets(
+        &self,
+        scope: usize,
+        name: &str,
+        position: u32,
+    ) -> Vec<(u32, String)> {
+        let mut targets = Vec::new();
+        for domain in self
+            .domain_pair(scope, name, position)
+            .into_iter()
+            .flatten()
+            .filter(|domain| domain.rows.count == domain.rows.items.len())
+        {
+            if targets.first().is_none_or(|(id, _)| *id != domain.id) {
+                targets.push((domain.id, domain.field.clone().unwrap_or_default()));
+            }
+        }
+        targets
     }
 
     pub(in crate::embedded::walk) fn domain_column(&self, expr: &Expression<'_>) -> Option<Column> {
@@ -72,6 +114,15 @@ impl ScopeVisitor<'_> {
     }
 
     fn domain_entry(&self, expr: &Expression<'_>) -> Option<(&Domain, String)> {
+        let (id, field, scope) = self.domain_subject(expr)?;
+        let domain = self.active_domain(scope, id.name.as_str(), id.span.start)?;
+        project_field(domain, field)
+    }
+
+    fn domain_subject<'a, 'b>(
+        &self,
+        expr: &'a Expression<'b>,
+    ) -> Option<(&'a IdentifierReference<'b>, Option<&'a str>, usize)> {
         let (id, field) = match unwrap_ts_wrappers(expr) {
             Expression::Identifier(id) => (id, None),
             Expression::StaticMemberExpression(m) if !m.optional => {
@@ -82,30 +133,49 @@ impl ScopeVisitor<'_> {
             }
             _ => return None,
         };
-        let name = id.name.as_str();
-        let scope = self.domain_scope(name)?;
-        let base = self.domains().frames.get(scope)?.get(name);
-        let refinement = self
-            .domains()
+        let scope = self.domain_scope(id.name.as_str())?;
+        Some((id, field, scope))
+    }
+
+    fn domain_pair(&self, scope: usize, name: &str, position: u32) -> [Option<&Domain>; 2] {
+        [
+            self.active_domain(scope, name, position),
+            self.declared_domain(scope, name, position),
+        ]
+    }
+
+    pub(super) fn declared_domain(
+        &self,
+        scope: usize,
+        name: &str,
+        position: u32,
+    ) -> Option<&Domain> {
+        self.domains()
+            .frames
+            .get(scope)?
+            .get(name)
+            .filter(|base| position >= base.after)
+    }
+
+    /// Guards, find predicates and reads must agree on the decision in force
+    /// at this position. A nested function cannot inherit a positional proof.
+    pub(super) fn active_domain(&self, scope: usize, name: &str, position: u32) -> Option<&Domain> {
+        self.domains()
             .refinements
             .get(&scope)
             .and_then(|frame| frame.get(name))
-            .filter(|refinement| {
-                id.span.start >= refinement.domain.after
-                    && refinement.function_depth == self.function_scopes.len()
-            });
-        let domain = match (refinement, base) {
-            (Some(refinement), _) => &refinement.domain,
-            (None, Some(domain)) => domain,
-            (None, None) => return None,
-        };
-        if refinement.is_none() && id.span.start < domain.after {
-            return None;
-        }
-        if field.is_some() && domain.field.is_some() {
-            return None;
-        }
-        let key = field.or(domain.field.as_deref()).unwrap_or("");
-        Some((domain, key.to_owned()))
+            .filter(|entry| {
+                entry.function_depth == self.function_scopes.len() && position >= entry.domain.after
+            })
+            .map(|entry| &entry.domain)
+            .or_else(|| self.declared_domain(scope, name, position))
     }
+}
+
+fn project_field<'a>(domain: &'a Domain, field: Option<&str>) -> Option<(&'a Domain, String)> {
+    if field.is_some() && domain.field.is_some() {
+        return None;
+    }
+    let key = field.or(domain.field.as_deref()).unwrap_or("");
+    Some((domain, key.to_owned()))
 }

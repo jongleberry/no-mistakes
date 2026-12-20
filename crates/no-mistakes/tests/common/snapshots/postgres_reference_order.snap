@@ -1,0 +1,74 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "order": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "reference.ts",
+          "line": 28,
+          "message": "reference.ts:28: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "options.query = ((options?.query ?? direct)('SELECT id FROM rhs OFFSET 1'), options = replacement, custom)",
+          "target": "offset#2"
+        },
+        {
+          "file": "reference.ts",
+          "line": 36,
+          "message": "reference.ts:36: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "run('SELECT id FROM untouched OFFSET 1')",
+          "target": "offset#3"
+        },
+        {
+          "file": "reference.ts",
+          "line": 7,
+          "message": "reference.ts:7: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "run('SELECT id FROM completed OFFSET 1')",
+          "target": "offset"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
+        }
+      ],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "reference.ts",
+          "line": 16,
+          "reason": "unproven fallback left operand",
+          "receiver": "run",
+          "sourceLine": "run('SELECT id FROM repeated OFFSET 1')"
+        },
+        {
+          "file": "reference.ts",
+          "line": 26,
+          "reason": "unproven fallback left operand",
+          "receiver": "run",
+          "sourceLine": "run('SELECT id FROM captured OFFSET 1')"
+        },
+        {
+          "file": "reference.ts",
+          "line": 45,
+          "reason": "unproven fallback left operand",
+          "receiver": "run",
+          "sourceLine": "run('SELECT id FROM original_client OFFSET 1')"
+        }
+      ],
+      "unprovenMemberQuerySql": 3,
+      "warnings": []
+    }
+  }
+}

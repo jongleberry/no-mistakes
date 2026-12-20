@@ -1,0 +1,82 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "preview": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "probe.ts",
+          "line": 17,
+          "message": "probe.ts:17: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (table = 'a_votes', entityColumn = 'a_id')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "`/* probe */ SELECT old.id FROM ${table} old WHERE old.${entityColumn} = $1::uuid ORDER BY old.id LIMIT 10 OFFSET 1`,",
+          "target": "offset"
+        },
+        {
+          "file": "probe.ts",
+          "line": 17,
+          "message": "probe.ts:17: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (table = 'b_votes', entityColumn = 'b_id')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "`/* probe */ SELECT old.id FROM ${table} old WHERE old.${entityColumn} = $1::uuid ORDER BY old.id LIMIT 10 OFFSET 1`,",
+          "target": "offset"
+        }
+      ],
+      "baselineRatchet": {
+        "baselineFile": ".no-mistakes-baseline.json",
+        "baselineUpdated": false,
+        "baselined": [],
+        "counts": {
+          "advisory:postgres-no-offset": {
+            "baselined": 0,
+            "exempted": 0,
+            "new": 2,
+            "stale": 1
+          }
+        },
+        "exempted": [],
+        "new": [
+          {
+            "file": "probe.ts",
+            "fingerprint": "5e49b96739aa303ebf66b0eac4e24c0a",
+            "kind": "advisory:postgres-no-offset",
+            "line": 17,
+            "message": "probe.ts:17: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (table = 'a_votes', entityColumn = 'a_id')",
+            "sourceLine": "`/* probe */ SELECT old.id FROM ${table} old WHERE old.${entityColumn} = $1::uuid ORDER BY old.id LIMIT 10 OFFSET 1`,"
+          },
+          {
+            "file": "probe.ts",
+            "fingerprint": "5e49b96739aa303ebf66b0eac4e24c0a",
+            "kind": "advisory:postgres-no-offset",
+            "line": 17,
+            "message": "probe.ts:17: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (table = 'b_votes', entityColumn = 'b_id')",
+            "sourceLine": "`/* probe */ SELECT old.id FROM ${table} old WHERE old.${entityColumn} = $1::uuid ORDER BY old.id LIMIT 10 OFFSET 1`,"
+          }
+        ],
+        "stale": [
+          {
+            "count": 1,
+            "file": "probe.ts",
+            "fingerprint": "eba0d96a71a42968c9af72d9c5a23611",
+            "kind": "advisory:postgres-no-offset"
+          }
+        ]
+      },
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

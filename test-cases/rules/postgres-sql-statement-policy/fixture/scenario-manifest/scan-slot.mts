@@ -1,0 +1,3 @@
+const ROWS = [{ name: "example", meta: { x: 0 } }] as const;
+let copy = [...ROWS]; copy[0] = other;
+export const EXPLAIN_SCENARIO_IDS = ROWS.map(row => row.name);

@@ -234,3 +234,28 @@ fn borrowed_owned_check_json_snapshot() {
     assert_eq!(gaps[0]["file"], "untyped.ts");
     assert_eq!(gaps[0]["reason"], "unproven fallback left operand");
 }
+
+#[test]
+fn reference_order_check_json_snapshot() {
+    let reports = assert_saved_fixture_report(
+        "postgres_reference_order",
+        &[(
+            "order",
+            rules_path("postgres-no-offset", "fixture", "reference-order"),
+            std::path::PathBuf::new(),
+        )],
+        &[],
+        &["--effort", "max"],
+    );
+    let report = &reports["order"]["report"];
+    let lines = |key: &str| {
+        report[key]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|site| site["line"].as_u64().unwrap())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(lines("rules"), [28, 36, 7]);
+    assert_eq!(lines("unprovenMemberQuerySites"), [16, 26, 45]);
+}

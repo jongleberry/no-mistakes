@@ -2,6 +2,47 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "bun_node": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".no-mistakes.yml",
+          "line": 10,
+          "message": "testPlan.bun.fullSuiteTriggers.triggers[0].paths[0]: missing file `missing.ts`",
+          "rule": "no-mistakes-config",
+          "sourceLine": "paths: [missing.ts, \"missing/**/*.ts\"]"
+        },
+        {
+          "file": ".no-mistakes.yml",
+          "line": 10,
+          "message": "testPlan.bun.fullSuiteTriggers.triggers[0].paths[1]: missing path `missing/**/*.ts`",
+          "rule": "no-mistakes-config",
+          "sourceLine": "paths: [missing.ts, \"missing/**/*.ts\"]"
+        },
+        {
+          "file": ".no-mistakes.yml",
+          "line": 14,
+          "message": "testPlan.node.environments.prePush has a limit while a direct group exists; scope the budget onto non-direct groups so changed tests are not dropped (regression #9440)",
+          "rule": "no-mistakes-config",
+          "sourceLine": "limit:"
+        },
+        {
+          "file": ".no-mistakes.yml",
+          "line": 4,
+          "message": "tests.bun.configs[0]: missing file `missing-bunfig.toml`",
+          "rule": "no-mistakes-config",
+          "sourceLine": "configs: [missing-bunfig.toml]"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "check_routes_fail": {
     "exitCode": 1,
     "report": {

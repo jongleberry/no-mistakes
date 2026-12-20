@@ -36,6 +36,11 @@ pub(super) fn close(
         });
     let ctx = Ctx::new(vals, source);
     let evaluated = derived::expression_values(init, &ctx);
+    // Earlier pure spreads can precede another read even in this initializer.
+    // Remove only calls the evaluator completed, leaving unknown effects intact.
+    for end in ctx.take_projection_ends() {
+        domains.reassigned.effects.remove(&end);
+    }
     // Primitive copies stop aliasing the source but still depend on its
     // values at the read. Report the first affected receiver in source order.
     // A call ending at the initializer boundary built the array itself.

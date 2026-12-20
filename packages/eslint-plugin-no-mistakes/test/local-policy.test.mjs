@@ -6,6 +6,8 @@ const cwd = resolve(__dirname, "../../../test-cases/eslint-snippets/fixture/loca
 const config = resolve(cwd, ".oxlintrc.json");
 const { rules } = JSON.parse(fixture("local-policy/.oxlintrc.json"));
 const sources = {
+  "kiln.ts": fixture("local-policy/kiln.ts"),
+  "tiles.test.mts": fixture("local-policy/tiles.test.mts"),
   "member-guards.ts": fixture("local-policy/member-guards.ts"),
   "switch-guards.ts": fixture("local-policy/switch-guards.ts"),
   "member-cleanup.ts": fixture("local-policy/member-cleanup.ts"),
@@ -55,4 +57,22 @@ it("replaces both serial method lists and honors a custom diagnostic", () => {
     ],
   });
   expect(results.map((m) => [m.line, m.message])).toEqual([[18, "Wait for cooling."]]);
+});
+
+it("requires local fetch evidence by default", () => {
+  expect(
+    lint(
+      sources["tiles.test.mts"],
+      {
+        "no-mistakes/pagination-no-exact-limit-has-next": [
+          "error",
+          {
+            names: ["anotherBatch"],
+            bounds: ["capacity"],
+          },
+        ],
+      },
+      "tiles.test.mts",
+    ),
+  ).toEqual([]);
 });

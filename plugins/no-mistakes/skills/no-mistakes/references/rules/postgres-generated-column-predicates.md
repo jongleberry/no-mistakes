@@ -335,11 +335,12 @@ The repository fixture `fixtures/postgres-generated-live` scans only
 The separate `schema.sql` defines `magnitude` as `abs(id)` on both
 `readings` and `samples`, each with primary key `id`.
 
-From the repository root, load the schema into a fresh local database.
+Set `EXAMPLE_DB` to an unused local database name. From the repository root,
+load the schema into a fresh database.
 
 ```sh
-createdb voucha_tmp_7963
-export CATALOG_DB=postgresql:///voucha_tmp_7963
+createdb "$EXAMPLE_DB"
+export CATALOG_DB="postgresql:///$EXAMPLE_DB"
 psql -X -v ON_ERROR_STOP=1 "$CATALOG_DB" -f fixtures/postgres-generated-live/schema.sql
 ```
 
@@ -395,4 +396,4 @@ and makes the manual entry for `public.samples.magnitude` redundant.
 Remove that entry when using this catalog. To preserve the predicate for
 negative IDs, use `id < -10 OR id > 10`. The separate query in
 `db/source.sql` selects `magnitude` but filters on `id`, so it passes both
-checks. Drop the example database with `dropdb voucha_tmp_7963`.
+checks. Drop the example database with `dropdb "$EXAMPLE_DB"`.

@@ -36,7 +36,7 @@ Claude CLI 2.1.353, run one after another:
 | `--ablation none --runs 6` | new | 6/6 | 0/6 |
 | `--tag rules-typescript --ablation with-without --runs 3` | new | 3/3 with, 3/3 without | 0/3 |
 
-30 attempts, zero errored, `$2.05`. Every attempt answered in one turn
+24 attempts, zero errored, `$2.05`. Every attempt answered in one turn
 without loading a skill, so the `--ablation none` rows score 0/6 on the
 `skill-fired` grader alone. The case is at the ceiling and the text was never
 read, so this run says nothing about the example. The miss in #7761 happened

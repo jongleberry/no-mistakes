@@ -368,7 +368,7 @@ grader 6/6 under the old text and 6/6 under the new text (`--ablation none
 and 3/3 without the plugin; `rules-typescript-write-fetch-timeout` stayed
 3/3 against 0/3. The skill loaded in none of the case's 15 plugin attempts,
 each answered in one turn, so neither text was read: the case is at the
-ceiling and cannot tell the texts apart. 30 attempts, zero errored,
+ceiling and cannot tell the texts apart. 24 attempts, zero errored,
 `$2.05`. Reports at `~/.cache/no-mistakes/evals/2026-12-19-owner-cache/`.
 
 ### Targeted rule-text comparison

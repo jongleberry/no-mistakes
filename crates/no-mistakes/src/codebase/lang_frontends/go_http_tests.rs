@@ -8,6 +8,18 @@ fn extract_http_routes(source: &str) -> Vec<(String, String)> {
 }
 
 #[test]
+fn router_fields_use_declarations_instead_of_field_spelling() {
+    let routes = extract_http_routes(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/lang-frontends/http-client-boundaries/fixture/go-router-fields.go.txt"
+    )));
+    for path in ["/field", "/typed", "/external"] {
+        assert!(routes.contains(&(path.into(), "List".into())), "{routes:?}");
+    }
+    assert!(!routes.iter().any(|(path, _)| path == "/fake"));
+}
+
+#[test]
 fn literal_net_http_and_mux_registrations_extract_handlers() {
     let source = include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),

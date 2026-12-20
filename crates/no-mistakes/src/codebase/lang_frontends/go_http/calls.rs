@@ -39,8 +39,17 @@ pub(super) fn handle_call(
             .then(|| source.get(recv.byte_range()).map(str::to_string))
             .flatten();
         if matches!(field, "HandleFunc" | "Handle") {
+            // A receiver's struct may be declared in another file. Preserve the
+            // net/http registration shape unless a local field type contradicts it.
+            let receiver = if recv.kind() == "selector_expression"
+                && !env.contains_key(&source[recv.byte_range()])
+            {
+                RouterState::Prefix(String::new())
+            } else {
+                eval_receiver(recv, source, env)
+            };
             if let (RouterState::Prefix(base), Some(raw), Some(h)) = (
-                eval_receiver(recv, source, env),
+                receiver,
                 args.first().and_then(|a| string_literal(*a, source)),
                 args.get(1).and_then(|a| handler_name(*a, source)),
             ) {

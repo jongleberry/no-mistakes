@@ -5,6 +5,8 @@ use tree_sitter::{Parser, Tree};
 mod calls;
 #[path = "go_http/env.rs"]
 mod env;
+#[path = "go_http/fields.rs"]
+mod fields;
 #[path = "go_http/mount.rs"]
 mod mount;
 #[path = "go_http/walk.rs"]

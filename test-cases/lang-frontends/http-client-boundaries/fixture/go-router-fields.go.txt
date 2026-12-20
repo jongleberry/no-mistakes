@@ -1,0 +1,22 @@
+package sample
+
+import (
+    "net/http"
+    "github.com/go-chi/chi/v5"
+)
+
+type Server struct {
+    public *http.ServeMux
+    endpoints chi.Router
+    router Fake
+}
+
+func (s *Server) Register() {
+    s.public.HandleFunc("/field", List)
+    s.endpoints.Get("/typed", List)
+    s.router.HandleFunc("/fake", List)
+}
+
+func Attach(s External) {
+    s.private.HandleFunc("/external", List)
+}

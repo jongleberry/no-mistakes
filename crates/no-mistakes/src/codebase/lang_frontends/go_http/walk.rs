@@ -7,6 +7,7 @@ use tree_sitter::{Node, Tree};
 pub(super) fn extract(tree: &Tree, source: &str) -> Vec<NativeRouteFact> {
     let root = tree.root_node();
     let helpers = collect_helpers(root, source);
+    let fields = super::fields::collect(root, source);
     let mut out = Vec::new();
     let mut owners: Vec<Option<String>> = Vec::new();
     let mut mounted = HashSet::new();
@@ -19,6 +20,7 @@ pub(super) fn extract(tree: &Tree, source: &str) -> Vec<NativeRouteFact> {
             if let Some(body) = child.child_by_field_name("body") {
                 let mut routes = Vec::new();
                 let mut env = seed_params(child, source);
+                super::fields::seed(child, source, &fields, &mut env);
                 visit_node(
                     body,
                     source,

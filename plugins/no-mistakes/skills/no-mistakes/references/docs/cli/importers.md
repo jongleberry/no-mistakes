@@ -31,19 +31,29 @@ extensions for that aliased subpath.
 `createRequire(import.meta.filename)`, and `createRequire(__filename)` use the
 declaring module as their base; a static `new URL(..., import.meta.url)` uses
 that URL. When the base cannot be proven, the reverse scan conservatively
-considers each workspace package scope instead of dropping the load.
+considers each workspace package scope and the root package scope instead of
+dropping the load.
 
 `--tests` additionally computes the transitive impacted-test set (this builds the
 dependency graph, so it is the slower path) and reports it as `testImpact`.
 
-Importers are derived from static ES named/namespace/default import edges.
-Dynamic imports (`await import('./util')`), side-effect-only imports
-(`import './setup'`) and CommonJS `require('./util')` consumers are not counted.
+Importers are derived from static ES named/namespace/default import edges and
+counted top-level CommonJS loads: top-level `require()` variable bindings
+(whole, destructured, and static member accesses), TypeScript
+`import x = require(...)` / `export import x = require(...)`, CommonJS
+re-exports (`exports.a = require(...).a`, `module.exports = require(...)`,
+`module.exports = { a: require(...).a }`), and literal `#...` package-import
+redirects through `require()` or recognized `createRequire()`. Bare or
+expression-level `require()` calls, nested/block-scoped `require()` calls,
+dynamic `require(expr)`, non-redirect dynamic imports
+(`await import('./util')`), and non-redirect side-effect-only imports
+(`import './setup'`) are not counted.
 Recognized workspace package imports are resolved through visible package entry
 points. For ordinary imports, a configured tsconfig `paths` alias or `baseUrl`
 resolution takes precedence and can resolve a subpath even when the package's
-`exports` blocks it. For transitive or symbol-level impact, CommonJS consumers,
-or to follow non-import edges, use [`dependents`](dependents.md) instead. (Relative, alias,
+`exports` blocks it. For transitive or symbol-level impact, uncounted CommonJS
+or dynamic forms, or to follow non-import edges, use
+[`dependents`](dependents.md) instead. (Relative, alias,
 NodeNext `.js`, and declaration-only `.d.ts` import targets are resolved.)
 
 Key options: `--root`, `--tsconfig`, `--tests`, `--format`, and `--json`.
@@ -53,8 +63,9 @@ Node API: `importers(options)`.
 
 The reverse scan adds `partial` and `incompleteFiles` to structured output.
 Each incomplete file reports a root-relative `file`, a `reason`
-(`operational-error`, `parse-error`, `missing-facts`, `missing-symbols`, or
-`computed-created-require`), and a `message`. The list covers the prepared
+(`operational-error`, `parse-error`, `missing-facts`, `missing-symbols`,
+`computed-created-require`, or `incomplete-cjs-exports`), and a `message`. The
+list covers the prepared
 TS/JS candidate inventory: a failed file
 may contain an import that cannot be recovered, so its relevance can be unknown.
 Recovered imports may still contribute results when a parser diagnostic exists.

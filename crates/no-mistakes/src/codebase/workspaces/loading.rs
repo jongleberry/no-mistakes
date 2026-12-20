@@ -74,7 +74,9 @@ fn load_from_files_with_sources(
     let mut require_entries = std::collections::BTreeMap::new();
     let mut manifest_dependency_names = std::collections::BTreeMap::new();
     let mut package_types = std::collections::BTreeMap::new();
+    let mut manifest_dirs = std::collections::BTreeSet::new();
     if visible.contains(&root_manifest) {
+        manifest_dirs.insert(normalize_path(root));
         package_types.insert(root.to_path_buf(), metadata.root_package_type);
         manifest_dependency_names.insert(
             root_manifest.clone(),
@@ -90,6 +92,7 @@ fn load_from_files_with_sources(
             .map(normalize_path)
             .expect("package manifest has a parent directory");
         let is_workspace = workspace_dirs.contains(&dir);
+        manifest_dirs.insert(dir.clone());
         package_types.insert(dir.clone(), None);
         let value = match sources.parse_json(&manifest) {
             Ok(value) => value,
@@ -142,6 +145,7 @@ fn load_from_files_with_sources(
         WorkspaceMap {
             packages,
             root_package,
+            manifest_dirs,
         },
         metadata.root_dependency_names,
         manifest_dependency_names,

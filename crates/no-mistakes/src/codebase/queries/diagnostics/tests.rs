@@ -123,3 +123,41 @@ fn diagnostic_writes_surface_io_errors() {
     );
     assert!(diagnostics.write_human(&mut Fail).is_err());
 }
+
+#[test]
+fn incomplete_cjs_exports_reason_and_dedup() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/ts-cjs-incomplete-exports/fixture");
+    let target = root.join("assign.cjs");
+    let mut facts = TsFactMap::default();
+    facts.insert(
+        target.clone(),
+        TsFileFacts {
+            symbols: Some(Arc::new(FileSymbols {
+                incomplete_cjs_exports: true,
+                ..FileSymbols::default()
+            })),
+            ..TsFileFacts::default()
+        },
+    );
+    let mut diagnostics =
+        QueryDiagnostics::from_prepared(std::slice::from_ref(&target), &facts, &root);
+    diagnostics.record_incomplete_cjs_exports(&target, &root);
+    let report = serde_json::to_value(&diagnostics).unwrap();
+    assert_eq!(report["partial"], true);
+    let items = report["incompleteFiles"].as_array().unwrap();
+    assert_eq!(items.len(), 1);
+    assert_eq!(items[0]["file"], "assign.cjs");
+    assert_eq!(items[0]["reason"], "incomplete-cjs-exports");
+
+    let mut fresh = QueryDiagnostics::default();
+    fresh.record_incomplete_cjs_exports(&target, &root);
+    let fresh_report = serde_json::to_value(&fresh).unwrap();
+    assert_eq!(fresh_report["partial"], true);
+    assert_eq!(fresh_report["incompleteFiles"].as_array().unwrap().len(), 1);
+    assert_eq!(fresh_report["incompleteFiles"][0]["file"], "assign.cjs");
+    assert_eq!(
+        fresh_report["incompleteFiles"][0]["reason"],
+        "incomplete-cjs-exports"
+    );
+}

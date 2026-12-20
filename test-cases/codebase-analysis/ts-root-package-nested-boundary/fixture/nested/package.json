@@ -1,0 +1,6 @@
+{
+  "name": "nested-standalone",
+  "imports": {
+    "#local": "./src/nested-local.ts"
+  }
+}

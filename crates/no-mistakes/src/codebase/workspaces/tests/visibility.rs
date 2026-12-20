@@ -72,6 +72,64 @@ fn root_package_loads_imports_and_self_exports_without_polluting_packages() {
 }
 
 #[test]
+fn nested_non_workspace_manifest_stops_root_package_fallback() {
+    let root = saved_case("ts-root-package-nested-boundary");
+    let files = crate::codebase::ts_source::discover_visible_paths(&root);
+    let visible: HashSet<PathBuf> = files.iter().map(|p| normalize_path(p)).collect();
+    let indexed = load_indexed_from_files(&root, &files).unwrap();
+    let map = WorkspaceMap::clone(&indexed);
+
+    let root_entry = root.join("src/root-entry.ts");
+    let nested_entry = root.join("nested/src/app.ts");
+    let empty_entry = root.join("nested-empty/src/app.ts");
+
+    assert_eq!(
+        indexed
+            .nearest_package(&root_entry)
+            .map(|p| p.dir.as_path()),
+        Some(root.as_path())
+    );
+    assert!(indexed.nearest_package(&nested_entry).is_none());
+    assert!(indexed.nearest_package(&empty_entry).is_none());
+
+    for (label, found) in [
+        (
+            "indexed#root",
+            indexed.resolve_specifier_from_file_visible("#local", &root_entry, &visible),
+        ),
+        (
+            "map#root",
+            map.resolve_specifier_from_file_visible("#local", &root_entry, &visible),
+        ),
+    ] {
+        assert_eq!(found, Some(root.join("src/root-local.ts")), "{label}");
+    }
+    for (label, importer, spec) in [
+        ("indexed-nested-#local", &nested_entry, "#local"),
+        ("indexed-nested-#missing", &nested_entry, "#missing"),
+        ("indexed-nested-self", &nested_entry, "root-pkg/sub"),
+        ("indexed-empty-#local", &empty_entry, "#local"),
+        ("indexed-empty-self", &empty_entry, "root-pkg"),
+    ] {
+        assert_eq!(
+            indexed.resolve_specifier_from_file_visible(spec, importer, &visible),
+            None,
+            "{label}"
+        );
+        assert!(
+            !indexed.recognizes_specifier_from(spec, importer),
+            "{label}"
+        );
+        assert_eq!(
+            map.resolve_specifier_from_file_visible(spec, importer, &visible),
+            None,
+            "{label}"
+        );
+        assert!(!map.recognizes_specifier_from(spec, importer), "{label}");
+    }
+}
+
+#[test]
 fn root_package_without_exports_or_imports_is_not_registered() {
     let root = saved_case("ts-root-package-no-exports");
     let files = crate::codebase::ts_source::discover_visible_paths(&root);

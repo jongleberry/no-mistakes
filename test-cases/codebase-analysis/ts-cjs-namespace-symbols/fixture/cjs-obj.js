@@ -1,5 +1,5 @@
 exports.__esModule = true;
-exports.stubbed = void 0;
+exports.droppedBefore = () => "before";
 
 const dep = require("./dep");
 const { alpha, beta: renamed } = require("./dep");
@@ -11,11 +11,9 @@ function usedFn() {
 
 const deadConst = 42;
 
-exports.named = () => "named";
-exports.stubbed = usedFn;
-exports.reexported = require("./dep").delta;
 module.exports = {
   usedFn,
   deadConst,
   aliased: usedFn,
 };
+exports.droppedAfter = () => "after";

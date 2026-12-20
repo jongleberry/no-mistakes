@@ -72,6 +72,7 @@ test("reverse query declarations export bounded collection diagnostics", () => {
     "missing-facts",
     "missing-symbols",
     "computed-created-require",
+    "incomplete-cjs-exports",
   ]) {
     assert.ok(declarations.includes(`| "${reason}"`));
   }

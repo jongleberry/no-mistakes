@@ -151,6 +151,7 @@ fn symbol_edge_collection_covers_filtered_and_type_branches() {
                 is_require: false,
             },
         ],
+        incomplete_cjs_exports: false,
     };
     let mut facts = TsFactMap::new();
     facts.insert(no_symbols.clone(), TsFileFacts::default());

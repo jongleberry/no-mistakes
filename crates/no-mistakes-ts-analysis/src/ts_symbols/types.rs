@@ -77,6 +77,10 @@ impl NamedImport {
 pub struct FileSymbols {
     pub exports: Vec<Export>,
     pub imports: Vec<NamedImport>,
+    /// True when CommonJS export writes (`Object.assign(module.exports, ...)`,
+    /// `Object.defineProperty(exports, ...)`, computed keys, spreads, or nested
+    /// assignments) cannot be statically enumerated.
+    pub incomplete_cjs_exports: bool,
 }
 
 /// Extract top-level exports and named imports from TypeScript/TSX source.
@@ -117,10 +121,22 @@ pub fn extract_symbols_from_program(program: &Program<'_>, source: &str) -> File
     let mut symbols = FileSymbols::default();
     let local_type_names = local_type_declaration_names(program);
     let shadowed = collect_shadowed_cjs(program);
-    let mut cjs_stubs = HashSet::new();
+    let mut cjs = CjsExportState::default();
     for stmt in &program.body {
-        process_statement(stmt, source, &local_type_names, &shadowed, &mut cjs_stubs, &mut symbols);
+        process_statement(
+            stmt,
+            source,
+            &local_type_names,
+            &shadowed,
+            &mut cjs,
+            &mut symbols,
+        );
     }
+    if !cjs.incomplete && source.contains("exports") {
+        scan_nested_incomplete_cjs(program, &shadowed, &mut cjs);
+    }
+    symbols.exports.extend(cjs.exports);
+    symbols.incomplete_cjs_exports = cjs.incomplete;
     symbols
 }
 

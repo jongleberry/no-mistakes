@@ -37,15 +37,16 @@ scope. This projection bypasses TypeScript `paths` aliases, rejects an
 `module` entry. A redirect that names a package subpath must name the exact
 file; Node does not probe extensions for that aliased subpath. `import.meta.url`,
 `import.meta.filename`, and `__filename` narrow that base to the declaring
-module; an unproven base conservatively considers every workspace package scope
-rather than dropping the load.
+module; an unproven base conservatively considers each workspace package scope
+and the root package scope rather than dropping the load.
 
 ## Collection gaps
 
 Reverse query JSON includes `partial` and `incompleteFiles`; each file has a
 root-relative `file`, `reason`, and `message`. Reasons are `operational-error`,
-`parse-error`, `missing-facts`, `missing-symbols`, and
-`computed-created-require`. Check these before treating an empty caller/importer
+`parse-error`, `missing-facts`, `missing-symbols`,
+`computed-created-require`, and `incomplete-cjs-exports`. Check these before
+treating an empty caller/importer
 list as proof that an export is unused. Failed source
 facts can hide imports, so warnings include candidate files with unknown
 relevance. Recovered imports can still be reported. `partial: false` means no

@@ -1,0 +1,70 @@
+use super::{
+    derived, rows, unwrap_ts_wrappers, Arc, ArrayExpressionElement, Ctx, Domains, Expression,
+    FxHashSet, Vals,
+};
+type Candidate<'a> = (
+    String,
+    &'a Expression<'a>,
+    Option<&'a oxc_ast::ast::TSTypeAnnotation<'a>>,
+    bool,
+);
+
+/// Record one safe const array: evaluate derived spreads statically, or fall back
+/// to plain literal rows. An array that cannot close records why, for the message.
+pub(super) fn close(
+    (name, init, annotation, narrow): Candidate<'_>,
+    vals: &mut Vals,
+    derived_sets: &mut FxHashSet<String>,
+    source: &str,
+    domains: &mut Domains,
+) {
+    let array = match init {
+        Expression::ArrayExpression(a) => Some(a),
+        _ => None,
+    };
+    let call = array.is_none_or(|a| derived::has_call_spread(a));
+    // A derived set keeps no stored rows when it is empty, so an array that
+    // spreads one builds its rows from the evaluated values instead.
+    let derived = call
+        || array.is_some_and(|array| {
+            array.elements.iter().any(|element| {
+                matches!(element, ArrayExpressionElement::SpreadElement(spread)
+                if matches!(unwrap_ts_wrappers(&spread.argument), Expression::Identifier(id)
+                    if derived_sets.contains(id.name.as_str())))
+            })
+        });
+    match derived::expression_values(init, &Ctx::new(vals, source)) {
+        // A spread of a derived set that kept stored rows takes the plain path,
+        // which also checks a tuple annotation against them.
+        Ok(values) if derived && !call && array.and_then(|a| rows(a, domains)).is_some() => {
+            vals.insert(name.clone(), values);
+        }
+        Ok(values) if derived => {
+            if let Some(rows) = derived::rows(&values) {
+                domains.arrays.insert(name.clone(), Arc::new(rows));
+            }
+            derived_sets.insert(name.clone());
+            vals.insert(name, values);
+            return;
+        }
+        Ok(values) => {
+            vals.insert(name.clone(), values);
+        }
+        Err(why) if call => {
+            domains.reasons.entry(name).or_insert(why);
+            return;
+        }
+        Err(_) => {}
+    }
+    let Some((rows, widened)) = array.and_then(|a| rows(a, domains)) else {
+        return;
+    };
+    if annotation.is_some_and(|ty| super::super::types::matches_tuple(&ty.type_annotation, &rows)) {
+        domains
+            .widened_fields
+            .insert(name.clone(), FxHashSet::default());
+    } else if let Some(fields) = widened.filter(|_| narrow) {
+        domains.widened_fields.insert(name.clone(), fields);
+    }
+    domains.arrays.insert(name, Arc::new(rows));
+}

@@ -1,8 +1,7 @@
-use crate::extract_helpers::{binding_name, literal_expr, JobFrame};
+use crate::extract_helpers::{binding_name, JobFrame};
 use crate::extract_visitor::QueueVisitor;
 use oxc_ast::ast::{
-    ArrowFunctionExpression, BindingPattern, Expression, FormalParameters, Function,
-    SwitchStatement,
+    ArrowFunctionExpression, BindingPattern, FormalParameters, Function, SwitchStatement,
 };
 use oxc_ast_visit::{walk, Visit};
 
@@ -25,7 +24,7 @@ pub(crate) fn visit_function<'a>(
     }
     super::dedup::mask_parameters(visitor, &func.params);
     crate::number_scope::hide_params(visitor, &func.params);
-    let worker = enter_worker(visitor, func.span);
+    let worker = visitor.enter_worker(func.span);
     visitor.note_rate_limit_function(func);
     let previous = enter_job(visitor, &func.params, func.span);
     walk::walk_function(visitor, func, flags);
@@ -47,7 +46,7 @@ pub(crate) fn visit_arrow<'a>(visitor: &mut QueueVisitor<'a>, arrow: &ArrowFunct
     let frames = visitor.job_frames.clone();
     super::dedup::mask_parameters(visitor, &arrow.params);
     crate::number_scope::hide_params(visitor, &arrow.params);
-    let worker = enter_worker(visitor, arrow.span);
+    let worker = visitor.enter_worker(arrow.span);
     visitor.note_rate_limit_parameters(arrow.span, &arrow.params);
     let previous = enter_job(visitor, &arrow.params, arrow.span);
     walk::walk_arrow_function_expression(visitor, arrow);
@@ -60,20 +59,6 @@ pub(crate) fn visit_arrow<'a>(visitor: &mut QueueVisitor<'a>, arrow: &ArrowFunct
     visitor.function_stack.pop();
 }
 
-fn enter_worker(visitor: &mut QueueVisitor<'_>, span: oxc_span::Span) -> bool {
-    let Some(index) = visitor
-        .processor_spans
-        .iter()
-        .filter(|record| span.start >= record.0 && span.end <= record.1)
-        .min_by_key(|record| record.1.saturating_sub(record.0))
-        .map(|record| record.2)
-    else {
-        return false;
-    };
-    visitor.worker_stack.push(index);
-    true
-}
-
 pub(crate) fn visit_switch<'a>(visitor: &mut QueueVisitor<'a>, stmt: &SwitchStatement<'a>) {
     let tracks = visitor.tracks_job_name(&stmt.discriminant);
     super::super::extract_processor::note_switch(visitor, stmt);
@@ -84,22 +69,37 @@ pub(crate) fn visit_switch<'a>(visitor: &mut QueueVisitor<'a>, stmt: &SwitchStat
     for case in &stmt.cases {
         crate::number_scope::hide_statements(visitor, &case.consequent);
     }
+    let mut reaching = Vec::new();
     let case_numbers = visitor.facts.const_numbers.clone();
     for case in &stmt.cases {
         visitor.facts.const_numbers.clone_from(&case_numbers);
         let label = tracks
-            .then(|| case_label(visitor, case.test.as_ref()))
+            .then(|| {
+                case.test.as_ref().and_then(|test| {
+                    crate::extract_helpers::literal_expr(test, &visitor.const_strings)
+                })
+            })
             .flatten();
         let previous = visitor.current_case.clone();
         if label.is_some() {
+            reaching.extend(label.iter().cloned());
             visitor.current_case = label;
         }
         if let Some(test) = &case.test {
             visitor.visit_expression(test);
         }
+        if tracks {
+            std::mem::swap(&mut visitor.sweep_labels, &mut reaching);
+        }
         crate::number_scope::prepare_statements(visitor, &case.consequent);
         for statement in &case.consequent {
             visitor.visit_statement(statement);
+            if tracks && crate::single_flight::terminates(statement) {
+                visitor.sweep_labels.clear();
+            }
+        }
+        if tracks {
+            std::mem::swap(&mut visitor.sweep_labels, &mut reaching);
         }
         visitor.current_case = previous;
     }
@@ -193,8 +193,4 @@ fn bound_ident<'a>(pattern: &'a BindingPattern<'a>) -> Option<&'a str> {
         BindingPattern::AssignmentPattern(assignment) => bound_ident(&assignment.left),
         _ => None,
     }
-}
-
-fn case_label(visitor: &QueueVisitor<'_>, test: Option<&Expression<'_>>) -> Option<String> {
-    literal_expr(test?, &visitor.const_strings)
 }

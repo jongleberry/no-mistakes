@@ -114,6 +114,7 @@ fn graph_plan_with_forbidden(
     }
     for demand in [
         required_entrypoint_reachability::graph_plan(config),
+        super::super::nextjs_no_interrupt_below_loading::graph_plan(config),
         forbidden_dependencies_plan,
         forbidden_calls::graph_plan(config),
         super::super::test_no_live_repository_scan::graph_plan(config),
@@ -149,6 +150,7 @@ pub fn canonical_graph_requires_full_file_universe(
         || config.rule_configured(super::super::NO_CROSS_PACKAGE_RELATIVE_IMPORTS)
         || config.rule_configured(super::super::TEST_CORRESPONDENCE)
         || config.rule_configured(FORBIDDEN_CALLS)
+        || config.rule_configured(super::super::NEXTJS_NO_INTERRUPT_BELOW_LOADING)
         || super::super::test_no_live_repository_scan::has_typescript_application(config)
         || config.rule_configured(UNCONSTRUCTED_ERROR_CLASS)
         || config.rule_configured(super::super::production_exports_test_only::RULE_ID)

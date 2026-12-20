@@ -1,5 +1,10 @@
 # `postgres-bounded-statements`
 
+A limited page can identify rows across partitions or inheritance children
+with `target.tableoid = page.tableoid AND target.ctid = page.ctid`.
+A tuple address can repeat in different physical tables, so matching only
+`ctid` is insufficient when the target spans multiple tables.
+
 ## Why and when
 
 See [rationale](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-bounded-statements-rationale.md).

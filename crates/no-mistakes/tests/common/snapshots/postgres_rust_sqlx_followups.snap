@@ -96,7 +96,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 27,
           "message": "src/indirect.rs:27: query execution must start with a /* name */ annotation",
           "rule": "postgres-require-query-annotation",
-          "sourceLine": "let bad = sqlx::query(\"SELECT 3\");",
+          "sourceLine": "flags.iter().for_each(|_| q = sqlx::query(\"SELECT 3\"));",
           "target": "annotation"
         },
         {
@@ -109,16 +109,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/indirect.rs",
-          "line": 35,
-          "message": "src/indirect.rs:35: query execution must start with a /* name */ annotation",
+          "line": 34,
+          "message": "src/indirect.rs:34: query execution must start with a /* name */ annotation",
           "rule": "postgres-require-query-annotation",
           "sourceLine": "let bad = sqlx::query(\"SELECT 4\");",
           "target": "annotation"
         },
         {
           "file": "src/indirect.rs",
-          "line": 51,
-          "message": "src/indirect.rs:51: query execution must start with a /* name */ annotation",
+          "line": 50,
+          "message": "src/indirect.rs:50: query execution must start with a /* name */ annotation",
           "rule": "postgres-require-query-annotation",
           "sourceLine": "let bad = sqlx::query(\"SELECT 8\");",
           "target": "annotation"
@@ -169,6 +169,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "src/paths.rs:59: query execution must start with a /* name */ annotation",
           "rule": "postgres-require-query-annotation",
           "sourceLine": "let bad = sqlx::query(\"SELECT 2\");",
+          "target": "annotation"
+        },
+        {
+          "file": "src/returns.rs",
+          "line": 14,
+          "message": "src/returns.rs:14: unanalyzable: row key identity is unresolved; use the same immutable binding and equality column for the lock and write",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "sqlx::query(\"/* lock_async */ SELECT id FROM items WHERE id = $1 FOR UPDATE\").bind(id).fetch_one(&mut *tx).await?;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/returns.rs",
+          "line": 3,
+          "message": "src/returns.rs:3: query execution must start with a /* name */ annotation",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "let bad = sqlx::query(\"SELECT 10\");",
+          "target": "annotation"
+        },
+        {
+          "file": "src/returns.rs",
+          "line": 40,
+          "message": "src/returns.rs:40: query execution must start with a /* name */ annotation",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "false => { q = sqlx::query(\"SELECT 12\"); return; }",
           "target": "annotation"
         }
       ],

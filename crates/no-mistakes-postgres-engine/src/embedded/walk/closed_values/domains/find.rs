@@ -1,13 +1,15 @@
 mod alias;
+pub(super) mod choice;
 mod local;
 use super::{
     unwrap_ts_wrappers, BinaryOperator, BindingPattern, CallExpression, Expression, Statement,
     UnaryOperator,
 };
-type FindShape<'a> = ((u32, u32), &'a str, &'a str, Option<String>);
+type FindShape<'a> = ((u32, u32), &'a str, &'a str, Option<Vec<String>>);
 pub(super) fn shape<'a>(
     c: &'a CallExpression<'_>,
     resolve: impl FnOnce(&str) -> Option<String>,
+    choose: impl FnOnce(&oxc_ast::ast::ConditionalExpression<'_>, [String; 2]) -> Option<Vec<String>>,
 ) -> Option<FindShape<'a>> {
     let Expression::StaticMemberExpression(m) = unwrap_ts_wrappers(&c.callee) else {
         return None;
@@ -46,9 +48,17 @@ pub(super) fn shape<'a>(
         (xs.span.start, obj.span.start),
         xs.name.as_str(),
         field.property.name.as_str(),
-        match &b.right {
-            Expression::StringLiteral(key) => Some(key.value.as_str()?.to_owned()),
-            Expression::Identifier(key) if key.name != id.name => resolve(key.name.as_str()),
+        match unwrap_ts_wrappers(&b.right) {
+            Expression::ConditionalExpression(c) if choice::selector(c)? != id.name.as_str() => {
+                Some(choose(
+                    c,
+                    [literal(&c.consequent)?, literal(&c.alternate)?],
+                )?)
+            }
+            key @ Expression::StringLiteral(_) => Some(vec![literal(key)?]),
+            Expression::Identifier(key) if key.name != id.name => {
+                resolve(key.name.as_str()).map(|s| vec![s])
+            }
             Expression::Identifier(_) => None,
             _ => return None,
         },
@@ -89,4 +99,11 @@ pub(super) fn guard(first: &Statement<'_>, second: &Statement<'_>) -> Option<(u3
             | Statement::ContinueStatement(_)
     )
     .then_some((id.span.start, check.span.start, test.span.end))
+}
+
+fn literal(expr: &Expression<'_>) -> Option<String> {
+    let Expression::StringLiteral(value) = unwrap_ts_wrappers(expr) else {
+        return None;
+    };
+    Some(value.value.as_str()?.to_owned())
 }

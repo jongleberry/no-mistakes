@@ -66,16 +66,25 @@ impl ScopeVisitor<'_> {
             }
             return;
         }
+        if let Some(Expression::ConditionalExpression(c)) = d.init.as_ref().map(unwrap_ts_wrappers)
+        {
+            self.bind_choice(id, c);
+            return;
+        }
         let Some(Expression::CallExpression(c)) = d.init.as_ref().map(unwrap_ts_wrappers) else {
             return;
         };
-        let Some((_, xs, field, key)) = shape(c, |name| {
-            let binding = self.lookup(name)?;
-            self.domains()
-                .const_strings
-                .get(&binding.value_identity?)
-                .cloned()
-        }) else {
+        let Some((_, xs, field, key)) = shape(
+            c,
+            |name| {
+                let binding = self.lookup(name)?;
+                self.domains()
+                    .const_strings
+                    .get(&binding.value_identity?)
+                    .cloned()
+            },
+            |c, keys| self.alternatives(c, keys),
+        ) else {
             return;
         };
         let Some(&after) = self.domains().guards.get(&id.span.start) else {
@@ -102,7 +111,7 @@ impl ScopeVisitor<'_> {
                     .iter()
                     .filter(|row| {
                         let value = &row[field];
-                        key.as_ref().is_none_or(|k| k == value) && seen.insert(value)
+                        key.as_ref().is_none_or(|k| k.contains(value)) && seen.insert(value)
                     })
                     .cloned()
                     .collect();

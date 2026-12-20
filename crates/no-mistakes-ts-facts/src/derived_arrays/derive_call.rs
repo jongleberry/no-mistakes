@@ -59,10 +59,20 @@ fn source_values(
                     _ => Err(format!("{} is not an array", id.name)),
                 };
             }
+            ctx.reads
+                .borrow_mut()
+                .entry(id.span.start)
+                .or_insert_with(|| id.name.to_string());
             ctx.vals
                 .get(id.name.as_str())
                 .cloned()
                 .ok_or_else(|| format!("{} is not a closed const array", id.name))
+        }
+        Expression::StaticMemberExpression(_) if parent.is_some() => {
+            match super::eval::place(expr, parent.ok_or("missing callback")?)? {
+                Val::Arr(values) => Ok(values),
+                _ => Err("the receiver field is not an array".into()),
+            }
         }
         Expression::ArrayExpression(array) if matches!(use_, SourceUse::Receiver) => {
             array_values_with_parent(array, ctx, parent)

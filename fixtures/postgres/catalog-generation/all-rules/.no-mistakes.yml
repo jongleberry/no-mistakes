@@ -13,6 +13,13 @@ rules:
       include: ['sql/**/*.sql']
       sqlInclude: ['sql/**/*.sql']
       executorNames: []
+  - rule: postgres-generated-column-predicates
+    scope: repository
+    include: ['sql/catalog-predicates.sql']
+    options:
+      schemaCatalogPath: schema.json
+      sqlInclude: ['sql/catalog-predicates.sql']
+      executorNames: []
   - rule: postgres-no-generated-column-writes
     scope: repository
     include: ['sql/catalog-writes.sql']

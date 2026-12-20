@@ -26,7 +26,7 @@ async function load() {
 
 ## Options
 
-Enable this rule explicitly. The optional integer `minRun` defaults to `3` and accepts values of at least `2`. It counts bare awaits, single variable declarations initialized by an await, and direct assignments to local bindings. A different statement form or a write inside an await operand ends a run. The rule leaves a run alone if a statement uses an earlier result binding or a non-leading await has a conditional or short-circuit expression.
+Enable this rule explicitly. The optional integer `minRun` defaults to `3` and accepts values of at least `2`. It counts bare awaits, single variable declarations initialized by an await, and direct assignments to local bindings. A different statement form or a write inside an await operand ends a run. The rule leaves a run alone if a statement uses an earlier result binding or a non-leading await has a conditional or short-circuit expression. Set `ignoreCallees` to an array of function or method names such as `["requireAdmin"]` to end the run at those calls. Awaiting an identifier or member access also ends the run.
 
 ## Fix
 

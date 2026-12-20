@@ -33,6 +33,8 @@ pub struct ProducerSite {
     pub raw_job: Option<String>,
     /// Index of the factory or `new Worker` processor that contains this enqueue.
     pub worker_index: Option<usize>,
+    /// Static ordering key for concurrency one.
+    pub ordering_key: Option<String>,
     /// The add reuses the active job's dedup id or job id. Judged after queue resolution.
     pub self_dedup: bool,
     /// Static `priority` on this enqueue. `Dynamic` makes the queue abstain.
@@ -72,6 +74,8 @@ pub struct WorkerSite {
     pub jobs: Vec<String>,
     pub processor_specifier: Option<String>,
     pub processor_file: Option<PathBuf>,
+    /// Dispatch case and imported module/export for direct single-flight calls.
+    pub sweep_calls: Vec<(String, String, String)>,
     pub wildcard: bool,
 }
 

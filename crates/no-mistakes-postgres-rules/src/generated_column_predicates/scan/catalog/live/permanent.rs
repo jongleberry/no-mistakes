@@ -8,8 +8,7 @@ use no_mistakes_postgres_sql::schema_state::{
     SqlQualifiedName, SqlSchemaEventKind, SqlSchemaTableMutation,
 };
 use no_mistakes_postgres_sql::types::SqlCreationNamespace;
-use std::collections::BTreeMap;
-use std::path::Path;
+use std::{collections::BTreeMap, path::Path};
 
 #[derive(Clone, Copy)]
 pub(super) struct ReplayEvent<'a> {
@@ -70,7 +69,7 @@ pub(super) fn replay_file_events(file: &SqlSchemaFileFacts) -> Vec<ReplayEvent<'
 pub fn applied_moves<'a>(schema: &[&'a SqlSchemaFileFacts]) -> Applied<'a> {
     let mut applied = Applied::new();
     if schema.iter().any(|file| has_moves(file)) {
-        live_columns_internal(schema, false, &mut applied);
+        live_columns_internal(schema, false, &mut applied, BTreeMap::new());
     }
     applied
 }
@@ -78,16 +77,17 @@ pub fn applied_moves<'a>(schema: &[&'a SqlSchemaFileFacts]) -> Applied<'a> {
 pub(in super::super::super) fn replay_schema<'a>(
     schema: &[&'a SqlSchemaFileFacts],
     applied: &mut Applied<'a>,
+    tables: BTreeMap<String, LiveEntry>,
 ) -> (LiveColumns, BTreeMap<&'a Path, BTreeMap<String, LiveEntry>>) {
-    live_columns_internal(schema, true, applied)
+    live_columns_internal(schema, true, applied, tables)
 }
 
 fn live_columns_internal<'a>(
     schema: &[&'a SqlSchemaFileFacts],
     collect_prefixes: bool,
     applied: &mut Applied<'a>,
+    mut tables: BTreeMap<String, LiveEntry>,
 ) -> (LiveColumns, BTreeMap<&'a Path, BTreeMap<String, LiveEntry>>) {
-    let mut tables: BTreeMap<String, LiveEntry> = BTreeMap::new();
     let mut prefixes = BTreeMap::new();
     // Query-only inputs before any DDL use the completed schema. Once
     // replay starts, later destructive changes must not erase earlier uses.

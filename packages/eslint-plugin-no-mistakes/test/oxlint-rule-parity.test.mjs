@@ -160,7 +160,7 @@ it("snapshots saved rule diagnostics from ESLint and Oxlint", async () => {
 
 it.each([
   ["no-object-assign-error", { constructors: ["ServiceFailure"] }],
-  ["no-sequential-independent-awaits", { minRun: 2 }],
+  ["no-sequential-independent-awaits", { minRun: 2, ignoreCallees: ["requireAdmin"] }],
   ["pagination-no-exact-limit-has-next", { names: ["nextPage"] }],
 ])("snapshots ESLint diagnostics for %s", async (rule, options) => {
   await expect(savedRuleFixtureSnapshot(rule, options)).toMatchFileSnapshot(

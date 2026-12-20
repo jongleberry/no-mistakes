@@ -3,6 +3,10 @@ use crate::codebase::rules;
 
 pub(super) const VALIDATORS: &[RuleValidator] = &[
     (
+        rules::NEXTJS_NO_INTERRUPT_BELOW_LOADING,
+        decode::<rules::nextjs_no_interrupt_below_loading::Options>,
+    ),
+    (
         rules::agents_md_max_size::RULE_ID,
         decode::<rules::agents_md_max_size::Options>,
     ),

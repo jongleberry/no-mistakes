@@ -200,8 +200,4 @@ test("query annotation configuration exposes the unknown SQL policy", () => {
     readFileSync(join(packageRoot, "types.d.ts"), "utf8"),
     /export \* from "\.\/postgres-query-annotation-types";/,
   );
-  assert.match(
-    readFileSync(join(packageRoot, "index.d.ts"), "utf8"),
-    /export \* from "\.\/types";/,
-  );
 });

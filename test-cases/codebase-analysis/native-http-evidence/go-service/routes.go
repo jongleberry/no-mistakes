@@ -14,6 +14,17 @@ func registerOrders(r chi.Router) {
 	r.Post("/orders", handleCreateOrder)
 }
 
+func SeparateRoutes() {
+	sub := chi.NewRouter()
+	sub.Get("/separate", handleMounted)
+}
+
+type Server struct { router *http.ServeMux }
+
+func (s Server) Register() {
+	s.router.HandleFunc("POST /wrapped", withAuth(handleCreateOrder))
+}
+
 func SetupRoutes(dynamicPrefix string) {
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /api/v1/orders", handleCreateOrder)

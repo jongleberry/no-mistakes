@@ -52,6 +52,31 @@ fn native_http_evidence_routes_are_typed_and_swift_is_opt_in() {
         })
     };
 
+    for (file, verb, path) in [
+        ("Program.cs", "GET", "/api/v1/extra"),
+        ("routes.go", "GET", "/separate"),
+        ("routes.go", "POST", "/wrapped"),
+        ("routes.rs", "GET", "/prefix/local"),
+        ("routes.rs", "GET", "/inline"),
+        ("OrdersController.cs", "GET", "/api/items"),
+        ("OrdersController.cs", "POST", "/absolute"),
+    ] {
+        assert!(has_route(file, verb, path), "{path}: {routes:?}");
+    }
+    for path in [
+        "/extra",
+        "/orders",
+        "/local",
+        "/unused",
+        "/discarded",
+        "/internal/separate",
+        "/api",
+    ] {
+        assert!(
+            !routes.iter().any(|r| r["route"] == path),
+            "{path}: {routes:?}"
+        );
+    }
     assert!(
         has_route(
             "Packages/App/Sources/Server/Routes.swift",

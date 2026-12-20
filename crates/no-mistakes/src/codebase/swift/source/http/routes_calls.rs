@@ -52,6 +52,7 @@ pub(super) fn handle(
     };
     let mut sub_env = HashMap::new();
     sub_env.insert(helper.param_name.clone(), BuilderState::Prefix(prefix));
+    helper.mounted.set(true);
     visit_node(helper.body, source, helpers, &mut sub_env, depth + 1, out);
 }
 

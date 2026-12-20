@@ -76,7 +76,7 @@ fn extract_call(
     let line = node.start_position().row + 1;
     let (method, url_arg) = match field {
         "Get" => ("GET".to_string(), args.first().copied()?),
-        "Post" => ("POST".to_string(), args.first().copied()?),
+        "Post" | "PostForm" => ("POST".to_string(), args.first().copied()?),
         "Head" => ("HEAD".to_string(), args.first().copied()?),
         "NewRequest" => (
             go_method_arg(args.first().copied()?, source, aliases)?,

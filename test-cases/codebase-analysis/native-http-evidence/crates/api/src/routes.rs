@@ -25,3 +25,18 @@ fn rocket_items() {}
 pub fn build_rocket() -> rocket::Rocket<rocket::Build> {
     rocket::build().mount("/api/v1", rocket::routes![rocket_items])
 }
+
+struct Server;
+
+impl Server {
+    fn router() -> Router {
+        Router::new().route("/discarded", get(list_orders));
+        let unused = Router::new().route("/unused", get(list_orders));
+        let sub = Router::new().route("/local", get(list_orders));
+        Router::new().nest("/prefix", sub)
+    }
+}
+
+async fn start(listener: Listener) {
+    axum::serve(listener, Router::new().route("/inline", get(list_orders))).await.unwrap();
+}

@@ -36,6 +36,17 @@ fn visit(node: Node<'_>, source: &str, out: &mut Vec<NativeHttpCallFact>) {
         if let Some((recv, member, args)) = member_call(node, source) {
             let line = node.start_position().row + 1;
             if recv == "Uri" && member == "parse" {
+                let parent = std::iter::successors(node.parent(), |n| n.parent())
+                    .find(|n| n.kind() == "call_expression");
+                if parent.and_then(|p| member_call(p, source)).is_some_and(
+                    |(receiver, verb, arguments)| {
+                        receiver == "http"
+                            && dart_http_verb(verb).is_some()
+                            && first_arg(arguments) == Some(node)
+                    },
+                ) {
+                    return;
+                }
                 if let Some(raw) = first_string_arg(args, source) {
                     if let Some(path) = static_path(&raw) {
                         out.push(NativeHttpCallFact {

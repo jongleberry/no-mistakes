@@ -15,6 +15,7 @@ pub(super) enum BuilderState {
 pub(super) struct HelperMethod<'a> {
     pub(super) param_index: usize,
     pub(super) param_name: String,
+    pub(super) mounted: std::cell::Cell<bool>,
     pub(super) body: Node<'a>,
 }
 
@@ -63,6 +64,7 @@ fn as_helper_method<'a>(node: Node<'a>, source: &str) -> Option<(String, HelperM
                 HelperMethod {
                     param_index: idx,
                     param_name,
+                    mounted: std::cell::Cell::new(false),
                     body,
                 },
             ));

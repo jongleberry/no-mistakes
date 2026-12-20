@@ -9,17 +9,31 @@ use tree_sitter::{Node, Tree};
 pub(super) fn extract(tree: &Tree, source: &str) -> (Vec<NativeHttpCallFact>, Vec<String>) {
     let mut calls = Vec::new();
     let mut endpoints = Vec::new();
+    scope(tree.root_node(), source, &mut calls, &mut endpoints);
+    calls.sort();
+    calls.dedup();
+    endpoints.sort();
+    endpoints.dedup();
+    (calls, endpoints)
+}
+
+fn scope(
+    node: Node<'_>,
+    source: &str,
+    calls: &mut Vec<NativeHttpCallFact>,
+    endpoints: &mut Vec<String>,
+) {
     let mut urls: HashMap<String, String> = HashMap::new();
     let mut request_urls: HashMap<String, (String, usize)> = HashMap::new();
     let mut pending_methods: HashMap<String, String> = HashMap::new();
     visit(
-        tree.root_node(),
+        node,
         source,
         &mut urls,
         &mut request_urls,
         &mut pending_methods,
-        &mut calls,
-        &mut endpoints,
+        calls,
+        endpoints,
     );
     // Flush URLRequest variables that had no explicit httpMethod assignment.
     for (var, (path, line)) in request_urls {
@@ -28,11 +42,6 @@ pub(super) fn extract(tree: &Tree, source: &str) -> (Vec<NativeHttpCallFact>, Ve
             .unwrap_or_else(|| "GET".to_string());
         calls.push(NativeHttpCallFact { method, path, line });
     }
-    calls.sort();
-    calls.dedup();
-    endpoints.sort();
-    endpoints.dedup();
-    (calls, endpoints)
 }
 
 fn visit(
@@ -81,6 +90,10 @@ fn visit(
     }
     let mut cursor = node.walk();
     for child in node.named_children(&mut cursor) {
+        if matches!(child.kind(), "function_declaration" | "lambda_literal") {
+            scope(child, source, calls, endpoints);
+            continue;
+        }
         visit(
             child,
             source,

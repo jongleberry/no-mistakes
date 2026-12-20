@@ -20,6 +20,7 @@ impl RouterValue {
 
 pub(super) fn eval_block(
     block: &Block,
+    returns_router: bool,
     attrs: &HashMap<String, Vec<NativeRouteFact>>,
     helpers: &HashMap<String, Vec<NativeRouteFact>>,
     env: &mut HashMap<String, RouterValue>,
@@ -32,16 +33,14 @@ pub(super) fn eval_block(
                 if let Some(init) = &local.init {
                     let val = eval_expr(&init.expr, attrs, helpers, env, mounted);
                     if let Some(name) = pat_ident(&local.pat) {
-                        if let RouterValue::Routes(r) = &val {
-                            accumulated.extend(r.iter().cloned());
-                        }
                         env.insert(name, val);
-                    } else if let RouterValue::Routes(r) = val {
-                        accumulated.extend(r);
                     }
                 }
             }
-            Stmt::Expr(expr, _) => {
+            Stmt::Expr(expr, semi) => {
+                if returns_router && semi.is_some() && !matches!(expr, Expr::Return(_)) {
+                    continue;
+                }
                 if let RouterValue::Routes(r) = eval_expr(expr, attrs, helpers, env, mounted) {
                     accumulated.extend(r);
                 }
@@ -63,10 +62,15 @@ pub(super) fn eval_expr(
     mounted: &mut HashSet<String>,
 ) -> RouterValue {
     match expr {
+        Expr::Await(a) => eval_expr(&a.base, attrs, helpers, env, mounted),
+        Expr::Try(t) => eval_expr(&t.expr, attrs, helpers, env, mounted),
+        Expr::Return(r) => r.expr.as_ref().map_or(RouterValue::NotRouter, |e| {
+            eval_expr(e, attrs, helpers, env, mounted)
+        }),
         Expr::Paren(p) => eval_expr(&p.expr, attrs, helpers, env, mounted),
         Expr::Block(b) => {
             let mut sub_env = env.clone();
-            eval_block(&b.block, attrs, helpers, &mut sub_env, mounted)
+            eval_block(&b.block, true, attrs, helpers, &mut sub_env, mounted)
         }
         Expr::Path(p) => {
             if let Some(ident) = p.path.get_ident() {
@@ -140,11 +144,20 @@ fn eval_call(
         _ => {
             if let Some(last) = refs.last() {
                 if let Some(found) = helpers.get(*last) {
+                    mounted.insert(format!("fn:{last}"));
                     return RouterValue::Routes(found.clone());
                 }
             }
-            let _ = (attrs, env, mounted);
-            RouterValue::NotRouter
+            let routes: Vec<_> = call
+                .args
+                .iter()
+                .flat_map(|arg| eval_expr(arg, attrs, helpers, env, mounted).into_routes())
+                .collect();
+            if routes.is_empty() {
+                RouterValue::NotRouter
+            } else {
+                RouterValue::Routes(routes)
+            }
         }
     }
 }

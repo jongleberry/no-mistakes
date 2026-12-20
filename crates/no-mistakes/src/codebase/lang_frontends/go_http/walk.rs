@@ -13,36 +13,30 @@ pub(super) fn extract(tree: &Tree, source: &str) -> Vec<NativeRouteFact> {
     let mut top_env = HashMap::new();
     let mut cursor = root.walk();
     let top_nodes: Vec<_> = root.named_children(&mut cursor).collect();
-    // First pass: non-helper functions and top-level statements (records mounted helpers).
-    for child in &top_nodes {
-        match child.kind() {
-            "function_declaration" | "method_declaration" => {
+    let mut groups = Vec::new();
+    for child in top_nodes {
+        if matches!(child.kind(), "function_declaration" | "method_declaration") {
+            if let Some(body) = child.child_by_field_name("body") {
+                let mut routes = Vec::new();
+                let mut env = seed_params(child, source);
+                visit_node(
+                    body,
+                    source,
+                    &helpers,
+                    &mut env,
+                    0,
+                    &mut mounted,
+                    &mut Vec::new(),
+                    &mut routes,
+                );
                 let name = child
                     .child_by_field_name("name")
-                    .and_then(|n| source.get(n.byte_range()))
-                    .unwrap_or("");
-                if helpers
-                    .get(name)
-                    .is_some_and(|h| h.returns_router && h.param_name.is_empty())
-                {
-                    continue;
-                }
-                if let Some(body) = child.child_by_field_name("body") {
-                    let mut env = seed_params(*child, source);
-                    visit_node(
-                        body,
-                        source,
-                        &helpers,
-                        &mut env,
-                        0,
-                        &mut mounted,
-                        &mut owners,
-                        &mut out,
-                    );
-                }
+                    .map(|n| &source[n.byte_range()]);
+                groups.push((name, routes));
             }
-            _ => visit_node(
-                *child,
+        } else {
+            visit_node(
+                child,
                 source,
                 &helpers,
                 &mut top_env,
@@ -50,35 +44,12 @@ pub(super) fn extract(tree: &Tree, source: &str) -> Vec<NativeRouteFact> {
                 &mut mounted,
                 &mut owners,
                 &mut out,
-            ),
+            );
         }
     }
-    // Second pass: emit routes for unmounted router-factory helpers.
-    for child in &top_nodes {
-        if child.kind() == "function_declaration" {
-            let name = child
-                .child_by_field_name("name")
-                .and_then(|n| source.get(n.byte_range()))
-                .unwrap_or("");
-            if !mounted.contains(name)
-                && helpers
-                    .get(name)
-                    .is_some_and(|h| h.returns_router && h.param_name.is_empty())
-            {
-                if let Some(body) = child.child_by_field_name("body") {
-                    let mut env = seed_params(*child, source);
-                    visit_node(
-                        body,
-                        source,
-                        &helpers,
-                        &mut env,
-                        0,
-                        &mut mounted,
-                        &mut owners,
-                        &mut out,
-                    );
-                }
-            }
+    for (name, routes) in groups {
+        if !name.is_some_and(|name| mounted.contains(name)) {
+            out.extend(routes);
         }
     }
     out

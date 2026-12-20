@@ -86,6 +86,7 @@ pub(super) fn handle_call(
                         sub_env.insert(first_param, RouterState::Prefix(join_if(&base, &prefix)));
                     }
                     if let Some(body) = cb.child_by_field_name("body") {
+                        let mut nested = Vec::new();
                         visit_node(
                             body,
                             source,
@@ -93,9 +94,11 @@ pub(super) fn handle_call(
                             &mut sub_env,
                             depth + 1,
                             mounted,
-                            owners,
-                            out,
+                            &mut Vec::new(),
+                            &mut nested,
                         );
+                        owners.resize(out.len() + nested.len(), None);
+                        out.extend(nested);
                     }
                 }
             }
@@ -117,8 +120,10 @@ pub(super) fn handle_call(
                 .get(helper.param_index)
                 .map(|a| eval_receiver(*a, source, env))
             {
+                mounted.insert(source[func.byte_range()].to_owned());
                 let mut sub_env = HashMap::new();
                 sub_env.insert(helper.param_name.clone(), RouterState::Prefix(prefix));
+                let mut nested = Vec::new();
                 visit_node(
                     helper.body,
                     source,
@@ -126,9 +131,11 @@ pub(super) fn handle_call(
                     &mut sub_env,
                     depth + 1,
                     mounted,
-                    owners,
-                    out,
+                    &mut Vec::new(),
+                    &mut nested,
                 );
+                owners.resize(out.len() + nested.len(), None);
+                out.extend(nested);
             }
         }
     }
@@ -152,7 +159,7 @@ fn first_param_name(func: Node<'_>, source: &str) -> Option<String> {
 
 fn handler_name(node: Node<'_>, source: &str) -> Option<String> {
     match node.kind() {
-        "identifier" | "selector_expression" => {
+        "identifier" | "selector_expression" | "call_expression" => {
             let text = source.get(node.byte_range())?.trim();
             (!text.is_empty()).then(|| text.to_string())
         }

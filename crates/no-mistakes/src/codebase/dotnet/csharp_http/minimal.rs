@@ -12,7 +12,18 @@ pub(super) fn extract(tree: &Tree, source: &str) -> Vec<NativeRouteFact> {
     let helpers = collect_helpers(root, source);
     let mut out = Vec::new();
     let mut top_env = HashMap::new();
-    collect_top_level_stmts(root, source, &helpers, &mut top_env, &mut out);
+    let mut methods = Vec::new();
+    collect_top_level_stmts(root, source, &helpers, &mut top_env, &mut out, &mut methods);
+    let mounted: std::collections::HashSet<_> = helpers
+        .values()
+        .filter(|h| h.mounted.get())
+        .map(|h| h.body.id())
+        .collect();
+    for (id, routes) in methods {
+        if !mounted.contains(&id) {
+            out.extend(routes);
+        }
+    }
     out
 }
 
@@ -22,6 +33,7 @@ fn collect_top_level_stmts(
     helpers: &HashMap<String, HelperMethod<'_>>,
     env: &mut HashMap<String, BuilderState>,
     out: &mut Vec<NativeRouteFact>,
+    methods: &mut Vec<(usize, Vec<NativeRouteFact>)>,
 ) {
     let mut cursor = node.walk();
     for child in node.named_children(&mut cursor) {
@@ -29,7 +41,9 @@ fn collect_top_level_stmts(
             "method_declaration" => {
                 let mut method_env = seed_method_params(child, source);
                 if let Some(body) = child.child_by_field_name("body") {
-                    visit_stmt(body, source, helpers, &mut method_env, 0, out);
+                    let mut routes = Vec::new();
+                    visit_stmt(body, source, helpers, &mut method_env, 0, &mut routes);
+                    methods.push((body.id(), routes));
                 }
             }
             "namespace_declaration"
@@ -37,7 +51,7 @@ fn collect_top_level_stmts(
             | "class_declaration"
             | "record_declaration"
             | "declaration_list" => {
-                collect_top_level_stmts(child, source, helpers, env, out);
+                collect_top_level_stmts(child, source, helpers, env, out, methods);
             }
             "global_statement" | "local_declaration_statement" | "expression_statement" => {
                 visit_stmt(child, source, helpers, env, 0, out);
@@ -117,6 +131,7 @@ fn handle_invocation(
     };
     let mut sub_env = HashMap::new();
     sub_env.insert(helper.param_name.clone(), BuilderState::Prefix(prefix));
+    helper.mounted.set(true);
     visit_stmt(helper.body, source, helpers, &mut sub_env, depth + 1, out);
 }
 

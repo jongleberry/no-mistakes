@@ -125,6 +125,13 @@ pub(super) fn eval_receiver(
     env: &HashMap<String, RouterState>,
 ) -> RouterState {
     match expr.kind() {
+        "selector_expression"
+            if expr.child_by_field_name("field").is_some_and(|n| {
+                matches!(&source[n.byte_range()], "router" | "Router" | "mux" | "Mux")
+            }) =>
+        {
+            RouterState::Prefix(String::new())
+        }
         "identifier" => {
             let name = source.get(expr.byte_range()).unwrap_or("");
             env.get(name).cloned().unwrap_or_else(|| {

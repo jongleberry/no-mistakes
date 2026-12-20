@@ -202,3 +202,12 @@ fn opposite_quotes_do_not_end_static_url_literals() {
         ["/escaped-php", "/escaped-request", "/teams", "/users"]
     );
 }
+
+#[test]
+fn go_post_form_records_the_target() {
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/codebase-analysis/native-http-evidence/go-service/client.go"
+    ));
+    assert!(extract_go(source).contains(&"/wrapped".to_owned()));
+}

@@ -71,6 +71,16 @@ fn extract_method_routes(
     let Some(handler) = source.get(name_node.byte_range()) else {
         return;
     };
+    let templates: Vec<_> = attribute_nodes(node)
+        .into_iter()
+        .filter(|attr| {
+            matches!(
+                attr_last_name(*attr, source).as_deref(),
+                Some("Route" | "RouteAttribute")
+            )
+        })
+        .map(|attr| attr_first_positional_literal(attr, source).flatten())
+        .collect();
     for attr in attribute_nodes(node) {
         let Some(attr_name) = attr_last_name(attr, source) else {
             continue;
@@ -79,33 +89,32 @@ fn extract_method_routes(
         let Some(method) = http_attr_method(short) else {
             continue;
         };
-        match attr_first_positional_literal(attr, source) {
-            Some(Some(path)) => {
-                if class_prefix_tainted {
-                    continue;
-                }
-                let full_path = join_or_normalize(class_prefix, &path);
-                out.push(NativeRouteFact {
-                    method: method.to_string(),
-                    path: full_path,
-                    handler: handler.to_string(),
-                    line: line_of(attr),
-                });
+        let verb_path = attr_first_positional_literal(attr, source);
+        let inherited = verb_path.is_none() && templates.is_empty() && class_prefix.is_some();
+        for path in templates
+            .iter()
+            .flatten()
+            .map(String::as_str)
+            .chain(verb_path.flatten().as_deref())
+            .chain(inherited.then_some(""))
+        {
+            let absolute = path.starts_with('/') || path.starts_with("~/");
+            if (!absolute && class_prefix_tainted) || path.contains(['[', ']']) {
+                continue;
             }
-            None => {
-                // Empty [HttpGet] inherits a proven static class-level [Route(...)].
-                if !class_prefix_tainted {
-                    if let Some(prefix) = class_prefix {
-                        out.push(NativeRouteFact {
-                            method: method.to_string(),
-                            path: join_or_normalize(None, prefix),
-                            handler: handler.to_string(),
-                            line: line_of(attr),
-                        });
-                    }
-                }
-            }
-            Some(None) => {}
+            let full_path = if absolute {
+                join_or_normalize(None, path.trim_start_matches('~'))
+            } else if path.is_empty() {
+                join_or_normalize(None, class_prefix.unwrap_or_default())
+            } else {
+                join_or_normalize(class_prefix, path)
+            };
+            out.push(NativeRouteFact {
+                method: method.to_string(),
+                path: full_path,
+                handler: handler.to_string(),
+                line: line_of(attr),
+            });
         }
     }
 }

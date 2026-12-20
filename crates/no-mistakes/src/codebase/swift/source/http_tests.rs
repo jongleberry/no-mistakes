@@ -109,3 +109,17 @@ fn swift_generic_endpoint_initializer_extracts_endpoint_paths() {
         ]
     );
 }
+
+#[test]
+fn request_names_are_local_to_each_function() {
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/lang-frontends/http-client-boundaries/fixture/scoped.swift.txt"
+    ));
+    let mut file = SwiftFileFacts::default();
+    collect(source, &mut file);
+    let calls = &file.http_call_facts;
+    assert_eq!(calls.len(), 2, "{calls:?}");
+    assert!(calls.iter().any(|c| c.path == "/one" && c.method == "POST"));
+    assert!(calls.iter().any(|c| c.path == "/two" && c.method == "GET"));
+}

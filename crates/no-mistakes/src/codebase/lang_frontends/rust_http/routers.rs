@@ -1,7 +1,7 @@
 use super::eval::{eval_block, RouterValue};
 use crate::codebase::lang_frontends::http_evidence::NativeRouteFact;
 use std::collections::{HashMap, HashSet};
-use syn::{Item, ItemFn, ReturnType, Type};
+use syn::{Item, ReturnType, Signature, Type};
 
 pub(super) fn extract_router_routes(
     parsed: &syn::File,
@@ -11,7 +11,7 @@ pub(super) fn extract_router_routes(
     collect_items(&parsed.items, &mut fn_map);
     let mut helper_names: Vec<String> = fn_map
         .iter()
-        .filter(|(_, f)| returns_router_or_scope(&f.sig.output))
+        .filter(|(_, f)| returns_router_or_scope(&f.0.output))
         .map(|(name, _)| name.clone())
         .collect();
     helper_names.sort();
@@ -24,10 +24,11 @@ pub(super) fn extract_router_routes(
         let mut changed = false;
         for name in &helper_names {
             let func = fn_map[name];
-            let mut env = seed_router_params(func);
+            let mut env = seed_router_params(func.0);
             let mut local_mounted = HashSet::new();
             let val = eval_block(
-                &func.block,
+                func.1,
+                true,
                 attr_routes,
                 &helper_routes,
                 &mut env,
@@ -48,9 +49,10 @@ pub(super) fn extract_router_routes(
     fn_names.sort();
     for name in &fn_names {
         let func = fn_map[name];
-        let mut env = seed_router_params(func);
+        let mut env = seed_router_params(func.0);
         let val = eval_block(
-            &func.block,
+            func.1,
+            helper_names.contains(name),
             attr_routes,
             &helper_routes,
             &mut env,
@@ -58,22 +60,38 @@ pub(super) fn extract_router_routes(
         );
         if !helper_names.contains(name) {
             routes.extend(val.into_routes());
-        } else {
-            // Still capture nested mounts/routes directly registered inside helper
-            // when no outer function calls the helper (preserve existing fixtures!).
-            if let RouterValue::Routes(r) = val {
-                routes.extend(r);
-            }
+        }
+    }
+    for name in helper_names {
+        if !mounted.contains(&format!("fn:{name}")) {
+            routes.extend(helper_routes.remove(&name).unwrap_or_default());
         }
     }
     (routes, mounted)
 }
 
-fn collect_items<'a>(items: &'a [Item], map: &mut HashMap<String, &'a ItemFn>) {
+fn collect_items<'a>(
+    items: &'a [Item],
+    map: &mut HashMap<String, (&'a Signature, &'a syn::Block)>,
+) {
     for item in items {
         match item {
             Item::Fn(func) => {
-                map.insert(func.sig.ident.to_string(), func);
+                map.insert(func.sig.ident.to_string(), (&func.sig, &func.block));
+            }
+            Item::Impl(block) => {
+                for item in &block.items {
+                    if let syn::ImplItem::Fn(method) = item {
+                        map.insert(
+                            format!(
+                                "impl:{}:{}",
+                                method.sig.ident.span().start().line,
+                                method.sig.ident
+                            ),
+                            (&method.sig, &method.block),
+                        );
+                    }
+                }
             }
             Item::Mod(m) => {
                 if let Some((_, inner)) = &m.content {
@@ -92,9 +110,9 @@ fn returns_router_or_scope(ret: &ReturnType) -> bool {
     is_router_type(ty)
 }
 
-fn seed_router_params(func: &ItemFn) -> HashMap<String, RouterValue> {
+fn seed_router_params(func: &Signature) -> HashMap<String, RouterValue> {
     let mut env = HashMap::new();
-    for input in &func.sig.inputs {
+    for input in &func.inputs {
         if let syn::FnArg::Typed(pat_ty) = input {
             if let syn::Pat::Ident(ident) = pat_ty.pat.as_ref() {
                 if is_router_type(&pat_ty.ty) {

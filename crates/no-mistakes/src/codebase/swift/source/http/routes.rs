@@ -7,19 +7,31 @@ use tree_sitter::{Node, Tree};
 pub(super) fn extract(tree: &Tree, source: &str) -> Vec<NativeRouteFact> {
     let root = tree.root_node();
     let helpers = collect_helpers(root, source);
-    let mut out = Vec::new();
+    let mut groups = Vec::new();
     let mut stack = vec![root];
     while let Some(cur) = stack.pop() {
         if cur.kind() == "function_declaration" {
             if let Some(body) = cur.child_by_field_name("body") {
                 let mut env = seed_params(cur, source);
+                let mut out = Vec::new();
                 visit_node(body, source, &helpers, &mut env, 0, &mut out);
+                groups.push((body, out));
             }
             continue;
         }
         let mut cursor = cur.walk();
         stack.extend(cur.named_children(&mut cursor));
     }
+    let mounted: std::collections::HashSet<_> = helpers
+        .values()
+        .filter(|h| h.mounted.get())
+        .map(|h| h.body.id())
+        .collect();
+    let mut out: Vec<_> = groups
+        .into_iter()
+        .filter(|(body, _)| !mounted.contains(&body.id()))
+        .flat_map(|(_, routes)| routes)
+        .collect();
     out.sort();
     out.dedup();
     out

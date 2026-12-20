@@ -14,6 +14,7 @@ pub(super) enum BuilderState {
 pub(super) struct SwiftHelper<'a> {
     pub(super) param_index: usize,
     pub(super) param_name: String,
+    pub(super) mounted: std::cell::Cell<bool>,
     pub(super) body: Node<'a>,
 }
 
@@ -57,6 +58,7 @@ fn as_helper<'a>(func: Node<'a>, source: &str) -> Option<(String, SwiftHelper<'a
                 SwiftHelper {
                     param_index: idx,
                     param_name,
+                    mounted: std::cell::Cell::new(false),
                     body,
                 },
             ));

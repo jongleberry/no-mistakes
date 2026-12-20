@@ -31,6 +31,8 @@ mod tests;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SqlConflictInsertFact {
     pub table: String,
+    /// Only an explicit pg_temp schema proves session ownership without search_path.
+    pub session_private: bool,
     pub target: SqlConflictTarget,
     pub source: SqlInsertSourceShape,
 }
@@ -114,8 +116,8 @@ fn analyze_insert(
     target: SqlConflictTarget,
     binds: &[(u32, u32)],
 ) -> Result<SqlConflictInsertFact> {
-    let table = match &insert.table {
-        TableObject::TableName(name) => name.to_string(),
+    let name = match &insert.table {
+        TableObject::TableName(name) => name,
         _ => bail!("INSERT target is not a table name"),
     };
     let source = insert
@@ -134,7 +136,9 @@ fn analyze_insert(
             }
         });
     Ok(SqlConflictInsertFact {
-        table,
+        table: name.to_string(),
+        session_private: matches!(name.0.as_slice(), [.., schema, _]
+            if schema.as_ident().is_some_and(|ident| crate::idents::ident_key(ident) == "pg_temp")),
         target,
         source,
     })

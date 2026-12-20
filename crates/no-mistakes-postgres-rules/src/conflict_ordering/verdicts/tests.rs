@@ -60,6 +60,7 @@ fn overlapping_parse_failure_abstains_after_reliable_conflicts() {
         let locations = facts.variant_locations.as_mut().expect("locations");
         locations.conflict_failure_overlaps = true;
         locations.reliable_conflicts.push(SqlConflictInsertFact {
+            session_private: false,
             table: "items".to_string(),
             target: SqlConflictTarget::Targetless,
             source: SqlInsertSourceShape::default(),

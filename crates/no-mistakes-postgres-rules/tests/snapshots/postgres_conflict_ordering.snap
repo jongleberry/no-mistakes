@@ -1069,6 +1069,51 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "session_private": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/insert.ts",
+          "line": 16,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "export const shared = () => query(`",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/insert.ts",
+          "line": 20,
+          "message": "multi-row ON CONFLICT DO NOTHING needs an explicit conflict target; targetless DO NOTHING can arbitrate different unique or exclusion constraints",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "export const other = () => query(`",
+          "target": "targetless-arbiter"
+        },
+        {
+          "file": "src/insert.ts",
+          "line": 24,
+          "message": "multi-row ON CONFLICT DO NOTHING needs an explicit conflict target; targetless DO NOTHING can arbitrate different unique or exclusion constraints",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "export const dotted = () => query(`",
+          "target": "targetless-arbiter"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-conflict-ordering"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "single_row_lookalike": {
     "exitCode": 1,
     "report": {

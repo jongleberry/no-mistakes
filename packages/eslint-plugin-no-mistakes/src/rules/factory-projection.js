@@ -13,10 +13,10 @@ function projection(id, context) {
   return path;
 }
 
-function moduleMatch(target, source, name, path, exporting) {
+function moduleMatch(target, source, name, path, exporting, excluded) {
   if (source !== target.source) return false;
   if (name === "*" || (name === "default" && path.length)) {
-    if (!path.length) return exporting;
+    if (!path.length) return exporting && target.factories.some((name) => !excluded?.has(name));
     if (path[0] === "default" && path.length === 2) return target.factories.includes(path[1]);
     return path.length === 1 && target.factories.includes(path[0]);
   }
@@ -46,14 +46,55 @@ function defaultValue(context, ref) {
   if (pattern.type !== "AssignmentPattern") return;
   const input = unwrap(ref.writeExpr);
   const field = pattern.parent;
+  let supplied;
+  if (input.type === "ArrayExpression" && field.type === "ArrayPattern") {
+    const index = field.elements.indexOf(pattern);
+    if (!input.elements.slice(0, index).some((item) => item?.type === "SpreadElement"))
+      supplied = input.elements[index];
+  }
   if (input.type === "ObjectExpression" && field.type === "Property") {
     const name = key(context, field);
     const last = input.properties.findLast(
       (prop) => prop.type === "SpreadElement" || key(context, prop) === name,
     );
-    if (last?.type === "Property" && unwrap(last.value).type === "Literal") return;
+    if (name != null && last?.type === "Property") supplied = last.value;
   }
+  if (
+    [
+      "Literal",
+      "FunctionExpression",
+      "ArrowFunctionExpression",
+      "ClassExpression",
+      "ObjectExpression",
+      "ArrayExpression",
+      "NewExpression",
+      "TemplateLiteral",
+    ].includes(unwrap(supplied)?.type)
+  )
+    return;
   return pattern.right;
 }
 
-module.exports = { projection, moduleMatch, guardLiteral, defaultValue };
+function traceObject(context, value, path, exporting, excluded, trace) {
+  const [head, ...tail] = path;
+  // A spread contributes only keys not replaced to its right.
+  const whole = exporting && !path.length;
+  const hidden = new Set(excluded);
+  for (let i = value.properties.length - 1; i >= 0; i--) {
+    const prop = value.properties[i];
+    if (prop.type === "SpreadElement") {
+      if (trace(prop.argument, path, hidden)) return true;
+      continue;
+    }
+    const name = key(context, prop);
+    if (!whole) {
+      if (head != null && name === head) return trace(prop.value, tail);
+    } else if (!hidden.has(name)) {
+      if (trace(prop.value, tail, null)) return true;
+      if (name != null) hidden.add(name);
+    }
+  }
+  return false;
+}
+
+module.exports = { traceObject, projection, moduleMatch, guardLiteral, defaultValue };

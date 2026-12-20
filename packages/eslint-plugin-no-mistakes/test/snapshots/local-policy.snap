@@ -1,4 +1,33 @@
 {
+  "overrides.ts": [
+    [
+      6,
+      1,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      8,
+      14,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      9,
+      14,
+      "Invoke or export this factory only from its owner."
+    ]
+  ],
+  "defaults.ts": [
+    [
+      7,
+      1,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      9,
+      1,
+      "Invoke or export this factory only from its owner."
+    ]
+  ],
   "bolt.ts": [
     [
       2,

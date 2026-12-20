@@ -5,7 +5,13 @@ const { binding, staticValue, key, imported, globalName, unwrap } = require("./l
 const { selectedReturn } = require("./factory-paths");
 const { reachingWrites } = require("./factory-writes");
 
-const { projection, moduleMatch, guardLiteral, defaultValue } = require("./factory-projection");
+const {
+  traceObject,
+  projection,
+  moduleMatch,
+  guardLiteral,
+  defaultValue,
+} = require("./factory-projection");
 
 // Trace a requested property path backwards. A call marker consumes one wrapper
 // return, keeping a factory's result distinct from the factory itself.
@@ -71,7 +77,8 @@ function traceFactory(context, target, returns, node, exporting, writes) {
           return (
             origin?.name === "createRequire" && ["module", "node:module"].includes(origin.source)
           );
-        if (origin && moduleMatch(target, origin.source, origin.name, path, exporting)) return true;
+        if (origin && moduleMatch(target, origin.source, origin.name, path, exporting, excluded))
+          return true;
         if (def.type === "FunctionName" && trace(def.node, path)) return true;
       }
     }
@@ -102,7 +109,18 @@ function traceFactory(context, target, returns, node, exporting, writes) {
     ]);
   }
 
-  function trace(raw, path) {
+  let excluded;
+  function trace(raw, path, overrides = excluded) {
+    const previous = excluded;
+    excluded = overrides;
+    try {
+      return visit(raw, path);
+    } finally {
+      excluded = previous;
+    }
+  }
+
+  function visit(raw, path) {
     const value = unwrap(raw);
     if (!value || --budget < 0 || path.length > 32) return false;
     const [head, ...tail] = path;
@@ -132,7 +150,7 @@ function traceFactory(context, target, returns, node, exporting, writes) {
       case "MemberExpression":
         return trace(value.object, [key(context, value), ...path]);
       case "ImportExpression":
-        return moduleMatch(target, staticValue(value.source), "*", path, exporting);
+        return moduleMatch(target, staticValue(value.source), "*", path, exporting, excluded);
       case "CallExpression":
         return call(value, path);
       case "NewExpression":
@@ -140,12 +158,7 @@ function traceFactory(context, target, returns, node, exporting, writes) {
       case "ArrayExpression":
         return typeof head === "string" && trace(value.elements[head], tail);
       case "ObjectExpression":
-        return value.properties.some((prop) =>
-          prop.type === "SpreadElement"
-            ? trace(prop.argument, path)
-            : ((exporting && !path.length) || (head != null && key(context, prop) === head)) &&
-              trace(prop.value, tail),
-        );
+        return traceObject(context, value, path, exporting, excluded, trace);
       case "FunctionDeclaration":
       case "FunctionExpression":
       case "ArrowFunctionExpression":

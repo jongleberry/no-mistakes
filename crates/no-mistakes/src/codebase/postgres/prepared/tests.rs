@@ -459,3 +459,29 @@ fn fragment_demand_is_explicit_and_equal_text_shares_a_statement_projection() {
         .postgres_fragments(&root.join("absent.ts"), &profile)
         .is_err());
 }
+
+#[test]
+fn held_client_preserves_read_failure_after_inventory() {
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/rules/postgres-held-client-imported-calls/fixture/native-sqlx"),
+    );
+    let missing = root.join("src/disappeared.rs");
+    let files = vec![root.join("src/lib.rs"), missing.clone()];
+    let sources = crate::codebase::rules::source_store_for_files(&files);
+    let facts =
+        crate::codebase::check_facts::collect_check_facts_with_graph_files_playwright_and_sources(
+            &root,
+            files,
+            Vec::new(),
+            CheckFactPlan {
+                postgres_held: true,
+                ..Default::default()
+            },
+            None,
+            sources,
+        );
+    assert!(facts.postgres().held[&missing]
+        .as_ref()
+        .is_err_and(|error| error.contains("Could not read Rust source")));
+}

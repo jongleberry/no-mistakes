@@ -14,6 +14,21 @@ fn owned(expr: &Expr) -> Option<String> {
     p.path.get_ident().map(ToString::to_string)
 }
 
+fn dropped_owner(expr: &Expr) -> Option<String> {
+    let Expr::Call(call) = expr else { return None };
+    let Expr::Path(path) = &*call.func else {
+        return None;
+    };
+    let parts = path.path.segments.iter().map(|s| s.ident.to_string());
+    if path.path.is_ident("drop")
+        || parts.clone().eq(["mem", "drop"])
+        || parts.eq(["std", "mem", "drop"])
+    {
+        return owned(call.args.first()?);
+    }
+    None
+}
+
 fn name(expr: &Expr) -> Option<String> {
     match expr {
         Expr::Path(p) => Some(p.path.get_ident()?.to_string()),
@@ -40,7 +55,9 @@ fn acquire(expr: &Expr) -> Option<String> {
     name(&m.receiver)
 }
 
-fn pools(f: &ItemFn) -> BTreeMap<String, usize> {
+mod imports;
+
+fn pools(f: &ItemFn, imports: &BTreeSet<String>) -> BTreeMap<String, usize> {
     let mut result = BTreeMap::new();
     for (i, arg) in f.sig.inputs.iter().enumerate() {
         let FnArg::Typed(arg) = arg else { continue };
@@ -50,8 +67,13 @@ fn pools(f: &ItemFn) -> BTreeMap<String, usize> {
             ty => ty,
         };
         if let Type::Path(p) = ty {
-            let mut parts = p.path.segments.iter().map(|s| s.ident.to_string());
-            if parts.by_ref().eq(["sqlx", "PgPool"]) {
+            let parts = p.path.segments.iter().map(|s| s.ident.to_string());
+            if parts.clone().eq(["sqlx", "PgPool"])
+                || parts.eq(["sqlx", "postgres", "PgPool"])
+                || p.path
+                    .get_ident()
+                    .is_some_and(|id| imports.contains(&id.to_string()))
+            {
                 result.insert(id.ident.to_string(), i);
             }
         }
@@ -73,13 +95,14 @@ fn statement(stmt: &Stmt) -> Option<(Option<String>, &Expr)> {
 }
 
 pub(super) fn collect(file: &syn::File) -> Vec<Site> {
+    let imports = imports::pool_names(file);
     let functions = file.items.iter().filter_map(|item| match item {
         Item::Fn(f) => Some(f),
         _ => None,
     });
     let mut helpers = BTreeMap::new();
     for f in functions.clone() {
-        let params = pools(f);
+        let params = pools(f, &imports);
         if let Some(index) = f
             .block
             .stmts
@@ -93,7 +116,7 @@ pub(super) fn collect(file: &syn::File) -> Vec<Site> {
     }
     let mut sites = Vec::new();
     for f in functions {
-        let mut params = pools(f);
+        let mut params = pools(f, &imports);
         let mut aliases = helpers.clone();
         let mut handles = BTreeMap::new();
         let mut held = BTreeMap::new();
@@ -101,28 +124,18 @@ pub(super) fn collect(file: &syn::File) -> Vec<Site> {
             let Some((binding, e)) = statement(stmt) else {
                 continue;
             };
-            if matches!(e, Expr::Return(_)) {
-                break;
-            }
-            if let Expr::Call(call) = e {
-                if let Expr::Path(path) = &*call.func {
-                    if path
-                        .path
-                        .segments
-                        .iter()
-                        .map(|s| s.ident.to_string())
-                        .eq(["std", "mem", "drop"])
-                    {
-                        if let Some(key) = call
-                            .args
-                            .first()
-                            .and_then(owned)
-                            .and_then(|n| handles.remove(&n))
-                        {
-                            held.remove(&key);
-                        }
-                    }
+            let returning = matches!(e, Expr::Return(_));
+            let e = match e {
+                Expr::Return(ret) => {
+                    let Some(value) = ret.expr.as_deref() else {
+                        break;
+                    };
+                    value
                 }
+                _ => e,
+            };
+            if let Some(key) = dropped_owner(e).and_then(|n| handles.remove(&n)) {
+                held.remove(&key);
             }
             let pool = acquire(e).and_then(|p| params.get(&p).copied());
             if !held.is_empty() {
@@ -137,6 +150,9 @@ pub(super) fn collect(file: &syn::File) -> Vec<Site> {
                         sites.push(site);
                     }
                 }
+            }
+            if returning {
+                break;
             }
             if let Some(b) = binding {
                 let source = name(e);

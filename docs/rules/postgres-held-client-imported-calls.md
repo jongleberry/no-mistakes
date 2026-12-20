@@ -306,6 +306,7 @@ stale entries as `unused-allow-entry`.
 A second awaited acquisition through the same SQLx `PgPool` parameter
 can exhaust the pool even when a local helper performs the checkout.
 Moving the first connection keeps it checked out. Dropping a reference
-leaves the connection held. An unconditional `std::mem::drop(client)`
+leaves the connection held. An unconditional `drop(client)`, `mem::drop(client)` or `std::mem::drop(client)`
 on the owner ends the hold, while a conditional drop can leave it live.
 A different pool parameter alone gives no evidence of a shared pool.
+The rule recognizes qualified and explicitly imported SQLx pool types, including renamed imports. An awaited return expression runs while the connection is still held.

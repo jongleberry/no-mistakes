@@ -76,6 +76,25 @@ pub(crate) fn check(
             let Some(sites) = facts.postgres().held.get(&path) else {
                 continue;
             };
+            let sites = match sites {
+                Ok(sites) => sites,
+                Err(error) => {
+                    diagnostics.unanalyzable(
+                        config.effective_rule_analysis(application)?.unanalyzable,
+                        no_mistakes_rule_kernel::finding::RuleFinding {
+                            rule: RULE_ID.into(),
+                            file: crate::codebase::ts_source::relative_slash_path(&root, &path),
+                            line: 1,
+                            message: error.clone(),
+                            import: None,
+                            target: Some("unanalyzable".into()),
+                            causes: Vec::new(),
+                            uncovered_lines: Vec::new(),
+                        },
+                    );
+                    continue;
+                }
+            };
             for site in sites {
                 let (target, body) = match &site.external {
                     Some(module) if compiled.is_external_module(module) && !options.allow_modules.contains(module) =>

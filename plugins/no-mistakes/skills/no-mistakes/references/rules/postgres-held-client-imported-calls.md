@@ -420,3 +420,10 @@ awaiting another acquisition. List external crate names under
 `externalModules`. The Rust projection inspects top-level statements
 and same-file functions whose first statement awaits acquisition.
 Nested control flow and cross-file helpers are outside this projection.
+
+Use `sqlx::PgPool`, `sqlx::postgres::PgPool` or an explicit file-level
+import of either type, including an alias. Release the owner with
+`drop(client)`, `mem::drop(client)` or `std::mem::drop(client)` before
+returning an awaited call. Dropping a reference keeps the hold live.
+For an unanalyzable Rust file, restore read access or fix the syntax
+and run the check again.

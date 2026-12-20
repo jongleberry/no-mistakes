@@ -31,7 +31,7 @@ pub(super) fn collect(
         let source = std::cell::LazyCell::new(|| sources.read_source_path(path));
         let rust = std::cell::OnceCell::new();
         if plan.postgres_held && extension == Some("rs") {
-            prepare_held(path, source.as_deref().ok(), &rust, out);
+            prepare_held(path, source.as_deref(), &rust, out);
         }
         let non_ts_calls = std::cell::OnceCell::new();
         let rel = crate::codebase::ts_source::relative_slash_path(root, path);
@@ -177,12 +177,18 @@ pub(super) fn collect(
 
 fn prepare_held(
     path: &Path,
-    source: Option<&str>,
+    source: Result<&str, &Arc<std::io::Error>>,
     parsed: &std::cell::OnceCell<syn::Result<syn::File>>,
     out: &mut PreparedPostgresFacts,
 ) {
-    let Some(source) = source else { return };
-    if let Ok(file) = parsed.get_or_init(|| syn::parse_file(source)) {
-        out.held.insert(path.to_owned(), super::held::collect(file));
-    }
+    let sites = source
+        .map_err(|error| format!("Could not read Rust source: {error}"))
+        .and_then(|text| {
+            parsed
+                .get_or_init(|| syn::parse_file(text))
+                .as_ref()
+                .map(super::held::collect)
+                .map_err(|error| format!("Could not parse Rust source: {error}"))
+        });
+    out.held.insert(path.to_owned(), sites);
 }

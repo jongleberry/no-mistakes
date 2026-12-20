@@ -69,6 +69,10 @@ pub fn prepare_rust_scans(
 }
 
 impl RustScans {
+    pub(crate) fn is_empty(&self) -> bool {
+        self.files.is_empty()
+    }
+
     pub(crate) fn project(
         &self,
         file: &Path,

@@ -1,5 +1,6 @@
 mod close;
 use super::derived::{self, Ctx, Vals};
+use super::export_trust;
 use super::rows::rows;
 use super::uses::Uses;
 use super::{
@@ -58,7 +59,9 @@ impl ScopeVisitor<'_> {
                     }
                 } else if let Expression::ArrayExpression(array) = init {
                     let name = name.name.to_string();
-                    if matches!(stmt, Statement::ExportDeclaration(_)) {
+                    if matches!(stmt, Statement::ExportDeclaration(_))
+                        && !(domains.trust_exports && export_trust::literal_as_const(item))
+                    {
                         domains.exported.insert(name.clone());
                     }
                     let narrow = item.type_annotation.is_none()

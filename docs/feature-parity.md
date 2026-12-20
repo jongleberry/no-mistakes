@@ -492,8 +492,15 @@ v1 is the Swift/.NET bar plus the named key feature for each stack: a module
 graph, `tests plan`, and either HTTP routes or queues. SwiftPM and NuGet
 dependency artifacts participate in semantic native test planning. `symbols`,
 `call-sites`, and `dead-exports` answer from those language facts for Swift,
-.NET, Python, Go, Rust, Rails, PHP, Java, Kotlin, Elixir, and Dart. Symbols use
-declaration locations, and call sites use one row per proven referencing file.
+.NET, Python, Go, Rust, Rails, PHP, Java, Kotlin, Elixir, and Dart across the
+CLI, standalone N-API, and batched `analyzeProject()`. Symbols use declaration
+locations, and call sites use one row per proven referencing file. For Rust,
+Swift, and .NET, `symbols` reports accurate declaration kinds (supporting
+`--kind` filtering), masks string literals so literal text never creates false
+references, extracts lowercase function/method/call references (plus Rust
+`pub const`/`pub static`/`pub use`/`macro_rules!`, Swift `macro`, and C#
+`delegate`/members), and supports `symbols --mode signature-impact`. `effects`
+explicitly rejects non-TS/JS entry files.
 Playwright, React, Next.js fetches, and applying every rule family to every language it
 can (for example the PostgreSQL rules over SQL in Rust code, tracked in
 [#4740](https://github.com/jongleberry/no-mistakes/issues/4740)) are later work. There are no
@@ -629,7 +636,9 @@ graphs. Use `dependents --relationship <lang>` for those.
 `symbols`, `exports-of`, `dead-exports`, and `call-sites`. For Swift, .NET,
 Python, Go, Rust, Rails, PHP, Java, Kotlin, Elixir, and Dart, `symbols`,
 `call-sites`, and `dead-exports` answer from the same language reference facts
-that build the canonical graph. `exports-of` and `importers` stay TypeScript.
+that build the canonical graph across CLI, N-API, and batched `analyzeProject()`.
+Rust, Swift, and .NET emit accurate declaration kinds for `--kind` filtering and
+support `--mode signature-impact`. `exports-of` and `importers` stay TypeScript.
 Dedicated language CLIs are later work.
 
 **Test impact.** `tests plan`, `tests why`, `tests impact`, and
@@ -938,8 +947,11 @@ identity.
 Rust v1 is a language frontend at the Swift/.NET bar: configured
 `tests.rust.packages` emit `rust-use` / `rust-mod` / `rust-package` edges,
 `tests plan cargo` selects crate tests, and static Axum / Actix / Rocket
-registrations emit `route` edges. `symbols`, `call-sites`, and `dead-exports`
-answer from those `rust-use` facts. `Cargo.lock` diffs participate in
+registrations emit `route` edges. `symbols`, `call-sites`, `dead-exports`,
+and `symbols --mode signature-impact` answer from `syn`-backed declarations and
+references (with syntax-masked fallback when a file fails to parse), covering
+lowercase `pub fn`, `pub const`, `pub static`, `pub use`, and `macro_rules!`
+while excluding string literals and doc comments. `Cargo.lock` diffs participate in
 `lockfile diff`. PostgreSQL rules over SQL in Rust code
 ([#4740](https://github.com/jongleberry/no-mistakes/issues/4740)) are later work.
 There is no dedicated `no-mistakes rust` CLI.

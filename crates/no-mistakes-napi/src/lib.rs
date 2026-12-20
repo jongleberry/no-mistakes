@@ -170,6 +170,8 @@ mod moved_http_parity_tests;
 #[cfg(test)]
 mod moved_parity_tests;
 #[cfg(test)]
+mod non_ts_analyze_project_tests;
+#[cfg(test)]
 mod postgres_catalog_parity_tests;
 #[cfg(test)]
 mod rule_parity_tests;

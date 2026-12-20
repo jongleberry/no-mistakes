@@ -1,16 +1,17 @@
-use crate::codebase::lang_frontends::declaration_lines::{
-    declaration_lines, declaration_matches, DeclarationLines,
-};
+use crate::codebase::lang_frontends::declaration_lines::unzip_declaration_records;
 use std::path::Path;
 
 mod aliases;
+mod extract;
 mod patterns;
 mod test_declarations;
+use extract::{extract_declarations, extract_references};
+#[cfg(test)]
 use patterns::{
-    swift_declaration_regex, swift_endpoint_path_regex, swift_function_regex, swift_import_regex,
-    swift_interpolation_regex, swift_property_regex, swift_reference_keywords,
+    swift_declaration_regex, swift_function_regex, swift_property_regex, swift_reference_keywords,
     swift_reference_regex,
 };
+use patterns::{swift_endpoint_path_regex, swift_import_regex, swift_interpolation_regex};
 
 use super::SwiftFileFacts;
 
@@ -21,9 +22,9 @@ pub(super) fn parse_swift_file_with_sources(
 ) -> Option<SwiftFileFacts> {
     let source = crate::codebase::ts_source::SourceStore::read_optional(sources, path)?;
     let stripped = strip_comments(&source);
-    let declaration_lines =
-        extract_declarations(&crate::codebase::rules::swift_declaration_mask(&source));
-    let (declarations, declaration_lines) = declaration_lines.into_iter().unzip();
+    let code_mask = crate::codebase::rules::swift_code_mask(&source);
+    let records = extract_declarations(&crate::codebase::rules::swift_declaration_mask(&source));
+    let (declarations, declaration_lines, declaration_kinds) = unzip_declaration_records(records);
     let test_target = target.as_ref().is_some_and(|(_, test)| *test);
     let mut file = SwiftFileFacts {
         path: path.to_path_buf(),
@@ -31,7 +32,8 @@ pub(super) fn parse_swift_file_with_sources(
         imports: extract_imports(&stripped),
         declarations,
         declaration_lines,
-        references: extract_references(&stripped),
+        declaration_kinds,
+        references: extract_references(&code_mask),
         endpoint_paths: extract_endpoint_paths(&stripped),
         ..Default::default()
     };
@@ -107,32 +109,6 @@ fn extract_imports(source: &str) -> Vec<String> {
         swift_import_regex()
             .captures_iter(source)
             .filter_map(|cap| cap.get(1).map(|m| m.as_str().to_string())),
-    )
-}
-
-fn extract_declarations(source: &str) -> DeclarationLines {
-    let patterns = [
-        swift_declaration_regex(),
-        swift_function_regex(),
-        swift_property_regex(),
-    ];
-    declaration_lines(
-        source,
-        patterns
-            .into_iter()
-            .flat_map(|pattern| declaration_matches(source, pattern)),
-    )
-}
-
-fn extract_references(source: &str) -> Vec<String> {
-    let keywords = swift_reference_keywords();
-    sorted_unique(
-        swift_reference_regex()
-            .captures_iter(source)
-            .filter_map(|cap| {
-                let raw = cap.get(0)?.as_str().trim_start_matches('.');
-                (!keywords.contains(raw)).then(|| raw.to_string())
-            }),
     )
 }
 

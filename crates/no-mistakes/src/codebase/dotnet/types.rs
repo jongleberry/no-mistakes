@@ -1,7 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::PathBuf;
 
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
 pub(crate) struct DotnetConfigProject {
     pub name: String,
     pub project: String,
@@ -39,6 +39,7 @@ pub(crate) struct DotnetFileFacts {
     pub usings: Vec<String>,
     pub declarations: Vec<String>,
     pub declaration_lines: Vec<u32>,
+    pub declaration_kinds: Vec<&'static str>,
     pub references: Vec<String>,
     pub has_test_methods: bool,
     pub test_classes: BTreeSet<String>,
@@ -57,6 +58,7 @@ pub(crate) struct DotnetFactMap {
     pub files: BTreeMap<PathBuf, DotnetFileFacts>,
     pub files_by_namespace: HashMap<String, BTreeSet<PathBuf>>,
     pub declarations: HashMap<String, BTreeSet<PathBuf>>,
+    pub symbol_declarations: HashMap<String, BTreeSet<PathBuf>>,
     pub methods: HashMap<String, BTreeSet<PathBuf>>,
     pub files_by_project: HashMap<PathBuf, BTreeSet<PathBuf>>,
     pub unread_files: BTreeSet<PathBuf>,

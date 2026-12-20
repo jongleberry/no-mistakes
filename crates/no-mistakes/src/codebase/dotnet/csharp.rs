@@ -1,4 +1,4 @@
-use crate::codebase::lang_frontends::declaration_lines::named_declarations;
+use crate::codebase::lang_frontends::declaration_lines::unzip_declaration_records;
 use regex::Regex;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -6,6 +6,7 @@ use std::sync::OnceLock;
 
 use super::{
     csharp_attributes::collect_attribute_flags,
+    csharp_declarations::{extract_csharp_declarations, mask_csharp_declaration_names},
     csharp_http,
     csharp_strip::{strip_comments_and_strings, strip_comments_keep_strings},
     DotnetFileFacts,
@@ -20,8 +21,9 @@ pub(crate) fn parse_csharp_file_with_sources(
     let stripped = strip_comments_and_strings(&source);
     let kept = strip_comments_keep_strings(&source);
     let declarations_source = crate::codebase::rules::csharp_code_mask(&source);
-    let declaration_lines = named_declarations(&declarations_source, csharp_declaration_regex());
-    let (declarations, declaration_lines) = declaration_lines.into_iter().unzip();
+    let (declarations, declaration_lines, declaration_kinds) =
+        unzip_declaration_records(extract_csharp_declarations(&declarations_source));
+    let refs_source = mask_csharp_declaration_names(&stripped);
     let attributes = collect_attribute_flags(&source);
     let mut file = DotnetFileFacts {
         path: path.to_path_buf(),
@@ -31,7 +33,8 @@ pub(crate) fn parse_csharp_file_with_sources(
         usings: extract_usings(&stripped),
         declarations,
         declaration_lines,
-        references: extract_references(&stripped),
+        declaration_kinds,
+        references: extract_references(&refs_source),
         has_test_methods: false,
         test_classes: Default::default(),
         filter_blocker: attributes.filter_blocker,
@@ -108,6 +111,7 @@ static CSHARP_FILE_NAMESPACE_REGEX: OnceLock<Regex> = OnceLock::new();
 static CSHARP_BLOCK_NAMESPACE_REGEX: OnceLock<Regex> = OnceLock::new();
 static CSHARP_USING_REGEX: OnceLock<Regex> = OnceLock::new();
 static CSHARP_METHOD_REGEX: OnceLock<Regex> = OnceLock::new();
+#[cfg(test)]
 static CSHARP_DECLARATION_REGEX: OnceLock<Regex> = OnceLock::new();
 static CSHARP_REFERENCE_REGEX: OnceLock<Regex> = OnceLock::new();
 static CSHARP_REFERENCE_KEYWORDS: OnceLock<HashSet<&'static str>> = OnceLock::new();
@@ -138,6 +142,7 @@ fn csharp_method_regex() -> &'static Regex {
     })
 }
 
+#[cfg(test)]
 pub(super) fn csharp_declaration_regex() -> &'static Regex {
     CSHARP_DECLARATION_REGEX.get_or_init(|| {
         Regex::new(r"\b(?:(?:public|internal|private|protected|sealed|abstract|static|partial|readonly|record)\s+)*(?:class|struct|interface|enum|record)\s+([A-Za-z_][A-Za-z0-9_]*)")

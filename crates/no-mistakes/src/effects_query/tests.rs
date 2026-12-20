@@ -447,3 +447,35 @@ fn effects_project_legacy_source_callers_from_canonical_calls() {
     assert_eq!(caller_at(52), Some(Some("wrappedOwner".to_string())));
     assert_eq!(caller_at(56), Some(Some("boundOwner".to_string())));
 }
+
+#[test]
+fn non_ts_entries_are_rejected_and_ts_entry_succeeds() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/lang-frontends/non-ts-symbols");
+    for (entry, lang) in [
+        ("rustpkg/src/lib.rs", "rust"),
+        ("swift/Sources/App/Greeter.swift", "swift"),
+        ("dotnet/App/Greeter.cs", "dotnet"),
+    ] {
+        let err = run(&root, None, None, "telemetry", Path::new(entry), &[], None)
+            .unwrap_err()
+            .to_string();
+        assert!(
+            err.contains("effects only analyzes TypeScript/JavaScript entry files")
+                && err.contains(lang),
+            "{entry}: {err}"
+        );
+    }
+    let ok = run(
+        &root,
+        None,
+        None,
+        "telemetry",
+        Path::new("ts/entry.ts"),
+        &[],
+        None,
+    )
+    .unwrap();
+    assert_eq!(ok.call_sites.len(), 1);
+    assert_eq!(ok.call_sites[0].callee, "recordMetric");
+}

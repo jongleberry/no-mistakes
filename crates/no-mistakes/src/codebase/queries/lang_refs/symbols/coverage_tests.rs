@@ -161,7 +161,7 @@ fn missing_declaration_and_import_names_are_skipped() {
             .unwrap();
     view.declarations.push("MissingDecl".to_string());
     view.imports.push("not.in.source".to_string());
-    let output = file_output(&view, true, true, true);
+    let output = file_output(&view, true, true, &[]);
     assert!(
         output.exports.iter().all(|row| row.name != "MissingDecl")
             && output

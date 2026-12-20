@@ -20,9 +20,9 @@ fn dotnet_is_configured_from_solutions_when_projects_are_empty() {
     );
     assert_eq!(
         (
-            configured(&empty, &Frontend::Dotnet),
-            configured(&solutions, &Frontend::Dotnet),
-            configured(&projects, &Frontend::Dotnet),
+            configured(&empty, Frontend::Dotnet),
+            configured(&solutions, Frontend::Dotnet),
+            configured(&projects, Frontend::Dotnet),
         ),
         (false, true, true)
     );

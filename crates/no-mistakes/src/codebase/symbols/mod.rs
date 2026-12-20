@@ -36,6 +36,11 @@ mod impact {
     include!("impact.rs");
 }
 
+pub(crate) use impact::{
+    write_report as write_signature_impact_report, CallerEntry, ImpactWarning,
+    SignatureImpactReport, SymbolLocation, TestSuggestion,
+};
+
 pub fn signature_impact_graph_plan() -> crate::codebase::dependencies::graph::GraphBuildPlan {
     impact::signature_impact_graph_plan()
 }

@@ -26,10 +26,11 @@ mod partition;
 mod php;
 mod python;
 mod ruby;
-mod rust_lifetimes;
 mod rustlang;
 mod syntax_mask;
-pub(crate) use rust_lifetimes::mask_rust_lifetimes;
+pub(crate) fn mask_rust_code(source: &str) -> String {
+    syntax_mask::rust(source)
+}
 mod strip;
 pub(crate) use strip::{mask_strings, strip_comments_keep_strings};
 

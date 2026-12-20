@@ -1,0 +1,19 @@
+tests:
+  rust:
+    packages:
+      - rustpkg
+  swift:
+    packages:
+      - swift
+  dotnet:
+    projects:
+      app:
+        project: dotnet/App/App.csproj
+      tests:
+        project: dotnet/App.Tests/App.Tests.csproj
+        test: true
+effects:
+  telemetry:
+    categories:
+      metric:
+        - recordMetric

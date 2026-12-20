@@ -2,6 +2,7 @@ mod central_packages;
 mod config;
 mod csharp;
 mod csharp_attributes;
+mod csharp_declarations;
 mod csharp_http;
 mod csharp_strip;
 mod dependency_diff;
@@ -142,18 +143,14 @@ fn index_file(facts: &mut DotnetFactMap, file: DotnetFileFacts) {
             .or_default()
             .insert(file.path.clone());
     }
-    for declaration in &file.declarations {
-        facts
-            .declarations
-            .entry(declaration.clone())
-            .or_default()
-            .insert(file.path.clone());
-        if let Some(namespace) = &file.namespace {
-            facts
-                .declarations
-                .entry(format!("{namespace}.{declaration}"))
-                .or_default()
-                .insert(file.path.clone());
+    let kinds = &file.declaration_kinds;
+    for (index, declaration) in file.declarations.iter().enumerate() {
+        let kind = kinds.get(index).copied().unwrap_or("declaration");
+        insert_decl(&mut facts.symbol_declarations, &file, declaration);
+        if kinds.is_empty()
+            || matches!(kind, "class" | "struct" | "interface" | "enum" | "delegate")
+        {
+            insert_decl(&mut facts.declarations, &file, declaration);
         }
     }
     for method in &file.methods {
@@ -164,6 +161,21 @@ fn index_file(facts: &mut DotnetFactMap, file: DotnetFileFacts) {
             .insert(file.path.clone());
     }
     facts.files.insert(file.path.clone(), file);
+}
+
+fn insert_decl(
+    map: &mut std::collections::HashMap<String, BTreeSet<PathBuf>>,
+    file: &DotnetFileFacts,
+    declaration: &str,
+) {
+    map.entry(declaration.to_string())
+        .or_default()
+        .insert(file.path.clone());
+    if let Some(namespace) = &file.namespace {
+        map.entry(format!("{namespace}.{declaration}"))
+            .or_default()
+            .insert(file.path.clone());
+    }
 }
 
 pub(super) fn normalize_path(path: &Path) -> PathBuf {

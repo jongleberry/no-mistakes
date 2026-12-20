@@ -42,6 +42,37 @@ impl ReferenceFacts<'_> {
             Self::Dotnet(facts) => dotnet_name_files(facts, declaration, name, linked),
         }
     }
+
+    pub(crate) fn reverse_adjacency(&self) -> HashMap<PathBuf, BTreeSet<PathBuf>> {
+        let mut edges = Vec::new();
+        let interner = PathInterner::new();
+        match self {
+            Self::Lang(facts, import_kind, ref_kind) => {
+                emit_lang_edges(facts, *import_kind, *ref_kind, &mut edges, &interner, None);
+                if *ref_kind == EdgeKind::RustUse {
+                    emit_mod_edges(facts, EdgeKind::RustMod, &mut edges, &interner);
+                }
+            }
+            Self::Swift(facts) => {
+                collect_swift_import_edges(facts, &mut edges, &interner);
+                collect_swift_reference_edges(facts, &mut edges, &interner);
+            }
+            Self::Dotnet(facts) => {
+                collect_dotnet_using_edges(facts, &mut edges, &interner);
+                collect_dotnet_reference_edges(facts, &mut edges, &interner);
+            }
+        }
+        let mut reverse: HashMap<PathBuf, BTreeSet<PathBuf>> = HashMap::new();
+        for (from, to, _) in edges {
+            if let (Some(from_path), Some(to_path)) = (from.as_file(), to.as_file()) {
+                reverse
+                    .entry(to_path.to_path_buf())
+                    .or_default()
+                    .insert(from_path.to_path_buf());
+            }
+        }
+        reverse
+    }
 }
 
 fn lang_name_files(
@@ -91,7 +122,9 @@ fn swift_name_files(
             continue;
         }
         let allowed = swift_allowed_roots(facts, file);
-        if allowed.iter().any(|root| declaration.starts_with(root)) {
+        if allowed.iter().any(|root| declaration.starts_with(root))
+            && swift_target_visible(facts, file, declaration)
+        {
             sources.insert(file.path.clone());
         }
     }
@@ -105,20 +138,28 @@ fn dotnet_name_files(
     linked: &BTreeSet<PathBuf>,
 ) -> BTreeSet<PathBuf> {
     let mut sources = BTreeSet::new();
-    if !facts
-        .declarations
+    let Some(targets) = facts
+        .symbol_declarations
         .get(name)
-        .is_some_and(|paths| paths.contains(declaration))
-    {
+        .or_else(|| facts.declarations.get(name))
+    else {
+        return sources;
+    };
+    if !targets.contains(declaration) {
         return sources;
     }
-    for file in linked.iter().filter_map(|path| facts.files.get(path)) {
+    let candidates: Box<dyn Iterator<Item = &crate::codebase::dotnet::DotnetFileFacts>> =
+        if facts.declarations.contains_key(name) {
+            Box::new(linked.iter().filter_map(|path| facts.files.get(path)))
+        } else {
+            Box::new(facts.files.values())
+        };
+    for file in candidates {
         if file.path == declaration || !file.references.iter().any(|item| item == name) {
             continue;
         }
         let allowed = dotnet_file_scope(facts, file);
-        let targets = facts.declarations.get(name).cloned().unwrap_or_default();
-        if scoped_dotnet_target_files(facts, &targets, &allowed).contains(declaration) {
+        if scoped_dotnet_target_files(facts, targets, &allowed).contains(declaration) {
             sources.insert(file.path.clone());
         }
     }

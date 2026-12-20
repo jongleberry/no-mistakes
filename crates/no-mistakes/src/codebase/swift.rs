@@ -5,6 +5,7 @@ mod source;
 mod target_membership;
 use target_membership::target_index;
 
+use crate::codebase::ts_source::SourceStore;
 use crate::invocation::check_timeout;
 use no_mistakes_invocation::RepoPath;
 use rayon::prelude::*;
@@ -57,6 +58,7 @@ pub(crate) struct SwiftFileFacts {
     pub imports: Vec<String>,
     pub declarations: Vec<String>,
     pub declaration_lines: Vec<u32>,
+    pub declaration_kinds: Vec<&'static str>,
     pub references: Vec<String>,
     pub helper_calls: Vec<String>,
     pub endpoint_paths: Vec<String>,
@@ -83,7 +85,7 @@ pub(crate) fn collect_swift_facts_with_sources(
     root: &Path,
     all_files: &[PathBuf],
     packages: &[String],
-    sources: Option<&crate::codebase::ts_source::SourceStore>,
+    sources: Option<&SourceStore>,
 ) -> SwiftFactMap {
     collect_projected_swift_facts(root, all_files, packages, sources, |_, _, _| {})
 }
@@ -94,7 +96,7 @@ pub(crate) fn collect_projected_swift_facts(
     root: &Path,
     all_files: &[PathBuf],
     packages: &[String],
-    sources: Option<&crate::codebase::ts_source::SourceStore>,
+    sources: Option<&SourceStore>,
     project: impl FnOnce(&mut [SwiftPackageFacts], &[PathBuf], &mut SwiftOwners),
 ) -> SwiftFactMap {
     #[cfg(any(test, feature = "test-instrumentation"))]
@@ -104,7 +106,7 @@ pub(crate) fn collect_projected_swift_facts(
     }
     let mut package_facts: Vec<SwiftPackageFacts> = packages
         .iter()
-        .take_while(|_| crate::invocation::check_timeout().is_ok())
+        .take_while(|_| check_timeout().is_ok())
         .filter_map(|package| parse_package(root, package, sources))
         .collect();
     if package_facts.is_empty() {
@@ -112,7 +114,7 @@ pub(crate) fn collect_projected_swift_facts(
     }
     let swift_files: Vec<PathBuf> = all_files
         .iter()
-        .take_while(|_| crate::invocation::check_timeout().is_ok())
+        .take_while(|_| check_timeout().is_ok())
         .filter(|path| {
             path.extension().and_then(|ext| ext.to_str()) == Some("swift")
                 && path.file_name().and_then(|name| name.to_str()) != Some("Package.swift")
@@ -128,12 +130,9 @@ pub(crate) fn collect_projected_swift_facts(
     let mut parsed: Vec<(PathBuf, Option<SwiftFileFacts>)> = swift_files
         .par_iter()
         .map(|path| {
-            check_timeout().ok().map(|()| {
-                (
-                    path.clone(),
-                    parse_swift_file_with_sources(path, target_by_file.get(path).cloned(), sources),
-                )
-            })
+            let facts =
+                parse_swift_file_with_sources(path, target_by_file.get(path).cloned(), sources);
+            check_timeout().ok().map(|()| (path.clone(), facts))
         })
         .while_some()
         .collect();
@@ -171,11 +170,11 @@ pub(crate) fn collect_projected_swift_facts(
 fn parse_package(
     root: &Path,
     package: &str,
-    sources: Option<&crate::codebase::ts_source::SourceStore>,
+    sources: Option<&SourceStore>,
 ) -> Option<SwiftPackageFacts> {
     let package_root = RepoPath::resolve_os_path(root, package.trim_end_matches(['/', '\\']));
     let manifest = package_root.join("Package.swift");
-    let source = crate::codebase::ts_source::SourceStore::read_optional(sources, &manifest)?;
+    let source = SourceStore::read_optional(sources, &manifest)?;
     let mut targets = BTreeMap::new();
     for target in parse_manifest_targets(&source) {
         targets.insert(target.name.clone(), target);

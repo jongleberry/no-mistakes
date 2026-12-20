@@ -169,6 +169,11 @@ pub(crate) fn parse_export_kind(value: &str) -> AnyhowResult<ExportKindArg> {
         "enum" => Ok(ExportKindArg::Enum),
         "default" => Ok(ExportKindArg::Default),
         "re-export" => Ok(ExportKindArg::ReExport),
+        "struct" => Ok(ExportKindArg::Struct),
+        "module" => Ok(ExportKindArg::Module),
+        "macro" => Ok(ExportKindArg::Macro),
+        "property" => Ok(ExportKindArg::Property),
+        "delegate" => Ok(ExportKindArg::Delegate),
         _ => bail!("unknown export kind: {value}"),
     }
 }

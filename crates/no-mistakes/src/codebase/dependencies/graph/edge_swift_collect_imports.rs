@@ -36,7 +36,10 @@ fn collect_swift_reference_edges(
             if let Some(target_files) = facts.declarations.get(reference) {
                 let target_files = target_files
                     .iter()
-                    .filter(|target| allowed_roots.iter().any(|root| target.starts_with(root)))
+                    .filter(|target| {
+                        allowed_roots.iter().any(|root| target.starts_with(root))
+                            && swift_target_visible(facts, file, target)
+                    })
                     .cloned()
                     .collect();
                 push_swift_file_edges(
@@ -49,6 +52,31 @@ fn collect_swift_reference_edges(
             }
         }
     }
+}
+
+fn swift_target_visible(
+    facts: &crate::codebase::swift::SwiftFactMap,
+    source: &crate::codebase::swift::SwiftFileFacts,
+    target: &Path,
+) -> bool {
+    let Some(target_file) = facts.files.get(target) else {
+        return true;
+    };
+    let Some(target_name) = target_file.target.as_deref() else {
+        return true;
+    };
+    let Some(target_pkg) = swift_owning_package(facts, target) else {
+        return true;
+    };
+    if !target_pkg.targets.get(target_name).is_some_and(|meta| meta.is_test) {
+        return true;
+    }
+    if source.target.as_deref() == Some(target_name) {
+        return true;
+    }
+    swift_owning_package(facts, &source.path)
+        .and_then(|pkg| source.target.as_deref().and_then(|name| pkg.targets.get(name)))
+        .is_some_and(|meta| meta.dependencies.iter().any(|dep| dep == target_name))
 }
 
 fn swift_allowed_roots(

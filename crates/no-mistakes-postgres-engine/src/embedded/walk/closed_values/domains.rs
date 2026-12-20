@@ -4,7 +4,7 @@ use crate::embedded::walk::domain_guards::DomainGuard;
 use crate::fx::{FxHashMap, FxHashSet};
 use derived::Vals;
 use destructure::binding_names;
-use no_mistakes_ts_facts::syntax_helpers::static_property_key_name;
+use no_mistakes_ts_facts::syntax_helpers::cooked_property_key_name;
 use oxc_ast::ast::{
     ArrayExpression, ArrayExpressionElement, BinaryOperator, BindingIdentifier, BindingPattern,
     CallExpression, Declaration, Expression, ForOfStatement, ForStatementLeft, FormalParameter,
@@ -45,6 +45,7 @@ struct RefinedDomain {
 }
 #[derive(Default)]
 pub(in crate::embedded::walk) struct Domains {
+    const_strings: FxHashMap<std::num::NonZeroU32, String>,
     // An entry proves the tuple shape. Its set lists fields widened by assertions.
     widened_fields: FxHashMap<String, FxHashSet<String>>,
     exported: FxHashSet<String>,
@@ -61,8 +62,7 @@ pub(in crate::embedded::walk) struct Domains {
     pub(in crate::embedded::walk) domain_guards: Vec<DomainGuard>,
     // The evaluated rows of every closed module-level const array.
     values: Vals,
-    // Names assigned anywhere in the file: an equality with one proves nothing.
-    reassigned: FxHashSet<String>,
+    reassigned: assigned::Assigned,
     missing: Vec<FxHashMap<String, String>>,
 }
 impl Domains {
@@ -174,7 +174,7 @@ impl ScopeVisitor<'_> {
     fn bind_row_pattern(&mut self, pattern: &BindingPattern<'_>, domain: Domain) {
         match pattern {
             BindingPattern::BindingIdentifier(binding) => {
-                self.domain_bind(binding.name.as_str(), domain)
+                self.domain_bind(binding.name.as_str(), domain);
             }
             BindingPattern::ObjectPattern(pattern) => self.bind_pattern_fields(pattern, &domain),
             _ => {}

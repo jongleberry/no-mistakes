@@ -111,6 +111,90 @@
       "Replace the member without reading its live value."
     ]
   ],
+  "kiln.ts": [
+    [
+      2,
+      37,
+      "Await each item in a serial loop."
+    ],
+    [
+      3,
+      37,
+      "Await each item in a serial loop."
+    ],
+    [
+      5,
+      24,
+      "Await each item in a serial loop."
+    ],
+    [
+      7,
+      24,
+      "Await each item in a serial loop."
+    ],
+    [
+      9,
+      22,
+      "Await each item in a serial loop."
+    ],
+    [
+      10,
+      38,
+      "Await each item in a serial loop."
+    ],
+    [
+      15,
+      33,
+      "Await each item in a serial loop."
+    ],
+    [
+      17,
+      30,
+      "Await each item in a serial loop."
+    ],
+    [
+      21,
+      24,
+      "Await each item in a serial loop."
+    ],
+    [
+      25,
+      24,
+      "Await each item in a serial loop."
+    ],
+    [
+      26,
+      24,
+      "Await each item in a serial loop."
+    ],
+    [
+      28,
+      42,
+      "Await each item in a serial loop."
+    ]
+  ],
+  "tiles.test.mts": [
+    [
+      2,
+      7,
+      "Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit."
+    ],
+    [
+      4,
+      3,
+      "Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit."
+    ],
+    [
+      5,
+      3,
+      "Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit."
+    ],
+    [
+      8,
+      12,
+      "Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit."
+    ]
+  ],
   "member-guards.ts": [
     [
       26,

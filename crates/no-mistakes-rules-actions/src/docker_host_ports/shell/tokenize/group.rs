@@ -2,7 +2,7 @@ use super::commands;
 use super::Tok;
 use crate::command_lex::heredoc::{self as shell_heredoc, CarriageReturn, Document, Operator};
 
-impl<'a> Tok<'a> {
+impl Tok<'_> {
     pub(super) fn capture_backtick(&mut self) -> bool {
         if self.ch() != '`' {
             return false;

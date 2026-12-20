@@ -54,7 +54,7 @@ fn rewrite_records_rewrites_every_container_variant() {
         let rewritten = rewrite(&value, &records);
         match (&value, &rewritten) {
             (Value::Promise(_), Value::Promise(inner)) => {
-                assert!(matches!(**inner, Value::Object(_)))
+                assert!(matches!(**inner, Value::Object(_)));
             }
             (Value::Evaluated(_, complete), Value::Evaluated(inner, rewritten_complete)) => {
                 assert_eq!(complete, rewritten_complete);
@@ -65,7 +65,7 @@ fn rewrite_records_rewrites_every_container_variant() {
             | (Value::Object(_), Value::Object(values))
             | (Value::Joined(_), Value::Joined(values))
             | (Value::Possible(_), Value::Possible(values)) => {
-                assert!(matches!(values[0], Value::Object(_)), "{label}")
+                assert!(matches!(values[0], Value::Object(_)), "{label}");
             }
             _ => panic!("{label} changed variant"),
         }

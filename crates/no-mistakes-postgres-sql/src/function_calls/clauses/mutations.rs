@@ -56,7 +56,7 @@ impl Roots {
                             ..
                         } => self.expr(value, Clause::Default),
                         AlterTableOperation::AddColumn { column_def, .. } => {
-                            self.defaults(std::slice::from_ref(column_def))
+                            self.defaults(std::slice::from_ref(column_def));
                         }
                         _ => {}
                     }

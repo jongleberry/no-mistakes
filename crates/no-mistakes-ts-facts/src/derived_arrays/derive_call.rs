@@ -152,7 +152,7 @@ fn derive_as(
             (_, Val::Bool(true)) => {
                 ctx.shared
                     .set(ctx.shared.get() || matches!(item, Val::Obj(_) | Val::Arr(_)));
-                out.push(item.clone())
+                out.push(item.clone());
             }
             (_, Val::Bool(false)) => {}
             _ => {

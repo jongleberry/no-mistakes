@@ -13,10 +13,10 @@ pub(super) const MSG_DIRECT_EXTERNAL: &str = "This awaited call runs while a poo
 pub(super) const MSG_SAME_FILE_POOL: &str = "This helper queries or connects on the held pool while a client from that pool is checked out. Pass the transaction client into the helper, or run it after the transaction finishes.";
 pub(super) const MSG_SAME_FILE_EXTERNAL: &str = "This helper performs an external call while a pooled client is checked out. Move the external call outside the transaction or release the client first.";
 
-pub(super) fn direct_hit<'a>(
+pub(super) fn direct_hit(
     project: &ProjectProjection,
     options: &CompiledOptions,
-    pools: &PoolResolver<'a>,
+    pools: &PoolResolver<'_>,
     file_id: FileId,
     site: &CallSite,
     held_pools: &[PoolId],

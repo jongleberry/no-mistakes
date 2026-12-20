@@ -42,7 +42,7 @@ fn idx(name: &str, columns: Vec<SqlIndexParam>) -> SqlCreateIndexMetadata {
     }
 }
 
-fn live<'a>(index: &'a SqlCreateIndexMetadata) -> redundancy::LiveIndex<'a> {
+fn live(index: &SqlCreateIndexMetadata) -> redundancy::LiveIndex<'_> {
     redundancy::LiveIndex {
         rel: "migrations/001.sql".to_string(),
         path: Path::new("migrations/001.sql"),

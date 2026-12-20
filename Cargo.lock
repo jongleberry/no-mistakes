@@ -1803,6 +1803,7 @@ dependencies = [
  "oxc_allocator",
  "oxc_parser",
  "oxc_span",
+ "oxc_syntax",
  "rayon",
  "regex",
  "rustc-hash",

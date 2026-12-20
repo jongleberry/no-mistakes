@@ -134,7 +134,7 @@ fn prepared_rule_resolves_each_specifier_and_load_kind_once_without_reparse() {
         .iter()
         .map(|finding| finding.target.as_deref().unwrap())
         .collect();
-    targets.sort();
+    targets.sort_unstable();
     assert_eq!(
         targets,
         vec![

@@ -95,10 +95,10 @@ impl ReceiverBindingOrigins {
                 let mut references = budget.output();
                 match &self.arena[id] {
                     Origin::Value(value) => {
-                        nested::write_receiver_references(value, path, &reads, &mut references)
+                        nested::write_receiver_references(value, path, &reads, &mut references);
                     }
                     Origin::SingleNamedField(value) => {
-                        self.append_single(value, path, &reads, &mut references)
+                        self.append_single(value, path, &reads, &mut references);
                     }
                     Origin::Either(..) => unreachable!("possible origins contain leaves only"),
                 }

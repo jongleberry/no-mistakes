@@ -30,7 +30,7 @@ pub(super) trait StatusAwareVisitor<'a>: Visit<'a> + Sized {
         self.visit_expression(&expression.left);
         let status = playwright_tests::status_for_if_branch(self.current_status());
         self.with_branch_status(status, |visitor| {
-            visitor.visit_expression(&expression.right)
+            visitor.visit_expression(&expression.right);
         });
     }
 }

@@ -98,7 +98,7 @@ fn ends_in_select_list(head: &str) -> bool {
                     | Keyword::LIMIT
                         if !top.1 =>
                     {
-                        top.0 = false
+                        top.0 = false;
                     }
                     _ => {}
                 }

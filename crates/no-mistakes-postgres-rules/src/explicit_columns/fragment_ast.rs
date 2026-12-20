@@ -133,7 +133,7 @@ fn collect_set(
             return collect_select(select, scope, in_exists, narrowed, order, out)
         }
         SetExpr::Query(query) => {
-            collect_query_projection(query, scope, in_exists, narrowed, order, out)
+            collect_query_projection(query, scope, in_exists, narrowed, order, out);
         }
         SetExpr::Insert(stmt)
         | SetExpr::Update(stmt)

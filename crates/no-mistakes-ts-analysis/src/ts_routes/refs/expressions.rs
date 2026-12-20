@@ -155,7 +155,7 @@ fn collect_from_jsx_child<'a>(
 ) {
     match child {
         JSXChild::Element(elem) => {
-            collect_from_jsx_element(elem, source, file, router_bindings, refs)
+            collect_from_jsx_element(elem, source, file, router_bindings, refs);
         }
         JSXChild::Fragment(frag) => {
             for c in &frag.children {

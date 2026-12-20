@@ -88,10 +88,16 @@ pub fn evaluate_fact_refs<'a>(
             );
             match options.warnings {
                 DynamoWarningPolicy::Advise => {
-                    warnings::check_warnings(rule_id, fact, schema, options, &mut output.advisories)
+                    warnings::check_warnings(
+                        rule_id,
+                        fact,
+                        schema,
+                        options,
+                        &mut output.advisories,
+                    );
                 }
                 DynamoWarningPolicy::Report => {
-                    warnings::check_warnings(rule_id, fact, schema, options, &mut output.findings)
+                    warnings::check_warnings(rule_id, fact, schema, options, &mut output.findings);
                 }
                 DynamoWarningPolicy::Ignore => {}
             }

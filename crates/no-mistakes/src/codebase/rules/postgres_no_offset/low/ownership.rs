@@ -55,7 +55,7 @@ impl<'a> Owners<'a> {
                             .sites
                             .entry(site)
                             .or_default()
-                            .push(Owner::Direct(text, *source_span))
+                            .push(Owner::Direct(text, *source_span));
                     }
                     Input::Recovered(_)
                         if file

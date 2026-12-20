@@ -95,7 +95,7 @@ impl RustVisitor {
 impl<'ast> Visit<'ast> for RustVisitor {
     fn visit_block(&mut self, block: &'ast Block) {
         self.scoped(helpers::local_bindings(block), |this| {
-            syn::visit::visit_block(this, block)
+            syn::visit::visit_block(this, block);
         });
     }
 

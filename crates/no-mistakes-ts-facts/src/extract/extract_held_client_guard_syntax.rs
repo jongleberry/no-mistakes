@@ -34,10 +34,10 @@ pub(super) fn statement_locals<'a>(statements: &'a [Statement<'a>]) -> Vec<&'a s
         match stmt {
             Statement::VariableDeclaration(decl) => locals.extend(lexical_names(decl)),
             Statement::ClassDeclaration(class) => {
-                locals.extend(class.id.iter().map(|id| id.name.as_str()))
+                locals.extend(class.id.iter().map(|id| id.name.as_str()));
             }
             Statement::FunctionDeclaration(func) => {
-                locals.extend(func.id.iter().map(|id| id.name.as_str()))
+                locals.extend(func.id.iter().map(|id| id.name.as_str()));
             }
             _ => {}
         }

@@ -19,7 +19,7 @@ fn sinks() -> Vec<Sink> {
     }]
 }
 
-fn ctx<'a>(sinks: &'a [Sink], policy: Unanalyzable) -> Ctx<'a> {
+fn ctx(sinks: &[Sink], policy: Unanalyzable) -> Ctx<'_> {
     Ctx {
         sinks,
         message: "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression",

@@ -11,7 +11,7 @@ pub(super) fn collect(
             ids.insert(*id);
         }
         Value::Promise(value) | Value::Evaluated(value, _) => {
-            collect(evaluator, value, ids, visits)
+            collect(evaluator, value, ids, visits);
         }
         Value::Aggregate(values)
         | Value::References(values)

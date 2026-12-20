@@ -83,9 +83,9 @@ pub(crate) fn analyze_dotnet_dependency_changes(
                             DotnetArtifactKind::Lockfile => path.parent().map(Path::to_path_buf),
                             DotnetArtifactKind::CentralPackages => None,
                         },
-                    })
+                    });
                 } else if !diff.changed_dependencies.is_empty() {
-                    push_warning(&mut analysis, "dotnet-dependency-mixed-configuration", file)
+                    push_warning(&mut analysis, "dotnet-dependency-mixed-configuration", file);
                 } else if diff.formatting_only {
                     // The full normalized document is equal, so this edit is
                     // formatting-only. Do not let the raw dependency-file graph edge

@@ -3,7 +3,7 @@ use super::{
     VariableDeclarator,
 };
 
-impl<'s, 'a> Collector<'s, 'a> {
+impl<'a> Collector<'_, 'a> {
     /// True for a callee bound by a `const` initialized as
     /// `createRequire(import.meta.url)`, where `createRequire` is an import
     /// (or a member of an imported namespace) from `module` or `node:module`.

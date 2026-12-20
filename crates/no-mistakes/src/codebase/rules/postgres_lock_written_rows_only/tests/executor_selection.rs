@@ -91,7 +91,7 @@ fn const_executor_options_route_writes_and_reject_mutated_or_unwritten_controls(
         .filter(|finding| finding.line <= 110 && finding.target.as_deref() == Some(CHECKS[0]))
         .map(|finding| finding.line)
         .collect::<Vec<_>>();
-    unwritten.sort();
+    unwritten.sort_unstable();
     assert_eq!(
         unwritten,
         [24, 30, 37, 44, 50, 57, 65, 74, 82, 99, 107],
@@ -203,14 +203,14 @@ fn configured_caller_options_specialize_transaction_and_boolean_parameters() {
         .filter(|finding| finding.file.ends_with("query.ts"))
         .map(|finding| finding.line)
         .collect();
-    lines.sort();
+    lines.sort_unstable();
     assert_eq!(lines, [14, 15, 16, 17, 18, 19, 28], "{findings:?}");
     let mut unsafe_lines: Vec<_> = findings
         .iter()
         .filter(|finding| finding.file.ends_with("unsafe.ts"))
         .map(|finding| finding.line)
         .collect();
-    unsafe_lines.sort();
+    unsafe_lines.sort_unstable();
     assert_eq!(unsafe_lines, [3, 6, 10, 14, 26], "{findings:?}");
     let nested_lines: Vec<_> = findings
         .iter()
@@ -287,7 +287,7 @@ fn option_helper_boundaries_retain_unresolved_diagnostics() {
         .iter()
         .map(|finding| (finding.file.as_str(), finding.line))
         .collect();
-    sites.sort();
+    sites.sort_unstable();
     assert_eq!(
         sites,
         [
@@ -317,7 +317,7 @@ fn option_helper_sql_forms_preserve_keys_and_reject_unknown_arms() {
         .iter()
         .map(|finding| (finding.file.as_str(), finding.line))
         .collect();
-    sites.sort();
+    sites.sort_unstable();
     assert_eq!(
         sites,
         [

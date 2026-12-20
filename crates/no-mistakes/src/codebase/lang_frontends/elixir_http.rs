@@ -54,7 +54,7 @@ struct Walker<'a> {
     routes: Vec<(String, String)>,
 }
 
-impl<'a> Walker<'a> {
+impl Walker<'_> {
     fn walk(&mut self, node: Node<'_>) {
         match node.kind() {
             "string" | "charlist" | "sigil" | "comment" => {}

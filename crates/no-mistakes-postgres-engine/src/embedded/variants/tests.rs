@@ -137,7 +137,7 @@ fn switch_keeps_default_no_match_and_fallthrough_paths() {
         ["SELECT 1 /* a */", "SELECT 1 /* b */", "SELECT 1 /* c */"]
     );
     let mut fall = texts(&calls[1]);
-    fall.sort();
+    fall.sort_unstable();
     assert_eq!(
         fall,
         ["SELECT 2", "SELECT 2 /* a */ /* b */", "SELECT 2 /* b */"]
@@ -269,7 +269,7 @@ fn exactly_sixteen_versions_are_retained_in_deterministic_order() {
 fn switch_fallthrough_retains_correlation_between_bindings() {
     let calls = calls("variants-switch-correlated.ts");
     let mut actual = texts(&calls[0]);
-    actual.sort();
+    actual.sort_unstable();
     assert_eq!(actual, ["SELECT 2", "SELECT a2", "SELECT z9"]);
 }
 
@@ -338,10 +338,10 @@ fn calls_inside_branches_see_only_the_paths_that_reach_their_physical_call_site(
     let calls = calls("variants-branch-calls.ts");
     assert_eq!(calls.len(), 5);
     let mut before_append = texts(&calls[0]);
-    before_append.sort();
+    before_append.sort_unstable();
     assert_eq!(before_append, ["SELECT 1", "SELECT 1 /* a */"]);
     let mut after_append = texts(&calls[1]);
-    after_append.sort();
+    after_append.sort_unstable();
     assert_eq!(
         after_append,
         ["SELECT 1 /* a */ /* b */", "SELECT 1 /* b */"]
@@ -401,8 +401,8 @@ fn nullable_alternatives_use_the_fallback_but_null_executor_arguments_stay_opaqu
         ],
     ]) {
         let mut actual = texts(call);
-        actual.sort();
-        expected.sort();
+        actual.sort_unstable();
+        expected.sort_unstable();
         assert_eq!(actual, expected);
     }
     assert!(calls[3..].iter().all(EmbeddedSqlCall::is_unanalyzable));
@@ -428,15 +428,15 @@ fn repeated_immutable_conditions_keep_expression_and_mutation_choices_correlated
     assert_eq!(calls.len(), 5);
     for call in &calls[..2] {
         let mut actual = texts(call);
-        actual.sort();
+        actual.sort_unstable();
         assert_eq!(actual, ["SELECT 10", "SELECT 29"]);
     }
     let mut actual = texts(&calls[2]);
-    actual.sort();
+    actual.sort_unstable();
     assert_eq!(actual, ["SELECT 10", "SELECT 2"]);
     for call in &calls[3..] {
         let mut actual = texts(call);
-        actual.sort();
+        actual.sort_unstable();
         assert_eq!(actual, ["SELECT 19", "SELECT 20"]);
     }
 }
@@ -462,7 +462,7 @@ fn scalar_falsy_arms_are_binds_while_untaken_fragment_guards_are_absent() {
         assert!(call.variants[0].recovered_placeholder_positions.is_empty());
     }
     let mut optional = texts(&calls[6]);
-    optional.sort();
+    optional.sort_unstable();
     assert_eq!(optional, ["SELECT 7 ", "SELECT 7 LIMIT 1"]);
     assert!(calls[7..].iter().all(EmbeddedSqlCall::is_unanalyzable));
 }

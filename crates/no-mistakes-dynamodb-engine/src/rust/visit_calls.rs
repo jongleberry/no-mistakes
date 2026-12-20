@@ -6,7 +6,7 @@ use crate::facts::{DynamoLanguage, DynamoOpKind, DynamoOperationFact};
 use syn::visit::Visit;
 use syn::{Expr, Local, Pat};
 
-impl<'a> RustCollector<'a> {
+impl RustCollector<'_> {
     pub(super) fn visit_send_collect(&mut self, expr: &Expr) -> bool {
         let Expr::MethodCall(mc) = expr else {
             return false;

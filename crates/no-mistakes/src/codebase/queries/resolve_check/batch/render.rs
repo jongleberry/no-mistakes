@@ -1,0 +1,50 @@
+use super::{BatchResolveCheckReport, Report, Status};
+use std::collections::BTreeSet;
+use std::io::{self, Write};
+impl Report for BatchResolveCheckReport {
+    fn write_human(&self, w: &mut dyn Write) -> io::Result<()> {
+        for (index, result) in self.results.iter().enumerate() {
+            if index > 0 {
+                writeln!(w)?;
+            }
+            result.write_human(w)?;
+        }
+        Ok(())
+    }
+
+    fn write_md(&self, w: &mut dyn Write) -> io::Result<()> {
+        for (index, result) in self.results.iter().enumerate() {
+            if index > 0 {
+                writeln!(w)?;
+            }
+            writeln!(w, "## {}", result.file)?;
+            for row in &result.imports {
+                match (row.status, &row.resolved) {
+                    (Status::Resolved, Some(target)) => {
+                        writeln!(w, "- ok: `{}` → `{target}`", row.specifier)?;
+                    }
+                    (Status::Unresolved, _) => writeln!(w, "- **MISSING:** `{}`", row.specifier)?,
+                    _ => writeln!(w, "- external: `{}`", row.specifier)?,
+                }
+            }
+        }
+        Ok(())
+    }
+
+    fn write_paths(&self, w: &mut dyn Write) -> io::Result<()> {
+        let paths: BTreeSet<&str> = self
+            .results
+            .iter()
+            .flat_map(|result| {
+                result
+                    .imports
+                    .iter()
+                    .filter_map(|row| row.resolved.as_deref())
+            })
+            .collect();
+        for path in paths {
+            writeln!(w, "{path}")?;
+        }
+        Ok(())
+    }
+}

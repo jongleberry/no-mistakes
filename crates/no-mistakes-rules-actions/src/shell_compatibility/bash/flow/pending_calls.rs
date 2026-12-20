@@ -19,7 +19,7 @@ struct CallerArrays<'a> {
     at_exit: Option<&'a FxHashSet<String>>,
 }
 
-impl<'a> Flow<'a> {
+impl Flow<'_> {
     pub(super) fn apply_function_call(
         &mut self,
         called: &str,

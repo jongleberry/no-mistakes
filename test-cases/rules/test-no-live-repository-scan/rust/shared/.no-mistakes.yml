@@ -1,0 +1,24 @@
+version: 2
+rules:
+  - rule: test-no-live-repository-scan
+    scope: repository
+    exclude: ["src/excluded.rs"]
+    include:
+      - "**/*.rs"
+    options:
+      language: rust
+      fixtureDirs:
+        - fixtures
+      entrypoints:
+        - generate_impacted_checks
+        - PreparedGenericChecks::new
+      analyzers:
+        - command: no-mistakes
+          args:
+            - check
+  - rule: test-correspondence
+    scope: repository
+    include: ["src/**/*.rs"]
+    options:
+      language: rust
+      direction: test-to-source

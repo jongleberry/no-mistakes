@@ -12,7 +12,7 @@ impl ScopeVisitor<'_> {
             return;
         }
         if let Some(ty) = &p.type_annotation {
-            self.bind_typed(id, &ty.type_annotation)
+            self.bind_typed(id, &ty.type_annotation);
         }
     }
     fn identifier_strings(&self, ty: &TSType<'_>) -> Option<Vec<String>> {
@@ -22,7 +22,7 @@ impl ScopeVisitor<'_> {
             for part in &union.types {
                 for value in super::super::types::strings(self, part, 8, true)? {
                     if unique.insert(value.clone()) {
-                        values.push(value)
+                        values.push(value);
                     }
                 }
             }
@@ -62,7 +62,7 @@ impl ScopeVisitor<'_> {
                 typed: true,
                 after: 0,
             },
-        )
+        );
     }
     pub(in crate::embedded::walk::closed_values) fn indexed_primitive(
         &self,
@@ -85,10 +85,7 @@ impl ScopeVisitor<'_> {
             let TSType::TSIndexedAccessType(inner) = &idx.object_type else {
                 return None;
             };
-            (
-                inner,
-                Some(no_mistakes_ts_facts::ast::js_literal(key).into_owned()),
-            )
+            (inner, Some(key.value.as_str()?.to_owned()))
         } else {
             (idx, None)
         };
@@ -144,7 +141,7 @@ pub(super) fn matches_tuple(mut ty: &TSType<'_>, rows: &Rows) -> bool {
 }
 
 fn matches_element(ty: &TSType<'_>, row: &Row) -> bool {
-    use no_mistakes_ts_facts::syntax_helpers::static_property_key_name;
+    use no_mistakes_ts_facts::syntax_helpers::cooked_property_key_name;
     use oxc_ast::ast::TSSignature;
     if let Some(value) = row.get("") {
         return literal_matches(ty, value);
@@ -160,7 +157,7 @@ fn matches_element(ty: &TSType<'_>, row: &Row) -> bool {
                 };
                 !p.optional
                     && !p.key.is_computed()
-                    && static_property_key_name(&p.key).as_deref() == Some(name.as_str())
+                    && cooked_property_key_name(&p.key).as_deref() == Some(name.as_str())
                     && p.type_annotation
                         .as_ref()
                         .is_some_and(|a| literal_matches(&a.type_annotation, value))
@@ -168,5 +165,5 @@ fn matches_element(ty: &TSType<'_>, row: &Row) -> bool {
         })
 }
 fn literal_matches(ty: &TSType<'_>, value: &str) -> bool {
-    matches!(ty,TSType::TSLiteralType(lit) if matches!(&lit.literal,TSLiteral::StringLiteral(text) if no_mistakes_ts_facts::ast::js_literal(text)==value))
+    matches!(ty,TSType::TSLiteralType(lit) if matches!(&lit.literal,TSLiteral::StringLiteral(text) if text.value.as_str() == Some(value)))
 }

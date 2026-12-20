@@ -50,16 +50,16 @@ pub fn extract_route_ref_facts(source: &str, file: &str) -> RouteRefFacts {
     extract_route_ref_facts_from_program(&ret.program, source, file)
 }
 
-pub fn extract_route_refs_from_program<'a>(
-    program: &Program<'a>,
+pub fn extract_route_refs_from_program(
+    program: &Program<'_>,
     source: &str,
     file: &str,
 ) -> Vec<RouteRef> {
     extract_route_ref_facts_from_program(program, source, file).route_refs
 }
 
-pub fn extract_route_ref_facts_from_program<'a>(
-    program: &Program<'a>,
+pub fn extract_route_ref_facts_from_program(
+    program: &Program<'_>,
     source: &str,
     file: &str,
 ) -> RouteRefFacts {

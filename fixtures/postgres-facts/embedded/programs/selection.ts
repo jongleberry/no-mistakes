@@ -226,3 +226,20 @@ export function compoundBound(
 ) {
   return (a || b) && (c || d) && (e || f) && (g || h) ? "SELECT yes" : "SELECT no";
 }
+
+export function emptyLength() {
+  return [].length ? "TRUNCATE rows" : "SELECT 1";
+}
+
+export function exactLength(selector: string) {
+  switch (selector) {
+    case "one":
+      return ["a"].length === 1 ? "SELECT 1" : "TRUNCATE rows";
+    default:
+      throw new Error("selector");
+  }
+}
+
+export function openLength(rows: string[]) {
+  return rows.length ? "TRUNCATE rows" : "SELECT 1";
+}

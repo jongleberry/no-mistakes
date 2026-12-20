@@ -158,4 +158,7 @@ fn validate_bun(content: &str) -> Result<(), LockfileValidationError> {
 
 #[cfg(test)]
 #[path = "validate_tests.rs"]
+mod boundary_tests;
+
+#[cfg(test)]
 mod tests;

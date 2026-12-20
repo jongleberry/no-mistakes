@@ -27,8 +27,19 @@ expression: "serde_json::to_string_pretty(&rows).unwrap()"
   ],
   [
     "suite/Tests/OrbitChecks/Mixed.swift",
+    false,
+    null,
+    [
+      "--package-path",
+      "suite",
+      "--filter",
+      "^OrbitChecks\\.(DawnChecks/|LunarChecks/|dusk\\(|eclipse\\()"
+    ]
+  ],
+  [
+    "suite/Tests/OrbitChecks/Unnamed.swift",
     true,
-    "Swift Testing declarations require the whole target",
+    "Unresolved Swift Testing identifier",
     [
       "--package-path",
       "suite",

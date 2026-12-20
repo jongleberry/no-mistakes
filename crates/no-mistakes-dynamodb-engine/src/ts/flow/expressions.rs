@@ -83,9 +83,9 @@ impl FlowIndex {
         self.join_expression_states(outcomes.falsy.take(), outcomes.nullish.take())
     }
 
-    pub(super) fn expression_value<'a>(
+    pub(super) fn expression_value(
         &mut self,
-        expr: &Expression<'a>,
+        expr: &Expression<'_>,
         capture_items: bool,
     ) -> Outcomes {
         let expr = unwrap_ast(expr);
@@ -133,10 +133,10 @@ impl FlowIndex {
         outcomes
     }
 
-    fn branch_outcomes<'a>(
+    fn branch_outcomes(
         &mut self,
         incoming: Option<State>,
-        expr: &Expression<'a>,
+        expr: &Expression<'_>,
         capture_items: bool,
     ) -> Outcomes {
         if let Some(state) = incoming {
@@ -155,9 +155,9 @@ impl FlowIndex {
         }
     }
 
-    pub(super) fn logical_outcomes<'a>(
+    pub(super) fn logical_outcomes(
         &mut self,
-        expr: &LogicalExpression<'a>,
+        expr: &LogicalExpression<'_>,
         capture_items: bool,
     ) -> Outcomes {
         if let Some(paths) = self.batch_paths() {
@@ -173,9 +173,9 @@ impl FlowIndex {
         self.join_outcomes(left, right)
     }
 
-    pub(super) fn conditional_outcomes<'a>(
+    pub(super) fn conditional_outcomes(
         &mut self,
-        expr: &ConditionalExpression<'a>,
+        expr: &ConditionalExpression<'_>,
         capture_items: bool,
     ) -> Outcomes {
         if let Some(paths) = self.batch_paths() {

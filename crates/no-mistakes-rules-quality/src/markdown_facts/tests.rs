@@ -20,7 +20,7 @@ fn counts(content: &str) -> (usize, usize) {
                     .next()
                     .is_some_and(|token| token.eq_ignore_ascii_case("mermaid")) =>
             {
-                mermaid += 1
+                mermaid += 1;
             }
             _ => {}
         }

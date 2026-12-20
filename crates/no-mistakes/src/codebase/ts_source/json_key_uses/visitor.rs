@@ -69,7 +69,7 @@ struct KeyVisitor<'a, 's> {
     uses: JsonKeyUses,
 }
 
-impl<'a> KeyVisitor<'a, '_> {
+impl KeyVisitor<'_, '_> {
     fn escape(&mut self, accessor: Option<Accessor>) {
         if let Some(accessor) = accessor {
             self.uses.accessors.entry(accessor).or_default().escaped = true;
@@ -85,7 +85,7 @@ impl<'a> Visit<'a> for KeyVisitor<'a, '_> {
             .filter(|_| self.accessor_initializer != Some(function.span));
         if let Some(id) = id {
             self.with_definition(id, None, |visitor| {
-                walk::walk_function(visitor, function, flags)
+                walk::walk_function(visitor, function, flags);
             });
         } else {
             walk::walk_function(self, function, flags);

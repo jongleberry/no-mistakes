@@ -1,3 +1,7 @@
+mod prepared;
+pub use prepared::prepare_rust_scans;
+use prepared::selected;
+pub(crate) use prepared::RustScans;
 mod baseline;
 use super::config::{Language, Options};
 use super::RULE_ID;
@@ -39,21 +43,16 @@ pub fn check_rust(
             continue;
         }
         let baseline = baseline::read(root, sources, options.baseline_file.as_deref())?;
-        let (scope, _) = super::super::selected_files::rule_scope_files_with_roots(
-            root,
-            config,
-            application,
-            all_files,
-        );
-        let rs_files: Vec<_> =
-            super::super::path_filter::filter_rule_files(root, config, application, &scope)?
-                .into_iter()
-                .filter(|path| path.extension().and_then(|ext| ext.to_str()) == Some("rs"))
-                .collect();
-
+        let rs_files = selected(root, config, application, all_files)?;
         let outputs: Vec<_> = rs_files
             .par_iter()
-            .map(|path| scan_one(root, path, sources, &options))
+            .map(|path| {
+                sources
+                    .rust_scans
+                    .get()
+                    .and_then(|plan| plan.output(root, path, &application.options))
+                    .unwrap_or_else(|| scan_one(root, path, sources, &options))
+            })
             .collect();
 
         let mut findings = Vec::new();

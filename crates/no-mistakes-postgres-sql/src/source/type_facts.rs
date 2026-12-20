@@ -27,7 +27,7 @@ pub(super) fn data_type(value: &DataType, locations: &Locations<'_>) -> Postgres
             result.fields = fields
                 .iter()
                 .map(|field| column(field, locations, Vec::new()))
-                .collect()
+                .collect();
         }
         _ => {
             result.modifiers = modifiers(value);

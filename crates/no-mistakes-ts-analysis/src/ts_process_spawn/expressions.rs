@@ -80,7 +80,7 @@ fn collect_from_expr(
             collect_from_expr(&call.callee, source, file_path, root, visible_files, out);
         }
         Expression::AwaitExpression(a) => {
-            collect_from_expr(&a.argument, source, file_path, root, visible_files, out)
+            collect_from_expr(&a.argument, source, file_path, root, visible_files, out);
         }
         Expression::ArrowFunctionExpression(a) => {
             if let Some(expression) = a.body.as_expression() {

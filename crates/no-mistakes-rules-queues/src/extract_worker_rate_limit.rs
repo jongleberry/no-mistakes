@@ -146,10 +146,10 @@ fn record_top_level_decls(visitor: &mut QueueVisitor<'_>, program: &Program<'_>)
             Statement::ClassDeclaration(class) => record_module_class(visitor, class),
             Statement::ExportDeclaration(export) => match &export.declaration {
                 Declaration::VariableDeclaration(var_decl) => {
-                    record_module_consts(visitor, var_decl)
+                    record_module_consts(visitor, var_decl);
                 }
                 Declaration::FunctionDeclaration(func) => {
-                    note_non_worker_id(visitor, func.id.as_ref())
+                    note_non_worker_id(visitor, func.id.as_ref());
                 }
                 Declaration::ClassDeclaration(class) => record_module_class(visitor, class),
                 _ => {}

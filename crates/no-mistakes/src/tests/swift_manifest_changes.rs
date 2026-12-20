@@ -79,7 +79,7 @@ pub(crate) fn analyze_swift_manifest_changes(
             Ok(false) => {}
             Err(SwiftManifestDiagnostic::UnsupportedDynamicDeclaration) => {
                 analysis.handled_files.insert(manifest);
-                warning(&mut analysis, "swift-manifest-unsupported-dynamic", format!("`{file}` has an unsupported dynamic dependency declaration; full-suite selection requires global fallback opt-in"), file)
+                warning(&mut analysis, "swift-manifest-unsupported-dynamic", format!("`{file}` has an unsupported dynamic dependency declaration; full-suite selection requires global fallback opt-in"), file);
             }
         }
     }

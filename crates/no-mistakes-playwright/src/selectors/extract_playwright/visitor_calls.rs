@@ -43,7 +43,7 @@ impl<'a> PlaywrightSelectorVisitor<'a, '_> {
                 );
                 if self.regexes.html_ids {
                     extract_css_id_selectors(&selector, &mut |selector| {
-                        self.insert(selector, call.span.start)
+                        self.insert(selector, call.span.start);
                     });
                 }
             }

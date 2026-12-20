@@ -11,7 +11,7 @@ mod provenance;
 mod reachable;
 mod registry;
 mod requires;
-mod rust;
+pub(crate) mod rust;
 mod subprocess;
 use super::call_policy::{expand_roots, site_source_node, SharedRoots};
 use crate::codebase::dependencies::graph::DepGraph;
@@ -29,7 +29,7 @@ pub const RULE_ID: &str = super::call_policy::TEST_NO_LIVE_REPOSITORY_SCAN_RULE_
 
 pub(crate) use config::graph_plan;
 pub use config::{has_rust_application, has_typescript_application, vitest_roots_configured};
-pub use rust::{check_rust, check_rust_findings};
+pub use rust::{prepare_rust_scans, check_rust, check_rust_findings};
 
 pub(crate) fn check_with_graph(
     root: &Path,

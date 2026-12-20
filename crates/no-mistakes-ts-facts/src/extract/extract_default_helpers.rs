@@ -1,6 +1,6 @@
-fn walk_default_expression<'a>(
+fn walk_default_expression(
     collector: &mut ImportCollector,
-    export: &ExportDefaultDeclaration<'a>,
+    export: &ExportDefaultDeclaration<'_>,
 ) {
     if let Some(function) = parenthesized_default_function(&export.declaration) {
         walk_default_function_with_scope(collector, function, "default");
@@ -136,9 +136,9 @@ fn default_expression<'a>(
     }
 }
 
-fn walk_default_arrow_with_scope<'a>(
+fn walk_default_arrow_with_scope(
     collector: &mut ImportCollector,
-    arrow: &oxc_ast::ast::ArrowFunctionExpression<'a>,
+    arrow: &oxc_ast::ast::ArrowFunctionExpression<'_>,
 ) {
     collector.push_function_scope(Some("default".to_string()), CallableId(arrow.span.start));
     collector.exported_functions.insert("default".to_string());
@@ -149,9 +149,9 @@ fn walk_default_arrow_with_scope<'a>(
     collector.pop_function_scope(true);
 }
 
-fn walk_default_function_with_scope<'a>(
+fn walk_default_function_with_scope(
     collector: &mut ImportCollector,
-    function: &oxc_ast::ast::Function<'a>,
+    function: &oxc_ast::ast::Function<'_>,
     scope: &str,
 ) {
     let pushed_syntactic_caller = collector.push_syntactic_caller(function_name(function));
@@ -165,13 +165,13 @@ fn walk_default_function_with_scope<'a>(
     collector.pop_syntactic_caller(pushed_syntactic_caller);
 }
 
-fn walk_default_class_declaration<'a>(collector: &mut ImportCollector, class: &Class<'a>) {
+fn walk_default_class_declaration(collector: &mut ImportCollector, class: &Class<'_>) {
     walk_default_class_with_scope(collector, class, false);
 }
 
-fn walk_default_class_with_scope<'a>(
+fn walk_default_class_with_scope(
     collector: &mut ImportCollector,
-    class: &Class<'a>,
+    class: &Class<'_>,
     expression: bool,
 ) {
     let class_id = CallableId(class.span.start);

@@ -21,7 +21,7 @@ pub(super) fn reads<'a>(
                 pending.push((right, read, acquiring));
             }
             OriginKind::Project(source, _) | OriginKind::ReceiverSnapshot(source) => {
-                pending.push((source, read, acquiring))
+                pending.push((source, read, acquiring));
             }
             OriginKind::ReceiverContexts(_, contexts) => pending.push((contexts, read, acquiring)),
             OriginKind::ReceiverAcquisition(source) => pending.push((source, read, false)),

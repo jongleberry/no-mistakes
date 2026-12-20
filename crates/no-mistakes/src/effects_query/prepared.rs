@@ -78,7 +78,7 @@ pub(crate) fn run_with_prepared(
                 }
                 let mut record = |matched: EffectCallAlternative| match matches.entry(site.offset) {
                     std::collections::hash_map::Entry::Occupied(mut entry) => {
-                        entry.get_mut().add_match(matched)
+                        entry.get_mut().add_match(matched);
                     }
                     std::collections::hash_map::Entry::Vacant(entry) => {
                         entry.insert(EffectCallSite {

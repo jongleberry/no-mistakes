@@ -121,7 +121,7 @@ fn collect_items(
             SelectItem::UnnamedExpr(expr)
             | SelectItem::ExprWithAlias { expr, .. }
             | SelectItem::ExprWithAliases { expr, .. } => {
-                walk_expr(expr, &scope.rels, position, out)
+                walk_expr(expr, &scope.rels, position, out);
             }
         }
     }

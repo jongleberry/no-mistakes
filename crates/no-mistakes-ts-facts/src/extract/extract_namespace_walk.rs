@@ -84,9 +84,9 @@ fn visit_identifier_reference_with_namespaces(
     walk::walk_identifier_reference(collector, identifier);
 }
 
-fn visit_ts_namespace_declaration_with_path<'a>(
+fn visit_ts_namespace_declaration_with_path(
     collector: &mut ImportCollector,
-    namespace: &TSNamespaceDeclaration<'a>,
+    namespace: &TSNamespaceDeclaration<'_>,
 ) {
     let name = namespace.id.name.as_str();
     let path = match collector.namespace.stack.last() {
@@ -102,9 +102,9 @@ fn visit_ts_namespace_declaration_with_path<'a>(
 /// `declare global` body is a module block, so one hook covers them all. The
 /// body is a function-like scope: its declarations, `var` included, stay out of
 /// the enclosing scope, so a local named like an import does not shadow it.
-fn visit_ts_module_block_with_depth<'a>(
+fn visit_ts_module_block_with_depth(
     collector: &mut ImportCollector,
-    block: &TSModuleBlock<'a>,
+    block: &TSModuleBlock<'_>,
 ) {
     collector.module_block_depth += 1;
     let pushed = collector.push_lexical_scope();
@@ -122,9 +122,9 @@ fn visit_ts_module_block_with_depth<'a>(
 }
 
 /// `value instanceof Errors.Base` reads the namespace only to name a class.
-fn visit_binary_expression_with_namespaces<'a>(
+fn visit_binary_expression_with_namespaces(
     collector: &mut ImportCollector,
-    binary: &BinaryExpression<'a>,
+    binary: &BinaryExpression<'_>,
 ) {
     if binary.operator == BinaryOperator::Instanceof {
         collector.mark_namespace_head(&binary.right);

@@ -56,7 +56,7 @@ pub(in super::super::super) fn refine_value_calls_with_incoming(
     let pending = pending.inspect(|(_, site)| {
         pass.parameter_cache
             .admission_probe
-            .admission(site.target_node.is_some())
+            .admission(site.target_node.is_some());
     });
     let (mut admitted, mut base) = initial_sites(&pass.sites, pending.map(|(index, _)| index));
     let mut pending: FxHashSet<usize> = (0..base.len()).collect();

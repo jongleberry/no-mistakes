@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { join, dirname } from "node:path";
 import timings from "./fixtures/rust-coverage-timings.json" with { type: "json" };
@@ -119,6 +120,11 @@ function listedRunArgs(archive, build, index, count, env, bucket, run = spawnSyn
   const shard = plan[+index - 1];
   console.log(
     "Coverage shard estimated " + shard.cost + " ms across " + shard.cases.length + " tests",
+  );
+  const ids = shard.cases.map((item) => item.id).sort();
+  console.log(
+    "Coverage inventory SHA256",
+    createHash("sha256").update(JSON.stringify(ids)).digest("hex"),
   );
   return ["--profile", "coverage", ...metadata, ...filterArgs(shard.cases)];
 }

@@ -117,9 +117,9 @@ fn record_statement_type_binding(collector: &mut ImportCollector, statement: &St
     }
 }
 
-fn visit_ts_type_reference_without_name_walk<'a>(
+fn visit_ts_type_reference_without_name_walk(
     collector: &mut ImportCollector,
-    reference: &TSTypeReference<'a>,
+    reference: &TSTypeReference<'_>,
 ) {
     if let Some(name) = type_reference_name(reference) {
         collector.push_type_symbol_reference(name);
@@ -129,9 +129,9 @@ fn visit_ts_type_reference_without_name_walk<'a>(
     }
 }
 
-fn visit_ts_type_parameter_without_name_walk<'a>(
+fn visit_ts_type_parameter_without_name_walk(
     collector: &mut ImportCollector,
-    parameter: &TSTypeParameter<'a>,
+    parameter: &TSTypeParameter<'_>,
 ) {
     collector.add_type_binding_name(parameter.name.name.as_str());
     if let Some(constraint) = &parameter.constraint {

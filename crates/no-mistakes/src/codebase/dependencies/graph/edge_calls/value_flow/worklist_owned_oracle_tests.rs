@@ -41,7 +41,7 @@ pub(in super::super::super) fn refine_value_calls(
     let pending = pending.inspect(|(_, site)| {
         pass.parameter_cache
             .admission_probe
-            .admission(site.target_node.is_some())
+            .admission(site.target_node.is_some());
     });
     let mut pending: FxHashSet<usize> = pending.map(|(index, _)| index).collect();
     let mut dependencies: FxHashMap<FunctionKey, FxHashSet<usize>> = fx_map();

@@ -3,9 +3,9 @@ use super::{phase_walk, Expression};
 use crate::extract::extract_value_flow::phase_changed_roots_tests;
 use oxc_ast_visit::Visit;
 
-pub(super) fn property<'a>(
+pub(super) fn property(
     walk: &mut phase_walk::PhaseWalk<'_>,
-    property: &oxc_ast::ast::PropertyDefinition<'a>,
+    property: &oxc_ast::ast::PropertyDefinition<'_>,
 ) {
     if property.r#static || walk.collect_reference_effects {
         oxc_ast_visit::walk::walk_property_definition(walk, property);
@@ -17,9 +17,9 @@ pub(super) fn property<'a>(
         }
     }
 }
-pub(super) fn accessor<'a>(
+pub(super) fn accessor(
     walk: &mut phase_walk::PhaseWalk<'_>,
-    property: &oxc_ast::ast::AccessorProperty<'a>,
+    property: &oxc_ast::ast::AccessorProperty<'_>,
 ) {
     if property.r#static || walk.collect_reference_effects {
         oxc_ast_visit::walk::walk_accessor_property(walk, property);

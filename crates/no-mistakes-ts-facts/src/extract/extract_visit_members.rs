@@ -1,6 +1,6 @@
-fn visit_method_definition_with_scope<'a>(
+fn visit_method_definition_with_scope(
     collector: &mut ImportCollector,
-    method: &MethodDefinition<'a>,
+    method: &MethodDefinition<'_>,
 ) {
     let name = crate::syntax_helpers::static_property_key_name(&method.key);
     // Decorators and computed keys are evaluated where the class expression
@@ -19,16 +19,16 @@ fn visit_method_definition_with_scope<'a>(
     collector.add_formal_parameters(&method.value.params);
     // A dynamic key may have no display scope; its body is still repeatable.
     with_repeat_execution(collector, method.value.as_ref(), |collector, function| {
-        walk_function_with_body_bindings(collector, function, pushed)
+        walk_function_with_body_bindings(collector, function, pushed);
     });
     collector.pop_function_scope(pushed);
 }
 
 /// A class field evaluates its decorators and key first, then its annotation and
 /// initializer. Instance initializers cannot prove eager receiver replacement.
-fn visit_property_definition_with_decorators<'a>(
+fn visit_property_definition_with_decorators(
     collector: &mut ImportCollector,
-    property: &PropertyDefinition<'a>,
+    property: &PropertyDefinition<'_>,
 ) {
     walk_decorators_as_invocations(collector, &property.decorators);
     collector.visit_property_key(&property.key);
@@ -40,9 +40,9 @@ fn visit_property_definition_with_decorators<'a>(
     }
 }
 
-fn visit_accessor_property_with_decorators<'a>(
+fn visit_accessor_property_with_decorators(
     collector: &mut ImportCollector,
-    property: &AccessorProperty<'a>,
+    property: &AccessorProperty<'_>,
     owner: Option<(&str, CallableId)>,
 ) {
     walk_decorators_as_invocations(collector, &property.decorators);
@@ -64,9 +64,9 @@ fn visit_accessor_property_with_decorators<'a>(
     }
 }
 
-fn visit_object_method_property_with_scope<'a>(
+fn visit_object_method_property_with_scope(
     collector: &mut ImportCollector,
-    property: &ObjectMethodProperty<'a>,
+    property: &ObjectMethodProperty<'_>,
 ) {
     let name = crate::syntax_helpers::static_property_key_name(&property.key);
     walk::walk_property_key(collector, &property.key);
@@ -83,15 +83,15 @@ fn visit_object_method_property_with_scope<'a>(
     collector.add_type_parameter_names(function.type_parameters.as_deref());
     collector.add_formal_parameters(&function.params);
     with_repeat_execution(collector, function, |collector, function| {
-        walk_function_with_body_bindings(collector, function, pushed)
+        walk_function_with_body_bindings(collector, function, pushed);
     });
     collector.pop_function_scope(pushed);
     collector.pop_syntactic_caller(pushed_syntactic_caller);
 }
 
-fn visit_object_property_with_scope<'a>(
+fn visit_object_property_with_scope(
     collector: &mut ImportCollector,
-    property: &ObjectProperty<'a>,
+    property: &ObjectProperty<'_>,
 ) {
     let name = crate::syntax_helpers::static_property_key_name(&property.key);
     match &property.value {
@@ -109,7 +109,7 @@ fn visit_object_property_with_scope<'a>(
             collector.add_type_parameter_names(function.type_parameters.as_deref());
             collector.add_formal_parameters(&function.params);
             with_repeat_execution(collector, function.as_ref(), |collector, function| {
-                walk_function_with_body_bindings(collector, function, pushed)
+                walk_function_with_body_bindings(collector, function, pushed);
             });
             collector.pop_function_scope(pushed);
             collector.pop_syntactic_caller(pushed_syntactic_caller);
@@ -127,7 +127,7 @@ fn visit_object_property_with_scope<'a>(
             collector.add_type_parameter_names(arrow.type_parameters.as_deref());
             collector.add_formal_parameters(&arrow.params);
             with_repeat_execution(collector, arrow.as_ref(), |collector, arrow| {
-                walk_arrow_function_with_body_bindings(collector, arrow, pushed)
+                walk_arrow_function_with_body_bindings(collector, arrow, pushed);
             });
             collector.pop_function_scope(pushed);
         }
@@ -135,10 +135,10 @@ fn visit_object_property_with_scope<'a>(
     }
 }
 
-fn visit_receiver_field_initializer<'a>(
+fn visit_receiver_field_initializer(
     collector: &mut ImportCollector,
     is_static: bool,
-    value: &Expression<'a>,
+    value: &Expression<'_>,
 ) {
     if is_static {
         begin_static_decorator_applications(collector, value.span().start);
@@ -159,7 +159,7 @@ fn visit_receiver_field_initializer<'a>(
                 u64::from(value.span().start) + 1,
             );
             with_conditional_receiver_write(collector, |collector| {
-                collector.visit_expression(value)
+                collector.visit_expression(value);
             });
             collector.fresh_receiver_effects.epoch = epoch;
             collector.fresh_receiver_effects.active = active;

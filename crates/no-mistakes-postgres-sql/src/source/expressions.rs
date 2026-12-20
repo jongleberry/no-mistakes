@@ -103,7 +103,7 @@ impl Visitor for References<'_, '_> {
                 .columns
                 .push(name(&ObjectName::from(vec![ident.clone()]))),
             Expr::CompoundIdentifier(idents) => {
-                self.columns.push(name(&ObjectName::from(idents.clone())))
+                self.columns.push(name(&ObjectName::from(idents.clone())));
             }
             Expr::Function(function) => self.functions.push(PostgresSqlFunctionReference {
                 name: name(&function.name),

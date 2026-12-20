@@ -1,6 +1,6 @@
-fn visit_for_statement_with_scope<'a>(
+fn visit_for_statement_with_scope(
     collector: &mut ImportCollector,
-    statement: &oxc_ast::ast::ForStatement<'a>,
+    statement: &oxc_ast::ast::ForStatement<'_>,
 ) {
     if !collector.constant_counter_loop(statement) {
         collector.record_capped_cursor_reads(statement);
@@ -22,7 +22,7 @@ fn visit_for_statement_with_scope<'a>(
     }
     if let Some(update) = &statement.update {
         with_conditional_execution(collector, true, |collector| {
-            collector.visit_expression(update)
+            collector.visit_expression(update);
         });
     }
     let conditional = statement
@@ -32,7 +32,7 @@ fn visit_for_statement_with_scope<'a>(
     with_conditional_execution(collector, conditional, |collector| {
         with_conditional_receiver_write(collector, |collector| {
             with_replacement_region(collector, statement.body.span(), false, true, |collector| {
-                collector.visit_statement(&statement.body)
+                collector.visit_statement(&statement.body);
             });
         });
     });
@@ -40,9 +40,9 @@ fn visit_for_statement_with_scope<'a>(
     collector.pop_lexical_scope(pushed);
 }
 
-fn visit_for_in_statement_with_scope<'a>(
+fn visit_for_in_statement_with_scope(
     collector: &mut ImportCollector,
-    statement: &oxc_ast::ast::ForInStatement<'a>,
+    statement: &oxc_ast::ast::ForInStatement<'_>,
 ) {
     if let Some(guard) = collector.closed_body(&statement.right, &statement.body, true) {
         collector.record_closed_per_item_range(
@@ -95,7 +95,7 @@ fn visit_for_in_statement_with_scope<'a>(
         std::mem::replace(&mut collector.annex_b_for_in_initializer, initializer);
     with_repeat_execution(collector, &statement.left, |collector, left| {
         with_conditional_execution(collector, true, |collector| {
-            collector.visit_for_statement_left(left)
+            collector.visit_for_statement_left(left);
         });
     });
     collector.annex_b_for_in_initializer = previous_initializer;
@@ -103,16 +103,16 @@ fn visit_for_in_statement_with_scope<'a>(
     with_repeat_execution(collector, &statement.body, |collector, body| {
         with_conditional_execution(collector, true, |collector| {
             with_replacement_region(collector, body.span(), false, true, |collector| {
-                collector.visit_statement(body)
+                collector.visit_statement(body);
             });
         });
     });
     collector.pop_lexical_scope(pushed);
 }
 
-fn visit_for_of_statement_with_scope<'a>(
+fn visit_for_of_statement_with_scope(
     collector: &mut ImportCollector,
-    statement: &oxc_ast::ast::ForOfStatement<'a>,
+    statement: &oxc_ast::ast::ForOfStatement<'_>,
 ) {
     if let Some(guard) = collector.closed_body(&statement.right, &statement.body, false) {
         collector.record_closed_per_item_range(
@@ -136,7 +136,7 @@ fn visit_for_of_statement_with_scope<'a>(
     );
     with_repeat_execution(collector, &statement.left, |collector, left| {
         with_conditional_execution(collector, true, |collector| {
-            collector.visit_for_statement_left(left)
+            collector.visit_for_statement_left(left);
         });
     });
     let closed = collector.for_of_source_closed(&statement.right);

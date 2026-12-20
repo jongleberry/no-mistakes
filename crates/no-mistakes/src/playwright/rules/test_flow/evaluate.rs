@@ -37,7 +37,7 @@ pub(super) fn check_file<'a>(
         modules,
         module,
         |line, reason, findings| {
-            report_failure(root, session, sources, file, line, reason, findings)
+            report_failure(root, session, sources, file, line, reason, findings);
         },
     )
 }

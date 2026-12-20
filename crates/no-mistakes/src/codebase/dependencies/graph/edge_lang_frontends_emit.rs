@@ -9,13 +9,13 @@ fn emit_lang_edges(
     if let Some(symbols) = correspondence {
         match ref_kind {
             EdgeKind::KotlinReference => {
-                emit_kotlin_function_edges(facts, symbols, edges, interner)
+                emit_kotlin_function_edges(facts, symbols, edges, interner);
             }
             EdgeKind::GoReference | EdgeKind::PhpUse => {
-                emit_parsed_subject_edges(facts, symbols, ref_kind, edges, interner)
+                emit_parsed_subject_edges(facts, symbols, ref_kind, edges, interner);
             }
             EdgeKind::JavaReference => {
-                emit_java_qualified_subject_edges(facts, symbols, edges, interner)
+                emit_java_qualified_subject_edges(facts, symbols, edges, interner);
             }
             _ => {}
         }

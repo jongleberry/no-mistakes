@@ -27,7 +27,7 @@ pub(super) fn bench_postgres_bounds(c: &mut Criterion) {
                     )
                     .unwrap(),
                 )
-            })
+            });
         });
         for kind in ["reversed", "cycle"] {
             let sql = std::fs::read_to_string(root.join(format!("{kind}-{size}.sql"))).unwrap();
@@ -42,11 +42,11 @@ pub(super) fn bench_postgres_bounds(c: &mut Criterion) {
                         black_box(facts),
                         black_box(&catalog),
                     ))
-                })
+                });
             });
         }
         group.bench_function(BenchmarkId::new("catalog_fallback", size), |b| {
-            b.iter(|| black_box(catalog.relation(black_box("t0"))))
+            b.iter(|| black_box(catalog.relation(black_box("t0"))));
         });
     }
     group.finish();

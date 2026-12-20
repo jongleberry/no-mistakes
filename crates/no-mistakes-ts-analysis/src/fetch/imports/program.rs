@@ -1,23 +1,23 @@
-pub fn collect_imports_from_program<'a>(
+pub fn collect_imports_from_program(
     abs_path: &Path,
-    program: &oxc_ast::ast::Program<'a>,
+    program: &oxc_ast::ast::Program<'_>,
     import_cache: &mut HashMap<PathBuf, Vec<PathBuf>>,
 ) -> Vec<PathBuf> {
     collect_imports_from_program_inner(abs_path, program, import_cache, None)
 }
 
-pub fn collect_imports_from_program_from_visible<'a>(
+pub fn collect_imports_from_program_from_visible(
     abs_path: &Path,
-    program: &oxc_ast::ast::Program<'a>,
+    program: &oxc_ast::ast::Program<'_>,
     import_cache: &mut HashMap<PathBuf, Vec<PathBuf>>,
     visible_files: &crate::fx::PathSet,
 ) -> Vec<PathBuf> {
     collect_imports_from_program_inner(abs_path, program, import_cache, Some(visible_files))
 }
 
-fn collect_imports_from_program_inner<'a>(
+fn collect_imports_from_program_inner(
     abs_path: &Path,
-    program: &oxc_ast::ast::Program<'a>,
+    program: &oxc_ast::ast::Program<'_>,
     import_cache: &mut HashMap<PathBuf, Vec<PathBuf>>,
     visible_files: Option<&crate::fx::PathSet>,
 ) -> Vec<PathBuf> {

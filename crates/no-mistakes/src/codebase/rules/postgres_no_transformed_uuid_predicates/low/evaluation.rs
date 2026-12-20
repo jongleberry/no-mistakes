@@ -43,10 +43,10 @@ pub(super) fn evaluate(
     let mut findings = Vec::new();
     match &call.input {
         Input::Sql { source_span, .. } => {
-            direct(context, *source_span, &mut outcome, &mut findings, groups)
+            direct(context, *source_span, &mut outcome, &mut findings, groups);
         }
         Input::Recovered(proof) => {
-            recovered::recovered(context, proof, &mut outcome, &mut findings, groups)
+            recovered::recovered(context, proof, &mut outcome, &mut findings, groups);
         }
         _ => {
             outcome.mark_input_unknown();

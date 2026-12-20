@@ -24,7 +24,7 @@ pub(super) fn send(mut expr: &Expr) -> Option<usize> {
             Expr::MethodCall(m)
                 if m.method == "unwrap" || m.method == "expect" || m.method == "map_err" =>
             {
-                expr = &m.receiver
+                expr = &m.receiver;
             }
             _ => return None,
         }
@@ -107,7 +107,7 @@ impl<'a> Visit<'a> for FlowIndex {
                 if let Expr::ForLoop(f) = expr {
                     scope.retry = matches!(&*f.pat, Pat::Ident(id) if id.ident == "attempt");
                     scope.bounded = matches!(&*f.expr, Expr::Range(r) if r.end.is_some())
-                        || matches!(&*f.expr, Expr::MethodCall(m) if m.method == "take")
+                        || matches!(&*f.expr, Expr::MethodCall(m) if m.method == "take");
                 }
             }
             Expr::Continue(c) => {

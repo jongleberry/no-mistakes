@@ -113,10 +113,10 @@ impl<'a> Visit<'a> for Collector<'a, '_> {
             }
             match &call.arguments[index] {
                 Argument::ArrowFunctionExpression(function) => {
-                    walk::walk_arrow_function_expression(self, function)
+                    walk::walk_arrow_function_expression(self, function);
                 }
                 Argument::FunctionExpression(function) => {
-                    walk::walk_function(self, function, ScopeFlags::Function)
+                    walk::walk_function(self, function, ScopeFlags::Function);
                 }
                 _ => unreachable!("callback argument is a function"),
             }

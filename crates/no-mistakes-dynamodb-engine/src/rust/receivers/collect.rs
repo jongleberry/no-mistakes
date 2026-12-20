@@ -25,7 +25,7 @@ struct UseCollector<'a> {
     mod_stack: Vec<String>,
 }
 
-impl<'ast, 'a> Visit<'ast> for UseCollector<'a> {
+impl<'ast> Visit<'ast> for UseCollector<'_> {
     fn visit_block(&mut self, _: &'ast Block) {}
 
     fn visit_item_mod(&mut self, node: &'ast ItemMod) {
@@ -56,7 +56,7 @@ struct StructCollector<'a> {
     mod_stack: Vec<String>,
 }
 
-impl<'ast, 'a> Visit<'ast> for StructCollector<'a> {
+impl<'ast> Visit<'ast> for StructCollector<'_> {
     fn visit_item_mod(&mut self, node: &'ast ItemMod) {
         self.mod_stack.push(node.ident.to_string());
         visit::visit_item_mod(self, node);

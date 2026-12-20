@@ -19,7 +19,7 @@ impl<F: Fn(&str, &Path) -> Option<PathBuf>> Evaluator<'_, F> {
         let globals = &file.facts.globals;
         self.module_environment(path);
         super::super::progress::trace("postgres.annotation.snapshot", path, None, || {
-            self.prune_snapshot_state()
+            self.prune_snapshot_state();
         });
         let env = self.modules[&self.module_ids().id(path)];
         let runnable_unmodeled = file

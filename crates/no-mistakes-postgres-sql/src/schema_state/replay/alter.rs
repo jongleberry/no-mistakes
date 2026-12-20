@@ -72,7 +72,7 @@ pub(super) fn apply(
             columns::rename(state, &targets, old, new, provenance);
         }
         Mutation::RenameTable { new } => {
-            rename_relation(state, key, new, table.schema.is_some(), provenance)
+            rename_relation(state, key, new, table.schema.is_some(), provenance);
         }
         Mutation::MoveForeignTable {
             schema,
@@ -141,10 +141,10 @@ pub(super) fn apply(
             partition::detach(state, key, partition, *conditional, provenance);
         }
         Mutation::Inherit { parent } => {
-            partition::set_inheritance(state, key, parent, true, provenance)
+            partition::set_inheritance(state, key, parent, true, provenance);
         }
         Mutation::NoInherit { parent } => {
-            partition::set_inheritance(state, key, parent, false, provenance)
+            partition::set_inheritance(state, key, parent, false, provenance);
         }
     }
 }

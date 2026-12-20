@@ -28,5 +28,5 @@ pub(super) fn record(
             evidence: sql_evidence_for_call,
         },
         |verdict| facts.record_sql_verdict(verdict),
-    )
+    );
 }

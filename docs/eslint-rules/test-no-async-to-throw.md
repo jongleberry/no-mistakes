@@ -2,6 +2,8 @@
 
 ## Why
 
+A helper parameter can declare a method such as `flush(): Promise<number>` inline. A synchronous throw assertion misses a rejection from that method, including when the assertion uses `.not`.
+
 A synchronous throw matcher stops observing the callback when it returns.
 An async function returns a promise even when it throws before its first
 await. A negative assertion can therefore pass while a rejection goes unhandled.

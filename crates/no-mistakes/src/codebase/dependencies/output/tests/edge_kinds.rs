@@ -128,76 +128,77 @@ fn serialized_edge_kinds_are_documented() {
         EdgeKind::WorkflowRun,
         EdgeKind::WorkflowArtifact,
     ] {
+        // Keep this list exhaustive so a new variant forces a documentation decision.
         match kind {
-            EdgeKind::Call => {}
-            EdgeKind::AssertionOwner => {}
-            EdgeKind::Extends => {}
-            EdgeKind::SymbolImport => {}
-            EdgeKind::SymbolReexport => {}
-            EdgeKind::SymbolImportUnknown => {}
-            EdgeKind::SymbolTypeImport => {}
-            EdgeKind::SymbolTypeReexport => {}
-            EdgeKind::Import => {}
-            EdgeKind::TypeImport => {}
-            EdgeKind::DynamicImport => {}
-            EdgeKind::ConditionalDynamicImport => {}
-            EdgeKind::RouteImport => {}
-            EdgeKind::Require => {}
-            EdgeKind::RequireResolve => {}
-            EdgeKind::TestOf => {}
-            EdgeKind::VitestSetup(_) => {}
-            EdgeKind::RouteRef => {}
-            EdgeKind::QueueEnqueue => {}
-            EdgeKind::QueueWorker => {}
-            EdgeKind::RouteTest => {}
-            EdgeKind::Layout => {}
-            EdgeKind::MarkdownLink => {}
-            EdgeKind::WorkspaceImport => {}
-            EdgeKind::WorkspaceTypeImport => {}
-            EdgeKind::PackageDependency => {}
-            EdgeKind::CiInvocation => {}
-            EdgeKind::HttpCall => {}
-            EdgeKind::ProcessSpawn => {}
-            EdgeKind::AssetImport => {}
-            EdgeKind::Resource => {}
-            EdgeKind::ReactRender => {}
-            EdgeKind::Selector => {}
-            EdgeKind::DotnetUsing => {}
-            EdgeKind::DotnetReference => {}
-            EdgeKind::DotnetProjectDependency => {}
-            EdgeKind::SwiftImport => {}
-            EdgeKind::SwiftReference => {}
-            EdgeKind::SwiftPackageDependency => {}
-            EdgeKind::TerraformReference => {}
-            EdgeKind::TerraformModuleRef => {}
-            EdgeKind::TerraformOutputRef => {}
-            EdgeKind::PythonImport => {}
-            EdgeKind::PythonReference => {}
-            EdgeKind::GoImport => {}
-            EdgeKind::GoReference => {}
-            EdgeKind::RustUse => {}
-            EdgeKind::RustMod => {}
-            EdgeKind::RustPackage => {}
-            EdgeKind::RubyRequire => {}
-            EdgeKind::RubyReference => {}
-            EdgeKind::PhpUse => {}
-            EdgeKind::PhpPackage => {}
-            EdgeKind::JavaImport => {}
-            EdgeKind::JavaReference => {}
-            EdgeKind::KotlinImport => {}
-            EdgeKind::KotlinReference => {}
-            EdgeKind::ElixirImport => {}
-            EdgeKind::ElixirReference => {}
-            EdgeKind::DartImport => {}
-            EdgeKind::DartReference => {}
-            EdgeKind::TrpcCall => {}
-            EdgeKind::TrpcProcedure => {}
-            EdgeKind::WorkflowJob => {}
-            EdgeKind::WorkflowStep => {}
-            EdgeKind::WorkflowNeeds => {}
-            EdgeKind::WorkflowUses => {}
-            EdgeKind::WorkflowRun => {}
-            EdgeKind::WorkflowArtifact => {}
+            EdgeKind::Call
+            | EdgeKind::AssertionOwner
+            | EdgeKind::Extends
+            | EdgeKind::SymbolImport
+            | EdgeKind::SymbolReexport
+            | EdgeKind::SymbolImportUnknown
+            | EdgeKind::SymbolTypeImport
+            | EdgeKind::SymbolTypeReexport
+            | EdgeKind::Import
+            | EdgeKind::TypeImport
+            | EdgeKind::DynamicImport
+            | EdgeKind::ConditionalDynamicImport
+            | EdgeKind::RouteImport
+            | EdgeKind::Require
+            | EdgeKind::RequireResolve
+            | EdgeKind::TestOf
+            | EdgeKind::VitestSetup(_)
+            | EdgeKind::RouteRef
+            | EdgeKind::QueueEnqueue
+            | EdgeKind::QueueWorker
+            | EdgeKind::RouteTest
+            | EdgeKind::Layout
+            | EdgeKind::MarkdownLink
+            | EdgeKind::WorkspaceImport
+            | EdgeKind::WorkspaceTypeImport
+            | EdgeKind::PackageDependency
+            | EdgeKind::CiInvocation
+            | EdgeKind::HttpCall
+            | EdgeKind::ProcessSpawn
+            | EdgeKind::AssetImport
+            | EdgeKind::Resource
+            | EdgeKind::ReactRender
+            | EdgeKind::Selector
+            | EdgeKind::DotnetUsing
+            | EdgeKind::DotnetReference
+            | EdgeKind::DotnetProjectDependency
+            | EdgeKind::SwiftImport
+            | EdgeKind::SwiftReference
+            | EdgeKind::SwiftPackageDependency
+            | EdgeKind::TerraformReference
+            | EdgeKind::TerraformModuleRef
+            | EdgeKind::TerraformOutputRef
+            | EdgeKind::PythonImport
+            | EdgeKind::PythonReference
+            | EdgeKind::GoImport
+            | EdgeKind::GoReference
+            | EdgeKind::RustUse
+            | EdgeKind::RustMod
+            | EdgeKind::RustPackage
+            | EdgeKind::RubyRequire
+            | EdgeKind::RubyReference
+            | EdgeKind::PhpUse
+            | EdgeKind::PhpPackage
+            | EdgeKind::JavaImport
+            | EdgeKind::JavaReference
+            | EdgeKind::KotlinImport
+            | EdgeKind::KotlinReference
+            | EdgeKind::ElixirImport
+            | EdgeKind::ElixirReference
+            | EdgeKind::DartImport
+            | EdgeKind::DartReference
+            | EdgeKind::TrpcCall
+            | EdgeKind::TrpcProcedure
+            | EdgeKind::WorkflowJob
+            | EdgeKind::WorkflowStep
+            | EdgeKind::WorkflowNeeds
+            | EdgeKind::WorkflowUses
+            | EdgeKind::WorkflowRun
+            | EdgeKind::WorkflowArtifact => {}
         }
         let serialized = kind.as_str();
         assert!(

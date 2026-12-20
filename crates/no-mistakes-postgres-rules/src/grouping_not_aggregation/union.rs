@@ -156,7 +156,7 @@ pub(super) fn arms(body: &SetExpr, scope: &super::scope::CatalogScope<'_>, out: 
             arm(right, scope, out);
         }
         SetExpr::Query(query) if query.limit_clause.is_none() && query.fetch.is_none() => {
-            scope.in_query(query, |scope| arms(&query.body, scope, out))
+            scope.in_query(query, |scope| arms(&query.body, scope, out));
         }
         _ => {}
     }
@@ -171,10 +171,10 @@ fn arm(body: &SetExpr, scope: &super::scope::CatalogScope<'_>, out: &mut Vec<Fin
                 select,
                 "distinct-over-union",
                 "UNION removes duplicate arm rows; remove the redundant arm DISTINCT",
-            ))
+            ));
         }
         SetExpr::Query(query) if query.limit_clause.is_none() && query.fetch.is_none() => {
-            scope.in_query(query, |scope| arm(&query.body, scope, out))
+            scope.in_query(query, |scope| arm(&query.body, scope, out));
         }
         _ => arms(body, scope, out),
     }

@@ -26,7 +26,7 @@ pub(super) fn bench_relationship_projection(c: &mut Criterion) {
                 projected_edges: logical_edges as usize,
             }
         );
-        group.throughput(Throughput::Elements((logical_edges * 2) as u64));
+        group.throughput(Throughput::Elements(u64::from(logical_edges * 2)));
         group.bench_with_input(
             BenchmarkId::new("index_construction", logical_edges),
             &construction_fixture,

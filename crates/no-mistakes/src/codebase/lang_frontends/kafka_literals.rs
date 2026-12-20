@@ -55,7 +55,11 @@ pub(super) fn extend_topics(
                 file.dollar_scope(),
             );
         }
-        KafkaFile::Shared | KafkaFile::Rust | KafkaFile::Dart => {}
+        KafkaFile::Shared
+        | KafkaFile::Rust
+        | KafkaFile::Dart
+        | KafkaFile::CSharp
+        | KafkaFile::Swift => {}
     }
 }
 

@@ -1,0 +1,11 @@
+# yarn lockfile v1
+
+moving@^1.0.0:
+  version "1.0.0"
+  resolved "https://example.invalid/moving-1.0.0.tgz"
+  integrity sha512-bbb
+
+alpha@^2.0.0:
+  version "2.0.0"
+  resolved "https://example.invalid/alpha-2.0.0.tgz"
+  integrity sha512-ddd

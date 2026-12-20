@@ -4,7 +4,9 @@ use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
 use no_mistakes_rule_kernel::finding::RuleFinding;
-pub use no_mistakes_rules_testing::test_no_skips::{is_native_source, scan_source, Options, RULE_ID};
+pub use no_mistakes_rules_testing::test_no_skips::{
+    is_native_source, scan_rust_facts, scan_source, Options, RustModuleLoadError, RULE_ID,
+};
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 
@@ -41,14 +43,35 @@ pub(super) fn check_prepared(
             is_native_source,
             |_, _, _| Ok(()),
         )?;
+        let normalized_root = crate::codebase::ts_resolver::normalize_path(root);
         let per_file: Vec<Result<Vec<RuleFinding>>> = selected
             .par_iter()
             .map(|path| {
                 let file = relative_slash_path(root, path);
-                let result = sources
-                    .read_path(path)
-                    .map_err(|err| format!("{err}"))
-                    .and_then(|source| scan_source(&file, path, &source, &options));
+                let result = if path.extension().and_then(|ext| ext.to_str()) == Some("rs") {
+                    let mut load_module = |candidate: &Path| {
+                        if !candidate.starts_with(&normalized_root) {
+                            return None;
+                        }
+                        sources.optional_rust_test_skip_facts(candidate)
+                    };
+                    sources
+                        .rust_test_skip_facts(path)
+                        .map_err(|err| match err {
+                            RustModuleLoadError::Read(msg) => msg,
+                            RustModuleLoadError::Parse(msg) => {
+                                format!("failed to parse Rust file: {msg}")
+                            }
+                        })
+                        .and_then(|facts| {
+                            scan_rust_facts(&file, path, &facts, &options, &mut load_module)
+                        })
+                } else {
+                    sources
+                        .read_path(path)
+                        .map_err(|err| format!("{err}"))
+                        .and_then(|source| scan_source(&file, path, &source, &options))
+                };
                 match result {
                     Ok(mut file_findings) => {
                         if let Some(message) = &rule.message {
@@ -89,3 +112,6 @@ pub(super) fn check_prepared(
     super::sort_findings(&mut findings);
     Ok(findings)
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+mod tests;

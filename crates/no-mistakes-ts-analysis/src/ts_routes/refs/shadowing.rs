@@ -7,6 +7,8 @@ fn router_method_binding_name<'a>(pattern: &'a BindingPattern<'a>) -> Option<&'a
 }
 
 fn remove_shadowed_name(name: &str, bindings: &mut RouterBindings<'_>) {
+    bindings.axios.remove(name);
+    bindings.url_shadowed |= matches!(name, "URL" | "location" | "window");
     bindings.objects.remove(name);
     bindings.methods.remove(name);
     bindings.redirects.remove(name);

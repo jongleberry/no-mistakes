@@ -1,0 +1,6 @@
+{
+  "lockfileVersion": 1,
+  "packages": {
+    "alpha": ["alpha@1.0.0", "", {}, "sha512-aaa"]
+  }
+}

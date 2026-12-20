@@ -3,29 +3,31 @@ mod bindings;
 mod bun;
 mod bun_state;
 mod commonjs;
+mod fastify;
 mod helpers;
 mod imports;
 mod literals;
+mod mounting;
 mod named_handlers;
 mod nestjs;
 mod query_params;
 mod records;
 mod shape;
+#[cfg(test)]
+mod tests;
 
 use crate::server_routes_extract::model::FileFacts;
+pub use commonjs::is_client_http_module;
 use helpers::{const_string, default_export_name, module_export_name};
 use oxc_ast::ast::{
-    ArrowFunctionExpression, BlockStatement, CallExpression, CatchClause, ForInStatement,
-    ForOfStatement, ForStatement, Function, ImportOrExportKind, SwitchStatement,
-    TSImportEqualsDeclaration, VariableDeclaration,
+    ArrowFunctionExpression, BlockStatement, CallExpression, CatchClause, ExportDefaultDeclaration,
+    ExportNamedDeclaration, ForInStatement, ForOfStatement, ForStatement, Function,
+    ImportOrExportKind, SwitchStatement, TSImportEqualsDeclaration, VariableDeclaration,
 };
 use oxc_ast_visit::{walk, Visit};
+pub use shape::has_server_route_shape_from_program;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::Path;
-
-pub use commonjs::is_client_http_module;
-pub use shape::has_server_route_shape_from_program;
-
 pub(super) const VERBS: &[&str] = &[
     "get", "post", "put", "patch", "delete", "del", "head", "options", "all",
 ];
@@ -38,6 +40,7 @@ pub fn extract_program(
     let mut visitor = ServerRouteVisitor::new(path, source);
     visitor.pre_collect_named_handlers(program);
     visitor.visit_program(program);
+    visitor.apply_mounts(program);
     visitor.facts
 }
 
@@ -117,10 +120,7 @@ impl<'a> Visit<'a> for ServerRouteVisitor<'a> {
         walk::walk_ts_import_equals_declaration(self, import);
     }
 
-    fn visit_export_named_declaration(
-        &mut self,
-        export: &oxc_ast::ast::ExportNamedDeclaration<'a>,
-    ) {
+    fn visit_export_named_declaration(&mut self, export: &ExportNamedDeclaration<'a>) {
         for specifier in &export.specifiers {
             let exported = module_export_name(&specifier.exported);
             let local = module_export_name(&specifier.local);
@@ -140,10 +140,7 @@ impl<'a> Visit<'a> for ServerRouteVisitor<'a> {
         walk::walk_export_declaration(self, export);
     }
 
-    fn visit_export_default_declaration(
-        &mut self,
-        export: &oxc_ast::ast::ExportDefaultDeclaration<'a>,
-    ) {
+    fn visit_export_default_declaration(&mut self, export: &ExportDefaultDeclaration<'a>) {
         let local =
             default_export_name(&export.declaration).unwrap_or_else(|| "default".to_string());
         self.facts.exports.insert("default".to_string(), local);
@@ -152,6 +149,9 @@ impl<'a> Visit<'a> for ServerRouteVisitor<'a> {
 
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
         self.record_bun_serve(call);
+        if self.fastify_call(call) {
+            return;
+        }
         self.record_call(call);
         walk::walk_call_expression(self, call);
     }

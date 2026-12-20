@@ -9,3 +9,7 @@ rules:
   - rule: require-storybook-stories
     projects: [west]
     exclude: [bud.ts]
+  - rule: test-no-duplicate-bodies
+    projects: [east, west]
+    include: ['**/*.ts']
+    exclude: [bud.ts]

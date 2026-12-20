@@ -340,6 +340,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "test-no-live-repository-scan",
           "sourceLine": "_ = try manager.contentsOfDirectory(atPath: \".\")",
           "target": "contentsOfDirectory"
+        },
+        {
+          "file": "ScanTests.swift",
+          "line": 45,
+          "message": "`contentsOfDirectory` enumerates live repository path (currentDirectoryPath). Use a bounded fixture directory or an owned temporary directory instead.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "_ = try fm.contentsOfDirectory(atPath: FileManager.default.currentDirectoryPath)",
+          "target": "contentsOfDirectory"
         }
       ],
       "skills": [

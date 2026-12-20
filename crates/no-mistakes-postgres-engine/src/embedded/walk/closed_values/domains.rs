@@ -18,8 +18,11 @@ mod column;
 mod derived;
 mod destructure;
 pub(super) mod export_trust;
+mod filtered;
 mod find;
+pub mod imported;
 mod key_guards;
+mod missing;
 mod refine;
 mod rows;
 mod types;
@@ -52,6 +55,8 @@ pub(in crate::embedded::walk) struct Domains {
     exported: FxHashSet<String>,
     trust_exports: bool,
     stable_locals: FxHashSet<u32>,
+    filtered: FxHashMap<String, Vec<String>>,
+    pub(super) imported: imported::ImportedLiterals,
     arrays: FxHashMap<String, Arc<Rows>>,
     frames: Vec<FxHashMap<String, Domain>>,
     // Narrowed key domains apply only after the guard that proves them. The
@@ -111,32 +116,6 @@ impl ScopeVisitor<'_> {
             self.domain_scope(name) != Some(0)
                 || (in_function && self.domains().exported.contains(name))
         })
-    }
-    fn missing_domain(&mut self, name: &str, reason: String) {
-        if let Some(frame) = self.literal_objects.closed.domains.missing.last_mut() {
-            frame.insert(name.to_owned(), reason);
-        }
-    }
-    pub(in crate::embedded::walk) fn missing_identifier(
-        &self,
-        expr: &Expression<'_>,
-    ) -> Option<String> {
-        let id = match unwrap_ts_wrappers(expr) {
-            Expression::Identifier(id) => id,
-            Expression::StaticMemberExpression(m) => {
-                let Expression::Identifier(id) = unwrap_ts_wrappers(&m.object) else {
-                    return None;
-                };
-                id
-            }
-            _ => return None,
-        };
-        let name = id.name.as_str();
-        self.domains()
-            .missing
-            .get(self.domain_scope(name)?)?
-            .get(name)
-            .cloned()
     }
     fn domain_bind(&mut self, name: &str, domain: Domain) {
         if let Some(frame) = self.literal_objects.closed.domains.frames.last_mut() {

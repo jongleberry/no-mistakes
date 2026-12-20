@@ -41,6 +41,7 @@ fn workspace_paths_preserve_runtime_and_non_runtime_edge_kinds() {
                     is_require: false,
                 }],
                 imports: vec![],
+                incomplete_cjs_exports: false,
             })),
             ..TsFileFacts::default()
         },
@@ -233,6 +234,7 @@ fn type_imports_preserve_conditional_types_targets_in_symbol_resolution() {
                 is_require: false,
             },
         ],
+        incomplete_cjs_exports: false,
     };
     let interner = crate::codebase::analysis_session::PathInterner::new();
     let imported = imported_symbol_map(
@@ -285,6 +287,7 @@ fn type_imports_preserve_conditional_types_targets_in_symbol_resolution() {
                     is_require: false,
                 }],
                 imports: vec![],
+                incomplete_cjs_exports: false,
             })),
             ..TsFileFacts::default()
         },

@@ -47,3 +47,7 @@ export interface NoSequentialIndependentAwaitsOptions {
   minRun?: number;
   ignoreCallees?: (string | AwaitCalleeImport)[];
 }
+
+export interface ReactNoUsePromiseResolveOptions {
+  unanalyzable?: "finding" | "ignore";
+}

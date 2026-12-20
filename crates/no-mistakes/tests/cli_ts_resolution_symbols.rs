@@ -305,11 +305,9 @@ fn cjs_namespace_overloads_and_shadowed_symbols() {
         .iter()
         .map(|e| e["name"].as_str().unwrap())
         .collect();
-    assert!(cjs_exports.contains(&"usedFn"));
-    assert!(cjs_exports.contains(&"deadConst"));
-    assert!(cjs_exports.contains(&"named"));
-    assert!(cjs_exports.contains(&"stubbed"));
-    assert!(cjs_exports.contains(&"reexported"));
+    assert_eq!(cjs_exports, vec!["usedFn", "deadConst", "aliased"]);
+    assert!(!cjs_exports.contains(&"droppedBefore"));
+    assert!(!cjs_exports.contains(&"droppedAfter"));
     assert!(!cjs_exports.contains(&"__esModule"));
     assert_eq!(
         file_by("cjs-default.js")["exports"][0]["name"],

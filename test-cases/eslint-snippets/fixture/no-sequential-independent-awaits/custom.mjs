@@ -50,3 +50,59 @@ async function computed() {
   await auth["checkAccess"]();
   await read();
 }
+async function gatedTernaryConsequent(flag) {
+  await (flag ? gate() : fallback());
+  await read();
+}
+async function gatedTernaryAlternate(flag) {
+  await (flag ? fallback() : auth.requireAdmin());
+  await read();
+}
+async function gatedShortCircuitAnd(flag) {
+  await (flag && checkAccess());
+  await read();
+}
+async function gatedShortCircuitOr(flag) {
+  await (flag || gate());
+  await read();
+}
+async function gatedNullish(flag) {
+  await (flag ?? auth.requireAdmin());
+  await read();
+}
+async function gatedTernaryTest() {
+  await (checkAccess() ? fallback() : other());
+  await read();
+}
+async function awaitedGatedTernaryTest() {
+  await ((await checkAccess()) ? first() : fallback());
+  await read();
+}
+async function awaitedGatedTernaryConsequent(flag) {
+  await (flag ? await gate() : fallback());
+  await read();
+}
+async function awaitedGatedTernaryAlternate(flag) {
+  await (flag ? fallback() : await auth.requireAdmin());
+  await read();
+}
+async function awaitedGatedLogicalLeft() {
+  await ((await checkAccess()) && first());
+  await read();
+}
+async function awaitedGatedLogicalRight(flag) {
+  await (flag && (await gate()));
+  await read();
+}
+async function ordinaryLeadingExpressions(flag) {
+  await (flag ? first() : second());
+  await read();
+}
+async function ordinaryShortCircuit(flag) {
+  await (flag && first());
+  await read();
+}
+async function otherModuleLeadingGate(flag) {
+  await (flag ? requireAdmin() : fallback());
+  await read();
+}

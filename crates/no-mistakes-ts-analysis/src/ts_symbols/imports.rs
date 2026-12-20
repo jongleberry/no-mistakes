@@ -3,7 +3,7 @@ fn process_statement(
     source: &str,
     local_type_names: &HashSet<String>,
     shadowed: &ShadowedCjs,
-    cjs_stubs: &mut HashSet<String>,
+    cjs: &mut CjsExportState,
     out: &mut FileSymbols,
 ) {
     match stmt {
@@ -25,13 +25,13 @@ fn process_statement(
             process_ts_import_equals(decl, source, false, out);
         }
         Statement::TSExportAssignment(assign) => {
-            process_ts_export_assignment(assign, source, shadowed, out);
+            process_ts_export_assignment(assign, source, shadowed, cjs);
         }
         Statement::VariableDeclaration(var) => {
             process_cjs_require_declaration(var, source, shadowed, out);
         }
         Statement::ExpressionStatement(expr_stmt) => {
-            process_cjs_export_statement(expr_stmt, source, shadowed, out, cjs_stubs);
+            process_cjs_export_statement(expr_stmt, source, shadowed, cjs);
         }
         _ => {}
     }

@@ -73,7 +73,7 @@ import eq = require("./cjs");
 }
 
 #[test]
-fn cjs_module_exports_and_named_exports() {
+fn cjs_named_property_exports() {
     let s = syms(
         r#"
 exports.__esModule = true;
@@ -88,16 +88,9 @@ module.exports.sub = () => {};
 exports.chainedA = exports.chainedB = 7;
 exports.re = require("./dep").foo;
 exports.reAll = require("./all");
-module.exports = {
-  __esModule: true,
-  used,
-  aliased: other,
-  method() {},
-  reMember: require("./m").x,
-  objVal: 1,
-};
 "#,
     );
+    assert!(!s.incomplete_cjs_exports);
     let names = export_names(&s);
     assert!(!names.iter().any(|(n, _, _)| *n == "__esModule"));
     let stub = s.exports.iter().find(|e| e.name == "stub").unwrap();
@@ -122,17 +115,6 @@ module.exports = {
     assert!(s.exports.iter().any(|e| {
         e.name == "reAll"
             && matches!(&e.kind, ExportKind::ReExport { source, imported } if source == "./all" && imported == "*")
-    }));
-    assert!(s
-        .exports
-        .iter()
-        .any(|e| e.name == "aliased" && e.local.as_deref() == Some("other")));
-    assert!(names
-        .iter()
-        .any(|(n, k, _)| *n == "method" && **k == ExportKind::Function));
-    assert!(s.exports.iter().any(|e| {
-        e.name == "reMember"
-            && matches!(&e.kind, ExportKind::ReExport { source, imported } if source == "./m" && imported == "x")
     }));
 }
 
@@ -161,19 +143,29 @@ fn cjs_module_exports_reexport_and_default_forms() {
     assert_eq!(empty.exports[0].name, "default");
     assert_eq!(empty.exports[0].kind, ExportKind::Default);
     assert!(!empty.exports[0].is_require);
+    assert!(!empty.incomplete_cjs_exports);
     assert!(reexp.exports[0].is_require);
 }
 
 #[test]
 fn export_import_kind_distinguishes_esm_type_and_require() {
     use no_mistakes_ts_facts::extract::ImportKind;
+    let props = syms(
+        r#"
+exports.cjsNamed = require("./cjs").x;
+exports.stub = void 0;
+exports.stub = require("./cjs").y;
+"#,
+    );
+    let props_by_name = |name: &str| props.exports.iter().find(|e| e.name == name).unwrap();
+    assert_eq!(props_by_name("cjsNamed").import_kind(), ImportKind::Require);
+    assert_eq!(props_by_name("stub").import_kind(), ImportKind::Require);
+
     let s = syms(
         r#"
 export { a } from "./esm";
 export type { T } from "./types";
-exports.cjsNamed = require("./cjs").x;
-exports.stub = void 0;
-exports.stub = require("./cjs").y;
+exports.dropped = 1;
 module.exports = { cjsObj: require("./cjs").z, plain: 1 };
 export import eq = require("./cjs");
 "#,
@@ -181,9 +173,8 @@ export import eq = require("./cjs");
     let by_name = |name: &str| s.exports.iter().find(|e| e.name == name).unwrap();
     assert_eq!(by_name("a").import_kind(), ImportKind::Static);
     assert_eq!(by_name("T").import_kind(), ImportKind::Type);
-    assert_eq!(by_name("cjsNamed").import_kind(), ImportKind::Require);
-    assert_eq!(by_name("stub").import_kind(), ImportKind::Require);
     assert_eq!(by_name("cjsObj").import_kind(), ImportKind::Require);
     assert_eq!(by_name("plain").import_kind(), ImportKind::Static);
     assert_eq!(by_name("eq").import_kind(), ImportKind::Require);
+    assert!(!s.exports.iter().any(|e| e.name == "dropped"));
 }

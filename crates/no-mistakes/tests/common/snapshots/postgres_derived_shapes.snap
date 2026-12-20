@@ -52,9 +52,41 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:users"
         },
         {
+          "file": "derived-direct-filter.ts",
+          "line": 5,
+          "message": "derived-direct-filter.ts:5: ROWS is not a closed set: callback `r => enabled(r)` is not pure: it calls a function",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const row of ROWS) query(`DELETE FROM ${row.table}`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "derived-direct-flatmap.ts",
+          "line": 5,
+          "message": "derived-direct-flatmap.ts:5: ROWS is not a closed set: callback `r => expand(r)` is not pure: it calls a function",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const row of ROWS) query(`DELETE FROM ${row.table}`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "derived-direct-map.ts",
+          "line": 5,
+          "message": "derived-direct-map.ts:5: ROWS is not a closed set: callback `r => rename(r)` is not pure: it calls a function",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const row of ROWS) query(`DELETE FROM ${row.table}`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "derived-direct-safe.ts",
+          "line": 5,
+          "message": "derived-direct-safe.ts:5: DELETE can remove every row of users; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key (row.table = 'users')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const row of ROWS) query(`DELETE FROM ${row.table}`);",
+          "target": "table:users"
+        },
+        {
           "file": "derived-fields-unsafe.ts",
           "line": 5,
-          "message": "derived-fields-unsafe.ts:5: ROWS is not a resolved, unchanged module-level const array of literals",
+          "message": "derived-fields-unsafe.ts:5: ROWS is not a closed set: callback `group => group.scales.map(scale => `${group.name}${scale}`)` is not pure: the receiver field is not an array, so map callback `scale => `${group.name}${scale}`` cannot run",
           "rule": "postgres-bounded-statements",
           "sourceLine": "for (const table of ROWS) query(`SELECT 1 FROM ${table} FOR UPDATE`);",
           "target": "unanalyzable"
@@ -124,12 +156,100 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:users"
         },
         {
+          "file": "derived-shadow-array-unsafe.ts",
+          "line": 6,
+          "message": "derived-shadow-array-unsafe.ts:6: tables is not a resolved, unchanged module-level const array of literals",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const table of tables) query(`DELETE FROM ${table}`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "derived-shadow-array.ts",
+          "line": 5,
+          "message": "derived-shadow-array.ts:5: DELETE can remove every row of users; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key (table = 'users')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const table of tables) query(`DELETE FROM ${table}`);",
+          "target": "table:users"
+        },
+        {
+          "file": "derived-shadow-catch-unsafe.ts",
+          "line": 6,
+          "message": "derived-shadow-catch-unsafe.ts:6: tables is not a resolved, unchanged module-level const array of literals",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const table of tables) query(`DELETE FROM ${table}`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "derived-shadow-catch.ts",
+          "line": 5,
+          "message": "derived-shadow-catch.ts:5: DELETE can remove every row of users; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key (table = 'users')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const table of tables) query(`DELETE FROM ${table}`);",
+          "target": "table:users"
+        },
+        {
+          "file": "derived-shadow-keys.ts",
+          "line": 5,
+          "message": "derived-shadow-keys.ts:5: DELETE can remove every row of users; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key (table = 'users')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const table of tables) query(`DELETE FROM ${table}`);",
+          "target": "table:users"
+        },
+        {
+          "file": "derived-shadow-loop-unsafe.ts",
+          "line": 6,
+          "message": "derived-shadow-loop-unsafe.ts:6: tables is not a resolved, unchanged module-level const array of literals",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const table of tables) query(`DELETE FROM ${table}`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "derived-shadow-loop.ts",
+          "line": 5,
+          "message": "derived-shadow-loop.ts:5: DELETE can remove every row of users; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key (table = 'users')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const table of tables) query(`DELETE FROM ${table}`);",
+          "target": "table:users"
+        },
+        {
+          "file": "derived-shadow-rest-unsafe.ts",
+          "line": 6,
+          "message": "derived-shadow-rest-unsafe.ts:6: tables is not a resolved, unchanged module-level const array of literals",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const table of tables) query(`DELETE FROM ${table}`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "derived-shadow-rest.ts",
+          "line": 5,
+          "message": "derived-shadow-rest.ts:5: DELETE can remove every row of users; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key (table = 'users')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const table of tables) query(`DELETE FROM ${table}`);",
+          "target": "table:users"
+        },
+        {
           "file": "derived-spread.ts",
           "line": 8,
           "message": "derived-spread.ts:8: SELECT can return every row of users; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (config.table = 'users')",
           "rule": "postgres-bounded-statements",
           "sourceLine": "query(`SELECT 1 FROM ${config.table} FOR UPDATE`);",
           "target": "table:users"
+        },
+        {
+          "file": "derived-union-17.ts",
+          "line": 5,
+          "message": "derived-union-17.ts:5: DELETE can remove every row of users; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key (table = 'users')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`DELETE FROM ${table}`);",
+          "target": "table:users"
+        },
+        {
+          "file": "derived-union-65.ts",
+          "line": 5,
+          "message": "derived-union-65.ts:5: executed SQL is not statically recoverable for bounded statements",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`DELETE FROM ${table}`);",
+          "target": "unanalyzable"
         }
       ],
       "skills": [

@@ -178,15 +178,6 @@ impl IndexedWorkspaceMap {
         };
         resolve_path(&base)
     }
-
-    pub fn nearest_package(&self, importing_file: &Path) -> Option<&WorkspacePackage> {
-        normalize_path(importing_file)
-            .ancestors()
-            .find_map(|candidate| {
-                self.package_by_dir(candidate)
-                    .or_else(|| self.root_package_at(candidate))
-            })
-    }
 }
 
 include!("indexed_root.rs");

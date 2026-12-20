@@ -123,10 +123,18 @@ fn compute(args: &ExportsOfArgs) -> Result<ExportsOfReport> {
         })
         .collect();
 
+    let diagnostics = analysis.map(|mut analysis| {
+        if symbols.incomplete_cjs_exports {
+            analysis
+                .diagnostics
+                .record_incomplete_cjs_exports(&target.abs_file, &target.root);
+        }
+        analysis.diagnostics
+    });
     Ok(ExportsOfReport {
         file: rel_str(&target.abs_file, &target.root),
         exports,
-        diagnostics: analysis.map(|analysis| analysis.diagnostics),
+        diagnostics,
     })
 }
 

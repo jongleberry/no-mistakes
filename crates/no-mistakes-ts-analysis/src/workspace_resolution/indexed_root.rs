@@ -20,6 +20,21 @@ impl IndexedWorkspaceMap {
         })
     }
 
+    pub fn nearest_package(&self, importing_file: &Path) -> Option<&WorkspacePackage> {
+        for candidate in normalize_path(importing_file).ancestors() {
+            if let Some(package) = self.package_by_dir(candidate) {
+                return Some(package);
+            }
+            if let Some(root) = self.root_package_at(candidate) {
+                return Some(root);
+            }
+            if self.manifest_dirs.contains(candidate) {
+                return None;
+            }
+        }
+        None
+    }
+
     fn root_package_at(&self, dir: &Path) -> Option<&WorkspacePackage> {
         (self.indexes.root_dir.as_deref() == Some(dir)).then_some(self.root_package.as_ref())?
     }

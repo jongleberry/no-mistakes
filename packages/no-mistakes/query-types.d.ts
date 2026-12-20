@@ -25,7 +25,8 @@ export type QueryIncompleteReason =
   | "parse-error"
   | "missing-facts"
   | "missing-symbols"
-  | "computed-created-require";
+  | "computed-created-require"
+  | "incomplete-cjs-exports";
 
 export interface QueryIncompleteFile {
   /** Root-relative candidate path; relevance can be unknown when imports are missing. */

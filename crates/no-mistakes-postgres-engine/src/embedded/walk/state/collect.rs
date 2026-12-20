@@ -117,7 +117,7 @@ pub(crate) fn collect_calls<'a>(
         sql_statement_types: sql_statement_type_bindings(program),
         unproven_member_queries: Vec::new(),
         transaction_options: Default::default(),
-        literal_objects: LiteralObjects::trusting(demand.trust_exported_literals),
+        literal_objects: LiteralObjects::for_demand(&demand),
         vitest_it_imports,
         finite_cases: Vec::new(),
         guarded_cases: Vec::new(),

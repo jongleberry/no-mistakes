@@ -30,7 +30,10 @@ pub(super) fn project(
             }
         }
     }
-    let written = written_exporters(files, sources, &exporters, &resolve);
+    if exporters.is_empty() {
+        return;
+    }
+    let written = written_exporters(files, sources, &exporters, false, &resolve);
     for path in exporters.keys() {
         let Some(postgres) = files
             .get_mut(path)
@@ -50,10 +53,11 @@ pub(super) fn project(
 
 /// Exporters with at least one importer not proven to leave the lists alone. A
 /// module the fact pass gathered no evidence for could be any of them.
-fn written_exporters(
+pub(super) fn written_exporters(
     files: &FileIdMap<CheckFileFacts>,
     sources: &SourceStore,
     exporters: &BTreeMap<PathBuf, BTreeSet<String>>,
+    strings: bool,
     resolve: &impl Fn(&str, &Path) -> Option<PathBuf>,
 ) -> BTreeSet<PathBuf> {
     let mut written = BTreeSet::new();
@@ -64,11 +68,15 @@ fn written_exporters(
         let evidence = files
             .get(path)
             .and_then(|file| file.postgres().importer_evidence.as_ref());
-        let Some(hazards) = evidence else {
+        let Some(evidence) = evidence else {
             written.extend(exporters.keys().cloned());
             continue;
         };
-        for hazard in hazards {
+        for hazard in evidence
+            .hazards
+            .iter()
+            .filter(|h| !strings || h.strings_too)
+        {
             let Some(target) = resolve(&hazard.specifier, path) else {
                 continue;
             };

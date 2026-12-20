@@ -1,0 +1,66 @@
+use crate::codebase::check_facts::{
+    collect_check_facts_with_graph_files_playwright_and_sources, CheckFactPlan,
+};
+use crate::codebase::postgres::EmbeddedSqlOptions;
+use crate::codebase::ts_resolver::normalize_path;
+use crate::codebase::ts_source::{discover_visible_paths, FileIdMap, FileInventory, SourceStore};
+use std::collections::HashMap;
+use std::path::PathBuf;
+use std::sync::Arc;
+
+/// Parses of each file under `fixture` while its facts are collected and joined.
+fn parses(fixture: &str) -> HashMap<String, usize> {
+    let root = normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/postgres")
+            .join(fixture),
+    );
+    let plan = CheckFactPlan {
+        embedded_sql: true,
+        embedded_sql_options: vec![EmbeddedSqlOptions::configured("@example/db", &[])],
+        ..CheckFactPlan::default()
+    };
+    crate::ast::begin_parse_count(&root);
+    collect_check_facts_with_graph_files_playwright_and_sources(
+        &root,
+        discover_visible_paths(&root),
+        Vec::new(),
+        plan,
+        None,
+        Arc::new(SourceStore::new(Arc::new(FileInventory::from_paths(
+            &discover_visible_paths(&root),
+        )))),
+    );
+    crate::ast::finish_parse_count(&root)
+        .into_iter()
+        .map(|(path, count)| {
+            let name = path.strip_prefix(&root).unwrap().display().to_string();
+            (name, count)
+        })
+        .collect()
+}
+
+#[test]
+fn only_importing_files_are_parsed_again() {
+    let parsed = parses("imported-element-type");
+    for importer in ["imported-type.mts", "imported-filter.mts"] {
+        assert_eq!(parsed.get(importer), Some(&2), "{importer}: {parsed:?}");
+    }
+    for exporter in [
+        "kinds.mts",
+        "tables.mts",
+        "written.mts",
+        "own-written.mts",
+        "widened.mts",
+        "cast-origin.mts",
+        "barrel.mts",
+        "star.mts",
+    ] {
+        assert_eq!(parsed.get(exporter), Some(&1), "{exporter}: {parsed:?}");
+    }
+}
+
+#[test]
+fn a_run_without_pending_imports_has_nothing_to_join() {
+    assert!(!super::has_candidates(&FileIdMap::default()));
+}

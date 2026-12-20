@@ -30,3 +30,10 @@ func TestFakeSkip(t *tst.T) {
 func siblingHelper(t *tst.T) {
 	t.Skip("helper ignored")
 }
+
+func BenchmarkSkip(b *tst.B) { b.Skip() }
+
+func FuzzSkip(f *tst.F) {
+	f.Fuzz(func(t *tst.T, value string) { t.Skip() })
+	f.Skip()
+}

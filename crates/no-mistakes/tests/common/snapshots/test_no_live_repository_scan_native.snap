@@ -13,6 +13,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "test-no-live-repository-scan",
           "sourceLine": "Directory.GetFiles(unknownRoot);",
           "target": "unresolved root"
+        },
+        {
+          "file": "ScanTests.cs",
+          "line": 30,
+          "message": "unresolved root: `Directory.GetFiles` enumerates a directory whose root cannot be proven bounded. Pass a fixture path or an owned temporary directory.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "Directory.GetFiles(root);",
+          "target": "unresolved root"
         }
       ],
       "codebase": [],
@@ -42,6 +50,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "`Directory.GetFiles` enumerates live repository path (path literal). Use a bounded fixture directory or an owned temporary directory instead.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "Directory.GetFiles(Path.Combine(\"fixtures\", \"..\", \"src\"));",
+          "target": "Directory.GetFiles"
+        },
+        {
+          "file": "ScanTests.cs",
+          "line": 28,
+          "message": "`Directory.GetFiles` enumerates live repository path (Environment.CurrentDirectory). Use a bounded fixture directory or an owned temporary directory instead.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "Directory.GetFiles(root);",
           "target": "Directory.GetFiles"
         }
       ],
@@ -174,6 +190,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "test-no-live-repository-scan",
           "sourceLine": "_ = try fm.contentsOfDirectory(atPath: unknownRoot)",
           "target": "unresolved root"
+        },
+        {
+          "file": "ScanTests.swift",
+          "line": 24,
+          "message": "unresolved root: `contentsOfDirectory` enumerates a directory whose root cannot be proven bounded. Pass a fixture path or an owned temporary directory.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "_ = try fm.contentsOfDirectory(atPath: root)",
+          "target": "unresolved root"
+        },
+        {
+          "file": "ScanTests.swift",
+          "line": 26,
+          "message": "unresolved root: `contentsOfDirectory` enumerates a directory whose root cannot be proven bounded. Pass a fixture path or an owned temporary directory.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "_ = try fm.contentsOfDirectory(atPath: \"\\(makeOwned().path)/out\")",
+          "target": "unresolved root"
+        },
+        {
+          "file": "ScanTests.swift",
+          "line": 27,
+          "message": "unresolved root: `contentsOfDirectory` enumerates a directory whose root cannot be proven bounded. Pass a fixture path or an owned temporary directory.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "_ = try fm.contentsOfDirectory(atPath: fm.temporaryDirectory.appendingPathComponent(\"\\(root)\").path)",
+          "target": "unresolved root"
         }
       ],
       "codebase": [],
@@ -195,6 +235,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "`contentsOfDirectory` enumerates live repository path (NSTemporaryDirectory). Use a bounded fixture directory or an owned temporary directory instead.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "_ = try fm.contentsOfDirectory(atPath: NSTemporaryDirectory())",
+          "target": "contentsOfDirectory"
+        },
+        {
+          "file": "ScanTests.swift",
+          "line": 22,
+          "message": "`contentsOfDirectory` enumerates live repository path (currentDirectoryPath). Use a bounded fixture directory or an owned temporary directory instead.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "_ = try fm.contentsOfDirectory(atPath: root)",
           "target": "contentsOfDirectory"
         }
       ],

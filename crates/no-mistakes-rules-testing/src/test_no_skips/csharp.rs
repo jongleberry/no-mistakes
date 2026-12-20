@@ -130,7 +130,11 @@ fn scan_body_skips(
                     out.push(make_finding(
                         display,
                         node.start_position().row + 1,
-                        AllowKind::Skip,
+                        if short.ends_with("Assume.That") {
+                            AllowKind::Conditional
+                        } else {
+                            AllowKind::guarded_skip(node)
+                        },
                         format!("`{short}(...)` skips or marks the test inconclusive."),
                     ));
                 }

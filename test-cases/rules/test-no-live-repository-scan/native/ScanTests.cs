@@ -20,3 +20,13 @@ public class ScanTests
         Directory.GetFiles(unknownRoot);
     }
 }
+
+class Writes {
+    void Scan() {
+        var root = Directory.CreateTempSubdirectory().FullName;
+        root = Environment.CurrentDirectory;
+        Directory.GetFiles(root);
+        if (root.Length == 0) { root = Directory.CreateTempSubdirectory().FullName; }
+        Directory.GetFiles(root);
+    }
+}

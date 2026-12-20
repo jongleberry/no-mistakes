@@ -179,7 +179,11 @@ pub(crate) fn testing_t_param(
             .child_by_field_name("type")
             .and_then(|t| source.get(t.byte_range()))?
             .trim();
-        if let Some(pkg) = ty.strip_prefix('*').and_then(|s| s.strip_suffix(".T")) {
+        if let Some(pkg) = ty.strip_prefix('*').and_then(|s| {
+            s.strip_suffix(".T")
+                .or_else(|| s.strip_suffix(".B"))
+                .or_else(|| s.strip_suffix(".F"))
+        }) {
             if aliases.contains(pkg.trim()) {
                 return param
                     .child_by_field_name("name")

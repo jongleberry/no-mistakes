@@ -33,6 +33,10 @@ rules:
 `include` is required. Unparseable native files produce a structured
 `incomplete` entry.
 
+`allow: [conditional]` permits NUnit `Assume.That` and skips guarded by
+`if` or `switch` in C#, Swift, and Go. Direct Go benchmark and fuzz skips
+require `skip`, including skips in the fuzz callback.
+
 ## Effort
 
 The rule runs at `max` using each language's real parser (`syn`,

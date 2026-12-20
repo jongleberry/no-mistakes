@@ -116,6 +116,11 @@ fn visit(
     findings: &mut Vec<RuleFinding>,
 ) {
     match node.kind() {
+        "assignment" => {
+            super::assign(node, source, locals, |rhs, locals| {
+                eval_expr(rhs, source, dirs, helpers, locals)
+            });
+        }
         "property_declaration" => bind_prop(node, source, dirs, helpers, locals),
         "function_declaration" => {
             let mut inner = HashMap::new();
@@ -128,10 +133,15 @@ fn visit(
             if let Some(callee) = node.named_child(0) {
                 let callee_text = source.get(callee.byte_range()).unwrap_or("").trim();
                 let member = callee_text.rsplit('.').next().unwrap_or("");
-                if matches!(
-                    member,
-                    "contentsOfDirectory" | "subpathsOfDirectory" | "enumerator"
-                ) {
+                let manager = callee.named_child(0).is_some_and(|recv| {
+                    eval_expr(recv, source, dirs, helpers, locals) == PathKind::FileManager
+                });
+                if manager
+                    && matches!(
+                        member,
+                        "contentsOfDirectory" | "subpathsOfDirectory" | "enumerator"
+                    )
+                {
                     if let Some(arg) = first_arg_value(node) {
                         let k = eval_expr(arg, source, dirs, helpers, locals);
                         if let Some(origin) = k.is_live() {

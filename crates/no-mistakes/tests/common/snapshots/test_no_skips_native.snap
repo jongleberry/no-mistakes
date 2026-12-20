@@ -69,6 +69,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "go_tests.go",
+          "line": 34,
+          "message": "Go test call `b.Skip(...)` skips test execution.",
+          "rule": "test-no-skips",
+          "sourceLine": "func BenchmarkSkip(b *tst.B) { b.Skip() }",
+          "target": "skip"
+        },
+        {
+          "file": "go_tests.go",
+          "line": 37,
+          "message": "Go test call `t.Skip(...)` skips test execution.",
+          "rule": "test-no-skips",
+          "sourceLine": "f.Fuzz(func(t *tst.T, value string) { t.Skip() })",
+          "target": "skip"
+        },
+        {
+          "file": "go_tests.go",
+          "line": 38,
+          "message": "Go test call `f.Skip(...)` skips test execution.",
+          "rule": "test-no-skips",
+          "sourceLine": "f.Skip()",
+          "target": "skip"
+        },
+        {
+          "file": "go_tests.go",
           "line": 8,
           "message": "Go test call `t.Skip(...)` skips test execution.",
           "rule": "test-no-skips",
@@ -170,6 +194,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "csharp_tests.cs",
+          "line": 30,
+          "message": "`Assume.That(...)` skips or marks the test inconclusive.",
+          "rule": "test-no-skips",
+          "sourceLine": "public void RequiresFeature() { Assume.That(false); }",
+          "target": "conditional"
+        },
+        {
+          "file": "csharp_tests.cs",
+          "line": 33,
+          "message": "`Assert.Ignore(...)` skips or marks the test inconclusive.",
+          "rule": "test-no-skips",
+          "sourceLine": "public void CheckAvailability() { if (!Available()) Assert.Ignore(\"offline\"); }",
+          "target": "conditional"
+        },
+        {
+          "file": "csharp_tests.cs",
           "line": 8,
           "message": "C# test attribute `Fact` skips test execution.",
           "rule": "test-no-skips",
@@ -198,6 +238,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Go test call `st.Skip(...)` skips test execution.",
           "rule": "test-no-skips",
           "sourceLine": "st.Skip(\"child skipped\")",
+          "target": "skip"
+        },
+        {
+          "file": "go_tests.go",
+          "line": 34,
+          "message": "Go test call `b.Skip(...)` skips test execution.",
+          "rule": "test-no-skips",
+          "sourceLine": "func BenchmarkSkip(b *tst.B) { b.Skip() }",
+          "target": "skip"
+        },
+        {
+          "file": "go_tests.go",
+          "line": 37,
+          "message": "Go test call `t.Skip(...)` skips test execution.",
+          "rule": "test-no-skips",
+          "sourceLine": "f.Fuzz(func(t *tst.T, value string) { t.Skip() })",
+          "target": "skip"
+        },
+        {
+          "file": "go_tests.go",
+          "line": 38,
+          "message": "Go test call `f.Skip(...)` skips test execution.",
+          "rule": "test-no-skips",
+          "sourceLine": "f.Skip()",
           "target": "skip"
         },
         {
@@ -262,6 +326,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "XCTest `XCTSkipIf(...)` skips test execution.",
           "rule": "test-no-skips",
           "sourceLine": "try XCTSkipIf(true, \"skip condition\")",
+          "target": "conditional"
+        },
+        {
+          "file": "swift_tests.swift",
+          "line": 33,
+          "message": "XCTest `XCTSkip(...)` skips test execution.",
+          "rule": "test-no-skips",
+          "sourceLine": "if !isEnabled() { throw XCTSkip(\"offline\") }",
           "target": "conditional"
         },
         {

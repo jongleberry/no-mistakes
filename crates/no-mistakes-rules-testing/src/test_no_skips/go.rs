@@ -103,10 +103,11 @@ fn scan_body(
                                 kind,
                                 format!("Go test call `{recv}.{field}(...)` skips test execution."),
                             ));
-                        } else if field == "Run" {
+                        } else if matches!(field, "Run" | "Fuzz") {
                             if let Some(args) = node.child_by_field_name("arguments") {
-                                if let Some(cb) =
-                                    args.named_child(1).filter(|n| n.kind() == "func_literal")
+                                if let Some(cb) = args
+                                    .named_child(u32::from(field == "Run"))
+                                    .filter(|n| n.kind() == "func_literal")
                                 {
                                     if let Some(cb_body) = cb.child_by_field_name("body") {
                                         let mut sub_names = t_names.clone();

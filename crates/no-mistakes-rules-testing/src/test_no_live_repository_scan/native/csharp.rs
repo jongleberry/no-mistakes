@@ -98,6 +98,11 @@ fn visit(
     findings: &mut Vec<RuleFinding>,
 ) {
     match node.kind() {
+        "assignment_expression" => {
+            super::assign(node, ctx.source, locals, |rhs, locals| {
+                eval_expr(rhs, ctx, locals)
+            });
+        }
         "local_declaration_statement" => bind_locals(node, ctx, locals),
         "method_declaration" => {
             if let Some(body) = node.child_by_field_name("body") {

@@ -20,3 +20,5 @@ func TestScans(t *testing.T) {
 	_, _ = filepath.Glob("fixtures/../src/*.go")
 	_, _ = os.ReadDir(os.Getenv("SCAN_ROOT"))
 }
+
+func BenchmarkOwned(b *testing.B) { os.ReadDir(b.TempDir()) }

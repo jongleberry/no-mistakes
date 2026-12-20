@@ -17,6 +17,7 @@ pub(super) enum PathKind {
     OwnedTemp(usize),
     Unresolved,
     Other,
+    FileManager,
 }
 
 impl PathKind {
@@ -24,8 +25,39 @@ impl PathKind {
         match self {
             Self::Root(origin, 0) => Some(origin),
             Self::Unresolved => Some(UNRESOLVED),
-            Self::Root(..) | Self::OwnedTemp(_) | Self::Other => None,
+            Self::Root(..) | Self::OwnedTemp(_) | Self::Other | Self::FileManager => None,
         }
+    }
+}
+
+fn assign(
+    node: tree_sitter::Node<'_>,
+    source: &str,
+    locals: &mut std::collections::HashMap<String, PathKind>,
+    eval: impl FnOnce(tree_sitter::Node<'_>, &std::collections::HashMap<String, PathKind>) -> PathKind,
+) {
+    let (Some(lhs), Some(rhs)) = (
+        node.named_child(0),
+        node.named_children(&mut node.walk()).last(),
+    ) else {
+        return;
+    };
+    let name = &source[lhs.byte_range()];
+    if locals.contains_key(name) {
+        let conditional = std::iter::successors(node.parent(), |n| n.parent())
+            .take_while(|n| !matches!(n.kind(), "function_declaration" | "method_declaration"))
+            .any(|n| {
+                matches!(
+                    n.kind(),
+                    "if_statement" | "switch_statement" | "while_statement" | "for_statement"
+                )
+            });
+        let value = if conditional {
+            PathKind::Unresolved
+        } else {
+            eval(rhs, locals)
+        };
+        locals.insert(name.to_owned(), value);
     }
 }
 

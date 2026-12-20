@@ -24,7 +24,7 @@ and only scans files matched by the rule's required `include` globs.
 | Rust | `syn` | `#[ignore]`, `#[ignore = "..."]`, `#[cfg(any())]`, `#[cfg(false)]`, and `#[cfg_attr(..., ignore)]` on recognized test functions (`#[test]`, `#[tokio::test]`, `#[async_std::test]`, `#[actix_rt::test]`, `#[rstest]`). |
 | C# | `tree-sitter-c-sharp` | xUnit `[Fact(Skip = ...)]` / `[Theory(Skip = ...)]` / data-attribute `Skip`, NUnit `[Ignore]` / `[Explicit]` / `TestCase` `Ignore`, MSTest `[Ignore]`, and `Assert.Ignore` / `Assume.That` / `Assert.Inconclusive`, respecting `using` directives and type aliases. |
 | Swift | `tree-sitter-swift` | Swift Testing `@Test(.disabled(...))`, `@Suite(.enabled(if: ...))`, `@Test(.enabled(if: ...))`, and XCTest `XCTSkip` / `XCTSkipIf` / `XCTSkipUnless` inside test methods (rejecting unrelated member calls like `FakeSkipper.XCTSkip()`). |
-| Go | `tree-sitter-go` | `t.Skip`, `t.Skipf`, and `t.SkipNow` on a proven `*testing.T` parameter (respecting import aliases and `t.Run` subtests), distinguishing unconditional from conditional skips inside `if` or `switch` blocks. |
+| Go | `tree-sitter-go` | `Skip`, `Skipf`, and `SkipNow` on `*testing.T`, `*testing.B`, and `*testing.F` parameters, including aliased imports, `Run` subtests, and `Fuzz` callbacks. Skips inside `if` or `switch` blocks are conditional. |
 
 Non-test helper functions and unrelated attributes or method names with the
 same spelling are ignored. Unparseable files produce a structured `incomplete`

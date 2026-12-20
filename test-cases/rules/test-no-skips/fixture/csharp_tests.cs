@@ -25,4 +25,10 @@ public class SkippedTests
 
     [Fact]
     public void RunsNormally() {}
+
+    [Test]
+    public void RequiresFeature() { Assume.That(false); }
+
+    [Test]
+    public void CheckAvailability() { if (!Available()) Assert.Ignore("offline"); }
 }

@@ -10,8 +10,16 @@ pub(super) fn eval_expr(
     locals: &HashMap<String, PathKind>,
 ) -> PathKind {
     let text = source.get(expr.byte_range()).unwrap_or("").trim();
+    if matches!(
+        text,
+        "FileManager.default" | "FileManager()" | "Foundation.FileManager.default"
+    ) {
+        return PathKind::FileManager;
+    }
     match expr.kind() {
-        "line_string_literal" => classify_literal(text.trim_matches('"'), dirs),
+        "line_string_literal" if expr.child_by_field_name("interpolation").is_none() => {
+            classify_literal(text.trim_matches('"'), dirs)
+        }
         "simple_identifier" => locals.get(text).copied().unwrap_or(PathKind::Unresolved),
         "navigation_expression" => {
             if text.ends_with(".currentDirectoryPath") {
@@ -57,7 +65,9 @@ fn eval_call(
                     {
                         return PathKind::OwnedTemp(0);
                     }
-                    if arg.kind() == "line_string_literal" {
+                    if arg.kind() == "line_string_literal"
+                        && arg.child_by_field_name("interpolation").is_none()
+                    {
                         return extend(base, arg_text.trim_matches('"'), dirs);
                     }
                 }

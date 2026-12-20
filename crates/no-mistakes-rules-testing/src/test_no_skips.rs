@@ -26,6 +26,17 @@ pub enum AllowKind {
 }
 
 impl AllowKind {
+    fn guarded_skip(call: tree_sitter::Node<'_>) -> Self {
+        let guarded = std::iter::successors(call.parent(), |n| n.parent())
+            .take_while(|n| !matches!(n.kind(), "method_declaration" | "function_declaration"))
+            .any(|n| matches!(n.kind(), "if_statement" | "switch_statement"));
+        if guarded {
+            Self::Conditional
+        } else {
+            Self::Skip
+        }
+    }
+
     pub(super) fn target(self) -> &'static str {
         match self {
             Self::Ignore => "ignore",

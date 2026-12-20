@@ -27,3 +27,9 @@ final class LegacyTests: XCTestCase {
 func siblingHelper() {
     XCTSkip("not inside a test")
 }
+
+final class FeatureTests: XCTestCase {
+    func testAvailability() throws {
+        if !isEnabled() { throw XCTSkip("offline") }
+    }
+}

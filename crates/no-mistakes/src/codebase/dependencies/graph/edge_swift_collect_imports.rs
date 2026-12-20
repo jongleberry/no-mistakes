@@ -68,15 +68,20 @@ fn swift_target_visible(
     let Some(target_pkg) = swift_owning_package(facts, target) else {
         return true;
     };
-    if !target_pkg.targets.get(target_name).is_some_and(|meta| meta.is_test) {
-        return true;
+    let source_pkg = swift_owning_package(facts, &source.path);
+    let source_target = source_pkg.and_then(|pkg| pkg.targets.get(source.target.as_ref()?));
+    // External products may use a different name from their target. Keep
+    // package-root filtering for those and for unsupported source layouts.
+    if source_target.is_none()
+        || source_pkg.is_some_and(|pkg| pkg.package_root != target_pkg.package_root)
+    {
+        return !target_pkg
+            .targets
+            .get(target_name)
+            .is_some_and(|meta| meta.is_test);
     }
-    if source.target.as_deref() == Some(target_name) {
-        return true;
-    }
-    swift_owning_package(facts, &source.path)
-        .and_then(|pkg| source.target.as_deref().and_then(|name| pkg.targets.get(name)))
-        .is_some_and(|meta| meta.dependencies.iter().any(|dep| dep == target_name))
+    source.target.as_deref() == Some(target_name)
+        || source_target.is_some_and(|meta| meta.dependencies.iter().any(|dep| dep == target_name))
 }
 
 fn swift_allowed_roots(

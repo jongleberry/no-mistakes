@@ -81,33 +81,15 @@ impl View {
         }
     }
 
-    pub(super) fn declaration_line(&self, name: &str) -> Option<u32> {
-        let positions = match &self.facts {
-            Facts::Lang(facts, project, _) => {
-                &project(facts).files.get(&self.abs_file)?.declaration_lines
-            }
-            Facts::Swift(facts) => &facts.files.get(&self.abs_file)?.declaration_lines,
-            Facts::Dotnet(facts) => &facts.files.get(&self.abs_file)?.declaration_lines,
-        };
-        // Frontends store source lines in the same sorted order as declaration names.
-        let index = self
-            .declarations
-            .binary_search_by(|item| item.as_str().cmp(name))
-            .ok()?;
-        positions.get(index).copied()
-    }
-
-    pub(super) fn declaration_kind(&self, name: &str) -> &'static str {
-        self.declaration_info_in(&self.abs_file, name)
-            .map_or("declaration", |(_, kind)| kind)
-    }
-
     pub(super) fn declaration_info_in(
         &self,
         path: &Path,
         name: &str,
     ) -> Option<(u32, &'static str)> {
-        super::view_meta::declaration_info_in(&self.facts, path, name)
+        super::view_meta::declarations(&self.facts, path)?
+            .filter(|(n, _, _)| *n == name)
+            .map(|(_, line, kind)| (line, kind))
+            .min()
     }
 
     pub(crate) fn is_test_file(&self, path: &Path, runnable_only: bool) -> bool {

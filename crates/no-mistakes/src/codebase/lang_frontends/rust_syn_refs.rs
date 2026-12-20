@@ -1,13 +1,18 @@
 use super::super::rust_use;
-use super::{is_format_macro, is_rust_keyword_or_primitive};
+use super::{is_rust_keyword_or_primitive, template_index};
 use proc_macro2::{Ident, TokenStream, TokenTree};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use syn::visit::{self, Visit};
 use syn::{Attribute, ExprMethodCall, File, Macro, Path, UseTree};
 
-pub(super) fn collect_references(file: &File, module: Option<&str>) -> (Vec<String>, Vec<String>) {
+pub(super) fn collect_references(
+    file: &File,
+    module: Option<&str>,
+    capture_lines: &mut BTreeMap<String, u32>,
+) -> (Vec<String>, Vec<String>) {
     let mut visitor = RefVisitor {
         module,
+        capture_lines,
         references: BTreeSet::new(),
         path_modules: BTreeSet::new(),
     };
@@ -20,6 +25,7 @@ pub(super) fn collect_references(file: &File, module: Option<&str>) -> (Vec<Stri
 
 struct RefVisitor<'a> {
     module: Option<&'a str>,
+    capture_lines: &'a mut BTreeMap<String, u32>,
     references: BTreeSet<String>,
     path_modules: BTreeSet<String>,
 }
@@ -53,7 +59,7 @@ impl RefVisitor<'_> {
         }
     }
 
-    fn record_token_idents(&mut self, tokens: TokenStream, parse_format_strings: bool) {
+    fn record_token_idents(&mut self, tokens: TokenStream, mut template: Option<usize>) {
         let trees: Vec<TokenTree> = tokens.into_iter().collect();
         let mut idx = 0;
         while idx < trees.len() {
@@ -76,13 +82,19 @@ impl RefVisitor<'_> {
                     self.record_path_segments(&segments);
                 }
                 TokenTree::Group(group) => {
-                    self.record_token_idents(group.stream(), parse_format_strings);
+                    self.record_token_idents(group.stream(), None);
                 }
-                TokenTree::Literal(lit) if parse_format_strings => {
+                TokenTree::Punct(p) if p.as_char() == ',' => {
+                    template = template.and_then(|i| i.checked_sub(1))
+                }
+                TokenTree::Literal(lit) if template == Some(0) => {
                     if let Ok(lit_str) =
                         syn::parse2::<syn::LitStr>(TokenTree::Literal(lit.clone()).into())
                     {
-                        self.record_format_captures(&lit_str.value());
+                        self.record_format_captures(
+                            &lit_str.value(),
+                            lit.span().start().line as u32,
+                        );
                     }
                 }
                 TokenTree::Punct(_) | TokenTree::Literal(_) => {}
@@ -91,7 +103,7 @@ impl RefVisitor<'_> {
         }
     }
 
-    fn record_format_captures(&mut self, template: &str) {
+    fn record_format_captures(&mut self, template: &str, line: u32) {
         let bytes = template.as_bytes();
         let mut i = 0;
         while i < bytes.len() {
@@ -109,6 +121,9 @@ impl RefVisitor<'_> {
                     let candidate = &template[start..end];
                     if is_valid_ident(candidate) {
                         self.record_name(candidate);
+                        self.capture_lines
+                            .entry(candidate.to_owned())
+                            .or_insert(line + template[..start].matches('\n').count() as u32);
                     }
                 }
                 i = end;
@@ -158,7 +173,8 @@ impl<'ast> Visit<'ast> for RefVisitor<'_> {
         if !node.path.is_ident("macro_rules") {
             self.visit_path(&node.path);
         }
-        self.record_token_idents(node.tokens.clone(), is_format_macro(&node.path));
+        let template = template_index(&node.path);
+        self.record_token_idents(node.tokens.clone(), template);
     }
 
     fn visit_attribute(&mut self, node: &'ast Attribute) {
@@ -167,7 +183,7 @@ impl<'ast> Visit<'ast> for RefVisitor<'_> {
         }
         if let syn::Meta::List(list) = &node.meta {
             self.visit_path(&list.path);
-            self.record_token_idents(list.tokens.clone(), false);
+            self.record_token_idents(list.tokens.clone(), None);
         }
     }
 }

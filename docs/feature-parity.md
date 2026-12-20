@@ -1563,6 +1563,15 @@ Go, Rust, Rails, PHP, Java, Kotlin, Elixir, and Dart. Aside from the shipped
 `no-mistakes swift importers|test-targets` CLI, no additional per-language CLIs
 are planned.
 
+Swift reference edges include bare lowercase calls and macro uses such as
+`#greetingMacro`. Within a package, known targets see their own declarations
+and declared dependencies. Unrelated sibling libraries and tests stay separate.
+C# delegate names participate in .NET reference edges alongside types. Member
+names alone do not create those edges. Symbol queries use receiver information
+for members, including lowercase methods and implicit interface members.
+Quoted examples do not count as calls. A symbol with multiple declaration
+kinds has a separate first line for each kind in both CLI and Node results.
+
 Structured PostgreSQL source facts expose trigger event kinds and quoted UPDATE
 OF identifiers, cast type components, literal EXECUTE concatenations, USING
 expressions, unquoted INTO command terminators, and structural expression

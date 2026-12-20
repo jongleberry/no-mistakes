@@ -1,4 +1,5 @@
 use super::super::TestFramework;
+use crate::tests::configured_plan::dep_triggers::framework_plan;
 use no_mistakes::config::v2::schema::{
     EffectKindConfig, FilesystemConfig, InfraConfig, NoMistakesConfig, PlaywrightTestConfig,
     Project, ProjectType, QueueConfig, QueuesTopLevelConfig, ReactTraitsConfig, RewriteRule,
@@ -26,24 +27,7 @@ fn framework_test_plan(
     config: &NoMistakesConfig,
     framework: TestFramework,
 ) -> TestPlanFrameworkConfig {
-    let mut plan = match framework {
-        TestFramework::Dotnet => config.test_plan.dotnet.clone(),
-        TestFramework::Playwright => config.test_plan.playwright.clone(),
-        TestFramework::Vitest => config.test_plan.vitest.clone(),
-        TestFramework::Swift => config.test_plan.swift.clone(),
-        TestFramework::Python => config.test_plan.python.clone(),
-        TestFramework::Go => config.test_plan.go.clone(),
-        TestFramework::Cargo => config.test_plan.cargo.clone(),
-        TestFramework::Rails => config.test_plan.rails.clone(),
-        TestFramework::Php => config.test_plan.php.clone(),
-        TestFramework::Java => config.test_plan.java.clone(),
-        TestFramework::Kotlin => config.test_plan.kotlin.clone(),
-        TestFramework::Elixir => config.test_plan.elixir.clone(),
-        TestFramework::Dart => config.test_plan.dart.clone(),
-        TestFramework::Bun => config.test_plan.bun.clone(),
-        TestFramework::Node => config.test_plan.node.clone(),
-        TestFramework::Jest => config.test_plan.jest.clone(),
-    };
+    let mut plan = framework_plan(config, framework).clone();
     // Compatibility warning bookkeeping is not behavior.
     plan.deprecated_dependencies_key = false;
     plan
@@ -94,24 +78,7 @@ fn framework_trigger_projects(
     config: &NoMistakesConfig,
     framework: TestFramework,
 ) -> Vec<(&str, Option<&Project>)> {
-    let plan = match framework {
-        TestFramework::Dotnet => &config.test_plan.dotnet,
-        TestFramework::Playwright => &config.test_plan.playwright,
-        TestFramework::Vitest => &config.test_plan.vitest,
-        TestFramework::Swift => &config.test_plan.swift,
-        TestFramework::Python => &config.test_plan.python,
-        TestFramework::Go => &config.test_plan.go,
-        TestFramework::Cargo => &config.test_plan.cargo,
-        TestFramework::Rails => &config.test_plan.rails,
-        TestFramework::Php => &config.test_plan.php,
-        TestFramework::Java => &config.test_plan.java,
-        TestFramework::Kotlin => &config.test_plan.kotlin,
-        TestFramework::Elixir => &config.test_plan.elixir,
-        TestFramework::Dart => &config.test_plan.dart,
-        TestFramework::Bun => &config.test_plan.bun,
-        TestFramework::Node => &config.test_plan.node,
-        TestFramework::Jest => &config.test_plan.jest,
-    };
+    let plan = framework_plan(config, framework);
     plan.full_suite_triggers
         .projects
         .keys()

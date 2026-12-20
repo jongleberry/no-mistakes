@@ -62,13 +62,7 @@ pub(super) fn swift_target_covers(
 
 pub(crate) fn fallback_runner_match(runner: TestRunner, rel: &str) -> bool {
     match runner {
-        TestRunner::Dotnet => {
-            rel.ends_with(".cs")
-                && (rel.contains("/Tests/")
-                    || rel.contains(".Tests/")
-                    || rel.contains("/tests/")
-                    || rel.contains(".Test/"))
-        }
+        TestRunner::Dotnet => is_dotnet_test_path(rel),
         TestRunner::Vitest => {
             fallback_test_path(rel)
                 && !rel.split('/').any(|component| component == "playwright")
@@ -144,4 +138,12 @@ fn has_path_segment_pair(path: &str, first: &str, second: &str) -> bool {
         previous = current;
     }
     false
+}
+
+fn is_dotnet_test_path(rel: &str) -> bool {
+    rel.ends_with(".cs")
+        && (rel.contains("/Tests/")
+            || rel.contains(".Tests/")
+            || rel.contains("/tests/")
+            || rel.contains(".Test/"))
 }

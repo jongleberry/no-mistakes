@@ -40,7 +40,7 @@ mod scope_playwright;
 mod scope_projects;
 mod scope_server_routes;
 mod scope_test_inventory;
-use helpers::test_runner;
+pub(super) use helpers::test_runner;
 pub(crate) mod revisions;
 
 pub(super) fn test_framework(runner: TestRunner) -> TestFramework {

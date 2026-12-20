@@ -1,6 +1,7 @@
+use super::prepared_plan::test_runner as runner_for;
 use crate::tests::{TargetsArgs, TargetsFormat, TestFramework};
 use anyhow::{bail, Context, Result};
-use no_mistakes::codebase::test_discovery::{discover_tests, TestExecutionTarget, TestRunner};
+use no_mistakes::codebase::test_discovery::{discover_tests, TestExecutionTarget};
 use no_mistakes::config::v2::load_v2_config;
 use serde::Serialize;
 use std::collections::BTreeMap;
@@ -157,27 +158,6 @@ fn relative_slash(root: &Path, path: &Path) -> String {
     no_mistakes_invocation::RepoPath::slash_portable_display(
         path.strip_prefix(root).unwrap_or(path),
     )
-}
-
-fn runner_for(framework: TestFramework) -> TestRunner {
-    match framework {
-        TestFramework::Dotnet => TestRunner::Dotnet,
-        TestFramework::Vitest => TestRunner::Vitest,
-        TestFramework::Playwright => TestRunner::Playwright,
-        TestFramework::Swift => TestRunner::Swift,
-        TestFramework::Python => TestRunner::Python,
-        TestFramework::Go => TestRunner::Go,
-        TestFramework::Cargo => TestRunner::Cargo,
-        TestFramework::Rails => TestRunner::Rails,
-        TestFramework::Php => TestRunner::Php,
-        TestFramework::Java => TestRunner::Java,
-        TestFramework::Kotlin => TestRunner::Kotlin,
-        TestFramework::Elixir => TestRunner::Elixir,
-        TestFramework::Dart => TestRunner::Dart,
-        TestFramework::Bun => TestRunner::Bun,
-        TestFramework::Node => TestRunner::Node,
-        TestFramework::Jest => TestRunner::Jest,
-    }
 }
 
 fn framework_name(framework: TestFramework) -> &'static str {

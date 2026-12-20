@@ -163,24 +163,7 @@ fn ignored_changed_test_sets(
 ) -> Result<Vec<HashSet<PathBuf>>> {
     let mut sets = Vec::new();
     for framework in ignored {
-        let runner = match framework {
-            TestPlanIgnoredChangedTestsFramework::Dotnet => TestRunner::Dotnet,
-            TestPlanIgnoredChangedTestsFramework::Playwright => TestRunner::Playwright,
-            TestPlanIgnoredChangedTestsFramework::Vitest => TestRunner::Vitest,
-            TestPlanIgnoredChangedTestsFramework::Swift => TestRunner::Swift,
-            TestPlanIgnoredChangedTestsFramework::Python => TestRunner::Python,
-            TestPlanIgnoredChangedTestsFramework::Go => TestRunner::Go,
-            TestPlanIgnoredChangedTestsFramework::Cargo => TestRunner::Cargo,
-            TestPlanIgnoredChangedTestsFramework::Rails => TestRunner::Rails,
-            TestPlanIgnoredChangedTestsFramework::Php => TestRunner::Php,
-            TestPlanIgnoredChangedTestsFramework::Java => TestRunner::Java,
-            TestPlanIgnoredChangedTestsFramework::Kotlin => TestRunner::Kotlin,
-            TestPlanIgnoredChangedTestsFramework::Elixir => TestRunner::Elixir,
-            TestPlanIgnoredChangedTestsFramework::Dart => TestRunner::Dart,
-            TestPlanIgnoredChangedTestsFramework::Bun => TestRunner::Bun,
-            TestPlanIgnoredChangedTestsFramework::Node => TestRunner::Node,
-            TestPlanIgnoredChangedTestsFramework::Jest => TestRunner::Jest,
-        };
+        let runner = ignored_runner(*framework);
         let set = match prepared.discover_runner_tests(runner) {
             Ok(discovered) => discovered.tests.into_iter().collect(),
             Err(_) => changed_files

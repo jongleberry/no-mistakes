@@ -233,3 +233,18 @@ fn postgres_rust_sqlx_followups_check_json_snapshot() {
     let report = &report["executions"]["report"];
     assert!(!report.to_string().contains("lock_unchanged"));
 }
+
+#[test]
+fn postgres_rust_sqlx_loop_flow_check_json_snapshot() {
+    let root = rules_path(
+        "postgres-lock-written-rows-only",
+        "fixture",
+        "rust-sqlx-loop-flow",
+    );
+    assert_saved_fixture_report(
+        "postgres_rust_sqlx_loop_flow",
+        &[("executions", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+}

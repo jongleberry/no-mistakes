@@ -876,10 +876,11 @@ Go support is the language frontend. Asynq is the queue extractor. Configured
 | Lockfile         | npm-family          | `go.mod` require directives (`lockfile diff`; not `go.sum`)                               |
 
 The transaction rule checks direct Go Asynq submissions inside configured
-inline transaction callbacks. A local `asynq.NewClient` and a literal
+inline transaction callbacks. A local `asynq.NewClient` and a direct
 `client.Enqueue(asynq.NewTask("mail", payload))` establish a submission.
+`EnqueueContext` and tasks with dynamic names also count.
 Task creation alone still contributes only graph evidence. Deferred calls,
-wrappers, dynamic names, and retry and worker options remain outside this check.
+wrappers and retry and worker options remain outside this check.
 
 Asynq task type strings are the virtual job identity, same as a BullMQ job
 name. A producer file gets `queue-enqueue`; the handler file gets

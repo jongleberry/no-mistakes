@@ -14,6 +14,66 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "bun_binding_fail": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/server.ts",
+          "line": 10,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "globalThis.Bun.serve({"
+        },
+        {
+          "file": "src/server.ts",
+          "line": 18,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "serve({"
+        },
+        {
+          "file": "src/server.ts",
+          "line": 26,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "serveFn({"
+        },
+        {
+          "file": "src/server.ts",
+          "line": 3,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "runtime.serve({"
+        },
+        {
+          "file": "src/server.ts",
+          "line": 37,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "Bun.serve({ port: 0 });"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "bun_binding_pass": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "bun_serve_pass": {
     "exitCode": 0,
     "report": {
@@ -510,6 +570,66 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "next_line_disable": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "options_variable_fail": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/server.ts",
+          "line": 12,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "Bun.serve({ ...base, fetch });"
+        },
+        {
+          "file": "src/server.ts",
+          "line": 15,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "server.listen(listenOptions);"
+        },
+        {
+          "file": "src/server.ts",
+          "line": 16,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "server.listen(ephemeralPort);"
+        },
+        {
+          "file": "src/server.ts",
+          "line": 6,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "Bun.serve(options);"
+        },
+        {
+          "file": "src/server.ts",
+          "line": 9,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "Bun.serve({ port: ephemeralPort, fetch });"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "options_variable_pass": {
     "exitCode": 0,
     "report": {
       "advisories": [],

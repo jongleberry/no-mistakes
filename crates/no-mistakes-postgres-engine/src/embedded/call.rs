@@ -46,6 +46,10 @@ pub struct EmbeddedSqlCall {
     pub execution_scope: u32,
     #[doc(hidden)]
     pub execution_range: (u32, u32),
+    #[doc(hidden)]
+    pub result_type_range: Option<(u32, u32)>,
+    #[doc(hidden)]
+    pub callback_transport: bool,
     /// Caught try-block offset and whether the call runs on its straight-line path.
     #[doc(hidden)]
     pub execution_try: Option<(u32, bool)>,

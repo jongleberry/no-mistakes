@@ -63,3 +63,12 @@ pub(super) fn is_drop(flow: &Flow<'_>, call: &syn::ExprCall) -> bool {
         && !flow.locals.iter().any(|scope| scope.shadows("drop"))
         && crate::prepared::rust_sql::resolve(&flow.bindings, &flow.locals, path, false).is_none()
 }
+
+pub(super) fn drops_future(statement: &Stmt) -> bool {
+    let Stmt::Expr(Expr::Call(call), _) = statement else {
+        return false;
+    };
+    crate::prepared::rust_sql::callee::path(&call.func).is_some_and(|path| path.is_ident("drop"))
+        && call.args.len() == 1
+        && matches!(place::peel_paren(&call.args[0]), Expr::Async(_))
+}

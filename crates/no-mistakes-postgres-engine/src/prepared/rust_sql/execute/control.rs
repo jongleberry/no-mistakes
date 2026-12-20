@@ -69,6 +69,12 @@ pub(super) fn visit_match(flow: &mut Flow, expr: &ExprMatch) {
 }
 
 pub(super) fn visit_while(flow: &mut Flow, expr: &ExprWhile) {
+    super::loops::stabilize(flow, |flow| {
+        flow.visit_expr(&expr.cond);
+        if !flow.dead {
+            flow.visit_block(&expr.body);
+        }
+    });
     flow.nested(|flow| flow.visit_expr(&expr.cond));
     if flow.dead {
         flow.may_exit = true;
@@ -83,14 +89,15 @@ pub(super) fn visit_for(flow: &mut Flow, expr: &ExprForLoop) {
         flow.may_exit = true;
         return;
     }
-    isolate(flow, |flow| {
-        flow.scopes.push(BTreeMap::new());
-        if let Some(name) = scope::pat_ident(&expr.pat) {
-            scope::insert(&mut flow.scopes, &name.to_string(), Handle::Unknown);
-        }
-        flow.visit_block(&expr.body);
-        flow.scopes.pop();
-    });
+    let names = super::mutations::bindings(&expr.pat);
+    flow.scopes.push(
+        names
+            .into_iter()
+            .map(|name| (name, Handle::Unknown))
+            .collect(),
+    );
+    super::loops::repeat(flow, |flow| flow.visit_block(&expr.body));
+    flow.scopes.pop();
 }
 
 pub(super) fn isolate(flow: &mut Flow, visit: impl FnOnce(&mut Flow)) {
@@ -111,7 +118,7 @@ pub(super) fn deferred(flow: &mut Flow, visit: impl FnOnce(&mut Flow)) {
 }
 
 pub(super) fn compound_assign(flow: &mut Flow, expr: &ExprBinary) {
-    if !is_compound(&expr.op) {
+    if flow.probing || !is_compound(&expr.op) {
         return;
     }
     let Expr::Path(path) = &*expr.left else {

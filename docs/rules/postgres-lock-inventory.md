@@ -11,6 +11,15 @@ resolved invocation. Two awaited calls to the same helper can add two keys to
 an existing baseline. Review each reported site and its lock purpose before
 accepting the updated baseline.
 
+An unresolved TypeScript call keeps its key when its result type or enclosing
+function name changes. Changing the SQL argument changes the key. A complete
+scan reports both the displaced allowance and the new input, so reviewers can
+compare them before updating the baseline.
+
+A configured transaction wrapper that takes an executor and an inline callback
+can register work without running SQL. The inventory still counts SQL inside
+the callback and treats unknown forwarding helpers conservatively.
+
 ## What it catches
 
 The inventory reports physical lock sites in the configured scope and compares

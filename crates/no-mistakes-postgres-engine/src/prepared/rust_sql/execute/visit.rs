@@ -86,7 +86,7 @@ impl<'ast> Visit<'ast> for Flow<'_> {
                 }
             }
         }
-        if self.in_fn && !self.dead {
+        if self.in_fn && !self.dead && !self.probing {
             super::apply::note_await(
                 &self.scopes,
                 &self.bindings,
@@ -157,7 +157,7 @@ impl<'ast> Visit<'ast> for Flow<'_> {
     }
 
     fn visit_expr_loop(&mut self, expr: &'ast ExprLoop) {
-        super::control::isolate(self, |flow| syn::visit::visit_expr_loop(flow, expr));
+        super::loops::repeat(self, |flow| flow.visit_block(&expr.body));
     }
 
     fn visit_expr_for_loop(&mut self, expr: &'ast ExprForLoop) {

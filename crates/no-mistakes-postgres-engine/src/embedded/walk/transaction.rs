@@ -116,23 +116,8 @@ pub(super) fn execution_scope(visitor: &ScopeVisitor<'_>) -> u32 {
         .unwrap_or(0)
 }
 
-pub(super) fn annotate_execution_location(
-    visitor: &ScopeVisitor<'_>,
-    call: &CallExpression<'_>,
-    fact: &mut EmbeddedSqlCall,
-    owner: u32,
-) {
-    fact.execution_scope = owner;
-    fact.execution_range = (call.span.start, call.span.end);
-    fact.execution_try = visitor.caught_try.map(|(start, depth)| {
-        (
-            start,
-            depth == visitor.control_depth
-                && visitor.loop_depth == 0
-                && !visitor.exited_functions.contains(&owner),
-        )
-    });
-}
+mod location;
+pub(super) use location::annotate_execution_location;
 
 pub(super) fn stable_parameter_identity(visitor: &ScopeVisitor<'_>, identity: &str) -> bool {
     identity.starts_with("literal:")

@@ -54,7 +54,7 @@ behavior.
 | Cap literal fixture sizes in tests and helpers | [`test-fixture-size-cap`](test-fixture-size-cap.md) |
 | Keep flaky tests visible | [`test-no-retries`](test-no-retries.md), [`playwright-no-serial`](playwright-no-serial.md) |
 | Enforce language-specific source policy | [`csharp-no-async-void-delegate`](csharp-no-async-void-delegate.md), [`rust-no-inline-tests`](rust-no-inline-tests.md), [`swift-viewmodel-main-actor`](swift-viewmodel-main-actor.md) |
-| Check DynamoDB SDK access safety across Rust and TypeScript | [`dynamodb-access-safety`](dynamodb-access-safety.md), [`dynamodb-access-budgets`](dynamodb-access-budgets.md) |
+| Check DynamoDB SDK access safety across Rust, Go and TypeScript | [`dynamodb-access-safety`](dynamodb-access-safety.md), [`dynamodb-access-budgets`](dynamodb-access-budgets.md) |
 
 These are starting points, not presets. The related-rules section on each page
 explains which checks compose well and which one owns an overlapping concern.
@@ -109,7 +109,7 @@ and `--skip group:<name>` selectors (see [`check`](../docs/cli/check.md#selectin
 | [`docker-build-secrets`](docker-build-secrets.md)                               | Report secrets reaching Docker image layers through build args or `ARG`/`ENV`. |
 | [`doc-consistency`](doc-consistency.md)                                       | Require files, headings, substrings, banned text, and per-path regex bans.      |
 | [`dynamodb-access-budgets`](dynamodb-access-budgets.md)                       | Evaluate sanitized DynamoDB metrics against cost and contention budgets.       |
-| [`dynamodb-access-safety`](dynamodb-access-safety.md)                         | Detect unsafe, unbounded, and schema-invalid DynamoDB SDK access in Rust and TypeScript. |
+| [`dynamodb-access-safety`](dynamodb-access-safety.md)                         | Detect unsafe, unbounded, and schema-invalid DynamoDB SDK access in Rust, Go and TypeScript. |
 | [`entrypoint-effect-barrier`](entrypoint-effect-barrier.md) | Report an effect reachable from a configured handler without a configured barrier. |
 | [`file-extension-policy`](file-extension-policy.md)                           | Enforce allowed or banned extensions in configured scopes.                      |
 | [`finite-set-consistency`](finite-set-consistency.md)                         | Compare finite string sets from source, paths, and YAML selectors.              |

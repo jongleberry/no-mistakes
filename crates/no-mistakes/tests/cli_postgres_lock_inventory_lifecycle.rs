@@ -470,23 +470,26 @@ fn inventory_fingerprint_unanalyzed_survives_line_moves_and_reports_stale_allowa
         .iter()
         .all(|row| row.key.is_some() && row.line.is_none()));
 
-    // 1. Adding a blank line above both calls passes with no baseline change.
-    std::fs::copy(variants.join("moved.ts"), &repo).unwrap();
-    assert!(inventory(root, false).status.success());
+    for variant in ["moved.ts", "retyped.ts", "renamed.ts", "caught.ts"] {
+        std::fs::copy(variants.join(variant), &repo).unwrap();
+        assert!(inventory(root, false).status.success(), "{variant}");
+    }
 
-    // 2. Making one call analyzable reports a stale allowance until tightened.
     std::fs::copy(variants.join("shrunk.ts"), &repo).unwrap();
     let stale = inventory(root, false);
     assert_eq!(stale.status.code(), Some(1));
     let stale_json: Value = serde_json::from_slice(&stale.stdout).unwrap();
     assert_eq!(stale_json["unanalyzedRemoved"].as_array().unwrap().len(), 1);
 
-    // 3. Making one call analyzable and adding a new unresolved call fails and refuses write.
     std::fs::copy(variants.join("swapped.ts"), &repo).unwrap();
     let swapped = inventory(root, false);
     assert_eq!(swapped.status.code(), Some(1));
     let swapped_json: Value = serde_json::from_slice(&swapped.stdout).unwrap();
     assert_eq!(swapped_json["unanalyzedAdded"].as_array().unwrap().len(), 1);
+    assert_eq!(
+        swapped_json["unanalyzedRemoved"].as_array().unwrap().len(),
+        1
+    );
     assert!(!inventory(root, true).status.success());
 
     // Tightening after resolving one call succeeds and becomes clean.

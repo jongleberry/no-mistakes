@@ -51,5 +51,8 @@ fn analyze_dynamodb_go_reads() {
     assert_eq!(file["operations"][1]["limit"]["value"], 10);
     assert_eq!(file["operations"][2]["table"]["status"], "unknown");
     assert_eq!(file["operations"][3]["indexName"]["value"], "missing");
-    assert_eq!(file["unresolvedSendLines"].as_array().unwrap().len(), 1);
+    assert_eq!(
+        file["unresolvedSendLines"],
+        serde_json::json!([28, 50, 55, 85])
+    );
 }

@@ -5,6 +5,27 @@ use super::{
 };
 
 impl Scan<'_> {
+    pub(super) fn assignment(&mut self, expr: &oxc_ast::ast::AssignmentExpression<'_>) {
+        if !expr.operator.is_assign() && !expr.operator.is_logical() {
+            return;
+        }
+        let Some((id, 0)) = super::target(&expr.left) else {
+            return;
+        };
+        let Some(symbol) = self.scoping.get_reference(id.reference_id()).symbol_id() else {
+            return;
+        };
+        self.links.assign(symbol, &expr.right, self.scoping);
+        // Another copy cannot reattach a previously detached array parameter.
+        if projection::copy_receiver(&expr.right) {
+            if let Some(end) = self.copied.get_mut(&symbol) {
+                if id.span.start >= *end {
+                    *end = expr.span.end;
+                }
+            }
+        }
+    }
+
     pub(super) fn escape(&mut self, argument: &Argument<'_>) {
         let expr = match argument {
             Argument::SpreadElement(spread)
@@ -134,6 +155,7 @@ impl Scan<'_> {
                         let binding = value.binding(&param.pattern, symbol);
                         if !binding.scalar() {
                             self.row_params.insert(symbol, receiver);
+                            self.links.row(symbol, receiver);
                         }
                         self.links.shapes.insert(symbol, binding);
                     }

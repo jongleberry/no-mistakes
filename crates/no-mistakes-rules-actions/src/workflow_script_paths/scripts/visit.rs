@@ -2,7 +2,7 @@ use super::paths::{self, unanalyzable};
 use super::pipeline::{PipelineSettings, UncertainOption};
 use super::{ScanState, ScriptHit, WorkingDir, MAX_NESTED_DEPTH};
 use crate::download_integrity::words::{self, Command};
-use crate::workflow_script_paths::extract::{self, ScriptArg};
+use crate::workflow_script_paths::extract;
 
 pub(super) fn inspect_invocation(
     name: &str,
@@ -61,25 +61,8 @@ fn inspect_command(
     } else {
         name.to_string()
     };
-    match extract::interpreter_script_arg(&looked_up, &command.words, at + 1) {
-        Some(ScriptArg::Path(target)) => paths::check_candidate(
-            target,
-            command.dynamic,
-            dir,
-            state.script_dirs,
-            state.line_offset,
-            hits,
-        ),
-        Some(ScriptArg::DirectoryFlag(flag)) => hits.push(unanalyzable(
-            flag.line + state.line_offset,
-            flag.text.clone(),
-            format!(
-                "runs `{name}` with `{}`, which changes the working directory, so the script path cannot be proven against workflow path filters. Invoke the script from the repository root or a literal working-directory.",
-                flag.text
-            ),
-        )),
-        None => {}
-    }
+    let arg = extract::interpreter_script_arg(&looked_up, &command.words, at + 1);
+    super::argument::check_argument(name, arg, command.dynamic, dir, state, hits);
 }
 
 pub(super) fn try_shell_c(

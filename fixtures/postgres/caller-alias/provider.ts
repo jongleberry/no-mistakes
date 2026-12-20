@@ -1,0 +1,30 @@
+import { query } from '@example/db'
+
+export const tables = [{ table: 'a_votes' }, { table: 'a_votes' }] as const
+export const types = [{ table: 'a_votes' }] as const
+
+export function projected(t: (typeof tables)[number]['table']) {
+  query(`SELECT 1 FROM ${t} ${t === 'a_votes' ? 'LIMIT 1' : ''}`)
+}
+
+export function explicit(t: 'a_votes' | 'b_votes') {
+  query(`SELECT 1 FROM ${t} LIMIT 1`)
+}
+
+export function untouched(t: (typeof types)[number]['table']) {
+  query(`SELECT 1 FROM ${t} LIMIT 1`)
+}
+
+export function before(t: 'a_votes') {
+  query(`SELECT 1 FROM ${t} LIMIT 1`)
+}
+
+export function other(t: 'a_votes') {
+  query(`SELECT 1 FROM ${t} LIMIT 1`)
+}
+
+export function independent({ table }: { table: string }, t: 'a_votes') {
+  const text = table.trim()
+  console.log(text)
+  query(`SELECT 1 FROM ${t} LIMIT 1`)
+}

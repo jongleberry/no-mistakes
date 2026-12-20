@@ -22,17 +22,39 @@ fn record_import_meta_glob(collector: &mut ImportCollector, call: &CallExpressio
         );
         return;
     };
-    let eager = call.arguments.get(1).and_then(|arg| arg.as_expression()).is_some_and(|options| {
-        matches!(options.get_inner_expression(), Expression::ObjectExpression(object)
-            if object.properties.iter().any(|property| {
-                matches!(property, oxc_ast::ast::ObjectPropertyKind::ObjectProperty(prop)
-                    if prop.key.static_name().is_some_and(|key| key.as_str() == Some("eager"))
-                        && matches!(prop.value.get_inner_expression(), Expression::BooleanLiteral(value) if value.value))
-            }))
-    });
-    collector
-        .namespace
-        .facts
-        .import_meta_globs
-        .push((patterns, eager));
+    let mut glob = ImportMetaGlob {
+        patterns,
+        ..Default::default()
+    };
+    if let Some(Expression::ObjectExpression(options)) = call
+        .arguments
+        .get(1)
+        .and_then(|arg| arg.as_expression())
+        .map(|expr| expr.get_inner_expression())
+    {
+        for property in &options.properties {
+            let oxc_ast::ast::ObjectPropertyKind::ObjectProperty(prop) = property else {
+                continue;
+            };
+            let value = prop.value.get_inner_expression();
+            let enabled = matches!(value, Expression::BooleanLiteral(flag) if flag.value);
+            match prop.key.static_name().as_ref().and_then(|key| key.as_str()) {
+                Some("eager") => glob.eager = enabled,
+                Some("exhaustive") => glob.exhaustive = enabled,
+                Some("base") => {
+                    let Some(base) = static_import_specifier(value) else {
+                        collector.push_computed(
+                            &computed_import_specifier(value),
+                            ImportKind::Dynamic,
+                            call.span.start as usize,
+                        );
+                        return;
+                    };
+                    glob.base = Some(base);
+                }
+                _ => {}
+            }
+        }
+    }
+    collector.namespace.facts.import_meta_globs.push(glob);
 }

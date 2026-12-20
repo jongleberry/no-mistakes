@@ -38,8 +38,11 @@ designed.
   mechanism, such as a trigger, an outbox, a lease table, a service layer, a
   shared helper module, or a project layout, when other designs also avoid the
   mistake.
-- Do not encode one project's conventions (file-size budgets, comment policy,
-  partitioning scheme, id format) as general rules.
+- Do not encode one project's conventions (file-size budgets, how much to
+  comment or a docstring format, partitioning scheme, id format) as general
+  rules. `code-hygiene-rules` covers only comment defects that hold anywhere:
+  a comment the code contradicts, restating or narrating comments, and
+  commented-out code.
 - Do not put numeric budgets (lines per file, script length) in rules. A
   linter configured by the project sets those.
 - Add a short reason ("; NULLs silently drop rows") only when the failure is

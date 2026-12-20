@@ -48,6 +48,28 @@ impl<'a> WorkflowRunResolver<'a> {
             if words.is_empty() {
                 continue;
             }
+            if words[0] == "bun" {
+                let args = &words[1..];
+                let Ok(Some(input)) = no_mistakes_rules_actions::workflow_script_paths::bun_input(
+                    args.iter().map(String::as_str),
+                ) else {
+                    continue;
+                };
+                let cwd = input.cwd.map_or(".", |(_, raw)| raw);
+                if !is_static_path_token(cwd) {
+                    continue;
+                }
+                let base = crate::codebase::ts_resolver::normalize_path(&working_directory.join(cwd));
+                if !base.starts_with(&self.root) {
+                    continue;
+                }
+                let script = &args[input.index];
+                if input.run {
+                    self.resolve_package_script(script, &base, script_stack, targets);
+                }
+                self.insert_local_path(script, &base, targets);
+                continue;
+            }
             self.resolve_cargo_targets(&words, targets);
             if let Some(script) = package_script_command(&words) {
                 self.resolve_package_script(script, working_directory, script_stack, targets);

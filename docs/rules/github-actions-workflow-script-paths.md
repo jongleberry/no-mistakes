@@ -54,6 +54,11 @@ configured `scriptDirs`:
   `yarn exec`, and `uv run`), plus nested `bash -c` / `sh -c` / `zsh -c` literal
   scripts and `$(...)` / backtick command substitutions. The step's `shell`
   takes precedence over the job and workflow defaults.
+- Bun resolves the first explicit input of `test`, `lint`, `fmt`, `build` and
+  `run` relative to the step directory, including any literal `--cwd` override.
+  For example, `bun --cwd app build --compile scripts/main.ts` checks
+  `app/scripts/main.ts`. An unknown option before the input makes the invocation
+  unanalyzable because the option may consume the next word.
 
 Each resolved script path is evaluated against every checked path-filtered
 event on that workflow using ordered gitignore-style glob matching (including

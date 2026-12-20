@@ -5,6 +5,7 @@ use crate::codebase::ts_source::{FileIdMap, SourceStore};
 use crate::fx::PathSet;
 use std::path::Path;
 
+mod caller_alias;
 mod declared_modules;
 mod export_trust;
 mod head_helpers;
@@ -112,6 +113,7 @@ pub(crate) fn project_relative_executor_scopes(
         });
     }
     project_packages(files, sources, &workspace, &resolver);
+    caller_alias::project(files, &resolver);
     if let Some(resolver) = scoped {
         if head_helpers {
             head_helpers::project(files, &resolver, &workspace, &visible);
@@ -168,11 +170,12 @@ fn finish_unproven(files: &FileIdMap<CheckFileFacts>) -> u32 {
 
 fn has_relative_candidates(files: &FileIdMap<CheckFileFacts>) -> bool {
     files.into_iter().any(|(_, facts)| {
-        facts
-            .postgres()
-            .embedded_sql
-            .iter()
-            .any(|(_, embedded)| !embedded.pending_relative.candidates.is_empty())
+        !facts.postgres().caller_alias.violations.is_empty()
+            || facts
+                .postgres()
+                .embedded_sql
+                .iter()
+                .any(|(_, embedded)| !embedded.pending_relative.candidates.is_empty())
     })
 }
 

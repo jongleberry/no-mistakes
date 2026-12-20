@@ -146,7 +146,7 @@ pub(crate) fn extract(tree: &Tree, source: &str) -> Option<Types> {
                         }
                         "struct_type" | "type_identifier" | "slice_type" | "array_type"
                         | "map_type" | "channel_type" | "function_type" => {
-                            facts.concrete.push(name.into())
+                            facts.concrete.push(name.into());
                         }
                         _ => {}
                     }

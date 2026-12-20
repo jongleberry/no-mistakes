@@ -12,6 +12,7 @@ use oxc_ast::ast::TSTypeName;
 pub(in crate::embedded::walk) struct List {
     pub name: String,
     pub kind: ImportKind,
+    pub guards: Vec<super::DomainGuard>,
     pub predicates: Vec<(String, bool)>,
 }
 
@@ -26,7 +27,15 @@ impl List {
                 .iter()
                 .all(|(key, include)| (v == key) == *include)
         });
-        (!values.is_empty()).then_some(values)
+        if values.is_empty() {
+            return None;
+        }
+        if self.guards.is_empty() {
+            return Some(values);
+        }
+        let rows =
+            super::column::survivors(&values, |v| self.guards.iter().all(|g| g.accepts(Some(v))));
+        Some(rows.into_iter().cloned().collect())
     }
 }
 
@@ -79,6 +88,7 @@ impl ScopeVisitor<'_> {
                     self.domains().import_names.contains(name).then(|| List {
                         name: name.to_owned(),
                         kind: ImportKind::Query,
+                        guards: Vec::new(),
                         predicates: vec![],
                     })
                 })
@@ -104,6 +114,19 @@ impl ScopeVisitor<'_> {
         &self,
         expr: &Expression<'_>,
     ) -> Option<(u32, List)> {
+        let (id, list) = self.deferred_binding(expr)?;
+        let mut column = list.clone();
+        column.guards.extend(
+            self.domains()
+                .domain_guards
+                .iter()
+                .filter(|g| g.domain == *id && g.key.is_empty())
+                .cloned(),
+        );
+        Some((*id, column))
+    }
+
+    pub(super) fn deferred_binding(&self, expr: &Expression<'_>) -> Option<&(u32, List)> {
         let Expression::Identifier(id) = unwrap_ts_wrappers(expr) else {
             return None;
         };
@@ -113,7 +136,6 @@ impl ScopeVisitor<'_> {
             .bindings
             .get(self.domain_scope(name)?)?
             .get(name)
-            .cloned()
     }
 }
 

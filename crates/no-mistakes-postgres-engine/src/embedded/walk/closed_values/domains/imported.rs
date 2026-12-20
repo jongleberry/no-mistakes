@@ -69,6 +69,7 @@ impl ScopeVisitor<'_> {
             Some(super::deferred::List {
                 name: name.to_owned(),
                 kind: ImportKind::Type,
+                guards: Vec::new(),
                 predicates: vec![],
             }),
         );

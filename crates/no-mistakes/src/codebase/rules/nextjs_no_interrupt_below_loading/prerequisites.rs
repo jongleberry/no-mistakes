@@ -1,6 +1,9 @@
 use super::{DepGraph, EdgeKind, FxHashSet, HashSet, PathBuf, RULE_ID, Result, site_source_node};
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_outcome::CheckInputFailure;
+use no_mistakes_rule_kernel::suppression::{
+    SuppressedFinding, SuppressionTarget, suppress_domain_findings_with_sources,
+};
 use std::collections::BTreeSet;
 
 // A broken helper can remove the very edge that would have led to the interrupt.
@@ -43,9 +46,12 @@ pub(super) fn register(
 }
 
 pub(super) fn check_factory(
+    root: &std::path::Path,
     shared: &crate::codebase::check_facts::CheckFactMap,
     file: &std::path::Path,
+    sources: Option<&crate::codebase::ts_source::SourceStore>,
     session: Option<&AnalysisSession>,
+    suppressed: &mut Vec<SuppressedFinding>,
 ) -> Result<()> {
     if let Some(factory) = shared.ts.get(file).and_then(|facts| {
         use crate::codebase::dependencies::extract::ValueExpression;
@@ -70,13 +76,31 @@ pub(super) fn check_factory(
             .find(|call| call.offset == start && call.end == end)
             .map(|call| &call.source_callee)
     }) {
-        let failure = CheckInputFailure::source(
-            file,
-            format!(
-                "Cannot analyze the default component returned by {factory}(). Export a function component directly so navigation interrupts can be traced."
-            ),
+        let message = format!(
+            "Cannot analyze the default component returned by {factory}(). Export a function component directly so navigation interrupts can be traced."
         );
-        record(session, failure)?;
+        if let Some(sources) = sources {
+            let file = crate::codebase::ts_source::relative_slash_path(root, file);
+            let mut hidden = vec![(file, message.clone())];
+            let accounting = suppress_domain_findings_with_sources(
+                root,
+                &mut hidden,
+                sources,
+                |diagnostic| SuppressionTarget {
+                    domain: "incomplete",
+                    rule: RULE_ID,
+                    file: &diagnostic.0,
+                    line: None,
+                    reason: &diagnostic.1,
+                    identity: None,
+                },
+            );
+            if !accounting.is_empty() {
+                suppressed.extend(accounting);
+                return Ok(());
+            }
+        }
+        record(session, CheckInputFailure::source(file, message))?;
     }
     Ok(())
 }

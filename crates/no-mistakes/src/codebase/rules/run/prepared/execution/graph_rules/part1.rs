@@ -10,6 +10,7 @@ pub(super) fn collect(
     session: Option<&crate::codebase::analysis_session::AnalysisSession>,
     findings: &mut Vec<RuleFinding>,
     advisories: &mut Vec<RuleFinding>,
+    suppressed: &mut Vec<no_mistakes_rule_kernel::suppression::SuppressedFinding>,
 ) -> Result<()> {
     let root = request.root;
     let config = request.config;
@@ -22,17 +23,25 @@ pub(super) fn collect(
     if let Some(graph) = dependency_graph.filter(|_| rule_enabled(config, navigation::RULE_ID)) {
         let result =
             crate::perf_trace::rule("analysis.rules.nextjs-no-interrupt-below-loading", || {
-                navigation::check(root, config, shared, graph, inferred_roots, session)
+                navigation::check(
+                    root,
+                    config,
+                    shared,
+                    graph,
+                    sources,
+                    inferred_roots,
+                    session,
+                )
             });
-        if let Some(session) = session {
-            findings.extend(
-                session
-                    .capture_check_result(navigation::RULE_ID, result)?
-                    .into_iter()
-                    .flatten(),
-            );
+        let output = if let Some(session) = session {
+            session.capture_check_result(navigation::RULE_ID, result)?
         } else {
-            findings.extend(result?);
+            Some(result?)
+        };
+        if let Some(output) = output {
+            findings.extend(output.findings);
+            advisories.extend(output.advisories);
+            suppressed.extend(output.suppressed);
         }
     }
     if rule_enabled(config, FORBIDDEN_DEPENDENCIES) {

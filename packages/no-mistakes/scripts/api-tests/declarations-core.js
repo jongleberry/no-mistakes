@@ -135,7 +135,11 @@ test("analyzeProject declarations mirror report-specific runtime requirements", 
   );
   assert.match(
     readFileSync(join(packageRoot, "check-report-types.d.ts"), "utf8"),
-    /domain:[\s\S]*\| "advisories";/,
+    /export type SuppressedFindingDomain[\s\S]*\| "incomplete";/,
+  );
+  assert.match(
+    readFileSync(join(packageRoot, "check-report-types.d.ts"), "utf8"),
+    /domain: SuppressedFindingDomain;/,
   );
   assert.match(
     readFileSync(join(packageRoot, "check-report-types.d.ts"), "utf8"),

@@ -18,6 +18,19 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "suppressed": [
+        {
+          "directive": {
+            "kind": "file",
+            "line": 1
+          },
+          "domain": "incomplete",
+          "file": "web/app/disabled/page.tsx",
+          "reason": "Cannot analyze the default component returned by makePage(). Export a function component directly so navigation interrupts can be traced.",
+          "rule": "nextjs-no-interrupt-below-loading",
+          "sourceFile": "web/app/disabled/page.tsx"
+        }
+      ],
       "warnings": []
     }
   }

@@ -1,3 +1,4 @@
+mod asynq;
 use super::{GraphRuleRequest, Result, RuleFinding};
 use crate::codebase::rules::queue_no_enqueue_in_transaction::{check, RULE_ID};
 
@@ -12,7 +13,11 @@ pub(super) fn collect(
         session,
         RULE_ID,
         "analysis.rules.queue-no-enqueue-in-transaction",
-        |graph| check(request.root, request.config, graph, request.shared),
+        |graph| {
+            let mut result = check(request.root, request.config, graph, request.shared)?;
+            asynq::collect(request, &mut result.findings)?;
+            Ok(result)
+        },
         findings,
         advisories,
     )

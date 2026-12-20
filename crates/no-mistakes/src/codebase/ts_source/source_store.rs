@@ -10,6 +10,7 @@ mod dockerfile;
 mod duplication;
 mod json;
 pub use json::{JsonLoadError, JsonParseOutcome};
+mod go;
 mod optional;
 mod positional_yaml;
 mod read;
@@ -40,6 +41,7 @@ pub struct SourceStore {
     reads: Vec<OnceLock<SourceReadOutcome>>,
     pub(crate) rust_scans:
         OnceLock<crate::codebase::rules::test_no_live_repository_scan::rust::RustScans>,
+    go: OnceLock<go::Slots>,
     rust_complexity: OnceLock<rust_complexity::Slots>,
     duplication_tokens: OnceLock<duplication::Slots>,
     json_parses: JsonParseSlots,
@@ -77,6 +79,7 @@ impl SourceStore {
             observer,
             reads,
             rust_scans: OnceLock::new(),
+            go: OnceLock::new(),
             rust_complexity: OnceLock::new(),
             duplication_tokens: OnceLock::new(),
             json_parses: DashMap::new(),

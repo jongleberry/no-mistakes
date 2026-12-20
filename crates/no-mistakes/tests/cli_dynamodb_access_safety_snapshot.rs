@@ -322,3 +322,23 @@ fn dynamodb_cursor_and_retry_check_json_snapshot() {
     .collect();
     crate::check_json_snapshot::assert_saved_fixture("dynamodb_cursor_and_retry", &cases);
 }
+
+#[test]
+fn go_native_check_json_snapshot() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/dynamodb-access-safety/fixture/go-native");
+    let config = root.join(".no-mistakes.yml");
+    let path = root.join("main.go");
+    let source = std::fs::read_to_string(&path).unwrap();
+    let expected =
+        no_mistakes_dynamodb_engine::extract_file_facts(&path, "main.go", &source, &[]).unwrap();
+    let report =
+        no_mistakes::dynamodb_api::analyze(&no_mistakes::dynamodb_api::DynamodbAnalyzeOptions {
+            root: Some(root.clone()),
+            ..Default::default()
+        })
+        .unwrap();
+    assert_eq!(report.operations_count, 6);
+    assert_eq!(report.files, [expected]);
+    crate::check_json_snapshot::assert_saved_fixture("go_native", &[("go-native", root, config)]);
+}

@@ -832,6 +832,12 @@ Go support is the language frontend. Asynq is the queue extractor. Configured
 | Queues           | BullMQ job name     | Asynq `NewTask("mail:welcome", …)` / `HandleFunc("mail:welcome", …)`; Kafka static topics |
 | Lockfile         | npm-family          | `go.mod` require directives (`lockfile diff`; not `go.sum`)                               |
 
+The transaction rule checks direct Go Asynq submissions inside configured
+inline transaction callbacks. A local `asynq.NewClient` and a literal
+`client.Enqueue(asynq.NewTask("mail", payload))` establish a submission.
+Task creation alone still contributes only graph evidence. Deferred calls,
+wrappers, dynamic names, and retry and worker options remain outside this check.
+
 Asynq task type strings are the virtual job identity, same as a BullMQ job
 name. A producer file gets `queue-enqueue`; the handler file gets
 `queue-worker`.
@@ -1654,6 +1660,13 @@ check reports share the same static Oxlint and ESLint configuration support.
 [`test-correspondence`](rules/test-correspondence.md) checks test location and subject through CLI and asynchronous Node check reports. It supports Rust, TS/JS, Python, Go, Ruby, PHP, Java, Kotlin, Elixir, Dart, Swift, and C#.
 
 The opt-in [`dynamodb-access-safety`](rules/dynamodb-access-safety.md) rule, [`dynamodb analyze`](cli/dynamodb-analyze.md), and async `analyzeDynamodb()` share static AWS SDK DynamoDB fact extraction and validation across Rust (`aws-sdk-dynamodb`) and TypeScript/JavaScript (`@aws-sdk/client-dynamodb`, `@aws-sdk/lib-dynamodb`) without requiring live AWS credentials.
+
+Go SDK v2 support covers direct `Scan`, `Query`, and `GetItem` calls on local
+clients built with `dynamodb.New` or `NewFromConfig`. Inline input literals
+supply table, index, key condition, filter, limit and consistency facts.
+Go requires explicit rule selection. The check flags an unbounded `HasMorePages`
+loop whose only statement fetches the next page. Other loops and wrappers
+do not establish safety. Other native SDKs remain unsupported.
 
 The opt-in [`dynamodb-access-budgets`](rules/dynamodb-access-budgets.md) rule, [`dynamodb budgets`](cli/dynamodb-budgets.md), and async `dynamodbBudgets()` evaluate sanitized synthetic and runtime metrics against cost, amplification, capacity, and fault-resilience budgets without live AWS credentials.
 

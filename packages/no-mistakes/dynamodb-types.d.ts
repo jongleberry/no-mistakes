@@ -1,6 +1,6 @@
 import type { Unanalyzable } from "./traversal-types";
 
-export type DynamoLanguage = "rust" | "typescript";
+export type DynamoLanguage = "rust" | "typescript" | "go";
 
 export type DynamoOpKind =
   | "scan"

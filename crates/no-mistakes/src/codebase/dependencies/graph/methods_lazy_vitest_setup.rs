@@ -59,7 +59,8 @@ fn vitest_project_is_dominated(
         return false;
     };
     matched.iter().any(|other| {
-        other.config != project.config
+        other.runner == project.runner
+            && other.config != project.config
             && other
                 .scope
                 .as_deref()

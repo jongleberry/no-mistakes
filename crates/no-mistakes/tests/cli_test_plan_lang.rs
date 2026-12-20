@@ -385,3 +385,48 @@ fn cargo_external_entries_keep_multiple_declaring_selectors_and_package_scopes()
     }
     assert!(report["warnings"].as_array().unwrap().is_empty());
 }
+
+#[test]
+fn test_plan_runtime_runners_follow_configured_scope() {
+    let root = fixture("runtime-test-plan");
+    for (runner, command, expected) in [
+        ("bun", ["bun", "test"], vec!["unit/second.spec.ts", "unit/value.test.ts"]),
+        ("node", ["node", "--test"], vec!["native/check.mjs"]),
+    ] {
+        let report = plan(runner, &root, "src/value.js");
+        assert_eq!(report["fallback_triggered"], false);
+        assert_eq!(selected_files(&report), expected);
+        for test in report["selected_tests"].as_array().unwrap() {
+            let target = &test["targets"][0];
+            assert_eq!(target["base_command"], serde_json::json!(command));
+            assert_eq!(target["runner"], runner);
+        }
+    }
+    assert_eq!(
+        selected_files(&plan("bun", &root, "bootstrap.ts")),
+        ["unit/second.spec.ts", "unit/value.test.ts"]
+    );
+}
+
+#[test]
+fn bun_nested_config_is_one_argument() {
+    let root = fixture("runtime-nested-bun");
+    for changed in ["setup.ts", "unit/bunfig.toml"] {
+        let report = plan("bun", &root, changed);
+        assert_eq!(selected_files(&report), ["unit/preload.test.ts"], "{report}");
+    }
+    let report = plan("bun", &root, "unit/preload.test.ts");
+    assert_eq!(
+        report["selected_tests"][0]["targets"][0]["runner_args"],
+        serde_json::json!(["--config=unit/bunfig.toml", "unit/preload.test.ts"])
+    );
+}
+
+#[test]
+fn mixed_runner_setup_keeps_bun_preload_for_nested_vitest_tests() {
+    let root = fixture("runtime-mixed-setup");
+    for (framework, changed) in [("bun", "bootstrap.ts"), ("vitest", "unit/setup.ts")] {
+        let report = plan(framework, &root, changed);
+        assert_eq!(selected_files(&report), ["unit/shared.test.ts"], "{report}");
+    }
+}

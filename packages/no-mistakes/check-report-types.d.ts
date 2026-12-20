@@ -22,7 +22,7 @@ export interface CheckTiming {
   parallel: boolean;
 }
 
-/** A requested check consumer that could not run because a prerequisite failed. */
+/** A requested check consumer that could not finish. */
 export interface CheckFailure {
   /** Identifier of the requested rule, configured trait, or check domain. */
   consumer: string;
@@ -100,7 +100,10 @@ export interface CheckReport {
    */
   rules: RuleFinding[];
   integration: IntegrationFinding[];
-  /** Failed prerequisites, including unresolved Playwright project selection; omitted when none were captured. */
+  /**
+   * Incomplete consumer analysis, including failed prerequisites and documented
+   * input limitations; omitted when none were captured.
+   */
   incomplete?: CheckFailure[];
   /** Partner-backed low-effort rules that fell back to maximum analysis; omitted when empty. */
   analysisFallbacks?: AnalysisFallback[];
@@ -180,8 +183,18 @@ export interface SqlObligationVerdict {
   residualReasons?: string[];
 }
 
+export type SuppressedFindingDomain =
+  | "react"
+  | "queues"
+  | "rules"
+  | "filesystem"
+  | "integration"
+  | "codebase"
+  | "advisories"
+  | "incomplete";
+
 export interface SuppressedFinding {
-  domain: "react" | "queues" | "rules" | "filesystem" | "integration" | "codebase" | "advisories";
+  domain: SuppressedFindingDomain;
   rule: string;
   file: string;
   /** File containing the suppression directive. */

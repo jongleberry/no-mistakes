@@ -131,7 +131,13 @@ fn collect_application(
     let (findings, advisories) = (&mut output.findings, &mut output.advisories);
     cross_module::collect(request, session, findings, advisories)?;
     part0::collect(request, session, findings, advisories)?;
-    part1::collect(request, session, findings, advisories)?;
+    part1::collect(
+        request,
+        session,
+        findings,
+        advisories,
+        &mut output.suppressed,
+    )?;
     part2::collect(
         request,
         session,

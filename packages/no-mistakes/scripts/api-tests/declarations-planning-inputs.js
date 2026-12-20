@@ -42,7 +42,7 @@ test("test plan declarations require current results but accept saved legacy pla
     /export type UnresolvedTestConfig = "warn" \| "error";/,
     /unresolvedConfig\?: UnresolvedTestConfig;/,
     /export type TestsPlanOptions =/,
-    /export type TestPlanFramework =\n  \| "vitest"\n  \| "playwright"\n  \| "dotnet"\n  \| "swift"\n  \| "python"\n  \| "go"\n  \| "cargo"\n  \| "rails"\n  \| "php"\n  \| "java"\n  \| "kotlin"\n  \| "elixir"\n  \| "dart"\n  \| "jest";/,
+    /export type TestPlanFramework =\n  \| "vitest"\n  \| "playwright"\n  \| "dotnet"\n  \| "swift"\n  \| "python"\n  \| "go"\n  \| "cargo"\n  \| "rails"\n  \| "php"\n  \| "java"\n  \| "kotlin"\n  \| "elixir"\n  \| "dart"\n  \| "bun"\n  \| "node"\n  \| "jest";/,
     /directTestOwner: true;[\s\S]*framework: TestPlanFramework;/,
     /framework: TestPlanFramework;[\s\S]*entrypoints\?: never;/,
     /limitPercent\?: never;[\s\S]*limitFiles\?: never;/,

@@ -54,6 +54,8 @@ fn discover_from_projects_from_files(
         // Jest never auto-discovers `jest.config.*`. Recovered configs, an
         // explicit empty `tests.jest.configs` list, and filename fallback
         // must not invent a default-on suite.
+        TestRunner::Bun => true,
+        TestRunner::Node => true,
         TestRunner::Jest => true,
         _ => false,
     };

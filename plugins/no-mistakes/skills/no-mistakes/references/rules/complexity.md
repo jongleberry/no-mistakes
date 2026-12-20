@@ -5,12 +5,13 @@
 Functions with high McCabe cyclomatic complexity hide control-flow branches, make
 unit testing expensive, and increase agent edit mistakes. Enable `complexity`
 when you want deterministic, AST-based per-function complexity limits across
-TypeScript/JavaScript and Rust with folder-level caps and a committed baseline
+TypeScript/JavaScript, Rust, C# and Swift with folder-level caps and a committed baseline
 ratchet for legacy hotspots.
 
 TS/JS files are walked from the shared `oxc` AST already parsed during the
 request's `CheckFactMap` pass (no second parse). Rust files are parsed with
 `syn` through the request's `SourceStore`.
+C# and Swift use tree-sitter. Each method, constructor, function and closure owns its branches. A switch adds one decision per non-default case or non-discard arm. A Swift guard and a null-coalescing expression each add one.
 
 The rule is **opt-in** (disabled by default).
 
@@ -131,7 +132,7 @@ The configuration loader rejects unknown option names before scanning any files.
   schema and stale-entry ratchet as `baselineFile`. Duplicate `(file, symbol)`
   entries across `baselineFile` and `exceptions` are rejected.
 - `countOptionalChaining` (`boolean`, optional, default: `false`): When `true`,
-  each TS/JS optional-chaining step (`?.`, `?.[ ]`, `?.( )`) counts as `+1`.
+  each C#, Swift or TS/JS optional-chaining step (`?.`, `?.[ ]`, `?.( )`) counts as `+1`.
 - `unanalyzable` (`"report" | "advise" | "ignore"`, optional, default: `"report"`):
   Controls how files that fail to read or parse are handled (`report` fails the
   check, `advise` emits a non-failing advisory, `ignore` omits the diagnostic).

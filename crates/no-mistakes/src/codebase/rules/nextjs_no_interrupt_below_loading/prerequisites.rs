@@ -1,8 +1,11 @@
-use super::{site_source_node, DepGraph, EdgeKind, FxHashSet, HashSet, PathBuf, Result, RULE_ID};
+use super::{DepGraph, EdgeKind, FxHashSet, HashSet, PathBuf, RULE_ID, Result, site_source_node};
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::check_outcome::CheckInputFailure;
 use crate::codebase::dependencies::graph::NodeId;
+use no_mistakes_rule_kernel::suppression::{
+    SuppressedFinding, SuppressionTarget, suppress_domain_findings_with_sources,
+};
 use std::collections::BTreeSet;
 use std::path::Path;
 
@@ -82,11 +85,13 @@ fn collect_failed_jsx_renders<'a>(
 }
 
 pub(super) fn check_factory(
+    root: &std::path::Path,
     graph: &DepGraph,
     shared: &crate::codebase::check_facts::CheckFactMap,
-    sources: Option<&crate::codebase::ts_source::SourceStore>,
     file: &std::path::Path,
+    sources: Option<&crate::codebase::ts_source::SourceStore>,
     session: Option<&AnalysisSession>,
+    suppressed: &mut Vec<SuppressedFinding>,
 ) -> Result<()> {
     let Some((target, local)) = graph.resolve_exported_value_binding(file, "default") else {
         return Ok(());
@@ -110,22 +115,32 @@ pub(super) fn check_factory(
     }) else {
         return Ok(());
     };
-    if sources
-        .and_then(|sources| sources.suppressions_for_path(file))
-        .is_some_and(|comments| comments.matching(RULE_ID, None, false).is_some())
-    {
-        if let Some(session) = session {
-            session.record_check_file_analysis_gap(RULE_ID, file);
-        }
-        return Ok(());
-    }
-    let failure = CheckInputFailure::source(
-        file,
-        format!(
-            "Cannot analyze the default component returned by {factory}(). Export a function component directly so navigation interrupts can be traced."
-        ),
+    let message = format!(
+        "Cannot analyze the default component returned by {factory}(). Export a function component directly so navigation interrupts can be traced."
     );
-    record(session, failure)
+    if let Some(sources) = sources {
+        let relative = crate::codebase::ts_source::relative_slash_path(root, file);
+        let mut hidden = vec![(relative, message.clone())];
+        let accounting =
+            suppress_domain_findings_with_sources(root, &mut hidden, sources, |diagnostic| {
+                SuppressionTarget {
+                    domain: "incomplete",
+                    rule: RULE_ID,
+                    file: &diagnostic.0,
+                    line: None,
+                    reason: &diagnostic.1,
+                    identity: None,
+                }
+            });
+        if !accounting.is_empty() {
+            suppressed.extend(accounting);
+            if let Some(session) = session {
+                session.record_check_file_analysis_gap(RULE_ID, file);
+            }
+            return Ok(());
+        }
+    }
+    record(session, CheckInputFailure::source(file, message))
 }
 
 fn record(session: Option<&AnalysisSession>, failure: CheckInputFailure) -> Result<()> {

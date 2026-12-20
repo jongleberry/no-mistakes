@@ -1,0 +1,33 @@
+version: 2
+unanalyzable: advise
+rules:
+  - rule: test-no-live-repository-scan
+    scope: repository
+    include:
+      - "**/*.rs"
+    options:
+      language: rust
+      fixtureDirs:
+        - fixtures
+      entrypoints:
+        - PreparedGenericChecks::new
+  - rule: version-pin-consistency
+    scope: repository
+    options:
+      sourceFile: versions.json
+      sourceKey: tool
+      anchors:
+        - file: README.md
+          pattern: 'tool=([0-9.]+)'
+          label: tool
+  - rule: version-pin-consistency
+    scope: repository
+    include: [README.md]
+    options:
+      unanalyzable: advise
+      sourceFile: missing.json
+      sourceKey: other
+      anchors:
+        - file: README.md
+          pattern: 'other=([0-9.]+)'
+          label: other

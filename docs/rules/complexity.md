@@ -5,12 +5,13 @@
 Functions with high McCabe cyclomatic complexity hide control-flow branches, make
 unit testing expensive, and increase agent edit mistakes. Enable `complexity`
 when you want deterministic, AST-based per-function complexity limits across
-TypeScript/JavaScript and Rust with folder-level caps and a committed baseline
+TypeScript/JavaScript, Rust, C# and Swift with folder-level caps and a committed baseline
 ratchet for legacy hotspots.
 
 TS/JS files are walked from the shared `oxc` AST already parsed during the
 request's `CheckFactMap` pass (no second parse). Rust files are parsed with
 `syn` through the request's `SourceStore`.
+C# and Swift use tree-sitter. Each method, constructor, function and closure owns its branches. A switch adds one decision per non-default case or non-discard arm. A Swift guard and a null-coalescing expression each add one.
 
 Because the shared AST parser accepts CommonJS wrapper syntax (top-level
 `return` and `new.target`) in `.js` files governed by explicit or implicit

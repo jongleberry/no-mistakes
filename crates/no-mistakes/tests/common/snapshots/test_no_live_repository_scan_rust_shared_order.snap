@@ -1,0 +1,86 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "clean": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "deferred": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "README.md",
+          "line": 1,
+          "message": "README.md: version comparison is incomplete because source missing.json could not be analyzed (missing.json is missing or is not a readable repository file). Restore the declared source file and correct its syntax so the anchor pin can be compared.",
+          "rule": "version-pin-consistency",
+          "sourceLine": "tool=1.0.0",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/broken.rs",
+          "line": 1,
+          "message": "failed to parse Rust file for test-no-live-repository-scan: cannot parse string into token stream",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "fn broken(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/broken.rs",
+          "line": 1,
+          "message": "src/broken.rs: could not parse Rust test correspondence source",
+          "rule": "test-correspondence",
+          "sourceLine": "fn broken(",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "README.md",
+          "line": 1,
+          "message": "README.md: tool version mismatch — README.md says \"1.0.0\" but versions.json pins \"2.0.0\". Update both in the same commit.",
+          "rule": "version-pin-consistency",
+          "sourceLine": "tool=1.0.0"
+        },
+        {
+          "file": "src/lib.rs",
+          "line": 1,
+          "message": "src/lib.rs: inline test module must use its parent module",
+          "rule": "test-correspondence",
+          "sourceLine": "#[cfg(test)]"
+        },
+        {
+          "file": "src/lib.rs",
+          "line": 13,
+          "message": "test passes live repository path (CARGO_MANIFEST_DIR) to analysis entrypoint `PreparedGenericChecks::new` — pass a saved fixture directory under configured `fixtureDirs` or a temporary workspace instead",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "PreparedGenericChecks::new(&root, &[]);",
+          "target": "entrypoint:PreparedGenericChecks::new"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-correspondence",
+            "test-no-live-repository-scan"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

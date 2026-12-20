@@ -70,6 +70,8 @@ pub enum TestFramework {
     Kotlin,
     Elixir,
     Dart,
+    Bun,
+    Node,
     Jest,
 }
 

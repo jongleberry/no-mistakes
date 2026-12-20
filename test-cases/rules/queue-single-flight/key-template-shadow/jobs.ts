@@ -1,4 +1,4 @@
-import { Queue, Worker } from "bullmq";
+import { Queue, Worker } from "glide-mq";
 import { sweep } from "@fixture/maintenance";
 
 const key = "first";
@@ -6,7 +6,7 @@ export const queue = new Queue("maintenance");
 queue.add("daily", {}, { ordering: { key: "shared", concurrency: 1 } });
 
 export function enqueueFamily(family: string) {
-  const key = `retention:${family}`;
+  const key = `${family}`;
   queue.add("family", {}, { ordering: { key, concurrency: 1 } });
 }
 

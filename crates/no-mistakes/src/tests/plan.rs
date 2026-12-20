@@ -18,7 +18,11 @@ mod changed_inventory;
 pub mod changes;
 mod unaccounted;
 pub(crate) use changed_inventory::{generate_plan_with_prepared, merge_selected_by_test_file};
+mod deleted_imports;
 mod dependency_seeds;
+pub(super) use deleted_imports::{
+    configured_deleted_imports, deleted_group_candidates, deleted_import_tests,
+};
 pub(crate) mod dotnet_warnings;
 mod fallback;
 mod framework;
@@ -132,6 +136,10 @@ fn generate_plan_with_prepared_inner(
             &mut warnings,
             &mut warnings_seen,
         );
+
+        for test in deleted_import_tests(prepared, None)? {
+            merge_selected_by_test_file(root, &mut selected_map, &test);
+        }
 
         // 6. Trace entrypoints (file#export)
         trace_entrypoints(

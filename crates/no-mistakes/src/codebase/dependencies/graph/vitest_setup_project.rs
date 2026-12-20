@@ -1,5 +1,6 @@
 /// Compact Vitest project ownership retained until test-edge traversal.
 pub(crate) struct VitestSetupProject {
+    pub(crate) runner: crate::codebase::test_discovery::TestRunner,
     pub(crate) config: Option<String>,
     pub(crate) scope: Option<String>,
     pub(crate) filter: crate::codebase::testing_analysis::project_filter::ProjectTestFilter,

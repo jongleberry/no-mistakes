@@ -1,9 +1,11 @@
+use super::bindings::{Bindings, MAX_DEPTH};
 use crate::codebase::ts_source::{static_property_key_name, unwrap_ts_wrappers};
 use oxc_allocator::Allocator;
 use oxc_ast::ast::{
     Argument, CallExpression, Expression, ObjectExpression, ObjectPropertyKind, Program,
 };
 use oxc_ast_visit::{walk, Visit};
+use oxc_semantic::SemanticBuilder;
 use oxc_span::SourceType;
 use std::path::Path;
 
@@ -19,9 +21,15 @@ pub(super) fn scan_lines_checked(path: &Path, source: &str) -> (Vec<usize>, bool
     )
 }
 
-fn collect_lines(source: &str, program: &Program<'_>) -> Vec<usize> {
+fn collect_lines<'a>(source: &'a str, program: &'a Program<'a>) -> Vec<usize> {
+    let semantic = SemanticBuilder::new()
+        .with_build_nodes(true)
+        .build(program)
+        .semantic;
+    let bindings = Bindings::collect(&semantic);
     let mut visitor = ListenVisitor {
         source,
+        bindings: &bindings,
         lines: Vec::new(),
     };
     visitor.visit_program(program);
@@ -30,14 +38,15 @@ fn collect_lines(source: &str, program: &Program<'_>) -> Vec<usize> {
     visitor.lines
 }
 
-struct ListenVisitor<'a> {
+struct ListenVisitor<'a, 'b> {
     source: &'a str,
+    bindings: &'b Bindings<'a, 'b>,
     lines: Vec<usize>,
 }
 
-impl<'a> Visit<'a> for ListenVisitor<'a> {
+impl<'a> Visit<'a> for ListenVisitor<'a, '_> {
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
-        if is_ephemeral_listen(call) {
+        if self.is_ephemeral_listen(call) {
             self.lines
                 .push(crate::codebase::ts_source::byte_offset_to_line(
                     self.source,
@@ -48,30 +57,109 @@ impl<'a> Visit<'a> for ListenVisitor<'a> {
     }
 }
 
-fn is_ephemeral_listen(call: &CallExpression<'_>) -> bool {
-    let Some(first) = call.arguments.first() else {
-        return false;
-    };
-    if is_listen_callee(&call.callee) {
-        return argument_is_ephemeral_port(first);
+impl<'a> ListenVisitor<'a, '_> {
+    fn is_ephemeral_listen(&self, call: &CallExpression<'a>) -> bool {
+        let Some(first) = call.arguments.first() else {
+            return false;
+        };
+        if is_listen_callee(&call.callee) {
+            return self.argument_is_ephemeral_port(first);
+        }
+        self.bindings.is_bun_serve_callee(&call.callee, 0)
+            && self.argument_is_ephemeral_port_object(first)
     }
-    is_bun_serve_callee(&call.callee) && argument_is_ephemeral_port_object(first)
+
+    fn argument_is_ephemeral_port(&self, argument: &Argument<'a>) -> bool {
+        argument
+            .as_expression()
+            .is_some_and(|expr| self.expression_is_ephemeral_port(expr, 0))
+    }
+
+    fn argument_is_ephemeral_port_object(&self, argument: &Argument<'a>) -> bool {
+        argument
+            .as_expression()
+            .is_some_and(|expr| self.object_expr_port(expr, 0) == ObjectPort::Known(true))
+    }
+
+    fn expression_is_ephemeral_port(&self, expr: &Expression<'a>, depth: u8) -> bool {
+        self.object_expr_port(expr, depth) == ObjectPort::Known(true)
+            || self.expression_is_numeric_zero(expr, depth)
+    }
+
+    fn object_expr_port(&self, expr: &Expression<'a>, depth: u8) -> ObjectPort {
+        if depth >= MAX_DEPTH {
+            return ObjectPort::Unknown;
+        }
+        match unwrap_ts_wrappers(expr) {
+            Expression::ObjectExpression(object) => self.object_port(object, depth + 1),
+            Expression::Identifier(ident) => self
+                .bindings
+                .resolve_init(ident)
+                .map_or(ObjectPort::Unknown, |init| {
+                    self.object_expr_port(init, depth + 1)
+                }),
+            _ => ObjectPort::Unknown,
+        }
+    }
+
+    fn object_port(&self, object: &ObjectExpression<'a>, depth: u8) -> ObjectPort {
+        if depth >= MAX_DEPTH {
+            return ObjectPort::Unknown;
+        }
+        let mut port = ObjectPort::Absent;
+        for property in &object.properties {
+            match property {
+                ObjectPropertyKind::ObjectProperty(property) => {
+                    if static_property_key_name(&property.key).as_deref() == Some("port") {
+                        port = ObjectPort::Known(
+                            self.expression_is_numeric_zero(&property.value, depth + 1),
+                        );
+                    }
+                }
+                ObjectPropertyKind::SpreadProperty(spread) => {
+                    match self.object_expr_port(&spread.argument, depth + 1) {
+                        ObjectPort::Absent => {}
+                        other => port = other,
+                    }
+                }
+                ObjectPropertyKind::MethodProperty(_) => {}
+            }
+        }
+        port
+    }
+
+    fn expression_is_numeric_zero(&self, expr: &Expression<'a>, depth: u8) -> bool {
+        if depth >= MAX_DEPTH {
+            return false;
+        }
+        let expr = unwrap_signed_zero(unwrap_ts_wrappers(expr));
+        if expr.is_number_0() {
+            return true;
+        }
+        let Expression::Identifier(ident) = expr else {
+            return false;
+        };
+        self.bindings
+            .resolve_init(ident)
+            .is_some_and(|init| self.expression_is_numeric_zero(init, depth + 1))
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ObjectPort {
+    Absent,
+    Known(bool),
+    Unknown,
 }
 
 fn is_listen_callee(callee: &Expression<'_>) -> bool {
     member_property_is(callee, "listen").is_some()
 }
 
-fn is_bun_serve_callee(callee: &Expression<'_>) -> bool {
-    member_property_is(callee, "serve").is_some_and(|object| {
-        matches!(
-            unwrap_ts_wrappers(object),
-            Expression::Identifier(ident) if ident.name.as_str() == "Bun"
-        )
-    })
-}
-
-fn member_property_is<'a>(callee: &'a Expression<'a>, expected: &str) -> Option<&'a Expression<'a>> {
+pub(super) fn member_property_is<'a>(
+    callee: &'a Expression<'a>,
+    expected: &str,
+) -> Option<&'a Expression<'a>> {
     match unwrap_ts_wrappers(callee) {
         Expression::StaticMemberExpression(member) if member.property.name.as_str() == expected => {
             Some(&member.object)
@@ -96,43 +184,6 @@ fn member_property_is<'a>(callee: &'a Expression<'a>, expected: &str) -> Option<
         }
         _ => None,
     }
-}
-
-fn argument_is_ephemeral_port(argument: &Argument<'_>) -> bool {
-    argument
-        .as_expression()
-        .is_some_and(|expr| expression_is_ephemeral_port(unwrap_ts_wrappers(expr)))
-}
-
-fn argument_is_ephemeral_port_object(argument: &Argument<'_>) -> bool {
-    argument.as_expression().is_some_and(|expr| {
-        matches!(
-            unwrap_ts_wrappers(expr),
-            Expression::ObjectExpression(object) if object_has_port_zero(object)
-        )
-    })
-}
-
-fn expression_is_ephemeral_port(expr: &Expression<'_>) -> bool {
-    let expr = unwrap_ts_wrappers(expr);
-    match expr {
-        Expression::ObjectExpression(object) => object_has_port_zero(object),
-        _ => expression_is_numeric_zero(expr),
-    }
-}
-
-fn object_has_port_zero(object: &ObjectExpression<'_>) -> bool {
-    object.properties.iter().any(|property| {
-        let ObjectPropertyKind::ObjectProperty(property) = property else {
-            return false;
-        };
-        static_property_key_name(&property.key).as_deref() == Some("port")
-            && expression_is_numeric_zero(&property.value)
-    })
-}
-
-fn expression_is_numeric_zero(expr: &Expression<'_>) -> bool {
-    unwrap_signed_zero(unwrap_ts_wrappers(expr)).is_number_0()
 }
 
 fn unwrap_signed_zero<'a>(expr: &'a Expression<'a>) -> &'a Expression<'a> {

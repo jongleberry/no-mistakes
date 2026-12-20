@@ -73,7 +73,12 @@ fn returned_query(
     };
     let params = parameters(signature);
     let mut invalidated = super::mutations::Names::default();
+    let prelude_drop =
+        !bindings.shadows("drop") && !Bindings::function(signature, block).shadows("drop");
     for statement in prefix {
+        if prelude_drop && super::deferred::drops_future(statement) {
+            continue;
+        }
         invalidated.preceding(statement);
     }
     let binds = built

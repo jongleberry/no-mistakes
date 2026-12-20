@@ -222,6 +222,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "baseline.json",
+          "line": 1,
+          "message": "stale PostgreSQL lock baseline contains 1 fewer unanalyzed input(s). Run `no-mistakes postgres lock-inventory --write-baseline` after resolving any new sites",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "{\"version\":2}",
+          "target": "stale-baseline"
+        },
+        {
           "file": "src/repo.ts",
           "line": 6,
           "message": "unanalyzed PostgreSQL lock inputs grew (executor SQL could not be resolved: 1 current, 0 baselined). Make the configured SQL or helper call statically analyzable or record the reviewed count in the baseline",
@@ -279,6 +287,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": "baseline.json",
+          "line": 1,
+          "message": "stale PostgreSQL lock baseline contains 1 fewer unanalyzed input(s). Run `no-mistakes postgres lock-inventory --write-baseline` after resolving any new sites",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "{\"version\":2}",
+          "target": "stale-baseline"
+        },
         {
           "file": "src/repo.ts",
           "line": 4,

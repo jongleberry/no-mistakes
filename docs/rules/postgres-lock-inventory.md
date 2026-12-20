@@ -17,6 +17,15 @@ from the statements it could read. A parse gap still marks the unreadable
 part. A locking subquery in procedural control flow contributes a lock site
 or a gap when its location cannot be established.
 
+An unresolved TypeScript call keeps its key when its result type or enclosing
+function name changes. Changing the SQL argument changes the key. A complete
+scan reports both the displaced allowance and the new input, so reviewers can
+compare them before updating the baseline.
+
+A configured transaction wrapper that takes an executor and an inline callback
+can register work without running SQL. The inventory still counts SQL inside
+the callback and treats unknown forwarding helpers conservatively.
+
 ## What it catches
 
 The inventory reports physical lock sites in the configured scope and compares

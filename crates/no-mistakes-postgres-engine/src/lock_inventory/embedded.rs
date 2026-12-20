@@ -27,6 +27,9 @@ pub fn record_embedded_calls(
         // Preparation emits one row per SQL-bearing version in call order.
         let (versions, remaining) = statements.split_at(version_count);
         statements = remaining;
+        if call.callback_transport {
+            continue;
+        }
         let gap_fingerprint = embedded_gap_fingerprint(call, source);
         if call.variants.is_empty()
             && (versions.is_empty() || call.kind == EmbeddedSqlKind::Dynamic)
@@ -83,6 +86,11 @@ fn embedded_gap_fingerprint(call: &EmbeddedSqlCall, source: Option<&str>) -> Str
         .and_then(|src| src.get(start..end))
         .filter(|snippet| !snippet.is_empty())
     {
+        if let Some((left, right)) = call.result_type_range {
+            let mut runtime = snippet.to_owned();
+            runtime.replace_range(left as usize - start..right as usize - start, "");
+            return format!("ts:{}", normalize_whitespace(&runtime));
+        }
         return format!("ts:{}", normalize_whitespace(snippet));
     }
     match call.sql_text.as_deref() {

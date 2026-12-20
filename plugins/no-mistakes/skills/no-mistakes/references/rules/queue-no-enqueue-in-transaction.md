@@ -345,7 +345,9 @@ per-item publishes that should use a bulk API.
 ## Go Asynq
 
 Use publisher module `github.com/hibiken/asynq` and export `Enqueue`.
+This covers both `Enqueue(task)` and `EnqueueContext(ctx, task)`.
 Set `transactions` to the imported transaction package path, exported
 function and zero-based callback argument. The check follows a local
-`NewClient` into an inline callback with a literal `NewTask` argument passed directly or through a stable local.
+`NewClient` into an inline callback. Dynamic task names still produce a finding.
+A literal name on an inline or stable local task identifies the target.
 Move the submission after commit or use a transactional outbox.

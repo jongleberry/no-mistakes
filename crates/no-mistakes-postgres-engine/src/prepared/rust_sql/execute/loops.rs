@@ -1,0 +1,40 @@
+//! Resolve loop-carried executor aliases before recording any awaits.
+use super::{control, scope::Handle, Flow};
+
+pub(super) fn repeat(flow: &mut Flow, body: impl Fn(&mut Flow)) {
+    stabilize(flow, &body);
+    control::isolate(flow, body);
+}
+
+pub(super) fn stabilize(flow: &mut Flow, body: impl Fn(&mut Flow)) {
+    // Nested loops participate in the outer transfer once per pass. They
+    // compute their own entry states when recording the real executions.
+    if flow.probing {
+        return;
+    }
+    flow.probing = true;
+    let returns = flow.returns.take();
+    let may_exit = flow.may_exit;
+    loop {
+        let mut header = flow.scopes.clone();
+        control::isolate(flow, &body);
+        let mut changed = false;
+        for (before, after) in header.iter_mut().zip(&flow.scopes) {
+            for (name, slot) in before {
+                if let Some(joined @ Handle::Ambiguous { .. }) = after.get(name) {
+                    changed |= slot != joined;
+                    *slot = joined.clone();
+                }
+            }
+        }
+        // Only transaction sets grow here, bounded by the syntactic
+        // transaction origins. Query builders can append binds forever.
+        flow.scopes = header;
+        if !changed {
+            break;
+        }
+    }
+    flow.returns = returns;
+    flow.may_exit = may_exit;
+    flow.probing = false;
+}

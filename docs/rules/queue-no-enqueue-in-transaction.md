@@ -2,8 +2,8 @@
 
 Reports a configured queue publish inside an inline transaction callback or
 while a scoped transaction handle is live.
-In Go, a direct Asynq enqueue inside a configured inline callback can race
-the commit. Constructing the task there and submitting after commit is safe
+In Go, a direct Asynq `Enqueue` or `EnqueueContext` call inside a configured inline callback can race
+the commit even when the task name is dynamic. Constructing the task there and submitting after commit is safe
 from that race.
 For a built-in call such as `this.items().slice(1)`, the receiver is local
 when the candidate set is complete and every method returns an array literal, including a literal with

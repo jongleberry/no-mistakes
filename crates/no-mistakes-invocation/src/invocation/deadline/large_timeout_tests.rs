@@ -16,7 +16,7 @@ fn public_timeout_keeps_a_representable_linux_deadline_and_duration() {
         .unwrap_or_else(std::sync::PoisonError::into_inner);
     let (_, options) = crate::invocation::extract_napi_options_value(r#"{"timeout":31556952000}"#)
         .expect("public seconds input accepts a non-negative u64, also a JS safe integer");
-    let timeout = std::time::Duration::from_secs(31_556_952_000);
+    let timeout = std::time::Duration::from_hours(8_765_820);
     assert_eq!(options.timeout, Some(timeout));
     let _guard = DeadlineGuard::install_for_invocation(options.timeout, None)
         .expect("Linux supports the documented millennium Instant addition");

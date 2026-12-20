@@ -78,7 +78,7 @@ pub(super) fn extract(path: &Path, source: &str, sources: &SourceStore) -> Optio
                 }
             }
             Stmt::FunctionDef(function) => {
-                facts.module.collect(function, provider, false, &decorators)
+                facts.module.collect(function, provider, false, &decorators);
             }
             Stmt::ClassDef(class) if !provider && class.name.starts_with("Test") => {
                 let mut scope = Scope::default();
@@ -120,7 +120,7 @@ impl Scope {
             }
             Some(Err(())) => self.dynamic_name = true,
             None if !provider && function.name.starts_with("test") => {
-                self.requests.extend(arguments)
+                self.requests.extend(arguments);
             }
             None => {}
         }

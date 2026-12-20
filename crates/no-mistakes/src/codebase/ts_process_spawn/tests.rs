@@ -377,6 +377,7 @@ fn bun_spawn_and_shell_extract_resolved_edges() {
         "scripts/spawn-sync-obj.mts",
         "apps/site/scripts/spawn-cwd.mts",
         "scripts/shell-direct.mts",
+        "scripts/interpolated.mts",
         "apps/site/scripts/shell-cwd.mts",
         "scripts/imported.mts",
         "scripts/aliased.mts",
@@ -394,6 +395,13 @@ fn bun_spawn_and_shell_extract_resolved_edges() {
             .count(),
         1,
         "chained Bun.$().cwd() must emit exactly one edge"
+    );
+    assert_eq!(
+        entries
+            .iter()
+            .filter(|e| e.ends_with("interpolated.mts"))
+            .count(),
+        1
     );
 }
 

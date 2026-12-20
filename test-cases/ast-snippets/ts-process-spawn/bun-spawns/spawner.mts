@@ -18,3 +18,6 @@ runSpawn(["bun", "scripts/aliased.mts"]);
 const { spawnSync: runSync, $ } = Bun;
 runSync(["bun", "scripts/destructured.mts"]);
 await $`bun scripts/destructured.mts`;
+await Bun.$`bun ${"scripts/interpolated.mts"}`;
+await Bun.$`bun ${`ignored scripts/interpolated.mts`}`;
+await bunShell`bun ${"ignored scripts/interpolated.mts"}`.quiet();

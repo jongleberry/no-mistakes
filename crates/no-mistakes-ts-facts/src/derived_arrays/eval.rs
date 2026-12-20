@@ -117,7 +117,7 @@ fn template(t: &TemplateLiteral<'_>, env: &Env<'_, '_>) -> Eval {
 
 /// Reads an element or one of its fields without marking it shared: only the
 /// value a callback finally produces can alias its root, not a path through it.
-fn place(expr: &Expression<'_>, env: &Env<'_, '_>) -> Eval {
+pub(super) fn place(expr: &Expression<'_>, env: &Env<'_, '_>) -> Eval {
     match unwrap_ts_wrappers(expr) {
         Expression::Identifier(id) => env
             .elems

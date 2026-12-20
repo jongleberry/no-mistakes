@@ -41,3 +41,33 @@ fn run_with_cwd_and_writer_surfaces_output_errors() {
         .iter()
         .any(|(label, _duration)| *label == "output"));
 }
+
+#[test]
+fn go_interfaces_report_partial_results() {
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/lang-frontends/go-interfaces"),
+    );
+    let mut args = traverse_args(root, vec![PathBuf::from("app/contract/read.go")]);
+    args.relationships = vec![RelationshipArg::Go];
+    args.depth = Some(1);
+    let output = run_json(args, Direction::Dependents).unwrap();
+    let value: serde_json::Value = serde_json::from_str(&output).unwrap();
+    let files = value["files"].as_array().unwrap();
+    assert_eq!(files.len(), 2);
+    for file in files {
+        assert!(file["via"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|k| k == "go-implements"));
+    }
+    assert_eq!(value["diagnostics"][0]["kind"], "unanalyzable-go-source");
+    assert_eq!(
+        value["diagnostics"][0]["file"]
+            .as_str()
+            .unwrap()
+            .replace('\\', "/"),
+        "app/controls/broken.go"
+    );
+}

@@ -902,8 +902,8 @@ Within configured modules, a change to a Go interface reaches concrete types
 that satisfy it even without an import. The graph checks direct methods on
 both value and pointer receivers across non-test files in the same package.
 It requires a nonempty interface of exported ASCII-initial methods with
-predeclared scalar or `error` parameters and results. Embedded interfaces,
-promoted methods, variadics, generic declarations and user-defined signature
+built-in scalar or `error` parameters and results. Embedded interfaces,
+promoted methods, variadic parameters, generic declarations and user-defined signature
 types are outside this projection.
 
 The transaction rule checks direct Go Asynq submissions inside configured

@@ -13,7 +13,12 @@ pub(crate) fn matches(facts: &LangFactMap, mut emit: impl FnMut(&Path, &Path)) {
         let Some(types) = &file.go_types else {
             continue;
         };
-        if file.path.to_string_lossy().ends_with("_test.go") {
+        if file
+            .path
+            .file_name()
+            .and_then(|name| name.to_str())
+            .is_some_and(|name| name.ends_with("_test.go"))
+        {
             continue;
         }
         let package = (file.path.parent(), &types.package);

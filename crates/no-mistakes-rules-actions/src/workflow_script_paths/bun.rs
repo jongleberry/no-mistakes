@@ -10,6 +10,7 @@ pub fn bun_input<'a>(args: impl Iterator<Item = &'a str>) -> Result<Option<BunIn
     let mut args = args.enumerate();
     let mut command = "";
     let mut cwd = None;
+    let mut filtered = false;
     while let Some((index, arg)) = args.next() {
         let (flag, attached) = arg
             .split_once('=')
@@ -31,6 +32,7 @@ pub fn bun_input<'a>(args: impl Iterator<Item = &'a str>) -> Result<Option<BunIn
             }
             "--" => args.next().map(|(offset, _)| offset),
             _ if takes_value(command, flag) => {
+                filtered |= flag == "--filter";
                 if attached.is_none() {
                     args.next().ok_or(index)?;
                 }
@@ -49,7 +51,8 @@ pub fn bun_input<'a>(args: impl Iterator<Item = &'a str>) -> Result<Option<BunIn
         return Ok(input.map(|index| BunInput {
             index,
             cwd,
-            run: command == "run",
+            // Filtered scripts belong to selected workspaces, not the nearest package.
+            run: command == "run" && !filtered,
         }));
     }
     Ok(None)

@@ -33,3 +33,8 @@ jobs:
       - run: bun test --coverage-reporter=lcov scripts/root.ts
       - run: bun test --coverage-reporter text scripts/root.ts
       - run: bun build --packages external scripts/root.ts
+      - run: bun run --filter web build
+      - run: bun --filter web run build
+      - run: bun run --filter=web build
+      - run: bun --filter=web run build
+      - run: bun run build

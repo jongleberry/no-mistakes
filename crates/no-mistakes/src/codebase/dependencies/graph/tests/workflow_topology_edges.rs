@@ -426,7 +426,7 @@ fn bun_workflow_inputs_use_command_local_directories() {
             "{file}"
         );
     }
-    for step in 0..26 {
+    for step in 0..31 {
         assert_eq!(
             graph_has_edge(
                 &graph,
@@ -434,7 +434,7 @@ fn bun_workflow_inputs_use_command_local_directories() {
                 NodeId::file(root.join("scripts/root.ts")),
                 EdgeKind::WorkflowRun
             ),
-            step >= 21,
+            matches!(step, 21..=25 | 30),
             "root script at step {step}"
         );
     }

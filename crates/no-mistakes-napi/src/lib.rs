@@ -79,6 +79,8 @@ mod tests_check_images;
 mod tests_check_timing;
 #[cfg(test)]
 mod tests_queue_waits;
+#[cfg(test)]
+mod tests_ts_resolution_symbols;
 
 include!("primitive_bindings.rs");
 

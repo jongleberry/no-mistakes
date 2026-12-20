@@ -77,6 +77,9 @@ single_char_pattern = "deny"
 cast_lossless = "deny"
 unnecessary_semicolon = "deny"
 unchecked_time_subtraction = "deny"
+filter_map_next = "deny"
+flat_map_option = "deny"
+option_as_ref_cloned = "deny"
 
 # Keep local, CI, and release validation artifacts small. Debug assertions remain enabled.
 # Use CARGO_PROFILE_DEV_DEBUG=2 / CARGO_PROFILE_TEST_DEBUG=2 for debugger symbols.

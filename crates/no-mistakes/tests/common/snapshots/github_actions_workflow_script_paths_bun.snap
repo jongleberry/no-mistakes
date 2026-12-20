@@ -1,0 +1,115 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "bun": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": ".github/workflows/main.yml",
+          "line": 15,
+          "message": ".github/workflows/main.yml:15: job `check` step 7 uses unsupported Bun option `--unknown`, so the script input cannot be identified. Use a supported option or invoke the script directly.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: bun test --unknown scripts/root.ts",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/main.yml",
+          "line": 16,
+          "message": ".github/workflows/main.yml:16: job `check` step 8 uses unsupported Bun option `--unknown=value`, so the script input cannot be identified. Use a supported option or invoke the script directly.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: bun build --unknown=value scripts/root.ts",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/main.yml",
+          "line": 17,
+          "message": ".github/workflows/main.yml:17: job `check` step 9 runs `scripts/root.ts` under dynamic working directory `$APP`, which cannot be proven against workflow path filters. Use a literal working-directory or repository-root script path.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: bun --cwd \"$APP\" test scripts/root.ts",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/main.yml",
+          "line": 23,
+          "message": ".github/workflows/main.yml:23: job `check` step 14 uses unsupported Bun option `--cwd=`, so the script input cannot be identified. Use a supported option or invoke the script directly.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: bun --cwd= test scripts/root.ts",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/main.yml",
+          "line": 10,
+          "message": ".github/workflows/main.yml:10: job `check` step 2 runs repository script `tools/ci/lint.ts`, which is not covered by on.push.paths. Add `tools/ci/lint.ts` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: bun lint --cwd=tools --fix ci/lint.ts",
+          "target": "tools/ci/lint.ts"
+        },
+        {
+          "file": ".github/workflows/main.yml",
+          "line": 11,
+          "message": ".github/workflows/main.yml:11: job `check` step 3 runs repository script `tools/ci/format.ts`, which is not covered by on.push.paths. Add `tools/ci/format.ts` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: bun --cwd=tools fmt --check ci/format.ts",
+          "target": "tools/ci/format.ts"
+        },
+        {
+          "file": ".github/workflows/main.yml",
+          "line": 12,
+          "message": ".github/workflows/main.yml:12: job `check` step 4 runs repository script `tools/ci/build.ts`, which is not covered by on.push.paths. Add `tools/ci/build.ts` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: bun build --compile --sourcemap --cwd tools ci/build.ts",
+          "target": "tools/ci/build.ts"
+        },
+        {
+          "file": ".github/workflows/main.yml",
+          "line": 13,
+          "message": ".github/workflows/main.yml:13: job `check` step 5 runs repository script `tools/ci/run.ts`, which is not covered by on.push.paths. Add `tools/ci/run.ts` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: bun --cwd tools run ci/run.ts",
+          "target": "tools/ci/run.ts"
+        },
+        {
+          "file": ".github/workflows/main.yml",
+          "line": 21,
+          "message": ".github/workflows/main.yml:21: job `check` step 12 runs repository script `tools/ci/run.ts`, which is not covered by on.push.paths. Add `tools/ci/run.ts` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "run: bun run --if-present --cwd=ci run.ts",
+          "target": "tools/ci/run.ts"
+        },
+        {
+          "file": ".github/workflows/main.yml",
+          "line": 24,
+          "message": ".github/workflows/main.yml:24: job `check` step 15 runs repository script `tools/ci/unit.test.ts`, which is not covered by on.push.paths. Add `tools/ci/unit.test.ts` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: bun test --timeout=100 -- tools/ci/unit.test.ts",
+          "target": "tools/ci/unit.test.ts"
+        },
+        {
+          "file": ".github/workflows/main.yml",
+          "line": 9,
+          "message": ".github/workflows/main.yml:9: job `check` step 1 runs repository script `tools/ci/unit.test.ts`, which is not covered by on.push.paths. Add `tools/ci/unit.test.ts` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: bun --cwd tools test --bail --only ci/unit.test.ts",
+          "target": "tools/ci/unit.test.ts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-workflow-script-paths"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

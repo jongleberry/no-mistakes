@@ -8,6 +8,8 @@ use options::{
 
 pub(super) enum ScriptArg<'a> {
     Path(&'a Word),
+    BunPath(&'a Word, &'a Word, &'a str),
+    Unsupported(&'a Word),
     DirectoryFlag(&'a Word),
 }
 
@@ -42,7 +44,8 @@ pub(super) fn interpreter_script_arg<'a>(
             &["-c", "-Command"],
         )
         .map(ScriptArg::Path),
-        "bun" | "deno" => unwrap_subcommand_runner(name, words, start).map(ScriptArg::Path),
+        "bun" => subcommand::bun(&words[start..]),
+        "deno" => unwrap_subcommand_runner(words, start).map(ScriptArg::Path),
         "npx" | "pnpx" | "pnpm" | "npm" | "yarn" | "uv" => {
             unwrap_package_runner(name, words, start)
         }

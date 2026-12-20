@@ -1,0 +1,24 @@
+name: Bun
+on:
+  push:
+    paths: ['src/**']
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - run: bun --cwd tools test --bail --only ci/unit.test.ts
+      - run: bun lint --cwd=tools --fix ci/lint.ts
+      - run: bun --cwd=tools fmt --check ci/format.ts
+      - run: bun build --compile --sourcemap --cwd tools ci/build.ts
+      - run: bun --cwd tools run ci/run.ts
+      - run: bun --cwd tools test scripts/root.ts
+      - run: bun test --unknown scripts/root.ts
+      - run: bun build --unknown=value scripts/root.ts
+      - run: bun --cwd "$APP" test scripts/root.ts
+      - run: bun --cwd tools run verify
+      - run: bun test --coverage
+      - working-directory: tools
+        run: bun run --if-present --cwd=ci run.ts
+      - run: bun --cwd .. test scripts/root.ts
+      - run: bun --cwd= test scripts/root.ts
+      - run: bun test --timeout=100 -- tools/ci/unit.test.ts

@@ -42,14 +42,8 @@ fn find_export<'a>(report: &'a Value, name: &str) -> &'a Value {
 fn root_package_imports_and_self_referencing_exports() {
     let root = fixture_path("ts-root-package-imports");
     let root_s = root.to_str().unwrap();
-    let (code, report) = run_json(&[
-        "resolve-check",
-        "--root",
-        root_s,
-        "src/entry.ts",
-        "--format",
-        "json",
-    ]);
+    let query = |command, file| run_json(&[command, "--root", root_s, file, "--format", "json"]);
+    let (code, report) = query("resolve-check", "src/entry.ts");
     assert_eq!(code, 1);
     assert_eq!(report["allResolve"], false);
 
@@ -75,14 +69,7 @@ fn root_package_imports_and_self_referencing_exports() {
         "unresolved"
     );
 
-    let (dep_code, dep) = run_json(&[
-        "dependents",
-        "--root",
-        root_s,
-        "src/utils/helper.ts",
-        "--format",
-        "json",
-    ]);
+    let (dep_code, dep) = query("dependents", "src/utils/helper.ts");
     assert_eq!(dep_code, 0);
     let dep_files: Vec<&str> = dep["files"]
         .as_array()
@@ -91,6 +78,24 @@ fn root_package_imports_and_self_referencing_exports() {
         .map(|f| f["path"].as_str().unwrap())
         .collect();
     assert!(dep_files.contains(&"src/entry.ts"), "{dep}");
+
+    let (code, report) = query("resolve-check", "src/query.ts");
+    assert_eq!(code, 1);
+    assert_eq!(
+        find_import(&report, "#local?raw")["resolved"],
+        "src/local.ts"
+    );
+    assert_eq!(
+        find_import(&report, "#local?custom")["resolved"],
+        "src/sub.ts"
+    );
+    assert_eq!(
+        find_import(&report, "#utils/helper?raw")["resolved"],
+        "src/utils/helper.ts"
+    );
+    assert_eq!(find_import(&report, "#missing?raw")["status"], "unresolved");
+    let (_, local) = query("dependents", "src/local.ts");
+    assert_eq!(local["files"][0]["path"], "src/query.ts");
 
     // Counter-fixture: package with name + main but NO exports/imports must not self-resolve.
     let no_exp = fixture_path("ts-root-package-no-exports");

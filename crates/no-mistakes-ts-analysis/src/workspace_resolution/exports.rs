@@ -117,6 +117,17 @@ fn matching_subpath<'a, 'b>(
         return Some((value, None));
     }
 
+    // Honor explicit keys first. Keep loader suffixes out of wildcard captures.
+    let mut key = subpath;
+    if subpath.starts_with('#') {
+        key = crate::ts_resolver::strip_specifier_query_fragment(subpath);
+        if key.len() != subpath.len() {
+            if let Some(value) = map.get(key) {
+                return Some((value, None));
+            }
+        }
+    }
+
     let mut patterns = Vec::new();
     for (pattern, value) in map {
         if let Some(star_idx) = pattern.find('*') {
@@ -131,7 +142,7 @@ fn matching_subpath<'a, 'b>(
         }
         let prefix = &pattern[..star_idx];
         let suffix = &pattern[star_idx + 1..];
-        let Some(capture) = subpath
+        let Some(capture) = key
             .strip_prefix(prefix)
             .and_then(|rest| rest.strip_suffix(suffix))
         else {

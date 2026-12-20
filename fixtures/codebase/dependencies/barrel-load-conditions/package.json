@@ -1,0 +1,9 @@
+{
+  "name": "sample-relay",
+  "exports": {
+    ".": {
+      "import": "./modern.ts",
+      "require": "./classic.ts"
+    }
+  }
+}

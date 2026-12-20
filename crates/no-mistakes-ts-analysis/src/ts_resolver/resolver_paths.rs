@@ -30,6 +30,26 @@ impl ImportResolver<'_> {
         importing_file: &Path,
         accepts: &mut impl FnMut(&Path, CandidateKind) -> bool,
     ) -> Option<PathBuf> {
+        let stripped = strip_specifier_query_fragment(specifier);
+        let has_query = specifier.contains('?');
+        // Try the literal specifier first when it has no `?query` so filenames
+        // containing `#` (e.g. `hash#utils.mts`) remain resolvable.
+        if !has_query {
+            if let Some(resolved) = self.resolve_literal(specifier, importing_file, accepts) {
+                return Some(resolved);
+            }
+        }
+        (stripped != specifier && !stripped.is_empty())
+            .then(|| self.resolve_literal(stripped, importing_file, accepts))
+            .flatten()
+    }
+
+    fn resolve_literal(
+        &self,
+        specifier: &str,
+        importing_file: &Path,
+        accepts: &mut impl FnMut(&Path, CandidateKind) -> bool,
+    ) -> Option<PathBuf> {
         let specifier_path = Path::new(specifier);
         if specifier_path.is_absolute() {
             return self.try_path(specifier_path, accepts);
@@ -172,19 +192,4 @@ impl ImportResolver<'_> {
             accepts(&candidate, CandidateKind::Exists).then_some(candidate)
         })
     }
-}
-
-fn is_relative_specifier(specifier: &str) -> bool {
-    matches!(specifier, "." | "..") || specifier.starts_with("./") || specifier.starts_with("../")
-}
-
-fn is_directory_relative_specifier(specifier: &str) -> bool {
-    matches!(specifier, "." | "..") || specifier.ends_with('/')
-}
-
-fn is_queue_source(path: &Path) -> bool {
-    matches!(
-        path.extension().and_then(|extension| extension.to_str()),
-        Some("mts" | "ts" | "tsx" | "mjs" | "js" | "jsx" | "cjs" | "cts")
-    )
 }

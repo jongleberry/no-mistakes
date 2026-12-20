@@ -114,7 +114,7 @@ fn collect_pure_barrel_consumer(
             let Some(target) = selector_target(
                 &inputs,
                 source,
-                selector_load_kind(export.is_type_only),
+                WorkspaceLoadKind::from(export.import_kind()),
             ) else {
                 continue;
             };

@@ -20,6 +20,7 @@ fn process_export_named_declaration(
             is_type_only: export_is_type
                 || spec.export_kind.is_type()
                 || local_type_names.contains(no_mistakes_ts_facts::ast::module_export_name(&spec.local).as_ref()),
+            is_require: false,
         });
     }
 }
@@ -28,13 +29,16 @@ fn process_export_declaration(export: &ExportDeclaration<'_>, source: &str, out:
     let line = byte_offset_to_line(source, export.span.start as usize);
     match &export.declaration {
         Declaration::FunctionDeclaration(func) => {
-            push_export_if_named(
-                out,
-                func.id.as_ref().map(|id| id.name.as_str()),
-                ExportKind::Function,
-                line,
-                false,
-            );
+            if let Some(id) = &func.id {
+                let name = id.name.as_str();
+                if !out
+                    .exports
+                    .iter()
+                    .any(|existing| existing.kind == ExportKind::Function && existing.name == name)
+                {
+                    push_export_if_named(out, Some(name), ExportKind::Function, line, false);
+                }
+            }
         }
         Declaration::ClassDeclaration(cls) => {
             push_export_if_named(
@@ -64,6 +68,7 @@ fn process_export_declaration(export: &ExportDeclaration<'_>, source: &str, out:
                 kind: ExportKind::TypeAlias,
                 line,
                 is_type_only: true,
+                is_require: false,
             });
         }
         Declaration::TSInterfaceDeclaration(iface) => {
@@ -73,6 +78,7 @@ fn process_export_declaration(export: &ExportDeclaration<'_>, source: &str, out:
                 kind: ExportKind::Interface,
                 line,
                 is_type_only: true,
+                is_require: false,
             });
         }
         Declaration::TSEnumDeclaration(en) => {
@@ -82,7 +88,28 @@ fn process_export_declaration(export: &ExportDeclaration<'_>, source: &str, out:
                 kind: ExportKind::Enum,
                 line,
                 is_type_only: false,
+                is_require: false,
             });
+        }
+        Declaration::TSNamespaceDeclaration(namespace) => {
+            let name = namespace.id.name.as_str();
+            if !out
+                .exports
+                .iter()
+                .any(|existing| existing.name == name && !existing.is_type_only)
+            {
+                out.exports.push(Export {
+                    name: name.to_string(),
+                    local: None,
+                    kind: ExportKind::Const,
+                    line,
+                    is_type_only: false,
+                    is_require: false,
+                });
+            }
+        }
+        Declaration::TSImportEqualsDeclaration(decl) => {
+            process_ts_import_equals(decl, source, true, out);
         }
         _ => {}
     }
@@ -107,6 +134,7 @@ fn process_export_from_declaration(
             },
             line,
             is_type_only: export.export_kind.is_type() || spec.export_kind.is_type(),
+            is_require: false,
         });
     }
 }

@@ -1,0 +1,6 @@
+{
+  "name": "ws-reexport-root",
+  "private": true,
+  "type": "module",
+  "workspaces": ["packages/*"]
+}

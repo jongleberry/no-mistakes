@@ -2,7 +2,9 @@ use super::render::{render, resolve_format, to_json, Report};
 use super::reverse::{build_reverse_analysis, export_importer_paths, export_kind_str};
 use super::shared::{read_symbols, rel_str, resolve_target};
 use crate::cli::Format;
-use crate::codebase::ts_resolver::ImportResolver;
+use crate::codebase::ts_resolver::{
+    ImportResolver, ImportResolverFacade, WorkspaceFallbackResolver,
+};
 use crate::codebase::ts_symbols::ExportKind;
 use anyhow::Result;
 use is_terminal::IsTerminal;
@@ -71,17 +73,26 @@ fn compute(args: &ExportsOfArgs) -> Result<ExportsOfReport> {
     // re-exports. Automatic configuration remains lazy for ordinary exports.
     target.validate_explicit_tsconfig()?;
     // Target re-export rendering retains the single-file command's nearest
-    // visible-tsconfig semantics. Ordinary exports do not need a resolver.
-    let resolver = symbols
+    // visible-tsconfig semantics and falls back to workspace package exports /
+    // `#imports`. Ordinary exports do not need a resolver or workspace map.
+    let has_reexport = symbols
         .exports
         .iter()
-        .any(|export| matches!(export.kind, ExportKind::ReExport { .. }))
+        .any(|export| matches!(export.kind, ExportKind::ReExport { .. }));
+    let base_resolver = has_reexport
         .then(|| {
             target
                 .tsconfig()
                 .map(|config| ImportResolver::new(config).with_visible(target.visible_files()))
         })
         .transpose()?;
+    let workspace = has_reexport.then(|| target.workspace());
+    let resolver = base_resolver
+        .as_ref()
+        .zip(workspace.as_deref())
+        .map(|(base, workspace)| {
+            WorkspaceFallbackResolver::new(base, workspace, target.visible_files())
+        });
 
     let exports = symbols
         .exports
@@ -91,7 +102,7 @@ fn compute(args: &ExportsOfArgs) -> Result<ExportsOfReport> {
                 resolver
                     .as_ref()
                     .expect("re-export resolver is prepared")
-                    .resolve(source, &target.abs_file)
+                    .resolve_for_load(source, &target.abs_file, export.import_kind())
                     .map(|abs| rel_str(&abs, &target.root))
             } else {
                 None

@@ -1,7 +1,9 @@
 use super::{
     AllowAudit, DisableDirectivePolicy, NoMistakesConfig, Path, RuleFinding, SourceStore, RULE_ID,
 };
-use crate::codebase::rules::path_filter::RulePathFilter;
+use crate::codebase::rules::{
+    package_json_registry_only, path_filter::RulePathFilter, target_roots_with_inferred,
+};
 use anyhow::Result;
 
 pub fn findings(
@@ -49,6 +51,21 @@ pub fn findings(
         // normal filter handles both repository and project relative paths.
         let mut probe = rule.clone();
         probe.exclude.clear();
+        // Registry checks also diagnose missing lockfiles. Only count paths
+        // selected by the original includes before applying exclusions.
+        let mut checked_paths = Vec::new();
+        if rule.rule == package_json_registry_only::RULE_ID {
+            let options: package_json_registry_only::Options = rule.try_rule_options()?;
+            if let Some(lockfile) = options.lockfile {
+                let scope = RulePathFilter::new_with_inferred(root, config, &probe, &mut inferred)?;
+                checked_paths.extend(
+                    target_roots_with_inferred(root, config, rule, &mut inferred)
+                        .into_iter()
+                        .map(|base| base.join(&lockfile))
+                        .filter(|path| scope.is_match(path)),
+                );
+            }
+        }
         if !missing.is_empty() {
             let scope = RulePathFilter::new_with_inferred(root, config, &probe, &mut inferred)?;
             if missing.iter().any(|path| scope.is_match(path)) {
@@ -62,6 +79,7 @@ pub fn findings(
                 .inventory()
                 .paths()
                 .iter()
+                .chain(&checked_paths)
                 .any(|path| filter.is_match(path))
             {
                 continue;

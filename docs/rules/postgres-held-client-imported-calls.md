@@ -174,6 +174,13 @@ It reports a call whose resolved callee is a repository function when:
     `Bun.redis` / `globalThis.Bun.redis`, `new Bun.RedisClient(...)`, an export
     from an external module (or `redis` / `RedisClient` from `"bun"`), or a
     method on a receiver constructed or imported from an external module.
+    The check follows exported member aliases for every configured
+    `externalModules` entry. For example, if a module exports
+    `const courier = delivery.client`, an importer awaiting `courier.send()`
+    holds the database client across an external call when the delivery
+    package is configured. An unrelated package stays outside that scope.
+    It also recognizes clients returned by imported factories that return
+    `Bun.redis` or `globalThis.Bun.redis`.
     Other `"bun"` exports (such as `Bun.sql`, `sql`, `SQL`, and `hash`) stay
     quiet unless `"bun"` is listed in `externalModules`.
 

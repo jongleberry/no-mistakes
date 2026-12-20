@@ -80,7 +80,7 @@ and `--skip group:<name>` selectors (see [`check`](../docs/cli/check.md#selectin
 | `repository` | `ast-grep-ignore-freshness`, `banned-paths`, `banned-renamed-files`, `config-path-references`, `file-extension-policy`, `finite-set-consistency`, `no-empty-or-comments-only-files`, `no-git-identity-mutation`, `no-mistakes-config`, `no-raw-ephemeral-port`, `require-files-in-subdirs`, `structured-config-policy`, `version-pin-consistency` |
 | `rust` | `rust-max-lines-per-file`, `rust-no-inline-allows`, `rust-no-inline-tests` |
 | `shell` | `bash-empty-array-nounset`, `shellcheck-runner`, `zsh-readonly-parameter` |
-| `swift` | `swift-no-raw-print`, `swift-no-unguarded-darwin-import`, `swift-viewmodel-main-actor` |
+| `swift` | `swift-max-lines-per-file`, `swift-no-raw-print`, `swift-no-unguarded-darwin-import`, `swift-viewmodel-main-actor` |
 | `terraform` | `terraform-iam-no-undocumented-wildcards` |
 | `testing` | `coverage-producer-assertion-owner`, `integration-test-no-mocks`, `no-test-git-sha`, `production-exports-only-used-by-tests`, `require-test-per-subdir`, `test-correspondence`, `test-email-domain-policy`, `test-fixture-size-cap`, `test-no-dependency-pins`, `test-no-duplicate-bodies`, `test-no-live-repository-scan`, `test-no-retries`, `test-no-unmocked-dynamic-imports`, `vitest-ci-path-coverage`, `vitest-default-excludes`, `vitest-project-mapping`, `vitest-project-policy`, `vitest-test-correspondence` |
 | `typescript` | `complexity`, `coverage-patch`, `crap`, `csp-allowed-origins`, `duplication`, `entrypoint-effect-barrier`, `forbidden-calls`, `forbidden-dependencies`, `forbidden-lint-suppressions`, `lint-rule-enforcement`, `no-placeholder-never-type-reexports`, `query-reached-per-item`, `required-companion-imports`, `required-entrypoint-reachability`, `tsconfig-alias-folder-mapping`, `tsconfig-file-coverage`, `tsconfig-gate-coverage`, `unconstructed-error-class`, `unique-exports` |
@@ -253,6 +253,7 @@ and `--skip group:<name>` selectors (see [`check`](../docs/cli/check.md#selectin
 | [`shellcheck-runner`](shellcheck-runner.md)                                   | Run ShellCheck for shell files/scripts, optionally limited to tracked files.   |
 | [`strict-package-layout`](strict-package-layout.md)                           | Enforce configured package file layout.                                         |
 | [`structured-config-policy`](structured-config-policy.md)                     | Require or ban structured config keys.                                          |
+| [`swift-max-lines-per-file`](swift-max-lines-per-file.md)                     | Cap Swift source/test file length by AST-aware code lines.                      |
 | [`swift-no-raw-print`](swift-no-raw-print.md)                                 | Ban raw print() and Swift.print() in Swift sources.                             |
 | [`swift-no-unguarded-darwin-import`](swift-no-unguarded-darwin-import.md)       | Gate Apple-only imports in portable Swift test sources.                            |
 | [`swift-viewmodel-main-actor`](swift-viewmodel-main-actor.md)                 | Require @MainActor on Swift classes whose names end with ViewModel.             |

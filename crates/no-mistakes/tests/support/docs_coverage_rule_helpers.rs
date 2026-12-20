@@ -62,6 +62,7 @@ pub(crate) fn rule_ids_from_source(root: &Path) -> BTreeSet<String> {
                 quality_rules::markdown_structure_budget::RULE_ID,
                 quality_rules::query_reached_per_item::RULE_ID,
                 quality_rules::required_companion_imports::RULE_ID,
+                quality_rules::swift_max_lines_per_file::RULE_ID,
                 quality_rules::swift_no_raw_print::RULE_ID,
                 quality_rules::swift_no_unguarded_darwin_import::RULE_ID,
                 quality_rules::swift_viewmodel_main_actor::RULE_ID,

@@ -57,3 +57,68 @@ test(
     );
   },
 );
+
+test(
+  "async check applies PostgreSQL rules to proven Psycopg2 cursors",
+  { skip: !compiled },
+  async () => {
+    const { check } = require("../index.js");
+    const psycopg2Root = join(
+      __dirname,
+      "../../../test-cases/rules/postgres-no-offset/fixture/python-psycopg2",
+    );
+    const pending = check({ root: psycopg2Root });
+    assert.ok(pending instanceof Promise);
+    const report = await pending;
+    assert.deepEqual(
+      report.rules
+        .map(({ rule, file, line }) => [rule, file, line])
+        .sort((a, b) => a[1].localeCompare(b[1]) || a[2] - b[2] || a[0].localeCompare(b[0])),
+      [
+        ["postgres-explicit-columns", "src/queries.py", 7],
+        ["postgres-bounded-statements", "src/queries.py", 8],
+        ["postgres-no-offset", "src/queries.py", 9],
+        ["postgres-no-transformed-uuid-predicates", "src/queries.py", 11],
+        ["postgres-no-offset", "src/queries.py", 13],
+        ["postgres-no-offset", "src/queries.py", 14],
+        ["postgres-no-offset", "src/queries.py", 15],
+        ["postgres-no-offset", "src/queries.py", 16],
+        ["postgres-no-offset", "src/queries.py", 29],
+        ["postgres-no-offset", "src/queries.py", 31],
+        ["postgres-no-offset", "src/queries.py", 38],
+        ["postgres-no-offset", "src/queries.py", 39],
+      ],
+    );
+    assert.ok(
+      report.incomplete.some(
+        ({ consumer, file }) =>
+          consumer === "postgres-no-offset" &&
+          resolve(psycopg2Root, file) === join(psycopg2Root, "src", "invalid.py"),
+      ),
+    );
+    assert.deepEqual(
+      report.advisories
+        .map(({ rule, file, line }) => [rule, file, line])
+        .sort((a, b) => a[2] - b[2]),
+      [17, 18, 19, 20, 21].map((line) => ["postgres-no-offset", "src/queries.py", line]),
+    );
+
+    const executeOnly = await check({
+      root: psycopg2Root,
+      config: join(psycopg2Root, "execute-only.yml"),
+    });
+    assert.deepEqual(
+      executeOnly.rules.map(({ file, line }) => [file, line]).sort((a, b) => a[1] - b[1]),
+      [9, 29, 31, 38, 39].map((line) => ["src/queries.py", line]),
+    );
+
+    const psycopgOnly = await check({
+      root: psycopg2Root,
+      config: join(psycopg2Root, "psycopg-only.yml"),
+    });
+    assert.deepEqual(
+      psycopgOnly.rules.map(({ file, line }) => [file, line]),
+      [["src/controls.py", 51]],
+    );
+  },
+);

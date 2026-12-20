@@ -79,6 +79,15 @@ fn collect_msbuild_ancestor_edges(
         .filter(|project| enabled(project))
         .filter_map(|project| nearest_msbuild_file(&project.project_dir, &files))
         .collect::<std::collections::BTreeSet<_>>();
+    // Explicit project imports are independent of automatic Directory.Build discovery.
+    if file_name == "Directory.Packages.props" {
+        pending.extend(facts.projects.keys().cloned());
+    }
+    if pending.is_empty() {
+        return;
+    }
+    let visible_files: crate::fx::FxHashSet<&Path> =
+        all_files.iter().map(PathBuf::as_path).collect();
     let mut visited = std::collections::BTreeSet::new();
     while let Some(current) = pending.pop_first() {
         if !visited.insert(current.clone()) {
@@ -88,14 +97,12 @@ fn collect_msbuild_ancestor_edges(
         else {
             continue;
         };
-        let ancestors = crate::codebase::dotnet::central_ancestor_files(&current, &files)
-            .into_iter()
-            .collect::<std::collections::BTreeSet<_>>();
-        for imported in
-            crate::codebase::dotnet::msbuild_file_imports(&current, &source, &files, file_name)
-                .into_iter()
-                .filter(|imported| ancestors.contains(imported))
-        {
+        for imported in crate::codebase::dotnet::central_package_imports(
+            &current,
+            &source,
+            &visible_files,
+            &files,
+        ) {
             pending.insert(imported.clone());
             edges.push((
                 NodeId::file_in(interner, &current),

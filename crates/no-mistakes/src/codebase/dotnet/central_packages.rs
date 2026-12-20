@@ -1,32 +1,39 @@
+use crate::fx::FxHashSet;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-/// Resolves explicit `<Import Project="...">` and `GetPathOfFileAbove` chains
-/// between ancestor MSBuild props/targets files sharing `file_name`.
-pub(crate) fn msbuild_file_imports(
+pub(crate) fn central_package_imports(
     current: &Path,
     source: &str,
-    files: &BTreeSet<PathBuf>,
-    file_name: &str,
+    visible_files: &FxHashSet<&Path>,
+    ancestor_files: &BTreeSet<PathBuf>,
 ) -> Vec<PathBuf> {
     static IMPORT: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
         regex::Regex::new(r"(?is)<Import\b[^>]*>").expect("valid static MSBuild Import regex")
     });
     let Some(source) = without_xml_ignored_regions(source) else {
-        return central_ancestor_files(current, files);
+        return if ancestor_files.contains(current) {
+            central_ancestor_files(current, ancestor_files)
+        } else {
+            Vec::new()
+        };
     };
-    IMPORT
-        .captures_iter(&source)
-        .filter_map(|capture| {
-            capture
-                .get(0)
-                .and_then(|tag| import_project_value(tag.as_str()))
-        })
-        .filter_map(|project| msbuild_import_target(current, project, files, file_name))
-        .collect()
+    let mut seen = BTreeSet::new();
+    let mut imports = Vec::new();
+    for matched in IMPORT.find_iter(&source) {
+        let Some(project) = import_project_value(matched.as_str()) else {
+            continue;
+        };
+        if let Some(target) = msbuild_import_target(current, project, visible_files) {
+            if seen.insert(target.clone()) {
+                imports.push(target);
+            }
+        }
+    }
+    imports
 }
 
-pub(crate) fn central_ancestor_files(
+pub(super) fn central_ancestor_files(
     central: &Path,
     central_files: &BTreeSet<PathBuf>,
 ) -> Vec<PathBuf> {
@@ -46,6 +53,12 @@ pub(crate) fn central_ancestor_files(
 }
 
 fn import_project_value(tag: &str) -> Option<&str> {
+    static SDK_ATTRIBUTE: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+        regex::Regex::new(r"(?is)\bSdk\s*=").expect("valid MSBuild Sdk attribute regex")
+    });
+    if SDK_ATTRIBUTE.is_match(tag) {
+        return None;
+    }
     static PROJECT_ATTRIBUTE: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
         regex::Regex::new(r"(?is)\bProject\s*=\s*").expect("valid MSBuild Project attribute regex")
     });
@@ -56,37 +69,35 @@ fn import_project_value(tag: &str) -> Option<&str> {
 }
 
 fn msbuild_import_target(
-    central: &Path,
+    current: &Path,
     project: &str,
-    central_files: &BTreeSet<PathBuf>,
-    file_name: &str,
+    visible_files: &FxHashSet<&Path>,
 ) -> Option<PathBuf> {
-    let central_dir = central.parent()?;
-    if project.contains("GetPathOfFileAbove")
-        && project.contains(file_name)
-        && project.contains("MSBuildThisFileDirectory")
-        && project.contains("..")
-    {
-        return central_files
-            .iter()
-            .filter(|candidate| *candidate != central)
-            .filter(|candidate| {
-                candidate
-                    .parent()
-                    .is_some_and(|parent| central_dir.starts_with(parent))
-            })
-            .max_by_key(|candidate| {
-                candidate
-                    .parent()
-                    .map_or(0, |parent| parent.components().count())
-            })
-            .cloned();
+    let current_dir = current.parent()?;
+    if let Some(file_name) = get_path_of_file_above_name(project) {
+        let start_dir = if project.contains("..") {
+            current_dir.parent()?
+        } else {
+            current_dir
+        };
+        return start_dir
+            .ancestors()
+            .map(|dir| dir.join(file_name))
+            .find(|candidate| candidate != current && visible_files.contains(candidate.as_path()));
     }
     if project.contains("$(") {
         return None;
     }
-    let target = super::resolve_msbuild_path(central_dir, project);
-    central_files.contains(&target).then_some(target)
+    let target = super::resolve_msbuild_path(current_dir, project);
+    (target != current && visible_files.contains(target.as_path())).then_some(target)
+}
+
+fn get_path_of_file_above_name(project: &str) -> Option<&str> {
+    let (_, after) = project.split_once("GetPathOfFileAbove")?;
+    let after = after.trim_start().strip_prefix('(')?.trim_start();
+    let quote = after.chars().next().filter(|ch| matches!(ch, '\'' | '"'))?;
+    let name = after.strip_prefix(quote)?.split_once(quote)?.0.trim();
+    (!name.is_empty() && !name.contains("$(")).then_some(name)
 }
 
 fn without_xml_ignored_regions(source: &str) -> Option<String> {

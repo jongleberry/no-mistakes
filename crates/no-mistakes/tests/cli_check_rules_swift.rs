@@ -104,3 +104,52 @@ fn swift_viewmodel_main_actor_cli_passes() {
     );
     assert!(out.status.success(), "exit non-zero: {}", stdout(&out));
 }
+
+fn max_lines_fixture(scenario: &str) -> PathBuf {
+    no_mistakes::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/rules/swift-max-lines-per-file/fixture")
+            .join(scenario),
+    )
+}
+
+fn max_lines_config(name: &str) -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/swift-max-lines-per-file/configs")
+        .join(name)
+}
+
+#[test]
+fn swift_max_lines_per_file_cli_passes() {
+    let root = max_lines_fixture("pass");
+    let out = check(&root, &root.join(".no-mistakes.yml"));
+    assert!(out.status.success(), "exit non-zero: {}", stdout(&out));
+}
+
+#[test]
+fn swift_max_lines_per_file_cli_fails_and_respects_code_lines() {
+    let root = max_lines_fixture("fail");
+    let out = check(&root, &root.join(".no-mistakes.yml"));
+    let text = stdout(&out);
+    assert!(!out.status.success(), "expected exit 1");
+    assert!(text.contains("swift-max-lines-per-file"), "{text}");
+    assert!(text.contains("code lines"), "{text}");
+    assert!(text.contains("OverLimit.swift"), "{text}");
+    assert!(text.contains("MultilineString.swift"), "{text}");
+    assert!(!text.contains("CommentsOnly.swift"), "{text}");
+    assert!(!text.contains("ExactBoundary.swift"), "{text}");
+    assert!(!text.contains("AllowedLegacy.swift"), "{text}");
+    assert!(!text.contains("Generated/Schema.swift"), "{text}");
+    assert!(!text.contains("OrderServiceTests.swift"), "{text}");
+}
+
+#[test]
+fn swift_max_lines_per_file_cli_disabled_skips() {
+    let root = max_lines_fixture("fail");
+    let out = check(&root, &max_lines_config("disabled.yml"));
+    assert!(
+        out.status.success(),
+        "disabled rule failed: {}",
+        stdout(&out)
+    );
+}

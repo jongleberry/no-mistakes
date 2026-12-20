@@ -19,7 +19,7 @@ use rayon::prelude::*;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-pub(crate) use central_packages::{central_ancestor_files, msbuild_file_imports};
+pub(crate) use central_packages::central_package_imports;
 pub use config::MALFORMED_SLNX_PREFIX;
 pub(crate) use config::{
     configured_projects, configured_projects_with_diagnostics, is_dotnet_lockfile,

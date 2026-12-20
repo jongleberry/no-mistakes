@@ -40,7 +40,7 @@ use super::rules::{
     postgres_sql_statement_policy, postgres_status_with_lifecycle_timestamps, postgres_table_shape,
     pr_diff_range, production_dependency_declarations, require_files_in_subdirs,
     require_test_per_subdir, required_companion_imports, required_local_docs, shellcheck_runner,
-    strict_package_layout, structured_config_policy, swift_no_raw_print,
+    strict_package_layout, structured_config_policy, swift_max_lines_per_file, swift_no_raw_print,
     swift_no_unguarded_darwin_import, swift_viewmodel_main_actor,
     terraform_iam_no_undocumented_wildcards, test_email_domain_policy, test_fixture_size_cap,
     test_no_dependency_pins, tsconfig_alias_folder_mapping, tsconfig_file_coverage,
@@ -89,12 +89,12 @@ use super::rules::{
     PRODUCTION_DEPENDENCY_DECLARATIONS, REACT_NO_NESTED_BUTTONS_AND_LINKS,
     REQUIRED_COMPANION_IMPORTS, REQUIRED_DOC_SECTION, REQUIRED_LOCAL_DOCS,
     REQUIRE_FILES_IN_SUBDIRS, REQUIRE_TEST_PER_SUBDIR, SHELLCHECK_RUNNER, STRICT_PACKAGE_LAYOUT,
-    STRUCTURED_CONFIG_POLICY, SWIFT_NO_RAW_PRINT, SWIFT_NO_UNGUARDED_DARWIN_IMPORT,
-    SWIFT_VIEWMODEL_MAIN_ACTOR, TERRAFORM_IAM_NO_UNDOCUMENTED_WILDCARDS, TEST_EMAIL_DOMAIN_POLICY,
-    TEST_FIXTURE_SIZE_CAP, TEST_NO_DEPENDENCY_PINS, TSCONFIG_ALIAS_FOLDER_MAPPING,
-    TSCONFIG_FILE_COVERAGE, VERSION_PIN_CONSISTENCY, VITEST_DEFAULT_EXCLUDES,
-    VITEST_PROJECT_POLICY, VITEST_TEST_CORRESPONDENCE, VITE_OPTIMIZE_DEPS_NESTED_IMPORTS,
-    WORKSPACE_PACKAGE_CYCLES,
+    STRUCTURED_CONFIG_POLICY, SWIFT_MAX_LINES_PER_FILE, SWIFT_NO_RAW_PRINT,
+    SWIFT_NO_UNGUARDED_DARWIN_IMPORT, SWIFT_VIEWMODEL_MAIN_ACTOR,
+    TERRAFORM_IAM_NO_UNDOCUMENTED_WILDCARDS, TEST_EMAIL_DOMAIN_POLICY, TEST_FIXTURE_SIZE_CAP,
+    TEST_NO_DEPENDENCY_PINS, TSCONFIG_ALIAS_FOLDER_MAPPING, TSCONFIG_FILE_COVERAGE,
+    VERSION_PIN_CONSISTENCY, VITEST_DEFAULT_EXCLUDES, VITEST_PROJECT_POLICY,
+    VITEST_TEST_CORRESPONDENCE, VITE_OPTIMIZE_DEPS_NESTED_IMPORTS, WORKSPACE_PACKAGE_CYCLES,
 };
 use super::{rule_enabled, run_rule, special, timing, RuleRunInputs};
 use crate::codebase::rules::{

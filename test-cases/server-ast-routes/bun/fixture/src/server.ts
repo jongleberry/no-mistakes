@@ -25,6 +25,7 @@ export default Bun.serve({
     [`/api/ready`]: () => new Response("ready"),
     ["/api/" + segment]: () => new Response("dynamic"),
     "/api/disabled": false,
+    ["/disabled/" + segment]: false,
     ...extraRoutes,
   },
 });

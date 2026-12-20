@@ -326,6 +326,16 @@ fn dotnet_central_package_import_edges_follow_configured_project_closure() {
     );
     let unrelated = NodeId::file(unrelated);
     assert!(edges.iter().all(|(from, _, _)| from != &unrelated));
+
+    let mut empty_edges = Vec::new();
+    collect_dotnet_central_import_edges(
+        &crate::codebase::dotnet::DotnetFactMap::default(),
+        &files,
+        None,
+        &mut empty_edges,
+        &crate::codebase::analysis_session::PathInterner::new(),
+    );
+    assert!(empty_edges.is_empty());
 }
 
 #[test]

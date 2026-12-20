@@ -379,6 +379,8 @@ normalized absolute path for specs in an external `testDir`. In both cases,
 `check` can follow TypeScript type re-exports and JSX component prop spreads through the shared import graph. [`no-placeholder-never-type-reexports`](../../rules/no-placeholder-never-type-reexports.md), [`playwright-consistent-component-attribute`](../../rules/playwright-consistent-component-attribute.md)
 
 Enable [`react-no-nested-buttons-and-links`](../../rules/react-no-nested-buttons-and-links.md) to check native HTML buttons and links in selected JSX and TSX files. The finding points to the inner control.
+Configure [`swift-max-lines-per-file`](../../rules/swift-max-lines-per-file.md)
+to cap Swift source and test files by `tree-sitter-swift` code-line count.
 Configure [`swift-no-unguarded-darwin-import`](../../rules/swift-no-unguarded-darwin-import.md)
 to report unconditional Darwin imports in selected Swift test files.
 Configure [`queue-rate-limit-error-delay`](../../rules/queue-rate-limit-error-delay.md)

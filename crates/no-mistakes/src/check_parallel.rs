@@ -151,14 +151,7 @@ fn run_selected_domains(inputs: DomainCheckInputs<'_>, audit_queues: bool) -> Do
         },
     );
     let filesystem_rules = if defer_rust_live_scan {
-        rust_live_scan::append_deferred(
-            filesystem_rules,
-            i.root,
-            i.config,
-            i.discovered_files,
-            &i.sources,
-            i.defer_suppression,
-        )
+        rust_live_scan::append_deferred(filesystem_rules, i)
     } else {
         filesystem_rules
     };

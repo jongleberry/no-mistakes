@@ -1,10 +1,10 @@
+use super::DomainCheckInputs;
 use crate::check_tasks::CheckTask;
 use anyhow::Result;
 use no_mistakes::codebase::rules::{self, RuleFinding};
 use no_mistakes::codebase::ts_source::SourceStore;
 use no_mistakes::config::v2::NoMistakesConfig;
 use std::borrow::Cow;
-use std::path::{Path, PathBuf};
 
 pub(super) fn split_config<'a>(
     config: &'a NoMistakesConfig,
@@ -38,25 +38,26 @@ pub(super) fn split_config<'a>(
 
 pub(super) fn append_deferred(
     filesystem_rules: Result<CheckTask<Vec<RuleFinding>>>,
-    root: &Path,
-    config: &NoMistakesConfig,
-    files: &[PathBuf],
-    sources: &SourceStore,
-    defer_suppression: bool,
+    inputs: &DomainCheckInputs<'_>,
 ) -> Result<CheckTask<Vec<RuleFinding>>> {
     let mut task = filesystem_rules?;
-    let diagnostics =
+    let result =
         no_mistakes::perf_trace::filesystem_rule(rules::TEST_NO_LIVE_REPOSITORY_SCAN, || {
             rules::test_no_live_repository_scan::check_rust(
-                root,
-                config,
-                files,
-                sources,
-                defer_suppression,
+                inputs.root,
+                inputs.config,
+                inputs.discovered_files,
+                &inputs.sources,
+                inputs.defer_suppression,
             )
-        })?;
-    task.findings.extend(diagnostics.findings);
-    task.pre_suppressed.extend(diagnostics.suppressed);
-    task.advisories.extend(diagnostics.advisories);
+        });
+    if let Some(diagnostics) = inputs
+        .session
+        .capture_check_result(rules::TEST_NO_LIVE_REPOSITORY_SCAN, result)?
+    {
+        task.findings.extend(diagnostics.findings);
+        task.pre_suppressed.extend(diagnostics.suppressed);
+        task.advisories.extend(diagnostics.advisories);
+    }
     Ok(task)
 }

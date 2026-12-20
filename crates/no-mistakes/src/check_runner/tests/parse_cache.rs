@@ -440,3 +440,53 @@ fn check_runner_reuses_shared_rust_parses_for_live_repository_scan() {
         3
     );
 }
+
+#[test]
+fn deferred_rust_live_scan_failure_keeps_filesystem_findings() {
+    let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/test-no-live-repository-scan/rust/shared-missing-baseline");
+    let fixture = crate::test_support::materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+    let observer = no_mistakes::diagnostics::InvocationObserver::new(true);
+    let session =
+        no_mistakes::codebase::analysis_session::AnalysisSession::new(Some(Arc::clone(&observer)));
+    let _guard = no_mistakes::diagnostics::InvocationGuard::install(Arc::clone(&observer));
+    let opts = super::super::run_all::AnalysisOptions::default();
+    let results = super::super::run_all::run_all_with_session_options(
+        &session,
+        root.clone(),
+        None,
+        None,
+        false,
+        false,
+        opts,
+    )
+    .unwrap();
+    let has_rule = |id, file| results.rules.iter().any(|f| f.rule == id && f.file == file);
+    let has_inc = |c, needle| {
+        results
+            .incomplete
+            .iter()
+            .any(|f| f.consumer == c && f.message.contains(needle))
+    };
+    assert!(has_rule("rust-no-inline-tests", "src/lib.rs"));
+    assert!(has_rule("test-correspondence", "src/lib.rs"));
+    assert!(!results
+        .rules
+        .iter()
+        .any(|f| f.rule == "test-no-live-repository-scan"));
+    assert!(
+        has_inc("test-no-live-repository-scan", "missing-baseline.json"),
+        "{:#?}",
+        results.incomplete
+    );
+    assert!(!results
+        .incomplete
+        .iter()
+        .any(|f| f.consumer == "filesystem"));
+    assert!(has_inc("forbidden-calls", "src/broken.ts"));
+    assert!(session
+        .visible_paths(&root)
+        .source_store_for(&root)
+        .has_prepared_rust_scans());
+}

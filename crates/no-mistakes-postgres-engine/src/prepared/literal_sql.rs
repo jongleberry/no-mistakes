@@ -1,5 +1,6 @@
 use crate::embedded::EmbeddedSqlSourcePosition;
 
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) struct LiteralSql {
     pub text: String,
     pub positions: Vec<EmbeddedSqlSourcePosition>,
@@ -34,4 +35,27 @@ impl LiteralSql {
         }
         self.text.push_str(text);
     }
+}
+
+pub(super) fn unescape_c_style(inner: &str) -> Option<String> {
+    let mut out = String::with_capacity(inner.len());
+    let mut chars = inner.chars();
+    while let Some(ch) = chars.next() {
+        if ch != '\\' {
+            out.push(ch);
+            continue;
+        }
+        let escaped = match chars.next()? {
+            '\\' => '\\',
+            '"' => '"',
+            '\'' => '\'',
+            'n' => '\n',
+            'r' => '\r',
+            't' => '\t',
+            '0' => '\0',
+            _ => return None,
+        };
+        out.push(escaped);
+    }
+    Some(out)
 }

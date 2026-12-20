@@ -1,0 +1,108 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "postgresnio": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "Sources/Queries.swift",
+          "line": 19,
+          "message": "Sources/Queries.swift:19: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
+          "rule": "postgres-no-offset",
+          "sourceLine": "_ = try await conn.query(\"SELECT id FROM accounts LIMIT 10 OFFSET \\(page)\", logger: logger)",
+          "target": "offset"
+        }
+      ],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-bounded-statements",
+          "file": "Sources/Invalid.swift",
+          "message": "could not analyze Swift SQL: incomplete or invalid Swift syntax tree"
+        },
+        {
+          "consumer": "postgres-explicit-columns",
+          "file": "Sources/Invalid.swift",
+          "message": "could not analyze Swift SQL: incomplete or invalid Swift syntax tree"
+        },
+        {
+          "consumer": "postgres-no-offset",
+          "file": "Sources/Invalid.swift",
+          "message": "could not analyze Swift SQL: incomplete or invalid Swift syntax tree"
+        },
+        {
+          "consumer": "postgres-no-transformed-uuid-predicates",
+          "file": "Sources/Invalid.swift",
+          "message": "could not analyze Swift SQL: incomplete or invalid Swift syntax tree"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Sources/Queries.swift",
+          "line": 11,
+          "message": "Sources/Queries.swift:11: SELECT * reads all columns of accounts, which is configured in relations; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "_ = try await conn.query(\"SELECT * FROM accounts LIMIT 10\", logger: logger)",
+          "target": "accounts"
+        },
+        {
+          "file": "Sources/Queries.swift",
+          "line": 12,
+          "message": "Sources/Queries.swift:12: SELECT can return every row of accounts; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "_ = try await conn.query(\"SELECT id FROM accounts\", logger: logger)",
+          "target": "table:accounts"
+        },
+        {
+          "file": "Sources/Queries.swift",
+          "line": 17,
+          "message": "Sources/Queries.swift:17: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "OFFSET 20",
+          "target": "offset"
+        },
+        {
+          "file": "Sources/Queries.swift",
+          "line": 24,
+          "message": "Sources/Queries.swift:24: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "_ = try await tx.query(\"SELECT id FROM accounts LIMIT 10 OFFSET 5\", logger: logger)",
+          "target": "offset#2"
+        },
+        {
+          "file": "Sources/Queries.swift",
+          "line": 26,
+          "message": "Sources/Queries.swift:26: WHERE applies LOWER to UUID column accounts.id; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "\"SELECT id FROM accounts WHERE LOWER(id::text) = 'abc' LIMIT 1\",",
+          "target": "accounts.id"
+        },
+        {
+          "file": "Sources/Queries.swift",
+          "line": 33,
+          "message": "Sources/Queries.swift:33: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "PostgresQuery(unsafeSQL: \"SELECT id FROM accounts LIMIT 10 OFFSET 30\"),",
+          "target": "offset#3"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements",
+            "postgres-explicit-columns",
+            "postgres-no-offset",
+            "postgres-no-transformed-uuid-predicates"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

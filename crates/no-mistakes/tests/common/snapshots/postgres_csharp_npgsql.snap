@@ -1,0 +1,108 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "npgsql": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/Queries.cs",
+          "line": 41,
+          "message": "src/Queries.cs:41: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
+          "rule": "postgres-no-offset",
+          "sourceLine": "interpolatedCmd.ExecuteReader();",
+          "target": "offset"
+        }
+      ],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-bounded-statements",
+          "file": "src/Invalid.cs",
+          "message": "could not analyze C# SQL: incomplete or invalid C# syntax tree"
+        },
+        {
+          "consumer": "postgres-explicit-columns",
+          "file": "src/Invalid.cs",
+          "message": "could not analyze C# SQL: incomplete or invalid C# syntax tree"
+        },
+        {
+          "consumer": "postgres-no-offset",
+          "file": "src/Invalid.cs",
+          "message": "could not analyze C# SQL: incomplete or invalid C# syntax tree"
+        },
+        {
+          "consumer": "postgres-no-transformed-uuid-predicates",
+          "file": "src/Invalid.cs",
+          "message": "could not analyze C# SQL: incomplete or invalid C# syntax tree"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/Queries.cs",
+          "line": 13,
+          "message": "src/Queries.cs:13: SELECT * reads all columns of accounts, which is configured in relations; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "await using var explicitCmd = new NpgsqlCommand(\"SELECT * FROM accounts LIMIT 10\", conn);",
+          "target": "accounts"
+        },
+        {
+          "file": "src/Queries.cs",
+          "line": 16,
+          "message": "src/Queries.cs:16: SELECT can return every row of accounts; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await using var boundedCmd = new NpgsqlCommand(\"SELECT id FROM accounts\", conn);",
+          "target": "table:accounts"
+        },
+        {
+          "file": "src/Queries.cs",
+          "line": 19,
+          "message": "src/Queries.cs:19: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await using var offsetCmd = new NpgsqlCommand(\"SELECT id FROM accounts LIMIT 10 OFFSET 5\", conn, tx);",
+          "target": "offset"
+        },
+        {
+          "file": "src/Queries.cs",
+          "line": 23,
+          "message": "src/Queries.cs:23: WHERE applies LOWER to UUID column accounts.id; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "\"SELECT id FROM accounts WHERE LOWER(id::text) = 'abc' LIMIT 1\",",
+          "target": "accounts.id"
+        },
+        {
+          "file": "src/Queries.cs",
+          "line": 32,
+          "message": "src/Queries.cs:32: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "OFFSET 20\");",
+          "target": "offset#2"
+        },
+        {
+          "file": "src/Queries.cs",
+          "line": 37,
+          "message": "src/Queries.cs:37: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "createdCmd.CommandText = \"SELECT id FROM accounts LIMIT 10 OFFSET 30\";",
+          "target": "offset#3"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements",
+            "postgres-explicit-columns",
+            "postgres-no-offset",
+            "postgres-no-transformed-uuid-predicates"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

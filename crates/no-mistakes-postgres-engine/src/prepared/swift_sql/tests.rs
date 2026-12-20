@@ -1,0 +1,113 @@
+use super::extract;
+use crate::EmbeddedSqlKind;
+
+#[test]
+fn extracts_proven_postgresnio_closures_and_abstains_on_unproven() {
+    let source = r#"
+import PostgresNIO
+
+func run(client: PostgresClient, unknown: OtherClient, id: Int) async throws {
+    try await client.withConnection { conn in
+        _ = try await conn.query("SELECT id FROM accounts OFFSET 10", logger: logger)
+        _ = try await conn.simpleQuery("""
+            SELECT id
+            FROM accounts
+            OFFSET 20
+            """)
+        _ = try await conn.query("SELECT id FROM accounts WHERE id = \(id)", logger: logger)
+    }
+
+    try await client.withTransaction { tx in
+        _ = try await tx.query(PostgresQuery(unsafeSQL: "SELECT id FROM accounts OFFSET 30"), logger: logger)
+    }
+
+    try await client.withConnection {
+        _ = try await $0.query("SELECT id FROM accounts OFFSET 40", logger: logger)
+    }
+
+    try await unknown.withConnection { conn in
+        _ = try await conn.query("SELECT id FROM accounts OFFSET 50", logger: logger)
+    }
+}
+"#;
+    let calls = extract(source).unwrap();
+    assert_eq!(calls.len(), 5);
+    assert_eq!(calls[0].callee, "query");
+    assert_eq!(calls[0].kind, EmbeddedSqlKind::Inline);
+    assert_eq!(
+        calls[0].sql_text.as_deref(),
+        Some("SELECT id FROM accounts OFFSET 10")
+    );
+    assert_eq!(calls[1].callee, "simpleQuery");
+    assert_eq!(calls[1].kind, EmbeddedSqlKind::Inline);
+    assert_eq!(
+        calls[1].sql_text.as_deref(),
+        Some("SELECT id\nFROM accounts\nOFFSET 20")
+    );
+    assert_eq!(calls[2].callee, "query");
+    assert_eq!(calls[2].kind, EmbeddedSqlKind::Dynamic);
+    assert_eq!(calls[3].callee, "query");
+    assert_eq!(calls[3].kind, EmbeddedSqlKind::Inline);
+    assert_eq!(
+        calls[3].sql_text.as_deref(),
+        Some("SELECT id FROM accounts OFFSET 30")
+    );
+    assert_eq!(calls[4].callee, "query");
+    assert_eq!(calls[4].kind, EmbeddedSqlKind::Inline);
+    assert_eq!(
+        calls[4].sql_text.as_deref(),
+        Some("SELECT id FROM accounts OFFSET 40")
+    );
+}
+
+#[test]
+fn handles_explicit_imports_raw_strings_non_trailing_closures_and_mutations() {
+    let source = r##"
+import struct PostgresNIO.PostgresClient
+import class PostgresNIO.PostgresConnection
+
+extension Helper {
+    func run(cfg: Config, flag: Bool, unknown: OtherConn, logger: Logger) async throws {
+        let client = PostgresNIO.PostgresClient(configuration: cfg)
+        try await client.withConnection(closure: { (conn: PostgresConnection) in
+            _ = try await conn.query(#"SELECT "id" FROM accounts OFFSET 1"#, logger: logger)
+        })
+
+        let direct = try await PostgresConnection.connect(configuration: cfg, id: 1, logger: logger)
+        try await direct.withTransaction { tx in
+            _ = try await tx.simpleQuery(#"""
+                SELECT id
+                FROM accounts
+                OFFSET 2
+                """#)
+            _ = try await tx.query("SELECT \"id\"\n\r\t\'\0\\ FROM accounts OFFSET 4", logger: logger)
+            _ = try await tx.query("SELECT \u{41} FROM accounts OFFSET 5", logger: logger)
+        }
+
+        var conn = direct
+        if flag {
+            conn = unknown
+        }
+        _ = try await conn.query("SELECT id FROM accounts OFFSET 3", logger: logger)
+    }
+}
+"##;
+    let calls = extract(source).unwrap();
+    assert_eq!(calls.len(), 4);
+    assert_eq!(
+        calls[0].sql_text.as_deref(),
+        Some("SELECT \"id\" FROM accounts OFFSET 1")
+    );
+    assert_eq!(
+        calls[1].sql_text.as_deref(),
+        Some("SELECT id\nFROM accounts\nOFFSET 2")
+    );
+    assert_eq!(calls[2].kind, EmbeddedSqlKind::Inline);
+    assert_eq!(calls[3].kind, EmbeddedSqlKind::Dynamic);
+}
+
+#[test]
+fn reports_swift_syntax_errors() {
+    let err = extract("import PostgresNIO\nfunc broken( {").unwrap_err();
+    assert!(err.contains("Swift syntax"));
+}

@@ -1,0 +1,99 @@
+use super::check_json_snapshot::{assert_saved_fixture_report, rules_path};
+
+#[test]
+fn postgres_csharp_npgsql_check_json_snapshot() {
+    let root = rules_path("postgres-no-offset", "fixture", "csharp-npgsql");
+    let report = assert_saved_fixture_report(
+        "postgres_csharp_npgsql",
+        &[("npgsql", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let report = &report["npgsql"]["report"];
+    let mut findings = report["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|finding| {
+            (
+                finding["rule"].as_str().unwrap(),
+                finding["file"].as_str().unwrap(),
+                finding["line"].as_u64().unwrap(),
+            )
+        })
+        .collect::<Vec<_>>();
+    findings.sort_unstable_by_key(|(_, file, line)| (*file, *line));
+    let mut expected = vec![
+        ("postgres-explicit-columns", "src/Queries.cs", 13),
+        ("postgres-bounded-statements", "src/Queries.cs", 16),
+        ("postgres-no-offset", "src/Queries.cs", 19),
+        (
+            "postgres-no-transformed-uuid-predicates",
+            "src/Queries.cs",
+            23,
+        ),
+        ("postgres-no-offset", "src/Queries.cs", 32),
+        ("postgres-no-offset", "src/Queries.cs", 37),
+    ];
+    expected.sort_unstable_by_key(|(_, file, line)| (*file, *line));
+    assert_eq!(findings, expected);
+    let incomplete = report["incomplete"].as_array().unwrap();
+    assert_eq!(incomplete.len(), 4);
+    assert!(incomplete.iter().any(|entry| {
+        entry["consumer"] == "postgres-no-offset" && entry["file"] == "src/Invalid.cs"
+    }));
+    let advice = report["advisories"].as_array().unwrap();
+    assert_eq!(advice.len(), 1);
+    assert_eq!(advice[0]["rule"], "postgres-no-offset");
+    assert_eq!(advice[0]["file"], "src/Queries.cs");
+    assert_eq!(advice[0]["line"], 41);
+}
+
+#[test]
+fn postgres_swift_postgresnio_check_json_snapshot() {
+    let root = rules_path("postgres-no-offset", "fixture", "swift-postgresnio");
+    let report = assert_saved_fixture_report(
+        "postgres_swift_postgresnio",
+        &[("postgresnio", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let report = &report["postgresnio"]["report"];
+    let mut findings = report["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|finding| {
+            (
+                finding["rule"].as_str().unwrap(),
+                finding["file"].as_str().unwrap(),
+                finding["line"].as_u64().unwrap(),
+            )
+        })
+        .collect::<Vec<_>>();
+    findings.sort_unstable_by_key(|(_, file, line)| (*file, *line));
+    let mut expected = vec![
+        ("postgres-explicit-columns", "Sources/Queries.swift", 11),
+        ("postgres-bounded-statements", "Sources/Queries.swift", 12),
+        ("postgres-no-offset", "Sources/Queries.swift", 17),
+        ("postgres-no-offset", "Sources/Queries.swift", 24),
+        (
+            "postgres-no-transformed-uuid-predicates",
+            "Sources/Queries.swift",
+            26,
+        ),
+        ("postgres-no-offset", "Sources/Queries.swift", 33),
+    ];
+    expected.sort_unstable_by_key(|(_, file, line)| (*file, *line));
+    assert_eq!(findings, expected);
+    let incomplete = report["incomplete"].as_array().unwrap();
+    assert_eq!(incomplete.len(), 4);
+    assert!(incomplete.iter().any(|entry| {
+        entry["consumer"] == "postgres-no-offset" && entry["file"] == "Sources/Invalid.swift"
+    }));
+    let advice = report["advisories"].as_array().unwrap();
+    assert_eq!(advice.len(), 1);
+    assert_eq!(advice[0]["rule"], "postgres-no-offset");
+    assert_eq!(advice[0]["file"], "Sources/Queries.swift");
+    assert_eq!(advice[0]["line"], 19);
+}

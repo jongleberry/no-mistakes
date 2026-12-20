@@ -9,6 +9,26 @@ use std::{
 
 mod python;
 mod rust;
+mod tree_sitter_lang;
+
+#[derive(Clone, Copy)]
+enum NonTsLanguage {
+    Rust,
+    Python,
+    CSharp,
+    Swift,
+}
+
+impl NonTsLanguage {
+    fn from_path(path: &Path) -> Self {
+        match path.extension().and_then(|ext| ext.to_str()) {
+            Some("rs") => Self::Rust,
+            Some("cs") => Self::CSharp,
+            Some("swift") => Self::Swift,
+            _ => Self::Python,
+        }
+    }
+}
 
 pub(super) fn collect(
     root: &Path,
@@ -36,8 +56,8 @@ pub(super) fn collect(
         .flat_map(|(path, gaps)| {
             let file = relative_slash_path(root, path);
             let source = sources.read_source_path(path).unwrap_or_default();
-            let rust = path.extension().is_some_and(|ext| ext == "rs");
-            let reasons = exemptions(&source, rust);
+            let language = NonTsLanguage::from_path(path);
+            let reasons = exemptions(&source, language);
             let literals = postgres.ratchet_python_literals.get(path);
             gaps.into_iter().map(move |(span, site)| RatchetSqlSite {
                 file: file.clone(),
@@ -47,7 +67,7 @@ pub(super) fn collect(
                     let text = source
                         .get(span.0 as usize..span.1 as usize)
                         .unwrap_or_default();
-                    fingerprint_call(text, span.0, rust, literals)
+                    fingerprint_call(text, span.0, language, literals)
                 } else {
                     crate::check_ratchet::fingerprint(site.prefixes)
                 },
@@ -62,30 +82,40 @@ pub(super) fn collect(
 fn fingerprint_call(
     source: &str,
     start: u32,
-    rust: bool,
+    language: NonTsLanguage,
     literals: Option<&BTreeMap<Span, String>>,
 ) -> String {
-    if rust {
-        rust::fingerprint_call(source)
-    } else {
-        python::fingerprint_call(source, start, literals)
+    match language {
+        NonTsLanguage::Rust => rust::fingerprint_call(source),
+        NonTsLanguage::Python => python::fingerprint_call(source, start, literals),
+        NonTsLanguage::CSharp => {
+            tree_sitter_lang::fingerprint_call(source, tree_sitter_c_sharp::LANGUAGE.into())
+        }
+        NonTsLanguage::Swift => {
+            tree_sitter_lang::fingerprint_call(source, tree_sitter_swift::LANGUAGE.into())
+        }
     }
 }
 
-fn exemptions(source: &str, rust: bool) -> BTreeMap<usize, String> {
-    let comments: Vec<_> = if rust {
-        rust_tokens(source)
+fn exemptions(source: &str, language: NonTsLanguage) -> BTreeMap<usize, String> {
+    let comments: Vec<_> = match language {
+        NonTsLanguage::Rust => rust_tokens(source)
             .filter_map(|(token, span)| {
                 matches!(token, ra_ap_rustc_lexer::TokenKind::LineComment { .. })
                     .then_some((span, 2))
             })
-            .collect()
-    } else {
-        python::tokens(source)
+            .collect(),
+        NonTsLanguage::Python => python::tokens(source)
             .filter_map(|(token, span)| {
                 matches!(token, ruff_python_ast::token::TokenKind::Comment).then_some((span, 1))
             })
-            .collect()
+            .collect(),
+        NonTsLanguage::CSharp => {
+            tree_sitter_lang::line_comments(source, tree_sitter_c_sharp::LANGUAGE.into())
+        }
+        NonTsLanguage::Swift => {
+            tree_sitter_lang::line_comments(source, tree_sitter_swift::LANGUAGE.into())
+        }
     };
     comments
         .into_iter()

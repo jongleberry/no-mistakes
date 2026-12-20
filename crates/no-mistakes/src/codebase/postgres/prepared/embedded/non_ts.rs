@@ -1,4 +1,4 @@
-use super::super::{python_sql, rust_sql, EmbeddedSqlOptions};
+use super::super::{csharp_sql, python_sql, rust_sql, swift_sql, EmbeddedSqlOptions};
 use super::errors::record_parse_failure;
 use super::PreparedPostgresFacts;
 use crate::codebase::postgres_analysis::scans::EmbeddedSqlRuleScan;
@@ -9,16 +9,20 @@ use std::sync::Arc;
 
 pub(super) type NonTsCallCache = OnceCell<Result<Result<NonTsCalls, String>, Arc<std::io::Error>>>;
 
+pub(super) fn is_non_ts_extension(extension: Option<&str>) -> bool {
+    matches!(extension, Some("rs" | "py" | "cs" | "swift"))
+}
+
 pub(super) enum NonTsCalls {
     Python(Vec<python_sql::PythonSqlCall>),
-    Rust(Vec<EmbeddedSqlCall>),
+    Embedded(Vec<EmbeddedSqlCall>),
 }
 
 impl NonTsCalls {
     fn select(&self, profile: &EmbeddedSqlOptions) -> Vec<EmbeddedSqlCall> {
         match self {
             Self::Python(calls) => python_sql::select_calls(calls, profile),
-            Self::Rust(calls) => calls
+            Self::Embedded(calls) => calls
                 .iter()
                 .filter(|call| profile.executor_names.contains(&call.callee))
                 .cloned()
@@ -87,13 +91,19 @@ fn extract(
                 NonTsCalls::Python(calls)
             })
             .map_err(|error| format!("could not analyze Python SQL: {error}")),
+        Some("cs") => csharp_sql::extract(&source)
+            .map(NonTsCalls::Embedded)
+            .map_err(|error| format!("could not analyze C# SQL: {error}")),
+        Some("swift") => swift_sql::extract(&source)
+            .map(NonTsCalls::Embedded)
+            .map_err(|error| format!("could not analyze Swift SQL: {error}")),
         _ => input
             .rust
             .get_or_init(|| syn::parse_file(&source))
             .as_ref()
             .map_err(Clone::clone)
             .and_then(rust_sql::parsed_calls)
-            .map(NonTsCalls::Rust)
+            .map(NonTsCalls::Embedded)
             .map_err(|error| format!("could not analyze Rust SQL: {error}")),
     })
 }

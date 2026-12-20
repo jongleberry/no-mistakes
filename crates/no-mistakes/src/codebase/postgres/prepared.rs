@@ -16,7 +16,7 @@ mod sql;
 pub(crate) use explain_write_rollback::ExplainWriteRollbackFile;
 pub(crate) use fragments::PreparedSqlFragment;
 pub(crate) use no_mistakes_postgres_engine::prepared::{
-    fragments, python_sql, rust_sql, supports_non_ts_sql,
+    csharp_sql, fragments, python_sql, rust_sql, supports_non_ts_sql, swift_sql,
 };
 pub(crate) use no_mistakes_postgres_engine::prepared::{Entry, PreparationError};
 #[derive(Clone, Default)]

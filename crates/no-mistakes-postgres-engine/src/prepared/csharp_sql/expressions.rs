@@ -1,0 +1,130 @@
+use super::commands::apply_command_property;
+use super::exprs::{executed_call, resolve_binding};
+use super::scope::remove_lambda_params;
+use super::types::{clean_ident, Binding, Scope, UsingScope};
+use super::walk::Collector;
+use tree_sitter::Node;
+
+impl Collector<'_> {
+    pub(super) fn walk_var_decl(&mut self, node: Node<'_>, usings: &UsingScope, scope: &mut Scope) {
+        let declared_type = node
+            .child_by_field_name("type")
+            .and_then(|ty| self.source.get(ty.byte_range()))
+            .and_then(|raw| usings.resolve_type(raw));
+        let mut cursor = node.walk();
+        for declarator in node
+            .named_children(&mut cursor)
+            .filter(|child| child.kind() == "variable_declarator")
+        {
+            let Some(name_node) = declarator.child_by_field_name("name") else {
+                continue;
+            };
+            let name = clean_ident(self.source.get(name_node.byte_range()).unwrap_or_default());
+            if name.is_empty() {
+                continue;
+            }
+            let init = declarator_initializer(declarator, name_node);
+            let binding = init.and_then(|expr| {
+                self.walk_expr(expr, usings, scope);
+                resolve_binding(expr, declared_type, self.source, usings, scope)
+            });
+            scope.remove(name);
+            if let Some(binding) = binding {
+                let stamp = self.next_stamp();
+                scope.insert(name.to_owned(), (binding, stamp));
+            }
+        }
+    }
+
+    pub(super) fn walk_expr(&mut self, node: Node<'_>, usings: &UsingScope, scope: &mut Scope) {
+        match node.kind() {
+            "invocation_expression" => {
+                if let Some(call) = executed_call(node, self.source, usings, scope) {
+                    self.calls.push(call);
+                }
+                let mut cursor = node.walk();
+                for child in node.named_children(&mut cursor) {
+                    self.walk_expr(child, usings, scope);
+                }
+            }
+            "assignment_expression" => {
+                let Some(left) = node.child_by_field_name("left") else {
+                    return;
+                };
+                let Some(right) = node.child_by_field_name("right") else {
+                    return;
+                };
+                self.walk_expr(right, usings, scope);
+                self.apply_assignment(left, right, usings, scope);
+            }
+            "lambda_expression" | "anonymous_method_expression" => {
+                let mut lambda_scope = scope.clone();
+                if let Some(params) = node.child_by_field_name("parameters") {
+                    remove_lambda_params(params, self.source, &mut lambda_scope);
+                }
+                if let Some(body) = node.child_by_field_name("body") {
+                    let mut usings_copy = usings.clone();
+                    self.walk_stmt(body, &mut usings_copy, &mut lambda_scope);
+                }
+            }
+            _ => {
+                let mut cursor = node.walk();
+                for child in node.named_children(&mut cursor) {
+                    self.walk_expr(child, usings, scope);
+                }
+            }
+        }
+    }
+
+    fn apply_assignment(
+        &mut self,
+        left: Node<'_>,
+        right: Node<'_>,
+        usings: &UsingScope,
+        scope: &mut Scope,
+    ) {
+        match left.kind() {
+            "identifier" => {
+                let name = clean_ident(self.source.get(left.byte_range()).unwrap_or_default());
+                let binding = resolve_binding(right, None, self.source, usings, scope);
+                scope.remove(name);
+                if let Some(binding) = binding {
+                    let stamp = self.next_stamp();
+                    scope.insert(name.to_owned(), (binding, stamp));
+                }
+            }
+            "member_access_expression" => {
+                let Some(recv) = left.child_by_field_name("expression") else {
+                    return;
+                };
+                let Some(member) = left.child_by_field_name("name") else {
+                    return;
+                };
+                if recv.kind() != "identifier" {
+                    return;
+                }
+                let recv_name = clean_ident(self.source.get(recv.byte_range()).unwrap_or_default());
+                let prop = clean_ident(self.source.get(member.byte_range()).unwrap_or_default());
+                let Some((Binding::Command(mut state), _)) = scope.get(recv_name).cloned() else {
+                    return;
+                };
+                apply_command_property(&mut state, prop, right, self.source, usings, scope);
+                let stamp = self.next_stamp();
+                scope.insert(recv_name.to_owned(), (Binding::Command(state), stamp));
+            }
+            _ => {}
+        }
+    }
+}
+
+fn declarator_initializer<'a>(declarator: Node<'a>, name_node: Node<'a>) -> Option<Node<'a>> {
+    let mut cursor = declarator.walk();
+    let child = declarator
+        .named_children(&mut cursor)
+        .find(|child| *child != name_node)?;
+    if child.kind() == "equals_value_clause" {
+        child.named_child(0)
+    } else {
+        Some(child)
+    }
+}

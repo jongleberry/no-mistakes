@@ -1,4 +1,20 @@
-use super::*;
+use super::{exemptions as raw_exemptions, fingerprint_call as raw_fp, NonTsLanguage, Span};
+use std::{collections::BTreeMap, path::Path};
+
+fn fingerprint_call(s: &str, at: u32, rs: bool, l: Option<&BTreeMap<Span, String>>) -> String {
+    raw_fp(
+        s,
+        at,
+        NonTsLanguage::from_path(Path::new(if rs { "a.rs" } else { "a.py" })),
+        l,
+    )
+}
+fn exemptions(s: &str, rs: bool) -> BTreeMap<usize, String> {
+    raw_exemptions(
+        s,
+        NonTsLanguage::from_path(Path::new(if rs { "a.rs" } else { "a.py" })),
+    )
+}
 
 #[test]
 fn python_call_fingerprints_trim_nested_call_commas_but_keep_single_tuples() {

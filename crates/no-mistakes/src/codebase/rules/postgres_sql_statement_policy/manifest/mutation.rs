@@ -140,6 +140,11 @@ impl<'a> Visit<'a> for Scan<'_> {
         oxc_ast_visit::walk::walk_new_expression(self, expr);
     }
 
+    fn visit_assignment_expression(&mut self, expr: &oxc_ast::ast::AssignmentExpression<'a>) {
+        self.assignment(expr);
+        oxc_ast_visit::walk::walk_assignment_expression(self, expr);
+    }
+
     fn visit_assignment_target(&mut self, left: &AssignmentTarget<'a>) {
         let target = target(left);
         self.note(target, target.is_some_and(|(_, depth)| depth > 1));

@@ -21,6 +21,25 @@ pub(super) struct Links {
 
 impl Links {
     pub fn record(&mut self, decl: &VariableDeclarator<'_>, scope: &Scoping) {
+        if let (BindingPattern::ArrayPattern(pattern), Some(expr)) = (&decl.id, &decl.init) {
+            let element = self.shape(expr, scope).element();
+            for item in pattern
+                .elements
+                .iter()
+                .filter_map(|e| e.as_binding_pattern())
+            {
+                for id in item.get_binding_identifiers() {
+                    if let Some(dest) = id.symbol_id.get() {
+                        let shape = element.binding(item, dest);
+                        if !shape.scalar() {
+                            self.connect(dest, expr, Link::Row, scope);
+                        }
+                        self.shapes.insert(dest, shape);
+                    }
+                }
+            }
+            return;
+        }
         let (BindingPattern::BindingIdentifier(id), Some(expr)) = (&decl.id, &decl.init) else {
             return;
         };
@@ -30,6 +49,17 @@ impl Links {
         let init = unwrap_ts_wrappers(expr);
         self.shapes.insert(dest, self.shape(init, scope));
         self.connect(dest, init, Link::Alias, scope);
+    }
+
+    pub fn row(&mut self, dest: SymbolId, receiver: SymbolId) {
+        self.edges
+            .entry(dest)
+            .or_default()
+            .push((receiver, Link::Row));
+    }
+
+    pub fn assign(&mut self, dest: SymbolId, value: &Expression<'_>, scope: &Scoping) {
+        self.connect(dest, value, Link::Alias, scope);
     }
 
     fn nested<'s>(&'s mut self, dest: SymbolId, scope: &'s Scoping) -> Nested<'s> {
@@ -53,13 +83,22 @@ impl Links {
             let Expression::StaticMemberExpression(m) = unwrap_ts_wrappers(&call.callee) else {
                 return;
             };
-            if projection::copy_receiver(value) {
+            // Selecting a single element crosses the shallow copy boundary.
+            if matches!(m.property.name.as_str(), "find" | "findLast" | "at") {
+                kind = Link::Row;
+            } else if projection::copy_receiver(value) && matches!(kind, Link::Alias) {
                 kind = Link::Copy;
             }
             value = unwrap_ts_wrappers(&m.object);
         }
         if self.scalar_read(value, scope) {
             return;
+        }
+        if let Expression::ComputedMemberExpression(member) = value {
+            if matches!(kind, Link::Alias) {
+                self.connect(dest, &member.object, Link::Row, scope);
+                return;
+            }
         }
         let Some((root, depth)) = target_identifier(value, 0) else {
             oxc_ast_visit::walk::walk_expression(&mut self.nested(dest, scope), value);

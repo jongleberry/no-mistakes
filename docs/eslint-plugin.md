@@ -815,7 +815,7 @@ List property names in `members`. Each `allowCalls` entry requires an exact `fil
 
 ### `restricted-factory-usage`
 
-Each entry in `targets` matches one exact module `source`, exported `factories` (including `default` for a callable default), and exact `owners` paths relative to the linter working directory. Default and namespace receivers can expose named factories. TypeScript external import assignments act as namespace imports. A spread of a `require()`, namespace import, or `await import()` result exposes the whole module. Local tracing follows static module templates, loader aliases, exported object properties and spreads, static aliases, destructuring, possible branch writes, wrapper returns, literal containers, proxies and bound functions. It skips unresolved paths and does not inspect other files. Set `message` to customize the diagnostic. See [examples](eslint-rules/restricted-factory-usage.md).
+Each entry in `targets` matches one exact module `source`, exported `factories` (including `default` for a callable default), and exact `owners` paths relative to the linter working directory. Default and namespace receivers can expose named factories. TypeScript external import assignments act as namespace imports. A spread or whole export of a `require()`, namespace import, or `await import()` result exposes the whole module. Local tracing follows static module templates, loader aliases, exported object properties and spreads, static aliases, destructuring, possible branch writes, wrapper returns, literal containers, proxies and bound functions. It skips unresolved paths and does not inspect other files. Set `message` to customize the diagnostic. See [examples](eslint-rules/restricted-factory-usage.md).
 
 ### `no-eager-promise-fanout`
 

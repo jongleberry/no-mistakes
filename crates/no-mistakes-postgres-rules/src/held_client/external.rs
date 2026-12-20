@@ -1,8 +1,39 @@
 use super::model::{
     ArgExpr, CallSite, CallTarget, FileId, FileProjection, ImportKind, ProjectProjection,
 };
-use super::options::CompiledOptions;
+use super::options::{CompiledOptions, ExemptExternal};
 use rustc_hash::FxHashSet;
+
+#[derive(Clone, Copy)]
+pub(super) enum ExternalMatcher<'a> {
+    Configured(&'a CompiledOptions),
+    Exempt(&'a ExemptExternal),
+}
+
+impl ExternalMatcher<'_> {
+    pub(super) fn matches_package(self, specifier: &str, export_path: Option<&str>) -> bool {
+        match self {
+            Self::Configured(opts) => {
+                opts.is_external_module(specifier)
+                    || (opts.bun_redis_external
+                        && specifier == "bun"
+                        && export_path.is_some_and(is_bun_redis_export_path))
+            }
+            Self::Exempt(ExemptExternal::Module(module)) => specifier == module,
+            Self::Exempt(ExemptExternal::BunRedis) => {
+                specifier == "bun" && export_path.is_some_and(is_bun_redis_export_path)
+            }
+        }
+    }
+
+    pub(super) fn matches_bun_redis_global(self) -> bool {
+        match self {
+            Self::Configured(opts) => opts.is_bun_redis_external(),
+            Self::Exempt(ExemptExternal::Module(module)) => module == "bun",
+            Self::Exempt(ExemptExternal::BunRedis) => true,
+        }
+    }
+}
 
 pub(super) fn is_direct_external_call(
     project: &ProjectProjection,
@@ -11,9 +42,7 @@ pub(super) fn is_direct_external_call(
     site: &CallSite,
 ) -> bool {
     is_global_fetch(project.file(file_id), site)
-        || is_module_external_call(project, file_id, site, &|module| {
-            options.is_external_module(module)
-        })
+        || is_matched_external_call(project, file_id, site, ExternalMatcher::Configured(options))
 }
 
 pub(super) fn allowed_external_calls<'a>(
@@ -26,67 +55,81 @@ pub(super) fn allowed_external_calls<'a>(
         .exempt_external_modules
         .iter()
         .enumerate()
-        .filter_map(move |(index, module)| {
-            let module = module.as_deref()?;
-            is_module_external_call(project, file_id, site, &|candidate| candidate == module)
+        .filter_map(move |(index, exempt)| {
+            let exempt = exempt.as_ref()?;
+            is_matched_external_call(project, file_id, site, ExternalMatcher::Exempt(exempt))
                 .then_some(index)
         })
 }
 
-fn is_module_external_call(
+fn is_matched_external_call(
     project: &ProjectProjection,
     file_id: FileId,
     site: &CallSite,
-    is_external: &dyn Fn(&str) -> bool,
+    matcher: ExternalMatcher<'_>,
 ) -> bool {
-    matches!(&site.target, CallTarget::PackageExport { specifier, .. } if is_external(specifier))
-        || matches!(&site.callee_expr, ArgExpr::Member(receiver, _) if expr_is_external_receiver(project, is_external, file_id, receiver, &mut FxHashSet::default()))
+    matches!(&site.target, CallTarget::PackageExport { specifier, export_path } if matcher.matches_package(specifier, Some(export_path)))
+        || matches!(&site.callee_expr, ArgExpr::Member(receiver, _) if expr_is_external_receiver(project, matcher, file_id, receiver, &mut FxHashSet::default()))
 }
 
 mod bindings;
 mod globals;
 use bindings::{export_is_external, module_binding_is_external};
-use globals::is_global_fetch;
+use globals::{is_bun_redis_export_path, is_global_bun, is_global_bun_redis, is_global_fetch};
 
 fn binding_construct_is_external(
     file: &FileProjection,
-    is_external: &dyn Fn(&str) -> bool,
+    matcher: ExternalMatcher<'_>,
     scope: usize,
     name: &str,
 ) -> bool {
-    file.binding_constructs
-        .iter()
-        .any(|bc| bc.scope == scope && bc.name == name && is_external(&bc.construct.specifier))
+    file.binding_constructs.iter().any(|bc| {
+        bc.scope == scope
+            && bc.name == name
+            && matcher.matches_package(&bc.construct.specifier, Some(&bc.construct.export_path))
+    })
 }
 
 fn call_is_external_package(
     file: &FileProjection,
-    is_external: &dyn Fn(&str) -> bool,
+    matcher: ExternalMatcher<'_>,
     offset: u32,
 ) -> bool {
-    file.call_sites.iter().find(|s| s.offset == offset).is_some_and(|s| {
-        matches!(&s.target, CallTarget::PackageExport { specifier, .. } if is_external(specifier))
-    })
+    file.call_sites
+        .iter()
+        .find(|s| s.offset == offset)
+        .is_some_and(|s| {
+            matches!(&s.target, CallTarget::PackageExport { specifier, export_path } if matcher.matches_package(specifier, Some(export_path)))
+                || (matcher.matches_bun_redis_global()
+                    && matches!(&s.callee_expr, ArgExpr::Member(recv, _) if is_global_bun_redis(file, recv)))
+        })
 }
 
 fn member_is_external_receiver(
     project: &ProjectProjection,
-    is_external: &dyn Fn(&str) -> bool,
+    matcher: ExternalMatcher<'_>,
     file_id: FileId,
     inner: &ArgExpr,
     prop: &str,
     visited: &mut FxHashSet<(FileId, usize, String)>,
 ) -> bool {
+    let file = project.file(file_id);
+    if matcher.matches_bun_redis_global() && prop == "redis" && is_global_bun(file, inner) {
+        return true;
+    }
     if let ArgExpr::Local { scope: 0, name } = inner {
-        if let Some(imp) = project.file(file_id).imports.get(name.as_str()) {
+        if let Some(imp) = file.imports.get(name.as_str()) {
+            if imp.target_file.is_none()
+                && matches!(imp.kind, ImportKind::Namespace | ImportKind::Default)
+                && matcher.matches_package(&imp.specifier, Some(prop))
+            {
+                return true;
+            }
             if imp.kind == ImportKind::Namespace {
-                if imp.target_file.is_none() && is_external(&imp.specifier) {
-                    return true;
-                }
                 if let Some(target) = imp.target_file {
                     return export_is_external(
                         project,
-                        is_external,
+                        matcher,
                         target,
                         prop,
                         &mut FxHashSet::default(),
@@ -95,30 +138,30 @@ fn member_is_external_receiver(
             }
         }
     }
-    expr_is_external_receiver(project, is_external, file_id, inner, visited)
+    expr_is_external_receiver(project, matcher, file_id, inner, visited)
 }
 
 fn expr_is_external_receiver(
     project: &ProjectProjection,
-    is_external: &dyn Fn(&str) -> bool,
+    matcher: ExternalMatcher<'_>,
     file_id: FileId,
     expr: &ArgExpr,
     visited: &mut FxHashSet<(FileId, usize, String)>,
 ) -> bool {
     match expr {
         ArgExpr::Member(inner, prop) => {
-            member_is_external_receiver(project, is_external, file_id, inner, prop, visited)
+            member_is_external_receiver(project, matcher, file_id, inner, prop, visited)
         }
         ArgExpr::Local { scope, name } => {
             if !visited.insert((file_id, *scope, name.clone())) {
                 return false;
             }
             let file = project.file(file_id);
-            if binding_construct_is_external(file, is_external, *scope, name)
+            if binding_construct_is_external(file, matcher, *scope, name)
                 || (*scope == 0
                     && module_binding_is_external(
                         project,
-                        is_external,
+                        matcher,
                         file_id,
                         name,
                         &mut FxHashSet::default(),
@@ -130,12 +173,10 @@ fn expr_is_external_receiver(
                 .iter()
                 .find(|a| a.scope == *scope && a.name == *name)
                 .is_some_and(|a| {
-                    expr_is_external_receiver(project, is_external, file_id, &a.target, visited)
+                    expr_is_external_receiver(project, matcher, file_id, &a.target, visited)
                 })
         }
-        ArgExpr::Call(offset) => {
-            call_is_external_package(project.file(file_id), is_external, *offset)
-        }
+        ArgExpr::Call(offset) => call_is_external_package(project.file(file_id), matcher, *offset),
         ArgExpr::Array | ArgExpr::Object(_) | ArgExpr::Callable(_) | ArgExpr::Unknown => false,
     }
 }

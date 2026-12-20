@@ -1,0 +1,90 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "timing": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "timing.ts",
+          "line": 105,
+          "message": "timing.ts:105: cannot resolve found because AFTER_STATIC_FIELD is not a closed set: exported root STATIC_FIELD_ROOT may have changed before the projection",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "return query(`SELECT id FROM a_votes WHERE ${found.column} = $1`, [1]);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "timing.ts",
+          "line": 112,
+          "message": "timing.ts:112: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (found.column = 'id')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "return query(`SELECT id FROM a_votes WHERE ${found.column} = $1`, [1]);",
+          "target": "table:a_votes"
+        },
+        {
+          "file": "timing.ts",
+          "line": 119,
+          "message": "timing.ts:119: cannot resolve found because AFTER_IMPURE_JOIN is not a closed set: exported root IMPURE_JOIN_ROOT may have changed before the projection",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "return query(`SELECT id FROM a_votes WHERE ${found.column} = $1`, [1]);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "timing.ts",
+          "line": 126,
+          "message": "timing.ts:126: cannot resolve found because AFTER_STALE_JOIN is not a closed set: exported root AFTER_STALE_TARGET may have changed before the projection",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "return query(`SELECT id FROM a_votes WHERE ${found.column} = $1`, [1]);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "timing.ts",
+          "line": 77,
+          "message": "timing.ts:77: cannot resolve found because AFTER_STATIC_BLOCK is not a closed set: exported root STATIC_BLOCK_ROOT may have changed before the projection",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "return query(`SELECT id FROM a_votes WHERE ${found.column} = $1`, [1]);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "timing.ts",
+          "line": 84,
+          "message": "timing.ts:84: cannot resolve found because AFTER_NS is not a closed set: exported root NS_ROOT may have changed before the projection",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "return query(`SELECT id FROM a_votes WHERE ${found.column} = $1`, [1]);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "timing.ts",
+          "line": 91,
+          "message": "timing.ts:91: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (found.column = 'id')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "return query(`SELECT id FROM a_votes WHERE ${found.column} = $1`, [1]);",
+          "target": "table:a_votes"
+        },
+        {
+          "file": "timing.ts",
+          "line": 98,
+          "message": "timing.ts:98: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (found.column = 'id')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "return query(`SELECT id FROM a_votes WHERE ${found.column} = $1`, [1]);",
+          "target": "table:a_votes"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

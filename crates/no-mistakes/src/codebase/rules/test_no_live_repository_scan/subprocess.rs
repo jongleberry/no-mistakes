@@ -6,8 +6,8 @@ use super::config::Options;
 use super::findings;
 use super::RULE_ID;
 use crate::codebase::dependencies::graph::{ResolvedCallSite, TsFactLookup};
-use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use crate::config::v2::schema::RuleDef;
+use no_mistakes_rule_kernel::file_diagnostics::{AnalysisDiagnostics, Unanalyzable};
 use std::path::Path;
 
 pub(super) struct Gate<'a> {
@@ -35,7 +35,12 @@ impl<'a> Gate<'a> {
         }
     }
 
-    pub(super) fn note(&self, diagnostics: &mut AnalysisDiagnostics, site: &ResolvedCallSite) {
+    pub(super) fn note(
+        &self,
+        diagnostics: &mut AnalysisDiagnostics,
+        site: &ResolvedCallSite,
+        policy: Unanalyzable,
+    ) {
         if self.options.analyzers.is_empty() {
             return;
         }
@@ -45,8 +50,7 @@ impl<'a> Gate<'a> {
         let Some(facts) = self.facts.get_ts_facts(&site.file) else {
             return;
         };
-        let Some(arguments) =
-            super::super::call_policy::call_argument_values(facts, site.offset)
+        let Some(arguments) = super::super::call_policy::call_argument_values(facts, site.offset)
         else {
             return;
         };
@@ -61,6 +65,20 @@ impl<'a> Gate<'a> {
         let finding = |message: String, target: &str| {
             findings::build(self.root, self.application, site, message, target)
         };
+        if matches!(
+            launcher,
+            command::Launcher::BunSpawn | command::Launcher::Node("spawn" | "spawnSync")
+        ) && !arguments.values.is_empty()
+            && invocations
+                .first()
+                .is_none_or(|call| matches!(call.executable, command::Token::Unknown))
+        {
+            diagnostics.unanalyzable(policy, finding(
+                format!("Cannot determine which command `{}` launches, so a configured repository analyzer may run. Pass a literal executable or a local const command array.", site.source_callee),
+                "unanalyzable",
+            ));
+            return;
+        }
         for invocation in invocations {
             let Some(label) = command::matched(&invocation, &self.options.analyzers) else {
                 continue;

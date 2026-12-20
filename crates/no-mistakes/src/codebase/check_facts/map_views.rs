@@ -39,7 +39,7 @@ impl CheckFactMap {
     ) -> Self {
         record_view_composition!();
         let mut ts = self.ts.clone();
-        for (path, facts) in supplemental.ts.iter() {
+        for (path, facts) in &supplemental.ts {
             if overwrite || !ts.contains_key(path) {
                 ts.insert(path.clone(), Arc::clone(facts));
             }

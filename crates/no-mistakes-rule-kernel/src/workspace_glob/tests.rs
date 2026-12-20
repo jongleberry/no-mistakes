@@ -135,3 +135,12 @@ fn rejects_malformed_extglobs_and_supports_lossy_sets() {
     assert!(lossy.is_match("packages/ok"));
     assert!(!lossy.is_match("packages/ignored"));
 }
+
+#[test]
+fn brace_paths_next_to_extglob() {
+    let mut cases = include_str!("../../../../test-cases/workspace-glob/brace-paths.txt").lines();
+    let glob = WorkspaceGlob::compile(cases.next().unwrap()).unwrap();
+    for case in cases {
+        assert_eq!(glob.is_match(&case[1..]), case.starts_with('+'), "{case}");
+    }
+}

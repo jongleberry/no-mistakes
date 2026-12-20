@@ -121,6 +121,7 @@ export interface SwiftTestTargetRow {
 
 export type ServerRouteFramework =
   | "api-server"
+  | "bun"
   | "express"
   | "fastify"
   | "hono"

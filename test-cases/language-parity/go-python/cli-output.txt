@@ -1,0 +1,38 @@
+$ no-mistakes dependents studio/conftest.py --format paths --root .
+exit 0
+$ no-mistakes tests plan go --changed-file app/ink/pen.go --format commands --root .
+go test ./ink
+exit 0
+$ no-mistakes tests plan go --changed-file extra/size.go --format commands --root .
+exit 0
+$ no-mistakes tests plan go --changed-file extra/size.go --config explicit.yml --format commands --root .
+go test ./extra
+exit 0
+$ no-mistakes dependents app/ink/pen.go --format paths --root .
+app/ink/pen_test.go
+app/reader/ignored.go
+exit 0
+$ no-mistakes dependents app/contract/read.go --format paths --root .
+app/reader/value.go
+exit 0
+$ no-mistakes tests plan python --changed-file studio/tones/palette.py --format commands --root .
+pytest studio/test_direct.py
+exit 0
+$ no-mistakes tests plan python --changed-file studio/conftest.py --format commands --root .
+pytest studio/test_direct.py
+pytest studio/test_fixture.py
+exit 0
+$ no-mistakes dependents studio/tones/palette.py --format paths --root .
+studio/conftest.py
+studio/test_direct.py
+exit 0
+$ no-mistakes check --format json --root .
+{"advisories":[],"codebase":[],"integration":[],"queues":[],"react":[],"rules":[{"file":"studio/psycopg_query.py","line":5,"message":"studio/psycopg_query.py:5: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead","rule":"postgres-no-offset","target":"offset"}],"skills":[{"name":"postgresql-rules","rules":["postgres-no-offset"]}],"warnings":[]}
+exit 1
+$ no-mistakes check --config explicit.yml --format json --root .
+{"advisories":[],"codebase":[],"integration":[],"queues":[],"react":[],"rules":[],"warnings":[]}
+exit 0
+$ no-mistakes tests plan python --root . --changed-file studio/conftest.py --format json | jq -c '{fallback_triggered,fallback_reason}'
+{"fallback_triggered":true,"fallback_reason":"python source impact for `studio/conftest.py` could not be determined; falling back to discovered python tests"}
+$ no-mistakes tests plan python --root . --changed-file studio/tones/palette.py --format json | jq -c '{fallback_triggered,fallback_reason}'
+{"fallback_triggered":false,"fallback_reason":null}

@@ -25,7 +25,7 @@ pub(super) fn measure_changed<'a>(
 ) -> Measured<'a> {
     let mut measured = Vec::new();
     let mut unproven_files = BTreeSet::new();
-    for (file, lines) in changed.iter() {
+    for (file, lines) in changed {
         let Some(&first) = lines.added.first() else {
             continue;
         };

@@ -1,11 +1,11 @@
 use super::{
-    binding_construct_is_external, call_is_external_package, ArgExpr, FileId, FxHashSet,
-    ImportKind, ProjectProjection,
+    binding_construct_is_external, call_is_external_package, member_is_external_receiver, ArgExpr,
+    ExternalMatcher, FileId, FxHashSet, ImportKind, ProjectProjection,
 };
 
 pub(super) fn module_binding_is_external(
     project: &ProjectProjection,
-    is_external: &dyn Fn(&str) -> bool,
+    matcher: ExternalMatcher<'_>,
     file_id: FileId,
     name: &str,
     visited: &mut FxHashSet<(FileId, String)>,
@@ -14,16 +14,17 @@ pub(super) fn module_binding_is_external(
         return false;
     }
     let file = project.file(file_id);
-    if binding_construct_is_external(file, is_external, 0, name) {
+    if binding_construct_is_external(file, matcher, 0, name) {
         return true;
     }
     if let Some(imp) = file.imports.get(name) {
-        if imp.target_file.is_none() && is_external(&imp.specifier) {
+        let export_name = (imp.kind == ImportKind::Named).then_some(imp.imported.as_str());
+        if imp.target_file.is_none() && matcher.matches_package(&imp.specifier, export_name) {
             return true;
         }
         if imp.kind != ImportKind::Namespace {
             if let Some(target) = imp.target_file {
-                return export_is_external(project, is_external, target, &imp.imported, visited);
+                return export_is_external(project, matcher, target, &imp.imported, visited);
             }
         }
     }
@@ -36,16 +37,24 @@ pub(super) fn module_binding_is_external(
     };
     match &alias.target {
         ArgExpr::Local { scope: 0, name: t } => {
-            module_binding_is_external(project, is_external, file_id, t, visited)
+            module_binding_is_external(project, matcher, file_id, t, visited)
         }
-        ArgExpr::Call(offset) => call_is_external_package(file, is_external, *offset),
+        ArgExpr::Member(inner, prop) => member_is_external_receiver(
+            project,
+            matcher,
+            file_id,
+            inner,
+            prop,
+            &mut FxHashSet::default(),
+        ),
+        ArgExpr::Call(offset) => call_is_external_package(file, matcher, *offset),
         _ => false,
     }
 }
 
 pub(super) fn export_is_external(
     project: &ProjectProjection,
-    is_external: &dyn Fn(&str) -> bool,
+    matcher: ExternalMatcher<'_>,
     file_id: FileId,
     export_name: &str,
     visited: &mut FxHashSet<(FileId, String)>,
@@ -56,21 +65,15 @@ pub(super) fn export_is_external(
     let file = project.file(file_id);
     if let Some(export) = file.exports.iter().find(|e| e.exported == export_name) {
         if let Some(reexport_file) = export.reexport_file {
-            return export_is_external(project, is_external, reexport_file, &export.local, visited);
+            return export_is_external(project, matcher, reexport_file, &export.local, visited);
         }
         if let Some(spec) = export.reexport_specifier.as_deref() {
-            return is_external(spec);
+            return matcher.matches_package(spec, Some(export.local.as_str()));
         }
-        return module_binding_is_external(project, is_external, file_id, &export.local, visited);
+        return module_binding_is_external(project, matcher, file_id, &export.local, visited);
     }
     export_name != "default"
         && file.star_reexports.iter().any(|&star| {
-            export_is_external(
-                project,
-                is_external,
-                star,
-                export_name,
-                &mut visited.clone(),
-            )
+            export_is_external(project, matcher, star, export_name, &mut visited.clone())
         })
 }

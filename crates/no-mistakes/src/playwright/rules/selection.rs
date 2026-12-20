@@ -117,7 +117,7 @@ pub(super) fn rule_selections(
         .iter()
         .filter_map(|app| app.project.as_deref())
         .collect();
-    for (playwright_project, selection) in by_project.iter_mut() {
+    for (playwright_project, selection) in &mut by_project {
         if !selection.selects_existing_rules() {
             continue;
         }

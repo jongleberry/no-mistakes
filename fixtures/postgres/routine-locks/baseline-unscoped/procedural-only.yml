@@ -1,0 +1,9 @@
+version: 2
+rules:
+  - rule: postgres-lock-inventory
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: ["procedural-only.sql"]
+      baselineFile: baseline.json
+      baselineUnanalyzed: true

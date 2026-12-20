@@ -85,7 +85,7 @@ fn note(
     let lookup = Lookup(facts);
     let gate = Gate::new(Path::new("/repo"), &application, &lookup, &options, &dirs);
     let mut diagnostics = AnalysisDiagnostics::default();
-    gate.note(&mut diagnostics, &call(export_path));
+    gate.note(&mut diagnostics, &call(export_path), Default::default());
     diagnostics
 }
 

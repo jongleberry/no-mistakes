@@ -51,11 +51,31 @@ impl ServerRouteVisitor<'_> {
                 method: method_name(&http_method),
                 raw_path: raw_path.clone(),
                 path: raw_path,
-                query_params: Vec::new(),
+                query_params: self.nestjs_query_params(method),
                 framework: Framework::Nestjs,
                 implicit_head: false,
             });
         }
+    }
+
+    fn nestjs_query_params(&self, method: &MethodDefinition<'_>) -> Vec<String> {
+        let mut keys: Vec<_> = method
+            .value
+            .params
+            .items
+            .iter()
+            .flat_map(|param| &param.decorators)
+            .filter_map(|decorator| {
+                let (name, _, call) = decorator_callee(decorator)?;
+                if !self.nestjs_imported(name, "Query") {
+                    return None;
+                }
+                super::const_string(call.arguments.first()?.as_expression()?)
+            })
+            .collect();
+        keys.sort_unstable();
+        keys.dedup();
+        keys
     }
 
     fn nestjs_controller_prefix(&self, decorators: &[Decorator<'_>]) -> Option<String> {

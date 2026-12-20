@@ -200,3 +200,22 @@ fn public_backend_route_collector_applies_gitignore_outside_git() {
     assert!(routes.iter().any(|(_, route)| route == "/visible"));
     assert!(!routes.iter().any(|(_, route)| route == "/ignored"));
 }
+
+#[test]
+fn extracts_bun_serve_static_routes_and_skips_dynamic_or_shadowed() {
+    let source = route_fixture_source("backend-bun-serve.ts");
+    let routes = extract_backend_routes(&source, "Bun");
+    let patterns: Vec<&str> = routes.iter().map(|(pattern, _)| pattern.as_str()).collect();
+    for expected in ["/api/health", "/api/orders", "/api/ready", "/api/global"] {
+        assert!(
+            patterns.contains(&expected),
+            "missing {expected} in {patterns:?}"
+        );
+    }
+    for skipped in ["/api/disabled", "/api/shadowed", "/api/"] {
+        assert!(
+            !patterns.contains(&skipped),
+            "unexpected {skipped} in {patterns:?}"
+        );
+    }
+}

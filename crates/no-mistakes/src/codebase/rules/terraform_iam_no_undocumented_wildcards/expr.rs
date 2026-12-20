@@ -62,7 +62,7 @@ pub(super) fn classify_resource_item(expr: &Expression) -> ItemStatus {
 
 fn classify_template(template: &Template) -> ItemStatus {
     let mut has_non_literal = false;
-    for element in template.iter() {
+    for element in template {
         match element {
             Element::Literal(literal) => {
                 if has_wildcard(literal.as_str()) {

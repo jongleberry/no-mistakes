@@ -89,7 +89,7 @@ impl Expressions<'_, '_> {
                 self.visit_expr(default);
             }
             let mut scoped = self.names.clone();
-            for parameter in parameters.iter() {
+            for parameter in parameters {
                 scoped.remove(parameter.name().as_str());
             }
             scoped

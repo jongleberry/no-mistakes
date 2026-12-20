@@ -70,16 +70,31 @@ fn match_segments(
                 || (si < path.len() && match_segments(pat, path, pi, si + 1, cols, memo))
         }
         Some(Segment::Atoms(atoms)) => {
-            if si >= path.len() {
-                false
-            } else {
-                let chars: Vec<char> = path[si].chars().collect();
-                match_atoms(atoms, &chars) && match_segments(pat, path, pi + 1, si + 1, cols, memo)
-            }
+            // A brace alternative can consume multiple components. Bound the
+            // candidate by the literal separators instead of expanding products.
+            let mut chars = Vec::new();
+            (si..path.len().min(si + 1 + separators(atoms))).any(|end| {
+                if end > si {
+                    chars.push('/');
+                }
+                chars.extend(path[end].chars());
+                match_atoms(atoms, &chars) && match_segments(pat, path, pi + 1, end + 1, cols, memo)
+            })
         }
     };
     memo[key] = Some(matched);
     matched
+}
+
+fn separators(atoms: &[Atom]) -> usize {
+    atoms
+        .iter()
+        .map(|atom| match atom {
+            Atom::Literal('/') => 1,
+            Atom::Brace(alts) => alts.iter().map(|alt| separators(alt)).max().unwrap_or(0),
+            _ => 0,
+        })
+        .sum()
 }
 
 struct AtomMatcher<'a> {
@@ -111,13 +126,17 @@ impl AtomMatcher<'_> {
             Some(Atom::Literal(ch)) => {
                 ci < self.chars.len() && self.chars[ci] == *ch && self.matches_at(ai + 1, ci + 1)
             }
-            Some(Atom::AnyChar) => ci < self.chars.len() && self.matches_at(ai + 1, ci + 1),
+            Some(Atom::AnyChar) => {
+                self.chars.get(ci).is_some_and(|c| *c != '/') && self.matches_at(ai + 1, ci + 1)
+            }
             Some(Atom::Star) => {
                 self.matches_at(ai + 1, ci)
-                    || (ci < self.chars.len() && self.matches_at(ai, ci + 1))
+                    || (self.chars.get(ci).is_some_and(|c| *c != '/')
+                        && self.matches_at(ai, ci + 1))
             }
             Some(Atom::Class(class)) => {
                 ci < self.chars.len()
+                    && self.chars[ci] != '/'
                     && class.matches(self.chars[ci])
                     && self.matches_at(ai + 1, ci + 1)
             }
@@ -141,9 +160,10 @@ impl AtomMatcher<'_> {
             ExtKind::One => self.match_any_alt(ai, ci, alts),
             ExtKind::ZeroOrOne => self.matches_at(ai + 1, ci) || self.match_any_alt(ai, ci, alts),
             ExtKind::Not => (ci..=self.chars.len()).any(|end| {
-                !alts
-                    .iter()
-                    .any(|alt| match_atoms(alt, &self.chars[ci..end]))
+                !self.chars[ci..end].contains(&'/')
+                    && !alts
+                        .iter()
+                        .any(|alt| match_atoms(alt, &self.chars[ci..end]))
                     && self.matches_at(ai + 1, end)
             }),
             ExtKind::ZeroOrMore => {

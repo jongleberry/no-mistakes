@@ -60,7 +60,7 @@ pub(super) fn compare_unanalyzed(
         .filter_map(|gap| {
             let key = gap.key.as_deref()?;
             let old = report.original_keys.get(key)?;
-            (old.generic && previous.contains_key(&AllowanceKey::Keyed(&gap.file, &old.key)))
+            (old.changed && previous.contains_key(&AllowanceKey::Keyed(&gap.file, &old.key)))
                 .then_some(old.group)
         })
         .collect();

@@ -53,7 +53,7 @@ fn symbol_lines_exclude_declaration_examples_in_multiline_strings() {
 }
 
 #[test]
-fn language_call_sites_keep_qualified_and_string_only_references() {
+fn language_call_sites_keep_php_string_and_rust_code_references() {
     let root = fixture_root();
     for (file, name, caller, line) in [
         ("php/Greeter.php", "App.Greeter", "php/Caller.php", 6),

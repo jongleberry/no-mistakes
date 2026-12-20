@@ -43,10 +43,9 @@ pub(crate) fn include_providers(
     wrappers: &[String],
     scans: &mut std::collections::BTreeMap<PathBuf, Vec<Vec<String>>>,
 ) {
-    for file in files
-        .iter()
-        .filter(|p| super::is_dynamodb_source(p) && !p.extension().is_some_and(|e| e == "rs"))
-    {
+    for file in files.iter().filter(|p| {
+        super::is_dynamodb_source(p) && !p.extension().is_some_and(|e| e == "rs" || e == "go")
+    }) {
         if scans
             .get(file)
             .is_some_and(|sets| sets.iter().any(|w| w == wrappers))

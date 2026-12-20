@@ -65,7 +65,7 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
                 program,
                 source,
                 plan,
-                context.injected_require,
+                (context, path),
                 forwarders,
                 mapper_bindings,
             )

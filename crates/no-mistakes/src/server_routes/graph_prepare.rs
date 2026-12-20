@@ -26,7 +26,10 @@ pub fn prepare_analysis(
     let source_files = discover_source_files_from_visible(&root, extra_skip, &visible_paths);
     let mut fact_context = crate::codebase::ts_source::facts::TsFactContext::new(&root);
     if let Some(config) = &config {
-        configure_fact_context(&mut fact_context, &root, config);
+        // Project discovery can run MSBuild. Share the filter with every route collector.
+        configure_route_filter(&mut fact_context, config, || {
+            (*session.test_file_filter_with_visible(&root, config, Some(&visible_paths))).clone()
+        });
     }
     let facts =
         crate::codebase::ts_source::facts::collect_ts_facts_with_context_sources_and_session(

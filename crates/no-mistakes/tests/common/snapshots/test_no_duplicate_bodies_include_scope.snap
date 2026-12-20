@@ -13,7 +13,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "valid": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "valid.yml",
+          "import": "test-no-duplicate-bodies",
+          "line": 11,
+          "message": "stale test-no-duplicate-bodies exclude entry `omitted.js` matched no visible file; remove the unused glob",
+          "rule": "unused-allow-entry",
+          "sourceLine": "exclude: [\"omitted.js\"]",
+          "target": "omitted.js"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],

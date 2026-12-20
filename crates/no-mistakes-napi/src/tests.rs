@@ -475,6 +475,11 @@ fn option_parsers_cover_all_supported_values() {
         "enum",
         "default",
         "re-export",
+        "struct",
+        "module",
+        "macro",
+        "property",
+        "delegate",
     ] {
         parse_export_kind(kind).unwrap();
     }

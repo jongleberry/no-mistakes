@@ -6,6 +6,9 @@ fn symbol_target_files(options: &AnalyzeProjectOptions, root: &Path) -> Result<V
         }
         let raw = super::symbols_options(request, options)?;
         let parsed: crate::options::SymbolOptions = serde_json::from_str(&raw)?;
+        if no_mistakes::codebase::queries::lang_refs::requests_language_file(&parsed.files) {
+            continue;
+        }
         files.extend(parsed.files.into_iter().map(|file| {
             let path = no_mistakes::config::resolve(root, Path::new(&file));
             no_mistakes::codebase::ts_resolver::normalize_path(&path)
@@ -27,13 +30,18 @@ fn legacy_symbol_target_files(
         if request.report_type == "callSites" {
             let raw = super::options::command_options(request, options)?;
             let parsed: crate::queries::CallSitesOptions = serde_json::from_value(raw)?;
-            files.insert(authoritative_path(root, PathBuf::from(parsed.file)));
+            let path = authoritative_path(root, PathBuf::from(parsed.file));
+            if !no_mistakes::codebase::queries::lang_refs::is_language_file(&path) {
+                files.insert(path);
+            }
             continue;
         }
         let raw = super::symbols_options(request, options)?;
         let parsed: crate::options::SymbolOptions = serde_json::from_str(&raw)?;
         let args = crate::codebase::build_symbols_args(parsed)?;
-        if args.mode == no_mistakes::codebase::symbols::SymbolsMode::SignatureImpact {
+        if args.mode == no_mistakes::codebase::symbols::SymbolsMode::SignatureImpact
+            || no_mistakes::codebase::queries::lang_refs::requests_language_file(&args.files)
+        {
             continue;
         }
         files.extend(
@@ -100,7 +108,10 @@ fn authoritative_report_files(
         } else if request.report_type == "callSites" {
             let raw = super::options::command_options(request, options)?;
             let parsed: crate::queries::CallSitesOptions = serde_json::from_value(raw)?;
-            files.push(authoritative_path(root, PathBuf::from(parsed.file)));
+            let path = authoritative_path(root, PathBuf::from(parsed.file));
+            if !no_mistakes::codebase::queries::lang_refs::is_language_file(&path) {
+                files.push(path);
+            }
         } else if request.report_type == "effects" {
             if let Some(entry) = super::options::effects_options(request, options)?.entry {
                 files.push(authoritative_path(root, PathBuf::from(entry)));
@@ -161,7 +172,10 @@ fn prepare_ordinary_call_sites(
             let parsed: crate::queries::CallSitesOptions = serde_json::from_value(raw)?;
             Ok(PathBuf::from(parsed.file))
         })
-        .collect::<Result<Vec<_>>>()?;
+        .collect::<Result<Vec<_>>>()?
+        .into_iter()
+        .filter(|path| !no_mistakes::codebase::queries::lang_refs::is_language_file(path))
+        .collect::<Vec<_>>();
     if files.is_empty() {
         return Ok(None);
     }

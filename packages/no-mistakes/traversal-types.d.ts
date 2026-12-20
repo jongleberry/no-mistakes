@@ -113,7 +113,12 @@ export type ExportKind =
   | "interface"
   | "enum"
   | "default"
-  | "re-export";
+  | "re-export"
+  | "struct"
+  | "module"
+  | "macro"
+  | "property"
+  | "delegate";
 
 export type SymbolsMode = "list" | "signature-impact";
 export type SymbolsInclude = "exports" | "imports" | "both";

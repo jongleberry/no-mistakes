@@ -11,6 +11,7 @@ const {
   moduleMatch,
   guardLiteral,
   defaultValue,
+  restExcluded,
 } = require("./factory-projection");
 
 // Trace a requested property path backwards. A call marker consumes one wrapper
@@ -65,7 +66,8 @@ function traceFactory(context, target, returns, node, exporting, writes) {
           const remaining = ref.memberWrite
             ? path.slice(1)
             : [...projection(ref.identifier, context), ...path];
-          if (trace(ref.writeExpr, remaining)) return true;
+          if (trace(ref.writeExpr, remaining, restExcluded(context, ref.identifier, excluded)))
+            return true;
         } finally {
           iterations = current;
         }

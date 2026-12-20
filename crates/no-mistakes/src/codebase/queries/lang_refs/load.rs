@@ -4,20 +4,61 @@ use super::native;
 use super::view::{LangFactProjection, View};
 
 pub(super) use super::kind::frontend;
+use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::dependencies::graph::EdgeKind;
 use crate::codebase::lang_frontends::{lang_config_from_v2, CollectedLangFacts};
-use crate::codebase::ts_source::SourceStore;
+use crate::codebase::ts_source::{SourceStore, VisiblePathSnapshot};
 use crate::config::v2::NoMistakesConfig;
 use anyhow::{bail, Context, Result};
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
+
+pub struct PreparedLangContext<'a> {
+    pub root: &'a Path,
+    pub config: &'a NoMistakesConfig,
+    pub visible_paths: &'a VisiblePathSnapshot,
+    pub sources: &'a Arc<SourceStore>,
+    pub session: &'a Arc<AnalysisSession>,
+}
 
 pub(super) struct Corpus {
     pub root: PathBuf,
     pub files: Arc<Vec<PathBuf>>,
     pub sources: Arc<SourceStore>,
     pub config: NoMistakesConfig,
-    collected: Arc<CollectedLangFacts>,
+    pub session: Arc<AnalysisSession>,
+    collected: OnceLock<Arc<CollectedLangFacts>>,
+}
+
+impl Corpus {
+    pub(super) fn from_prepared(prepared: PreparedLangContext<'_>) -> Self {
+        let mut files = crate::codebase::ts_source::discover_files_from_visible(
+            prepared.root,
+            &[],
+            prepared.visible_paths.paths_for(prepared.root).as_ref(),
+        );
+        crate::codebase::ts_source::sort_os_str_paths(&mut files);
+        files.dedup();
+        Self {
+            root: prepared.root.to_path_buf(),
+            files: Arc::new(files),
+            sources: Arc::clone(prepared.sources),
+            config: prepared.config.clone(),
+            session: Arc::clone(prepared.session),
+            collected: OnceLock::new(),
+        }
+    }
+
+    pub(super) fn collected(&self) -> &Arc<CollectedLangFacts> {
+        self.collected.get_or_init(|| {
+            self.session.lang_frontend_facts(
+                &self.root,
+                &self.files,
+                &lang_config_from_v2(&self.config),
+                &self.sources,
+            )
+        })
+    }
 }
 
 pub(super) fn prepare_file(
@@ -30,48 +71,53 @@ pub(super) fn prepare_file(
     };
     let target = resolve_target(file, root, None)?;
     let corpus = open_corpus(&target, config)?;
-    if !native::configured(&corpus.config, &kind) {
+    prepare_file_in_corpus(&corpus, &target.abs_file, kind).map(Some)
+}
+
+pub(super) fn prepare_file_with_prepared(
+    file: &Path,
+    prepared: PreparedLangContext<'_>,
+) -> Result<Option<View>> {
+    let Some(kind) = frontend(file) else {
+        return Ok(None);
+    };
+    let corpus = Corpus::from_prepared(prepared);
+    let abs_file = super::super::shared::resolve_input_file_checked(file, corpus.root.as_path())?;
+    prepare_file_in_corpus(&corpus, &abs_file, kind).map(Some)
+}
+
+pub(super) fn prepare_file_in_corpus(
+    corpus: &Corpus,
+    abs_file: &Path,
+    kind: Frontend,
+) -> Result<View> {
+    if !native::configured(&corpus.config, kind) {
         bail!(
             "{} is not in a configured {} package list",
-            rel(&target.abs_file, &corpus.root),
+            rel(abs_file, &corpus.root),
             kind.label()
         );
     }
-    let view = match kind {
-        Frontend::Swift => native::swift_view(&corpus, &target.abs_file)?,
-        Frontend::Dotnet => native::dotnet_view(&corpus, &target.abs_file)?,
-        other => lang_view(&corpus, &target.abs_file, other)?,
-    };
-    Ok(Some(view))
+    match kind {
+        Frontend::Swift => native::swift_view(corpus, abs_file),
+        Frontend::Dotnet => native::dotnet_view(corpus, abs_file),
+        other => lang_view(corpus, abs_file, other),
+    }
 }
 
-fn open_corpus(target: &Target, config: Option<&Path>) -> Result<Corpus> {
+pub(super) fn open_corpus(target: &Target, config: Option<&Path>) -> Result<Corpus> {
     let config = target.config(config).context("loading .no-mistakes.yml")?;
-    let mut files = crate::codebase::ts_source::discover_files_from_visible(
-        &target.root,
-        &[],
-        target.visible_paths.paths_for(&target.root).as_ref(),
-    );
-    crate::codebase::ts_source::sort_os_str_paths(&mut files);
-    files.dedup();
-    let files = Arc::new(files);
-    let collected = target.session.lang_frontend_facts(
-        &target.root,
-        &files,
-        &lang_config_from_v2(config.as_ref()),
-        &target.sources,
-    );
-    Ok(Corpus {
-        root: target.root.clone(),
-        files,
-        sources: Arc::clone(&target.sources),
-        config: (*config).clone(),
-        collected,
-    })
+    Ok(Corpus::from_prepared(PreparedLangContext {
+        root: &target.root,
+        config: config.as_ref(),
+        visible_paths: target.visible_paths.as_ref(),
+        sources: &target.sources,
+        session: &target.session,
+    }))
 }
 
 fn lang_view(corpus: &Corpus, abs_file: &Path, kind: Frontend) -> Result<View> {
-    let (project, import_kind, ref_kind): (LangFactProjection, _, _) = match &kind {
+    let (project, import_kind, ref_kind): (LangFactProjection, _, _) = match kind {
         Frontend::Python => (
             |facts| &facts.python,
             EdgeKind::PythonImport,
@@ -109,7 +155,8 @@ fn lang_view(corpus: &Corpus, abs_file: &Path, kind: Frontend) -> Result<View> {
             bail!("native language files use their own fact maps")
         }
     };
-    let Some(file) = project(&corpus.collected).files.get(abs_file) else {
+    let collected = corpus.collected();
+    let Some(file) = project(collected).files.get(abs_file) else {
         bail!(
             "{} is outside the configured {} packages",
             rel(abs_file, &corpus.root),
@@ -119,9 +166,10 @@ fn lang_view(corpus: &Corpus, abs_file: &Path, kind: Frontend) -> Result<View> {
     Ok(View::lang(
         corpus,
         abs_file,
+        kind,
         file.declarations.clone(),
         file.imports.clone(),
-        Arc::clone(&corpus.collected),
+        Arc::clone(collected),
         project,
         (import_kind, ref_kind),
     ))

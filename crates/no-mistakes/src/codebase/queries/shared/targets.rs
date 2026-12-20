@@ -19,27 +19,19 @@ pub(crate) fn resolve_targets(
     resolve_targets_with_session(files, root, tsconfig, session)
 }
 
-pub(crate) fn resolve_targets_with_session(
-    files: &[PathBuf],
-    root: Option<&Path>,
-    tsconfig: Option<&Path>,
-    session: Arc<crate::codebase::analysis_session::AnalysisSession>,
-) -> Result<Vec<Target>> {
+pub(crate) fn resolve_input_file_checked(file: &Path, root: &Path) -> Result<PathBuf> {
+    let cwd = std::env::current_dir().context("reading current directory")?;
+    let abs_file = resolve_input_file(file, root, &cwd);
+    anyhow::ensure!(abs_file.is_file(), "not a file: {}", file.display());
+    Ok(abs_file)
+}
+
+pub(crate) fn resolve_input_files_checked(files: &[PathBuf], root: &Path) -> Result<Vec<PathBuf>> {
     anyhow::ensure!(!files.is_empty(), "at least one file is required");
     let cwd = std::env::current_dir().context("reading current directory")?;
-    let root = normalize_path(&crate::cli::resolve_root(
-        root.unwrap_or_else(|| Path::new(".")),
-        &cwd,
-    ));
-    let dataset = session.dataset(&root);
-    let snapshot = dataset.visible_paths_arc();
-    let sources = dataset.sources_for(&root);
-    let explicit_tsconfig =
-        tsconfig.map(|path| normalize_path(&crate::config::resolve(&root, path)));
-    let visible_files = Arc::new(OnceLock::new());
-    let mut inputs: Vec<(PathBuf, PathBuf)> = files
+    let mut inputs: Vec<(PathBuf, &PathBuf)> = files
         .iter()
-        .map(|file| (resolve_input_file(file, &root, &cwd), file.clone()))
+        .map(|file| (resolve_input_file(file, root, &cwd), file))
         .collect();
     inputs.sort_by(|(left, _), (right, _)| left.cmp(right));
     inputs.dedup_by(|(left, _), (right, _)| left == right);
@@ -50,9 +42,31 @@ pub(crate) fn resolve_targets_with_session(
         anyhow::ensure!(abs_file.is_file(), "not a file: {}", input.display());
     }
 
-    Ok(inputs
+    Ok(inputs.into_iter().map(|(abs_file, _)| abs_file).collect())
+}
+
+pub(crate) fn resolve_targets_with_session(
+    files: &[PathBuf],
+    root: Option<&Path>,
+    tsconfig: Option<&Path>,
+    session: Arc<crate::codebase::analysis_session::AnalysisSession>,
+) -> Result<Vec<Target>> {
+    let cwd = std::env::current_dir().context("reading current directory")?;
+    let root = normalize_path(&crate::cli::resolve_root(
+        root.unwrap_or_else(|| Path::new(".")),
+        &cwd,
+    ));
+    let abs_files = resolve_input_files_checked(files, &root)?;
+    let dataset = session.dataset(&root);
+    let snapshot = dataset.visible_paths_arc();
+    let sources = dataset.sources_for(&root);
+    let explicit_tsconfig =
+        tsconfig.map(|path| normalize_path(&crate::config::resolve(&root, path)));
+    let visible_files = Arc::new(OnceLock::new());
+
+    Ok(abs_files
         .into_iter()
-        .map(|(abs_file, _)| Target {
+        .map(|abs_file| Target {
             root: root.clone(),
             visible_paths: Arc::clone(&snapshot),
             abs_file,

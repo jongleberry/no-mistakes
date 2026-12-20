@@ -63,6 +63,7 @@ fn parse_python_file(
         queue_enqueues,
         queue_workers,
         mods: Vec::new(),
+        ..Default::default()
     })
 }
 

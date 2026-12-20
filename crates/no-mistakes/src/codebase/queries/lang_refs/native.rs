@@ -1,13 +1,11 @@
 use super::kind::Frontend;
 use super::load::{rel, Corpus};
 use super::view::View;
-use crate::codebase::dotnet::collect_dotnet_facts_with_sources;
-use crate::codebase::swift::collect_swift_facts_with_sources;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::{bail, Result};
 use std::path::Path;
 
-pub(super) fn configured(config: &NoMistakesConfig, kind: &Frontend) -> bool {
+pub(super) fn configured(config: &NoMistakesConfig, kind: Frontend) -> bool {
     let tests = &config.tests;
     match kind {
         Frontend::Python => !tests.python.packages.is_empty(),
@@ -25,11 +23,11 @@ pub(super) fn configured(config: &NoMistakesConfig, kind: &Frontend) -> bool {
 }
 
 pub(super) fn swift_view(corpus: &Corpus, abs_file: &Path) -> Result<View> {
-    let facts = collect_swift_facts_with_sources(
+    let facts = corpus.session.swift_facts(
         &corpus.root,
-        corpus.files.as_slice(),
+        &corpus.files,
         &corpus.config.tests.swift.packages,
-        Some(&corpus.sources),
+        &corpus.sources,
     );
     let Some(file) = facts.files.get(abs_file) else {
         bail!(
@@ -49,12 +47,10 @@ pub(super) fn swift_view(corpus: &Corpus, abs_file: &Path) -> Result<View> {
 pub(super) fn dotnet_view(corpus: &Corpus, abs_file: &Path) -> Result<View> {
     let projects =
         crate::codebase::dotnet::configured_projects(&corpus.root, &corpus.config.tests.dotnet);
-    let facts = collect_dotnet_facts_with_sources(
-        &corpus.root,
-        corpus.files.as_slice(),
-        &projects,
-        Some(&corpus.sources),
-    );
+    let facts =
+        corpus
+            .session
+            .dotnet_facts(&corpus.root, &corpus.files, &projects, &corpus.sources);
     let Some(file) = facts.files.get(abs_file) else {
         bail!(
             "{} is outside the configured dotnet projects",

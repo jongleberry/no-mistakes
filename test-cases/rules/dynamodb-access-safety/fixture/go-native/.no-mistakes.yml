@@ -1,0 +1,18 @@
+rules:
+  - rule: dynamodb-access-safety
+    scope: repository
+    options:
+      languages: [go]
+      schema:
+        tables:
+          orders: { partitionKey: id }
+  - rule: queue-no-enqueue-in-transaction
+    scope: repository
+    options:
+      transactions:
+        - module: example.org/db
+          export: Within
+          callbackArgument: 0
+      publishers:
+        - module: github.com/hibiken/asynq
+          export: Enqueue

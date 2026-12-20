@@ -1,35 +1,42 @@
-use crate::codebase::lang_frontends::{
-    mask_rust_lifetimes, mask_strings, strip_comments_keep_strings,
-};
+use crate::codebase::lang_frontends::{mask_strings, strip_comments_keep_strings};
 use crate::codebase::ts_source::SourceStore;
 use std::path::Path;
 
 pub(super) fn first_name_line(sources: &SourceStore, path: &Path, name: &str) -> Option<u32> {
-    let text = name_search_text(sources, path)?;
-    let code = mask_strings(&text);
+    let (code, _) = search_texts(sources, path)?;
     qualified_line(&code, name).or_else(|| short_line(&code, name))
 }
 
 pub(super) fn reference_line(sources: &SourceStore, path: &Path, name: &str) -> u32 {
-    name_search_text(sources, path)
-        .and_then(|text| {
-            let code = mask_strings(&text);
+    search_texts(sources, path)
+        .and_then(|(code, string_fallback)| {
             qualified_line(&code, name)
-                .or_else(|| qualified_line(&text, name))
+                .or_else(|| {
+                    string_fallback
+                        .as_deref()
+                        .and_then(|t| qualified_line(t, name))
+                })
                 .or_else(|| short_line(&code, name))
-                .or_else(|| short_line(&text, name))
+                .or_else(|| string_fallback.as_deref().and_then(|t| short_line(t, name)))
         })
         .unwrap_or(1)
 }
 
-fn name_search_text(sources: &SourceStore, path: &Path) -> Option<String> {
+fn search_texts(sources: &SourceStore, path: &Path) -> Option<(String, Option<String>)> {
     let source = sources.read_path(path).ok()?;
-    let normalized = if path.extension().and_then(|ext| ext.to_str()) == Some("rs") {
-        std::borrow::Cow::Owned(mask_rust_lifetimes(&source))
-    } else {
-        std::borrow::Cow::Borrowed(source.as_ref())
-    };
-    Some(strip_comments_keep_strings(&normalized))
+    match path.extension().and_then(|ext| ext.to_str()) {
+        Some("rs") => Some((
+            crate::codebase::lang_frontends::mask_rust_code(&source),
+            None,
+        )),
+        Some("swift") => Some((crate::codebase::rules::swift_code_mask(&source), None)),
+        Some("cs") => Some((crate::codebase::rules::csharp_code_mask(&source), None)),
+        _ => {
+            let text = strip_comments_keep_strings(&source);
+            let code = mask_strings(&text);
+            Some((code, Some(text)))
+        }
+    }
 }
 
 fn qualified_line(source: &str, name: &str) -> Option<u32> {

@@ -16,6 +16,7 @@ use anyhow::Result;
 use std::path::Path;
 
 mod execution;
+pub use execution::partial_graph_plan;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;
 

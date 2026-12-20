@@ -32,7 +32,7 @@ pub use super::playwright_project_catalog::{
 };
 #[doc(hidden)]
 pub use super::run::{
-    canonical_graph_plan, canonical_graph_requires_full_file_universe,
+    canonical_graph_plan, canonical_graph_requires_full_file_universe, partial_graph_plan,
     run_check_with_config_facts_playwright_and_graph,
     run_check_with_config_facts_playwright_and_graph_with_suppression, try_canonical_graph_plan,
 };

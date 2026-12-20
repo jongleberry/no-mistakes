@@ -1,4 +1,4 @@
-import { before, other, tables, projected as run, explicit, untouched, type types } from './provider'
+import { guarded, waited, returned, safe, before, other, tables, projected as run, explicit, untouched, type types } from './provider'
 
 const row: { table: string } = tables[0]
 before(tables[0].table)
@@ -16,3 +16,7 @@ let copy = { ...first, table: String(first.table) }
 copy = { table: 'c_votes' }
 console.log(copy.table)
 other(first.table)
+guarded(tables[0].table)
+await waited(tables[0].table)
+returned(tables[0].table)
+safe(tables[1].table)

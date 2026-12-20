@@ -28,3 +28,20 @@ export function independent({ table }: { table: string }, t: 'a_votes') {
   console.log(text)
   query(`SELECT 1 FROM ${t} LIMIT 1`)
 }
+
+export function guarded(t: 'a_votes' | 'b_votes') {
+  if (t !== 'a_votes' && t !== 'b_votes') throw new Error('unknown table')
+  query(`SELECT 1 FROM ${t} LIMIT 1`)
+}
+
+export async function waited(t: 'a_votes') {
+  await query(`SELECT 1 FROM ${t} LIMIT 1`)
+}
+
+export function returned(t: 'a_votes') {
+  return query(`SELECT 1 FROM ${t} LIMIT 1`)
+}
+
+export async function safe(t: 'a_votes') {
+  return await query(`SELECT 1 FROM ${t} LIMIT 1`)
+}

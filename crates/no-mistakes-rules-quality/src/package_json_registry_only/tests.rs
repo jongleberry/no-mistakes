@@ -102,3 +102,21 @@ fn https_url_blocked() {
 }
 
 // ── fixture tests ────────────────────────────────────────────────────────────
+
+#[test]
+fn bun_catalogs_in_package_json_are_checked() {
+    let base = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/package-json-registry-only/fixture");
+    let fail_dir = base.join("bun-catalogs-fail");
+    let fail_path = fail_dir.join("package.json");
+    let fail_json: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(&fail_path).unwrap()).unwrap();
+    let findings = check_package_json_value(&fail_path, &fail_dir, &fail_json);
+    assert_eq!(findings.len(), 4, "{findings:?}");
+
+    let pass_dir = base.join("bun-catalogs-pass");
+    let pass_path = pass_dir.join("package.json");
+    let pass_json: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(&pass_path).unwrap()).unwrap();
+    assert!(check_package_json_value(&pass_path, &pass_dir, &pass_json).is_empty());
+}

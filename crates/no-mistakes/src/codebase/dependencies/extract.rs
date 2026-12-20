@@ -4,20 +4,26 @@ use crate::codebase::ts_source::facts::TsFactPlan;
 use crate::fx::{FxHashMap, FxHashSet};
 use oxc_ast::ast::Program;
 
+pub const VALUE_FLOW_EXCLUDED: &str = "value-flow extraction skipped by valueFlowExclude";
+
 pub(crate) fn extract_import_facts_with_forwarders(
     program: &Program<'_>,
     source: &str,
     plan: TsFactPlan,
-    injected_require: bool,
+    (context, path): (
+        &crate::codebase::ts_source::facts::TsFactContext,
+        &std::path::Path,
+    ),
     forwarders: std::sync::Arc<FxHashSet<u32>>,
     mapper_bindings: FxHashMap<u32, u32>,
 ) -> ImportFacts {
+    let skip = plan.needs_value_flow() && context.value_flow_exclude.contains(path);
     let demands = ExtractDemands {
         resources: plan.resources,
-        injected_require,
+        injected_require: context.injected_require,
         per_item_calls: plan.per_item_calls,
         query_chunk_proofs: plan.query_chunk_proofs,
-        value_flow: plan.needs_value_flow(),
+        value_flow: plan.needs_value_flow() && !skip,
         identifier_provenance: plan.identifier_provenance,
         // Query chunk proofs also collect per-item calls. Both paths need dead
         // ranges and parameter spans when tracing callbacks through value flow.
@@ -26,13 +32,17 @@ pub(crate) fn extract_import_facts_with_forwarders(
         scoped_transaction_handles: plan.scoped_transaction_handles,
         held_client_facts: plan.held_client_facts,
     };
-    extract_import_facts_with_prepared_mapper_bindings(
+    let mut facts = extract_import_facts_with_prepared_mapper_bindings(
         program,
         source,
         demands,
         forwarders,
         mapper_bindings,
-    )
+    );
+    if skip {
+        facts.value_flow.incomplete_reason = Some(VALUE_FLOW_EXCLUDED.into());
+    }
+    facts
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]

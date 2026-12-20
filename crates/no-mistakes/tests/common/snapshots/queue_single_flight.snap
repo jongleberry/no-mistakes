@@ -72,6 +72,75 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "key-binding": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [
+        {
+          "file": "jobs.ts",
+          "job": null,
+          "kind": "single-flight-ordering",
+          "line": 12,
+          "message": "@fixture/maintenance#sweep can run concurrently under ordering keys \"cleanup\" at jobs.ts:12 and \"retention\" at jobs.ts:10. Use one ordering key for both enqueues.",
+          "queueFile": null,
+          "queueName": null,
+          "sourceLine": "queue.add(\"daily\", {}, { ordering: { key, concurrency: 1 } });"
+        },
+        {
+          "file": "jobs.ts",
+          "job": null,
+          "kind": "single-flight-ordering",
+          "line": 15,
+          "message": "@fixture/maintenance#prune can run concurrently under ordering keys \"cleanup\" at jobs.ts:15 and \"retention\" at jobs.ts:19. Use one ordering key for both enqueues.",
+          "queueFile": null,
+          "queueName": null,
+          "sourceLine": "enqueueJob(queue, \"weekly\", { ordering: { key: alias, concurrency: 1 } });"
+        }
+      ],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "key-param-shadow": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "key-reassigned": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "key-template-shadow": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "local-break": {
     "exitCode": 1,
     "report": {
@@ -90,6 +159,104 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "queue.add(\"daily\", {}, { ordering: { key: \"cleanup\", concurrency: 1 } });"
         }
       ],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "loop-do-continue": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [
+        {
+          "file": "jobs.ts",
+          "job": null,
+          "kind": "single-flight-ordering",
+          "line": 5,
+          "message": "@fixture/maintenance#sweepLabeled can run concurrently under ordering keys \"cleanup\" at jobs.ts:5 and \"retention\" at jobs.ts:6. Use one ordering key for both enqueues.",
+          "queueFile": null,
+          "queueName": null,
+          "sourceLine": "queue.add(\"daily\", {}, { ordering: { key: \"cleanup\", concurrency: 1 } });"
+        },
+        {
+          "file": "jobs.ts",
+          "job": null,
+          "kind": "single-flight-ordering",
+          "line": 5,
+          "message": "@fixture/maintenance#sweepUnlabeled can run concurrently under ordering keys \"cleanup\" at jobs.ts:5 and \"retention\" at jobs.ts:6. Use one ordering key for both enqueues.",
+          "queueFile": null,
+          "queueName": null,
+          "sourceLine": "queue.add(\"daily\", {}, { ordering: { key: \"cleanup\", concurrency: 1 } });"
+        }
+      ],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "loop-local-break": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [
+        {
+          "file": "jobs.ts",
+          "job": null,
+          "kind": "single-flight-ordering",
+          "line": 5,
+          "message": "@fixture/maintenance#sweepFor can run concurrently under ordering keys \"cleanup\" at jobs.ts:5 and \"retention\" at jobs.ts:6. Use one ordering key for both enqueues.",
+          "queueFile": null,
+          "queueName": null,
+          "sourceLine": "queue.add(\"daily\", {}, { ordering: { key: \"cleanup\", concurrency: 1 } });"
+        },
+        {
+          "file": "jobs.ts",
+          "job": null,
+          "kind": "single-flight-ordering",
+          "line": 5,
+          "message": "@fixture/maintenance#sweepForIn can run concurrently under ordering keys \"cleanup\" at jobs.ts:5 and \"retention\" at jobs.ts:6. Use one ordering key for both enqueues.",
+          "queueFile": null,
+          "queueName": null,
+          "sourceLine": "queue.add(\"daily\", {}, { ordering: { key: \"cleanup\", concurrency: 1 } });"
+        },
+        {
+          "file": "jobs.ts",
+          "job": null,
+          "kind": "single-flight-ordering",
+          "line": 5,
+          "message": "@fixture/maintenance#sweepForOf can run concurrently under ordering keys \"cleanup\" at jobs.ts:5 and \"retention\" at jobs.ts:6. Use one ordering key for both enqueues.",
+          "queueFile": null,
+          "queueName": null,
+          "sourceLine": "queue.add(\"daily\", {}, { ordering: { key: \"cleanup\", concurrency: 1 } });"
+        },
+        {
+          "file": "jobs.ts",
+          "job": null,
+          "kind": "single-flight-ordering",
+          "line": 5,
+          "message": "@fixture/maintenance#sweepWhile can run concurrently under ordering keys \"cleanup\" at jobs.ts:5 and \"retention\" at jobs.ts:6. Use one ordering key for both enqueues.",
+          "queueFile": null,
+          "queueName": null,
+          "sourceLine": "queue.add(\"daily\", {}, { ordering: { key: \"cleanup\", concurrency: 1 } });"
+        }
+      ],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "loop-outer-break": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
       "react": [],
       "rules": [],
       "warnings": []

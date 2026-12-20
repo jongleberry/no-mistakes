@@ -1243,7 +1243,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "root.ts",
           "line": 19,
-          "message": "root.ts:19: LOOKUP is not a closed set: exported root ROOT may have changed before the projection",
+          "message": "root.ts:19: cannot resolve found because LOOKUP is not a closed set: exported root ROOT may have changed before the projection",
           "rule": "postgres-bounded-statements",
           "sourceLine": "return query(`SELECT id FROM a_votes WHERE ${found.column} = $1`, [1])",
           "target": "unanalyzable"
@@ -1267,7 +1267,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "root.ts",
           "line": 37,
-          "message": "root.ts:37: LATE is not a closed set: exported root SECOND may have changed before the projection",
+          "message": "root.ts:37: cannot resolve found because LATE is not a closed set: exported root SECOND may have changed before the projection",
           "rule": "postgres-bounded-statements",
           "sourceLine": "return query(`SELECT id FROM a_votes WHERE ${found.column} = $1`, [1])",
           "target": "unanalyzable"

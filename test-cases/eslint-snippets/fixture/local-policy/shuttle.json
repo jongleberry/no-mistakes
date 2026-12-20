@@ -1,0 +1,38 @@
+{
+  "jsPlugins": [
+    {
+      "name": "no-mistakes",
+      "specifier": "../../../../packages/eslint-plugin-no-mistakes/src/index.js"
+    }
+  ],
+  "rules": {
+    "no-mistakes/restricted-factory-usage": [
+      "error",
+      {
+        "targets": [
+          {
+            "source": "weaving",
+            "factories": [
+              "loom",
+              "default",
+              "call",
+              "apply"
+            ],
+            "owners": [
+              "studio.ts"
+            ]
+          },
+          {
+            "source": "dyes",
+            "factories": [
+              "default"
+            ],
+            "owners": [
+              "studio.ts"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

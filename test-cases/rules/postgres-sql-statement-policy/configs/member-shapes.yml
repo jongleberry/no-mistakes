@@ -5,7 +5,7 @@ rules:
   - rule: postgres-sql-statement-policy
     scope: repository
     options:
-      include: ["caller.ts"]
+      include: ["caller.ts", "imported.ts", "opaque.ts", "unconfigured.ts"]
       importSpecifier: "@example/db"
       executorTypeNames: [Client, QueryExecutor, Storage]
       bannedStatements: [TRUNCATE]

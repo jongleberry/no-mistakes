@@ -2,7 +2,7 @@ use super::{Environment, Evaluator, Value};
 use crate::fx::FxHashSet;
 use std::path::{Path, PathBuf};
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub(in crate::query_annotation) enum TransientRoot {
     Argument(u64),
     Builder(u64),
@@ -18,13 +18,12 @@ impl<F: Fn(&str, &Path) -> Option<PathBuf>> Evaluator<'_, F> {
     }
 
     pub(super) fn retain_temporary_roots(&mut self, value: &Value) {
-        retain(value, &mut self.transient_roots, &mut FxHashSet::default());
+        retain(value, &mut self.transient_roots);
     }
 
     pub(super) fn retain_temporary_values(&mut self, values: &[Value]) {
-        let mut visited = FxHashSet::default();
         for value in values {
-            retain(value, &mut self.transient_roots, &mut visited);
+            retain(value, &mut self.transient_roots);
         }
     }
 
@@ -63,7 +62,7 @@ impl<F: Fn(&str, &Path) -> Option<PathBuf>> Evaluator<'_, F> {
     }
 }
 
-fn retain(value: &Value, roots: &mut Vec<TransientRoot>, visited: &mut FxHashSet<*const ()>) {
+pub(super) fn retain(value: &Value, roots: &mut Vec<TransientRoot>) {
     match value {
         Value::Array(id) | Value::Arguments(id) => {
             roots.push(TransientRoot::Argument(*id));
@@ -74,19 +73,29 @@ fn retain(value: &Value, roots: &mut Vec<TransientRoot>, visited: &mut FxHashSet
         Value::Function(_, _, env) => {
             roots.push(TransientRoot::Environment(*env));
         }
-        Value::Promise(value) | Value::Evaluated(value, _) => retain(value, roots, visited),
+        Value::Promise(value) | Value::Evaluated(value, _) => retain(value, roots),
         Value::Aggregate(values)
         | Value::References(values)
         | Value::Object(values)
         | Value::Record(values, _)
         | Value::Joined(values)
         | Value::Possible(values)
-            if (values.contains_reference() || values.contains_environment())
-                && visited.insert(values.identity()) =>
+            if values.contains_reference() || values.contains_environment() =>
         {
-            for value in values {
-                retain(value, roots, visited);
-            }
+            roots.extend_from_slice(values.projection(|| {
+                let mut projected = Vec::new();
+                for child in values {
+                    retain(child, &mut projected);
+                }
+                // Keep first-visit order and collapse shared DAG paths at each level.
+                if projected.len() == 2 && projected[0] == projected[1] {
+                    projected.pop();
+                } else if projected.len() > 2 {
+                    let mut seen = FxHashSet::default();
+                    projected.retain(|root| seen.insert(*root));
+                }
+                projected.into_boxed_slice()
+            }));
         }
         _ => {}
     }

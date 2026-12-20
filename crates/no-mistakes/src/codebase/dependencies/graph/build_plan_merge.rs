@@ -18,6 +18,7 @@ impl GraphBuildPlan {
         self.assets |= other.assets;
         self.resources |= other.resources;
         self.react |= other.react;
+        self.jsx_renders |= other.jsx_renders;
         self.symbols |= other.symbols;
         self.never_reexports |= other.never_reexports;
         self.component_spreads |= other.component_spreads;

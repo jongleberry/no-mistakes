@@ -60,6 +60,9 @@ module.exports = policy(
       Decorator(node) {
         use(node, node.expression);
       },
+      TSExportAssignment(node) {
+        use(node, node.expression, true);
+      },
       ExportDefaultDeclaration(node) {
         use(node, node.declaration, true);
       },

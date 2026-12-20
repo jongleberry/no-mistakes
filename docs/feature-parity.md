@@ -1,5 +1,9 @@
 # Feature Parity
 
+TS/JS graph queries and test planning follow direct literal
+[`import.meta.glob` loads](graph-edges.md) in Vite and Bun projects through
+the same graph in CLI and Node requests.
+
 The opt-in [`complexity`](rules/complexity.md) rule computes per-function
 McCabe cyclomatic complexity for TS/JS (`oxc`, reusing the single shared parse)
 and Rust (`syn`) with optional `fileMax` totals in check reports, per-folder `thresholds`, committed `baselineFile` and
@@ -298,6 +302,9 @@ adjacent, non-placeholder `no-mistakes-timeout-reason` comment. ESLint and Oxlin
 use the same rule; unresolved values can be ignored or treated as findings.
 It adds no `no-mistakes` CLI or N-API command. See
 [Vitest timeout cap](eslint-rules/vitest-timeout-cap.md).
+
+The CLI and async `check()` report `nextjs-no-interrupt-below-loading`
+when a route can interrupt navigation below a loading boundary.
 
 Next.js redirect and rewrite checks recover immutable tuple maps and template
 destinations through the same Rust rule used by the CLI and async Node checks.

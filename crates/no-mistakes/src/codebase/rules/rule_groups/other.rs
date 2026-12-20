@@ -39,6 +39,7 @@ const GROUPS: &[(RuleGroup, &[&str])] = &[
         &[
             "nextjs-no-api-routes",
             "nextjs-no-caching",
+            "nextjs-no-interrupt-below-loading",
             "nextjs-redirect-destinations",
         ],
     ),

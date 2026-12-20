@@ -135,3 +135,15 @@ fn query_reached_per_item_startup_defaults_check_json_snapshot() {
     });
     assert_saved_fixture("query_reached_per_item_startup_defaults", &cases);
 }
+
+#[test]
+fn query_reached_per_item_callback_counted_check_json_snapshot() {
+    assert_saved_fixture(
+        "query_reached_per_item_callback_counted",
+        &[rule(
+            "counted",
+            "query-reached-per-item/callback-counted",
+            ".no-mistakes.yml",
+        )],
+    );
+}

@@ -70,6 +70,7 @@ rules:
   - {rule: markdown-structure-budget, scope: repository, options: {bogusOption: true}}
   - {rule: nextjs-no-api-routes, scope: repository, options: {bogusOption: true}}
   - {rule: nextjs-no-caching, scope: repository, options: {bogusOption: true}}
+  - {rule: nextjs-no-interrupt-below-loading, scope: repository, options: {bogusOption: true}}
   - {rule: nextjs-redirect-destinations, scope: repository, options: {bogusOption: true}}
   - {rule: no-cross-package-relative-imports, scope: repository, options: {bogusOption: true}}
   - {rule: no-empty-or-comments-only-files, scope: repository, options: {bogusOption: true}}

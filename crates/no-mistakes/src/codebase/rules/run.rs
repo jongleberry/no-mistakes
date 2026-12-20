@@ -166,6 +166,7 @@ fn any_codebase_rule_enabled(config: &crate::config::v2::NoMistakesConfig) -> bo
         || rule_enabled(config, SERVER_ROUTE_CLIENT_BOUNDARY)
         || rule_enabled(config, NEXTJS_NO_API_ROUTES)
         || rule_enabled(config, NEXTJS_NO_CACHING)
+        || rule_enabled(config, super::NEXTJS_NO_INTERRUPT_BELOW_LOADING)
         || rule_enabled(config, REQUIRE_STORYBOOK_STORIES)
         || crate::playwright::rules::configured(config)
         || rule_enabled(config, FORBIDDEN_DEPENDENCIES)

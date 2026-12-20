@@ -4,6 +4,8 @@ pub struct GraphBuildPlan {
     /// Build opt-in lexical call edges. This is excluded from `all()` so
     /// existing dependency output remains stable.
     pub calls: bool,
+    /// Opt-in callable ReactRender edges for navigation checks.
+    pub jsx_renders: bool,
     /// Retain root-local module-mock projections for call policies.
     #[doc(hidden)]
     pub mock_boundaries: bool,
@@ -78,8 +80,7 @@ impl GraphBuildPlan {
     pub fn all() -> Self {
         Self {
             imports: true,
-            // RouteImport is an alternate, deliberately conservative import
-            // view. Legacy unfiltered traversal must opt in by name instead
+            // Legacy unfiltered traversal must opt in to RouteImport by name instead
             // of unioning it with ordinary call-pruned imports.
             route_imports: false,
             workspace: true,
@@ -106,7 +107,6 @@ impl GraphBuildPlan {
     }
 
     /// Full test-impact graph without conservative route-import reachability.
-    ///
     /// Playwright selector analysis still uses route-import edges internally,
     /// but generic test impact must retain ordinary call-scope pruning so an
     /// import in a never-called loader does not select unrelated tests.
@@ -125,6 +125,7 @@ impl GraphBuildPlan {
             assertion_owners: allowed.contains(&EdgeKind::AssertionOwner),
             builtin_receivers: false,
             calls: allowed.contains(&EdgeKind::Call) || allowed.contains(&EdgeKind::AssertionOwner),
+            jsx_renders: false,
             mock_boundaries: false,
             effect_selectors: false,
             call_module_lookup: false,

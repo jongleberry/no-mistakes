@@ -151,23 +151,34 @@ impl ScopeVisitor<'_> {
         domains.deferred.filtered = super::filters::collect(program, &unsafe_names);
         let mut vals = Vals::default();
         let mut derived_sets = FxHashSet::default();
-        for candidate in candidates {
-            if unsafe_names.contains(&candidate.0) {
-                // An escaping result cannot supply values, but its input can still be pure.
-                let ctx = Ctx::new(&vals, source);
-                let _ = derived::expression_values(candidate.1, &ctx);
-                let _ = close::check_projections(ctx, domains, &exports);
-            } else {
-                close(
-                    candidate,
-                    &mut vals,
-                    &mut derived_sets,
-                    source,
-                    domains,
-                    &exports,
-                );
+        let mut candidates = candidates.into_iter().peekable();
+        derived::walk_module_order(program, source, &mut vals, &mut |event, vals| match event {
+            derived::ModuleEvent::Candidate(start) => {
+                let vals = vals.expect("candidate event carries vals");
+                if let Some(candidate) = candidates.next_if(|c| c.1.span().start == start) {
+                    if unsafe_names.contains(&candidate.0) {
+                        // An escaping result cannot supply values, but its input can still be pure.
+                        let ctx = Ctx::new(vals, source);
+                        let _ = derived::expression_values(candidate.1, &ctx);
+                        let _ = close::check_projections(ctx, domains, &exports);
+                    } else {
+                        close(
+                            candidate,
+                            vals,
+                            &mut derived_sets,
+                            source,
+                            domains,
+                            &exports,
+                        );
+                    }
+                }
             }
-        }
+            derived::ModuleEvent::PureJoin(ctx, end) => {
+                if close::check_projections(ctx, domains, &exports).is_none() {
+                    domains.reassigned.effects.remove(&end);
+                }
+            }
+        });
         domains.filtered = filtered::values(program, &vals, &unsafe_names, source)
             .into_iter()
             .collect();

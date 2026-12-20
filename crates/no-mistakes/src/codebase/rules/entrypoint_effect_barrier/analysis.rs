@@ -1,7 +1,7 @@
 use super::config::Selection;
 use super::RULE_ID;
 use crate::codebase::check_facts::CheckFactMap;
-use crate::codebase::dependencies::graph::{CallRoot, DepGraph, NodeId};
+use crate::codebase::dependencies::graph::{CallRoot, DepGraph};
 use crate::codebase::rules::allow_audit::AllowAudit;
 use crate::codebase::rules::call_site_allow;
 use crate::codebase::rules::query_reached_per_item::config::Sinks;
@@ -53,7 +53,7 @@ pub(super) fn analyze(
             }
         }
     }
-    if sinks.is_empty() {
+    if sinks.is_empty() && graph.parse_errors().next().is_none() {
         return Ok(Vec::new());
     }
     let call_roots = selection
@@ -79,7 +79,7 @@ pub(super) fn analyze(
     }
     let excluded_edges = super::callbacks::barrier_callback_edges(graph, facts, selection);
     let sink_nodes = sinks.keys().collect::<crate::fx::FxHashSet<_>>();
-    let excluded_nodes = selection.excluded.iter().collect::<crate::fx::FxHashSet<_>>();
+    let excluded_nodes = selection.barrier_nodes.iter().collect::<crate::fx::FxHashSet<_>>();
     let traces = roots
         .par_iter()
         .map(|root| {
@@ -93,13 +93,20 @@ pub(super) fn analyze(
             )
         })
         .collect::<Vec<_>>();
-    super::prerequisites::require_reachable(
-        graph,
-        traces
+    if graph.parse_errors().next().is_some() {
+        let reached = traces
             .iter()
-            .flat_map(|trace| trace.reached.iter().filter_map(NodeId::as_file)),
-        session,
-    )?;
+            .flat_map(|trace| &trace.reached)
+            .collect::<crate::fx::FxHashSet<_>>();
+        // A malformed import can prevent the target node from being built.
+        let failed = graph
+            .failed_call_sites()
+            .filter(|site| reached.contains(&source_node(site)))
+            .flat_map(|site| graph.failed_call_sources(site))
+            .map(PathBuf::as_path);
+        let files = reached.iter().filter_map(|node| node.as_file()).chain(failed);
+        super::prerequisites::require_reachable(graph, files, session)?;
+    }
     let mut best: BTreeMap<(PathBuf, u32, String), SinkPath<'_>> = BTreeMap::new();
     for trace in traces {
         for path in trace.paths {

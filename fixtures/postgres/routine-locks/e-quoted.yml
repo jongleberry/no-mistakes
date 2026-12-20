@@ -1,0 +1,15 @@
+version: 2
+rules:
+  - rule: postgres-lock-inventory
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: ["e-quoted.sql"]
+      baselineFile: missing-baseline.json
+      requireReasonComment: "lock-reason:"
+      reasonCommentWindow: 1
+  - rule: postgres-lock-reason
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: ["e-quoted.sql"]

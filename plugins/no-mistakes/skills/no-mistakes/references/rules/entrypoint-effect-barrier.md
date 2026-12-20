@@ -30,8 +30,8 @@ rules:
 - `effects` (required): names of top-level `effects` families. Use the same
   effect target configuration as other effect rules.
 - `barriers` (required): exact `module` and `export` pairs. Each selector must
-  resolve to a repository callable. The barrier invocation ends the path, and
-  calls inside the barrier module are exempt.
+  resolve to a repository callable. Only paths through that export are protected.
+  A direct call to a sibling helper or to the same loader remains in scope.
 - `allow` (optional): reviewed call sites. Entries use repository-relative
   `file` plus optional `callee`, enclosing `function`, and `line`, as in
   `query-reached-per-item`.
@@ -61,9 +61,8 @@ entries participate in the standard unused-allowance audit.
 ## Limitations
 
 The TypeScript/JavaScript graph must resolve the call path. Opaque dynamic
-dispatch has no proven effect path and is not reported. Because barrier module
-calls are exempt, keep only barrier implementation code in a module named as a
-barrier.
+dispatch has no proven effect path and is not reported. A parse failure in a
+reached helper makes the check incomplete even if no effect resolves.
 
 ## Related
 

@@ -21,7 +21,7 @@ pub(super) fn barrier_callback_edges(
             continue;
         }
         for target in site.target_nodes() {
-            if callback_key(target).is_some_and(|key| barrier_callbacks.contains(&key)) {
+            if callback_key(target).is_some_and(|key| barrier_callbacks.contains(&(source_node(site), key))) {
                 edges.entry(source_node(site)).or_default().insert(target.clone());
             }
         }
@@ -45,7 +45,7 @@ fn barrier_only_callbacks(
     graph: &DepGraph,
     facts: &CheckFactMap,
     selection: &Selection,
-) -> FxHashSet<CallbackKey> {
+) -> FxHashSet<(NodeId, CallbackKey)> {
     let mut calls_by_offset = crate::fx::fx_map();
     for file in facts.ts.keys() {
         let Some(file_facts) = facts.ts.get(file) else {
@@ -77,9 +77,10 @@ fn barrier_only_callbacks(
         if callbacks.is_empty() {
             continue;
         }
+        // A different caller can pass the same loader to an ordinary function.
         let keys = callbacks
             .into_iter()
-            .map(|id| (site.file.clone(), id))
+            .map(|id| (source_node(site), (site.file.clone(), id)))
             .collect::<Vec<_>>();
         if site
             .target_nodes()

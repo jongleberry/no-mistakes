@@ -175,3 +175,52 @@ fn inventory_migrates_only_matching_generic_calls() {
     assert!(write().status.success());
     assert!(inventory(root, "1").output().unwrap().status.success());
 }
+
+#[test]
+fn inventory_migrates_only_matching_routine_sites() {
+    let fixture = saved_fixture::materialize("postgres-lock-inventory", "routine-upgrade");
+    let root = fixture.path();
+    let sql = root.join("migrations/001.sql");
+    let baseline = root.join("catalog.jsonl");
+    let write = || {
+        inventory(root, "2")
+            .arg("--write-baseline")
+            .output()
+            .unwrap()
+    };
+
+    for variant in ["duplicate.sql", "changed.sql"] {
+        let growth = saved_fixture::materialize("postgres-lock-inventory", "routine-upgrade");
+        let path = growth.path();
+        fs::copy(path.join(variant), path.join("migrations/001.sql")).unwrap();
+        let check = inventory(path, "1").output().unwrap();
+        let report: Value = serde_json::from_slice(&check.stdout).unwrap();
+        assert_eq!(report["added"].as_array().unwrap().len(), 1, "{variant}");
+        let rejected = inventory(path, "2")
+            .arg("--write-baseline")
+            .output()
+            .unwrap();
+        assert_eq!(rejected.status.code(), Some(2));
+        assert_eq!(
+            fs::read(path.join("catalog.jsonl")).unwrap(),
+            fs::read(&baseline).unwrap()
+        );
+    }
+
+    assert!(inventory(root, "1").output().unwrap().status.success());
+    assert!(write().status.success());
+    assert!(fs::read_to_string(&baseline)
+        .unwrap()
+        .contains("bad1913a68467f02790b44f6bfc5fb1b#1"));
+    assert!(inventory(root, "1").output().unwrap().status.success());
+
+    // Plain SQL owned #1 before routine prefixes were stripped.
+    fs::copy(root.join("mixed.sql"), sql).unwrap();
+    fs::copy(root.join("mixed.jsonl"), &baseline).unwrap();
+    assert!(inventory(root, "1").output().unwrap().status.success());
+    assert!(write().status.success());
+    assert!(fs::read_to_string(&baseline)
+        .unwrap()
+        .contains("bad1913a68467f02790b44f6bfc5fb1b#2"));
+    assert!(inventory(root, "1").output().unwrap().status.success());
+}

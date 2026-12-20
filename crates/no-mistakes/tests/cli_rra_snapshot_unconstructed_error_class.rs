@@ -345,3 +345,13 @@ fn foreign_receiver_budget_check_json_snapshot() {
         ],
     );
 }
+
+#[test]
+fn bundle_scope_check_json_snapshot() {
+    let fixture = root("bundle-scope");
+    assert_saved_fixture(
+        "bundle_scope",
+        &["narrow", "flow", "exclude"]
+            .map(|case| (case, fixture.clone(), fixture.join(format!("{case}.yml")))),
+    );
+}

@@ -6,3 +6,11 @@ final class DawnChecks: XCTestCase {
 }
 
 @Test func dusk() {}
+
+@Suite struct LunarChecks {
+    @Test(arguments: [1, 2])
+    func phase(_ day: Int) {}
+}
+
+@Test(arguments: [1, 2])
+func eclipse(_ day: Int) {}

@@ -71,14 +71,14 @@ export async function r3(voteTable: string) {
      ORDER BY old.id LIMIT 10 OFFSET 1`, [id])
 }
 // Control: a reassigned key proves nothing about the found row, so the conditional stays open.
-// (Assignments are matched by name across the file, so this key has a name of its own.)
-export async function r4(rewrittenTable: string) {
-  const config = T.find(c => c.table === rewrittenTable)
-  if (!config) throw new RangeError(rewrittenTable)
-  rewrittenTable = 'b_votes'
+// Sibling parameters share the same spelling but keep independent writes.
+export async function r4(voteTable: string) {
+  const config = T.find(c => c.table === voteTable)
+  if (!config) throw new RangeError(voteTable)
+  voteTable = 'b_votes'
   const { table } = config
   await query(`SELECT old.id FROM ${table} old WHERE old.id = $1 ORDER BY old.id LIMIT 10
-     ${rewrittenTable === 'a_votes' ? 'OFFSET 1' : ''}`, [id])
+     ${voteTable === 'a_votes' ? 'OFFSET 1' : ''}`, [id])
 }
 
 // D: a pure .map(...).join(literal) over a closed array is one closed string.
@@ -149,13 +149,13 @@ export async function c5(hoisted: string) {
 }
 // Two finds on one key pair it with neither result alone.
 const U = [{ table: 'b_votes' }, { table: 'a_votes' }] as const
-export async function c6(shared: string) {
-  const first = T.find(c => c.table === shared)
-  if (!first) throw new RangeError(shared)
-  const second = U.find(c => c.table === shared)
-  if (!second) throw new RangeError(shared)
+export async function c6(voteTable: string) {
+  const first = T.find(c => c.table === voteTable)
+  if (!first) throw new RangeError(voteTable)
+  const second = U.find(c => c.table === voteTable)
+  if (!second) throw new RangeError(voteTable)
   await query(`SELECT old.id FROM ${second.table} old WHERE old.id = $1 ORDER BY old.id LIMIT 10
-     ${shared === 'zzz' ? 'OFFSET 1' : ''}`, [id])
+     ${voteTable === 'zzz' ? 'OFFSET 1' : ''}`, [id])
 }
 // A callback that reads only fields of the found row still expands them per member.
 export async function c7(voteTable: string) {
@@ -187,10 +187,10 @@ try { THROWN.map(row => { throw row }).join(',') } catch (row: any) { row.table 
 const THROWN_FROM = THROWN.map(row => `${row.table}`).join(', ')
 await query(`SELECT t.id FROM ${THROWN_FROM} t ORDER BY t.id LIMIT 10 OFFSET 1`)
 // A wrapped update writes the key, so its conditional is not decided per member.
-export async function c10(wrappedTable: string) {
-  const config = T.find(c => c.table === wrappedTable)
-  if (!config) throw new RangeError(wrappedTable)
-  ;(wrappedTable as any)++
+export async function c10(voteTable: string) {
+  const config = T.find(c => c.table === voteTable)
+  if (!config) throw new RangeError(voteTable)
+  ;(voteTable as any)++
   await query(`SELECT old.id FROM ${config.table} old WHERE old.id = $1 ORDER BY old.id LIMIT 10
-     ${wrappedTable === 'a_votes' ? 'OFFSET 1' : ''}`, [id])
+     ${voteTable === 'a_votes' ? 'OFFSET 1' : ''}`, [id])
 }

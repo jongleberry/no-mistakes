@@ -89,6 +89,13 @@ fn check_human_groups_repeated_advisories_after_blocking_findings() {
 fn check_human_lock_advisory_overflow_points_at_lock_inventory() {
     let root =
         test_case("rules/postgres-lock-written-rows-only/fixture/unresolved-inputs-full-list");
+    let selected =
+        check_human_with_args(root.clone(), &["--only", "postgres-lock-written-rows-only"]);
+    assert!(selected.status.success(), "{selected:?}");
+    assert!(
+        stdout(&selected).contains("postgres lock-inventory"),
+        "{selected:?}"
+    );
     let output = check_human_with_args(root.clone(), &[]);
 
     assert_eq!(output.status.code(), Some(0));

@@ -2,17 +2,15 @@ use super::{
     assertions, lookup, unwrap_ts_wrappers, Arm, BTreeMap, Expression, NewExpression, Node,
     ObjectPropertyKind, ScopeVisitor, MAX_EMBEDDED_SQL_VARIANTS,
 };
-use no_mistakes_ts_facts::syntax_helpers::static_property_key_name;
+use no_mistakes_ts_facts::syntax_helpers::cooked_property_key_name;
 fn node(expr: &Expression<'_>, depth: u8) -> Option<Node> {
     if depth == 0 {
         return None;
     }
     match unwrap_ts_wrappers(expr) {
-        Expression::StringLiteral(value) => Some(Node::Text(
-            no_mistakes_ts_facts::ast::js_literal(value).into_owned(),
-        )),
+        Expression::StringLiteral(value) => Some(Node::Text(value.value.as_str()?.to_owned())),
         Expression::TemplateLiteral(template) if template.expressions.is_empty() => Some(
-            Node::Text(crate::embedded::tags::quasi_text(&template.quasis[0], false).into_owned()),
+            Node::Text(template.quasis[0].value.cooked?.as_str()?.to_owned()),
         ),
         Expression::ObjectExpression(object) => {
             let mut fields = BTreeMap::new();
@@ -23,7 +21,7 @@ fn node(expr: &Expression<'_>, depth: u8) -> Option<Node> {
                 if property.key.is_computed() {
                     return None;
                 }
-                let key = static_property_key_name(&property.key)?;
+                let key = cooked_property_key_name(&property.key)?;
                 if key == "__proto__" {
                     return None;
                 }

@@ -1,4 +1,5 @@
-const SCALES = ["small", "large"] as const;
+const ALL_SCALES = ["small", "large", "\u{d83d}\u{de00}"] as const;
+const SCALES = ALL_SCALES.filter((scale) => scale !== "\u{d83d}\u{de00}");
 const SOURCES = [
   { name: "feed", pages: 2, published: true, live: true },
   { name: "archive", pages: 3, published: true, live: false },

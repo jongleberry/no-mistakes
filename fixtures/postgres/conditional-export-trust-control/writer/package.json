@@ -1,0 +1,1 @@
+{"name":"@fixture/conditional-writer-control","dependencies":{"@fixture/conditional-sql-control":"*"}}

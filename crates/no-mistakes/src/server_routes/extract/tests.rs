@@ -372,3 +372,11 @@ fn extract_file_keeps_global_bun_serve_outside_shadowed_scopes() {
         ]
     );
 }
+
+#[test]
+fn nestjs_query_keys_are_import_checked_and_scoped_to_the_handler() {
+    let facts = extract_file(&fixture("nest-query/controller.ts")).unwrap();
+    assert_eq!(facts.routes.len(), 2);
+    assert_eq!(facts.routes[0].query_params, ["axis", "tone"]);
+    assert!(facts.routes[1].query_params.is_empty());
+}

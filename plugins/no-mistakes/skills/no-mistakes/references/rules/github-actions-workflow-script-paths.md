@@ -54,6 +54,19 @@ configured `scriptDirs`:
   `yarn exec`, and `uv run`), plus nested `bash -c` / `sh -c` / `zsh -c` literal
   scripts and `$(...)` / backtick command substitutions. The step's `shell`
   takes precedence over the job and workflow defaults.
+- Bun resolves the first explicit input of `test`, `lint`, `fmt`, `build`,
+  `run`, `x`, and direct script invocations relative to the step directory,
+  combining `working-directory` and literal `cd` changes with any literal
+  `--cwd <dir>` or `--cwd=<dir>` override. For example,
+  `bun --cwd tools test --bail --only ci/unit.test.ts` checks
+  `tools/ci/unit.test.ts`, and `working-directory: tools` with
+  `bun run --if-present --cwd=ci run.ts` checks `tools/ci/run.ts`.
+  Informational flags (`--version`, `-v`, `--revision`, `--help`, `-h`) and
+  inline code (`-e`, `--eval`) before the script input stay silent. A dynamic
+  or glob `--cwd` (such as `"$APP"`), an empty `--cwd=`, a supported option
+  missing its value (such as a trailing `--config`), or an unsupported option
+  before the script input (including `--flag=value`) produces an `unanalyzable`
+  diagnostic because the input cannot be proven.
 
 Each resolved script path is evaluated against every checked path-filtered
 event on that workflow using ordered gitignore-style glob matching (including
@@ -177,6 +190,57 @@ jobs:
           pnpm exec tsx tools/ci/lint.ts
 ```
 
+### Bun `--cwd` and unsupported options
+
+- Include the combined directory (`working-directory` plus literal `--cwd`) in
+  every path-filtered event's `paths`. Replace a dynamic `--cwd` (such as
+  `"$APP"`) with a literal `working-directory` or `--cwd`.
+- Rewrite unsupported options that appear before the script input:
+  - Place trailing flags after the positional script input when Bun accepts
+    them (for example `bun test scripts/root.ts --max-concurrency 4` or
+    `bun build scripts/root.ts --asset-naming '[name].[ext]'`).
+  - Move options into `bunfig.toml` and pass it with supported `--config` or
+    `-c`.
+  - Invoke the script directly (using `--` before the script path after
+    supported flags when needed, for example
+    `bun test --timeout=100 -- tools/ci/unit.test.ts`).
+
+Before:
+
+```yaml
+on:
+  push:
+    paths: ['src/**']
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - run: bun --cwd tools test --bail --only ci/unit.test.ts
+      - working-directory: tools
+        run: bun run --if-present --cwd=ci run.ts
+      - run: bun test --max-concurrency 4 scripts/root.ts
+      - run: bun build --asset-naming '[name].[ext]' scripts/root.ts
+      - run: bun test --unknown-flag tools/ci/unit.test.ts
+```
+
+After:
+
+```yaml
+on:
+  push:
+    paths: ['src/**', 'tools/ci/**', 'scripts/**']
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - run: bun --cwd tools test --bail --only ci/unit.test.ts
+      - working-directory: tools
+        run: bun run --if-present --cwd=ci run.ts
+      - run: bun test scripts/root.ts --max-concurrency 4
+      - run: bun build scripts/root.ts --asset-naming '[name].[ext]'
+      - run: bun test --config bunfig.toml tools/ci/unit.test.ts
+```
+
 ## Suppression
 
 Use a YAML comment on or above the reported invocation or `uses:` line, or at
@@ -213,7 +277,10 @@ steps:
   under `scriptDirs` (including an expansion in the middle of a path segment),
   dynamic `working-directory`, `cd -` when the previous directory is unknown,
   `cd` options this check cannot model, package-runner directory flags such as
-  `pnpm --dir`, unquoted shell filename patterns such as `scripts/*.sh`,
+  `pnpm --dir`, Bun invocations with an unsupported option before the script
+  input (including `--flag=value`), a supported Bun option missing its value
+  (such as `--cwd=` or a trailing `--config`), or a dynamic or glob Bun
+  `--cwd`, unquoted shell filename patterns such as `scripts/*.sh`,
   a `cd` inside `if` / `while` / `for` / `case`, a `run` step whose `shell`
   this check cannot parse, embedded `**` such as `pre**post`, unterminated
   shell syntax, composite or shell nesting past four

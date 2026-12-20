@@ -81,12 +81,21 @@ fn github_actions_workflow_script_paths_cli_and_composites_matches_snapshot() {
 
 #[test]
 fn github_actions_workflow_script_paths_bun_matches_snapshot() {
+    let policy = rules_path(RULE, "configs", "policy.yml");
     assert_saved_fixture(
         "github_actions_workflow_script_paths_bun",
-        &[(
-            "bun",
-            rules_path(RULE, "fixture", "bun"),
-            rules_path(RULE, "configs", "policy.yml"),
-        )],
+        &[
+            ("bun", rules_path(RULE, "fixture", "bun"), policy.clone()),
+            (
+                "bun-rewrites",
+                rules_path(RULE, "fixture", "bun-rewrites"),
+                policy.clone(),
+            ),
+            (
+                "bun-rewrites-uncovered",
+                rules_path(RULE, "fixture", "bun-rewrites-uncovered"),
+                policy,
+            ),
+        ],
     );
 }

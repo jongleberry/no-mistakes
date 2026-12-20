@@ -27,3 +27,7 @@ Node API: `serverContracts(options)`.
 For explicitly declared JSON payload schemas, configure
 [declared-payload-compatibility](../../rules/declared-payload-compatibility.md) and
 run `no-mistakes check`. Declaration compatibility is a separate opt-in check.
+
+For NestJS, check the handler parameter decorators. Only static keys on
+`Query` imported from `@nestjs/common` count. Whole-object and dynamic
+access can still produce advisory mismatches.

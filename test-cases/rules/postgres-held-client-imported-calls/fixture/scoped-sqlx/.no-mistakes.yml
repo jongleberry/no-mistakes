@@ -1,0 +1,4 @@
+rules:
+  - rule: postgres-held-client-imported-calls
+    scope: repository
+    include: [src/selected.rs]

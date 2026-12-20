@@ -2,6 +2,83 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "aliases": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "Sources/FileSuppressed.swift",
+          "line": 1,
+          "message": "directive for `forbidden-lint-suppressions` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-file forbidden-lint-suppressions -- reviewed exception",
+          "target": "forbidden-lint-suppressions"
+        },
+        {
+          "file": "Sources/Suppressed.swift",
+          "line": 1,
+          "message": "directive for `forbidden-lint-suppressions` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line forbidden-lint-suppressions -- reviewed exception",
+          "target": "forbidden-lint-suppressions"
+        },
+        {
+          "file": "Sources/Suppressed.swift",
+          "line": 4,
+          "message": "directive for `forbidden-lint-suppressions` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "/* swiftlint:disable:this force_cast */ // no-mistakes-disable-line forbidden-lint-suppressions -- reviewed exception",
+          "target": "forbidden-lint-suppressions"
+        },
+        {
+          "file": "src/FileSuppressed.cs",
+          "line": 1,
+          "message": "directive for `forbidden-lint-suppressions` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-file forbidden-lint-suppressions -- reviewed exception",
+          "target": "forbidden-lint-suppressions"
+        },
+        {
+          "file": "src/Suppressed.cs",
+          "line": 7,
+          "message": "directive for `forbidden-lint-suppressions` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line forbidden-lint-suppressions -- reviewed exception",
+          "target": "forbidden-lint-suppressions"
+        },
+        {
+          "file": "src/Suppressed.cs",
+          "line": 9,
+          "message": "directive for `forbidden-lint-suppressions` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "[SuppressMessage(\"Design\", \"CA1001\")] // no-mistakes-disable-line forbidden-lint-suppressions -- reviewed exception",
+          "target": "forbidden-lint-suppressions"
+        }
+      ],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "forbidden-lint-suppressions",
+          "file": "src/Global.cs",
+          "message": "line 1: cannot resolve global SuppressMessage alias across files"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/Local.cs",
+          "line": 5,
+          "message": "src/Local.cs:5: `SuppressMessage` disables forbidden rule `CA1003`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "[System.Diagnostics.CodeAnalysis.SuppressMessage(\"Design\", \"CA1003\")]",
+          "target": "CA1003"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "blanket": {
     "exitCode": 1,
     "report": {
@@ -576,6 +653,84 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "forbidden-lint-suppressions",
           "sourceLine": "#pragma warning disable CA1001",
           "target": "CA1001"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "pragma": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "Sources/FileSuppressed.swift",
+          "line": 1,
+          "message": "directive for `forbidden-lint-suppressions` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-file forbidden-lint-suppressions -- reviewed exception",
+          "target": "forbidden-lint-suppressions"
+        },
+        {
+          "file": "Sources/Suppressed.swift",
+          "line": 1,
+          "message": "directive for `forbidden-lint-suppressions` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line forbidden-lint-suppressions -- reviewed exception",
+          "target": "forbidden-lint-suppressions"
+        },
+        {
+          "file": "Sources/Suppressed.swift",
+          "line": 4,
+          "message": "directive for `forbidden-lint-suppressions` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "/* swiftlint:disable:this force_cast */ // no-mistakes-disable-line forbidden-lint-suppressions -- reviewed exception",
+          "target": "forbidden-lint-suppressions"
+        },
+        {
+          "file": "src/FileSuppressed.cs",
+          "line": 1,
+          "message": "directive for `forbidden-lint-suppressions` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-file forbidden-lint-suppressions -- reviewed exception",
+          "target": "forbidden-lint-suppressions"
+        },
+        {
+          "file": "src/Suppressed.cs",
+          "line": 7,
+          "message": "directive for `forbidden-lint-suppressions` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line forbidden-lint-suppressions -- reviewed exception",
+          "target": "forbidden-lint-suppressions"
+        },
+        {
+          "file": "src/Suppressed.cs",
+          "line": 9,
+          "message": "directive for `forbidden-lint-suppressions` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "[SuppressMessage(\"Design\", \"CA1001\")] // no-mistakes-disable-line forbidden-lint-suppressions -- reviewed exception",
+          "target": "forbidden-lint-suppressions"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/Service.cs",
+          "line": 10,
+          "message": "src/Service.cs:10: `#pragma warning disable` disables forbidden rule `CA1001`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "#pragma warning disable CA1001, CS0168",
+          "target": "CA1001"
+        },
+        {
+          "file": "src/Service.cs",
+          "line": 11,
+          "message": "src/Service.cs:11: `#pragma warning disable` disables forbidden rule `CA1822`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "#pragma warning disable CA1822 // trailing comment",
+          "target": "CA1822"
         }
       ],
       "warnings": []

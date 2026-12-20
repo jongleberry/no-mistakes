@@ -23,11 +23,13 @@ attribute values are not comment directives.
 
 For C# it checks `#pragma warning disable` (stripping trailing comments, ignoring
 `#pragma warning restore`) and `[SuppressMessage]` attributes resolved to
-`System.Diagnostics.CodeAnalysis.SuppressMessage` (or unqualified implicit
-usings, rejecting foreign namespaces and aliases). It extracts the rule ID
-before `:` from static string literals in positional or named `checkId:`
-arguments. Non-static or empty `checkId` values and C# syntax errors fail closed
-in `incomplete`.
+`System.Diagnostics.CodeAnalysis.SuppressMessage` by qualification or a using
+in the same file. A bare name alone can refer to a custom attribute. When
+attribute checks are enabled, a global alias for the framework attribute
+in a selected file reports `incomplete` at its declaration because other
+files can use it. The rule extracts the ID before `:` from positional or
+named `checkId:` string literals. Empty or dynamic IDs report `incomplete`
+only for attribute checks. Syntax errors always report `incomplete`.
 
 For Swift it checks `swiftlint:disable`, `swiftlint:disable:this`,
 `swiftlint:disable:next`, and `swiftlint:disable:previous` in line and block

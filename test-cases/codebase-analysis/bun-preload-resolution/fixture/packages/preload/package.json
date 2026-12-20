@@ -1,0 +1,1 @@
+{"name":"@sample/preload","exports":{".":{"bun":"./src/bun.ts","default":"./src/default.ts"}}}

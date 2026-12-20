@@ -179,3 +179,5 @@ fn type_import_classification_is_cached_separately_and_uses_types_conditions() {
     assert_eq!(types_again.workspace_path(), Some(types_entry.as_path()));
     assert_eq!(cache.classification_count(), 2);
 }
+
+include!("workspace_fallback_tests/candidates.rs");

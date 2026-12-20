@@ -258,7 +258,12 @@ fn build_test_impact_graph_for_request(
         Arc::clone(&catalog),
         Arc::clone(&sources),
     );
-    projects.reresolve_vitest_setups(root, &catalog, &visible_paths);
+    projects.reresolve_vitest_setups(
+        root,
+        &catalog,
+        &visible_paths,
+        preliminary_graph_config.workspace(),
+    );
     let test_filter = TestFileFilter::for_impact_from_prepared_projects(
         root,
         config,

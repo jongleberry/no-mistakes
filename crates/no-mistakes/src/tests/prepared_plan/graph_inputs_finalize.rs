@@ -84,8 +84,6 @@ pub(super) fn finalize_resolver_and_config(
         Arc::clone(&tsconfig_catalog),
         Arc::clone(sources),
     );
-    prepared_test_projects.reresolve_vitest_setups(root, &tsconfig_catalog, root_visible_paths);
-    let prepared_test_projects = Arc::new(prepared_test_projects);
     let test_filter = no_mistakes::codebase::test_filter::TestFileFilter::from_prepared_projects(
         root,
         config,
@@ -101,6 +99,13 @@ pub(super) fn finalize_resolver_and_config(
             visible_paths,
             test_filter.clone(),
         )?;
+    prepared_test_projects.reresolve_vitest_setups(
+        root,
+        &tsconfig_catalog,
+        root_visible_paths,
+        prepared_graph_config.workspace(),
+    );
+    let prepared_test_projects = Arc::new(prepared_test_projects);
     Ok((
         tsconfig_catalog,
         prepared_test_projects,

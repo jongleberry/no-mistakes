@@ -1,0 +1,18 @@
+tests:
+  bun:
+    configs: bunfig.toml
+  vitest:
+    projects:
+      unit:
+        include:
+          - "**/*.test.ts"
+checks:
+  commands:
+    - name: test-bun
+      entrypoints: [bun-app/main.test.ts]
+      command: [vitest, run, bun-app/main.test.ts]
+      fileArgs: none
+    - name: test-plain
+      entrypoints: [plain/main.test.ts]
+      command: [vitest, run, plain/main.test.ts]
+      fileArgs: none

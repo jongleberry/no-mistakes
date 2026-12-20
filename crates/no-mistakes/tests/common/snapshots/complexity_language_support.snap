@@ -12,6 +12,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "Choice.cs",
+          "line": 2,
+          "message": "function `Choice::Pick` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "public int Pick(bool active) {",
+          "target": "Choice::Pick"
+        },
+        {
+          "file": "Choice.swift",
+          "line": 1,
+          "message": "function `pick` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "func pick(_ active: Bool) -> Int {",
+          "target": "pick"
+        },
+        {
           "file": "choice.rs",
           "line": 1,
           "message": "function `pick` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",

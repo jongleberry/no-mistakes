@@ -807,6 +807,7 @@ producer or worker (the shared Kafka scanner does not match C# Kafka SDKs).
 ASP.NET route literals stay the HTTP surface. A method-name
 pattern would invent a framework these docs do not name. Shipped C# check rules
 include [`coverage-patch`](rules/coverage-patch.md),
+[`complexity`](rules/complexity.md), [`crap`](rules/crap.md),
 [`csharp-max-lines-per-file`](rules/csharp-max-lines-per-file.md),
 [`csharp-no-async-void-delegate`](rules/csharp-no-async-void-delegate.md),
 [`duplication`](rules/duplication.md),
@@ -1307,6 +1308,7 @@ The CLI and async Node check APIs share the opt-in
 [`swift-no-raw-print`](rules/swift-no-raw-print.md), and
 [`swift-viewmodel-main-actor`](rules/swift-viewmodel-main-actor.md) rules for
 Swift sources, alongside [`coverage-patch`](rules/coverage-patch.md),
+[`complexity`](rules/complexity.md), [`crap`](rules/crap.md),
 [`duplication`](rules/duplication.md),
 [`test-correspondence`](rules/test-correspondence.md), and
 [`query-reached-per-item`](rules/query-reached-per-item.md).

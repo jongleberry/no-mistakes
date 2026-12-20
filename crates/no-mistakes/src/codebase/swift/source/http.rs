@@ -30,7 +30,7 @@ pub(super) fn collect(source: &str, file: &mut SwiftFileFacts) {
 pub(super) fn labeled_args<'a>(node: Node<'a>, source: &str) -> Vec<(Option<String>, Node<'a>)> {
     let Some(suffix) = node
         .named_children(&mut node.walk())
-        .find(|n| n.kind() == "call_suffix")
+        .find(|n| matches!(n.kind(), "call_suffix" | "constructor_suffix"))
     else {
         return Vec::new();
     };

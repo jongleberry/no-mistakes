@@ -74,7 +74,9 @@ fn visit(
                 }
             }
         }
-        "call_expression" => visit_call(node, source, urls, request_urls, calls, endpoints),
+        "call_expression" | "constructor_expression" => {
+            visit_call(node, source, urls, request_urls, calls, endpoints);
+        }
         _ => {}
     }
     let mut cursor = node.walk();

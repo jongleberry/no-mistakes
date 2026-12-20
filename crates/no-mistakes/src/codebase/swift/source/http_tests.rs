@@ -92,3 +92,20 @@ func call(_ client: Client) {
         file.http_call_facts
     );
 }
+
+#[test]
+fn swift_generic_endpoint_initializer_extracts_endpoint_paths() {
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/codebase-analysis/swift-test-plan/fixture/swift-clients/core/Sources/ExampleAPI/Endpoint.swift"
+    ));
+    let mut file = SwiftFileFacts::default();
+    collect(source, &mut file);
+    assert_eq!(
+        file.endpoint_paths,
+        vec![
+            "/api/v1/feeds/posts/*".to_string(),
+            "/api/v1/feeds/rss_feed_items/*".to_string(),
+        ]
+    );
+}

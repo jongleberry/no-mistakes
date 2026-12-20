@@ -1,3 +1,5 @@
+# `test-no-skips`
+
 For JavaScript and TypeScript test files, enable the ESLint/Oxlint
 `no-mistakes/test-no-skips` rule in explicit flat-config `files` globs.
 It checks Vitest/Playwright modifiers and bound Vitest context `skip()` calls;
@@ -48,3 +50,38 @@ Use `no-mistakes-disable-line test-no-skips`,
 `no-mistakes-disable-next-line test-no-skips`, or
 `no-mistakes-disable-file test-no-skips` with a reason to suppress an
 intentional skip.
+
+## Counterexample
+
+```yaml
+# .no-mistakes.yml
+rules:
+  - rule: test-no-skips
+    scope: repository
+    include: ["tests/**/*.rs"]
+```
+
+```rust
+// tests/response.rs
+#[test]
+#[ignore = "waiting on fixture"]
+fn validates_response() {}
+```
+
+## Valid example
+
+```yaml
+# .no-mistakes.yml
+rules:
+  - rule: test-no-skips
+    scope: repository
+    include: ["tests/**/*.rs"]
+```
+
+```rust
+// tests/response.rs
+#[test]
+fn validates_response() {
+    assert_eq!(1 + 1, 2);
+}
+```

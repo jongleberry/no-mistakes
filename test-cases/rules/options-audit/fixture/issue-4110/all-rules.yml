@@ -174,6 +174,7 @@ rules:
   - {rule: test-no-duplicate-bodies, scope: repository, options: {bogusOption: true}}
   - {rule: test-no-live-repository-scan, scope: repository, options: {bogusOption: true}}
   - {rule: test-no-retries, scope: repository, options: {bogusOption: true}}
+  - {rule: test-no-skips, scope: repository, options: {bogusOption: true}}
   - {rule: test-no-unmocked-dynamic-imports, scope: repository, options: {bogusOption: true}}
   - {rule: tsconfig-alias-folder-mapping, scope: repository, options: {bogusOption: true}}
   - {rule: tsconfig-file-coverage, scope: repository, options: {bogusOption: true}}

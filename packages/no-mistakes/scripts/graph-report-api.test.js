@@ -101,3 +101,32 @@ test(
     );
   },
 );
+
+test("composed tRPC dependencies agree with the CLI", { skip: !compiled }, async () => {
+  const api = require("../index.js");
+  const root = fixture("codebase-analysis", "trpc-composed");
+  const cli =
+    process.env.NO_MISTAKES_TEST_CLI_PATH ||
+    join(dirname(addon), process.platform === "win32" ? "no-mistakes.exe" : "no-mistakes");
+  const pending = api.dependencies({ root, files: ["src/client.ts"], relationships: ["trpc"] });
+  assert.ok(pending instanceof Promise);
+  const report = await pending;
+  const cliReport = JSON.parse(
+    execFileSync(
+      cli,
+      [
+        "dependencies",
+        "--root",
+        root,
+        "src/client.ts",
+        "--relationship",
+        "trpc",
+        "--format",
+        "json",
+      ],
+      { encoding: "utf8" },
+    ),
+  );
+  assert.deepEqual(report.files, cliReport.files);
+  assert.deepEqual(report.files, snapshot.trpc);
+});

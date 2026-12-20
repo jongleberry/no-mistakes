@@ -13,7 +13,9 @@ complete list; structured output keeps one entry per finding.
 
 The `single-flight-ordering` finding names two enqueue locations and their
 ordering keys when both jobs directly invoke the same declared sweep.
-For example, a daily cleanup and a retention job can each have concurrency
-one and still overlap under keys `cleanup` and `retention`. Sharing a single
-key removes that conflict only within the same queue. Dynamic keys and retry overlap remain outside
-this check.
+For example, a daily cleanup and a retention job in glide-mq can each have
+concurrency one and still overlap under keys `cleanup` and `retention`. Sharing
+a single key removes that conflict only within the same queue. A dynamic key
+counts only when its fixed text proves it cannot coincide with the other key;
+ambiguous templates, queues proven to be BullMQ, and retry overlap remain
+outside this check.

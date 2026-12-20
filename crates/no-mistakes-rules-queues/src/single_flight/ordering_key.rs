@@ -1,4 +1,5 @@
 use crate::extract_helpers::static_string;
+use crate::extract_model::OrderingKey;
 use crate::extract_job_id::referenced_symbol;
 use crate::extract_visitor::QueueVisitor;
 use no_mistakes_ts_facts::fx::FxHashMap;
@@ -8,7 +9,7 @@ use oxc_ast::ast::{
 use oxc_syntax::symbol::SymbolId;
 
 enum Binding {
-    Static(String),
+    Key(OrderingKey),
     Alias(SymbolId),
 }
 
@@ -36,6 +37,27 @@ fn property<'a>(expr: &'a Expression<'a>, name: &str) -> Option<&'a Expression<'
     None
 }
 
+fn sequential_concurrency(expr: &Expression<'_>) -> bool {
+    let Expression::ObjectExpression(object) = expr.get_inner_expression() else {
+        return false;
+    };
+    for item in object.properties.iter().rev() {
+        let ObjectPropertyKind::ObjectProperty(prop) = item else {
+            return false;
+        };
+        if prop.key.is_computed() {
+            return false;
+        }
+        let Some(name) = prop.key.static_name() else {
+            return false;
+        };
+        if name == "concurrency" {
+            return matches!(prop.value.get_inner_expression(), Expression::NumericLiteral(n) if n.value == 1.0);
+        }
+    }
+    true
+}
+
 fn ordering_key_expr<'a>(call: &'a CallExpression<'a>, index: usize) -> Option<&'a Expression<'a>> {
     if call
         .arguments
@@ -46,13 +68,29 @@ fn ordering_key_expr<'a>(call: &'a CallExpression<'a>, index: usize) -> Option<&
         return None;
     }
     let ordering = property(call.arguments.get(index)?.as_expression()?, "ordering")?;
-    if !matches!(
-        property(ordering, "concurrency")?.get_inner_expression(),
-        Expression::NumericLiteral(n) if n.value == 1.0
-    ) {
+    if !sequential_concurrency(ordering) {
         return None;
     }
     Some(property(ordering, "key")?.get_inner_expression())
+}
+
+fn template_key(expr: &Expression<'_>, source: &str) -> Option<OrderingKey> {
+    let Expression::TemplateLiteral(template) = expr else {
+        return None;
+    };
+    if template.expressions.is_empty() {
+        return None;
+    }
+    Some(OrderingKey::Template {
+        parts: template
+            .quasis
+            .iter()
+            .map(|quasi| no_mistakes_ts_facts::ast::template_quasi_text(quasi).into_owned())
+            .collect(),
+        text: no_mistakes_ts_facts::ast::span_text(source, template.span)
+            .trim()
+            .to_string(),
+    })
 }
 
 pub(crate) fn note_variable(visitor: &mut QueueVisitor<'_>, decl: &VariableDeclarator<'_>) {
@@ -75,7 +113,12 @@ pub(crate) fn note_variable(visitor: &mut QueueVisitor<'_>, decl: &VariableDecla
         visitor
             .single_flight
             .bindings
-            .insert(symbol, Binding::Static(value));
+            .insert(symbol, Binding::Key(OrderingKey::Static(value)));
+    } else if let Some(value) = template_key(init, visitor.source) {
+        visitor
+            .single_flight
+            .bindings
+            .insert(symbol, Binding::Key(value));
     } else if let Expression::Identifier(source) = init {
         if let Some(target) = referenced_symbol(visitor, source) {
             visitor
@@ -99,6 +142,10 @@ pub(crate) fn note_ordering_key(
         return;
     };
     if let Some(value) = static_string(key) {
+        visitor.facts.producers[producer].ordering_key = Some(OrderingKey::Static(value));
+        return;
+    }
+    if let Some(value) = template_key(key, visitor.source) {
         visitor.facts.producers[producer].ordering_key = Some(value);
         return;
     }
@@ -118,12 +165,15 @@ pub(crate) fn finish(visitor: &mut QueueVisitor<'_>) {
     }
 }
 
-fn resolve(bindings: &FxHashMap<SymbolId, Binding>, mut current: SymbolId) -> Option<String> {
+fn resolve(
+    bindings: &FxHashMap<SymbolId, Binding>,
+    mut current: SymbolId,
+) -> Option<OrderingKey> {
     let mut seen = Vec::new();
     while !seen.contains(&current) {
         seen.push(current);
         match bindings.get(&current)? {
-            Binding::Static(value) => return Some(value.clone()),
+            Binding::Key(value) => return Some(value.clone()),
             Binding::Alias(next) => current = *next,
         }
     }

@@ -12,17 +12,28 @@ pub fn compare_baseline(
         .flat_map(|baseline| &baseline.sites)
         .map(|site| (baseline_site_identity(site), site))
         .collect();
+    // A routine and plain SQL can now share a counter. Replay the entire
+    // group only when a prefixed key is present, so neither spends #1 twice.
+    let legacy_groups: BTreeSet<_> = report
+        .sites
+        .iter()
+        .filter_map(|site| {
+            let old = report.legacy_sites.get(&site.key)?;
+            let identity = (site.file.as_str(), site.category.as_str(), old.key.as_str());
+            (old.changed && previous.contains_key(&identity)).then_some(old.group)
+        })
+        .collect();
     let mut current = BTreeSet::new();
     for site in &report.sites {
-        let entry = (
-            site.file.as_str(),
-            site.category.as_str(),
-            site.key.as_str(),
-        );
-        if !previous.contains_key(&entry) {
+        let key = report
+            .legacy_sites
+            .get(&site.key)
+            .filter(|old| legacy_groups.contains(&old.group))
+            .map_or(site.key.as_str(), |old| old.key.as_str());
+        let entry = (site.file.as_str(), site.category.as_str(), key);
+        if !current.insert(entry) || !previous.contains_key(&entry) {
             report.added.push(site.clone());
         }
-        current.insert(entry);
     }
     let missing: Vec<_> = previous
         .into_iter()

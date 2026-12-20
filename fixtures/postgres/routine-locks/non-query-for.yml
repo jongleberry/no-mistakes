@@ -1,0 +1,13 @@
+version: 2
+rules:
+  - rule: postgres-lock-inventory
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: ["non-query-for.sql"]
+      baselineFile: missing-baseline.json
+  - rule: postgres-lock-reason
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: ["non-query-for.sql"]

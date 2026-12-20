@@ -1,6 +1,17 @@
 use super::Lexeme;
-use sqlparser::tokenizer::Token;
+use sqlparser::tokenizer::{Span, Token};
 use std::fmt::Write;
+
+pub(super) fn normalize_scope(tokens: &[Lexeme<'_>], span: Span) -> String {
+    let mut start = tokens.partition_point(|token| token.at() < span.start);
+    if start > 0 && tokens[start - 1].word("perform") {
+        start -= 1;
+    }
+    let end = tokens
+        .partition_point(|token| token.at() < span.end)
+        .max(start);
+    normalize(&tokens[start..end])
+}
 
 pub(super) fn normalize(tokens: &[Lexeme<'_>]) -> String {
     let mut normalized = String::new();

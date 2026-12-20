@@ -2,8 +2,10 @@ use super::RULE_ID;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
 use anyhow::Result;
-use globset::{GlobBuilder, GlobSet, GlobSetBuilder};
 use no_mistakes_rule_kernel::paths::relative_slash_path;
+use no_mistakes_rule_kernel::workspace_glob::{
+    split_workspace_pattern, WorkspaceGlob, WorkspaceGlobSet,
+};
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
@@ -46,14 +48,11 @@ pub fn package_directories(root: &Path, files: &[PathBuf]) -> Vec<String> {
 pub fn unmatched_patterns(patterns: &[String], package_dirs: &[String]) -> Result<Vec<String>> {
     let mut missing = Vec::new();
     for pattern in patterns {
-        if pattern.starts_with('!') {
+        let (excluded, normalized) = split_workspace_pattern(pattern);
+        if excluded {
             continue;
         }
-        let normalized = normalize_relative_path(pattern);
-        let glob = GlobBuilder::new(&normalized)
-            .literal_separator(true)
-            .build()?;
-        let matcher = glob.compile_matcher();
+        let matcher = WorkspaceGlob::compile(&normalized)?;
         if !package_dirs.iter().any(|dir| matcher.is_match(dir)) && !missing.contains(pattern) {
             missing.push(pattern.clone());
         }
@@ -80,26 +79,8 @@ pub fn covered_workspace_dirs(
         .collect())
 }
 
-pub fn build_workspace_globset(patterns: &[String], excluded: bool) -> Result<GlobSet> {
-    let mut builder = GlobSetBuilder::new();
-    for pattern in patterns {
-        let pattern = if excluded {
-            let Some(stripped) = pattern.strip_prefix('!') else {
-                continue;
-            };
-            stripped
-        } else if pattern.starts_with('!') {
-            continue;
-        } else {
-            pattern.as_str()
-        };
-        builder.add(
-            GlobBuilder::new(&normalize_relative_path(pattern))
-                .literal_separator(true)
-                .build()?,
-        );
-    }
-    Ok(builder.build()?)
+pub fn build_workspace_globset(patterns: &[String], excluded: bool) -> Result<WorkspaceGlobSet> {
+    WorkspaceGlobSet::build(patterns, excluded)
 }
 
 pub fn path_under_package_roots(path: &str, package_roots: &[String]) -> bool {

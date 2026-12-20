@@ -1,0 +1,8 @@
+{
+  "name": "bun-workspace-unmatched",
+  "private": true,
+  "workspaces": [
+    "packages/!(ignored)",
+    "shards/shard-{1..2}"
+  ]
+}

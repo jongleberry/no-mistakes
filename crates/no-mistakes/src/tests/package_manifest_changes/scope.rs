@@ -5,7 +5,7 @@ use std::path::Path;
 pub(super) struct WorkspaceManifestScope<'a> {
     root: &'a Path,
     workspace_map: &'a WorkspaceMap,
-    globs: Vec<(bool, globset::GlobMatcher)>,
+    globs: Vec<(bool, no_mistakes_rule_kernel::workspace_glob::WorkspaceGlob)>,
 }
 
 impl<'a> WorkspaceManifestScope<'a> {
@@ -19,15 +19,11 @@ impl<'a> WorkspaceManifestScope<'a> {
                 .unwrap_or_default()
                 .into_iter()
                 .filter_map(|glob| {
-                    let (excluded, pattern) = glob
-                        .strip_prefix('!')
-                        .map_or((false, glob.as_str()), |pattern| (true, pattern));
-                    let pattern = crate::codebase::glob_normalize::normalize(pattern);
-                    globset::GlobBuilder::new(&pattern)
-                        .literal_separator(true)
-                        .build()
+                    let (excluded, pattern) =
+                        no_mistakes_rule_kernel::workspace_glob::split_workspace_pattern(&glob);
+                    no_mistakes_rule_kernel::workspace_glob::WorkspaceGlob::compile(&pattern)
                         .ok()
-                        .map(|glob| (excluded, glob.compile_matcher()))
+                        .map(|glob| (excluded, glob))
                 })
                 .collect();
         Self {
@@ -56,7 +52,7 @@ impl<'a> WorkspaceManifestScope<'a> {
         };
         let mut included = false;
         for (excluded, glob) in &self.globs {
-            if glob.is_match(relative) {
+            if glob.is_match_path(relative) {
                 if *excluded {
                     return false;
                 }

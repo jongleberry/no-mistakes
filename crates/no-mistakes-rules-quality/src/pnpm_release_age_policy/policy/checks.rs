@@ -45,7 +45,12 @@ impl<'a> Exemptions<'a> {
     }
 }
 
-pub(super) fn exclude(issues: &mut Vec<Issue>, entries: &[ExcludeEntry], registry: &Registry) {
+pub(super) fn exclude(
+    issues: &mut Vec<Issue>,
+    entries: &[ExcludeEntry],
+    registry: &Registry,
+    exclude_key: &str,
+) {
     if entries
         .iter()
         .any(|entry| matches!(entry, ExcludeEntry::Conflict))
@@ -80,7 +85,7 @@ pub(super) fn exclude(issues: &mut Vec<Issue>, entries: &[ExcludeEntry], registr
             issues,
             FileKind::Workspace,
             name,
-            "is missing from minimumReleaseAgeExclude",
+            &format!("is missing from {exclude_key}"),
         );
     }
 }

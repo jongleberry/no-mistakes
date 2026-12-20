@@ -74,6 +74,7 @@ fn collect_rule_paths(rule: &str, value: &Value, field: &Field, refs: &mut Vec<R
         }
         "pnpm-release-age-policy" => {
             paths_at(value, "workspaceYaml", field, Kind::File, refs);
+            paths_at(value, "bunfigPath", field, Kind::File, refs);
             paths_at(value, "dependabotPath", field, Kind::File, refs);
             paths_at(value, "lockfilePath", field, Kind::File, refs);
         }

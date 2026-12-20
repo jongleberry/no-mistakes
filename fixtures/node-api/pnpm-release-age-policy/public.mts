@@ -20,6 +20,12 @@ export const releaseAge: PnpmReleaseAgePolicyOptions = {
   temporaryGroups: [temporary],
 };
 
+export const bunReleaseAge: PnpmReleaseAgePolicyOptions = {
+  bunfigPath: "bunfig.toml",
+  permanentPackages: [exact, glob],
+  temporaryGroups: [temporary],
+};
+
 // @ts-expect-error A permanent entry requires exactly one of name and pattern.
 export const both: PnpmReleaseAgePermanentPackage = { name: "acme-lib", pattern: "*" };
 // @ts-expect-error A reason alone does not specify the exempt package.

@@ -1,13 +1,22 @@
 # `pnpm-release-age-policy`
 
-Flags drift between pnpm `minimumReleaseAgeExclude`, the exemption registries
-in the rule's YAML options, Dependabot npm `cooldown.exclude`, and the active
-package graph.
+Flags drift between pnpm `minimumReleaseAgeExclude` (or Bun `bunfig.toml`
+`[install].minimumReleaseAge` / `minimumReleaseAgeExcludes` when `bunfigPath`
+is configured), the exemption registries in the rule's YAML options, Dependabot
+npm `cooldown.exclude`, and the active package graph.
 
-Lockfile presence uses package keys from every YAML document in `pnpm-lock.yaml`.
+Lockfile presence uses package keys from every YAML document in `pnpm-lock.yaml`
+(or `bun.lock` when `bunfigPath` is configured).
 A selector that appears only as a pnpm 12 config dependency still counts as present.
 A lockfile that cannot be parsed, or whose leading document is not an env
 lockfile, is reported instead of treating every package as absent.
+
+When `bunfigPath` is set, the rule parses `bunfig.toml` as TOML and checks
+`[install].minimumReleaseAge` (requiring a positive integer in seconds or a Bun
+1.5 duration string such as `"3d"`, `"72h"`, `"30m"`, `"60s"`, or `"1w"`) and
+`[install].minimumReleaseAgeExcludes` (supporting exact package names, package
+globs, and version-pinned `package@version` exclusions). `workspaceYaml` and
+`bunfigPath` cannot both be set.
 
 Each `temporaryGroups` entry requires at least one exact `package@version`
 selector, a non-empty reason, and a canonical UTC

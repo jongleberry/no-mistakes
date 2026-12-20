@@ -103,7 +103,7 @@ rule-specific option fields:
 | `package-json-registry-only` | `lockfile`, `scopes` |
 | `package-json-workspace-coverage` | `packageRoots`, `allowlist` |
 | `package-json-nested-workspace-coverage` | `roots` |
-| `pnpm-release-age-policy` | `workspaceYaml`, `dependabotPath`, `lockfilePath` |
+| `pnpm-release-age-policy` | `workspaceYaml`, `bunfigPath`, `dependabotPath`, `lockfilePath` |
 | `bash-empty-array-nounset` | `files` |
 | `zsh-readonly-parameter` | `files` |
 | `shellcheck-runner` | `shellFiles`, `shebangDirs`, `skillsLockfile` |

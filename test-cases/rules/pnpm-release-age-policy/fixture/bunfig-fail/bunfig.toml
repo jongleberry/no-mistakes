@@ -1,0 +1,6 @@
+[install]
+minimumReleaseAge = "3x"
+minimumReleaseAgeExcludes = [
+  "acme-lib",
+  "demo-*",
+]

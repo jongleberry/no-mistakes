@@ -108,6 +108,54 @@ fn package_json_workspace_coverage_json_matches_snapshot() {
                 root("scoped-app"),
                 config("scoped-packages-only.yml"),
             ),
+            (
+                "bun_brace_extglob",
+                root("bun-brace-extglob"),
+                config("bun-brace-extglob.yml"),
+            ),
+            (
+                "bun_brace_extglob_uncovered",
+                root("bun-brace-extglob"),
+                config("bun-brace-extglob-uncovered.yml"),
+            ),
+            (
+                "bun_brace_extglob_unmatched",
+                root("bun-brace-extglob-unmatched"),
+                config("bun-brace-extglob-uncovered.yml"),
+            ),
         ],
     );
+}
+
+#[test]
+fn bun_brace_extglob_workspace_resolves_imports() {
+    let fixture_root = root("bun-brace-extglob");
+    let shard_entry = fixture_root.join("shards/shard-1/index.ts");
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args([
+            "--lock-timeout",
+            "0",
+            "resolve-check",
+            "--root",
+            fixture_root.to_str().unwrap(),
+            "--format",
+            "json",
+            shard_entry.to_str().unwrap(),
+        ])
+        .output()
+        .expect("run no-mistakes resolve-check");
+    assert!(
+        output.status.success(),
+        "resolve-check failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let report: serde_json::Value =
+        serde_json::from_slice(&output.stdout).expect("valid resolve-check json");
+    assert_eq!(report["allResolve"], true);
+    let rows = report["imports"].as_array().unwrap();
+    let core = rows
+        .iter()
+        .find(|row| row["specifier"] == "@demo/core")
+        .expect("@demo/core import");
+    assert_eq!(core["resolved"], "packages/core/index.ts");
 }

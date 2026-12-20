@@ -15,6 +15,12 @@ pub const DEFAULT_EXTERNAL_MODULES: &[&str] = &[
 #[derive(Debug, Default, Deserialize)]
 #[serde(default, deny_unknown_fields, rename_all = "camelCase")]
 pub struct Options {
+    pub pool_constructors: Vec<String>,
+    pub global_pools: Vec<String>,
+    pub checkout_methods: Vec<String>,
+    pub transaction_methods: Vec<String>,
+    pub raw_query_methods: Vec<String>,
+
     pub transaction_helpers: Vec<TransactionHelperOption>,
     pub extra_modules: Vec<String>,
     pub external_modules: Vec<String>,
@@ -38,6 +44,12 @@ pub struct TransactionHelperSlots {
 
 #[derive(Debug, Clone)]
 pub struct CompiledOptions {
+    pub pool_constructors: Vec<String>,
+    pub global_pools: Vec<String>,
+    pub checkout_methods: Vec<String>,
+    pub transaction_methods: Vec<String>,
+    pub raw_query_methods: Vec<String>,
+
     pub transaction_helpers: FxHashMap<(String, String), TransactionHelperSlots>,
     pub pool_modules: FxHashSet<String>,
     pub external_modules: FxHashSet<String>,
@@ -45,6 +57,25 @@ pub struct CompiledOptions {
 }
 
 impl CompiledOptions {
+    pub(super) fn is_constructor(&self, path: &str) -> bool {
+        matches!(path, "Pool" | "default.Pool")
+            || self.pool_constructors.iter().any(|name| name == path)
+    }
+
+    pub(super) fn checkout(&self, method: &str) -> bool {
+        method == "connect" || self.checkout_methods.iter().any(|name| name == method)
+    }
+
+    pub(super) fn pool_method(&self, method: &str) -> bool {
+        method == "query"
+            || self.checkout(method)
+            || self
+                .raw_query_methods
+                .iter()
+                .chain(&self.transaction_methods)
+                .any(|name| name == method)
+    }
+
     pub fn is_pool_module(&self, module: &str) -> bool {
         self.pool_modules.contains(module)
     }
@@ -119,6 +150,12 @@ pub fn compile_options(options: &Options) -> Result<CompiledOptions> {
     }
 
     Ok(CompiledOptions {
+        pool_constructors: options.pool_constructors.clone(),
+        global_pools: options.global_pools.clone(),
+        checkout_methods: options.checkout_methods.clone(),
+        transaction_methods: options.transaction_methods.clone(),
+        raw_query_methods: options.raw_query_methods.clone(),
+
         transaction_helpers,
         pool_modules,
         external_modules,

@@ -38,8 +38,8 @@ pub(crate) fn collect_program(
     })
     .flatten();
     let module_bindings = !head_candidates.is_empty() || loop_heads.is_some();
-    let importer_evidence =
-        super::importer_evidence::collect(program, source, !embedded_sql.is_empty());
+    let need_evidence = !embedded_sql.is_empty() || plan.postgres_importer_evidence;
+    let importer_evidence = super::importer_evidence::collect(program, source, need_evidence);
     collect_with_postgres(variant, input, owned_source, module_bindings, |ts| {
         let query_annotation =
             annotation::collect(root, path, source, program, plan, &embedded_sql);
@@ -71,6 +71,7 @@ pub(crate) fn collect_program(
             && query_annotation.is_empty()
             && query_annotation_heads.is_none()
             && sql_identifier_syntax.is_none()
+            && importer_evidence.is_none()
         {
             return FilePayload::new();
         }
@@ -148,13 +149,10 @@ fn ratchet_facts(
     source: &str,
     program: &oxc_ast::ast::Program<'_>,
     plan: &CheckFactPlan,
-    embedded_sql: &[(
-        crate::codebase::postgres::EmbeddedSqlOptions,
-        crate::codebase::postgres::EmbeddedSqlFileFacts,
-    )],
+    embedded_sql: &[(super::EmbeddedSqlOptions, super::EmbeddedSqlFileFacts)],
     sql_identifier_syntax: Option<&crate::codebase::postgres::sql_identifier_syntax::FileFacts>,
 ) -> (
-    std::collections::BTreeMap<crate::codebase::postgres::EmbeddedSqlOptions, (bool, bool)>,
+    std::collections::BTreeMap<super::EmbeddedSqlOptions, (bool, bool)>,
     super::super::super::ratchet::CallFingerprints,
 ) {
     if !plan.baseline_ratchet {

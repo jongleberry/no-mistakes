@@ -97,6 +97,8 @@ pub struct CheckFactPlan {
     pub postgres_catalog_usage: bool,
     #[doc(hidden)]
     pub postgres_explain_write_rollback_paths: Arc<std::collections::BTreeSet<PathBuf>>,
+    #[doc(hidden)]
+    pub postgres_importer_evidence: bool,
     pub embedded_sql: bool,
     /// Owned helper/callback summaries for the annotation-only projection.
     pub query_annotation: bool,

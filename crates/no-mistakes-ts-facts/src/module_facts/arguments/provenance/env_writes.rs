@@ -1,5 +1,5 @@
-//! `process.env` mutations and where each one sits in its enclosing code.
-use super::super::path_origin::{env_name, is_process_env, process_global};
+//! `process.env` and `Bun.env` mutations and where each one sits in its enclosing code.
+use super::super::path_origin::{env_name, is_env_owner, is_process_env};
 use super::super::{EnvWrite, PathOrigin, PathProvenance, Projector};
 use oxc_ast::ast::{
     Argument, AssignmentExpression, AssignmentOperator, AssignmentTarget, BindingPattern,
@@ -17,7 +17,7 @@ pub(super) fn from_assignment<'a>(
     let semantic = projector.semantic;
     let name = match &assignment.left {
         AssignmentTarget::StaticMemberExpression(member) => {
-            if member.property.name == "env" && process_global(semantic, &member.object) {
+            if member.property.name == "env" && is_env_owner(semantic, &member.object) {
                 out.poison_env();
                 return;
             }

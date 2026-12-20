@@ -78,7 +78,7 @@ enum Command {
     Dependents(TraverseArgs),
     /// Find files that depend on the given files (alias for `dependents`).
     Related(TraverseArgs),
-    /// Dump named exports and imports of TS/JS files.
+    /// List symbols in supported source files or trace the impact of a signature change.
     Symbols(SymbolsArgs),
     /// Report direct import usages in TS/JS files.
     ImportUsages(ImportUsagesArgs),
@@ -86,9 +86,9 @@ enum Command {
     Importers(queries::ImportersArgs),
     /// List a file's named exports and who imports each one.
     ExportsOf(queries::ExportsOfArgs),
-    /// Check whether any files still import the given exports (non-zero if dead).
+    /// Check whether other files reference the given exports (non-zero if dead).
     DeadExports(queries::DeadExportsArgs),
-    /// List call sites of an exported function with their argument shapes.
+    /// List call sites with argument shapes for TS/JS or reference-only rows for native symbols.
     CallSites(queries::CallSitesArgs),
     /// Check whether all imports in a file resolve (non-zero if any do not).
     ResolveCheck(queries::ResolveCheckArgs),

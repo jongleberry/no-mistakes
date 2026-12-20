@@ -2,11 +2,10 @@
 //!
 //! The walk sees one file, so it records which imported names could be closed
 //! sets. The request-wide projection resolves them and walks the file again.
-use super::{Program, Row, Rows, ScopeVisitor, Statement};
-use crate::fx::FxHashMap;
+use super::{Row, Rows, ScopeVisitor};
+use crate::fx::{FxHashMap, FxHashSet};
 use no_mistakes_ts_facts::derived_arrays::{Val, Vals};
-use oxc_ast::ast::{ImportDeclarationSpecifier, TSTypeName, TSTypeQueryExprName};
-use oxc_ast_visit::{walk, Visit};
+use std::collections::BTreeMap;
 mod exported;
 pub use exported::{ExportedLiterals, ModuleLiterals};
 
@@ -19,6 +18,8 @@ pub enum ImportKind {
     Query,
     /// A list filtered at runtime, whose members another module could change.
     Filter,
+    /// A list queried through a guarded `.find`, whose members another module could change.
+    Find,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
@@ -35,34 +36,94 @@ pub struct ImportedLiterals {
     types: FxHashMap<String, Vec<String>>,
     queries: FxHashMap<String, Vec<String>>,
     lists: FxHashMap<String, Vec<String>>,
+    finds: FxHashMap<String, Vec<BTreeMap<String, String>>>,
+    find_strings: FxHashSet<String>,
 }
 
 impl ImportedLiterals {
     pub fn insert(&mut self, request: &ImportRequest, values: Vec<String>) {
-        let names = match request.kind {
-            ImportKind::Type => &mut self.types,
-            ImportKind::Query => &mut self.queries,
-            ImportKind::Filter => &mut self.lists,
-        };
-        names.insert(request.local.clone(), values);
+        match request.kind {
+            ImportKind::Type => {
+                self.types.insert(request.local.clone(), values);
+            }
+            ImportKind::Query => {
+                self.queries.insert(request.local.clone(), values);
+            }
+            ImportKind::Filter => {
+                self.lists.insert(request.local.clone(), values);
+            }
+            ImportKind::Find => {
+                let rows = values
+                    .into_iter()
+                    .map(|value| BTreeMap::from([(String::new(), value)]))
+                    .collect();
+                self.finds.insert(request.local.clone(), rows);
+                self.find_strings.insert(request.local.clone());
+            }
+        }
+    }
+
+    pub fn insert_rows(&mut self, request: &ImportRequest, rows: Vec<BTreeMap<String, String>>) {
+        self.finds.insert(request.local.clone(), rows);
+        self.find_strings.remove(&request.local);
     }
 
     pub fn is_empty(&self) -> bool {
-        self.types.is_empty() && self.queries.is_empty() && self.lists.is_empty()
+        self.types.is_empty()
+            && self.queries.is_empty()
+            && self.lists.is_empty()
+            && self.finds.is_empty()
     }
 
     pub(super) fn has_lists(&self) -> bool {
-        !self.lists.is_empty()
+        !self.lists.is_empty() || !self.finds.is_empty()
+    }
+
+    pub(super) fn string_names(&self) -> impl Iterator<Item = String> + '_ {
+        self.lists.keys().chain(self.find_strings.iter()).cloned()
+    }
+
+    pub(super) fn find_rows(&self) -> impl Iterator<Item = (&String, Rows)> {
+        self.finds.iter().map(|(name, rows)| {
+            let items = rows
+                .iter()
+                .map(|row| row.iter().map(|(k, v)| (k.clone(), v.clone())).collect())
+                .collect();
+            (
+                name,
+                Rows {
+                    count: rows.len(),
+                    items,
+                },
+            )
+        })
     }
 
     pub(super) fn list_values(&self) -> Vals {
-        self.lists
+        let mut vals: Vals = self
+            .lists
             .iter()
-            .map(|(name, values)| {
-                let values = values.iter().cloned().map(Val::Str).collect();
-                (name.clone(), values)
-            })
-            .collect()
+            .map(|(name, values)| (name.clone(), values.iter().cloned().map(Val::Str).collect()))
+            .collect();
+        for (name, rows) in &self.finds {
+            let values = if self.find_strings.contains(name) {
+                rows.iter()
+                    .filter_map(|row| row.get("").cloned().map(Val::Str))
+                    .collect()
+            } else {
+                rows.iter()
+                    .map(|row| {
+                        Val::Obj(
+                            row.iter()
+                                .map(|(k, v)| (k.clone(), Val::Str(v.clone())))
+                                .collect(),
+                        )
+                    })
+                    .collect()
+            };
+            vals.insert(name.clone(), values);
+        }
+        vals
     }
 }
 
@@ -83,9 +144,7 @@ impl ScopeVisitor<'_> {
             frame.insert(name.to_owned(), values.clone());
         }
     }
-}
 
-impl ScopeVisitor<'_> {
     /// The rows `(typeof name)[number]` names when `name` is a filtered list or
     /// an imported tuple. Both hold only strings, at module scope.
     pub(super) fn member_rows(&self, name: &str) -> Option<std::sync::Arc<Rows>> {
@@ -109,63 +168,6 @@ impl ScopeVisitor<'_> {
     }
 }
 
-/// Every use of a named import that another module's literals could close.
-pub(in crate::embedded) fn import_requests(program: &Program<'_>) -> Vec<ImportRequest> {
-    let mut names = FxHashMap::default();
-    for statement in &program.body {
-        let Statement::ImportDeclaration(import) = statement else {
-            continue;
-        };
-        let specifier = no_mistakes_ts_facts::ast::js_literal(&import.source).into_owned();
-        for binding in import.specifiers.iter().flatten() {
-            if let ImportDeclarationSpecifier::ImportSpecifier(named) = binding {
-                let imported = no_mistakes_ts_facts::ast::module_export_name(&named.imported);
-                names.insert(
-                    named.local.name.as_str(),
-                    (specifier.clone(), imported.into_owned()),
-                );
-            }
-        }
-    }
-    if names.is_empty() {
-        return Vec::new();
-    }
-    let mut uses = Named::default();
-    uses.visit_program(program);
-    uses.found
-        .extend(super::filtered::roots(program).map(|name| (name.to_owned(), ImportKind::Filter)));
-    uses.found.sort();
-    uses.found.dedup();
-    uses.found
-        .into_iter()
-        .filter_map(|(local, kind)| {
-            let (specifier, imported) = names.get(local.as_str())?.clone();
-            Some(ImportRequest {
-                specifier,
-                imported,
-                local,
-                kind,
-            })
-        })
-        .collect()
-}
-
-#[derive(Default)]
-struct Named {
-    found: Vec<(String, ImportKind)>,
-}
-
-impl<'a> Visit<'a> for Named {
-    fn visit_ts_type_reference(&mut self, reference: &oxc_ast::ast::TSTypeReference<'a>) {
-        if let TSTypeName::IdentifierReference(name) = &reference.type_name {
-            self.found.push((name.name.to_string(), ImportKind::Type));
-        }
-        walk::walk_ts_type_reference(self, reference);
-    }
-    fn visit_ts_type_query(&mut self, query: &oxc_ast::ast::TSTypeQuery<'a>) {
-        if let TSTypeQueryExprName::IdentifierReference(name) = &query.expr_name {
-            self.found.push((name.name.to_string(), ImportKind::Query));
-        }
-        walk::walk_ts_type_query(self, query);
-    }
-}
+#[path = "imported/requests.rs"]
+mod requests;
+pub(in crate::embedded) use requests::import_requests;

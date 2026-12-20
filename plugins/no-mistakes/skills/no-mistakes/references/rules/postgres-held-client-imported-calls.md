@@ -427,3 +427,19 @@ import of either type, including an alias. Release the owner with
 returning an awaited call. Dropping a reference keeps the hold live.
 For an unanalyzable Rust file, restore read access or fix the syntax
 and run the check again.
+
+## Additional pool shapes
+
+```yaml
+extraModules: ["@example/driver"]
+poolConstructors: [SQL]
+globalPools: [Runtime.sql]
+checkoutMethods: [reserve]
+transactionMethods: [begin]
+rawQueryMethods: [unsafe]
+```
+
+These optional lists extend the defaults. Constructor names apply to pool
+modules. A global pool uses a static root and property. Await the checkout
+and call `release()` on the client. A transaction method holds its receiver
+inside its last inline callback. Raw methods count as pool queries.

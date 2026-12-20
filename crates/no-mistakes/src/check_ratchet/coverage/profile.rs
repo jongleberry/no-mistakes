@@ -37,6 +37,13 @@ fn projection_id(profile: &EmbeddedSqlOptions, projection: &str) -> String {
     let mut parts = vec!["v1".to_string(), projection.to_string()];
     push_text(&mut parts, "importSpecifier", &profile.import_specifier);
     push_list(&mut parts, "executorNames", &profile.executor_names);
+    if profile.executor_syntax != Default::default() {
+        push_text(
+            &mut parts,
+            "executorSyntax",
+            &format!("{:?}", profile.executor_syntax),
+        );
+    }
     push_list(
         &mut parts,
         "excludeExecutorNames",

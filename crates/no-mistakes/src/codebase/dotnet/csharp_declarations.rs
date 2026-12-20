@@ -21,7 +21,7 @@ pub(super) fn parse_csharp_tree(source: &str) -> Tree {
 
 #[derive(Default)]
 struct DeclSink {
-    records: BTreeMap<String, (u8, u32, &'static str)>,
+    records: DeclarationRecords,
     member_owners: BTreeMap<String, BTreeSet<String>>,
     mask_ranges: Vec<Range<usize>>,
 }
@@ -46,14 +46,9 @@ pub(super) fn extract_csharp_declarations(tree: &Tree, source: &str) -> CSharpDe
         }
     }
 
-    let records = sink
-        .records
-        .into_iter()
-        .map(|(name, (_, line, kind))| (name, (line, kind)))
-        .collect();
     let masked_source = mask_ranges_in_source(source, &sink.mask_ranges);
     CSharpDeclarations {
-        records,
+        records: sink.records,
         member_owners: sink.member_owners,
         masked_source,
     }
@@ -99,15 +94,9 @@ fn record_named(
     }
     let line = name_node.start_position().row as u32 + 1;
     sink.records
-        .entry(name.to_string())
-        .and_modify(|(prev_prio, prev_line, prev_kind)| {
-            if priority < *prev_prio || (priority == *prev_prio && line < *prev_line) {
-                *prev_prio = priority;
-                *prev_line = line;
-                *prev_kind = kind;
-            }
-        })
-        .or_insert((priority, line, kind));
+        .entry((name.to_string(), kind))
+        .and_modify(|old| *old = (*old).min(line))
+        .or_insert(line);
     if priority == 1 {
         if let Some(owner) = enclosing_type_name(node, source) {
             sink.member_owners

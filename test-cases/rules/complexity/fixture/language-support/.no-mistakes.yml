@@ -1,0 +1,7 @@
+version: 2
+rules:
+  - rule: complexity
+    scope: repository
+    include: ["**/*.{cs,swift,ts,rs}"]
+    options:
+      max: 1

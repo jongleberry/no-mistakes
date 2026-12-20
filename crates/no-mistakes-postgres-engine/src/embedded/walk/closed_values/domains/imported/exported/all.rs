@@ -17,7 +17,12 @@ impl ModuleLiterals {
             .collect();
         let mut found = BTreeMap::new();
         for name in names {
-            for kind in [ImportKind::Type, ImportKind::Query, ImportKind::Filter] {
+            for kind in [
+                ImportKind::Type,
+                ImportKind::Query,
+                ImportKind::Filter,
+                ImportKind::Find,
+            ] {
                 if let Some(literals) = super::literals(&module, source, name, kind) {
                     found.insert((name.clone(), kind), literals);
                 }
@@ -30,20 +35,45 @@ impl ModuleLiterals {
         self.0.get(&(name.to_owned(), kind))
     }
 
-    pub fn has_filterable(&self) -> bool {
-        self.0
-            .iter()
-            .any(|((_, kind), literals)| is_own_list(*kind, literals))
+    /// Re-export specifiers (including type-only `export type ... from`).
+    pub fn follow_specifiers(&self) -> Vec<String> {
+        let mut specifiers = BTreeSet::new();
+        for literals in self.0.values() {
+            if let ExportedLiterals::Follow { specifier, .. } = literals {
+                specifiers.insert(specifier.clone());
+            }
+        }
+        specifiers.into_iter().collect()
     }
 
-    /// Keep a list this module declares for filtering only when `keep` says
-    /// the module leaves it unwritten.
-    pub fn retain_filterable(&mut self, keep: impl Fn(&str) -> bool) {
+    pub fn has_runtime_lists(&self) -> bool {
         self.0
-            .retain(|(name, kind), literals| !is_own_list(*kind, literals) || keep(name));
+            .iter()
+            .any(|((_, kind), literals)| is_own_list(*kind, literals).is_some())
+    }
+
+    /// Keep a list this module declares for runtime reads only when the
+    /// corresponding predicate says the module leaves it unwritten.
+    pub fn retain_runtime_lists(
+        &mut self,
+        keep_strings: impl Fn(&str) -> bool,
+        keep_objects: impl Fn(&str) -> bool,
+    ) {
+        self.0.retain(
+            |(name, kind), literals| match is_own_list(*kind, literals) {
+                Some(true) => keep_strings(name),
+                Some(false) => keep_objects(name),
+                None => true,
+            },
+        );
     }
 }
 
-fn is_own_list(kind: ImportKind, literals: &ExportedLiterals) -> bool {
-    kind == ImportKind::Filter && matches!(literals, ExportedLiterals::Values(_))
+/// Returns `Some(true)` for own string lists, `Some(false)` for own object lists.
+fn is_own_list(kind: ImportKind, literals: &ExportedLiterals) -> Option<bool> {
+    match (kind, literals) {
+        (ImportKind::Filter | ImportKind::Find, ExportedLiterals::Values(_)) => Some(true),
+        (ImportKind::Find, ExportedLiterals::Rows(_)) => Some(false),
+        _ => None,
+    }
 }

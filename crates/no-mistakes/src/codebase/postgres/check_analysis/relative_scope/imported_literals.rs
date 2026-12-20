@@ -16,8 +16,14 @@ use std::path::{Path, PathBuf};
 /// Re-exports followed before giving up.
 const DEPTH: u8 = 8;
 
+/// The resolved payload for an imported name.
+enum Resolved {
+    Values(Vec<String>),
+    Rows(Vec<BTreeMap<String, String>>),
+}
+
 /// The module that declares an imported name, and its members.
-type Found = (PathBuf, String, Vec<String>);
+type Found = (PathBuf, String, Resolved);
 
 pub(super) fn has_candidates(files: &FileIdMap<CheckFileFacts>) -> bool {
     files.into_iter().any(|(_, file)| {
@@ -51,27 +57,53 @@ pub(super) fn project(
             }
         }
     }
-    let mut lists = BTreeMap::<PathBuf, BTreeSet<String>>::new();
+    let mut string_lists = BTreeMap::<PathBuf, BTreeSet<String>>::new();
+    let mut object_lists = BTreeMap::<PathBuf, BTreeSet<String>>::new();
     for (_, _, _, found) in &pending {
-        for (request, (origin, name, _)) in found {
-            if request.kind == ImportKind::Filter {
-                lists
-                    .entry(origin.clone())
-                    .or_default()
-                    .insert(name.clone());
+        for (request, (origin, name, resolved)) in found {
+            match (request.kind, resolved) {
+                (ImportKind::Filter | ImportKind::Find, Resolved::Values(_)) => {
+                    string_lists
+                        .entry(origin.clone())
+                        .or_default()
+                        .insert(name.clone());
+                }
+                (ImportKind::Find, Resolved::Rows(_)) => {
+                    object_lists
+                        .entry(origin.clone())
+                        .or_default()
+                        .insert(name.clone());
+                }
+                _ => {}
             }
         }
     }
-    let written = if lists.is_empty() {
+    let written_strings = if string_lists.is_empty() {
         BTreeSet::new()
     } else {
-        written_exporters(files, sources, &lists, true, &resolve)
+        written_exporters(files, sources, &string_lists, true, &resolve)
+    };
+    let written_objects = if object_lists.is_empty() {
+        BTreeSet::new()
+    } else {
+        written_exporters(files, sources, &object_lists, false, &resolve)
     };
     for (path, profile, demand, found) in pending {
         let mut literals = ImportedLiterals::default();
-        for (request, (origin, _, values)) in found {
-            if request.kind != ImportKind::Filter || !written.contains(&origin) {
-                literals.insert(&request, values);
+        for (request, (origin, _, resolved)) in found {
+            match (request.kind, resolved) {
+                (ImportKind::Type | ImportKind::Query, Resolved::Values(values)) => {
+                    literals.insert(&request, values);
+                }
+                (ImportKind::Filter | ImportKind::Find, Resolved::Values(values))
+                    if !written_strings.contains(&origin) =>
+                {
+                    literals.insert(&request, values);
+                }
+                (ImportKind::Find, Resolved::Rows(rows)) if !written_objects.contains(&origin) => {
+                    literals.insert_rows(&request, rows);
+                }
+                _ => {}
             }
         }
         if !literals.is_empty() {
@@ -95,7 +127,10 @@ fn follow(
         let evidence = files.get(&path)?.postgres().importer_evidence.as_ref()?;
         match evidence.literals.get(&name, request.kind)? {
             ExportedLiterals::Values(values) => {
-                return Some((path, name, values.clone()));
+                return Some((path, name, Resolved::Values(values.clone())));
+            }
+            ExportedLiterals::Rows(rows) => {
+                return Some((path, name, Resolved::Rows(rows.clone())));
             }
             ExportedLiterals::Follow {
                 specifier,

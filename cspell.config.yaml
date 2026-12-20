@@ -98,6 +98,7 @@ words:
   - frontends
   - funcs
   - gitignore
+  - swiftlint
   - glibc
   - globset
   - brod

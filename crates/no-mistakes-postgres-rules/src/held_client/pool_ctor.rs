@@ -10,7 +10,7 @@ pub(super) fn resolves_to_pool_ctor(
     export_path: &str,
     target_file: Option<FileId>,
 ) -> bool {
-    if options.is_pool_module(specifier) && matches!(export_path, "Pool" | "default.Pool") {
+    if options.is_pool_module(specifier) && options.is_constructor(export_path) {
         return true;
     }
     let Some(next_file) = target_file else {
@@ -36,8 +36,7 @@ fn follow_pool_ctor(
         return false;
     };
     if let Some(spec) = &export.reexport_specifier {
-        if options.is_pool_module(spec) && matches!(export.local.as_str(), "Pool" | "default.Pool")
-        {
+        if options.is_pool_module(spec) && options.is_constructor(export.local.as_str()) {
             return true;
         }
         if let Some(next_file) = export.reexport_file {
@@ -48,8 +47,7 @@ fn follow_pool_ctor(
     let Some(import) = file.imports.get(export.local.as_str()) else {
         return false;
     };
-    if options.is_pool_module(&import.specifier)
-        && matches!(import.imported.as_str(), "Pool" | "default.Pool")
+    if options.is_pool_module(&import.specifier) && options.is_constructor(import.imported.as_str())
     {
         return true;
     }

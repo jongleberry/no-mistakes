@@ -1,0 +1,6 @@
+[install]
+minimumReleaseAge = "3d"
+minimumReleaseAgeExcludes = [
+  "acme-lib",
+  123,
+]

@@ -1138,7 +1138,12 @@ rules:
 ```
 
 The match uses prepared arguments of `exec`, `execFile`, `execFileSync`,
-`execSync`, `fork`, `spawn`, and `spawnSync` from `child_process`. A conditional
+`execSync`, `fork`, `spawn`, and `spawnSync` from `child_process`, as well as
+`Bun.spawn`, `Bun.spawnSync`, and `Bun.$` (resolved from the unshadowed global
+`Bun`, `import ... from "bun"`, or local `const` aliases/destructuring of
+global `Bun`; shadowed local or foreign `Bun` bindings are ignored). `Bun.spawn`
+and `Bun.spawnSync` accept both `(cmd, options?)` and `({ cmd, cwd? })`, and
+`Bun.$` recognizes chained `.cwd(dir)` calls and shell `cd` segments. A conditional
 callee uses the first of those launchers. A `node:`
 specifier prefix and a `default.` export prefix are ignored. The executable
 may be a string literal or a const string binding. A path matches by its

@@ -56,6 +56,7 @@ pub(crate) fn collect_calls<'a>(
         ratchet_member_sql: demand.ratchet_member_sql,
         source,
         configured_module: options.import_specifier.clone(),
+        method_parameters: HashSet::new(),
         executor_options: options,
         query_members: !options.import_specifier.is_empty()
             || options.executor_names.iter().any(|name| name == "query"),

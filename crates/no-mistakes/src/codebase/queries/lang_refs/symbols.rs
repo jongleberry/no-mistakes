@@ -102,18 +102,18 @@ fn file_output(
 ) -> FileOutput {
     let mut exports = Vec::new();
     if want_exports {
-        let mut names = view.declarations.clone();
-        names.sort();
-        names.dedup();
-        for name in names {
-            let kind = view.declaration_kind(&name);
+        for (name, line, kind) in super::view_meta::declarations(&view.facts, &view.abs_file)
+            .into_iter()
+            .flatten()
+        {
             if !kinds.is_empty() && !kinds.iter().any(|wanted| wanted.matches_lang_kind(kind)) {
                 continue;
             }
-            let Some(line) = view.declaration_line(&name) else {
-                continue;
-            };
-            exports.push(Named { name, kind, line });
+            exports.push(Named {
+                name: name.clone(),
+                kind,
+                line,
+            });
         }
     }
     let mut imports = Vec::new();

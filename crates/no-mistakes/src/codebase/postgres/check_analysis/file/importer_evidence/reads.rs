@@ -1,10 +1,14 @@
 //! The uses of an imported literal list that cannot hand out a row or write
-//! one: `.length`, `list[i].field`, and a field-only iteration callback.
+//! one: `.length`, `list[i].field`, numeric reads of string lists, safe `.find`
+//! reads, and a field-only iteration callback.
 
 use oxc_ast::ast::{BindingIdentifier, BindingPattern, Expression, UnaryOperator};
 use oxc_ast::AstKind;
 use oxc_semantic::{NodeId, Semantic, SymbolId};
 use oxc_span::GetSpan;
+
+#[path = "find_read.rs"]
+mod find_read;
 
 /// Methods whose result holds only what the callback returns, or nothing.
 const METHODS: [&str; 5] = ["every", "findIndex", "forEach", "map", "some"];
@@ -33,14 +37,34 @@ pub(super) fn only_reads_symbol(semantic: &Semantic<'_>, symbol: SymbolId, strin
                     || (strings && method == "includes" && called(semantic, id))
                     || ((METHODS.contains(&method) || (strings && method == "filter"))
                         && field_callback(semantic, id, strings))
+                    || (method == "find"
+                        && field_callback(semantic, id, strings)
+                        && (strings || find_read::safe_found_row_binding(semantic, id)))
             }
             AstKind::ComputedMemberExpression(member) => {
                 member.object.span() == semantic.nodes().kind(node).span()
-                    && reads_field(semantic, id)
+                    && (reads_field(semantic, id)
+                        || (strings
+                            && numeric_index(&member.expression)
+                            && only_evaluated(semantic, id)))
             }
             _ => false,
         }
     })
+}
+
+fn numeric_index(mut expr: &Expression<'_>) -> bool {
+    while let Expression::ParenthesizedExpression(inner) = expr {
+        expr = &inner.expression;
+    }
+    matches!(
+        expr,
+        Expression::NumericLiteral(lit)
+            if lit.value.is_finite()
+                && lit.value >= 0.0
+                && lit.value.fract() == 0.0
+                && lit.value < f64::from(u32::MAX)
+    )
 }
 
 /// Value references only: `typeof list` in a type cannot write.
@@ -117,7 +141,7 @@ fn called(semantic: &Semantic<'_>, node: NodeId) -> bool {
 }
 
 /// `list.map(row => row.field)`: the one argument is an inline arrow taking the
-/// row, and every use of the row reads a field.
+/// row. Unless the list holds only strings, every use of the row reads a field.
 fn field_callback(semantic: &Semantic<'_>, member: NodeId, strings: bool) -> bool {
     let AstKind::CallExpression(call) = parent(semantic, member).1 else {
         return false;
@@ -140,3 +164,7 @@ fn field_callback(semantic: &Semantic<'_>, member: NodeId, strings: bool) -> boo
                 references(semantic, symbol).all(|node| reads_field(semantic, node))
             }))
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+#[path = "reads_tests.rs"]
+mod tests;

@@ -65,58 +65,7 @@ pub(super) fn collect(
                 &mut result,
             ),
             AstKind::CallExpression(call) => {
-                registry_dispatch::from_call(semantic, call, &mut result);
-                if concurrent::overlap(semantic, call) {
-                    result
-                        .lifecycle_overlaps
-                        .extend(concurrent::callbacks(semantic, call));
-                }
-                projector.call_offset = call.span.start;
-                let guards = call_guards::collect(&mut projector, node.id());
-                if !guards.is_empty() {
-                    result.call_guards.insert(call.span.start, guards);
-                }
-                if let Some(spied) =
-                    pass_through::forwards_mock_arguments(semantic, node.id(), call)
-                {
-                    result.pass_through.insert(call.span.start, spied);
-                }
-                consumers::from_call(&mut projector, call, &mut result);
-                if callee_root(&call.callee).is_some() && !call_args::rebinds_callee(&call.callee) {
-                    if let [_, callback] = call.arguments.as_slice() {
-                        if callback
-                            .as_expression()
-                            .and_then(|expr| concurrent::callback_span(semantic, expr))
-                            .is_some()
-                        {
-                            result.second_arg_callbacks.insert(call.span.start);
-                        }
-                    }
-                    let (members, texts) =
-                        member_paths::collect(&mut projector, call, &source, &mut result);
-                    if !members.is_empty() {
-                        result.arg_member_paths.insert(call.span.start, members);
-                    }
-                    call_args::record_arg_text(&source, call, &mut result, texts);
-                    let paths = call_args::argument_paths(&mut projector, call, &mut result);
-                    if !paths.is_empty() {
-                        if paths.iter().any(|(_, path)| {
-                            path.atoms().iter().any(|atom| atom.environment().is_some())
-                        }) && local_env::immediate_read(semantic, node.id())
-                        {
-                            result.immediate_env_reads.insert(call.span.start);
-                        }
-                        result.arg_paths.insert(call.span.start, paths);
-                    }
-                }
-                if let Some(span) = call_args::test_callback(call) {
-                    result.test_callbacks.push(span);
-                    local_env::test_calls(semantic, facts, call, &mut result);
-                }
-                if let Some(span) = resets::callback(semantic, call) {
-                    result.cleanup_callbacks.push(span);
-                }
-                env_writes::from_call(&mut projector, call, node.id(), &mut result);
+                collect_call(&mut projector, node.id(), call, &source, facts, &mut result);
             }
             AstKind::IdentifierReference(id) => {
                 process_refs::from_identifier(semantic, node.id(), id, &mut result);
@@ -159,6 +108,9 @@ pub(super) fn collect(
             AstKind::VariableDeclarator(declarator) => {
                 env_writes::from_alias(&mut projector, declarator, &mut result);
             }
+            AstKind::TaggedTemplateExpression(tagged) => {
+                super::tagged_template::record_cwd(&mut projector, node.id(), tagged, &mut result);
+            }
             AstKind::ObjectProperty(property) => {
                 config_keys::from_property(property, &mut result);
             }
@@ -168,4 +120,65 @@ pub(super) fn collect(
     value_refs::add_imported_names(facts, &mut result);
     consumers::from_facts(facts, semantic, &mut result);
     result
+}
+
+fn collect_call<'a>(
+    projector: &mut Projector<'a, '_>,
+    node: oxc_syntax::node::NodeId,
+    call: &oxc_ast::ast::CallExpression<'a>,
+    source: &argument_source::ArgumentSource<'_>,
+    facts: &super::super::TypeScriptModuleFacts,
+    result: &mut PathProvenance,
+) {
+    let semantic = projector.semantic;
+    registry_dispatch::from_call(semantic, call, result);
+    if concurrent::overlap(semantic, call) {
+        result
+            .lifecycle_overlaps
+            .extend(concurrent::callbacks(semantic, call));
+    }
+    projector.call_offset = call.span.start;
+    let guards = call_guards::collect(projector, node);
+    if !guards.is_empty() {
+        result.call_guards.insert(call.span.start, guards);
+    }
+    if let Some(spied) = pass_through::forwards_mock_arguments(semantic, node, call) {
+        result.pass_through.insert(call.span.start, spied);
+    }
+    consumers::from_call(projector, call, result);
+    if callee_root(&call.callee).is_some() && !call_args::rebinds_callee(&call.callee) {
+        if let [_, callback] = call.arguments.as_slice() {
+            if callback
+                .as_expression()
+                .and_then(|expr| concurrent::callback_span(semantic, expr))
+                .is_some()
+            {
+                result.second_arg_callbacks.insert(call.span.start);
+            }
+        }
+        let (members, texts) = member_paths::collect(projector, call, source, result);
+        if !members.is_empty() {
+            result.arg_member_paths.insert(call.span.start, members);
+        }
+        call_args::record_arg_text(source, call, result, texts);
+        let paths = call_args::argument_paths(projector, call, result);
+        if !paths.is_empty() {
+            if paths
+                .iter()
+                .any(|(_, path)| path.atoms().iter().any(|atom| atom.environment().is_some()))
+                && local_env::immediate_read(semantic, node)
+            {
+                result.immediate_env_reads.insert(call.span.start);
+            }
+            result.arg_paths.insert(call.span.start, paths);
+        }
+    }
+    if let Some(span) = call_args::test_callback(call) {
+        result.test_callbacks.push(span);
+        local_env::test_calls(semantic, facts, call, result);
+    }
+    if let Some(span) = resets::callback(semantic, call) {
+        result.cleanup_callbacks.push(span);
+    }
+    env_writes::from_call(projector, call, node, result);
 }

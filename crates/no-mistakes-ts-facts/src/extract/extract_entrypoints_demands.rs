@@ -1,4 +1,4 @@
-#[derive(Debug, Clone, Copy, Default)]
+#[derive(Debug, Clone, Default)]
 pub struct ExtractDemands {
     pub resources: bool,
     pub injected_require: bool,
@@ -9,6 +9,7 @@ pub struct ExtractDemands {
     pub call_eligibility: bool,
     pub scoped_transaction_handles: bool,
     pub held_client_facts: bool,
+    pub checkout_methods: std::sync::Arc<[String]>,
 }
 
 pub fn extract_imports_from_program(program: &Program<'_>) -> Vec<ExtractedImport> {
@@ -91,6 +92,7 @@ fn extract_import_facts_with_rhs_probe(
             call_eligibility: collect_call_eligibility,
             scoped_transaction_handles: false,
             held_client_facts: false,
+            checkout_methods: Default::default(),
             injected_require: false,
         },
         None,
@@ -124,7 +126,11 @@ pub fn extract_import_facts_with_prepared_mapper_bindings(
     mapper_bindings: FxHashMap<u32, u32>,
 ) -> ImportFacts {
     extract_import_facts_with_plan_and_rhs_probe(
-        program, source, demands, Some(forwarders), Some(mapper_bindings),
+        program,
+        source,
+        demands,
+        Some(forwarders),
+        Some(mapper_bindings),
         #[cfg(feature = "test-instrumentation")]
         None,
     )
@@ -157,7 +163,10 @@ struct ChunkMapperDemand {
 impl<'a> Visit<'a> for ChunkMapperDemand {
     fn visit_variable_declaration(&mut self, declaration: &VariableDeclaration<'a>) {
         self.mutable_copy |= declaration.kind == VariableDeclarationKind::Let
-            && declaration.declarations.iter().any(|item| item.init.as_ref().is_some_and(bounded_array_literal));
+            && declaration
+                .declarations
+                .iter()
+                .any(|item| item.init.as_ref().is_some_and(bounded_array_literal));
         walk::walk_variable_declaration(self, declaration);
     }
 

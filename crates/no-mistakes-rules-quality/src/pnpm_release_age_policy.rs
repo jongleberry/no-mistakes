@@ -11,6 +11,7 @@ pub struct Options {
     pub temporary_groups: Vec<TemporaryGroup>,
     pub scoped_prefixes: Vec<String>,
     pub workspace_yaml: Option<String>,
+    pub bunfig_path: Option<String>,
     pub dependabot_path: Option<String>,
     pub lockfile_path: Option<String>,
 }
@@ -38,10 +39,37 @@ impl Options {
             || !self.temporary_groups.is_empty()
     }
 
+    pub fn validate(&self) -> anyhow::Result<()> {
+        if self.workspace_yaml.is_some() && self.bunfig_path.is_some() {
+            anyhow::bail!(
+                "{RULE_ID}: options.workspaceYaml and options.bunfigPath cannot both be set"
+            );
+        }
+        Ok(())
+    }
+
     pub fn workspace_yaml(&self) -> &str {
         self.workspace_yaml
             .as_deref()
             .unwrap_or("pnpm-workspace.yaml")
+    }
+
+    pub fn bunfig_path(&self) -> Option<&str> {
+        self.bunfig_path.as_deref()
+    }
+
+    pub fn source_path(&self) -> &str {
+        self.bunfig_path
+            .as_deref()
+            .unwrap_or_else(|| self.workspace_yaml())
+    }
+
+    pub fn exclude_key(&self) -> &'static str {
+        if self.bunfig_path.is_some() {
+            "minimumReleaseAgeExcludes"
+        } else {
+            "minimumReleaseAgeExclude"
+        }
     }
 
     pub fn dependabot_path(&self) -> &str {
@@ -51,7 +79,13 @@ impl Options {
     }
 
     pub fn lockfile_path(&self) -> &str {
-        self.lockfile_path.as_deref().unwrap_or("pnpm-lock.yaml")
+        self.lockfile_path
+            .as_deref()
+            .unwrap_or(if self.bunfig_path.is_some() {
+                "bun.lock"
+            } else {
+                "pnpm-lock.yaml"
+            })
     }
 }
 

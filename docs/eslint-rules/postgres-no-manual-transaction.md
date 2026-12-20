@@ -175,3 +175,9 @@ remain available. If an unrelated `.query` is reported, move the call outside
 this rule's configured lint scope or suppress that finding with a reason.
 
 [Rule reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/eslint-rules/postgres-no-manual-transaction.md)
+
+## Tagged drivers
+
+A configured driver can issue `` sql`BEGIN` `` or `sql.unsafe("BEGIN")`.
+Both start a manual transaction. A fragment such as `sql(ids)` does not.
+The diagnostic can name the project's transaction helper.

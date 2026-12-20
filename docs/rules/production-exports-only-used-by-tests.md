@@ -9,6 +9,10 @@ Exports with no consumers are ignored; this is not an unused-export check.
 
 ## What it catches
 
+A literal `require("./config.cjs")` or a loader created with `createRequire(import.meta.url)`
+counts as a consumer of the selected properties. Passing the whole module on
+can expose every runtime export. A computed path still leaves the target unknown.
+
 Counterexample: `packages/api/src/link.mts` exports `createLinkPost`, but only
 `packages/api/tests/link.test.mts` imports it. The rule reports that export.
 Likewise, `getRequestClientInfo` or `createFlowProducer` imported only by a configured

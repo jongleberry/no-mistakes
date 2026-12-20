@@ -310,3 +310,10 @@ leaves the connection held. An unconditional `drop(client)`, `mem::drop(client)`
 on the owner ends the hold, while a conditional drop can leave it live.
 A different pool parameter alone gives no evidence of a shared pool.
 The rule recognizes qualified and explicitly imported SQLx pool types, including renamed imports. An awaited return expression runs while the connection is still held.
+
+## Drivers with explicit reservations
+
+A pool may check out a client through `reserve()` or hold it for the duration
+of a `begin` callback. Calling an imported helper that queries that same pool
+can exhaust available connections. Passing the reserved client into the helper
+or calling it after release avoids the second checkout.

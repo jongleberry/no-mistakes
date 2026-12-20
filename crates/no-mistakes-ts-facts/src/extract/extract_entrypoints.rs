@@ -38,7 +38,11 @@ fn extract_import_facts_with_plan_and_rhs_probe(
         source.len() as u64,
         || {
             let mut collector = ImportCollector {
-                transparent_receiver_writes: forwarders.unwrap_or_else(|| crate::module_facts::arguments::transparent_receiver_writes_from_program(program)),
+                transparent_receiver_writes: forwarders.unwrap_or_else(|| {
+                    crate::module_facts::arguments::transparent_receiver_writes_from_program(
+                        program,
+                    )
+                }),
                 collect_per_item_calls: plan.per_item_calls || plan.query_chunk_proofs,
                 collect_query_chunk_proofs: plan.query_chunk_proofs,
                 collect_value_flow: plan.value_flow,
@@ -60,6 +64,7 @@ fn extract_import_facts_with_plan_and_rhs_probe(
             }
             collector.value_flow.scoped_handles.enabled = plan.scoped_transaction_handles;
             collector.value_flow.held_client.enabled = plan.held_client_facts;
+            collector.checkout_methods = plan.checkout_methods;
             // Establish the file lexical environment before visiting expressions so a
             // later declaration cannot make an earlier global-looking call resolve to
             // a built-in. This is collection from the already parsed Program, not a
@@ -72,9 +77,12 @@ fn extract_import_facts_with_plan_and_rhs_probe(
             collector.next_lexical_scope_id = 1;
             predeclare_program_value_bindings(&mut collector, program);
             collector.bounded_domains.value_binding_spans = bindings.unwrap_or_default();
-            if plan.query_chunk_proofs && !collector.bounded_domains.value_binding_spans.is_empty() {
+            if plan.query_chunk_proofs && !collector.bounded_domains.value_binding_spans.is_empty()
+            {
                 let domains = &mut collector.bounded_domains;
-                domains.sources.collect(program, &domains.value_binding_spans);
+                domains
+                    .sources
+                    .collect(program, &domains.value_binding_spans);
             }
             let local_type_names = local_type_declaration_names(program);
             collector

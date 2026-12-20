@@ -1,4 +1,4 @@
-/** Comment directives selectable by the forbidden-lint-suppressions check. */
+/** Comment and attribute directives selectable by the forbidden-lint-suppressions check. */
 export type ForbiddenLintSuppressionDirective =
   | "eslint-disable"
   | "eslint-disable-line"
@@ -7,7 +7,13 @@ export type ForbiddenLintSuppressionDirective =
   | "oxlint-disable-line"
   | "oxlint-disable-next-line"
   | "@ts-ignore"
-  | "@ts-expect-error";
+  | "@ts-expect-error"
+  | "#pragma warning disable"
+  | "SuppressMessage"
+  | "swiftlint:disable"
+  | "swiftlint:disable:this"
+  | "swiftlint:disable:next"
+  | "swiftlint:disable:previous";
 
 /** Options for the opt-in forbidden-lint-suppressions repository check. */
 export interface ForbiddenLintSuppressionsOptions {
@@ -17,7 +23,7 @@ export interface ForbiddenLintSuppressionsOptions {
   ruleIds?: string[];
   /** Literal forbidden lint rule identifier prefixes. Default: []. */
   rulePrefixes?: string[];
-  /** Defaults to all six eslint-disable/oxlint-disable forms; TypeScript directives are opt-in. */
+  /** Defaults to all twelve eslint-disable/oxlint-disable, C#, and Swift directives; TypeScript directives are opt-in. */
   directives?: ForbiddenLintSuppressionDirective[];
   /** Also reject selected lint directives with no rule identifiers. Default: false. */
   banBlanketDisable?: boolean;

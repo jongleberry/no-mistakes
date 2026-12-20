@@ -33,6 +33,7 @@ pub(crate) use no_mistakes_postgres_sql::schema;
 pub(crate) use no_mistakes_postgres_sql::source;
 pub(crate) mod sql_identifier_syntax;
 pub use annotation::{leading_query_annotation, sql_requires_query_annotation};
+pub use no_mistakes_postgres_engine::options::ExecutorSyntax;
 pub use no_mistakes_postgres_engine::statements;
 pub(crate) use no_mistakes_postgres_engine::types;
 pub(crate) use no_mistakes_postgres_sql::sql_include_policy;

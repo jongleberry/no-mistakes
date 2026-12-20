@@ -1,4 +1,4 @@
-use super::{resolve, ScopeVisitor};
+use super::ScopeVisitor;
 use crate::embedded::tags;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{CallExpression, Expression};
@@ -40,7 +40,7 @@ impl<'a> ScopeVisitor<'a> {
     pub(super) fn visit_head_call(&mut self, call: &CallExpression<'a>) {
         let effect = self.call_builder_effect(call);
         let before = (self.calls.len(), self.pending_calls.len());
-        resolve::record_executor_call(self, call);
+        self.record_configured_call(call);
         let arguments = self.begin_executor_arguments(call, before);
         let invocation = self.begin_argument_invocation(call);
         let exemptions = self.begin_safe_builder_arguments(call, &effect.0, None);

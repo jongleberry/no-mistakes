@@ -1,0 +1,15 @@
+version: 2
+rules:
+  - rule: forbidden-lint-suppressions
+    scope: repository
+    options:
+      files:
+        - 'src/Service.cs'
+        - 'src/Suppressed.cs'
+        - 'src/FileSuppressed.cs'
+        - 'Sources/App.swift'
+        - 'Sources/Suppressed.swift'
+        - 'Sources/FileSuppressed.swift'
+      ruleIds: ['CA1001', 'force_cast']
+      rulePrefixes: ['CA18', 'force_']
+      banBlanketDisable: true

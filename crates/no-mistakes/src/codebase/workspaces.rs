@@ -1,5 +1,4 @@
 use anyhow::Result;
-use globset::{GlobBuilder, GlobSetBuilder};
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
 

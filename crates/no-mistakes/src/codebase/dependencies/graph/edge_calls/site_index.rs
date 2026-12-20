@@ -58,18 +58,35 @@ impl DepGraph {
 }
 
 impl DepGraph {
+    pub(crate) fn failed_call_sources_at(
+        &self,
+        file: &std::path::Path,
+        offset: u32,
+    ) -> impl Iterator<Item = &std::path::PathBuf> {
+        self.call_prerequisites.calls.get(file).and_then(|sites| sites.get(&offset)).into_iter().flatten()
+    }
+
     pub(crate) fn failed_call_sources(&self, site: &ResolvedCallSite) -> impl Iterator<Item = &std::path::PathBuf> {
-        self.call_prerequisites.get(&site.file).and_then(|sites| sites.get(&site.offset)).into_iter().flatten()
+        self.failed_call_sources_at(&site.file, site.offset)
     }
 
     pub(crate) fn failed_call_sites(&self) -> impl Iterator<Item = &ResolvedCallSite> {
-        self.call_prerequisites.iter().flat_map(|(file, failures)| {
+        self.call_prerequisites.calls.iter().flat_map(|(file, failures)| {
             self.call_sites_in_file(file).iter().filter(move |site| {
                 failures
                     .get(&site.offset)
                     .is_some_and(|sources| !sources.is_empty())
             })
         })
+    }
+
+    pub(crate) fn failed_export_sources(
+        &self,
+        file: &std::path::Path,
+        export: &str,
+    ) -> impl Iterator<Item = &std::path::PathBuf> {
+        let key = (crate::codebase::ts_resolver::normalize_path(file), export.to_owned());
+        self.call_prerequisites.exports.get(&key).into_iter().flat_map(|sources| sources.iter())
     }
 }
 

@@ -21,6 +21,15 @@ mod project_facts;
 
 pub use no_mistakes_postgres_rules::held_client::RULE_ID;
 
+/// Collect checkout candidates once for all configured held-client rule instances.
+pub fn checkout_methods(config: &NoMistakesConfig) -> std::sync::Arc<[String]> {
+    config
+        .rule_applications(RULE_ID)
+        .iter()
+        .flat_map(|rule| rule.rule_options::<Options>().checkout_methods)
+        .collect()
+}
+
 pub(crate) fn validate_options(rule: &RuleDef) -> Result<()> {
     let options = rule.strict_rule_options::<Options>()?;
     compile_options(&options).map(drop)

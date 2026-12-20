@@ -57,16 +57,31 @@ fn accepted_shapes_keep_the_definite_finding_and_drop_the_advisory() {
 
 #[test]
 fn created_require_is_an_ordinary_require_selector() {
-    // For this rule `node:` specifiers are external, and the literal
-    // repository specifier is an ordinary unknown require selector attached
-    // to the module it names.
-    let report = report("create-require");
-    let advisories = report["advisories"].as_array().unwrap();
-    assert_eq!(advisories.len(), 1, "{report}");
-    let message = advisories[0]["message"].as_str().unwrap();
-    assert!(message.contains("tests/loader.test.mts:6"), "{report}");
-    assert!(message.contains("`../src/api.mjs`"), "{report}");
-    assert!(!message.contains("Shadowed"), "{report}");
+    assert!(advised("create-require").is_empty());
+    assert_eq!(targets("create-require"), ["value"]);
+    assert!(advised("literal-require").is_empty());
+    assert_eq!(targets("literal-require"), ["rules", "value"]);
+}
+
+#[test]
+fn require_calls_keep_receiver_uncertainty_and_safe_siblings() {
+    assert_eq!(targets("require-receivers"), ["safeSibling"]);
+    assert_eq!(
+        advised("require-receivers"),
+        ["src/consumer.cjs", "src/consumer.cjs"]
+    );
+}
+
+#[test]
+fn require_consumes_resolved_star_exports() {
+    assert_eq!(targets("require-stars"), ["sibling"]);
+    assert!(advised("require-stars").is_empty());
+}
+
+#[test]
+fn bound_and_inline_created_requires_select_their_properties() {
+    assert_eq!(targets("created-require-forms"), ["bound", "inline"]);
+    assert!(advised("created-require-forms").is_empty());
 }
 
 #[test]
@@ -177,6 +192,10 @@ fn importer_gaps_check_json_snapshot() {
         "commonjs-exports",
         "commonjs-exports-near-miss",
         "create-require",
+        "literal-require",
+        "require-receivers",
+        "require-stars",
+        "created-require-forms",
         "create-require-near-miss",
     ]
     .into_iter()

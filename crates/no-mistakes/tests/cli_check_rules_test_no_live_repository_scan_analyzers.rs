@@ -205,3 +205,61 @@ fn test_no_live_repository_scan_analyzer_unresolved_live_check_json_snapshot() {
     assert_eq!(source_lines(&strict["rules"], "unresolved root"), [line]);
     assert!(strict["advisories"].as_array().unwrap().is_empty());
 }
+
+#[test]
+fn test_no_live_repository_scan_bun_analyzers_check_json_snapshot() {
+    let root = crate::check_json_snapshot::rules_path(RULE, "bun-analyzers", "");
+    let report = crate::check_json_snapshot::assert_saved_fixture_report(
+        "test_no_live_repository_scan_bun_analyzers",
+        &[("configured", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let configured = &report["configured"]["report"];
+    let mut lines: Vec<_> = configured["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|finding| {
+            assert_eq!(finding["rule"], RULE);
+            assert_eq!(finding["target"], "analyzer subprocess");
+            finding["sourceLine"].as_str().unwrap().to_string()
+        })
+        .collect();
+    lines.sort();
+    assert_eq!(
+        lines,
+        [
+            "Bun.spawn([\"widget-audit\", \"check\"]);",
+            "Bun.spawn({ cmd: [\"widget-audit\", \"check\"] });",
+            "Bun.spawnSync([\"widget-audit\", \"check\"]);",
+            "Bun.spawnSync({ cmd: [\"widget-audit\", \"check\"], cwd: process.cwd() });",
+            "await Bun.$`widget-audit ${\"check\"} ${extraFlag}`;",
+            "await Bun.$`widget-audit check`;",
+            "await bunShell`widget-audit check`;",
+            "bunSpawn([\"widget-audit\", \"check\"]);",
+            "bunSpawnSync([\"widget-audit\", \"check\"]);",
+            "runSpawn([\"widget-audit\", \"check\"]);",
+            "runSpawnSync([\"widget-audit\", \"check\"]);",
+        ]
+    );
+    let advisories = configured["advisories"].as_array().unwrap();
+    assert!(advisories
+        .iter()
+        .any(|a| a["sourceLine"] == "Bun.spawn([\"widget-audit\", \"check\"], unknownOpts);"));
+    assert!(advisories
+        .iter()
+        .any(|a| a["sourceLine"] == "await Bun.$`widget-audit check`.cwd(unknownDir);"));
+    assert!(advisories.iter().any(|a| a["message"]
+        .as_str()
+        .is_some_and(|m| m.contains("UNWRITTEN_DIR"))));
+    assert!(advisories.iter().any(|a| a["message"]
+        .as_str()
+        .is_some_and(|m| m.contains("IMPORTED_UNWRITTEN_DIR"))));
+    assert!(advisories.iter().any(|a| a["message"]
+        .as_str()
+        .is_some_and(|m| m.contains("DEFAULT_UNWRITTEN_DIR"))));
+    assert!(!advisories
+        .iter()
+        .any(|a| a["sourceLine"] == "readdirSync(Bun.env.OWNED_DIR);"));
+}

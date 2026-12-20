@@ -1,0 +1,8 @@
+version: 2
+rules:
+  - rule: forbidden-lint-suppressions
+    scope: repository
+    options:
+      files: ['Sources/App.swift']
+      directives: ['swiftlint:disable:next']
+      ruleIds: ['force_cast', 'force_unwrapping']

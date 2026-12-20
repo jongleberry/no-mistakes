@@ -1230,5 +1230,58 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ],
       "warnings": []
     }
+  },
+  "roots": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "root.ts",
+          "line": 18,
+          "message": "root.ts:18: LOOKUP is not a closed set: exported root ROOT may have changed before the projection",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "return query(`SELECT id FROM a_votes WHERE ${found.column} = $1`, [1])",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "root.ts",
+          "line": 24,
+          "message": "root.ts:24: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (found.column = 'id')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "return query(`SELECT id FROM a_votes WHERE ${found.column} = $1`, [1])",
+          "target": "table:a_votes"
+        },
+        {
+          "file": "root.ts",
+          "line": 30,
+          "message": "root.ts:30: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (found.column = 'id')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "return query(`SELECT id FROM a_votes WHERE ${found.column} = $1`, [1])",
+          "target": "table:a_votes"
+        },
+        {
+          "file": "root.ts",
+          "line": 36,
+          "message": "root.ts:36: LATE is not a closed set: exported root SECOND may have changed before the projection",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "return query(`SELECT id FROM a_votes WHERE ${found.column} = $1`, [1])",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
+      "warnings": []
+    }
   }
 }

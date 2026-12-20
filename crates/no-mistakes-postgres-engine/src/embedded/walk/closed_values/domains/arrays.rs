@@ -124,12 +124,27 @@ impl ScopeVisitor<'_> {
         }
         uses.strings = strings;
         uses.visit_program(program);
+        // Capture direct exports before alias propagation also marks private
+        // roots whose rows are shared by a later export.
+        use oxc_span::GetSpan;
+        let exports = candidates
+            .iter()
+            .filter(|(name, ..)| domains.exported.contains(name))
+            .map(|(name, init, ..)| (name.clone(), init.span().end))
+            .collect();
         let unsafe_names = uses.finish(domains, spreads, &speculative);
         let mut vals = Vals::default();
         let mut derived_sets = FxHashSet::default();
         for candidate in candidates {
             if !unsafe_names.contains(&candidate.0) {
-                close(candidate, &mut vals, &mut derived_sets, source, domains);
+                close(
+                    candidate,
+                    &mut vals,
+                    &mut derived_sets,
+                    source,
+                    domains,
+                    &exports,
+                );
             }
         }
         domains.values = vals;

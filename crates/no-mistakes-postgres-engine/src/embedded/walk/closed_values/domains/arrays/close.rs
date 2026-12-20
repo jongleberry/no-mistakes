@@ -17,6 +17,7 @@ pub(super) fn close(
     derived_sets: &mut FxHashSet<String>,
     source: &str,
     domains: &mut Domains,
+    exports: &crate::fx::FxHashMap<String, u32>,
 ) {
     let array = match init {
         Expression::ArrayExpression(a) => Some(a),
@@ -33,7 +34,27 @@ pub(super) fn close(
                     if derived_sets.contains(id.name.as_str())))
             })
         });
-    match derived::expression_values(init, &Ctx::new(vals, source)) {
+    let ctx = Ctx::new(vals, source);
+    let evaluated = derived::expression_values(init, &ctx);
+    // Primitive copies stop aliasing the source but still depend on its
+    // values at the read. Report the first affected receiver in source order.
+    let effects = &domains.reassigned.effects;
+    if let Some((_, root)) = ctx
+        .receiver_reads()
+        .filter(|(read, root)| {
+            exports
+                .get(root)
+                .is_some_and(|end| end <= read && effects.range(*end..*read).next().is_some())
+        })
+        .min_by_key(|(read, _)| *read)
+    {
+        domains.reasons.insert(
+            name,
+            format!("exported root {root} may have changed before the projection"),
+        );
+        return;
+    }
+    match evaluated {
         // A spread of a derived set that kept stored rows takes the plain path,
         // which also checks a tuple annotation against them.
         Ok(values) if derived && !call && array.and_then(|a| rows(a, domains)).is_some() => {

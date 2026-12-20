@@ -23,6 +23,9 @@ fn opaque_remainders_keep_definite_prefix_violations_in_every_mode() {
         let _findings =
             check_with_files_sources_and_facts(&root, &config, &files, &sources, &facts).unwrap();
         let verdicts = facts.sql_verdicts();
-        assert!(verdicts.iter().any(|verdict| verdict.advisory) == (mode == "advise"));
+        assert_eq!(
+            verdicts.iter().any(|verdict| verdict.advisory),
+            mode == "advise"
+        );
     }
 }

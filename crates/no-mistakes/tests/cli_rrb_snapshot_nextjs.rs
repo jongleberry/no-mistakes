@@ -227,3 +227,27 @@ fn nextjs_no_interrupt_below_loading_partial_snapshot() {
     );
     assert_eq!(incomplete.as_array().unwrap().len(), 1);
 }
+
+#[test]
+fn nextjs_no_interrupt_below_loading_factory_snapshot() {
+    let reports = super::check_json_snapshot::assert_saved_fixture_report(
+        "nextjs_no_interrupt_below_loading_factory",
+        &[c(
+            "factory",
+            "nextjs-no-interrupt-below-loading-factory",
+            "check.yml",
+        )],
+        &[],
+        &[],
+    );
+    let incomplete = &reports["factory"]["report"]["incomplete"];
+    assert_eq!(
+        incomplete[0]["file"], "web/app/account/page.tsx",
+        "{incomplete}"
+    );
+    assert!(incomplete[0]["message"]
+        .as_str()
+        .unwrap()
+        .contains("makePage"));
+    assert_eq!(incomplete.as_array().unwrap().len(), 1);
+}

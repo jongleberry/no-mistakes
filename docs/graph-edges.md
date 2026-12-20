@@ -5,7 +5,12 @@ file in the request inventory, excluding the caller. Literal `{ eager: true }`
 uses `import`, while lazy loading uses `conditional-dynamic-import`. A lazy
 match contributes to test impact but does not prove that an entrypoint runs
 the matched module. Patterns resolve
-relative to the caller or from the project root for a leading slash. In a
+relative to the caller or from the project root for a leading slash.
+A literal `base` changes the starting directory for relative patterns,
+including exclusions. For example, `import.meta.glob("./*.ts", { base: "./routes" })`
+loads modules under `routes`. Patterns can name dot-prefixed files and directories
+explicitly, as in `./.content/*.ts`. Wildcards cannot match a leading dot
+unless `exhaustive: true` is set. In a
 literal array, exclusions beginning with `!` override every inclusion.
 A computed pattern makes the entire call a computed dynamic import with no
 guessed targets. See the [saved example](../fixtures/import-meta-glob/lazy.ts).

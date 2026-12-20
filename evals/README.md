@@ -5,7 +5,7 @@ Two suites share this directory. They answer one question each:
 - **Tool skill** (`plugins/no-mistakes/skills/no-mistakes`, 80 cases, 27 of them held out): does an
   agent reach for the skill on the questions it answers (and stay away from the
   ones it does not), and is the **plan** it writes better for having loaded it?
-- **Rules plugin** (`plugins/no-mistakes-rules`, 69 cases): does the topic skill
+- **Rules plugin** (`plugins/no-mistakes-rules`, 70 cases): does the topic skill
   load for ordinary work in its area, and does the answer follow the rule
   (write, review, and exception cases) when it does?
 

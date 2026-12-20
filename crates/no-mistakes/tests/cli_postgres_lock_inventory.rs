@@ -52,6 +52,7 @@ fn postgres_lock_inventory_check_json_snapshot() {
         "imported-helper",
         "imported-alternatives",
         "callbacks",
+        "registration",
     ]
     .map(|name| {
         let root = rules_path("postgres-lock-inventory", "fixture", name);

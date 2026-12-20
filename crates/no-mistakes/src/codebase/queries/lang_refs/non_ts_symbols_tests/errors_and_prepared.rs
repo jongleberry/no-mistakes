@@ -130,7 +130,7 @@ fn prepared_lang_entrypoints_match_standalone_queries() {
             .as_array()
             .unwrap()
             .len(),
-        2
+        3
     );
     assert!(
         crate::codebase::queries::call_sites::language_report_with_prepared(
@@ -161,4 +161,32 @@ fn prepared_lang_entrypoints_match_standalone_queries() {
         .unwrap()
         .is_none()
     );
+
+    let checkout_rel =
+        PathBuf::from("../../fixtures/lang-frontends/non-ts-symbols/rustpkg/src/greeter.rs");
+    let mut cwd_syms = symbol_args(&root, "rustpkg/src/greeter.rs");
+    cwd_syms.files = vec![checkout_rel.clone()];
+    assert_eq!(
+        super::super::symbols_json_with_prepared(&cwd_syms, ctx())
+            .unwrap()
+            .unwrap(),
+        symbols_json(&cwd_syms).unwrap().unwrap()
+    );
+
+    let mut cwd_impact = symbol_args(&root, "rustpkg/src/greeter.rs");
+    cwd_impact.files = vec![checkout_rel];
+    cwd_impact.mode = SymbolsMode::SignatureImpact;
+    cwd_impact.symbol = Some("format_greeting".to_string());
+    assert_eq!(
+        super::super::symbols_json_with_prepared(&cwd_impact, ctx())
+            .unwrap()
+            .unwrap(),
+        symbols_json(&cwd_impact).unwrap().unwrap()
+    );
+
+    let missing = symbol_args(&root, "rustpkg/src/does_not_exist.rs");
+    assert!(super::super::symbols_json_with_prepared(&missing, ctx())
+        .unwrap_err()
+        .to_string()
+        .contains("not a file:"));
 }

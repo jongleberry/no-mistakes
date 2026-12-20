@@ -82,3 +82,48 @@ fn is_rust_test_path(root: &Path, path: &Path) -> bool {
     rel.components()
         .any(|comp| comp.as_os_str().to_str() == Some("tests"))
 }
+
+pub(super) fn rust_re_exports_of(
+    facts: &Facts,
+    re_export_file: &Path,
+    source_file: &Path,
+    original_name: &str,
+) -> Vec<(String, u32)> {
+    let Facts::Lang(collected, project, _) = facts else {
+        return Vec::new();
+    };
+    let lang_facts = project(collected);
+    let (Some(file), Some(source)) = (
+        lang_facts.files.get(re_export_file),
+        lang_facts.files.get(source_file),
+    ) else {
+        return Vec::new();
+    };
+    let mut matches: Vec<(String, u32)> = file
+        .re_exports
+        .iter()
+        .filter(|item| {
+            item.original == original_name
+                && re_export_source_matches(item.source_module.as_deref(), source, lang_facts)
+        })
+        .map(|item| (item.exported.clone(), item.line))
+        .collect();
+    matches.sort();
+    matches.dedup();
+    matches
+}
+
+fn re_export_source_matches(
+    re_export_source: Option<&str>,
+    source: &crate::codebase::lang_frontends::LangFileFacts,
+    facts: &crate::codebase::lang_frontends::LangFactMap,
+) -> bool {
+    match (re_export_source, source.module.as_deref()) {
+        (Some(re_mod), Some(src_mod)) => {
+            re_mod == src_mod || re_mod.starts_with(&format!("{src_mod}."))
+        }
+        (None, None) => true,
+        (Some(re_mod), None) => !facts.files_by_module.contains_key(re_mod),
+        (None, Some(_)) => false,
+    }
+}

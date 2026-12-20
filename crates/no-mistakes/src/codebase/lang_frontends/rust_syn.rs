@@ -1,12 +1,15 @@
-use super::super::declaration_lines::DeclarationRecords;
-use proc_macro2::Ident;
-use syn::{ImplItem, Item, Path, UseTree, Visibility};
+use super::super::declaration_lines::{DeclarationRecords, ReExportAlias};
+use syn::{ImplItem, Item, Path, Visibility};
 
 #[path = "rust_syn_refs.rs"]
 mod refs;
+#[path = "rust_syn_use.rs"]
+mod use_exports;
+use use_exports::{collect_use_exports, record_ident as record};
 
 pub(super) struct RustSynFacts {
     pub declarations: DeclarationRecords,
+    pub re_exports: Vec<ReExportAlias>,
     pub references: Vec<String>,
     pub path_modules: Vec<String>,
 }
@@ -14,18 +17,25 @@ pub(super) struct RustSynFacts {
 pub(super) fn extract_rust_syn(source: &str, module: Option<&str>) -> Option<RustSynFacts> {
     let file = syn::parse_file(source).ok()?;
     let mut declarations = DeclarationRecords::new();
+    let mut re_exports = Vec::new();
     for item in &file.items {
-        collect_item_declaration(item, &mut declarations);
+        collect_item_declaration(item, module, &mut declarations, &mut re_exports);
     }
     let (references, path_modules) = refs::collect_references(&file, module);
     Some(RustSynFacts {
         declarations,
+        re_exports,
         references,
         path_modules,
     })
 }
 
-fn collect_item_declaration(item: &Item, out: &mut DeclarationRecords) {
+fn collect_item_declaration(
+    item: &Item,
+    module: Option<&str>,
+    out: &mut DeclarationRecords,
+    re_exports: &mut Vec<ReExportAlias>,
+) {
     match item {
         Item::Fn(item) if is_public(&item.vis) => record(out, &item.sig.ident, "function"),
         Item::Struct(item) if is_public(&item.vis) => record(out, &item.ident, "struct"),
@@ -39,15 +49,22 @@ fn collect_item_declaration(item: &Item, out: &mut DeclarationRecords) {
                 record(out, &item.ident, "module");
             }
             if let Some((_, items)) = &item.content {
+                let nested_mod = match module {
+                    Some(m) => format!("{m}.{}", item.ident),
+                    None => item.ident.to_string(),
+                };
                 for nested in items {
-                    collect_item_declaration(nested, out);
+                    collect_item_declaration(nested, Some(&nested_mod), out, re_exports);
                 }
             }
         }
         Item::Impl(item) if item.trait_.is_none() => {
             collect_impl_declarations(&item.items, out);
         }
-        Item::Use(item) if is_public(&item.vis) => collect_use_exports(&item.tree, None, out),
+        Item::Use(item) if is_public(&item.vis) => {
+            let mut prefix = Vec::new();
+            collect_use_exports(&item.tree, &mut prefix, module, out, re_exports);
+        }
         Item::Macro(item) if item.mac.path.is_ident("macro_rules") => {
             if let Some(ident) = &item.ident {
                 record(out, ident, "macro");
@@ -70,40 +87,6 @@ fn collect_impl_declarations(items: &[ImplItem], out: &mut DeclarationRecords) {
 
 fn is_public(vis: &Visibility) -> bool {
     !matches!(vis, Visibility::Inherited)
-}
-
-fn record(out: &mut DeclarationRecords, ident: &Ident, kind: &'static str) {
-    let line = ident.span().start().line as u32;
-    out.entry(ident.to_string())
-        .and_modify(|(prev_line, prev_kind)| {
-            if line < *prev_line {
-                *prev_line = line;
-                *prev_kind = kind;
-            }
-        })
-        .or_insert((line, kind));
-}
-
-fn collect_use_exports(tree: &UseTree, parent: Option<&Ident>, out: &mut DeclarationRecords) {
-    match tree {
-        UseTree::Name(name) => {
-            if name.ident == "self" {
-                if let Some(parent) = parent {
-                    record(out, parent, "re-export");
-                }
-            } else {
-                record(out, &name.ident, "re-export");
-            }
-        }
-        UseTree::Rename(rename) => record(out, &rename.rename, "re-export"),
-        UseTree::Path(path) => collect_use_exports(&path.tree, Some(&path.ident), out),
-        UseTree::Group(group) => {
-            for item in &group.items {
-                collect_use_exports(item, parent, out);
-            }
-        }
-        UseTree::Glob(_) => {}
-    }
 }
 
 pub(super) fn is_rust_keyword_or_primitive(ident: &str) -> bool {

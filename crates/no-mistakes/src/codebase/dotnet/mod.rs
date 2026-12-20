@@ -4,6 +4,7 @@ mod csharp;
 mod csharp_attributes;
 mod csharp_declarations;
 mod csharp_http;
+mod csharp_member_refs;
 mod csharp_strip;
 mod dependency_diff;
 mod dependency_fingerprint;

@@ -64,13 +64,19 @@ fn parse_rust_file(
     let module = src_root
         .as_ref()
         .and_then(|pkg| rust_module_from_path(pkg, path));
-    let (records, references, path_modules) =
+    let (records, re_exports, references, path_modules) =
         if let Some(parsed) = rust_syn::extract_rust_syn(&source, module.as_deref()) {
-            (parsed.declarations, parsed.references, parsed.path_modules)
+            (
+                parsed.declarations,
+                parsed.re_exports,
+                parsed.references,
+                parsed.path_modules,
+            )
         } else {
             let masked = super::syntax_mask::rust(&source);
             (
                 rust_fallback::fallback_declarations(&masked),
+                Vec::new(),
                 rust_fallback::fallback_references(&masked),
                 Vec::new(),
             )
@@ -85,6 +91,7 @@ fn parse_rust_file(
         declarations,
         declaration_lines,
         declaration_kinds,
+        re_exports,
         references,
         route_handlers: http::extract_http_routes(&text),
         http_calls: super::http_clients::extract_rust(&text),

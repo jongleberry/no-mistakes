@@ -78,14 +78,11 @@ pub(super) fn prepare_file_with_prepared(
     file: &Path,
     prepared: PreparedLangContext<'_>,
 ) -> Result<Option<View>> {
-    let corpus = Corpus::from_prepared(prepared);
-    let abs_file = crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(
-        corpus.root.as_path(),
-        file,
-    ));
-    let Some(kind) = frontend(&abs_file) else {
+    let Some(kind) = frontend(file) else {
         return Ok(None);
     };
+    let corpus = Corpus::from_prepared(prepared);
+    let abs_file = super::super::shared::resolve_input_file_checked(file, corpus.root.as_path())?;
     prepare_file_in_corpus(&corpus, &abs_file, kind).map(Some)
 }
 

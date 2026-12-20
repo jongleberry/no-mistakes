@@ -44,10 +44,8 @@ fn collect_signature_impact(
     let view = match prepared {
         Some(ctx) => {
             let corpus = Corpus::from_prepared(ctx);
-            let abs = crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(
-                corpus.root.as_path(),
-                file,
-            ));
+            let abs =
+                crate::codebase::queries::shared::resolve_input_file_checked(file, &corpus.root)?;
             load::prepare_file_in_corpus(&corpus, &abs, kind)?
         }
         None => load::prepare_file(file, args.root.as_deref(), args.config.as_deref())?
@@ -55,8 +53,7 @@ fn collect_signature_impact(
                 anyhow::anyhow!("pass only language files, or only TypeScript files, to symbols")
             })?,
     };
-    let unread = view.unread_files();
-    if let Some(first) = unread.first() {
+    if let Some(first) = view.unread_files().first() {
         bail!(
             "signature-impact could not analyze `{}`: could not read source file",
             load::rel(first, &view.root)
@@ -76,25 +73,39 @@ fn build_report(file: &Path, symbol: &str, view: &View) -> Result<SignatureImpac
         kind,
     };
     let via = vec![view.frontend().ref_edge_label()];
-    let direct_refs = view.reference_files(symbol);
     let mut exports = vec![definition.clone()];
     let mut caller_depths: BTreeMap<PathBuf, usize> = BTreeMap::new();
-    for path in &direct_refs {
-        caller_depths.insert(path.clone(), 1);
-    }
-    if view.frontend() == Frontend::Rust {
-        for path in &direct_refs {
-            if let Some((re_line, "re-export")) = view.declaration_info_in(path, symbol) {
+    let mut queue = VecDeque::from([(view.abs_file.clone(), symbol.to_string(), 0usize)]);
+    let mut visited = BTreeSet::from([(view.abs_file.clone(), symbol.to_string())]);
+    while let Some((current_file, current_name, depth)) = queue.pop_front() {
+        let refs = if depth == 0 {
+            view.reference_files(&current_name)
+        } else {
+            view.reference_files_from(&current_file, &current_name)
+        };
+        for path in refs.into_iter().filter(|p| p != &view.abs_file) {
+            caller_depths
+                .entry(path.clone())
+                .and_modify(|prev| *prev = (*prev).min(depth + 1))
+                .or_insert(depth + 1);
+            if view.frontend() != Frontend::Rust {
+                continue;
+            }
+            let aliases = super::view_meta::rust_re_exports_of(
+                &view.facts,
+                &path,
+                &current_file,
+                &current_name,
+            );
+            for (alias, re_line) in aliases {
                 exports.push(SymbolLocation {
-                    file: load::rel(path, &view.root),
-                    symbol: symbol.to_string(),
+                    file: load::rel(&path, &view.root),
+                    symbol: alias.clone(),
                     line: re_line,
                     kind: "re-export",
                 });
-                for re_ref in view.reference_files_from(path, symbol) {
-                    if re_ref != view.abs_file {
-                        caller_depths.entry(re_ref).or_insert(2);
-                    }
+                if visited.insert((path.clone(), alias.clone())) {
+                    queue.push_back((path.clone(), alias, depth + 1));
                 }
             }
         }

@@ -2,10 +2,8 @@ use super::load::{self, Corpus, PreparedLangContext};
 use super::signature_impact;
 use super::{ensure_list_mode, requests_language_file};
 use crate::cli::Format;
-use crate::codebase::queries::shared::resolve_targets;
+use crate::codebase::queries::shared::{resolve_input_files_checked, resolve_targets};
 use crate::codebase::symbols::{ExportKindArg, Include, SymbolsArgs, SymbolsMode};
-use crate::codebase::ts_resolver::normalize_path;
-use crate::config::resolve;
 use anyhow::{bail, Result};
 use is_terminal::IsTerminal;
 use serde::Serialize;
@@ -72,12 +70,7 @@ fn collect_with_prepared(
     let (corpus, abs_files) = match prepared {
         Some(ctx) => {
             let corpus = Corpus::from_prepared(ctx);
-            let root = corpus.root.clone();
-            let abs: Vec<_> = args
-                .files
-                .iter()
-                .map(|f| normalize_path(&resolve(&root, f)))
-                .collect();
+            let abs = resolve_input_files_checked(&args.files, corpus.root.as_path())?;
             (corpus, abs)
         }
         None => {

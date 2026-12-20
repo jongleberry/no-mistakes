@@ -6,7 +6,10 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
 
 mod targets;
-pub(crate) use targets::{resolve_targets, resolve_targets_with_session};
+pub(crate) use targets::{
+    resolve_input_file_checked, resolve_input_files_checked, resolve_targets,
+    resolve_targets_with_session,
+};
 
 /// Resolved root, tsconfig, and the single absolute target file. Shared setup
 /// for every lightweight query command so `--root`/`--tsconfig` fallback and

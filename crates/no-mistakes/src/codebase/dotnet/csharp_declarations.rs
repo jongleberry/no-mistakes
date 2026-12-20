@@ -1,10 +1,11 @@
 use crate::codebase::lang_frontends::declaration_lines::DeclarationRecords;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::ops::Range;
 use tree_sitter::{Node, Tree};
 
 pub(super) struct CSharpDeclarations {
     pub records: DeclarationRecords,
+    pub member_owners: BTreeMap<String, BTreeSet<String>>,
     pub masked_source: String,
 }
 
@@ -18,27 +19,25 @@ pub(super) fn parse_csharp_tree(source: &str) -> Tree {
         .expect("tree-sitter-c-sharp produces a syntax tree")
 }
 
+#[derive(Default)]
+struct DeclSink {
+    records: BTreeMap<String, (u8, u32, &'static str)>,
+    member_owners: BTreeMap<String, BTreeSet<String>>,
+    mask_ranges: Vec<Range<usize>>,
+}
+
 pub(super) fn extract_csharp_declarations(tree: &Tree, source: &str) -> CSharpDeclarations {
-    let mut records: BTreeMap<String, (u8, u32, &'static str)> = BTreeMap::new();
-    let mut mask_ranges: Vec<Range<usize>> = Vec::new();
+    let mut sink = DeclSink::default();
     let mut stack = vec![tree.root_node()];
 
     while let Some(node) = stack.pop() {
         if let Some((kind, priority, mask)) = classify_declaration(node, source) {
-            record_named(
-                node,
-                source,
-                kind,
-                priority,
-                mask,
-                &mut records,
-                &mut mask_ranges,
-            );
+            record_named(node, source, kind, priority, mask, &mut sink);
         } else if node.kind() == "field_declaration"
             && is_accessible(node, source)
             && has_modifier(node, source, "const")
         {
-            collect_const_declarators(node, source, &mut records, &mut mask_ranges);
+            collect_const_declarators(node, source, &mut sink);
         }
 
         let mut cursor = node.walk();
@@ -47,13 +46,15 @@ pub(super) fn extract_csharp_declarations(tree: &Tree, source: &str) -> CSharpDe
         }
     }
 
-    let records = records
+    let records = sink
+        .records
         .into_iter()
         .map(|(name, (_, line, kind))| (name, (line, kind)))
         .collect();
-    let masked_source = mask_ranges_in_source(source, &mask_ranges);
+    let masked_source = mask_ranges_in_source(source, &sink.mask_ranges);
     CSharpDeclarations {
         records,
+        member_owners: sink.member_owners,
         masked_source,
     }
 }
@@ -85,8 +86,7 @@ fn record_named(
     kind: &'static str,
     priority: u8,
     mask: bool,
-    records: &mut BTreeMap<String, (u8, u32, &'static str)>,
-    mask_ranges: &mut Vec<Range<usize>>,
+    sink: &mut DeclSink,
 ) {
     let Some(name_node) = node.child_by_field_name("name") else {
         return;
@@ -98,7 +98,7 @@ fn record_named(
         return;
     }
     let line = name_node.start_position().row as u32 + 1;
-    records
+    sink.records
         .entry(name.to_string())
         .and_modify(|(prev_prio, prev_line, prev_kind)| {
             if priority < *prev_prio || (priority == *prev_prio && line < *prev_line) {
@@ -108,17 +108,42 @@ fn record_named(
             }
         })
         .or_insert((priority, line, kind));
+    if priority == 1 {
+        if let Some(owner) = enclosing_type_name(node, source) {
+            sink.member_owners
+                .entry(name.to_string())
+                .or_default()
+                .insert(owner);
+        }
+    }
     if mask {
-        mask_ranges.push(range);
+        sink.mask_ranges.push(range);
     }
 }
 
-fn collect_const_declarators(
-    field_node: Node<'_>,
-    source: &str,
-    records: &mut BTreeMap<String, (u8, u32, &'static str)>,
-    mask_ranges: &mut Vec<Range<usize>>,
-) {
+fn enclosing_type_name(mut node: Node<'_>, source: &str) -> Option<String> {
+    while let Some(parent) = node.parent() {
+        if matches!(
+            parent.kind(),
+            "class_declaration"
+                | "struct_declaration"
+                | "interface_declaration"
+                | "record_declaration"
+        ) {
+            let name_node = parent.child_by_field_name("name")?;
+            let name = source[name_node.byte_range()]
+                .strip_prefix('@')
+                .unwrap_or(&source[name_node.byte_range()]);
+            if !name.is_empty() {
+                return Some(name.to_string());
+            }
+        }
+        node = parent;
+    }
+    None
+}
+
+fn collect_const_declarators(field_node: Node<'_>, source: &str, sink: &mut DeclSink) {
     let mut cursor = field_node.walk();
     for child in field_node.named_children(&mut cursor) {
         if child.kind() != "variable_declaration" {
@@ -127,7 +152,7 @@ fn collect_const_declarators(
         let mut decl_cursor = child.walk();
         for decl in child.named_children(&mut decl_cursor) {
             if decl.kind() == "variable_declarator" {
-                record_named(decl, source, "const", 1, true, records, mask_ranges);
+                record_named(decl, source, "const", 1, true, sink);
             }
         }
     }

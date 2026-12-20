@@ -62,7 +62,7 @@ fn rust_lowercase_refs_kinds_string_counter_cases_and_impact() {
         ],
     );
     assert_eq!(dead_row(&dead, "format_greeting")["referenced"], true);
-    assert_eq!(dead_row(&dead, "format_greeting")["importerCount"], 2);
+    assert_eq!(dead_row(&dead, "format_greeting")["importerCount"], 3);
     assert_eq!(dead_row(&dead, "unused_greeting")["referenced"], false);
     assert_eq!(dead_row(&dead, "string_only_fn")["referenced"], false);
     assert_eq!(dead_row(&dead, "new")["referenced"], true);
@@ -88,7 +88,14 @@ fn rust_lowercase_refs_kinds_string_counter_cases_and_impact() {
 
     let calls = call_val(&root, "rustpkg/src/greeter.rs", "format_greeting");
     let files = caller_files(&calls["callSites"]);
-    assert_eq!(files, vec!["rustpkg/src/lib.rs", "rustpkg/src/service.rs"]);
+    assert_eq!(
+        files,
+        vec![
+            "rustpkg/src/alias_api.rs",
+            "rustpkg/src/lib.rs",
+            "rustpkg/src/service.rs"
+        ]
+    );
     assert!(!files.contains(&"rustpkg/src/isolated.rs"));
     let greeter_calls = call_val(&root, "rustpkg/src/greeter.rs", "Greeter");
     assert!(!caller_files(&greeter_calls["callSites"]).contains(&"rustpkg/src/isolated.rs"));
@@ -101,15 +108,32 @@ fn rust_lowercase_refs_kinds_string_counter_cases_and_impact() {
 
     let impact = impact_val(&root, "rustpkg/src/greeter.rs", "format_greeting");
     assert_eq!(impact["definition"]["kind"], "function");
-    assert!(impact["exports"]
+    let exports = impact["exports"].as_array().unwrap();
+    assert!(exports
+        .iter()
+        .any(|e| e["file"] == "rustpkg/src/lib.rs" && e["kind"] == "re-export"));
+    assert!(exports.iter().any(|e| {
+        e["file"] == "rustpkg/src/alias_api.rs"
+            && e["symbol"] == "greet"
+            && e["kind"] == "re-export"
+    }));
+    assert!(!exports.iter().any(|e| e["symbol"] == "unrelated_greet"));
+    let prod = caller_files(&impact["productionCallers"]);
+    assert_eq!(
+        prod,
+        vec![
+            "rustpkg/src/alias_api.rs",
+            "rustpkg/src/lib.rs",
+            "rustpkg/src/service.rs",
+            "rustpkg/src/alias_caller.rs"
+        ]
+    );
+    assert!(!prod.contains(&"rustpkg/src/unrelated_alias_caller.rs"));
+    assert!(impact["productionCallers"]
         .as_array()
         .unwrap()
         .iter()
-        .any(|e| e["file"] == "rustpkg/src/lib.rs" && e["kind"] == "re-export"));
-    assert_eq!(
-        caller_files(&impact["productionCallers"]),
-        vec!["rustpkg/src/lib.rs", "rustpkg/src/service.rs"]
-    );
+        .any(|c| c["file"] == "rustpkg/src/alias_caller.rs" && c["depth"] == 2));
     assert_eq!(
         caller_files(&impact["suggestedTests"]),
         vec!["rustpkg/tests/service_test.rs"]

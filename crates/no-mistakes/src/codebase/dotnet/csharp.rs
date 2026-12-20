@@ -8,6 +8,7 @@ use super::{
     csharp_attributes::collect_attribute_flags_from_tree,
     csharp_declarations::{extract_csharp_declarations, parse_csharp_tree},
     csharp_http,
+    csharp_member_refs::extract_csharp_member_refs,
     csharp_strip::{strip_comments_and_strings, strip_comments_keep_strings},
     DotnetFileFacts,
 };
@@ -25,6 +26,8 @@ pub(crate) fn parse_csharp_file_with_sources(
     let (declarations, declaration_lines, declaration_kinds) =
         unzip_declaration_records(csharp_decls.records);
     let refs_source = strip_comments_and_strings(&csharp_decls.masked_source);
+    let references = extract_references(&refs_source);
+    let member_refs = extract_csharp_member_refs(&tree, &source, &references);
     let attributes = collect_attribute_flags_from_tree(&tree, &source);
     let mut file = DotnetFileFacts {
         path: path.to_path_buf(),
@@ -35,7 +38,9 @@ pub(crate) fn parse_csharp_file_with_sources(
         declarations,
         declaration_lines,
         declaration_kinds,
-        references: extract_references(&refs_source),
+        member_owners: csharp_decls.member_owners,
+        member_refs,
+        references,
         has_test_methods: false,
         test_classes: Default::default(),
         filter_blocker: attributes.filter_blocker,

@@ -1,7 +1,11 @@
+pub mod alias_api;
+pub mod alias_caller;
 pub mod greeter;
-pub mod macro_caller;
-pub mod service;
 pub mod isolated;
+pub mod macro_caller;
+pub mod other_source;
+pub mod service;
+pub mod unrelated_alias_caller;
 
 pub use crate::greeter::format_greeting;
 

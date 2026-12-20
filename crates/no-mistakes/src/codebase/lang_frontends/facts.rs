@@ -11,6 +11,7 @@ pub(crate) struct LangFileFacts {
     pub declarations: Vec<String>,
     pub declaration_lines: Vec<u32>,
     pub declaration_kinds: Vec<&'static str>,
+    pub re_exports: Vec<super::declaration_lines::ReExportAlias>,
     pub references: Vec<String>,
     pub route_handlers: Vec<(String, String)>,
     pub http_calls: Vec<String>,

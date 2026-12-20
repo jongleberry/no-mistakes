@@ -148,14 +148,35 @@ fn dotnet_name_files(
     if !targets.contains(declaration) {
         return sources;
     }
-    let candidates: Box<dyn Iterator<Item = &crate::codebase::dotnet::DotnetFileFacts>> =
-        if facts.declarations.contains_key(name) {
-            Box::new(linked.iter().filter_map(|path| facts.files.get(path)))
-        } else {
-            Box::new(facts.files.values())
-        };
-    for file in candidates {
-        if file.path == declaration || !file.references.iter().any(|item| item == name) {
+    let is_type_decl = facts
+        .declarations
+        .get(name)
+        .is_some_and(|paths| paths.contains(declaration));
+    if is_type_decl {
+        for file in linked.iter().filter_map(|path| facts.files.get(path)) {
+            if file.path == declaration || !file.references.iter().any(|item| item == name) {
+                continue;
+            }
+            let allowed = dotnet_file_scope(facts, file);
+            if scoped_dotnet_target_files(facts, targets, &allowed).contains(declaration) {
+                sources.insert(file.path.clone());
+            }
+        }
+        return sources;
+    }
+    let Some(owners) = facts
+        .files
+        .get(declaration)
+        .and_then(|file| file.member_owners.get(name))
+    else {
+        return sources;
+    };
+    for file in facts.files.values() {
+        if file.path == declaration
+            || !owners
+                .iter()
+                .any(|owner| file.member_refs.contains(&(owner.clone(), name.to_string())))
+        {
             continue;
         }
         let allowed = dotnet_file_scope(facts, file);

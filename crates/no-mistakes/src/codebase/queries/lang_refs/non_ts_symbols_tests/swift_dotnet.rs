@@ -1,5 +1,6 @@
 use super::{
-    caller_files, dead_row, dead_val, export_kind, export_names, impact_val, root, symbols_val,
+    call_val, caller_files, dead_row, dead_val, export_kind, export_names, impact_val, root,
+    symbols_val,
 };
 use crate::codebase::symbols::ExportKindArg;
 
@@ -108,5 +109,29 @@ fn dotnet_kinds_members_private_exclusion_string_mask_and_impact() {
     assert_eq!(
         caller_files(&impact["suggestedTests"]),
         vec!["dotnet/App.Tests/GreeterTests.cs"]
+    );
+
+    let a_dead = dead_val(&root, "dotnet/App/RunnerA.cs", &["Run"]);
+    assert_eq!(dead_row(&a_dead, "Run")["referenced"], false);
+    assert_eq!(dead_row(&a_dead, "Run")["importerCount"], 0);
+    assert!(call_val(&root, "dotnet/App/RunnerA.cs", "Run")["callSites"]
+        .as_array()
+        .unwrap()
+        .is_empty());
+    assert!(
+        caller_files(&impact_val(&root, "dotnet/App/RunnerA.cs", "Run")["productionCallers"])
+            .is_empty()
+    );
+
+    let b_dead = dead_val(&root, "dotnet/App/RunnerB.cs", &["Run"]);
+    assert_eq!(dead_row(&b_dead, "Run")["referenced"], true);
+    assert_eq!(dead_row(&b_dead, "Run")["importerCount"], 1);
+    assert_eq!(
+        caller_files(&call_val(&root, "dotnet/App/RunnerB.cs", "Run")["callSites"]),
+        vec!["dotnet/App/RunnerCaller.cs"]
+    );
+    assert_eq!(
+        caller_files(&impact_val(&root, "dotnet/App/RunnerB.cs", "Run")["productionCallers"]),
+        vec!["dotnet/App/RunnerCaller.cs"]
     );
 }

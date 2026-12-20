@@ -17,7 +17,7 @@ pub(super) struct View {
     pub sources: Arc<SourceStore>,
     pub abs_file: PathBuf,
     frontend: Frontend,
-    facts: Facts,
+    pub(super) facts: Facts,
     linked_sources: OnceCell<BTreeSet<PathBuf>>,
 }
 

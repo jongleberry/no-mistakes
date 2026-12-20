@@ -40,6 +40,8 @@ pub(crate) struct DotnetFileFacts {
     pub declarations: Vec<String>,
     pub declaration_lines: Vec<u32>,
     pub declaration_kinds: Vec<&'static str>,
+    pub member_owners: BTreeMap<String, BTreeSet<String>>,
+    pub member_refs: BTreeSet<(String, String)>,
     pub references: Vec<String>,
     pub has_test_methods: bool,
     pub test_classes: BTreeSet<String>,

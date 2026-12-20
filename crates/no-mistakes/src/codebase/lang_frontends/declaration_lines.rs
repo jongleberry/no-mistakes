@@ -4,6 +4,14 @@ use std::collections::BTreeMap;
 pub(crate) type DeclarationLines = BTreeMap<String, u32>;
 pub(crate) type DeclarationRecords = BTreeMap<String, (u32, &'static str)>;
 
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct ReExportAlias {
+    pub exported: String,
+    pub original: String,
+    pub source_module: Option<String>,
+    pub line: u32,
+}
+
 pub(crate) fn named_declarations(source: &str, pattern: &Regex) -> DeclarationLines {
     declaration_lines(source, declaration_matches(source, pattern))
 }

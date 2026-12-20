@@ -25,7 +25,7 @@ fn mixed_batch_reuses_language_extractions_and_guards_effects() {
     assert_eq!(batch[8]["callSites"].as_array().unwrap().len(), 1);
     assert_eq!(
         counts[0],
-        Some(7),
+        Some(11),
         "rust files must be extracted once per batch"
     );
     assert_eq!(
@@ -35,7 +35,7 @@ fn mixed_batch_reuses_language_extractions_and_guards_effects() {
     );
     assert_eq!(
         counts[2],
-        Some(3),
+        Some(6),
         "dotnet files must be extracted once per batch"
     );
 
@@ -74,4 +74,32 @@ fn unsupported_language_signature_impact_fails_in_analyze_project() {
     .reason;
     assert!(err.contains("signature-impact"), "{err}");
     assert!(err.contains("python"), "{err}");
+}
+
+#[test]
+fn batched_symbols_and_signature_impact_accept_checkout_relative_paths() {
+    let root = non_ts_symbols_root();
+    let cwd_rel = "../../fixtures/lang-frontends/non-ts-symbols/rustpkg/src/greeter.rs";
+    let (batch, _) = non_ts_batch_reports(
+        &root,
+        json!([
+            { "type": "symbols", "files": [cwd_rel], "kinds": ["function"] },
+            { "type": "symbols", "files": [cwd_rel], "mode": "signature-impact", "symbol": "format_greeting" },
+        ]),
+    );
+    assert_eq!(batch[0]["roots"], json!([cwd_rel]));
+    assert_eq!(batch[0]["files"][0]["path"], "rustpkg/src/greeter.rs");
+    assert_eq!(batch[1]["roots"], json!([format!("{cwd_rel}#format_greeting")]));
+    assert_eq!(batch[1]["definition"]["file"], "rustpkg/src/greeter.rs");
+
+    let missing_err = analyze_project_json_impl(crate::options::test_json_arg(
+        json!({
+            "root": &root,
+            "reports": [{ "type": "symbols", "files": ["rustpkg/src/does_not_exist.rs"] }],
+        })
+        .to_string(),
+    ))
+    .unwrap_err()
+    .reason;
+    assert!(missing_err.contains("not a file:"), "{missing_err}");
 }

@@ -167,7 +167,7 @@ impl Links {
         if let Some(p) = cb.params.items.first() {
             for id in p.pattern.get_binding_identifiers() {
                 if let Some(sym) = id.symbol_id.get() {
-                    locals.push((sym, array.element().binding(&p.pattern, sym)))
+                    locals.push((sym, array.element().binding(&p.pattern, sym)));
                 }
             }
         }

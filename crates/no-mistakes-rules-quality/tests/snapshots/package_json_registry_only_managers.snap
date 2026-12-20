@@ -1,0 +1,500 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "bun_fail": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "bun.lock",
+          "line": 1,
+          "message": "bun.lock: package \"dir-dep\" has a non-registry resolution (directory) — only npm registry packages are permitted",
+          "rule": "package-json-registry-only",
+          "sourceLine": "{"
+        },
+        {
+          "file": "bun.lock",
+          "line": 1,
+          "message": "bun.lock: package \"git-dep\" has a non-registry resolution (git) — only npm registry packages are permitted",
+          "rule": "package-json-registry-only",
+          "sourceLine": "{"
+        },
+        {
+          "file": "bun.lock",
+          "line": 1,
+          "message": "bun.lock: package \"link-dep\" has a non-registry resolution (link) — only npm registry packages are permitted",
+          "rule": "package-json-registry-only",
+          "sourceLine": "{"
+        },
+        {
+          "file": "bun.lock",
+          "line": 1,
+          "message": "bun.lock: package \"portal-dep\" has a non-registry resolution (portal) — only npm registry packages are permitted",
+          "rule": "package-json-registry-only",
+          "sourceLine": "{"
+        },
+        {
+          "file": "bun.lock",
+          "line": 1,
+          "message": "bun.lock: package \"tar-dep\" has a non-registry resolution (tarball) — only npm registry packages are permitted",
+          "rule": "package-json-registry-only",
+          "sourceLine": "{"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "package-json-registry-only"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "bun_lockb": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "bun.lockb",
+          "line": 1,
+          "message": "bun.lockb: bun lockfile is a binary bun.lockb file that cannot be parsed; migrate to text bun.lock",
+          "rule": "package-json-registry-only",
+          "sourceLine": "binary-bun-lockb-placeholder",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "package-json-registry-only"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "bun_malformed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "bun.lock",
+          "line": 1,
+          "message": "bun.lock: bun lockfile is missing `packages` object",
+          "rule": "package-json-registry-only",
+          "sourceLine": "{ \"lockfileVersion\": 1, \"packages\": \"not-an-object\" }",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "package-json-registry-only"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "bun_pass": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "custom_format_override": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "custom.lock",
+          "line": 1,
+          "message": "custom.lock: package \"tar-dep\" has a non-registry resolution (tarball) — only npm registry packages are permitted",
+          "rule": "package-json-registry-only",
+          "sourceLine": "{"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "package-json-registry-only"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "npm_fail": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "package-lock.json",
+          "line": 1,
+          "message": "package-lock.json: package \"git-dep@1.0.0\" has a non-registry resolution (git) — only npm registry packages are permitted",
+          "rule": "package-json-registry-only",
+          "sourceLine": "{"
+        },
+        {
+          "file": "package-lock.json",
+          "line": 1,
+          "message": "package-lock.json: package \"local-dir\" has a non-registry resolution (directory) — only npm registry packages are permitted",
+          "rule": "package-json-registry-only",
+          "sourceLine": "{"
+        },
+        {
+          "file": "package-lock.json",
+          "line": 1,
+          "message": "package-lock.json: package \"local-tar@0.2.0\" has a non-registry resolution (tarball) — only npm registry packages are permitted",
+          "rule": "package-json-registry-only",
+          "sourceLine": "{"
+        },
+        {
+          "file": "package-lock.json",
+          "line": 1,
+          "message": "package-lock.json: package \"no-origin@0.3.0\" has a non-registry resolution (directory) — only npm registry packages are permitted",
+          "rule": "package-json-registry-only",
+          "sourceLine": "{"
+        },
+        {
+          "file": "package-lock.json",
+          "line": 1,
+          "message": "package-lock.json: package \"tar-dep@2.0.0\" has a non-registry resolution (tarball) — only npm registry packages are permitted",
+          "rule": "package-json-registry-only",
+          "sourceLine": "{"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "package-json-registry-only"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "npm_malformed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "package-lock.json",
+          "line": 1,
+          "message": "package-lock.json: npm lockfile could not be parsed: key must be a string at line 1 column 3",
+          "rule": "package-json-registry-only",
+          "sourceLine": "{ not valid json",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "package-json-registry-only"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "npm_pass": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "npm_unsupported_version": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "package-lock.json",
+          "line": 1,
+          "message": "package-lock.json: npm lockfile uses unsupported lockfileVersion 9",
+          "rule": "package-json-registry-only",
+          "sourceLine": "{",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "package-json-registry-only"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "npm_v1_fail": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "package-lock.json",
+          "line": 1,
+          "message": "package-lock.json: package \"git-dep@git+https://example.com/acme/git-dep.git#1234\" has a non-registry resolution (git) — only npm registry packages are permitted",
+          "rule": "package-json-registry-only",
+          "sourceLine": "{"
+        },
+        {
+          "file": "package-lock.json",
+          "line": 1,
+          "message": "package-lock.json: package \"nested-tar@1.0.0\" has a non-registry resolution (tarball) — only npm registry packages are permitted",
+          "rule": "package-json-registry-only",
+          "sourceLine": "{"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "package-json-registry-only"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unsupported_basename": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Cargo.lock",
+          "line": 1,
+          "message": "Cargo.lock: lockfile has unsupported lockfile format `Cargo.lock`; supported basenames are pnpm-lock.yaml, package-lock.json, npm-shrinkwrap.json, yarn.lock, and bun.lock (or set options.lockfileFormat)",
+          "rule": "package-json-registry-only",
+          "sourceLine": "version = 4",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "package-json-registry-only"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "yarn_berry_fail": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "yarn.lock",
+          "line": 1,
+          "message": "yarn.lock: package \"dir-dep\" has a non-registry resolution (directory) — only npm registry packages are permitted",
+          "rule": "package-json-registry-only",
+          "sourceLine": "__metadata:"
+        },
+        {
+          "file": "yarn.lock",
+          "line": 1,
+          "message": "yarn.lock: package \"git-dep\" has a non-registry resolution (git) — only npm registry packages are permitted",
+          "rule": "package-json-registry-only",
+          "sourceLine": "__metadata:"
+        },
+        {
+          "file": "yarn.lock",
+          "line": 1,
+          "message": "yarn.lock: package \"link-dep\" has a non-registry resolution (link) — only npm registry packages are permitted",
+          "rule": "package-json-registry-only",
+          "sourceLine": "__metadata:"
+        },
+        {
+          "file": "yarn.lock",
+          "line": 1,
+          "message": "yarn.lock: package \"patched-dep\" has a non-registry resolution (patch) — only npm registry packages are permitted",
+          "rule": "package-json-registry-only",
+          "sourceLine": "__metadata:"
+        },
+        {
+          "file": "yarn.lock",
+          "line": 1,
+          "message": "yarn.lock: package \"portal-dep\" has a non-registry resolution (portal) — only npm registry packages are permitted",
+          "rule": "package-json-registry-only",
+          "sourceLine": "__metadata:"
+        },
+        {
+          "file": "yarn.lock",
+          "line": 1,
+          "message": "yarn.lock: package \"tar-dep\" has a non-registry resolution (tarball) — only npm registry packages are permitted",
+          "rule": "package-json-registry-only",
+          "sourceLine": "__metadata:"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "package-json-registry-only"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "yarn_berry_pass": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "yarn_classic_fail": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "yarn.lock",
+          "line": 1,
+          "message": "yarn.lock: package \"git-dep@1.0.0\" has a non-registry resolution (git) — only npm registry packages are permitted",
+          "rule": "package-json-registry-only",
+          "sourceLine": "# yarn lockfile v1"
+        },
+        {
+          "file": "yarn.lock",
+          "line": 1,
+          "message": "yarn.lock: package \"tar-dep@2.0.0\" has a non-registry resolution (tarball) — only npm registry packages are permitted",
+          "rule": "package-json-registry-only",
+          "sourceLine": "# yarn lockfile v1"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "package-json-registry-only"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "yarn_classic_pass": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "yarn_malformed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "yarn.lock",
+          "line": 1,
+          "message": "yarn.lock: yarn lockfile could not be parsed: did not find expected ',' or ']' at line 3 column 1, while parsing a flow sequence at line 2 column 12",
+          "rule": "package-json-registry-only",
+          "sourceLine": "__metadata:",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "package-json-registry-only"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

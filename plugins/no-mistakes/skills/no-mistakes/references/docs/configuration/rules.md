@@ -717,7 +717,7 @@ expressions and `options.excludePaths` for excluded files; unresolved arguments
 or unlisted expressions follow `options.unanalyzable`.
 
 Use [`dependency-license-policy`](../../rules/dependency-license-policy.md) to
-evaluate a local `pnpm licenses list --json` report at `options.inputPath`
+evaluate a local dependency license report at `options.inputPath` (format selected via `options.inputFormat`: `pnpm`, `npm-query`, `yarn-table`, or `cyclonedx`)
 against `options.deniedLicenseIds`, `options.deniedLicensePrefixes`,
 `options.licenseAliases`, and reasoned `options.exceptions`, with
 `options.reportStaleExceptions` (default `true`). Enable

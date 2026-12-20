@@ -134,7 +134,7 @@ fn url_path(raw: &str) -> &str {
     raw.split_once(['?', '#']).map_or(raw, |(path, _)| path)
 }
 
-fn is_tarball_path(raw: &str) -> bool {
+pub(super) fn is_tarball_path(raw: &str) -> bool {
     let path = url_path(raw).to_ascii_lowercase();
     path.ends_with(".tgz") || path.ends_with(".tar.gz") || path.ends_with(".tar")
 }
@@ -143,7 +143,7 @@ fn is_git_path(raw: &str) -> bool {
     url_path(raw).to_ascii_lowercase().ends_with(".git")
 }
 
-fn has_scheme_prefix(value: &str) -> bool {
+pub(super) fn has_scheme_prefix(value: &str) -> bool {
     let Some((scheme, _)) = value.split_once(':') else {
         return false;
     };
@@ -157,7 +157,7 @@ fn has_scheme_prefix(value: &str) -> bool {
             .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'+' | b'-' | b'.'))
 }
 
-fn strip_prefix_ignore_case<'a>(value: &'a str, prefix: &str) -> Option<&'a str> {
+pub(super) fn strip_prefix_ignore_case<'a>(value: &'a str, prefix: &str) -> Option<&'a str> {
     let head = value.get(..prefix.len())?;
     head.eq_ignore_ascii_case(prefix)
         .then(|| &value[prefix.len()..])

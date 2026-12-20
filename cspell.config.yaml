@@ -68,6 +68,7 @@ words:
   - citext
   - conrelid
   - cooldown
+  - cyclonedx
   - dedup
   - dlx
   - defmodule
@@ -99,6 +100,7 @@ words:
   - funcs
   - gitignore
   - swiftlint
+  - syft
   - glibc
   - globset
   - brod

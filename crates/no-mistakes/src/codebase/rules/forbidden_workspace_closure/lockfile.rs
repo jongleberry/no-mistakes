@@ -1,51 +1,86 @@
 use super::{Dependency, PackageNode, RULE_ID};
+use crate::codebase::lockfile::policy::{
+    resolve_js_lockfile_format, FormatResolutionError, JsLockfileFormat,
+};
 use crate::codebase::ts_source::relative_slash_path;
 use crate::codebase::workspaces;
-use std::collections::{BTreeMap, BTreeSet, VecDeque};
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
+mod bfs;
 mod dependency_type;
 mod importer_cache;
+mod manager_nodes;
 mod path_alias;
 mod paths;
 pub(super) use importer_cache::LockfileImporterCache;
 use importer_cache::ParsedImporters;
-use paths::{absolute_lockfile_path, importer_key};
+use paths::absolute_lockfile_path;
 pub(super) use paths::{base_root, normalize_importer_path};
+
+pub(super) struct LockfileTarget<'a> {
+    pub(super) base: &'a Path,
+    pub(super) path: &'a Path,
+    pub(super) format: Option<JsLockfileFormat>,
+}
 
 pub(super) fn lockfile_nodes(
     root: &Path,
-    lockfile_base: &Path,
-    lockfile: &Path,
+    target: LockfileTarget<'_>,
     workspace: &workspaces::WorkspaceMap,
     manifest_nodes: &BTreeMap<String, PackageNode>,
     importer_cache: &LockfileImporterCache,
     request: (&[&str], &[String], &crate::codebase::ts_source::SourceStore),
 ) -> std::result::Result<BTreeMap<String, PackageNode>, String> {
+    let LockfileTarget {
+        base: lockfile_base,
+        path: lockfile,
+        format: explicit_format,
+    } = target;
     let (dependency_types, start_packages, sources) = request;
-    if lockfile.file_name().and_then(|name| name.to_str()) != Some("pnpm-lock.yaml") {
-        return Err(format!(
-            "{RULE_ID}: lockfile currently supports pnpm-lock.yaml only"
-        ));
-    }
+    let basename = lockfile.file_name().and_then(|name| name.to_str());
+    let format = match resolve_js_lockfile_format(basename, explicit_format) {
+        Ok(format) => format,
+        Err(FormatResolutionError::BinaryBunLock) => {
+            return Err(format!(
+                "{RULE_ID}: lockfile uses binary bun.lockb format, which cannot be parsed; migrate to text bun.lock"
+            ));
+        }
+        Err(FormatResolutionError::Unsupported(name)) => {
+            return Err(format!(
+                "{RULE_ID}: lockfile format `{name}` is unsupported; supported basenames are pnpm-lock.yaml, package-lock.json, npm-shrinkwrap.json, yarn.lock, and bun.lock (or set options.lockfileFormat)"
+            ));
+        }
+    };
     let dependency_types = dependency_type::validate(dependency_types)?;
     let lockfile_path = absolute_lockfile_path(root, lockfile_base, lockfile);
     let lockfile_root = lockfile_path.parent().unwrap_or(root);
     let rel_lockfile = relative_slash_path(root, &lockfile_path);
-    let parsed = importer_cache.get_or_compute(&lockfile_path, || {
+    let parsed = importer_cache.get_or_compute(&lockfile_path, format, || {
         let content = sources
             .read_path(&lockfile_path)
             .map_err(|error| error.to_string())?;
-        importer_cache::parse_importer_content(&content)
+        importer_cache::parse_manager_importer_content(format, &content)
     });
-    let parsed = parsed.as_ref().as_ref().map_err(|error| {
-        format!(
-            "{RULE_ID}: could not read lockfile {}: {error}",
-            relative_slash_path(root, &lockfile_path)
-        )
-    })?;
+    let parsed = parsed
+        .as_ref()
+        .as_ref()
+        .map_err(|error| format!("{RULE_ID}: could not read lockfile {rel_lockfile}: {error}"))?;
+    if format != JsLockfileFormat::Pnpm {
+        return manager_nodes::build_manager_nodes(
+            parsed,
+            &rel_lockfile,
+            lockfile_root,
+            workspace,
+            manifest_nodes,
+            &dependency_types,
+            start_packages,
+        );
+    }
     let importers = match parsed {
-        ParsedImporters::Malformed => {
+        ParsedImporters::Malformed
+        | ParsedImporters::ManagerLoaded(_)
+        | ParsedImporters::ManagerError(_) => {
             return Err(format!(
                 "{RULE_ID}: lockfile {rel_lockfile} could not be parsed"
             ));
@@ -62,58 +97,26 @@ pub(super) fn lockfile_nodes(
     };
     if importers.is_empty() {
         return Err(format!(
-            "{RULE_ID}: lockfile {} has no pnpm importers",
-            relative_slash_path(root, &lockfile_path)
+            "{RULE_ID}: lockfile {rel_lockfile} has no pnpm importers"
         ));
     }
-    let package_by_name: BTreeMap<String, _> = workspace
-        .packages
-        .iter()
-        .map(|package| (package.name.clone(), package))
-        .collect();
-    let workspace_names: BTreeSet<String> = package_by_name.keys().cloned().collect();
-    let package_by_dir: BTreeMap<PathBuf, String> = workspace
-        .packages
-        .iter()
-        .map(|package| (package.dir.clone(), package.name.clone()))
-        .collect();
-    let mut nodes = BTreeMap::new();
-    let mut queued = BTreeSet::new();
-    let mut queue = VecDeque::new();
-    for package in start_packages {
-        if manifest_nodes.contains_key(package) && queued.insert(package.clone()) {
-            queue.push_back(package.clone());
-        }
-    }
-    while let Some(package_name) = queue.pop_front() {
-        let package = package_by_name[&package_name];
-        let importer_key = importer_key(lockfile_root, &package.dir);
-        let Some(importer) = importers.get(&importer_key) else {
-            return Err(format!(
-                "{RULE_ID}: lockfile is missing importer for workspace package '{}'",
-                package.name
-            ));
-        };
-        let manifest = package.dir.join("package.json");
-        let deps = lockfile_dependencies(
-            lockfile_root,
-            importer,
-            &package_by_dir,
-            &workspace_names,
-            &manifest_nodes[&package_name],
-            &dependency_types,
-        );
-        for dep in &deps {
-            let Some(workspace_dep) = dep.workspace_name.as_ref() else {
-                continue;
-            };
-            if workspace_names.contains(workspace_dep) && queued.insert(workspace_dep.clone()) {
-                queue.push_back(workspace_dep.clone());
-            }
-        }
-        nodes.insert(package_name, PackageNode { manifest, deps });
-    }
-    Ok(nodes)
+    bfs::build_nodes(
+        lockfile_root,
+        importers,
+        workspace,
+        manifest_nodes,
+        start_packages,
+        |importer, package_by_dir, workspace_names, manifest_node| {
+            lockfile_dependencies(
+                lockfile_root,
+                importer,
+                package_by_dir,
+                workspace_names,
+                manifest_node,
+                &dependency_types,
+            )
+        },
+    )
 }
 
 fn lockfile_dependencies(
@@ -142,15 +145,11 @@ fn lockfile_dependencies(
                     entry,
                     package_by_dir,
                 );
-                let workspace_name = if let Some(name) = path_workspace_name.clone() {
-                    Some(name)
-                } else if entry.specifier.starts_with("workspace:")
-                    && workspace_names.contains(&entry.alias)
-                {
-                    Some(entry.alias.clone())
-                } else {
-                    None
-                };
+                let workspace_name = path_workspace_name.clone().or_else(|| {
+                    (entry.specifier.starts_with("workspace:")
+                        && workspace_names.contains(&entry.alias))
+                    .then(|| entry.alias.clone())
+                });
                 Some(Dependency {
                     name: entry.alias.clone(),
                     resolved_name: entry.resolution_name.clone().or(path_workspace_name),
@@ -168,12 +167,6 @@ fn lockfile_dependencies(
             );
         }
     }
-    deps.sort_by(|a, b| {
-        a.name
-            .cmp(&b.name)
-            .then(a.resolved_name.cmp(&b.resolved_name))
-            .then(a.field.cmp(&b.field))
-    });
-    deps.dedup();
+    bfs::sort_and_dedup(&mut deps);
     deps
 }

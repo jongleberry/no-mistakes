@@ -4,10 +4,49 @@
 use super::super::js_resolution::classify_classic;
 use super::{extract_yarn_name, ResolvedPackage, YarnValidationError};
 
-pub(super) fn parse_classic_inner(
+pub(in crate::lockfile) struct ClassicEntry {
+    pub(in crate::lockfile) name: String,
+    pub(in crate::lockfile) header: String,
+    pub(in crate::lockfile) version: String,
+    pub(in crate::lockfile) resolved: String,
+    integrity: String,
+}
+
+pub(in crate::lockfile) fn parse_classic_inner(
     content: &str,
     strict: bool,
 ) -> Result<Vec<ResolvedPackage>, YarnValidationError> {
+    parse_classic_raw(content, strict).map(|entries| {
+        entries
+            .into_iter()
+            .map(|entry| {
+                let kind = classify_classic(&entry.header, &entry.resolved);
+                let fingerprint = if entry.integrity.is_empty() {
+                    entry.resolved
+                } else {
+                    entry.integrity
+                };
+                ResolvedPackage {
+                    name: entry.name,
+                    version: entry.version,
+                    fingerprint,
+                    kind,
+                }
+            })
+            .collect()
+    })
+}
+
+pub(in crate::lockfile) fn parse_classic_entries(
+    content: &str,
+) -> Result<Vec<ClassicEntry>, YarnValidationError> {
+    parse_classic_raw(content, true)
+}
+
+fn parse_classic_raw(
+    content: &str,
+    strict: bool,
+) -> Result<Vec<ClassicEntry>, YarnValidationError> {
     let mut result = Vec::new();
     let mut saw_yarn_header = false;
     let mut current: Option<(String, String)> = None;
@@ -26,7 +65,7 @@ pub(super) fn parse_classic_inner(
             if let Some((name, header)) = current.take() {
                 result.push(finish_classic_entry(
                     name,
-                    &header,
+                    header,
                     &mut current_version,
                     &mut current_integrity,
                     &mut current_resolved,
@@ -61,7 +100,7 @@ pub(super) fn parse_classic_inner(
     if let Some((name, header)) = current {
         result.push(finish_classic_entry(
             name,
-            &header,
+            header,
             &mut current_version,
             &mut current_integrity,
             &mut current_resolved,
@@ -76,29 +115,24 @@ pub(super) fn parse_classic_inner(
 
 fn finish_classic_entry(
     name: String,
-    header: &str,
+    header: String,
     version: &mut String,
     integrity: &mut String,
     resolved: &mut String,
     strict: bool,
-) -> Result<ResolvedPackage, YarnValidationError> {
-    let kind = classify_classic(header, resolved);
-    let fingerprint = if integrity.is_empty() {
-        std::mem::take(resolved)
-    } else {
-        resolved.clear();
-        std::mem::take(integrity)
-    };
-    let pkg = ResolvedPackage {
+) -> Result<ClassicEntry, YarnValidationError> {
+    let entry = ClassicEntry {
         name,
+        header,
         version: std::mem::take(version),
-        fingerprint,
-        kind,
+        resolved: std::mem::take(resolved),
+        integrity: std::mem::take(integrity),
     };
-    if strict && pkg.version.is_empty() && pkg.fingerprint.is_empty() {
+    if strict && entry.version.is_empty() && entry.resolved.is_empty() && entry.integrity.is_empty()
+    {
         return Err(YarnValidationError::Malformed);
     }
-    Ok(pkg)
+    Ok(entry)
 }
 
 pub(super) fn extract_classic_name(header: &str) -> String {

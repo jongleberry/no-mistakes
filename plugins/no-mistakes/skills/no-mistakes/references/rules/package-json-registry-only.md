@@ -7,19 +7,30 @@ instead of Git, local paths, or unapproved URLs.
 
 ## What it catches
 
-It reports `package.json` and configured `pnpm-lock.yaml` lockfile sources that
-do not match the configured registry policy (`options.lockfile` parses
-`pnpm-lock.yaml` only).
+It reports `package.json` and configured lockfile sources (`pnpm-lock.yaml`,
+`package-lock.json`, `npm-shrinkwrap.json`, `yarn.lock` Berry or Classic, and
+text `bun.lock`) that do not match the configured registry policy. Binary
+`bun.lockb` and unsupported lockfile basenames are reported as `unanalyzable`.
 
 ## Options and defaults
 
 `scopes` is an optional list of repository-relative directory prefixes. A
 `package.json` is checked when `scopes` is empty or the file sits under one of
-those prefixes. `lockfile` optionally names a pnpm lockfile to check the same
+those prefixes. `lockfile` optionally names a lockfile to check the same
 way; when omitted, only selected package manifests are checked.
+`lockfileFormat` optionally overrides basename detection with `pnpm`, `npm`,
+`yarn`, or `bun` (requires `lockfile`).
 A pnpm lockfile check reads `packages` in every YAML document, so a non-registry
 config dependency in the env document is reported along with project packages.
-A lockfile that cannot be parsed, or whose leading document is not an env
+npm v2/v3 checks resolved URLs, non-workspace `link: true` entries, and
+entries missing both `resolved` and `integrity`; npm v1 checks dependency
+versions and `resolved` URLs; Yarn Berry checks `resolution` (flagging `patch:`,
+`git`, `tarball`, `file:`, `link:`, `portal:`, and other non-registry schemes
+while unwrapping `virtual:`); Yarn Classic checks header specifiers and
+`resolved` URLs; Bun `bun.lock` parses JSONC and checks package tuple origins.
+Registry tarballs matching `/-/...tgz` or `npm.pkg.github.com/download/...` are
+allowed.
+A lockfile that cannot be parsed, or whose pnpm leading document is not an env
 lockfile, is reported instead of passing with no findings. A configured lockfile
 path that does not exist produces an `unanalyzable` diagnostic. This deliberately
 changes the former silent-skip behavior: the default `report` policy now fails

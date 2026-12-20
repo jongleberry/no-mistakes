@@ -1,0 +1,38 @@
+__metadata:
+  version: 8
+
+"git-dep@https://example.com/acme/git-dep.git#commit=abcdef":
+  version: 1.0.0
+  resolution: "git-dep@https://example.com/acme/git-dep.git#commit=abcdef"
+  languageName: node
+  linkType: hard
+
+"tar-dep@https://example.com/tar-dep.tgz":
+  version: 2.0.0
+  resolution: "tar-dep@https://example.com/tar-dep.tgz"
+  languageName: node
+  linkType: hard
+
+"dir-dep@file:../vendor/dir-dep":
+  version: 0.0.0-use.local
+  resolution: "dir-dep@file:../vendor/dir-dep"
+  languageName: node
+  linkType: hard
+
+"portal-dep@portal:../vendor/portal-dep":
+  version: 0.0.0-use.local
+  resolution: "portal-dep@portal:../vendor/portal-dep"
+  languageName: unknown
+  linkType: soft
+
+"link-dep@link:../vendor/link-dep":
+  version: 0.0.0-use.local
+  resolution: "link-dep@link:../vendor/link-dep"
+  languageName: unknown
+  linkType: soft
+
+"patched-dep@patch:patched-dep@npm%3A1.0.0#~/.yarn/patches/patched-dep.patch":
+  version: 1.0.0
+  resolution: "patched-dep@patch:patched-dep@npm%3A1.0.0#~/.yarn/patches/patched-dep.patch"
+  languageName: node
+  linkType: hard

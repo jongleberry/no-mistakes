@@ -51,3 +51,60 @@ fn dependency_license_policy_check_json_snapshot() {
         ],
     );
 }
+
+#[test]
+fn dependency_license_policy_managers_check_json_snapshot() {
+    let npm = rules_path(RULE, "configs", "npm-query.yml");
+    let yarn = rules_path(RULE, "configs", "yarn-table.yml");
+    let cdx = rules_path(RULE, "configs", "cyclonedx.yml");
+    assert_saved_fixture(
+        "dependency_license_policy_managers",
+        &[
+            (
+                "npm_query_pass",
+                rules_path(RULE, "fixture", "npm-query-pass"),
+                npm.clone(),
+            ),
+            (
+                "npm_query_fail",
+                rules_path(RULE, "fixture", "npm-query-fail"),
+                npm,
+            ),
+            (
+                "npm_query_error_advise",
+                rules_path(RULE, "fixture", "npm-query-error-advise"),
+                rules_path(RULE, "configs", "npm-query-advise.yml"),
+            ),
+            (
+                "yarn_table_pass",
+                rules_path(RULE, "fixture", "yarn-table-pass"),
+                yarn.clone(),
+            ),
+            (
+                "yarn_table_fail",
+                rules_path(RULE, "fixture", "yarn-table-fail"),
+                yarn,
+            ),
+            (
+                "yarn_table_error_advise",
+                rules_path(RULE, "fixture", "yarn-table-error-advise"),
+                rules_path(RULE, "configs", "yarn-table-advise.yml"),
+            ),
+            (
+                "cyclonedx_pass",
+                rules_path(RULE, "fixture", "cyclonedx-pass"),
+                cdx.clone(),
+            ),
+            (
+                "cyclonedx_fail",
+                rules_path(RULE, "fixture", "cyclonedx-fail"),
+                cdx,
+            ),
+            (
+                "cyclonedx_lockfile_advise",
+                rules_path(RULE, "fixture", "cyclonedx-lockfile-advise"),
+                rules_path(RULE, "configs", "cyclonedx-advise.yml"),
+            ),
+        ],
+    );
+}

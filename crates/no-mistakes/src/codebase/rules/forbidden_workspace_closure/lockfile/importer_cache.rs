@@ -1,3 +1,7 @@
+use crate::codebase::lockfile::policy::{
+    parse_bun_importers, parse_npm_importers, parse_yarn_importers, ImporterParseError,
+    JsLockfileFormat, WorkspaceImporter,
+};
 use dashmap::DashMap;
 use rustc_hash::FxBuildHasher;
 use std::collections::BTreeMap;
@@ -9,9 +13,10 @@ mod tests;
 
 pub(super) type ParsedImporterResult = Result<ParsedImporters, String>;
 type ParsedImporterCell = Arc<OnceLock<Arc<ParsedImporterResult>>>;
+type CacheKey = (PathBuf, JsLockfileFormat);
 
 pub(in crate::codebase::rules::forbidden_workspace_closure) struct LockfileImporterCache {
-    entries: DashMap<PathBuf, ParsedImporterCell, FxBuildHasher>,
+    entries: DashMap<CacheKey, ParsedImporterCell, FxBuildHasher>,
     observer: Option<Arc<crate::diagnostics::InvocationObserver>>,
 }
 
@@ -21,6 +26,8 @@ pub(super) enum ParsedImporters {
         env_prefix_valid: bool,
         by_path: BTreeMap<String, crate::codebase::lockfile::pnpm::PnpmImporter>,
     },
+    ManagerLoaded(BTreeMap<String, WorkspaceImporter>),
+    ManagerError(ImporterParseError),
 }
 
 impl LockfileImporterCache {
@@ -36,11 +43,12 @@ impl LockfileImporterCache {
     pub(super) fn get_or_compute(
         &self,
         path: &Path,
+        format: JsLockfileFormat,
         compute: impl FnOnce() -> ParsedImporterResult,
     ) -> Arc<ParsedImporterResult> {
         let entry = self
             .entries
-            .entry(path.to_path_buf())
+            .entry((path.to_path_buf(), format))
             .or_insert_with(|| Arc::new(OnceLock::new()));
         let cell = Arc::clone(&entry);
         drop(entry);
@@ -69,5 +77,21 @@ pub(super) fn parse_importer_content(content: &str) -> ParsedImporterResult {
     Ok(ParsedImporters::Loaded {
         env_prefix_valid: crate::codebase::lockfile::pnpm::validate_env_prefix(&docs).is_ok(),
         by_path,
+    })
+}
+
+pub(super) fn parse_manager_importer_content(
+    format: JsLockfileFormat,
+    content: &str,
+) -> ParsedImporterResult {
+    let parsed = match format {
+        JsLockfileFormat::Npm => parse_npm_importers(content),
+        JsLockfileFormat::Yarn => parse_yarn_importers(content),
+        JsLockfileFormat::Bun => parse_bun_importers(content),
+        JsLockfileFormat::Pnpm => return parse_importer_content(content),
+    };
+    Ok(match parsed {
+        Ok(importers) => ParsedImporters::ManagerLoaded(importers),
+        Err(error) => ParsedImporters::ManagerError(error),
     })
 }

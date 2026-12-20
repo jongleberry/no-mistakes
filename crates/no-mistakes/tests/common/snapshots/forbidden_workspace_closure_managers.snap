@@ -1,0 +1,311 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "bun_clean": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "bun_custom_format_override": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "packages/app/package.json",
+          "import": "@acme/app -> @acme/secret",
+          "line": 1,
+          "message": "@acme/app reaches forbidden package '@acme/secret' through package.json dependency chain: @acme/app -> @acme/secret. Remove the dependency or move it outside this workspace closure.",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "{ \"name\": \"@acme/app\", \"version\": \"1.0.0\", \"dependencies\": { \"@acme/secret\": \"1.0.0\" } }",
+          "target": "@acme/secret"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "bun_lockb_binary": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "<repo>/test-cases/rules/forbidden-workspace-closure/configs/bun-lockb.yml",
+          "line": 8,
+          "message": "forbidden-workspace-closure: forbidden-workspace-closure: lockfile uses binary bun.lockb format, which cannot be parsed; migrate to text bun.lock",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "lockfile: bun.lockb"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "bun_malformed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "<repo>/test-cases/rules/forbidden-workspace-closure/configs/bun-lock.yml",
+          "line": 8,
+          "message": "forbidden-workspace-closure: forbidden-workspace-closure: lockfile bun.lock could not be parsed: `workspaces` must be an object",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "lockfile: bun.lock"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "bun_missing_workspaces": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "<repo>/test-cases/rules/forbidden-workspace-closure/configs/bun-lock.yml",
+          "line": 8,
+          "message": "forbidden-workspace-closure: forbidden-workspace-closure: lockfile bun.lock has no `workspaces` importers",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "lockfile: bun.lock"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "bun_transitive_fail": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "packages/domain/package.json",
+          "import": "@acme/app -> @acme/domain -> @acme/secret",
+          "line": 1,
+          "message": "@acme/app reaches forbidden package '@acme/secret' through package.json dependency chain: @acme/app -> @acme/domain -> @acme/secret. Remove the dependency or move it outside this workspace closure.",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "{ \"name\": \"@acme/domain\", \"version\": \"1.0.0\", \"dependencies\": { \"secret-alias\": \"npm:@acme/secret@^1.0.0\" } }",
+          "target": "@acme/secret"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "npm_clean": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "npm_dev_included": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "packages/app/package.json",
+          "import": "@acme/app -> @acme/secret",
+          "line": 1,
+          "message": "@acme/app reaches forbidden package '@acme/secret' through package.json dependency chain: @acme/app -> @acme/secret. Remove the dependency or move it outside this workspace closure.",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "{ \"name\": \"@acme/app\", \"version\": \"1.0.0\", \"dependencies\": { \"@acme/ui\": \"1.0.0\" }, \"devDependencies\": { \"@acme/secret\": \"1.0.0\" } }",
+          "target": "@acme/secret"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "npm_malformed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "<repo>/test-cases/rules/forbidden-workspace-closure/configs/npm-lock.yml",
+          "line": 8,
+          "message": "forbidden-workspace-closure: forbidden-workspace-closure: lockfile package-lock.json could not be parsed: invalid JSON: key must be a string at line 1 column 3",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "lockfile: package-lock.json"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "npm_missing_importer": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "<repo>/test-cases/rules/forbidden-workspace-closure/configs/npm-lock.yml",
+          "line": 8,
+          "message": "forbidden-workspace-closure: forbidden-workspace-closure: lockfile is missing importer for workspace package '@acme/app'",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "lockfile: package-lock.json"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "npm_transitive_fail": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "packages/domain/package.json",
+          "import": "@acme/app -> @acme/domain -> @acme/secret",
+          "line": 1,
+          "message": "@acme/app reaches forbidden package '@acme/secret' through package.json dependency chain: @acme/app -> @acme/domain -> @acme/secret. Remove the dependency or move it outside this workspace closure.",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "{ \"name\": \"@acme/domain\", \"version\": \"1.0.0\", \"dependencies\": { \"secret-alias\": \"npm:@acme/secret@^1.0.0\" } }",
+          "target": "@acme/secret"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "npm_v1_unsupported": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "<repo>/test-cases/rules/forbidden-workspace-closure/configs/npm-lock.yml",
+          "line": 8,
+          "message": "forbidden-workspace-closure: forbidden-workspace-closure: lockfile package-lock.json uses npm lockfileVersion 1, which does not record workspace importers; regenerate with npm v7+ (lockfileVersion 2 or 3)",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "lockfile: package-lock.json"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "yarn_berry_clean": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "yarn_berry_transitive_fail": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "packages/domain/package.json",
+          "import": "@acme/app -> @acme/domain -> @acme/secret",
+          "line": 1,
+          "message": "@acme/app reaches forbidden package '@acme/secret' through package.json dependency chain: @acme/app -> @acme/domain -> @acme/secret. Remove the dependency or move it outside this workspace closure.",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "{ \"name\": \"@acme/domain\", \"version\": \"1.0.0\", \"dependencies\": { \"secret-alias\": \"npm:@acme/secret@^1.0.0\" } }",
+          "target": "@acme/secret"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "yarn_classic_unsupported": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "<repo>/test-cases/rules/forbidden-workspace-closure/configs/yarn-lock.yml",
+          "line": 8,
+          "message": "forbidden-workspace-closure: forbidden-workspace-closure: lockfile yarn.lock uses Yarn Classic v1 format, which does not record workspace importers; omit `lockfile` to check package.json manifests directly or upgrade to Yarn Berry",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "lockfile: yarn.lock"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "yarn_malformed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "<repo>/test-cases/rules/forbidden-workspace-closure/configs/yarn-lock.yml",
+          "line": 8,
+          "message": "forbidden-workspace-closure: forbidden-workspace-closure: lockfile yarn.lock could not be parsed: invalid YAML: did not find expected ',' or ']' at line 3 column 1, while parsing a flow sequence at line 2 column 12",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "lockfile: yarn.lock"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

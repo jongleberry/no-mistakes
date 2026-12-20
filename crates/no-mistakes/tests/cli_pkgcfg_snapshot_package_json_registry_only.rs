@@ -176,3 +176,51 @@ fn package_json_registry_only_json_matches_snapshot() {
         ],
     );
 }
+
+#[test]
+fn package_json_registry_only_managers_json_matches_snapshot() {
+    let npm = config("npm-lockfile.yml");
+    let yarn = config("yarn-lockfile.yml");
+    let bun = config("bun-lockfile.yml");
+    assert_saved_fixture(
+        "package_json_registry_only_managers",
+        &[
+            ("npm_pass", fixture("npm-pass"), npm.clone()),
+            ("npm_fail", fixture("npm-fail"), npm.clone()),
+            ("npm_v1_fail", fixture("npm-v1-fail"), npm.clone()),
+            ("npm_malformed", fixture("npm-malformed"), npm.clone()),
+            (
+                "npm_unsupported_version",
+                fixture("npm-unsupported-version"),
+                npm,
+            ),
+            ("yarn_berry_pass", fixture("yarn-berry-pass"), yarn.clone()),
+            ("yarn_berry_fail", fixture("yarn-berry-fail"), yarn.clone()),
+            (
+                "yarn_classic_pass",
+                fixture("yarn-classic-pass"),
+                yarn.clone(),
+            ),
+            (
+                "yarn_classic_fail",
+                fixture("yarn-classic-fail"),
+                yarn.clone(),
+            ),
+            ("yarn_malformed", fixture("yarn-malformed"), yarn),
+            ("bun_pass", fixture("bun-pass"), bun.clone()),
+            ("bun_fail", fixture("bun-fail"), bun.clone()),
+            ("bun_malformed", fixture("bun-malformed"), bun),
+            ("bun_lockb", fixture("bun-lockb"), config("bun-lockb.yml")),
+            (
+                "custom_format_override",
+                fixture("custom-format-override"),
+                config("custom-bun-format.yml"),
+            ),
+            (
+                "unsupported_basename",
+                fixture("unsupported-basename"),
+                config("unsupported-basename.yml"),
+            ),
+        ],
+    );
+}

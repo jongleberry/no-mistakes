@@ -3,7 +3,7 @@ use super::{ResolutionKind, ResolvedPackage};
 use serde_json::Value;
 use std::collections::{BTreeMap, HashSet};
 
-mod jsonc;
+pub(in crate::lockfile) mod jsonc;
 use jsonc::parse_document;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

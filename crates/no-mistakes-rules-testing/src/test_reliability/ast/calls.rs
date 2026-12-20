@@ -1,5 +1,5 @@
 use super::super::playwright_provenance::{ImportRef, WrapperCall};
-use super::bindings::Runner::{Jest, Playwright, Vitest};
+use super::bindings::Runner::{Bun, Jest, Playwright, Vitest};
 use super::playwright_bindings::ValueTrace;
 use super::{literal_object, literal_string_is, property, retry_count, Collector, Origin, Shape};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
@@ -12,7 +12,7 @@ mod receiver;
 use receiver::receiver_label;
 
 enum TestCall {
-    VitestOptions,
+    RetryOptions(&'static str),
     PlaywrightConfigure,
     PlaywrightSerial,
     JestRetry,
@@ -70,7 +70,10 @@ impl Collector<'_, '_> {
                 } else {
                     Origin::Standard
                 };
-                (TestCall::VitestOptions, origin)
+                (TestCall::RetryOptions("Vitest retry"), origin)
+            }
+            (Bun, ["test" | "it"] | ["test" | "it", "only" | "skip"]) => {
+                (TestCall::RetryOptions("Bun retry"), Origin::Standard)
             }
             (Playwright, ["test", "describe", "configure"]) => {
                 (TestCall::PlaywrightConfigure, Origin::Playwright)
@@ -133,14 +136,14 @@ impl Collector<'_, '_> {
 
     fn record_call(&mut self, call: &CallExpression<'_>, kind: TestCall) {
         match kind {
-            TestCall::VitestOptions => {
+            TestCall::RetryOptions(label) => {
                 for argument in call.arguments.iter().skip(1) {
                     if let Some(retry) = argument
                         .as_expression()
                         .and_then(literal_object)
                         .and_then(|object| property(object, "retry"))
                     {
-                        self.property_retry("Vitest retry", retry, None);
+                        self.property_retry(label, retry, None);
                     }
                 }
             }

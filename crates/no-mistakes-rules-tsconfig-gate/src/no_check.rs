@@ -25,19 +25,44 @@ pub fn non_enforcing_tsconfigs(
     tracked: &BTreeSet<String>,
     sources: &impl NoCheckSources,
 ) -> BTreeSet<String> {
-    use rayon::prelude::*;
-    use std::collections::HashSet;
+    project_facts(root, tracked, sources).0
+}
 
-    tracked
+pub type References = std::collections::BTreeMap<String, Vec<String>>;
+
+pub fn project_facts(
+    root: &Path,
+    tracked: &BTreeSet<String>,
+    sources: &impl NoCheckSources,
+) -> (BTreeSet<String>, References) {
+    use rayon::prelude::*;
+    let facts: Vec<_> = tracked
         .par_iter()
-        .filter(|project| {
-            matches!(
-                effective_no_check(root, &root.join(project), sources, &mut HashSet::new()),
-                Ok(Some(true))
+        .map(|project| {
+            let mut references = Vec::new();
+            let disabled = effective_no_check(
+                root,
+                &no_mistakes_rule_kernel::paths::resolve(root, Path::new(project)),
+                sources,
+                &mut HashSet::new(),
+                &mut references,
+            );
+            (
+                project.clone(),
+                matches!(disabled, Ok(Some(true))),
+                references,
             )
         })
-        .cloned()
-        .collect()
+        .collect();
+    let mut disabled = BTreeSet::new();
+    let mut graph = References::new();
+    for (project, flag, references) in facts {
+        if flag {
+            disabled.insert(project.clone());
+        }
+        graph.insert(project, references);
+    }
+    (disabled, graph)
 }
 
 fn effective_no_check(
@@ -45,12 +70,13 @@ fn effective_no_check(
     path: &Path,
     sources: &impl NoCheckSources,
     loading: &mut HashSet<PathBuf>,
+    references: &mut Vec<String>,
 ) -> Result<Option<bool>, ()> {
     let path = normalize_path(path);
     if !loading.insert(path.clone()) {
         return Err(());
     }
-    let result = effective_no_check_inner(root, &path, sources, loading);
+    let result = effective_no_check_inner(root, &path, sources, loading, references);
     loading.remove(&path);
     result
 }
@@ -60,6 +86,7 @@ fn effective_no_check_inner(
     path: &Path,
     sources: &impl NoCheckSources,
     loading: &mut HashSet<PathBuf>,
+    references: &mut Vec<String>,
 ) -> Result<Option<bool>, ()> {
     let source = sources.read_path(path).map_err(|_| ())?;
     let parsed: Option<serde_json::Value> =
@@ -67,10 +94,27 @@ fn effective_no_check_inner(
             .map_err(|_| ())?;
     let value = parsed.unwrap_or(serde_json::Value::Null);
     let dir = path.parent().ok_or(())?;
+    if loading.len() == 1 {
+        for entry in value
+            .get("references")
+            .and_then(|v| v.as_array())
+            .into_iter()
+            .flatten()
+        {
+            if let Some(raw) = entry.get("path").and_then(|v| v.as_str()) {
+                let target = normalize_path(&dir.join(raw));
+                if target.starts_with(root) {
+                    references.push(no_mistakes_rule_kernel::paths::relative_slash_path(
+                        root, &target,
+                    ));
+                }
+            }
+        }
+    }
     let mut inherited = None;
     for extends in extends_values(&value)? {
         let extended = resolve_extends(root, dir, &extends, sources)?;
-        if let Some(value) = effective_no_check(root, &extended, sources, loading)? {
+        if let Some(value) = effective_no_check(root, &extended, sources, loading, references)? {
             inherited = Some(value);
         }
     }

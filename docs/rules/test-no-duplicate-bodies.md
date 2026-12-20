@@ -34,6 +34,9 @@ or `test.describe`, including Node’s `suite` alias and Playwright’s parallel
 serial suites, for strict prefixes of complete statements. Node’s `test.todo`
 and `it.todo` registrations are included when they have inline callbacks.
 
+For imports from `bun:test`, the rule compares the inline callback in the
+second argument, including when a timeout or options object follows it.
+
 For imports from `node:test` and `@playwright/test`, the rule compares the
 inline function in the second argument even when a third argument is present.
 It compares an inline third argument when the second argument is an

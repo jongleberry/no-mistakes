@@ -83,6 +83,9 @@ pub(super) fn record(
     let Some((index, call)) = calls.lookup(start) else {
         return;
     };
+    if let Exec::Ambiguous { ids } = &exec {
+        call.candidate_transactions.extend_from_slice(ids);
+    }
     if call.execution_awaited {
         // A second await of the same origin is still an execution. Drop the single
         // transaction proof instead of toggling the annotation obligation off.
@@ -111,10 +114,9 @@ pub(super) fn record(
             call.caller_transaction_id = Some(id);
             calls.track(id, index);
         }
-        Exec::Ambiguous { ids } => {
+        Exec::Ambiguous { .. } => {
             call.forget_transaction();
             call.caller_transaction_id = None;
-            calls.obscure(&ids);
         }
         Exec::Unknown => {}
     }

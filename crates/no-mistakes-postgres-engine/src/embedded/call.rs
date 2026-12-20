@@ -26,6 +26,8 @@ pub struct EmbeddedSqlCall {
     pub lock_helper: Option<Box<(String, u32)>>,
     #[doc(hidden)]
     pub local_lock_helper_offset: Option<u32>,
+    #[doc(hidden)]
+    pub candidate_transactions: Vec<u32>,
     pub transaction_id: Option<u32>,
     #[doc(hidden)]
     pub caller_transaction_id: Option<u32>,

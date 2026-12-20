@@ -54,9 +54,9 @@ fn visit_default<'a>(visitor: &mut ScopeVisitor<'a>, target: &AssignmentTargetMa
             .as_simple_assignment_target()
             .and_then(ScopeVisitor::write_member)
         {
-            visitor.walk_write_reference(member);
+            let path = visitor.walk_write_reference(member);
             visitor.visit_expression(&default.init);
-            visitor.apply_member_write(member);
+            visitor.apply_member_write(member, path);
         } else {
             visitor.visit_expression(&default.init);
             visit_target(visitor, &default.binding);

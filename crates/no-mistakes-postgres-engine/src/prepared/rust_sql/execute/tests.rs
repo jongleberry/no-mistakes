@@ -379,7 +379,7 @@ fn uncertain_control_flow_does_not_clear_a_lock_or_hide_an_execution() {
     let switch_lock = call(source, "switch_items", &parsed);
     let switch_write = call(source, "UPDATE switch_items", &parsed);
     assert!(switch_lock.execution_awaited && switch_write.execution_awaited);
-    assert!(!switch_lock.executor_transaction_known);
+    assert!(switch_lock.executor_transaction_known);
     assert!(switch_write.transaction_id.is_none());
     let both_lock = call(source, "both_items", &parsed);
     let both_write = call(source, "UPDATE both_items", &parsed);
@@ -426,10 +426,9 @@ fn uncertain_control_flow_does_not_clear_a_lock_or_hide_an_execution() {
 }
 
 #[test]
-fn origin_and_invalidation_work_scales_with_executions() {
+fn origin_and_candidate_work_scales_with_executions() {
     use super::super::{bindings::Bindings, Collector};
     use syn::visit::Visit;
-
     fn measure(source: &str, count: usize) -> usize {
         let file = syn::parse_file(source).unwrap();
         let mut collector = Collector {
@@ -442,19 +441,20 @@ fn origin_and_invalidation_work_scales_with_executions() {
         let work = super::attach(&file, calls).work;
         assert_eq!(calls.len(), count);
         for (i, call) in calls.iter().enumerate() {
+            let known = i < count / 2;
             assert!(call.execution_awaited);
-            assert_eq!(call.transaction_id.is_some(), i < count / 2, "{i}");
-            assert_eq!(call.executor_transaction_known, i < count / 4, "{i}");
-            assert_eq!(call.execution_unconditional, i < count / 4, "{i}");
+            assert_eq!(call.transaction_id.is_some(), known);
+            assert_eq!(call.candidate_transactions.len(), if known { 0 } else { 2 });
+            assert_eq!(call.executor_transaction_known, known);
+            assert_eq!(call.execution_unconditional, known);
         }
         work
     }
-
     let hundred = include_str!("../../../../../../fixtures/rust-sqlx-origins/100.rs");
     let two_hundred = include_str!("../../../../../../fixtures/rust-sqlx-origins/200.rs");
     let small = measure(hundred, 100);
     let large = measure(two_hundred, 200);
-    assert_eq!(small, 125);
+    assert_eq!(small, 100);
     assert_eq!(large, 2 * small);
 }
 

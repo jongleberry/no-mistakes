@@ -6,6 +6,7 @@ const RULE: &str = "github-actions-cache-key-policy";
 fn github_actions_cache_key_policy_json_matches_snapshot() {
     let cases: Vec<_> = [
         "policy",
+        "aliases",
         "restore-ok",
         "hash-off",
         "unreadable",
@@ -15,7 +16,7 @@ fn github_actions_cache_key_policy_json_matches_snapshot() {
     ]
     .into_iter()
     .map(|fixture| {
-        let config = if fixture == "unreadable" {
+        let config = if matches!(fixture, "unreadable" | "aliases") {
             "policy"
         } else {
             fixture

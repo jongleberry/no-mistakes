@@ -60,7 +60,7 @@ fn merge_configured_lang_routes(
     let config_route_filter = build_filter(&ConfigView::new(config).server_route_globs())
         .ok()
         .flatten();
-    let test_filter = TestFileFilter::new(&prepared.root, config);
+    let test_filter = prepared.session.test_file_filter(&prepared.root, config);
     for map in crate::codebase::lang_frontends::each_lang_map(&collected) {
         for file in map.files.values() {
             merge_file_routes(

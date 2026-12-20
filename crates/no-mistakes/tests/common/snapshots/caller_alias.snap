@@ -12,11 +12,51 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "packages/store/data.ts",
+          "line": 11,
+          "message": "packages/store/data.ts:11: caller passes a tuple field written through a writable alias",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${t} LIMIT 1`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "packages/store/data.ts",
+          "line": 5,
+          "message": "packages/store/data.ts:5: caller passes a tuple field written through a writable alias",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${t} LIMIT 1`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "packages/store/data.ts",
+          "line": 8,
+          "message": "packages/store/data.ts:8: caller passes a tuple field written through a writable alias",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${t} LIMIT 1`)",
+          "target": "unanalyzable"
+        },
+        {
           "file": "provider.ts",
           "line": 11,
           "message": "provider.ts:11: caller passes a tuple field written through a writable alias",
           "rule": "postgres-bounded-statements",
           "sourceLine": "query(`SELECT 1 FROM ${t} LIMIT 1`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "provider.ts",
+          "line": 38,
+          "message": "provider.ts:38: caller passes a tuple field written through a writable alias",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await query(`SELECT 1 FROM ${t} LIMIT 1`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "provider.ts",
+          "line": 42,
+          "message": "provider.ts:42: caller passes a tuple field written through a writable alias",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "return query(`SELECT 1 FROM ${t} LIMIT 1`)",
           "target": "unanalyzable"
         },
         {

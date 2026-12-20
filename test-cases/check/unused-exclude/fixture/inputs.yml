@@ -1,0 +1,27 @@
+reportUnusedAllowEntries: report
+rules:
+  - rule: doc-consistency
+    scope: repository
+    exclude: [guide.md]
+    options:
+      requiredSubstrings: [{file: guide.md, substring: Hello}]
+  - rule: dependency-license-policy
+    scope: repository
+    exclude: [licenses.json]
+    options:
+      inputPath: licenses.json
+      deniedLicenseIds: [GPL-3.0-only]
+  - rule: pnpm-release-age-policy
+    scope: repository
+    exclude: [workspace.yaml, updates.yml, lock.yaml]
+    options:
+      temporarySelectors: [example@1.0.0]
+      workspaceYaml: workspace.yaml
+      dependabotPath: updates.yml
+      lockfilePath: lock.yaml
+  - rule: vitest-default-excludes
+    scope: repository
+    exclude: [vitest.config.ts]
+    options:
+      config: vitest.config.ts
+      requiredGlobs: ["**/generated/**"]

@@ -15,7 +15,7 @@ pub(super) fn cat_file(
     let mut child = Command::new("git")
         .arg("-C")
         .arg(toplevel)
-        .args(["cat-file", "--batch"])
+        .args(["cat-file", "--batch", "--follow-symlinks"])
         .env_remove("GIT_DIR")
         .env_remove("GIT_WORK_TREE")
         .env_remove("GIT_COMMON_DIR")

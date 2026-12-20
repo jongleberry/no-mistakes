@@ -81,6 +81,7 @@ fn collect_port_findings(
     if is_js_ts(path) {
         if prefilter
             && !super::super::byte_prefilter::contains_bytes(bytes, b"listen")
+            && !super::super::byte_prefilter::contains_bytes(bytes, b"serve")
             && !super::super::byte_prefilter::contains_bytes(bytes, b"\\")
         {
             LISTEN_PREFILTER_SKIPS.with(|skips| skips.set(skips.get() + 1));

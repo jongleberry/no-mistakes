@@ -49,20 +49,37 @@ impl<'a> Visit<'a> for ListenVisitor<'a> {
 }
 
 fn is_ephemeral_listen(call: &CallExpression<'_>) -> bool {
-    is_listen_callee(&call.callee)
-        && call
-            .arguments
-            .first()
-            .is_some_and(argument_is_ephemeral_port)
+    let Some(first) = call.arguments.first() else {
+        return false;
+    };
+    if is_listen_callee(&call.callee) {
+        return argument_is_ephemeral_port(first);
+    }
+    is_bun_serve_callee(&call.callee) && argument_is_ephemeral_port_object(first)
 }
 
 fn is_listen_callee(callee: &Expression<'_>) -> bool {
+    member_property_is(callee, "listen").is_some()
+}
+
+fn is_bun_serve_callee(callee: &Expression<'_>) -> bool {
+    member_property_is(callee, "serve").is_some_and(|object| {
+        matches!(
+            unwrap_ts_wrappers(object),
+            Expression::Identifier(ident) if ident.name.as_str() == "Bun"
+        )
+    })
+}
+
+fn member_property_is<'a>(callee: &'a Expression<'a>, expected: &str) -> Option<&'a Expression<'a>> {
     match unwrap_ts_wrappers(callee) {
-        Expression::StaticMemberExpression(member) => member.property.name.as_str() == "listen",
+        Expression::StaticMemberExpression(member) if member.property.name.as_str() == expected => {
+            Some(&member.object)
+        }
         Expression::ComputedMemberExpression(member) => {
-            match unwrap_ts_wrappers(&member.expression) {
+            let matched = match unwrap_ts_wrappers(&member.expression) {
                 Expression::StringLiteral(literal) => {
-                    crate::ast::js_literal(literal).as_ref() == "listen"
+                    crate::ast::js_literal(literal).as_ref() == expected
                 }
                 Expression::TemplateLiteral(template) => {
                     template.expressions.is_empty()
@@ -71,12 +88,13 @@ fn is_listen_callee(callee: &Expression<'_>) -> bool {
                             .first()
                             .filter(|quasi| quasi.value.cooked.is_some())
                             .map(|quasi| crate::ast::template_quasi_text(quasi))
-                            .is_some_and(|value| value == "listen")
+                            .is_some_and(|value| value == expected)
                 }
                 _ => false,
-            }
+            };
+            matched.then_some(&member.object)
         }
-        _ => false,
+        _ => None,
     }
 }
 
@@ -84,6 +102,15 @@ fn argument_is_ephemeral_port(argument: &Argument<'_>) -> bool {
     argument
         .as_expression()
         .is_some_and(|expr| expression_is_ephemeral_port(unwrap_ts_wrappers(expr)))
+}
+
+fn argument_is_ephemeral_port_object(argument: &Argument<'_>) -> bool {
+    argument.as_expression().is_some_and(|expr| {
+        matches!(
+            unwrap_ts_wrappers(expr),
+            Expression::ObjectExpression(object) if object_has_port_zero(object)
+        )
+    })
 }
 
 fn expression_is_ephemeral_port(expr: &Expression<'_>) -> bool {

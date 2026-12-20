@@ -14,6 +14,10 @@ const spreadSources = {
   "spread-namespace.ts": fixture("local-policy/spread-namespace.ts"),
   "spread-await.ts": fixture("local-policy/spread-await.ts"),
   "spread-control.ts": fixture("local-policy/spread-control.ts"),
+  "rest-require-clean.ts": fixture("local-policy/rest-require-clean.ts"),
+  "rest-require-kept.ts": fixture("local-policy/rest-require-kept.ts"),
+  "rest-namespace-clean.ts": fixture("local-policy/rest-namespace-clean.ts"),
+  "rest-await-clean.ts": fixture("local-policy/rest-await-clean.ts"),
 };
 const sources = {
   "overrides.ts": fixture("local-policy/overrides.ts"),

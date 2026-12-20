@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 mod compile_items;
 mod compile_patterns;
 mod regexes;
+mod usings;
 
 use regexes::{
     conditional_property_group_regex, static_item_regex, xml_comment_regex, xml_tag, xml_tag_last,
@@ -41,12 +42,13 @@ pub(super) fn parse_with_sources(
             .to_string()
     });
     let mut metadata = compile_items::Metadata::default();
+    let package_references = static_package_references(source);
     DotnetProjectFacts {
         project_path: project_path.to_path_buf(),
         project_dir: project_dir.to_path_buf(),
         assembly_name: assembly_name.clone(),
         root_namespace: xml_tag(source, "RootNamespace").unwrap_or(assembly_name),
-        is_test: is_test_project(source),
+        is_test: usings::is_test_project(source, &package_references),
         compile_files: static_compile_files(
             project_dir,
             xml,
@@ -62,15 +64,18 @@ pub(super) fn parse_with_sources(
         unresolved_compile_includes: metadata.unresolved_includes,
         skipped_imports: metadata.skipped_imports,
         project_references: static_project_references(project_dir, source),
-        package_references: static_package_references(source),
+        package_references,
+        usings: usings::static_usings(xml, source),
+        import_directory_build_props: usings::directory_build_import_enabled(
+            source,
+            "ImportDirectoryBuildProps",
+        ),
+        import_directory_build_targets: usings::directory_build_import_enabled(
+            source,
+            "ImportDirectoryBuildTargets",
+        ),
         ..Default::default()
     }
-}
-
-fn is_test_project(source: &str) -> bool {
-    xml_tag(source, "IsTestProject").is_some_and(|value| value.eq_ignore_ascii_case("true"))
-        || source.contains("xunit")
-        || source.contains("Microsoft.NET.Test.Sdk")
 }
 
 fn static_compile_files(
@@ -91,7 +96,7 @@ fn static_compile_files(
 }
 
 fn default_compile_items_enabled(source: &str) -> bool {
-    if !is_sdk_project(source) {
+    if !usings::is_sdk_project(source) {
         return false;
     }
     ["EnableDefaultItems", "EnableDefaultCompileItems"]
@@ -99,12 +104,6 @@ fn default_compile_items_enabled(source: &str) -> bool {
         .all(|tag| {
             xml_tag_last(source, tag).is_none_or(|value| !value.eq_ignore_ascii_case("false"))
         })
-}
-
-fn is_sdk_project(source: &str) -> bool {
-    static_item_regex("Project", "Sdk").is_match(source)
-        || static_item_regex("Sdk", "Name").is_match(source)
-        || static_item_regex("Import", "Sdk").is_match(source)
 }
 
 fn strip_xml_comments(source: &str) -> Cow<'_, str> {

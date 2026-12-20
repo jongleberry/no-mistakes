@@ -5,7 +5,7 @@ mod csharp_attributes;
 mod csharp_declarations;
 mod csharp_http;
 mod csharp_member_refs;
-mod csharp_strip;
+mod csharp_namespaces;
 mod dependency_diff;
 mod dependency_fingerprint;
 mod project;
@@ -19,8 +19,8 @@ use rayon::prelude::*;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-pub(crate) use central_packages::{central_ancestor_files, central_package_imports};
-pub(crate) use config::configured_projects;
+pub(crate) use central_packages::{central_ancestor_files, msbuild_file_imports};
+pub(crate) use config::{configured_projects, is_solution_path, parse_solution_projects_for_path};
 use csharp::parse_csharp_file_with_sources;
 pub(crate) use dependency_diff::{
     dependency_only_central_packages_change, dependency_only_lockfile_change,
@@ -137,7 +137,7 @@ fn index_file(facts: &mut DotnetFactMap, file: DotnetFileFacts) {
             .or_default()
             .insert(file.path.clone());
     }
-    if let Some(namespace) = &file.namespace {
+    for namespace in &file.namespaces {
         facts
             .files_by_namespace
             .entry(namespace.clone())
@@ -172,7 +172,7 @@ fn insert_decl(
     map.entry(declaration.to_string())
         .or_default()
         .insert(file.path.clone());
-    if let Some(namespace) = &file.namespace {
+    for namespace in &file.namespaces {
         map.entry(format!("{namespace}.{declaration}"))
             .or_default()
             .insert(file.path.clone());

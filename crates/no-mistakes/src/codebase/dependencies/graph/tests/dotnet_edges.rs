@@ -424,7 +424,7 @@ fn dotnet_symbols_stay_inside_source_project_and_project_references() {
     let mut facts = crate::codebase::dotnet::DotnetFactMap::default();
     facts.files.insert(source.clone(), crate::codebase::dotnet::DotnetFileFacts { path: source.clone(), project: Some(app_project.clone()), usings: vec!["App.Services".to_string()], references: vec!["Service".to_string()], ..Default::default() });
     for (path, project) in [(&declared, app_project.clone()), (&unrelated, unrelated_project.clone())] {
-        facts.files.insert(path.clone(), crate::codebase::dotnet::DotnetFileFacts { path: path.clone(), project: Some(project), namespace: Some("App.Services".to_string()), declarations: vec!["Service".to_string()], ..Default::default() });
+        facts.files.insert(path.clone(), crate::codebase::dotnet::DotnetFileFacts { path: path.clone(), project: Some(project), namespaces: vec!["App.Services".to_string()], declarations: vec!["Service".to_string()], ..Default::default() });
     }
     facts.files_by_namespace.insert("App.Services".to_string(), [declared.clone(), unrelated.clone()].into_iter().collect());
     facts.declarations.insert("Service".to_string(), [declared.clone(), unrelated.clone()].into_iter().collect());

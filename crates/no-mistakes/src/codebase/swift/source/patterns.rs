@@ -15,13 +15,16 @@ static REFERENCE_KEYWORDS: OnceLock<HashSet<&'static str>> = OnceLock::new();
 
 pub(super) fn swift_import_regex() -> &'static Regex {
     IMPORT.get_or_init(|| {
-        Regex::new(r"(?m)^\s*import\s+([A-Za-z_][A-Za-z0-9_]*)").expect("valid import regex")
+        Regex::new(
+            r"(?m)(?:^|;)\s*(?:(?:@[A-Za-z_][A-Za-z0-9_]*(?:\([^)]*\))?|\b(?:public|package|internal|private|fileprivate)\b)\s+)*import\s+(?:(?:typealias|struct|class|enum|protocol|let|var|func)\s+)?(`?[_\p{XID_Start}][_\p{XID_Continue}]*`?)(?:[\s.;]|$)",
+        )
+        .expect("valid import regex")
     })
 }
 
 pub(super) fn swift_declaration_regex() -> &'static Regex {
     DECLARATION.get_or_init(|| {
-        Regex::new(r"\b(?:public\s+|internal\s+|private\s+|fileprivate\s+|open\s+|final\s+|static\s+|class\s+)*\b(struct|class|actor|enum|protocol|extension|typealias|macro)\s+([A-Za-z_][A-Za-z0-9_]*)")
+        Regex::new(r"\b(?:public\s+|package\s+|internal\s+|private\s+|fileprivate\s+|open\s+|final\s+|static\s+|class\s+)*\b(struct|class|actor|enum|protocol|extension|typealias|macro)\s+([A-Za-z_][A-Za-z0-9_]*)")
             .expect("valid declaration regex")
     })
 }

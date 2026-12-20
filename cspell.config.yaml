@@ -214,4 +214,6 @@ words:
   - filtersets
   - McCabe
   - hotspots
+  - preconcurrency
+  - slnx
   - zeitwerk

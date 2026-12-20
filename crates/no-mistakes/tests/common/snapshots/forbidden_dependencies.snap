@@ -108,6 +108,40 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "dotnet_nuget": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/App/Service.cs",
+          "import": "dotnet-project",
+          "line": 1,
+          "message": "src/App/Service.cs reaches forbidden module 'Legacy.Json' via dotnet-project. Reproduce: no-mistakes dependencies 'src/App/Service.cs' --target-module 'Legacy.Json' --relationship all --format json",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "namespace App;",
+          "target": "Legacy.Json"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "dotnet_nuget_passes": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "exceptions_union": {
     "exitCode": 1,
     "report": {

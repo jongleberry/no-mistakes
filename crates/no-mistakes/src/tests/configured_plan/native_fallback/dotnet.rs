@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::path::{Path, PathBuf};
 
 pub(super) fn is_configured_solution(root: &Path, config: &NoMistakesConfig, rel: &str) -> bool {
-    rel.ends_with(".sln")
+    no_mistakes::codebase::dotnet::is_solution_path(rel)
         && config.tests.dotnet.solutions.iter().any(|solution| {
             slash_path(&relative_path(
                 root,
@@ -114,7 +114,7 @@ pub(super) fn solution_fallback_tests(
     discovered: &DiscoveredTests,
 ) -> ScopedTests {
     let rel = relative_path(root, trigger_file);
-    if !rel.ends_with(".sln") {
+    if !no_mistakes::codebase::dotnet::is_solution_path(&rel) {
         return ScopedTests::default();
     }
 
@@ -122,26 +122,26 @@ pub(super) fn solution_fallback_tests(
     let Ok(source) = std::fs::read_to_string(&solution_path) else {
         return ScopedTests::default();
     };
-    let solution_dir = solution_path.parent().unwrap_or(root);
-    let project_configs = parse_solution_projects(root, solution_dir, &source);
+    let project_configs = no_mistakes::codebase::dotnet::parse_solution_projects_for_path(
+        root,
+        &solution_path,
+        &source,
+    )
+    .into_iter()
+    .map(|project| project.project)
+    .collect::<Vec<_>>();
     tests_with_target_configs(root, all_tests, discovered, project_configs)
 }
 
+#[cfg(test)]
 pub(super) fn parse_solution_projects(
     root: &Path,
     solution_dir: &Path,
     source: &str,
 ) -> Vec<String> {
-    let re =
-        regex::Regex::new(r#"(?m)^Project\("\{[^"]+\}"\)\s*=\s*"([^"]+)",\s*"([^"]+\.csproj)""#)
-            .expect("valid regex");
-    re.captures_iter(source)
-        .filter_map(|cap| {
-            let project_path = no_mistakes::codebase::dotnet::resolve_msbuild_path(
-                solution_dir,
-                cap.get(2)?.as_str(),
-            );
-            Some(relative_path(root, &project_path))
-        })
+    let fake_sln = solution_dir.join("solution.sln");
+    no_mistakes::codebase::dotnet::parse_solution_projects_for_path(root, &fake_sln, source)
+        .into_iter()
+        .map(|project| project.project)
         .collect()
 }

@@ -49,13 +49,69 @@ fn solution_projects(
     let mut projects = Vec::new();
     for solution in &config.solutions {
         let solution_path = resolve_msbuild_path(root, solution);
-        let solution_dir = solution_path.parent().unwrap_or(root);
         let Ok(source) = std::fs::read_to_string(&solution_path) else {
             continue;
         };
-        projects.extend(parse_solution_projects(root, solution_dir, &source));
+        projects.extend(parse_solution_projects_for_path(
+            root,
+            &solution_path,
+            &source,
+        ));
     }
     projects
+}
+
+pub(crate) fn is_solution_path(path: &str) -> bool {
+    let lower = path.to_ascii_lowercase();
+    lower.ends_with(".sln") || lower.ends_with(".slnx")
+}
+
+pub(crate) fn parse_solution_projects_for_path(
+    root: &Path,
+    solution_path: &Path,
+    source: &str,
+) -> Vec<DotnetConfigProject> {
+    let solution_dir = solution_path.parent().unwrap_or(root);
+    let is_slnx = solution_path
+        .extension()
+        .and_then(|ext| ext.to_str())
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("slnx"));
+    if is_slnx {
+        parse_slnx_projects(root, solution_dir, source)
+    } else {
+        parse_solution_projects(root, solution_dir, source)
+    }
+}
+
+fn parse_slnx_projects(root: &Path, solution_dir: &Path, source: &str) -> Vec<DotnetConfigProject> {
+    let Ok(doc) = roxmltree::Document::parse(source) else {
+        return Vec::new();
+    };
+    doc.descendants()
+        .filter(|node| node.is_element() && node.tag_name().name().eq_ignore_ascii_case("Project"))
+        .filter_map(|node| {
+            let raw_path = node
+                .attributes()
+                .find(|attr| attr.name().eq_ignore_ascii_case("Path"))?
+                .value();
+            if !raw_path.to_ascii_lowercase().ends_with(".csproj") {
+                return None;
+            }
+            let project_path = resolve_msbuild_path(solution_dir, raw_path);
+            let name = project_path
+                .file_stem()
+                .and_then(|stem| stem.to_str())
+                .unwrap_or(raw_path)
+                .to_string();
+            Some(DotnetConfigProject {
+                name,
+                project: crate::codebase::ts_source::relative_slash_path(root, &project_path),
+                include: Vec::new(),
+                exclude: Vec::new(),
+                test: false,
+            })
+        })
+        .collect()
 }
 
 fn parse_solution_projects(
@@ -82,3 +138,7 @@ fn parse_solution_projects(
         })
         .collect()
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+#[path = "config_tests.rs"]
+mod tests;

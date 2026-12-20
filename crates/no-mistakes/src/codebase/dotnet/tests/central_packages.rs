@@ -2,6 +2,14 @@ use super::*;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
+fn central_package_imports(
+    central: &Path,
+    source: &str,
+    files: &BTreeSet<PathBuf>,
+) -> Vec<PathBuf> {
+    msbuild_file_imports(central, source, files, "Directory.Packages.props")
+}
+
 #[test]
 fn central_package_imports_cover_unclosed_comments_msbuild_and_ancestors() {
     let nested = PathBuf::from("/repo/src/Directory.Packages.props");

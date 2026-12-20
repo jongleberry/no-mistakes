@@ -1,16 +1,19 @@
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-pub(crate) fn central_package_imports(
-    central: &Path,
+/// Resolves explicit `<Import Project="...">` and `GetPathOfFileAbove` chains
+/// between ancestor MSBuild props/targets files sharing `file_name`.
+pub(crate) fn msbuild_file_imports(
+    current: &Path,
     source: &str,
-    central_files: &BTreeSet<PathBuf>,
+    files: &BTreeSet<PathBuf>,
+    file_name: &str,
 ) -> Vec<PathBuf> {
     static IMPORT: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
         regex::Regex::new(r"(?is)<Import\b[^>]*>").expect("valid static MSBuild Import regex")
     });
     let Some(source) = without_xml_ignored_regions(source) else {
-        return central_ancestor_files(central, central_files);
+        return central_ancestor_files(current, files);
     };
     IMPORT
         .captures_iter(&source)
@@ -19,7 +22,7 @@ pub(crate) fn central_package_imports(
                 .get(0)
                 .and_then(|tag| import_project_value(tag.as_str()))
         })
-        .filter_map(|project| central_package_import_target(central, project, central_files))
+        .filter_map(|project| msbuild_import_target(current, project, files, file_name))
         .collect()
 }
 
@@ -52,14 +55,15 @@ fn import_project_value(tag: &str) -> Option<&str> {
     Some(value.split_once(quote)?.0)
 }
 
-fn central_package_import_target(
+fn msbuild_import_target(
     central: &Path,
     project: &str,
     central_files: &BTreeSet<PathBuf>,
+    file_name: &str,
 ) -> Option<PathBuf> {
     let central_dir = central.parent()?;
     if project.contains("GetPathOfFileAbove")
-        && project.contains("Directory.Packages.props")
+        && project.contains(file_name)
         && project.contains("MSBuildThisFileDirectory")
         && project.contains("..")
     {

@@ -1,0 +1,78 @@
+use super::targets::swift_manifest_fallback_tests;
+use super::*;
+
+#[test]
+fn native_fallback_recognizes_slnx_and_versioned_swift_manifests() {
+    let root = no_mistakes::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/codebase-analysis/dotnet-graph-gaps/fixture"),
+    );
+    let mut config = NoMistakesConfig::default();
+    config
+        .tests
+        .dotnet
+        .solutions
+        .push("Workspace.slnx".to_string());
+    assert!(is_native_source_or_project_change(
+        TestFramework::Dotnet,
+        &root,
+        &config,
+        "Workspace.slnx"
+    ));
+    assert!(is_native_source_or_project_change(
+        TestFramework::Swift,
+        &root,
+        &config,
+        "pkg/Package@swift-6.0.swift"
+    ));
+
+    let test_file = root.join("tests/App.Tests/ServiceTests.cs");
+    let discovered = DiscoveredTests {
+        tests: vec![test_file.clone()],
+        targets_by_path: BTreeMap::from([(
+            test_file.clone(),
+            vec![no_mistakes::codebase::test_discovery::TestExecutionTarget {
+                runner: "dotnet".to_string(),
+                config: Some("tests/App.Tests/App.Tests.csproj".to_string()),
+                workspace: false,
+                project: Some("App.Tests".to_string()),
+                base_command: vec!["dotnet".to_string(), "test".to_string()],
+                runner_args: Vec::new(),
+            }],
+        )]),
+        ..Default::default()
+    };
+    let slnx_fallback = dotnet::solution_fallback_tests(
+        &root,
+        &root.join("Workspace.slnx"),
+        std::slice::from_ref(&test_file),
+        &discovered,
+    );
+    assert_eq!(slnx_fallback.files, vec![test_file]);
+
+    let swift_test = root.join("pkg/Tests/AppTests/AppTests.swift");
+    let swift_discovered = DiscoveredTests {
+        tests: vec![swift_test.clone()],
+        targets_by_path: BTreeMap::from([(
+            swift_test.clone(),
+            vec![no_mistakes::codebase::test_discovery::TestExecutionTarget {
+                runner: "swift".to_string(),
+                config: Some("pkg".to_string()),
+                workspace: false,
+                project: Some("AppTests".to_string()),
+                base_command: vec!["swift".to_string(), "test".to_string()],
+                runner_args: Vec::new(),
+            }],
+        )]),
+        ..Default::default()
+    };
+    assert_eq!(
+        swift_manifest_fallback_tests(
+            &root,
+            &root.join("pkg/Package@swift-6.0.swift"),
+            std::slice::from_ref(&swift_test),
+            &swift_discovered,
+        ),
+        vec![swift_test]
+    );
+}

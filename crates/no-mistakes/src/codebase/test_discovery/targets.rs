@@ -42,12 +42,17 @@ pub(super) fn target_for_with_base(
 
     let mut runner_args = Vec::new();
     if let Some(config) = config {
-        runner_args.push(if runner == TestRunner::Vitest && workspace {
-            "--workspace".to_string()
+        if runner == TestRunner::Bun {
+            // Bun treats a separate optional config value as a test filter.
+            runner_args.push(format!("--config={config}"));
         } else {
-            "--config".to_string()
-        });
-        runner_args.push(config.to_string());
+            let flag = if runner == TestRunner::Vitest && workspace {
+                "--workspace"
+            } else {
+                "--config"
+            };
+            runner_args.extend([flag.to_string(), config.to_string()]);
+        }
     }
     if let Some(project) = project.filter(|_| !matches!(runner, TestRunner::Node | TestRunner::Bun))
     {

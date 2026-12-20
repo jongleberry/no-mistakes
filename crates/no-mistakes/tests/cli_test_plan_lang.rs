@@ -407,3 +407,13 @@ fn test_plan_runtime_runners_follow_configured_scope() {
         ["unit/second.spec.ts", "unit/value.test.ts"]
     );
 }
+
+#[test]
+fn bun_nested_config_is_one_argument() {
+    let root = fixture("runtime-nested-bun");
+    let report = plan("bun", &root, "unit/preload.test.ts");
+    assert_eq!(
+        report["selected_tests"][0]["targets"][0]["runner_args"],
+        serde_json::json!(["--config=unit/bunfig.toml", "unit/preload.test.ts"])
+    );
+}

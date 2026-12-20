@@ -10,6 +10,7 @@ use oxc_ast::ast::{Statement, VariableDeclaration};
 use oxc_span::GetSpan;
 
 pub(super) struct Flow<'a> {
+    pub(super) checkout_methods: &'a [String],
     pub(super) owner: Option<CallableId>,
     pub(super) out: &'a mut Vec<HeldClientCheckout>,
     pub(super) bindings: super::extract_held_client_block_scopes::Bindings,

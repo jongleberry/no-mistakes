@@ -123,7 +123,9 @@ impl Flow<'_> {
         };
         self.rebind_name(active, name, source_name, prior);
         let Some(init) = init else { return };
-        if let Some((connect_call_start, connect_call_end)) = awaited_connect_span(init) {
+        if let Some((connect_call_start, connect_call_end)) =
+            awaited_connect_span(init, self.checkout_methods)
+        {
             active.push(Hold {
                 names: vec![name.to_owned()],
                 hidden: Vec::new(),

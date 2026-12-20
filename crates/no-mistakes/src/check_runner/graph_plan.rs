@@ -93,6 +93,8 @@ pub fn prepare(
             );
         plan.graph.include(fact_plan);
         plan.graph_context = fact_context;
+        plan.graph_context.checkout_methods =
+            no_mistakes::codebase::rules::postgres_held_client::checkout_methods(config);
         if fact_plan.value_flow {
             plan.graph_context.value_flow_exclude = std::sync::Arc::new(
                 config

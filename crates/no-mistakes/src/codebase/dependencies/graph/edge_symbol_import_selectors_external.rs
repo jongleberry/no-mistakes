@@ -138,7 +138,7 @@ impl<'a> ExternalStarProjection<'a> {
             if external {
                 if let ExportKind::ReExport { source, imported } = &export.kind {
                     let origin =
-                        self.named_reexport(path, source, imported, export.is_type_only, active)?;
+                        self.named_reexport(path, source, imported, export.import_kind(), active)?;
                     exports.insert(external_star_key(&export.name, origin.typed), origin);
                     continue;
                 }
@@ -173,7 +173,7 @@ impl<'a> ExternalStarProjection<'a> {
             if export.name != "*" || imported != "*" {
                 continue;
             }
-            let (target, is_external) = self.target(path, source, external, export.is_type_only)?;
+            let (target, is_external) = self.target(path, source, external, export.import_kind())?;
             let nested = self.exports(&target, is_external, active)?;
             for (key, origin) in nested.iter() {
                 let (key, mut origin) = (key.clone(), origin.clone());

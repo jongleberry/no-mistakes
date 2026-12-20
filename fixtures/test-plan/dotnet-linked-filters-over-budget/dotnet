@@ -1,0 +1,4 @@
+#!/bin/sh
+# Hermetic stand-in so test PATH overrides never reach a real dotnet/msbuild
+# toolchain: evaluation fails fast and the analyzer uses its static parse.
+exit 1

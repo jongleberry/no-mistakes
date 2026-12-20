@@ -1,52 +1,7 @@
-pub fn find_tsconfig(start: &Path) -> Option<PathBuf> {
-    let mut current = if start.is_file() {
-        start.parent()?.to_path_buf()
-    } else {
-        start.to_path_buf()
-    };
-    loop {
-        let candidate = current.join("tsconfig.json");
-        if candidate.exists() {
-            return Some(candidate);
-        }
-        if !current.pop() {
-            return None;
-        }
-    }
-}
-
-/// Find the nearest `tsconfig.json` that is present in the request's canonical
-/// visible-path candidates.
-///
-/// Callers should pass the candidates they already discovered for the request
-/// so automatic config selection does not require a second repository scan.
-#[doc(hidden)]
-pub fn find_tsconfig_from_visible(start: &Path, visible_paths: &[PathBuf]) -> Option<PathBuf> {
-    let mut current = if start.is_file() {
-        start.parent()?.to_path_buf()
-    } else {
-        start.to_path_buf()
-    };
-    loop {
-        let candidate = normalize_path(&current.join("tsconfig.json"));
-        if visible_paths
-            .iter()
-            .any(|path| normalize_path(path) == candidate)
-        {
-            return Some(candidate);
-        }
-        if !current.pop() {
-            return None;
-        }
-    }
-}
-
-/// Find the nearest visible `tsconfig.json` from an already normalized exact
-/// membership set. This preserves [`find_tsconfig_from_visible`] semantics
-/// without rescanning the request's entire path inventory per ancestor.
-pub fn find_tsconfig_from_normalized_visible(
+fn find_project_config_upward(
     start: &Path,
-    visible_paths: &crate::fx::PathSet,
+    normalize: bool,
+    mut exists: impl FnMut(&Path) -> bool,
 ) -> Option<PathBuf> {
     let mut current = if start.is_file() {
         start.parent()?.to_path_buf()
@@ -54,14 +9,50 @@ pub fn find_tsconfig_from_normalized_visible(
         start.to_path_buf()
     };
     loop {
-        let candidate = normalize_path(&current.join("tsconfig.json"));
-        if visible_paths.contains(&candidate) {
-            return Some(candidate);
+        for name in ["tsconfig.json", "jsconfig.json"] {
+            let candidate = current.join(name);
+            let candidate = if normalize {
+                normalize_path(&candidate)
+            } else {
+                candidate
+            };
+            if exists(&candidate) {
+                return Some(candidate);
+            }
         }
         if !current.pop() {
             return None;
         }
     }
+}
+
+pub fn find_tsconfig(start: &Path) -> Option<PathBuf> {
+    find_project_config_upward(start, false, |candidate| candidate.exists())
+}
+
+/// Find the nearest `tsconfig.json` (or `jsconfig.json` when absent) that is
+/// present in the request's canonical visible-path candidates.
+///
+/// Callers should pass the candidates they already discovered for the request
+/// so automatic config selection does not require a second repository scan.
+#[doc(hidden)]
+pub fn find_tsconfig_from_visible(start: &Path, visible_paths: &[PathBuf]) -> Option<PathBuf> {
+    find_project_config_upward(start, true, |candidate| {
+        visible_paths
+            .iter()
+            .any(|path| normalize_path(path) == candidate)
+    })
+}
+
+/// Find the nearest visible `tsconfig.json` (or `jsconfig.json` when absent)
+/// from an already normalized exact membership set. This preserves
+/// [`find_tsconfig_from_visible`] semantics without rescanning the request's
+/// entire path inventory per ancestor.
+pub fn find_tsconfig_from_normalized_visible(
+    start: &Path,
+    visible_paths: &crate::fx::PathSet,
+) -> Option<PathBuf> {
+    find_project_config_upward(start, true, |candidate| visible_paths.contains(candidate))
 }
 
 pub fn resolve_tsconfig_from_normalized_visible_and_sources(

@@ -189,7 +189,12 @@ table. The rule checks each member separately. For example, if a query adds
 `LIMIT 1` only when `table === 'a_votes'`, the finding for an unbounded
 `b_votes` query names `table = 'b_votes'`. Columns from the same row stay
 paired with their table. Independent choices multiply, and more than 64
-combinations make the statement unanalyzable.
+combinations make the statement unanalyzable. A literal lookup counts only
+the first matching row for each reachable key, even in longer literal lists.
+A named string union has the same identifier budget as an inline union.
+An empty string can select a conditional SQL clause but cannot supply an
+identifier. Passing a shadowing parameter or local to another function
+does not expose the module list.
 
 A finite set stays finite when a module-level `const` takes the result of
 `.map`, `.flatMap` or `.filter` directly. The same holds for `.map` or
@@ -223,6 +228,14 @@ local array, more than 64 members, or a joined text over 4096 bytes stays open.
 When an arrow callback cannot run because its receiver is open, the finding
 names that callback; a callback that is not an arrow function (`map(toTable)`)
 gets the non-arrow reason without a name.
+
+An exported list is another module's to write, so inside a function it stays
+open unless it is a literal `as const` list and every importer in the checked
+tree only reads it. `as const` alone is a type: a cast, or a row handed to a
+function that takes a mutable type, writes it anyway, so the importers are read
+too. Any use the check cannot follow keeps the list open. This trades some
+recall for not proving a statement safe against names that can change. It
+cannot see code outside the checked tree, or an import it cannot resolve.
 
 Guards narrow the members a call can receive. Inside `if (table === 'a_votes')`,
 after `if (table === 'a_votes') return` or `continue`, and inside a switch

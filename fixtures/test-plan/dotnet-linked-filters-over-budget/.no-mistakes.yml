@@ -1,0 +1,17 @@
+tests:
+  dotnet:
+    projects:
+      managed:
+        project: managed/Checks.csproj
+        test: true
+        include: ["managed/**/*.cs"]
+        exclude: ["managed/North.cs"]
+      linked:
+        project: managed/LinkedChecks.csproj
+        test: true
+testPlan:
+  dotnet:
+    environments:
+      pre-push:
+        groups:
+          - type: direct

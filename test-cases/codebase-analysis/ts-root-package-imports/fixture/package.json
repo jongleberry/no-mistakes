@@ -1,0 +1,13 @@
+{
+  "name": "single-pkg",
+  "type": "module",
+  "imports": {
+    "#utils/*": "./src/utils/*.ts",
+    "#ext": "external-lib",
+    "#missing": "./src/nope.ts"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./sub": "./src/sub.ts"
+  }
+}

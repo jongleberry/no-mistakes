@@ -9,10 +9,19 @@ pub(super) fn strings(
     depth: u8,
     relation_mode: bool,
 ) -> Option<Vec<String>> {
+    limited_strings(visitor, ty, depth, relation_mode, MAX_EMBEDDED_SQL_VARIANTS)
+}
+pub(super) fn limited_strings(
+    visitor: &ScopeVisitor<'_>,
+    ty: &TSType<'_>,
+    depth: u8,
+    relation_mode: bool,
+    limit: usize,
+) -> Option<Vec<String>> {
     let depth = depth.checked_sub(1)?;
     match ty {
         TSType::TSParenthesizedType(inner) if relation_mode => {
-            strings(visitor, &inner.type_annotation, depth, relation_mode)
+            limited_strings(visitor, &inner.type_annotation, depth, relation_mode, limit)
         }
         TSType::TSLiteralType(literal) => match &literal.literal {
             TSLiteral::StringLiteral(value) => Some(vec![value.value.as_str()?.to_owned()]),
@@ -21,11 +30,11 @@ pub(super) fn strings(
         TSType::TSUnionType(union) => {
             let mut values = Vec::new();
             for ty in &union.types {
-                for value in strings(visitor, ty, depth, relation_mode)? {
+                for value in limited_strings(visitor, ty, depth, relation_mode, limit)? {
                     if !values.contains(&value) {
                         values.push(value);
                     }
-                    if values.len() > MAX_EMBEDDED_SQL_VARIANTS {
+                    if values.len() > limit {
                         return None;
                     }
                 }
@@ -45,7 +54,7 @@ pub(super) fn strings(
                 .iter()
                 .rev()
                 .find_map(|frame| frame.get(name.name.as_str()))
-                .filter(|values| !values.is_empty())
+                .filter(|values| !values.is_empty() && values.len() <= limit)
                 .cloned()
         }
         TSType::TSIndexedAccessType(indexed)
@@ -147,7 +156,7 @@ impl ClosedValues {
 
 impl ScopeVisitor<'_> {
     pub(in crate::embedded::walk) fn is_closed_relation_type(&self, ty: &TSType<'_>) -> bool {
-        strings(self, ty, 8, true).is_some() || self.indexed_primitive(ty)
+        limited_strings(self, ty, 8, true, 64).is_some() || self.indexed_primitive(ty)
     }
 
     pub(in crate::embedded::walk) fn note_closed_parameter(&mut self, param: &FormalParameter<'_>) {

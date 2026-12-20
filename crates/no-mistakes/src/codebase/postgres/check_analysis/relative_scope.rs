@@ -6,6 +6,7 @@ use crate::fx::PathSet;
 use std::path::Path;
 
 mod declared_modules;
+mod export_trust;
 mod head_helpers;
 mod imported_sql;
 mod package_roots;
@@ -41,7 +42,9 @@ pub(crate) fn project_relative_executor_scopes(
         .into_iter()
         .any(|(_, file)| !file.postgres().query_annotation.is_empty());
     let head_helpers = head_helpers::has_candidates(files);
+    let exports = export_trust::has_candidates(files);
     if !typed
+        && !exports
         && !low_helpers
         && !has_relative_candidates(files)
         && !annotation
@@ -59,7 +62,7 @@ pub(crate) fn project_relative_executor_scopes(
     let resolver = ImportResolver::new_in_session(tsconfig.as_ref(), Some(&visible), session);
     let imported = imported_sql::has_candidates(files);
     let fallback;
-    let scoped = if typed || imported || annotation || low_helpers || head_helpers {
+    let scoped = if typed || exports || imported || annotation || low_helpers || head_helpers {
         // Compatibility collectors lack a boundary catalog, but still reuse
         // their supplied inventory, sources and workspace. Prepared entrypoints
         // always pass their existing catalog, preserving forced-config semantics.
@@ -86,6 +89,14 @@ pub(crate) fn project_relative_executor_scopes(
         None
     };
     if let Some(scoped) = &scoped {
+        if exports {
+            // Before the other projections read this file's pending work.
+            export_trust::project(files, sources, |specifier, from| {
+                scoped.resolve(specifier, from).or_else(|| {
+                    workspace.resolve_specifier_from_file_visible(specifier, from, &visible)
+                })
+            });
+        }
         let declarations = typed::Declarations {
             session,
             root,

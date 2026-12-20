@@ -1,3 +1,5 @@
+<!-- cspell:ignore psycopg xcstrings stringsdict resx -->
+
 # Feature Parity
 
 TS/JS graph queries and test planning follow direct literal
@@ -501,13 +503,13 @@ dependency artifacts participate in semantic native test planning. `symbols`,
 `call-sites`, and `dead-exports` answer from those language facts for Swift,
 .NET, Python, Go, Rust, Rails, PHP, Java, Kotlin, Elixir, and Dart. Symbols use
 declaration locations, and call sites use one row per proven referencing file.
-Playwright, React, Next.js fetches, and applying every rule family to every language it
-can (for example the PostgreSQL rules over SQL in Rust code, tracked in
-[#4740](https://github.com/jongleberry/no-mistakes/issues/4740)) are later work. There are no
-per-language CLIs and none are planned: one `no-mistakes` invocation analyzes every
-configured language in one session with one graph, so a Next.js app that calls a Rust
-endpoint is a single analysis. `dependents --relationship <lang>` and
-`tests plan python|go|cargo|rails|php|java|kotlin|elixir|dart` are the stable
+Playwright, React, Next.js fetches, and applying every remaining rule family to every language it
+can (beyond the 6 shipped Rust SQLx and 4 shipped Python psycopg PostgreSQL rules, tracked in
+[#4740](https://github.com/jongleberry/no-mistakes/issues/4740)) are later work. Aside from the
+shipped `no-mistakes swift importers|test-targets` CLI (and its N-API / `analyzeProject` bindings),
+no additional per-language CLIs are planned: one `no-mistakes` invocation analyzes every
+configured language in one session with one graph. `dependents --relationship <lang>` and
+`tests plan swift|dotnet|python|go|cargo|rails|php|java|kotlin|elixir|dart` are the stable
 per-language surface when those stacks are configured.
 
 `pom.xml`, Gradle lockfiles, `mix.lock`, and `pubspec.yaml` stay native fallback only.
@@ -516,13 +518,13 @@ per-language surface when those stacks are configured.
 
 | Domain                  | Module graph                                   | Test plan                                                                | HTTP routes                                                                             | Queues                                                                            | Status                           |
 | ----------------------- | ---------------------------------------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | -------------------------------- |
-| TypeScript / JavaScript | yes                                            | Vitest, Playwright, Jest                                                 | Express, Hono, Koa, Fastify, NestJS, Next.js, Remix file routes                         | BullMQ, glide-mq                                                                  | shipped (tRPC procedures opt-in) |
+| TypeScript / JavaScript | yes                                            | Vitest, Playwright, Jest                                                 | Express, Hono, Koa, Fastify, NestJS, Next.js, Remix file routes                         | BullMQ, glide-mq; Kafka static topics                                             | shipped (tRPC procedures opt-in) |
 | Swift                   | `swift-import`, `swift-ref`, `swift-package`   | `tests plan swift`, semantic `Package.swift` / `Package.resolved` impact | no (client `http` edges only)                                                           | declined: no documented language-specific producer or worker                      | shipped, narrower                |
 | .NET / C#               | `dotnet-using`, `dotnet-ref`, `dotnet-project` | `tests plan dotnet`, semantic project / central NuGet / lock impact      | ASP.NET `MapGet` / `[HttpGet]` literals                                                 | declined: no documented language-specific producer or worker                      | shipped (v1 extractors + plan)   |
 | Python, Django, Celery  | `python-import`, `python-ref`                  | `tests plan python`                                                      | Django `path(`, Flask, FastAPI                                                          | Celery `.delay(` / `@shared_task`                                                 | shipped (v1 extractors + plan)   |
 | Go, Asynq               | `go-import`, `go-ref`                          | `tests plan go`                                                          | net/http, Chi, Gin, Echo, Fiber literals                                                | Asynq `NewTask` / `HandleFunc`; Kafka static topics                               | shipped (v1 extractors + plan)   |
 | Kafka                   | n/a                                            | n/a                                                                      | n/a                                                                                     | static topic produce/consume                                                      | shipped (v1 extractors)          |
-| Rust                    | `rust-use`, `rust-mod`                         | `tests plan cargo`                                                       | Axum, Actix, Rocket literals                                                            | declined: no Rust job facts; Kafka static topics                                  | shipped (v1 extractors + plan)   |
+| Rust                    | `rust-use`, `rust-mod`, `rust-package`         | `tests plan cargo`                                                       | Axum, Actix, Rocket literals                                                            | declined: no Rust job facts; Kafka static topics                                  | shipped (v1 extractors + plan)   |
 | Ruby on Rails           | `ruby-require`, `ruby-ref`                     | `tests plan rails`                                                       | `routes.rb` `to:` / `resources`                                                         | Active Job `perform_later`, Sidekiq `perform_async`; Kafka static topics          | shipped (v1 extractors + plan)   |
 | PHP                     | `php-use`, `php-package`                       | `tests plan php`                                                         | Laravel `Route::` / static resource and `apiResources` forms, or Symfony attribute/YAML | Laravel `::dispatch` / `ShouldQueue` or Symfony Messenger; Kafka static topics    | shipped (v1 extractors + plan)   |
 | Java, Spring            | `java-import`, `java-ref`                      | `tests plan java`                                                        | Spring `@RequestMapping` / `@GetMapping` literals                                       | declined: no documented language-specific producer or worker; Kafka static topics | shipped (v1 extractors + plan)   |
@@ -637,7 +639,8 @@ graphs. Use `dependents --relationship <lang>` for those.
 Python, Go, Rust, Rails, PHP, Java, Kotlin, Elixir, and Dart, `symbols`,
 `call-sites`, and `dead-exports` answer from the same language reference facts
 that build the canonical graph. `exports-of` and `importers` stay TypeScript.
-Dedicated language CLIs are later work.
+Aside from the shipped `no-mistakes swift importers|test-targets` CLI, no
+additional per-language CLIs are planned.
 
 **Test impact.** `tests plan`, `tests why`, `tests impact`, and
 `impacted-checks` must select native tests from changed files once the language
@@ -667,7 +670,9 @@ Job, Sidekiq, Laravel, and Symfony Messenger emit the same `queue-enqueue` /
 those language edges into the existing report. They do not get private graph
 shapes. Swift, .NET, Java, Kotlin, Elixir, Dart, and Rust frontends
 record no language-specific queue jobs. The shared Kafka scanner still
-checks files under configured globs for the literal shapes below.
+checks files under configured globs for the documented literal shapes below
+(Java, Kotlin, Go, Rust, Ruby, PHP, Elixir, Dart, and JS/Python `.send(...)` /
+`subscribe(...)`; it does not match C# or Swift Kafka SDK APIs).
 
 Configured TypeScript queue enqueue wrappers support object-argument property
 selectors, immutable returned-callable aliases with per-call options, and
@@ -675,15 +680,17 @@ fixed queues with local/imported const object job definitions. These share
 producer/worker edges and option checks with positional factories; unresolved,
 spread, and mutable definitions abstain. See [queue configuration](configuration/queues.md).
 
-**HTTP clients.** Static client calls produce `http` edges to matching route
-files, the same way TS `fetch` and Swift `Endpoint` literals do. Configured
-Python (`requests` / `httpx`), Go (`net/http`), Rust (`reqwest`), Rails
-(`Faraday`, `HTTParty`, `RestClient`, `Net::HTTP`), PHP (`Http::` and
-`->request`), Java and Kotlin (`getForObject` / `.uri`), Elixir
-(`HTTPoison` / `Req` / `Tesla`), and .NET (`GetAsync` / `HttpRequestMessage`)
-literals do the same. `server edges` reports them as `client-call`. Computed,
-concatenated, and interpolated URLs stay non-edges. Dart stays on `Uri.parse` /
-`http.*` literals aimed at configured TypeScript backends.
+**HTTP clients.** Static client calls produce `http` edges in `DepGraph`: TS
+`fetch`, Swift `Endpoint`, and Dart `Uri.parse` / `http.*` literals match
+configured TypeScript routes, while configured Python (`requests` / `httpx`), Go
+(`net/http`), Rust (`reqwest`), Rails (`Faraday`, `HTTParty`, `RestClient`,
+`Net::HTTP`), PHP (`Http::` and `->request`), Java and Kotlin (`getForObject` /
+`.uri`), Elixir (`HTTPoison` / `Req` / `Tesla`), and .NET (`GetAsync` /
+`HttpRequestMessage`) literals match configured non-TS routes via
+`--relationship http`. `server edges` merges TS, .NET, and configured
+language-frontend routes and reports their static client calls as `client-call`
+(Swift `Endpoint` literals are not merged into `server edges`). Computed,
+concatenated, and interpolated URLs stay non-edges.
 
 **Lockfiles.** `lockfile diff` parses npm-family lockfiles and `poetry.lock`,
 `uv.lock`, `Pipfile.lock`, `go.mod`, `Cargo.lock`, `Gemfile.lock`, and
@@ -751,9 +758,10 @@ Computed paths, lambdas, `[HttpGet]` with no template, `[HttpGet(Name = …)]`,
 no edge. Same-file controller attributes still appear in `server routes`.
 
 Static `client.GetAsync("/users")`, `PostAsync`, `PutAsync`, `PatchAsync`,
-`DeleteAsync`, `GetFromJsonAsync`, `PostAsJsonAsync`, and
+`DeleteAsync`, `GetFromJsonAsync`, `PostAsJsonAsync`, `PutAsJsonAsync`,
+`PatchAsJsonAsync`, and
 `new HttpRequestMessage(HttpMethod.Get, "/users")` literals emit `http` edges
-to the file that already stores the matching route, and `client-call` edges in
+to the file that already stores the matching non-TS route, and `client-call` edges in
 `server edges`. The client call may include explicit type arguments, such as
 `GetFromJsonAsync<Report>("/reports")`. Standalone optional route parameters
 such as `{id?}` may be omitted, and catch-all parameters such as `{**path}`
@@ -768,8 +776,15 @@ public object GetOrders() => new object();
 Configure projects through `tests.dotnet.projects` the same way `tests plan
 dotnet` already does. Empty project lists disable the extractor; there is no
 hardcoded `Controllers/` glob. Queues are declined: no documented static
-producer or worker. ASP.NET route literals stay the HTTP surface. A method-name
-pattern would invent a framework these docs do not name.
+producer or worker (the shared Kafka scanner does not match C# Kafka SDKs).
+ASP.NET route literals stay the HTTP surface. A method-name
+pattern would invent a framework these docs do not name. Shipped C# check rules
+include [`coverage-patch`](rules/coverage-patch.md),
+[`csharp-max-lines-per-file`](rules/csharp-max-lines-per-file.md),
+[`csharp-no-async-void-delegate`](rules/csharp-no-async-void-delegate.md),
+[`duplication`](rules/duplication.md),
+[`test-correspondence`](rules/test-correspondence.md), and
+[`query-reached-per-item`](rules/query-reached-per-item.md).
 
 ## Python, Django, Flask, FastAPI, Celery
 
@@ -953,7 +968,11 @@ Rust v1 is a language frontend at the Swift/.NET bar: configured
 `tests plan cargo` selects crate tests, and static Axum / Actix / Rocket
 registrations emit `route` edges. `symbols`, `call-sites`, and `dead-exports`
 answer from those `rust-use` facts. `Cargo.lock` diffs participate in
-`lockfile diff`. PostgreSQL rules over SQL in Rust code
+`lockfile diff`. Six PostgreSQL rules (`postgres-bounded-statements`,
+`postgres-explicit-columns`, `postgres-no-offset`,
+`postgres-no-transformed-uuid-predicates`, `postgres-lock-written-rows-only`,
+and `postgres-require-query-annotation`) are shipped for configured Rust SQLx
+executors; remaining PostgreSQL rules over Rust SQL
 ([#4740](https://github.com/jongleberry/no-mistakes/issues/4740)) are later work.
 There is no dedicated `no-mistakes rust` CLI.
 
@@ -965,9 +984,9 @@ There is no dedicated `no-mistakes rust` CLI.
 | Tests            | `tests plan vitest` | `tests plan cargo` → `cargo test` by default, or `cargo nextest run` via `tests.rust.runner: nextest` with `-E 'test(/^mod::/)'` module filtersets, merged per target in CLI `tests plan`, async N-API `testsPlan()`, and `impacted-checks`; fails closed on macros, build scripts, manifests, or unmatched fixtures |
 | HTTP routes      | `server routes`     | configured Axum, Actix, or Rocket registrations                                                                                                                                                                                                                                                                      |
 | HTTP clients     | `fetch` `http` edge | `reqwest::get` / `reqwest::Client::new().get` static literals; computed URLs are non-edges                                                                                                                                                                                                                           |
-| Queues           | BullMQ              | declined: no Rust job facts                                                                                                                                                                                                                                                                                          |
+| Queues           | BullMQ              | declined: no Rust job facts; Kafka static topics                                                                                                                                                                                                                                                                     |
 | Lockfile         | npm-family          | `Cargo.lock` name, version, and checksum (`lockfile diff`)                                                                                                                                                                                                                                                           |
-| Checks           | `unique-exports`    | keep the existing `rust-*` filesystem rules                                                                                                                                                                                                                                                                          |
+| Checks           | `unique-exports`    | `rust-*` filesystem rules, `coverage-patch`, `complexity`, `crap`, `duplication`, `test-correspondence`, `test-no-live-repository-scan`, `dynamodb-access-safety`, `query-reached-per-item`, and 6 Rust SQLx PostgreSQL rules                                                                                          |
 
 The Rust fact pass records no language-specific queue jobs. Rust files
 selected by a queue glob are still eligible for the shared Kafka scanner.
@@ -1254,8 +1273,13 @@ The CLI and async Node check APIs also share TypeScript type re-export and JSX c
 
 The CLI and async Node check APIs share the opt-in [`react-no-nested-buttons-and-links`](rules/react-no-nested-buttons-and-links.md) rule for native buttons and links in selected JSX and TSX files.
 The CLI and async Node check APIs share the opt-in
-[`swift-no-unguarded-darwin-import`](rules/swift-no-unguarded-darwin-import.md)
-rule for portable SwiftPM test targets with explicit or default source roots.
+[`swift-no-unguarded-darwin-import`](rules/swift-no-unguarded-darwin-import.md),
+[`swift-no-raw-print`](rules/swift-no-raw-print.md), and
+[`swift-viewmodel-main-actor`](rules/swift-viewmodel-main-actor.md) rules for
+Swift sources, alongside [`coverage-patch`](rules/coverage-patch.md),
+[`duplication`](rules/duplication.md),
+[`test-correspondence`](rules/test-correspondence.md), and
+[`query-reached-per-item`](rules/query-reached-per-item.md).
 Both surfaces also share the opt-in [`queue-rate-limit-error-delay`](rules/queue-rate-limit-error-delay.md)
 rule for TypeScript and JavaScript queue rate-limit error calls.
 
@@ -1305,6 +1329,15 @@ projects:
 queues:
   factories: [createQueue] # or { queue, enqueue, worker } argument indexes
 tests:
+  swift:
+    packages:
+      - ios/App
+  dotnet:
+    solutions:
+      - api/App.sln
+    projects:
+      api:
+        project: api/Api.csproj
   python:
     packages:
       - backend
@@ -1346,10 +1379,11 @@ Go, Rust, Rails, PHP, Java, Kotlin, Elixir, and Dart packages. Named route
 extractors are shipped where the status table names them. Named queue
 extractors are shipped for TypeScript, Python, Go, Kafka, Rails, and PHP.
 Swift, .NET, Java, Kotlin, Elixir, Dart, and Rust have declined
-language-specific queue cells. Those files remain eligible for shared Kafka
-literal scanning under configured globs.
+language-specific queue cells. Java, Kotlin, Elixir, Dart, and Rust files
+remain eligible for shared Kafka literal scanning under configured globs
+(the shared Kafka scanner does not match C# or Swift Kafka SDKs).
 One invocation covers every configured language. Use `dependents --relationship <lang|route|queue|http>` and
-`tests plan python|go|cargo|rails|php|java|kotlin|elixir|dart` for the shipped
+`tests plan swift|dotnet|python|go|cargo|rails|php|java|kotlin|elixir|dart` for the shipped
 questions instead of `rg`.
 
 Configured language clients can match static root-relative paths and literal
@@ -1361,7 +1395,7 @@ Queue cells that say `declined` are closed. Do not invent a framework for them.
 Keep using `rg` for holes the status table still marks `no` or later:
 Laravel resource routes with computed options or arguments, Phoenix resource
 routes with options or nested `resources ... do` blocks, Kafka calls outside the documented literal shapes, and rule
-families that apply only to TS/JS or `.sql`
+families that apply only to TS/JS or `.sql` outside the shipped Rust SQLx and Python psycopg PostgreSQL rules
 ([#4740](https://github.com/jongleberry/no-mistakes/issues/4740)).
 
 See [Architecture](architecture.md) for the one-pass session rules,
@@ -1499,7 +1533,11 @@ Java, Kotlin, Elixir, Dart, Swift, and C# use Tree-sitter. Set
 `options.languages` and the corresponding `tests` roots to enable their
 [per-item call policy](../plugins/no-mistakes/skills/no-mistakes/references/rules/query-reached-per-item.md#other-languages). Detected
 calls with unresolved dispatch and files rejected by a parser follow
-`options.unanalyzable`. The `call-sites` query stays TypeScript-only. Dedicated language CLIs remain later work.
+`options.unanalyzable`. Standalone `call-sites` answers from language reference
+facts (one reference-only row per referencing file) for Swift, .NET, Python,
+Go, Rust, Rails, PHP, Java, Kotlin, Elixir, and Dart. Aside from the shipped
+`no-mistakes swift importers|test-targets` CLI, no additional per-language CLIs
+are planned.
 
 Structured PostgreSQL source facts expose trigger event kinds and quoted UPDATE
 OF identifiers, cast type components, literal EXECUTE concatenations, USING
@@ -1595,7 +1633,7 @@ checks Playwright serial settings in TypeScript and JavaScript. Rust, CLI
 `check`, async Node `check()`, and batched `analyzeProject()` share both rules.
 
 Opt-in [`postgres-lock-written-rows-only`](rules/postgres-lock-written-rows-only.md)
-checks configured TypeScript/JavaScript PostgreSQL executors for unwritten-row,
+checks configured TypeScript/JavaScript and Rust SQLx PostgreSQL executors for unwritten-row,
 table, constant advisory, and autocommit row locks. CLI `check` and async Node
 `check()` share the same configuration, findings, advisories, and suppressions.
 The rule recognizes resource-scoped transactions, hashed constant advisory keys,
@@ -1656,9 +1694,10 @@ See the [rule](rules/test-no-live-repository-scan.md) for the supported bounds.
 Categorized local changes have CLI and async Node parity:
 [`changes diff`](cli/changes-diff.md) maps to `changesDiff()`, and
 [`tests plan --changes`](../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/tests-plan.md#semantic-change-reports) maps to
-`testsPlan({ changes })`. The shared engine supports JavaScript package locks,
-SwiftPM versions 1–3, NuGet framework keys, JSON, Apple strings and .NET resource
-catalogs. Unsafe report input selects the full test suite.
+`testsPlan({ changes })`. The shared engine supports pnpm and npm package locks
+(not yarn or bun), SwiftPM versions 1–3, NuGet framework keys, JSON, legacy
+Apple `.strings` files (not `.xcstrings` or `.stringsdict`), and `.NET` `.resx`
+resource catalogs. Unsafe report input selects the full test suite.
 
 The [`lint-rule-enforcement`](rules/lint-rule-enforcement.md) check verifies
 error-level lint prerequisites for JavaScript and TypeScript. CLI and Node

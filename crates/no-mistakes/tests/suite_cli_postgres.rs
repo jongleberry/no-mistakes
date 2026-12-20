@@ -150,6 +150,7 @@ fn identifier_expansion_check_json_snapshot() {
         &[
             ("paired", root.clone(), root.join(".no-mistakes.yml")),
             ("members", root.clone(), root.join("shapes.yml")),
+            ("refine", root.clone(), root.join("refine.yml")),
         ],
     );
 }
@@ -184,6 +185,22 @@ fn narrowing_runtime_union_check_json_snapshot() {
     check_json_snapshot::assert_saved_fixture(
         "narrowing_runtime_union",
         &[("guards", root.clone(), root.join(".no-mistakes.yml"))],
+    );
+}
+
+#[test]
+fn exported_paired_find_check_json_snapshot() {
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres/exported-paired-find");
+    let demo = root.with_file_name("exported-paired-find-demo");
+    check_json_snapshot::assert_saved_fixture_with_env_and_args(
+        "exported_paired_find",
+        &[
+            ("demo", demo.clone(), demo.join(".no-mistakes.yml")),
+            ("importers", root.clone(), root.join(".no-mistakes.yml")),
+        ],
+        &[],
+        &["--include-sql-verdicts"],
     );
 }
 

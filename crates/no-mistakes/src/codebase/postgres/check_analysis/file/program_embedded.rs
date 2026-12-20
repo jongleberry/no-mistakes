@@ -45,17 +45,17 @@ pub(super) fn prepared_with_scopes(
                     head_calls_only: plan.embedded_sql_head_calls_only.contains(&options),
                     exact_sql_origins: plan.postgres_grouping,
                     ratchet_member_sql: plan.baseline_ratchet,
+                    ..Default::default()
                 },
                 scopes.entry(options.clone()).or_insert_with(|| {
                     crate::codebase::postgres::embedded::scoped_bindings::collect(program, &options)
                 }),
             );
-            assign_unproven_rules(
-                &mut facts,
-                plan.embedded_sql_rule_ids.get(&options).map(Vec::as_slice),
-                &rel,
-                source,
-            );
+            let scans = plan.embedded_sql_rule_ids.get(&options).map(Vec::as_slice);
+            assign_unproven_rules(&mut facts, scans, &rel, source);
+            if let Some(trust) = &mut facts.pending_relative.export_trust {
+                assign_unproven_rules(&mut trust.facts, scans, &rel, source);
+            }
             (options, facts)
         })
         .collect()

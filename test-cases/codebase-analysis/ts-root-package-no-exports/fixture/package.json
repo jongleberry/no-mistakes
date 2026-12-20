@@ -1,0 +1,5 @@
+{
+  "name": "no-exports-pkg",
+  "type": "module",
+  "main": "./src/index.ts"
+}

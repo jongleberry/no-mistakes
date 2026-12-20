@@ -19,7 +19,10 @@ as in `const tables = ROWS.map(row => row.table)`. You can also map or
 filter an array field such as `row.tables.filter(name => name !== "old")`.
 Select a row with `cond ? ROWS[0] : ROWS[1]` or a literal key with
 `ROWS.find(row => row.id === (cond ? "a" : "b"))`. Keep the missing-row
-guard after the lookup.
+guard after the lookup. Logging before the exit is fine, as in
+`if (!row) { console.warn(id); return }`. Logging alone leaves a path
+where the row is missing. For literal lookups, count the first match for
+each possible key. Named string unions can supply up to 64 identifiers.
 
 A list may also be built with spreads of `.map`, `.flatMap` and `.filter` over
 closed lists, including pure nested chains, when each callback is an arrow
@@ -33,8 +36,21 @@ finding names the callback, so rewrite it in that form or write the list out.
 A `.find` row can be destructured (`const { table } = row`) or read by member,
 after the exit on `!row`; the compared key follows the same row inside the
 guard's reach, with a literal union filtered to values the row set can return.
-An exported list is not expanded
-inside a function, because an importer can change it before the function runs.
+Inside a function, an exported list is expanded only when it is declared
+`export const NAME = [...] as const` with no type annotation and no spread, its
+elements are string literals or objects with string literal values, and no file
+in the checked tree can write it. An importer may read `NAME.length`, read
+`NAME[i].field`, call `every`, `findIndex`, `forEach`, `map` or `some` with one
+inline arrow whose single parameter is only read as `row.field`, and use
+`typeof NAME`. A field that is assigned, updated, deleted or called is not a
+read, even through a cast. Anything else keeps the list open: `for...of`, `find`, `filter`,
+destructuring, passing or returning a row, a cast, a default or namespace
+import, a re-export, `import()`, `require`, or any module in the checked tree
+that does not parse. One failing importer refuses every such list in the exporting file, and `check`
+is the only entry point that reads importers. To fix an abstention, import the
+type only, move the list into the querying file without `export`, or rewrite the
+importer to one of the reads above. A specifier that does not resolve is not
+seen as an importer.
 Keep independent combinations within 64. Split larger sets into smaller queries.
 Avoid unchecked record lookups such as `TABLES[name]`.
 A literal equality guard (`===` or `!==`) narrows the members a call receives:

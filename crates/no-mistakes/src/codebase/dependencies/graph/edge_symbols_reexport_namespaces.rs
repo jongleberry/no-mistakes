@@ -94,7 +94,7 @@ impl ReexportNamespaceResolver<'_> {
                             source,
                             barrel,
                             self.visible_files,
-                            selector_load_kind(export.is_type_only),
+                            WorkspaceLoadKind::from(export.import_kind()),
                         )?)?
                         .to_path_buf(),
                     workspace_symbol_edge_kind(export.is_type_only),

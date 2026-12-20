@@ -79,7 +79,9 @@ pub(super) fn rows(
             _ => return None,
         };
         rows.count = rows.count.saturating_add(1);
-        if rows.count <= 64 {
+        // Literal rows cost at most the input size. Keep them for first-match
+        // lookups, but never expand an oversized spread (possibly exponential).
+        if rows.items.len() == rows.count - 1 {
             rows.items.push(row);
         }
     }

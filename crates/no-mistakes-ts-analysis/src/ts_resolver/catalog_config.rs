@@ -10,6 +10,7 @@ pub struct EffectiveConfig {
     pub includes: Option<Vec<PatternInput>>,
     pub excludes: Option<Vec<PatternInput>>,
     pub allow_js: Option<bool>,
+    default_allow_js: bool,
     pub out_dir: Option<PathBuf>,
     pub module_resolution: Option<String>,
     module: Option<Option<String>>,
@@ -28,6 +29,7 @@ pub struct PatternInput {
 impl EffectiveConfig {
     #[doc(hidden)]
     pub fn new(path: PathBuf, dir: PathBuf) -> Self {
+        let default_allow_js = path.file_name() == Some(std::ffi::OsStr::new("jsconfig.json"));
         let mut identity = BTreeSet::new();
         identity.insert(path);
         Self {
@@ -38,6 +40,7 @@ impl EffectiveConfig {
             includes: None,
             excludes: None,
             allow_js: None,
+            default_allow_js,
             out_dir: None,
             module_resolution: None,
             module: None,
@@ -88,7 +91,7 @@ impl EffectiveConfig {
             }),
             excludes: excludes.into_iter().filter_map(|rule| GlobRule::new(&rule.base, &rule.value)).collect(),
             out_dir: self.out_dir.clone(),
-            allow_js: self.allow_js.unwrap_or(false),
+            allow_js: self.allow_js.unwrap_or(self.default_allow_js),
         }
     }
 }

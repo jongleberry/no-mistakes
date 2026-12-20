@@ -57,3 +57,104 @@ fn target_imports_propagates_prepared_fact_failures() {
         .to_string()
         .contains("missing facts"));
 }
+
+#[test]
+fn compute_many_groups_resolvers_by_tsconfig_and_shares_prepared_visibility() {
+    use super::super::ResolveCheckArgs;
+    use super::compute_many;
+    use crate::diagnostics::{InvocationGuard, InvocationObserver};
+    use std::sync::Arc;
+
+    let monorepo = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/cross-boundary-monorepo/fixture");
+    let monorepo_files = vec![
+        PathBuf::from("apps/backend/api/handler.mts"),
+        PathBuf::from("apps/backend/api/core-client.mts"),
+        PathBuf::from("apps/backend/services/topics/get.mts"),
+        PathBuf::from("apps/web/pages/index.tsx"),
+        PathBuf::from("apps/web/pages/subpath.tsx"),
+    ];
+
+    let observer = InvocationObserver::new(true);
+    let reports = {
+        let _guard = InvocationGuard::install(Arc::clone(&observer));
+        compute_many(&ResolveCheckArgs {
+            files: monorepo_files.clone(),
+            root: Some(monorepo.clone()),
+            tsconfig: None,
+            format: None,
+            json: false,
+        })
+        .unwrap()
+    };
+    let work = observer.snapshot().work;
+    assert_eq!(reports.len(), 5);
+    assert_eq!(
+        work.get("resolver.scope_cache_requests"),
+        Some(&2),
+        "{work:#?}"
+    );
+    assert_eq!(
+        work.get("resolver.scope_constructions"),
+        Some(&2),
+        "{work:#?}"
+    );
+    assert_eq!(
+        work.get("resolver.visible_preparations"),
+        Some(&1),
+        "{work:#?}"
+    );
+
+    let observer = InvocationObserver::new(true);
+    let reports = {
+        let _guard = InvocationGuard::install(Arc::clone(&observer));
+        compute_many(&ResolveCheckArgs {
+            files: monorepo_files,
+            root: Some(monorepo.clone()),
+            tsconfig: Some(monorepo.join("tsconfig.json")),
+            format: None,
+            json: false,
+        })
+        .unwrap()
+    };
+    let work = observer.snapshot().work;
+    assert_eq!(reports.len(), 5);
+    assert_eq!(
+        work.get("resolver.scope_cache_requests"),
+        Some(&1),
+        "{work:#?}"
+    );
+    assert_eq!(
+        work.get("resolver.visible_preparations"),
+        Some(&1),
+        "{work:#?}"
+    );
+
+    let no_tsconfig = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/queries/no-tsconfig-batch/fixture");
+    let observer = InvocationObserver::new(true);
+    let reports = {
+        let _guard = InvocationGuard::install(Arc::clone(&observer));
+        compute_many(&ResolveCheckArgs {
+            files: vec![PathBuf::from("a.ts"), PathBuf::from("b.ts")],
+            root: Some(no_tsconfig),
+            tsconfig: None,
+            format: None,
+            json: false,
+        })
+        .unwrap()
+    };
+    let work = observer.snapshot().work;
+    assert_eq!(reports.len(), 2);
+    assert!(reports.iter().all(|r| r.all_resolve));
+    assert_eq!(
+        work.get("resolver.scope_cache_requests"),
+        Some(&2),
+        "{work:#?}"
+    );
+    assert_eq!(
+        work.get("resolver.visible_preparations"),
+        Some(&1),
+        "{work:#?}"
+    );
+}

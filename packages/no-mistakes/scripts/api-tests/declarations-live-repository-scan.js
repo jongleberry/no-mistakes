@@ -4,7 +4,7 @@ test("live repository scan options expose roots, fixtures, enumerators, and unre
   const types = readFileSync(join(packageRoot, "test-no-live-repository-scan-types.d.ts"), "utf8");
   assert.match(
     types,
-    /export type TestNoLiveRepositoryScanLanguage =\s*\|\s*"typescript"\s*\|\s*"rust"\s*\|\s*"go"\s*\|\s*"csharp"\s*\|\s*"swift";/,
+    /export type TestNoLiveRepositoryScanLanguage = "typescript" \| "rust" \| "go" \| "csharp" \| "swift";/,
   );
   assert.match(types, /export interface TestNoLiveRepositoryScanOptions/);
   assert.match(types, /language\?: TestNoLiveRepositoryScanLanguage;/);

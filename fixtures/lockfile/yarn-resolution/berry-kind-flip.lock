@@ -1,0 +1,7 @@
+__metadata:
+  version: 8
+
+"sample-reg@npm:^1.0.0":
+  version: 1.0.0
+  resolution: "sample-reg@git+https://example.invalid/sample-reg.git#commit=abc"
+  checksum: sha512-reg

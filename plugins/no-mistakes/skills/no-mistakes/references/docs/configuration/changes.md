@@ -1,4 +1,4 @@
-<!-- cspell:ignore resx -->
+<!-- cspell:ignore resx xcstrings stringsdict -->
 # Categorized semantic changes
 
 Configuration loading validates category names, globs, and ID rules. Every
@@ -49,12 +49,18 @@ name or an options object. Supply `array` and `idField` together for JSON.
 `idField` names a nonempty string ID in each entry. Any field change, including
 metadata, changes that entry. Duplicate IDs or unparseable data are incomplete.
 
-The canonical formats are `pnpm`, `npm`, `swift`, `nuget`, `json`, `strings`, and
-`resx`. Swift accepts Package.resolved versions 1–3. NuGet identities include the
+The canonical formats are `pnpm`, `npm`, `cargo`, `yarn`, `bun`, `swift`,
+`nuget`, `json`, `strings`, `xcstrings`, `stringsdict`, and `resx`. `cargo`,
+`yarn`, and `bun` reuse the same checked lockfile parsers as `lockfile diff`.
+Swift accepts Package.resolved versions 1–3. NuGet identities include the
 target framework. Apple strings support comments, escapes, and UTF-16 BOMs;
-comment-only or key-order changes are ignored. Resx compares only `<data name>`
-entries' `<value>` children; headers and metadata entries are ignored. IDs are
-combined across rules and locale variants and reported once per category.
+comment-only or key-order changes are ignored. `.xcstrings` validates version
+`1.0`, nonempty `sourceLanguage`, and unique keys, comparing each entry under
+`strings` together with `sourceLanguage`. `.stringsdict` validates XML plist
+version `1.0` with a single top-level `<dict>` whose values are rule `<dict>`s
+and supports UTF-16 BOMs. Resx compares only `<data name>` entries' `<value>`
+children; headers and metadata entries are ignored. IDs are combined across
+rules and locale variants and reported once per category.
 Key presence is merged across a category's files, so adding a new locale file whose
 keys already exist in other locales reports those keys as `changed` rather than
 `added` (and removing a locale file whose keys still exist in other locales

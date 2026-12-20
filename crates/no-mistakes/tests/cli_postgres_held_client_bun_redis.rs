@@ -5,6 +5,7 @@ const RULE: &str = no_mistakes::codebase::rules::postgres_held_client::RULE_ID;
 #[test]
 fn postgres_held_client_bun_redis_json_matches_snapshot() {
     let cases = [
+        "client-factories",
         "bun-redis",
         "bun-redis-allow",
         "bun-redis-allow-stale",
@@ -15,6 +16,14 @@ fn postgres_held_client_bun_redis_json_matches_snapshot() {
         (case, root.clone(), root.join(".no-mistakes.yml"))
     });
     let reports = assert_saved_fixture_report("postgres_held_client_bun_redis", &cases, &[], &[]);
+
+    let calls: Vec<_> = reports["client-factories"]["report"]["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|finding| finding["import"].as_str().unwrap())
+        .collect();
+    assert_eq!(calls, ["cache.get", "courier.send"]);
 
     let main_findings = reports["bun-redis"]["report"]["rules"].as_array().unwrap();
     assert!(

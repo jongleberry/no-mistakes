@@ -1,0 +1,82 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "default": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/ArgPositions.cs",
+          "line": 10,
+          "message": "src/ArgPositions.cs:10: `SuppressMessage` disables forbidden rule `CA1001`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "[SuppressMessage(@category: \"Design\", \"CA1001\", Justification = \"ok\")]",
+          "target": "CA1001"
+        },
+        {
+          "file": "src/ArgPositions.cs",
+          "line": 7,
+          "message": "src/ArgPositions.cs:7: `SuppressMessage` disables forbidden rule `CA1001`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "[SuppressMessage(category: \"Design\", @checkId: \"CA1001\")]",
+          "target": "CA1001"
+        },
+        {
+          "file": "src/ArgPositions.cs",
+          "line": 8,
+          "message": "src/ArgPositions.cs:8: `SuppressMessage` disables forbidden rule `CA1001`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "[SuppressMessage(@checkId: \"CA1001\", category: \"Design\")]",
+          "target": "CA1001"
+        },
+        {
+          "file": "src/ArgPositions.cs",
+          "line": 9,
+          "message": "src/ArgPositions.cs:9: `SuppressMessage` disables forbidden rule `CA1001`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "[SuppressMessage(category: \"Design\", \"CA1001\")]",
+          "target": "CA1001"
+        },
+        {
+          "file": "src/GlobalShadow.cs",
+          "line": 7,
+          "message": "src/GlobalShadow.cs:7: `SuppressMessage` disables forbidden rule `CA1001`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "[global::System.Diagnostics.CodeAnalysis.SuppressMessage(\"Design\", \"CA1001\")]",
+          "target": "CA1001"
+        },
+        {
+          "file": "src/NamespaceScope.cs",
+          "line": 18,
+          "message": "src/NamespaceScope.cs:18: `SuppressMessage` disables forbidden rule `CA1001`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "[System.Diagnostics.CodeAnalysis.SuppressMessage(\"Design\", \"CA1001\")]",
+          "target": "CA1001"
+        },
+        {
+          "file": "src/NamespaceScope.cs",
+          "line": 33,
+          "message": "src/NamespaceScope.cs:33: `SuppressMessage` disables forbidden rule `CA1001`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "[CodeAnalysisAlias.SuppressMessage(\"Design\", \"CA1001\")]",
+          "target": "CA1001"
+        },
+        {
+          "file": "src/NamespaceScope.cs",
+          "line": 9,
+          "message": "src/NamespaceScope.cs:9: `SuppressMessage` disables forbidden rule `CA1001`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "[MySuppress(\"Design\", \"CA1001\")]",
+          "target": "CA1001"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

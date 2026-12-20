@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>alpha</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%#@items@</string>
+    <key>items</key>
+    <dict>
+      <key>one</key>
+      <string>1 alpha</string>
+      <key>other</key>
+      <string>%d alphas</string>
+    </dict>
+  </dict>
+  <key>moving</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>moving</string>
+  </dict>
+  <key>removed</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>removed</string>
+  </dict>
+</dict>
+</plist>

@@ -1,5 +1,5 @@
 use super::super::extract::TestBody;
-use super::{csharp_attr_resolver, push_block_body, CsharpUsings};
+use super::{push_block_body, CsharpUsings};
 use tree_sitter::{Node, Parser};
 
 pub(super) fn collect(source: &str) -> Result<Vec<TestBody>, String> {
@@ -13,19 +13,20 @@ pub(super) fn collect(source: &str) -> Result<Vec<TestBody>, String> {
     if tree.root_node().has_error() {
         return Err("incomplete or invalid C# syntax tree".to_string());
     }
-    let usings = csharp_attr_resolver(source, tree.root_node());
+    let mut usings = CsharpUsings::default();
     let mut tests = Vec::new();
-    walk(tree.root_node(), source, &usings, None, &mut tests);
+    walk(tree.root_node(), source, &mut usings, None, &mut tests);
     Ok(tests)
 }
 
 fn walk(
     node: Node<'_>,
     source: &str,
-    usings: &CsharpUsings,
+    usings: &mut CsharpUsings,
     suite: Option<u32>,
     out: &mut Vec<TestBody>,
 ) {
+    let mark = usings.enter_if_scope(node, source);
     match node.kind() {
         "class_declaration" => {
             let class_suite = Some(node.start_byte() as u32);
@@ -46,6 +47,7 @@ fn walk(
             }
         }
     }
+    usings.leave_if_scope(mark);
 }
 
 fn is_non_parameterized_cs_test(node: Node<'_>, source: &str, usings: &CsharpUsings) -> bool {

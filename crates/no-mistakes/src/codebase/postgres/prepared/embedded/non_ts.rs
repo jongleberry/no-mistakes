@@ -1,0 +1,99 @@
+use super::super::{python_sql, rust_sql, EmbeddedSqlOptions};
+use super::errors::record_parse_failure;
+use super::PreparedPostgresFacts;
+use crate::codebase::postgres_analysis::scans::EmbeddedSqlRuleScan;
+use no_mistakes_postgres_engine::{EmbeddedSqlCall, EmbeddedSqlFileFacts};
+use std::cell::OnceCell;
+use std::path::Path;
+use std::sync::Arc;
+
+pub(super) type NonTsCallCache = OnceCell<Result<Result<NonTsCalls, String>, Arc<std::io::Error>>>;
+
+pub(super) enum NonTsCalls {
+    Python(Vec<python_sql::PythonSqlCall>),
+    Rust(Vec<EmbeddedSqlCall>),
+}
+
+impl NonTsCalls {
+    fn select(&self, profile: &EmbeddedSqlOptions) -> Vec<EmbeddedSqlCall> {
+        match self {
+            Self::Python(calls) => python_sql::select_calls(calls, profile),
+            Self::Rust(calls) => calls
+                .iter()
+                .filter(|call| profile.executor_names.contains(&call.callee))
+                .cloned()
+                .collect(),
+        }
+    }
+}
+
+pub(super) struct NonTsInput<'a> {
+    pub(super) path: &'a Path,
+    pub(super) rel: &'a str,
+    pub(super) extension: Option<&'a str>,
+    pub(super) source: &'a Result<Arc<str>, Arc<std::io::Error>>,
+    pub(super) rust: &'a OnceCell<syn::Result<syn::File>>,
+    pub(super) cache: &'a NonTsCallCache,
+    pub(super) baseline_ratchet: bool,
+}
+
+pub(super) fn prepare_file(
+    input: &NonTsInput<'_>,
+    profile: &EmbeddedSqlOptions,
+    scans: &[EmbeddedSqlRuleScan],
+    out: &mut PreparedPostgresFacts,
+) -> anyhow::Result<Arc<EmbeddedSqlFileFacts>> {
+    let calls = input.cache.get_or_init(|| extract(input, out));
+    let (calls, parsed_ok) = match calls.as_ref() {
+        Ok(Ok(calls)) => (calls.select(profile), true),
+        Ok(Err(error)) => {
+            record_parse_failure(out, input.path, input.rel, scans, error.clone());
+            (Vec::new(), false)
+        }
+        Err(error) => return Err(anyhow::anyhow!("{error}")),
+    };
+    let file = EmbeddedSqlFileFacts {
+        path: input.path.to_path_buf(),
+        call_spans: calls.iter().map(|call| call.execution_range).collect(),
+        calls,
+        ..Default::default()
+    };
+    if parsed_ok
+        && scans
+            .iter()
+            .any(|scan| scan.includes_ratchet_site(profile, input.path, input.rel))
+    {
+        out.ratchet_non_ts
+            .insert((input.path.to_path_buf(), profile.clone()));
+    }
+    let stored = out
+        .non_ts_embedded
+        .entry((input.path.to_path_buf(), profile.clone()))
+        .or_insert_with(|| Arc::new(file));
+    Ok(Arc::clone(stored))
+}
+
+fn extract(
+    input: &NonTsInput<'_>,
+    out: &mut PreparedPostgresFacts,
+) -> Result<Result<NonTsCalls, String>, Arc<std::io::Error>> {
+    input.source.clone().map(|source| match input.extension {
+        Some("py") => python_sql::extract(&source, input.baseline_ratchet)
+            .map(|(calls, literals)| {
+                if !literals.is_empty() {
+                    out.ratchet_python_literals
+                        .insert(input.path.to_path_buf(), literals);
+                }
+                NonTsCalls::Python(calls)
+            })
+            .map_err(|error| format!("could not analyze Python SQL: {error}")),
+        _ => input
+            .rust
+            .get_or_init(|| syn::parse_file(&source))
+            .as_ref()
+            .map_err(Clone::clone)
+            .and_then(rust_sql::parsed_calls)
+            .map(NonTsCalls::Rust)
+            .map_err(|error| format!("could not analyze Rust SQL: {error}")),
+    })
+}

@@ -1,0 +1,292 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "execute-only": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-no-offset",
+          "file": "src/invalid.py",
+          "message": "could not analyze Python SQL: Expected a parameter or the end of the parameter list at byte range 40..41"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/queries.py",
+          "line": 29,
+          "message": "src/queries.py:29: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "cur.execute(\"SELECT label FROM samples LIMIT 10 OFFSET 7\")",
+          "target": "offset#2"
+        },
+        {
+          "file": "src/queries.py",
+          "line": 31,
+          "message": "src/queries.py:31: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "cur2.execute(\"SELECT label FROM samples LIMIT 10 OFFSET 8\")",
+          "target": "offset#3"
+        },
+        {
+          "file": "src/queries.py",
+          "line": 38,
+          "message": "src/queries.py:38: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "pg.connect(dsn).cursor().execute(\"SELECT label FROM samples LIMIT 10 OFFSET 9\")",
+          "target": "offset#4"
+        },
+        {
+          "file": "src/queries.py",
+          "line": 39,
+          "message": "src/queries.py:39: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "psycopg2.connect(dsn).cursor().execute(\"SELECT label FROM samples LIMIT 10 OFFSET 10\")",
+          "target": "offset#5"
+        },
+        {
+          "file": "src/queries.py",
+          "line": 9,
+          "message": "src/queries.py:9: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "OFFSET 2",
+          "target": "offset"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "psycopg-only": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-no-offset",
+          "file": "src/invalid.py",
+          "message": "could not analyze Python SQL: Expected a parameter or the end of the parameter list at byte range 40..41"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/controls.py",
+          "line": 51,
+          "message": "src/controls.py:51: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "psycopg.connect(dsn).cursor().execute(\"SELECT label FROM samples LIMIT 10 OFFSET 32\")",
+          "target": "offset"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "psycopg2": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/queries.py",
+          "line": 17,
+          "message": "src/queries.py:17: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
+          "rule": "postgres-no-offset",
+          "sourceLine": "cursor.execute(dynamic)",
+          "target": "offset"
+        },
+        {
+          "file": "src/queries.py",
+          "line": 18,
+          "message": "src/queries.py:18: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
+          "rule": "postgres-no-offset",
+          "sourceLine": "cursor.execute(\"SELECT label FROM samples LIMIT 10 OFFSET 11\", (1,))",
+          "target": "offset"
+        },
+        {
+          "file": "src/queries.py",
+          "line": 19,
+          "message": "src/queries.py:19: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
+          "rule": "postgres-no-offset",
+          "sourceLine": "cursor.executemany(\"SELECT label FROM samples WHERE label = %s OFFSET 12\", rows)",
+          "target": "offset"
+        },
+        {
+          "file": "src/queries.py",
+          "line": 20,
+          "message": "src/queries.py:20: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
+          "rule": "postgres-no-offset",
+          "sourceLine": "cursor.executemany(\"SELECT label FROM samples LIMIT 10 OFFSET 13\", *rows)",
+          "target": "offset"
+        },
+        {
+          "file": "src/queries.py",
+          "line": 21,
+          "message": "src/queries.py:21: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
+          "rule": "postgres-no-offset",
+          "sourceLine": "cursor.executemany(dynamic, rows)",
+          "target": "offset"
+        }
+      ],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-bounded-statements",
+          "file": "src/invalid.py",
+          "message": "could not analyze Python SQL: Expected a parameter or the end of the parameter list at byte range 40..41"
+        },
+        {
+          "consumer": "postgres-explicit-columns",
+          "file": "src/invalid.py",
+          "message": "could not analyze Python SQL: Expected a parameter or the end of the parameter list at byte range 40..41"
+        },
+        {
+          "consumer": "postgres-no-offset",
+          "file": "src/invalid.py",
+          "message": "could not analyze Python SQL: Expected a parameter or the end of the parameter list at byte range 40..41"
+        },
+        {
+          "consumer": "postgres-no-transformed-uuid-predicates",
+          "file": "src/invalid.py",
+          "message": "could not analyze Python SQL: Expected a parameter or the end of the parameter list at byte range 40..41"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/queries.py",
+          "line": 11,
+          "message": "src/queries.py:11: WHERE applies cast to UUID column samples.id; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "cursor.execute(query=\"SELECT label FROM samples WHERE id::text = 'a' LIMIT 10\")",
+          "target": "samples.id"
+        },
+        {
+          "file": "src/queries.py",
+          "line": 13,
+          "message": "src/queries.py:13: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "cursor.executemany(\"SELECT label FROM samples LIMIT 10 OFFSET 3\", rows)",
+          "target": "offset#2"
+        },
+        {
+          "file": "src/queries.py",
+          "line": 14,
+          "message": "src/queries.py:14: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "cursor.executemany(\"SELECT label FROM samples LIMIT 10 OFFSET 4\", vars_list=rows)",
+          "target": "offset#3"
+        },
+        {
+          "file": "src/queries.py",
+          "line": 15,
+          "message": "src/queries.py:15: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "cursor.executemany(query=\"SELECT label FROM samples LIMIT 10 OFFSET 5\", vars_list=rows)",
+          "target": "offset#4"
+        },
+        {
+          "file": "src/queries.py",
+          "line": 16,
+          "message": "src/queries.py:16: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "cursor.executemany(vars_list=rows, query=\"SELECT label FROM samples LIMIT 10 OFFSET 6\")",
+          "target": "offset#5"
+        },
+        {
+          "file": "src/queries.py",
+          "line": 29,
+          "message": "src/queries.py:29: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "cur.execute(\"SELECT label FROM samples LIMIT 10 OFFSET 7\")",
+          "target": "offset#6"
+        },
+        {
+          "file": "src/queries.py",
+          "line": 31,
+          "message": "src/queries.py:31: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "cur2.execute(\"SELECT label FROM samples LIMIT 10 OFFSET 8\")",
+          "target": "offset#7"
+        },
+        {
+          "file": "src/queries.py",
+          "line": 38,
+          "message": "src/queries.py:38: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "pg.connect(dsn).cursor().execute(\"SELECT label FROM samples LIMIT 10 OFFSET 9\")",
+          "target": "offset#8"
+        },
+        {
+          "file": "src/queries.py",
+          "line": 39,
+          "message": "src/queries.py:39: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "psycopg2.connect(dsn).cursor().execute(\"SELECT label FROM samples LIMIT 10 OFFSET 10\")",
+          "target": "offset#9"
+        },
+        {
+          "file": "src/queries.py",
+          "line": 7,
+          "message": "src/queries.py:7: SELECT * reads all columns of samples, which is configured in relations; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "SELECT *",
+          "target": "samples"
+        },
+        {
+          "file": "src/queries.py",
+          "line": 8,
+          "message": "src/queries.py:8: SELECT can return every row of samples; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "FROM samples",
+          "target": "table:samples"
+        },
+        {
+          "file": "src/queries.py",
+          "line": 9,
+          "message": "src/queries.py:9: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "OFFSET 2",
+          "target": "offset"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements",
+            "postgres-explicit-columns",
+            "postgres-no-offset",
+            "postgres-no-transformed-uuid-predicates"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

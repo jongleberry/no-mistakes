@@ -45,20 +45,7 @@ fn collect_item_declaration(item: &Item, out: &mut DeclarationRecords) {
             }
         }
         Item::Impl(item) if item.trait_.is_none() => {
-            for impl_item in &item.items {
-                match impl_item {
-                    ImplItem::Fn(func) if is_public(&func.vis) => {
-                        record(out, &func.sig.ident, "function");
-                    }
-                    ImplItem::Const(item) if is_public(&item.vis) => {
-                        record(out, &item.ident, "const");
-                    }
-                    ImplItem::Type(item) if is_public(&item.vis) => {
-                        record(out, &item.ident, "type");
-                    }
-                    _ => {}
-                }
-            }
+            collect_impl_declarations(&item.items, out);
         }
         Item::Use(item) if is_public(&item.vis) => collect_use_exports(&item.tree, None, out),
         Item::Macro(item) if item.mac.path.is_ident("macro_rules") => {
@@ -67,6 +54,17 @@ fn collect_item_declaration(item: &Item, out: &mut DeclarationRecords) {
             }
         }
         _ => {}
+    }
+}
+
+fn collect_impl_declarations(items: &[ImplItem], out: &mut DeclarationRecords) {
+    for impl_item in items {
+        match impl_item {
+            ImplItem::Fn(func) if is_public(&func.vis) => record(out, &func.sig.ident, "function"),
+            ImplItem::Const(item) if is_public(&item.vis) => record(out, &item.ident, "const"),
+            ImplItem::Type(item) if is_public(&item.vis) => record(out, &item.ident, "type"),
+            _ => {}
+        }
     }
 }
 

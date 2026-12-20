@@ -12,6 +12,7 @@ fn exported_symbol_for_local_skips_re_exports_and_type_exports() {
                 },
                 line: 1,
                 is_type_only: false,
+                 is_require: false,
             },
             crate::codebase::ts_symbols::Export {
                 name: "DateLike".to_string(),
@@ -19,6 +20,7 @@ fn exported_symbol_for_local_skips_re_exports_and_type_exports() {
                 kind: ExportKind::TypeAlias,
                 line: 2,
                 is_type_only: true,
+                 is_require: false,
             },
             crate::codebase::ts_symbols::Export {
                 name: "formatDate".to_string(),
@@ -26,6 +28,7 @@ fn exported_symbol_for_local_skips_re_exports_and_type_exports() {
                 kind: ExportKind::Const,
                 line: 3,
                 is_type_only: false,
+                 is_require: false,
             },
         ],
         imports: vec![],
@@ -61,6 +64,7 @@ fn target_local_names_skips_type_only_imports_and_empty_export_sets() {
             local: "parseDate".to_string(),
             line: 1,
             is_type_only: true,
+            is_require: false,
         }],
     };
     let mut target_symbols =

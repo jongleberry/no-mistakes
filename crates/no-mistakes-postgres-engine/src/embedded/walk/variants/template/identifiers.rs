@@ -62,7 +62,9 @@ pub(in crate::embedded::walk) fn expand(
         });
         let mut values = column.values;
         if values.iter().any(|v| {
-            v.is_empty() || v.contains('\0') || crate::embedded::helpers::sentinel::contains(v)
+            (conditional.is_none() && v.is_empty())
+                || v.contains('\0')
+                || crate::embedded::helpers::sentinel::contains(v)
         }) {
             return false;
         }

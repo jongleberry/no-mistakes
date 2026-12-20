@@ -118,7 +118,9 @@ fn workspace_redirect_importers_preserve_load_kind_with_and_without_tests() {
         ("core/barrel.ts", json!(["app/init.ts"])),
         ("core/external.ts", json!([])),
         ("core/external.cts", json!([])),
-        ("app/local.cts", json!([])),
+        // CJS `require('#local')` bindings are now projected into `ts_symbols`
+        // with `ImportKind::Require` preserved, so `app/local-user.cts` is tracked.
+        ("app/local.cts", json!(["app/local-user.cts"])),
     ] {
         for tests in [false, true] {
             let mut command = super::super::fixture_command(env!("CARGO_BIN_EXE_no-mistakes"));

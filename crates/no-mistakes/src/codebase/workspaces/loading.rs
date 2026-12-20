@@ -135,12 +135,19 @@ fn load_from_files_with_sources(
         }
     }
 
+    let (root_package, reverse_root_package) =
+        root_package_pair(root, metadata.root_package, &visible);
+
     Ok(IndexedWorkspaceMap::new(
-        WorkspaceMap { packages },
+        WorkspaceMap {
+            packages,
+            root_package,
+        },
         metadata.root_dependency_names,
         manifest_dependency_names,
     )
     .with_reverse_packages(reverse_packages)
+    .with_reverse_root_package(reverse_root_package)
     .with_require_entries(require_entries)
     .with_package_types(package_types))
 }

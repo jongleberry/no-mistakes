@@ -53,6 +53,7 @@ pub(super) struct QueueVisitor<'a> {
     pub scoping: Option<&'a oxc_semantic::Scoping>,
     pub wait_aliases: FxHashMap<SymbolId, u32>,
     pub current_case: Option<String>,
+    pub sweep_labels: Vec<String>,
     pub namespace_imports: HashMap<String, String>,
     /// `(processor span start, end, worker index)` for factory and `new Worker` processors.
     pub processor_spans: Vec<(u32, u32, usize)>,

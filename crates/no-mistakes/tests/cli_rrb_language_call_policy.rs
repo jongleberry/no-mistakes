@@ -441,6 +441,13 @@ fn queue_single_flight_check_json_snapshot() {
                 "queue-single-flight/different",
                 ".no-mistakes.yml",
             ),
+            rule(
+                "fallthrough",
+                "queue-single-flight/fallthrough",
+                ".no-mistakes.yml",
+            ),
+            rule("default", "queue-single-flight/default", ".no-mistakes.yml"),
+            rule("queues", "queue-single-flight/queues", ".no-mistakes.yml"),
             rule("shared", "queue-single-flight/shared", ".no-mistakes.yml"),
             rule(
                 "disabled",

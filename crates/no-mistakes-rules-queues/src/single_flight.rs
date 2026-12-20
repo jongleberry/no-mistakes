@@ -46,6 +46,21 @@ pub(crate) fn key(
     crate::extract_helpers::literal_expr(property(ordering, "key")?, strings)
 }
 
+pub(crate) fn terminates(stmt: &oxc_ast::ast::Statement<'_>) -> bool {
+    use oxc_ast::ast::Statement;
+    match stmt {
+        Statement::BreakStatement(_)
+        | Statement::ContinueStatement(_)
+        | Statement::ThrowStatement(_)
+        | Statement::ReturnStatement(_) => true,
+        Statement::BlockStatement(block) => block.body.iter().any(terminates),
+        Statement::IfStatement(branch) => {
+            terminates(&branch.consequent) && branch.alternate.as_ref().is_some_and(terminates)
+        }
+        _ => false,
+    }
+}
+
 pub(crate) fn note(visitor: &mut QueueVisitor<'_>, call: &CallExpression<'_>) {
     if visitor.roles.single_flight.is_empty()
         || visitor.function_stack.last().copied() != visitor.active_processor
@@ -75,11 +90,13 @@ pub(crate) fn note(visitor: &mut QueueVisitor<'_>, call: &CallExpression<'_>) {
         {
             return;
         }
-        visitor.facts.workers[worker].sweep_calls.push((
-            visitor.current_case.clone(),
-            binding.source.clone(),
-            binding.imported.clone(),
-        ));
+        for label in &visitor.sweep_labels {
+            visitor.facts.workers[worker].sweep_calls.push((
+                label.clone(),
+                binding.source.clone(),
+                binding.imported.clone(),
+            ));
+        }
     }
 }
 
@@ -101,10 +118,7 @@ pub(crate) fn findings(
         }
         for (case, module, export) in &worker.site.sweep_calls {
             for (job, _) in worker.job_keys() {
-                if case
-                    .as_ref()
-                    .map_or(worker.site.jobs.len() != 1, |name| name != &job.job)
-                {
+                if case != &job.job {
                     continue;
                 }
                 for producer in producers.get(&job).into_iter().flatten() {
@@ -118,7 +132,7 @@ pub(crate) fn findings(
                     groups
                         .entry((module, export))
                         .or_insert_with(BTreeMap::new)
-                        .entry(key)
+                        .entry((job.queue_file.clone(), job.queue_name.clone(), key))
                         .and_modify(|prev: &mut &ProducerSite| {
                             if (&site.file, site.line) < (&prev.file, prev.line) {
                                 *prev = site;
@@ -131,12 +145,17 @@ pub(crate) fn findings(
     }
     groups.into_iter().filter_map(|((module, export), sites)| {
         let mut entries = sites.into_iter();
-        let (a, first) = entries.next()?;
-        let (b, second) = entries.next()?;
+        let ((file_a, queue_a, a), first) = entries.next()?;
+        let ((file_b, queue_b, b), second) = entries.next()?;
         let left = location(root, first);
         let right = location(root, second);
+        let advice = if file_a == file_b && queue_a == queue_b {
+            "Use one ordering key for both enqueues."
+        } else {
+            "Ordering keys are scoped to one queue. Use the same queue and ordering key for both enqueues."
+        };
         let message = format!(
-            "{module}#{export} can run concurrently under ordering keys {a:?} at {left} and {b:?} at {right}. Use one ordering key for both enqueues."
+            "{module}#{export} can run concurrently under ordering keys {a:?} at {left} and {b:?} at {right}. {advice}"
         );
         Some(CheckFinding {
             kind: "single-flight-ordering".into(),

@@ -15,5 +15,5 @@ The `single-flight-ordering` finding names two enqueue locations and their
 ordering keys when both jobs directly invoke the same declared sweep.
 For example, a daily cleanup and a retention job can each have concurrency
 one and still overlap under keys `cleanup` and `retention`. Sharing a single
-key removes that conflict. Dynamic keys and retry overlap remain outside
+key removes that conflict only within the same queue. Dynamic keys and retry overlap remain outside
 this check.

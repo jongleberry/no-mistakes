@@ -1,7 +1,20 @@
 ---
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+assertion_line: 152
 ---
 {
+  "default": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "different": {
     "exitCode": 1,
     "report": {
@@ -32,6 +45,52 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "codebase": [],
       "integration": [],
       "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "fallthrough": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [
+        {
+          "file": "jobs.ts",
+          "job": null,
+          "kind": "single-flight-ordering",
+          "line": 5,
+          "message": "@fixture/maintenance#sweep can run concurrently under ordering keys \"cleanup\" at jobs.ts:5 and \"retention\" at jobs.ts:6. Use one ordering key for both enqueues.",
+          "queueFile": null,
+          "queueName": null,
+          "sourceLine": "queue.add(\"daily\", {}, { ordering: { key: \"cleanup\", concurrency: 1 } });"
+        }
+      ],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "queues": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [
+        {
+          "file": "jobs.ts",
+          "job": null,
+          "kind": "single-flight-ordering",
+          "line": 5,
+          "message": "@fixture/maintenance#sweep can run concurrently under ordering keys \"cleanup\" at jobs.ts:5 and \"cleanup\" at jobs.ts:7. Ordering keys are scoped to one queue. Use the same queue and ordering key for both enqueues.",
+          "queueFile": null,
+          "queueName": null,
+          "sourceLine": "queue.add(\"daily\", {}, { ordering: { key: \"cleanup\", concurrency: 1 } });"
+        }
+      ],
       "react": [],
       "rules": [],
       "warnings": []

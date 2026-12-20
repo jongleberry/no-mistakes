@@ -75,7 +75,7 @@ pub struct WorkerSite {
     pub processor_specifier: Option<String>,
     pub processor_file: Option<PathBuf>,
     /// Dispatch case and imported module/export for direct single-flight calls.
-    pub sweep_calls: Vec<(Option<String>, String, String)>,
+    pub sweep_calls: Vec<(String, String, String)>,
     pub wildcard: bool,
 }
 

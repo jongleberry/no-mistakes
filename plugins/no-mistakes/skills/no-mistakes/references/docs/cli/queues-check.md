@@ -465,9 +465,9 @@ queues:
 ```
 
 Run `no-mistakes queues check --format json`. For `single-flight-ordering`,
-put both enqueues on the same ordering key or separate the state they own.
+use one queue and one ordering key for both enqueues or separate the state they own.
 The check matches direct named or default imports, including aliases, in
-inline processors with a known job or a `switch (job.name)` case. It compares
+inline processors inside named `switch (job.name)` cases, including fall-through. It compares
 static keys on `.add` and configured enqueue calls with inline options and
 literal concurrency one. It skips indirect wrappers, unresolved keys and
 bulk jobs. Omit the declaration for independent per-entity sweeps.

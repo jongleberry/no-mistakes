@@ -386,6 +386,3 @@ fn package_roots_are_cached_only_for_named_workspace_packages() {
     assert!(!cache.contains_key("../transaction"));
     assert!(remember_package_root(&mut cache, "@example/db", &workspace, None).is_none());
 }
-
-#[path = "tests/imported_parses.rs"]
-mod imported_parses;

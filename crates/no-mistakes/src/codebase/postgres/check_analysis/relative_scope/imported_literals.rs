@@ -158,3 +158,6 @@ fn keep_scans(walked: &mut EmbeddedSqlFileFacts, first: &EmbeddedSqlFileFacts, s
     }
     retain_unproven_spans(walked, source);
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+mod tests;

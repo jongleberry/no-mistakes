@@ -306,9 +306,8 @@ fn graph_plan_and_shared_facts_empty_when_rule_is_not_configured() {
 fn standalone_check_reports_malformed_slnx_and_passes_empty_slnx() {
     let fixtures_root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/rules/forbidden-dependencies/fixture");
-    let malformed_root = crate::codebase::ts_resolver::normalize_path(
-        &fixtures_root.join("dotnet-slnx-malformed"),
-    );
+    let malformed_root =
+        crate::codebase::ts_resolver::normalize_path(&fixtures_root.join("dotnet-slnx-malformed"));
     let malformed_config = crate::config::v2::load_v2_config(&malformed_root, None).unwrap();
     let error = check(&malformed_root, &malformed_config, None).unwrap_err();
     let input = error
@@ -327,4 +326,21 @@ fn standalone_check_reports_malformed_slnx_and_passes_empty_slnx() {
         crate::codebase::ts_resolver::normalize_path(&fixtures_root.join("dotnet-slnx-empty"));
     let empty_config = crate::config::v2::load_v2_config(&empty_root, None).unwrap();
     assert!(check(&empty_root, &empty_config, None).unwrap().is_empty());
+}
+
+#[test]
+fn missing_configured_solution_makes_check_incomplete() {
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/rules/forbidden-dependencies/fixture/dotnet-slnx-missing"),
+    );
+    let config = crate::config::v2::load_v2_config(&root, None).unwrap();
+    let error = check(&root, &config, None).unwrap_err();
+    let input = error
+        .downcast_ref::<crate::codebase::check_outcome::CheckInputFailure>()
+        .unwrap();
+    assert_eq!(input.file, Some(PathBuf::from("Workspace.slnx")));
+    assert!(input
+        .message
+        .starts_with("cannot read configured solution:"));
 }

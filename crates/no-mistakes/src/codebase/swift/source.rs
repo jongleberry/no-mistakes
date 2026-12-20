@@ -5,11 +5,9 @@ mod aliases;
 mod extract;
 mod http;
 mod patterns;
-mod strip;
 mod test_declarations;
 use extract::{extract_declarations, extract_references};
-use patterns::{swift_endpoint_path_regex, swift_import_regex, swift_interpolation_regex};
-use strip::strip_comments;
+use patterns::{swift_import_regex, swift_interpolation_regex};
 
 use super::SwiftFileFacts;
 
@@ -19,7 +17,6 @@ pub(super) fn parse_swift_file_with_sources(
     sources: Option<&crate::codebase::ts_source::SourceStore>,
 ) -> Option<SwiftFileFacts> {
     let source = crate::codebase::ts_source::SourceStore::read_optional(sources, path)?;
-    let stripped = strip_comments(&source);
     let code_mask = crate::codebase::rules::swift_code_mask(&source);
     let records = extract_declarations(&crate::codebase::rules::swift_declaration_mask(&source));
     let (declarations, declaration_lines, declaration_kinds) = unzip_declaration_records(records);
@@ -32,7 +29,6 @@ pub(super) fn parse_swift_file_with_sources(
         declaration_lines,
         declaration_kinds,
         references: extract_references(&code_mask),
-        endpoint_paths: extract_endpoint_paths(&stripped),
         http_call_facts: Vec::new(),
         routes: Vec::new(),
         ..Default::default()
@@ -51,14 +47,6 @@ fn extract_imports(source: &str) -> Vec<String> {
         swift_import_regex()
             .captures_iter(source)
             .filter_map(|cap| cap.get(1).map(|m| m.as_str().trim_matches('`').to_string())),
-    )
-}
-
-fn extract_endpoint_paths(source: &str) -> Vec<String> {
-    sorted_unique(
-        swift_endpoint_path_regex()
-            .captures_iter(source)
-            .filter_map(|cap| cap.get(1).map(|m| swift_path_pattern(m.as_str()))),
     )
 }
 

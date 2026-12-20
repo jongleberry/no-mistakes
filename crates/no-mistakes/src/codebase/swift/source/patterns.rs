@@ -9,7 +9,6 @@ static PROPERTY: OnceLock<Regex> = OnceLock::new();
 static REFERENCE: OnceLock<Regex> = OnceLock::new();
 static MACRO_REF: OnceLock<Regex> = OnceLock::new();
 static CALL_REF: OnceLock<Regex> = OnceLock::new();
-static ENDPOINT_PATH: OnceLock<Regex> = OnceLock::new();
 static INTERPOLATION: OnceLock<Regex> = OnceLock::new();
 static REFERENCE_KEYWORDS: OnceLock<HashSet<&'static str>> = OnceLock::new();
 
@@ -56,12 +55,6 @@ pub(super) fn swift_macro_ref_regex() -> &'static Regex {
 
 pub(super) fn swift_call_ref_regex() -> &'static Regex {
     CALL_REF.get_or_init(|| Regex::new(r"\b([a-z][A-Za-z0-9_]*)\s*\(").expect("valid call regex"))
-}
-
-pub(super) fn swift_endpoint_path_regex() -> &'static Regex {
-    ENDPOINT_PATH.get_or_init(|| {
-        Regex::new(r#"path\s*:\s*\"([^\"]+)\""#).expect("valid endpoint path regex")
-    })
 }
 
 pub(super) fn swift_interpolation_regex() -> &'static Regex {

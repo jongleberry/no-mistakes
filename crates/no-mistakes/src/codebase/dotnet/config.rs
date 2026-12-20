@@ -66,10 +66,10 @@ fn solution_projects(
     let mut errors = Vec::new();
     for solution in &config.solutions {
         let solution_path = resolve_msbuild_path(root, solution);
-        let Ok(source) = std::fs::read_to_string(&solution_path) else {
-            continue;
-        };
-        match parse_solution_projects_for_path(root, &solution_path, &source) {
+        let result = std::fs::read_to_string(&solution_path)
+            .map_err(|error| format!("cannot read configured solution: {error}"))
+            .and_then(|source| parse_solution_projects_for_path(root, &solution_path, &source));
+        match result {
             Ok(parsed) => projects.extend(parsed),
             Err(message) => errors.push(DotnetSolutionDiagnostic {
                 path: solution_path,

@@ -15,8 +15,7 @@ in `<registerObject>.serve({ routes: { ... } })` (such as `Bun.serve({ routes })
 with `registerObject: Bun`), in files that match the glob — the same shape
 `route-consistency` reads. A non-literal path contributes no definition. Next
 `route.ts` handlers are still taken from `route-consistency`'s `frontendRoot`
-when that field is set. `route` edges ignore this rule and keep reading
-`route-consistency`.
+when that field is set. `route` edges ignore this rule and keep reading `route-consistency`. Configured Rust (`tests.rust.packages`), C# (`tests.dotnet.projects`), and Swift (`tests.swift.packages`) HTTP clients also match these TS/JS route definitions across languages with normalized route parameters.
 
 ## Valid example
 

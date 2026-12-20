@@ -26,6 +26,12 @@ mod fallback_links;
 use fallback_links::{rust_imports, rust_mod_names};
 use std::path::{Path, PathBuf};
 
+pub(crate) fn extract_rust_routes_from_file(
+    parsed: &syn::File,
+) -> Vec<super::http_evidence::NativeRouteFact> {
+    http::extract_from_file(parsed)
+}
+
 pub(crate) fn collect_rust_facts(
     root: &Path,
     all_files: &[PathBuf],

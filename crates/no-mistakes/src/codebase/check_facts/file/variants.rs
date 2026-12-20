@@ -72,6 +72,7 @@ fn collect_variants_unchecked(
         if variant.plan.production_import_paths.contains(path)
             && !crate::codebase::dependencies::extract::is_indexable(path)
             && !variant.plan.has_lint_suppression_path(path)
+            && !variant.plan.has_native_boundary_path(path)
             && !(variant.plan.storybook && is_mdx_file(path))
         {
             // Unknown extensions were historically parsed as TypeScript by
@@ -85,7 +86,8 @@ fn collect_variants_unchecked(
             });
         } else if variant.plan.storybook && is_mdx_file(path)
             || (!crate::codebase::dependencies::extract::is_indexable(path)
-                && variant.plan.has_lint_suppression_path(path))
+                && (variant.plan.has_lint_suppression_path(path)
+                    || variant.plan.has_native_boundary_path(path)))
             || !requires_parse(variant.root, variant.plan, path, variant.playwright)
         {
             results[index] = collect_file_facts_from_source(

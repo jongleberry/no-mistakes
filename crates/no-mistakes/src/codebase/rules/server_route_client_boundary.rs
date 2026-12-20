@@ -7,6 +7,7 @@ use std::path::Path;
 
 mod ast;
 mod execution;
+pub(crate) mod native;
 mod selection;
 use selection::{check_items, CheckContext};
 mod paths;
@@ -36,7 +37,9 @@ pub(in crate::codebase::rules) struct Options {
 }
 
 pub fn check(root: &Path, config: &NoMistakesConfig) -> Result<Vec<RuleFinding>> {
-    super::check_indexed_standalone(root, config, check_files)
+    let root = crate::codebase::ts_resolver::normalize_path(root);
+    let files = crate::codebase::ts_source::discover_files(&root, &config.filesystem.skip_directories);
+    check_files(&root, config, &files)
 }
 
 pub(crate) fn diagnostics_with_facts_for_aggregate_and_session(
@@ -49,9 +52,14 @@ pub(crate) fn diagnostics_with_facts_for_aggregate_and_session(
     session: Option<&crate::codebase::analysis_session::AnalysisSession>,
 ) -> Result<no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics> {
     let root = crate::codebase::ts_resolver::normalize_path(root);
+    let native_paths = native::configured_native_paths(&root, config, shared.files(), Some(sources));
     let mut facts = Vec::new();
     for path in shared.files() {
-        if !crate::codebase::dependencies::extract::is_indexable(path) {
+        let is_ts = crate::codebase::dependencies::extract::is_indexable(path);
+        let is_native = !is_ts
+            && native::is_native_boundary_ext(path)
+            && native_paths.contains(&crate::codebase::ts_resolver::normalize_path(path));
+        if !is_ts && !is_native {
             continue;
         }
         let Some(file) = shared.ts.get(path) else {

@@ -135,5 +135,6 @@ pub struct Occurrence {
     pub column: usize,
     pub category: String,
     pub fingerprint: String,
+    pub legacy_fingerprint: Option<String>,
     pub routine_reason: Option<Option<reasons::Reason>>,
 }

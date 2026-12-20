@@ -159,12 +159,12 @@ impl<'a> Segment<'a> {
             return self.record(category, lexeme, out);
         };
         let normalized = fingerprint::normalize_scope(&self.tokens, span);
-        out.push(InventoryLockFact::new(
-            category,
-            &normalized,
-            lexeme.at(),
-            Span::new(self.start(), self.end()),
-        ));
+        let mut fact = self.fact(category, lexeme);
+        let scoped = format!("{category}:{normalized}");
+        if fact.fingerprint != scoped {
+            fact.legacy_fingerprint = Some(std::mem::replace(&mut fact.fingerprint, scoped));
+        }
+        out.push(fact);
     }
 
     fn fact(&self, category: &str, lexeme: &Lexeme<'_>) -> InventoryLockFact {

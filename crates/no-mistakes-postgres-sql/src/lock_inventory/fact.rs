@@ -6,6 +6,7 @@ use sqlparser::tokenizer::{Location, Span};
 pub struct InventoryLockFact {
     pub category: String,
     pub fingerprint: String,
+    pub legacy_fingerprint: Option<String>,
     pub line: usize,
     pub column: usize,
     pub statement_start_line: usize,
@@ -21,6 +22,7 @@ impl InventoryLockFact {
         Self {
             category: category.to_owned(),
             fingerprint: format!("{category}:{statement}"),
+            legacy_fingerprint: None,
             line: at.line as usize,
             column: at.column as usize,
             statement_start_line: span.start.line as usize,

@@ -100,6 +100,7 @@ fn typescript(
                         call.arg_count,
                         call.args.join(",")
                     ),
+                    legacy_fingerprint: None,
                     routine_reason: None,
                 });
             }

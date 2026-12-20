@@ -18,7 +18,7 @@ impl ModuleLiterals {
         let mut found = BTreeMap::new();
         for name in names {
             for kind in [ImportKind::Type, ImportKind::Query, ImportKind::Filter] {
-                if let Some(literals) = super::literals(&module, program, source, name, kind) {
+                if let Some(literals) = super::literals(&module, source, name, kind) {
                     found.insert((name.clone(), kind), literals);
                 }
             }

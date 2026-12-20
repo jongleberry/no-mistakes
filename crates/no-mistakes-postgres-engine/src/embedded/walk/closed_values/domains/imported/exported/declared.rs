@@ -2,16 +2,10 @@
 //! its source and the list itself may be written, so only a tuple answers.
 use super::Module;
 use crate::embedded::walk::closed_values::domains::export_trust::declared_literal_tuple;
-use crate::embedded::walk::closed_values::domains::Program;
 use oxc_ast::ast::{TSType, TSTypeQueryExprName};
 
 impl Module<'_, '_> {
-    pub(super) fn alias(
-        &self,
-        program: &Program<'_>,
-        source: &str,
-        ty: &TSType<'_>,
-    ) -> Option<Vec<String>> {
+    pub(super) fn alias(&self, source: &str, ty: &TSType<'_>) -> Option<Vec<String>> {
         if let Some(values) = crate::embedded::walk::closed_values::types::inline_strings(ty) {
             return Some(values);
         }
@@ -35,6 +29,6 @@ impl Module<'_, '_> {
         if !declared_literal_tuple(item) {
             return None;
         }
-        self.list(program, source, name.name.as_str())
+        self.list(source, name.name.as_str())
     }
 }

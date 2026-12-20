@@ -3,13 +3,13 @@ mod all;
 mod declared;
 use super::super::derived::{Ctx, Vals};
 use super::super::export_trust::{declared_literal_tuple, literal_as_const};
-use super::super::filtered::{self, strings};
+use super::super::filtered::strings;
 use super::super::{BindingPattern, Declaration, Program, Statement};
 use super::ImportKind;
-use crate::fx::{FxHashMap, FxHashSet};
+use crate::fx::FxHashMap;
 pub use all::ModuleLiterals;
 use no_mistakes_ts_facts::ast::{js_literal, module_export_name};
-use no_mistakes_ts_facts::derived_arrays::{array_values, Val};
+use no_mistakes_ts_facts::derived_arrays::array_values;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
     Expression, ImportDeclarationSpecifier, TSTypeAliasDeclaration, VariableDeclarator,
@@ -106,38 +106,23 @@ impl<'p, 'a> Module<'p, 'a> {
         module
     }
 
-    /// The strings of a top-level `[..] as const`, or of a filter over one.
-    fn list(&self, program: &Program<'_>, source: &str, name: &str) -> Option<Vec<String>> {
-        if let Some(item) = self.consts.get(name) {
-            if literal_as_const(item) {
-                let Expression::ArrayExpression(array) = unwrap_ts_wrappers(item.init.as_ref()?)
-                else {
-                    return None;
-                };
-                let none = Vals::default();
-                return strings(&array_values(array, &Ctx::new(&none, source)).ok()?);
-            }
+    /// The strings of a top-level `[..] as const`.
+    fn list(&self, source: &str, name: &str) -> Option<Vec<String>> {
+        let item = self.consts.get(name)?;
+        if !literal_as_const(item) {
+            return None;
         }
-        let mut closed = Vals::default();
-        for (name, item) in &self.consts {
-            if literal_as_const(item) {
-                if let Some(values) = self.list(program, source, name) {
-                    let values = values.into_iter().map(Val::Str).collect();
-                    closed.insert((*name).to_owned(), values);
-                }
-            }
-        }
-        filtered::values(program, &closed, &FxHashSet::default(), source)
-            .into_iter()
-            .find(|(known, _)| known == name)
-            .map(|(_, values)| values)
+        let Expression::ArrayExpression(array) = unwrap_ts_wrappers(item.init.as_ref()?) else {
+            return None;
+        };
+        let none = Vals::default();
+        strings(&array_values(array, &Ctx::new(&none, source)).ok()?)
     }
 }
 
 /// The members of `name` as exported by `program`, for one kind of use.
 fn literals(
     module: &Module<'_, '_>,
-    program: &Program<'_>,
     source: &str,
     name: &str,
     kind: ImportKind,
@@ -159,7 +144,7 @@ fn literals(
             if alias.type_parameters.is_some() {
                 return None;
             }
-            module.alias(program, source, &alias.type_annotation)?
+            module.alias(source, &alias.type_annotation)?
         }
         // Only a declared tuple: a runtime filter here is not a type fact.
         ImportKind::Query | ImportKind::Filter => {
@@ -172,7 +157,7 @@ fn literals(
             {
                 return None;
             }
-            module.list(program, source, local)?
+            module.list(source, local)?
         }
     };
     (!values.is_empty()).then_some(ExportedLiterals::Values(values))

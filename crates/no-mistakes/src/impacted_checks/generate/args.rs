@@ -16,6 +16,8 @@ pub(super) fn discover_phase(framework: TestFramework) -> &'static str {
         TestFramework::Kotlin => "discover.kotlin",
         TestFramework::Elixir => "discover.elixir",
         TestFramework::Dart => "discover.dart",
+        TestFramework::Bun => "discover.bun",
+        TestFramework::Node => "discover.node",
         TestFramework::Jest => "discover.jest",
     }
 }
@@ -35,6 +37,8 @@ pub(super) fn select_phase(framework: TestFramework) -> &'static str {
         TestFramework::Kotlin => "select.kotlin",
         TestFramework::Elixir => "select.elixir",
         TestFramework::Dart => "select.dart",
+        TestFramework::Bun => "select.bun",
+        TestFramework::Node => "select.node",
         TestFramework::Jest => "select.jest",
     }
 }

@@ -9,17 +9,30 @@ use oxc_span::GetSpan;
 /// Methods whose result holds only what the callback returns, or nothing.
 const METHODS: [&str; 5] = ["every", "findIndex", "forEach", "map", "some"];
 
-pub(super) fn only_reads(semantic: &Semantic<'_>, binding: &BindingIdentifier<'_>) -> bool {
-    let Some(symbol) = binding.symbol_id.get() else {
-        return false;
-    };
+///
+/// `strings` says the list holds only strings, which nothing can write through,
+/// so any one-parameter callback over them is a read.
+pub(super) fn only_reads(
+    semantic: &Semantic<'_>,
+    binding: &BindingIdentifier<'_>,
+    strings: bool,
+) -> bool {
+    binding
+        .symbol_id
+        .get()
+        .is_some_and(|symbol| only_reads_symbol(semantic, symbol, strings))
+}
+
+pub(super) fn only_reads_symbol(semantic: &Semantic<'_>, symbol: SymbolId, strings: bool) -> bool {
     references(semantic, symbol).all(|node| {
         let (id, parent) = parent(semantic, node);
         match parent {
             AstKind::StaticMemberExpression(member) => {
-                (member.property.name == "length" && only_evaluated(semantic, id))
-                    || (METHODS.contains(&member.property.name.as_str())
-                        && field_callback(semantic, id))
+                let method = member.property.name.as_str();
+                (method == "length" && only_evaluated(semantic, id))
+                    || (strings && method == "includes" && called(semantic, id))
+                    || ((METHODS.contains(&method) || (strings && method == "filter"))
+                        && field_callback(semantic, id, strings))
             }
             AstKind::ComputedMemberExpression(member) => {
                 member.object.span() == semantic.nodes().kind(node).span()
@@ -97,9 +110,15 @@ fn only_evaluated(semantic: &Semantic<'_>, mut node: NodeId) -> bool {
     }
 }
 
+/// Whether the member at `node` is the thing being called.
+fn called(semantic: &Semantic<'_>, node: NodeId) -> bool {
+    matches!(parent(semantic, node).1, AstKind::CallExpression(call)
+        if call.callee.span() == semantic.nodes().kind(node).span())
+}
+
 /// `list.map(row => row.field)`: the one argument is an inline arrow taking the
 /// row, and every use of the row reads a field.
-fn field_callback(semantic: &Semantic<'_>, member: NodeId) -> bool {
+fn field_callback(semantic: &Semantic<'_>, member: NodeId, strings: bool) -> bool {
     let AstKind::CallExpression(call) = parent(semantic, member).1 else {
         return false;
     };
@@ -116,7 +135,8 @@ fn field_callback(semantic: &Semantic<'_>, member: NodeId) -> bool {
         return false;
     };
     arrow.params.rest.is_none()
-        && row.symbol_id.get().is_some_and(|symbol| {
-            references(semantic, symbol).all(|node| reads_field(semantic, node))
-        })
+        && (strings
+            || row.symbol_id.get().is_some_and(|symbol| {
+                references(semantic, symbol).all(|node| reads_field(semantic, node))
+            }))
 }

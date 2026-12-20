@@ -9,7 +9,12 @@ impl WorkspaceMap {
         specifier: &str,
         visible_files: &dyn VisiblePathLookup,
     ) -> Option<PathBuf> {
-        self.resolve_specifier_inner(specifier, Some(visible_files), WorkspaceLoadKind::Import)
+        self.resolve_specifier_inner(
+            specifier,
+            Some(visible_files),
+            WorkspaceLoadKind::Import,
+            &[],
+        )
     }
 
     pub fn recognizes_specifier_from(&self, specifier: &str, importing_file: &Path) -> bool {

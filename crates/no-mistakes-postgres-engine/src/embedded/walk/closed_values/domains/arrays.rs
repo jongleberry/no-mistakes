@@ -1,6 +1,7 @@
 mod close;
 use super::derived::{self, Ctx, Vals};
 use super::export_trust;
+use super::filtered;
 use super::rows::rows;
 use super::uses::Uses;
 use super::{
@@ -132,10 +133,11 @@ impl ScopeVisitor<'_> {
         // Key narrowing and find-key aliasing need every write even when no
         // array closes: collect before the empty-candidates early return.
         domains.reassigned = super::assigned::Assigned::collect(program);
-        if candidates.is_empty() {
+        if candidates.is_empty() && !domains.imported.has_lists() {
             return;
         }
         uses.strings = strings;
+        filtered::note_reads(program, &uses.strings, &mut uses.safe);
         uses.visit_program(program);
         // Capture direct exports before alias propagation also marks private
         // roots whose rows are shared by a later export.
@@ -146,7 +148,7 @@ impl ScopeVisitor<'_> {
             .map(|(name, init, ..)| (name.clone(), init.span().end))
             .collect();
         let unsafe_names = uses.finish(domains, spreads, &speculative);
-        let mut vals = Vals::default();
+        let mut vals = domains.imported.list_values();
         let mut derived_sets = FxHashSet::default();
         for candidate in candidates {
             if unsafe_names.contains(&candidate.0) {
@@ -165,6 +167,9 @@ impl ScopeVisitor<'_> {
                 );
             }
         }
+        domains.filtered = filtered::values(program, &vals, &unsafe_names, source)
+            .into_iter()
+            .collect();
         domains.values = vals;
     }
 }

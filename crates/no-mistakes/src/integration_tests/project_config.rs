@@ -5,6 +5,7 @@ use crate::config::v2::schema::StringOrList;
 use anyhow::{Context, Result};
 use std::path::Path;
 
+mod bun;
 mod discovery;
 mod globs;
 mod json;
@@ -145,15 +146,7 @@ pub(crate) fn load_with_directory_policy(
     Ok(projects)
 }
 
-pub(super) struct ConfigProjectInput<'a> {
-    pub(super) root: &'a Path,
-    pub(super) framework: Framework,
-    pub(super) raw: &'a str,
-    pub(super) path: &'a Path,
-    pub(super) source: &'a str,
-    pub(super) config_dir: &'a Path,
-    pub(super) resolver: &'a dyn ImportResolution,
-}
+pub(super) use bun::ConfigProjectInput;
 
 pub(super) fn load_config_projects_inner(
     input: ConfigProjectInput<'_>,
@@ -171,6 +164,9 @@ pub(super) fn load_config_projects_inner(
     } = input;
     if !framework.has_js_runner_config() {
         return Ok(Vec::new());
+    }
+    if framework == Framework::Bun {
+        return bun::projects(input);
     }
     if framework == Framework::Jest {
         return Ok(vec![test_config::jest::config_project(

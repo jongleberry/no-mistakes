@@ -2,6 +2,7 @@ use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_facts::{workspace_setup as setup, CheckFileFacts};
 use crate::codebase::ts_resolver::{ImportResolver, ScopedImportResolver, TsConfigCatalog};
 use crate::codebase::ts_source::{FileIdMap, SourceStore};
+use crate::codebase::{ts_resolver::ImportResolution, workspace_resolution::WorkspaceLoadKind};
 use crate::fx::PathSet;
 use std::path::Path;
 
@@ -9,6 +10,7 @@ mod caller_alias;
 mod declared_modules;
 mod export_trust;
 mod head_helpers;
+mod imported_literals;
 mod imported_sql;
 mod package_roots;
 use package_roots::project_packages;
@@ -46,7 +48,7 @@ pub(crate) fn project_relative_executor_scopes(
         .into_iter()
         .any(|(_, file)| !file.postgres().query_annotation.is_empty());
     let head_helpers = head_helpers::has_candidates(files);
-    let exports = export_trust::has_candidates(files);
+    let exports = imported_literals::has_candidates(files) || export_trust::has_candidates(files);
     let imported = imported_sql::has_candidates(files);
     let needs_scoped =
         aliases || typed || exports || imported || annotation || low_helpers || head_helpers;
@@ -62,12 +64,8 @@ pub(crate) fn project_relative_executor_scopes(
     let resolver = ImportResolver::new_in_session(tsconfig.as_ref(), Some(&visible), session);
     let fallback;
     let scoped = if needs_scoped {
-        // Compatibility collectors lack a boundary catalog, but still reuse
-        // their supplied inventory, sources and workspace. Prepared entrypoints
-        // always pass their existing catalog, preserving forced-config semantics.
-        // Imported helpers resolve through the same per-importing-file
-        // selection, so a package's own `paths` win over the root's.
-
+        // Preserve forced configs. Only compatibility collectors need a catalog
+        // built from the existing inventory for per-importer resolution.
         let catalog = match catalog {
             Some(catalog) => catalog,
             None => {
@@ -88,9 +86,9 @@ pub(crate) fn project_relative_executor_scopes(
         None
     };
     if let Some(scoped) = &scoped {
+        // Before the other projections read this file's pending work.
         if exports {
-            // Before the other projections read this file's pending work.
-            export_trust::project(files, sources, |specifier, from| {
+            imported_literals::project(files, sources, |specifier, from| {
                 scoped.resolve(specifier, from).or_else(|| {
                     workspace.resolve_specifier_from_file_visible(specifier, from, &visible)
                 })
@@ -106,7 +104,13 @@ pub(crate) fn project_relative_executor_scopes(
         };
         typed::project(files, &workspace, &declarations, |specifier, from| {
             scoped.resolve(specifier, from).or_else(|| {
-                workspace.resolve_specifier_from_file_visible(specifier, from, &visible)
+                scoped.workspace_target(
+                    &workspace,
+                    specifier,
+                    from,
+                    &visible,
+                    WorkspaceLoadKind::Import,
+                )
             })
         });
     }
@@ -114,7 +118,13 @@ pub(crate) fn project_relative_executor_scopes(
     if let Some(resolver) = scoped {
         let resolve = |specifier: &str, from: &Path| {
             resolver.resolve(specifier, from).or_else(|| {
-                workspace.resolve_specifier_from_file_visible(specifier, from, &visible)
+                resolver.workspace_target(
+                    &workspace,
+                    specifier,
+                    from,
+                    &visible,
+                    WorkspaceLoadKind::Import,
+                )
             })
         };
         if aliases {
@@ -133,7 +143,13 @@ pub(crate) fn project_relative_executor_scopes(
                     if let Some(target) = resolver.resolve(specifier, from) {
                         return visible.contains(&target).then_some(target);
                     }
-                    workspace.resolve_specifier_from_file_visible(specifier, from, &visible)
+                    resolver.workspace_target(
+                        &workspace,
+                        specifier,
+                        from,
+                        &visible,
+                        WorkspaceLoadKind::Import,
+                    )
                 },
             );
         }
@@ -142,17 +158,18 @@ pub(crate) fn project_relative_executor_scopes(
                 crate::codebase::postgres::query_annotation::project::project(
                     files,
                     |specifier, from| {
-                        // Canonical visibility also admits symlink aliases that do
-                        // not identify a prepared source. Keep those unresolved:
-                        // only an exact inventory identity proves an external edge.
-                        // Do not replace that hit with a workspace target.
-                        // Package names the scoped resolver misses use the session
-                        // workspace map, as imported SQL helpers do. No target
-                        // from either source stays unresolved.
+                        // A symlink alias may be visible without an exact prepared
+                        // source. Never replace that hit with a workspace target.
                         if let Some(target) = resolver.resolve(specifier, from) {
                             return visible.contains(&target).then_some(target);
                         }
-                        workspace.resolve_specifier_from_file_visible(specifier, from, &visible)
+                        resolver.workspace_target(
+                            &workspace,
+                            specifier,
+                            from,
+                            &visible,
+                            WorkspaceLoadKind::Import,
+                        )
                     },
                 );
             });

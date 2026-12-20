@@ -4,7 +4,7 @@
 
 Consecutive independent awaits serialize work that may be able to run concurrently or execute in one request.
 
-Awaiting an identifier or member read such as `params` or `route.params` ends a run. Tagged queries and dynamic imports can start work and count toward the run. A configured authorization gate also ends the run so the rule never suggests starting a protected read alongside that gate.
+Awaiting an identifier or member read such as `params` or `route.params` ends a run and starts a fresh run on the next statement. Because the new run no longer includes the leading promise, splitting at `await params` can expose a previously hidden independent run afterward (for example `const { id } = await params; const user = await getUser(id); await getPosts(); await getTags();` reports the last three awaits even at the default `minRun`). Tagged queries and dynamic imports can start work and count toward the run. A configured authorization gate also ends the run so the rule never suggests starting a protected read alongside that gate.
 
 ## Disallowed
 

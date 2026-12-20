@@ -12,6 +12,7 @@ fn vitest_setup_edges_are_lazy_and_connect_setup_dependencies_to_tests() {
         raw_rev(&[("/repo/test/setup-helper.ts", &["/repo/test/setup.ts"])]),
     )
     .with_vitest_setup_projects(vec![VitestSetupProject {
+        runner: crate::codebase::test_discovery::TestRunner::Vitest,
         config: Some("vitest.config.ts".to_string()),
         scope: Some(".".to_string()),
         filter: crate::codebase::test_discovery::compile_project_filter(
@@ -228,6 +229,7 @@ fn vitest_project(
         vitest_setup: Vec::new(),
     };
     VitestSetupProject {
+        runner: crate::codebase::test_discovery::TestRunner::Vitest,
         config: project.config.clone(),
         scope: project.scope.clone(),
         filter: crate::codebase::test_discovery::compile_project_filter(&project)

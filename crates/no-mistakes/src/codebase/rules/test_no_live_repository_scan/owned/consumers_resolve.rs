@@ -124,7 +124,7 @@ fn after_miss(
         return Choice::Follow(target);
     }
     if recognized {
-        if let Some(target) = gate.workspace.resolve_specifier_from_file_visible_for_load(
+        if let Some(target) = gate.resolver.workspace_target(gate.workspace,
             specifier,
             file,
             &FilesOnDisk,

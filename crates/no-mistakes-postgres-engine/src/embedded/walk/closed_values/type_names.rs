@@ -30,6 +30,7 @@ impl ScopeVisitor<'_> {
                         }
                     };
                     self.shadow_parameter_type(name.name.as_str());
+                    self.apply_imported_literals(name.name.as_str());
                 }
             }
             Statement::ExportDeclaration(export) => {

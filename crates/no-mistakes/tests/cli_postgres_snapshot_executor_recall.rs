@@ -259,3 +259,37 @@ fn reference_order_check_json_snapshot() {
     assert_eq!(lines("rules"), [28, 36, 7]);
     assert_eq!(lines("unprovenMemberQuerySites"), [16, 26, 45]);
 }
+
+#[test]
+fn direct_member_order_check_json_snapshot() {
+    let reports = assert_saved_fixture_report(
+        "postgres_direct_member_order",
+        &[(
+            "order",
+            rules_path("postgres-no-offset", "fixture", "direct-member-order"),
+            std::path::PathBuf::new(),
+        )],
+        &[],
+        &["--effort", "max"],
+    );
+    let rules = reports["order"]["report"]["rules"].as_array().unwrap();
+    let mut sites = rules
+        .iter()
+        .map(|rule| {
+            (
+                rule["line"].as_u64().unwrap(),
+                rule["target"].as_str().unwrap(),
+            )
+        })
+        .collect::<Vec<_>>();
+    sites.sort_unstable();
+    assert_eq!(
+        sites,
+        [
+            (4, "offset"),
+            (10, "unanalyzable"),
+            (16, "unanalyzable"),
+            (23, "offset#2")
+        ]
+    );
+}

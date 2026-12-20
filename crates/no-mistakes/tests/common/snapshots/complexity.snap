@@ -219,6 +219,43 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "native": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/Branch.cs",
+          "line": 4,
+          "message": "function `Branch::Pick` has cyclomatic complexity 3 which exceeds threshold 2; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "int Pick(string value) {",
+          "target": "Branch::Pick"
+        },
+        {
+          "file": "src/Branch.swift",
+          "line": 1,
+          "message": "function `pick` has cyclomatic complexity 4 which exceeds threshold 2; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "func pick(_ value: Int?) -> Int {",
+          "target": "pick"
+        },
+        {
+          "file": "src/Broken.swift",
+          "line": 1,
+          "message": "cannot verify complexity: failed to parse source: syntax error; repair source syntax so this check can verify the file",
+          "rule": "complexity",
+          "sourceLine": "func broken( {",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "optional-chaining-off": {
     "exitCode": 0,
     "report": {

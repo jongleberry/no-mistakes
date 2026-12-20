@@ -116,10 +116,11 @@ function readIndexEntry(crate, version, indexFile, runCurl, seconds, remaining) 
   throw new Error(`crates.io index lookup for ${crate} returned HTTP ${status}`);
 }
 
-function scanIndex(crates, version, indexFile, runCurl, indexed, remaining) {
+function scanIndex(crates, version, indexFile, runCurl, indexed, remaining, stopAt = 0) {
+  const budgetLeft = () => remaining() - stopAt;
   for (const crate of crates) {
     if (indexed.has(crate)) continue;
-    const milliseconds = Math.floor(remaining());
+    const milliseconds = Math.floor(budgetLeft());
     if (milliseconds <= 0) break;
     if (
       readIndexEntry(
@@ -128,11 +129,46 @@ function scanIndex(crates, version, indexFile, runCurl, indexed, remaining) {
         indexFile,
         runCurl,
         Math.min(30, milliseconds / 1000),
-        remaining,
+        budgetLeft,
       )
     ) {
       console.log(`${crate} ${version} is already in the crates.io index; skipping`);
       indexed.add(crate);
+    }
+  }
+}
+
+function scanRound(
+  crates,
+  acceptedUploads,
+  publishAttempts,
+  version,
+  indexFile,
+  runCurl,
+  indexed,
+  remaining,
+) {
+  if (!acceptedUploads.length) {
+    scanIndex(crates, version, indexFile, runCurl, indexed, remaining);
+    return;
+  }
+  scanIndex(acceptedUploads, version, indexFile, runCurl, indexed, remaining);
+  if (publishAttempts === 0) return;
+
+  const accepted = new Set(acceptedUploads);
+  const others = crates.filter((crate) => !accepted.has(crate));
+  const missing = () => acceptedUploads.filter((crate) => !indexed.has(crate));
+  if (!missing().length) {
+    scanIndex(others, version, indexFile, runCurl, indexed, remaining);
+    return;
+  }
+  // Keep the final lookup reserve intact while any accepted upload is still unindexed.
+  const aboveReserveBeforeOthers = remaining() > FINAL_LOOKUP_MS;
+  scanIndex(others, version, indexFile, runCurl, indexed, remaining, FINAL_LOOKUP_MS);
+  if (aboveReserveBeforeOthers && remaining() <= FINAL_LOOKUP_MS) {
+    scanIndex(missing(), version, indexFile, runCurl, indexed, remaining);
+    if (!missing().length) {
+      scanIndex(others, version, indexFile, runCurl, indexed, remaining);
     }
   }
 }
@@ -175,9 +211,18 @@ function publishCargo(
     let deadline = Infinity;
     const remaining = () => deadline - now();
     while (publishAttempts < MAX_PUBLISH_ATTEMPTS) {
-      // A successful batch is known in full. After a timeout Cargo may have uploaded more than it logged.
-      const lookup = publishAttempts === 0 && acceptedUploads.length ? acceptedUploads : crates;
-      scanIndex(lookup, version, indexFile, runCurl, indexed, remaining);
+      // A successful batch is known in full. After a timeout Cargo may have uploaded more than it logged;
+      // check accepted uploads first and keep the final lookup reserve for them while any remain unindexed.
+      scanRound(
+        crates,
+        acceptedUploads,
+        publishAttempts,
+        version,
+        indexFile,
+        runCurl,
+        indexed,
+        remaining,
+      );
       const excluded = crates.filter((crate) => indexed.has(crate));
       const pending = crates.filter((crate) => !indexed.has(crate));
       const missingAccepted = acceptedUploads.filter((crate) => pending.includes(crate));

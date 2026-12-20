@@ -188,6 +188,26 @@
       28,
       42,
       "Await each item in a serial loop."
+    ],
+    [
+      30,
+      38,
+      "Await each item in a serial loop."
+    ],
+    [
+      32,
+      49,
+      "Await each item in a serial loop."
+    ],
+    [
+      33,
+      38,
+      "Await each item in a serial loop."
+    ],
+    [
+      36,
+      24,
+      "Await each item in a serial loop."
     ]
   ],
   "tiles.test.mts": [
@@ -1014,6 +1034,23 @@
     [
       187,
       1,
+      "Invoke or export this factory only from its owner."
+    ]
+  ],
+  "property-writes.ts": [
+    [
+      27,
+      10,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      35,
+      10,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      40,
+      10,
       "Invoke or export this factory only from its owner."
     ]
   ],

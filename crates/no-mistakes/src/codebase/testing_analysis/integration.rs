@@ -16,46 +16,14 @@ pub(crate) use vitest_setup::{VitestSetupDependency, VitestSetupField};
 use std::collections::HashMap;
 use std::path::PathBuf;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Framework {
-    Dotnet,
-    Playwright,
-    Vitest,
-    Swift,
-    Python,
-    Go,
-    Cargo,
-    Rails,
-    Php,
-    Java,
-    Kotlin,
-    Elixir,
-    Dart,
-    Jest,
-}
+pub(crate) use super::runner::TestRunner as Framework;
 
 impl Framework {
-    pub(crate) fn as_str(self) -> &'static str {
-        match self {
-            Self::Dotnet => "dotnet",
-            Self::Playwright => "playwright",
-            Self::Vitest => "vitest",
-            Self::Swift => "swift",
-            Self::Python => "python",
-            Self::Go => "go",
-            Self::Cargo => "cargo",
-            Self::Rails => "rails",
-            Self::Php => "php",
-            Self::Java => "java",
-            Self::Kotlin => "kotlin",
-            Self::Elixir => "elixir",
-            Self::Dart => "dart",
-            Self::Jest => "jest",
-        }
-    }
-
     pub(crate) fn has_js_runner_config(self) -> bool {
-        matches!(self, Self::Playwright | Self::Vitest | Self::Jest)
+        matches!(
+            self,
+            Self::Playwright | Self::Vitest | Self::Jest | Self::Bun | Self::Node
+        )
     }
 }
 

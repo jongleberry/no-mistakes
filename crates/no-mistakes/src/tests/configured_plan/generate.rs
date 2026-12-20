@@ -76,7 +76,6 @@ pub(super) fn generate_configured_plan_with_prepared(
         Ok(plan) => return Ok(plan),
         Err(state) => state,
     };
-
     let (graph, json_assets) = graph::prepared_graph(prepared, timing)?;
     let discovered_tests = cargo_view
         .as_ref()
@@ -135,10 +134,9 @@ pub(super) fn generate_configured_plan_with_prepared(
         });
         let native_semantic_seeds =
             native_semantic_seed_candidates(root, prepared, graph, &all_test_set, Some(framework));
-        let targeted_candidates = targeted_dependency_candidates(
-            root, &all_tests, discovered_tests, &dependency_triggers.targeted,
-        );
+        let targeted_candidates = targeted_dependency_candidates(root, &all_tests, discovered_tests, &dependency_triggers.targeted);
         let mut groups = configured_groups(&env, framework);
+        let deleted = super::plan::configured_deleted_imports(prepared, framework, &all_test_set)?;
         let has_semantic_dependency_candidates = !targeted_candidates.is_empty()
             || lockfile_seed_result
                 .as_ref()
@@ -154,7 +152,7 @@ pub(super) fn generate_configured_plan_with_prepared(
             framework, root, changed_files, graph, all_tests: &all_tests,
             all_test_set: &all_test_set, test_filter: &test_filter,
             coverage_hints: &coverage_hints, groups: &groups, target_only_group_index,
-            targeted_candidates: &targeted_candidates,
+            targeted_candidates: &targeted_candidates, deleted: &deleted,
             lockfile_seed_result: lockfile_seed_result.as_ref(),
             native_semantic_candidates: &native_semantic_seeds.candidates,
             has_global_limit, remaining_global: global_limit, warnings, warnings_seen,

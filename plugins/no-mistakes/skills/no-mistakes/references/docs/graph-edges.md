@@ -652,6 +652,10 @@ not assumed to equal a concrete literal route such as `/user/settings`.
 Swift endpoint literals such as `Endpoint(path: "/api/items/\(id)")` reuse
 `http` edges. Interpolated Swift path segments are treated as `*` route
 segments for matching configured backend route definitions.
+Swift `URLRequest` construction alone creates no edge. A recognized URLSession
+send records the path and method in effect at that call. Go router constructors
+require a matching framework import, including explicit package aliases.
+
 
 `resolve-check` uses the same visible workspace targets for recognized package
 imports. Missing or blocked workspace subpaths are unresolved, including static,

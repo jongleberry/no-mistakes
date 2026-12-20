@@ -63,6 +63,7 @@ impl ScopedImportResolver<'_> {
         visible_files: &dyn VisiblePathLookup,
         mut visit: impl FnMut(&Path),
     ) {
+        let conditions = self.conditions_for(importer);
         let visit_with = |resolver: &ImportResolver<'_>| {
             for (specifier, current, import_kind) in imports {
                 let resolved =
@@ -85,7 +86,7 @@ impl ScopedImportResolver<'_> {
                 if let Some(target) = target {
                     workspace.visit_candidates_before_target(
                         specifier,
-                        importer,
+                        (importer, conditions),
                         target,
                         visible_files,
                         crate::workspace_resolution::WorkspaceLoadKind::from(import_kind),

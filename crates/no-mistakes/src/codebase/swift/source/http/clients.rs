@@ -3,7 +3,7 @@ use super::{labeled_args, navigation_parts, string_literal};
 use crate::codebase::lang_frontends::{
     normalize_http_method, static_client_path, NativeHttpCallFact,
 };
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use tree_sitter::{Node, Tree};
 
 pub(super) fn extract(tree: &Tree, source: &str) -> (Vec<NativeHttpCallFact>, Vec<String>) {
@@ -24,32 +24,25 @@ fn scope(
     endpoints: &mut Vec<String>,
 ) {
     let mut urls: HashMap<String, String> = HashMap::new();
-    let mut request_urls: HashMap<String, (String, usize)> = HashMap::new();
-    let mut pending_methods: HashMap<String, String> = HashMap::new();
+    let mut requests = HashMap::new();
+    let mut sessions = super::clients_calls::session_parameters(node, source);
     visit(
         node,
         source,
         &mut urls,
-        &mut request_urls,
-        &mut pending_methods,
+        &mut requests,
+        &mut sessions,
         calls,
         endpoints,
     );
-    // Flush URLRequest variables that had no explicit httpMethod assignment.
-    for (var, (path, line)) in request_urls {
-        let method = pending_methods
-            .remove(&var)
-            .unwrap_or_else(|| "GET".to_string());
-        calls.push(NativeHttpCallFact { method, path, line });
-    }
 }
 
 fn visit(
     node: Node<'_>,
     source: &str,
     urls: &mut HashMap<String, String>,
-    request_urls: &mut HashMap<String, (String, usize)>,
-    pending_methods: &mut HashMap<String, String>,
+    requests: &mut HashMap<String, (String, String)>,
+    sessions: &mut HashSet<String>,
     calls: &mut Vec<NativeHttpCallFact>,
     endpoints: &mut Vec<String>,
 ) {
@@ -63,28 +56,58 @@ fn visit(
                 if let Some(path) = url_string_arg(init, source) {
                     urls.insert(name, path);
                 } else if let Some(path) = url_request_path(init, source, urls) {
-                    request_urls.insert(name, (path, node.start_position().row + 1));
+                    requests.insert(name, (path, "GET".into()));
+                } else if matches!(
+                    &source[init.byte_range()],
+                    "URLSession.shared" | "Foundation.URLSession.shared"
+                ) {
+                    sessions.insert(name);
                 }
             }
         }
         "assignment" => {
             if let (Some(raw_lhs), Some(rhs)) = (node.named_child(0), node.named_child(1)) {
                 let lhs = unwrap_swift_expr(raw_lhs);
-                if lhs.kind() == "navigation_expression" {
-                    if let Some((recv, member)) = navigation_parts(lhs, source) {
-                        if member == "httpMethod" {
-                            if let Some(method) = string_literal(rhs, source) {
-                                let var = source.get(recv.byte_range()).unwrap_or("").trim();
-                                pending_methods
-                                    .insert(var.to_string(), normalize_http_method(&method));
-                            }
+                if lhs.kind() == "simple_identifier" {
+                    let name = &source[lhs.byte_range()];
+                    requests.remove(name);
+                    if let Some(path) = url_request_path(rhs, source, urls) {
+                        requests.insert(name.to_owned(), (path, "GET".into()));
+                    }
+                } else if let Some((recv, member)) = navigation_parts(lhs, source) {
+                    if member == "httpMethod" {
+                        if let Some((_, method)) = requests.get_mut(&source[recv.byte_range()]) {
+                            *method = string_literal(rhs, source)
+                                .map_or_else(|| "*".into(), |raw| normalize_http_method(&raw));
                         }
                     }
                 }
             }
         }
         "call_expression" | "constructor_expression" => {
-            visit_call(node, source, urls, request_urls, calls, endpoints);
+            let Some(callee) = node.named_child(0) else {
+                return;
+            };
+            if &source[callee.byte_range()] == "URLRequest" {
+                // Its nested URL is only evidence when a session sends the request.
+                return;
+            }
+            if let Some(arg) = super::clients_calls::sent_request(node, callee, source, sessions) {
+                let request = requests
+                    .get(&source[arg.byte_range()])
+                    .cloned()
+                    .or_else(|| {
+                        url_request_path(arg, source, urls).map(|path| (path, "GET".into()))
+                    });
+                if let Some((path, method)) = request {
+                    calls.push(NativeHttpCallFact {
+                        method,
+                        path,
+                        line: node.start_position().row + 1,
+                    });
+                }
+            }
+            visit_call(node, source, urls, calls, endpoints);
         }
         _ => {}
     }
@@ -94,15 +117,7 @@ fn visit(
             scope(child, source, calls, endpoints);
             continue;
         }
-        visit(
-            child,
-            source,
-            urls,
-            request_urls,
-            pending_methods,
-            calls,
-            endpoints,
-        );
+        visit(child, source, urls, requests, sessions, calls, endpoints);
     }
 }
 

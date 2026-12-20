@@ -63,7 +63,7 @@ export interface ComplexityRuleOptions {
   baselineFile?: string;
   /** Inline per-function baseline exceptions. */
   exceptions?: ComplexityBaselineEntry[];
-  /** Count TS/JS optional chaining (`?.`) as a decision point (default: `false`). */
+  /** Count TS/JS, C# and Swift optional chaining (`?.`) as a decision point (default: `false`). */
   countOptionalChaining?: boolean;
   /** Policy for files that fail to read or parse (default: `"report"`). */
   unanalyzable?: Unanalyzable;
@@ -94,7 +94,7 @@ export interface ComplexityOptions {
   include?: string[];
   /** Optional repository-relative exclude globs. */
   exclude?: string[];
-  /** Count TS/JS optional chaining (`?.`) as a decision point (default: `false`). */
+  /** Count TS/JS, C# and Swift optional chaining (`?.`) as a decision point (default: `false`). */
   countOptionalChaining?: boolean;
 }
 

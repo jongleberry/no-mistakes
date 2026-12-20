@@ -1,0 +1,18 @@
+{
+  "jsPlugins": [
+    {
+      "name": "no-mistakes",
+      "specifier": "../../../../packages/eslint-plugin-no-mistakes/src/index.js"
+    }
+  ],
+  "categories": { "correctness": "off" },
+  "rules": {
+    "no-mistakes/no-sequential-independent-awaits": [
+      "error",
+      {
+        "minRun": 2,
+        "ignoreCallees": ["checkAccess", { "source": "./auth", "imported": "requireAdmin" }]
+      }
+    ]
+  }
+}

@@ -48,6 +48,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "web/app/inside/loading.tsx"
         },
         {
+          "file": "web/app/inside/member/page.tsx",
+          "import": "rendered component",
+          "line": 1,
+          "message": "Navigation can interrupt after streaming starts, leaving status 200. Move the check above the loading boundary or move the boundary below it. (rendered component below web/app/inside/loading.tsx)",
+          "rule": "nextjs-no-interrupt-below-loading",
+          "sourceLine": "import * as ui from \"../Gate\";",
+          "target": "web/app/inside/loading.tsx"
+        },
+        {
           "file": "web/app/inside/page.tsx",
           "import": "missing",
           "line": 2,
@@ -64,6 +73,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "nextjs-no-interrupt-below-loading",
           "sourceLine": "export {Gate as default} from '../Gate';",
           "target": "web/app/inside/loading.tsx"
+        },
+        {
+          "file": "web/app/js-boundary/child/layout.js",
+          "import": "notFound",
+          "line": 4,
+          "message": "Navigation can interrupt after streaming starts, leaving status 200. Move the check above the loading boundary or move the boundary below it. (notFound below web/app/js-boundary/loading.jsx)",
+          "rule": "nextjs-no-interrupt-below-loading",
+          "sourceLine": "notFound();",
+          "target": "web/app/js-boundary/loading.jsx"
+        },
+        {
+          "file": "web/app/js-boundary/page.jsx",
+          "import": "redirect",
+          "line": 4,
+          "message": "Navigation can interrupt after streaming starts, leaving status 200. Move the check above the loading boundary or move the boundary below it. (redirect below web/app/js-boundary/loading.jsx)",
+          "rule": "nextjs-no-interrupt-below-loading",
+          "sourceLine": "redirect(\"/login\");",
+          "target": "web/app/js-boundary/loading.jsx"
         }
       ],
       "skills": [

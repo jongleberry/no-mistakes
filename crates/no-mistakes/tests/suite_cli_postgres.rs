@@ -216,3 +216,86 @@ fn postgres_lock_reason_order_check_json_snapshot() {
     assert_eq!(report.sites[2].other, None);
     assert_eq!(report.counts["for-update"], 4);
 }
+
+#[test]
+fn postgres_lock_reason_category_trim_check_json_snapshot() {
+    use no_mistakes::postgres_lock_inventory::{run, PostgresLockInventoryOptions};
+    let root = check_json_snapshot::rules_path("postgres-lock-reason", "fixture", "category-trim");
+    let cases = [("category-trim", root.clone(), root.join(".no-mistakes.yml"))];
+    let reports = check_json_snapshot::assert_saved_fixture_report(
+        "postgres_lock_reason_category_trim",
+        &cases,
+        &[],
+        &[],
+    );
+    let findings = reports["category-trim"]["report"]["rules"]
+        .as_array()
+        .unwrap();
+    let advisories = reports["category-trim"]["report"]["advisories"]
+        .as_array()
+        .unwrap();
+    assert_eq!(findings.len(), 5, "{reports:?}");
+    let finding_locs: Vec<_> = findings
+        .iter()
+        .map(|entry| {
+            (
+                entry["file"].as_str().unwrap(),
+                entry["line"].as_u64().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        finding_locs,
+        vec![
+            ("pipe-separator.sql", 4),
+            ("surrounding-punctuation.sql", 2),
+            ("surrounding-punctuation.sql", 4),
+            ("surrounding-punctuation.sql", 6),
+            ("trailing-period.sql", 2),
+        ]
+    );
+    assert_eq!(advisories.len(), 2, "{reports:?}");
+    let advisory_locs: Vec<_> = advisories
+        .iter()
+        .map(|entry| {
+            (
+                entry["file"].as_str().unwrap(),
+                entry["line"].as_u64().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        advisory_locs,
+        vec![("pipe-separator.sql", 6), ("trailing-period.sql", 4)]
+    );
+    assert!(findings
+        .iter()
+        .chain(advisories.iter())
+        .all(|entry| entry["file"] != "counter-rejected.sql"));
+
+    let report = run(&PostgresLockInventoryOptions {
+        config: Some(root.join("inventory.yml")),
+        root,
+        write_baseline: false,
+    })
+    .unwrap();
+    assert_eq!(report.counts["for-update"], 13);
+    assert_eq!(report.reason_counts["order"], 6);
+    assert_eq!(report.reason_counts["ux"], 2);
+    let piped = report
+        .sites
+        .iter()
+        .find(|site| site.file == "pipe-separator.sql" && site.line == 2)
+        .unwrap();
+    assert_eq!(piped.reason_category.as_deref(), Some("order"));
+    assert_eq!(piped.other.as_deref(), Some("fn_project"));
+    let counter_sites: Vec<_> = report
+        .sites
+        .iter()
+        .filter(|site| site.file == "counter-rejected.sql")
+        .collect();
+    assert_eq!(counter_sites.len(), 5);
+    assert!(counter_sites
+        .iter()
+        .all(|site| site.reason_category.is_none() && site.other.is_none()));
+}

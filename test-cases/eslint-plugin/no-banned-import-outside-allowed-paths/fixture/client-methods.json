@@ -1,0 +1,19 @@
+{
+  "jsPlugins": [
+    {
+      "name": "no-mistakes",
+      "specifier": "../../../../packages/eslint-plugin-no-mistakes/src/index.js"
+    }
+  ],
+  "categories": { "correctness": "off" },
+  "rules": {
+    "no-mistakes/no-banned-import-outside-allowed-paths": [
+      "error",
+      {
+        "checkedPathPatterns": ["backend/**"],
+        "allowedPathPatterns": [],
+        "bannedImports": [{ "module": "@stores/cache", "names": ["client"] }]
+      }
+    ]
+  }
+}

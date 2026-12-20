@@ -90,25 +90,36 @@ fn deleted_workspace_export_selects_only_importers_using_its_condition() {
         .join("../../test-cases/impacted-checks/deleted-conditions");
     assert_deletion_selection(&root, "deleted-bun.diff", &[("test-bun", "kit/bun.ts")]);
     for framework in [Some("bun"), Some("vitest"), None] {
-        let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
-            .args(["--lock-timeout", "0", "tests", "plan"])
-            .args(framework)
-            .arg("--root")
-            .arg(&root)
-            .args(["--diff-stdin", "--format", "json"])
-            .stdin(File::open(root.join("deleted-bun.diff")).unwrap())
-            .output()
-            .unwrap();
-        assert!(
-            output.status.success(),
-            "{}",
-            String::from_utf8_lossy(&output.stderr)
-        );
-        let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
-        assert_eq!(report["fallback_triggered"], false, "{report}");
-        let selected = report["selected_tests"].as_array().unwrap();
-        assert_eq!(selected.len(), 1, "{report}");
-        assert_eq!(selected[0]["test_file"], "bun-app/main.test.ts");
-        assert_eq!(selected[0]["reasons"][0]["changed_file"], "kit/bun.ts");
+        assert_deleted_plan(&root, framework, "bun-app/main.test.ts");
     }
+}
+
+#[test]
+fn deleted_workspace_subpath_selects_a_direct_test_importer() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/impacted-checks/deleted-conditions-direct");
+    assert_deleted_plan(&root, Some("bun"), "value.test.ts");
+}
+
+fn assert_deleted_plan(root: &Path, framework: Option<&str>, expected: &str) {
+    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["--lock-timeout", "0", "tests", "plan"])
+        .args(framework)
+        .arg("--root")
+        .arg(root)
+        .args(["--diff-stdin", "--format", "json"])
+        .stdin(File::open(root.join("deleted-bun.diff")).unwrap())
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(report["fallback_triggered"], false, "{report}");
+    let selected = report["selected_tests"].as_array().unwrap();
+    assert_eq!(selected.len(), 1, "{report}");
+    assert_eq!(selected[0]["test_file"], expected);
+    assert_eq!(selected[0]["reasons"][0]["changed_file"], "kit/bun.ts");
 }

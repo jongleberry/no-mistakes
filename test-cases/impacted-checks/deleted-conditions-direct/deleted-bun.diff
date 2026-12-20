@@ -1,0 +1,6 @@
+diff --git a/kit/bun.ts b/kit/bun.ts
+deleted file mode 100644
+--- a/kit/bun.ts
++++ /dev/null
+@@ -1 +0,0 @@
+-export const value = "bun";

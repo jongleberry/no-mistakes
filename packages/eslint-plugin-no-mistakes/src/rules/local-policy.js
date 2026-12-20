@@ -76,6 +76,13 @@ function imported(def) {
     def.node.importKind === "type"
   )
     return null;
+  if (def.parent.type === "TSImportEqualsDeclaration") {
+    const ref = def.parent.moduleReference;
+    return ref?.type === "TSExternalModuleReference"
+      ? { source: ref.expression?.value, name: "*" }
+      : null;
+  }
+  if (!def.parent.source) return null;
   const name = def.node.imported;
   return {
     source: def.parent.source.value,
@@ -84,7 +91,14 @@ function imported(def) {
   };
 }
 
+function staticValue(node) {
+  if (node?.type === "Literal") return node.value;
+  if (node?.type === "TemplateLiteral" && !node.expressions.length)
+    return node.quasis[0].value.cooked;
+}
+
 module.exports = {
+  staticValue,
   policy,
   list,
   text,

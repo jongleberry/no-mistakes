@@ -1,55 +1,17 @@
 "use strict";
 
-const { binding, key, imported, globalName, unwrap } = require("./local-policy");
+const { binding, staticValue, key, imported, globalName, unwrap } = require("./local-policy");
 
 const { selectedReturn } = require("./factory-paths");
 const { reachingWrites } = require("./factory-writes");
 
-function projection(id, context) {
-  const path = [];
-  for (let cur = id; cur.parent; cur = cur.parent) {
-    const parent = cur.parent;
-    if (parent.type === "Property") path.unshift(key(context, parent));
-    else if (parent.type === "ArrayPattern") path.unshift(String(parent.elements.indexOf(cur)));
-    else if (parent.type !== "ObjectPattern" && parent.type !== "AssignmentPattern") break;
-  }
-  return path;
-}
-
-function moduleMatch(target, source, name, path, exporting) {
-  if (source !== target.source) return false;
-  if (name === "*" || (name === "default" && path.length)) {
-    if (!path.length) return exporting;
-    if (path[0] === "default" && path.length === 2) return target.factories.includes(path[1]);
-    return path.length === 1 && target.factories.includes(path[0]);
-  }
-  return !path.length && target.factories.includes(name);
-}
-
-function loader(context, callee) {
-  if (globalName(context, callee, "require")) return true;
-  const init = callee.type === "Identifier" ? binding(context, callee)?.defs[0]?.node.init : callee;
-  if (init?.type !== "CallExpression" || init.callee.type !== "Identifier") return false;
-  const maker = binding(context, init.callee)?.defs[0];
-  const origin = maker && imported(maker);
-  return origin?.name === "createRequire" && ["module", "node:module"].includes(origin.source);
-}
-
-// Only a direct const binding preserves the literal through every loop pass.
-function guardLiteral(context, node) {
-  let value = unwrap(node);
-  if (value.type === "Identifier") {
-    let reference;
-    for (let scope = context.sourceCode.getScope(value); scope && !reference; scope = scope.upper) {
-      reference = scope.references.find((ref) => ref.identifier === value);
-    }
-    const defs = reference?.resolved?.defs;
-    const def = defs?.length === 1 ? defs[0] : null;
-    if (def?.parent?.kind !== "const" || def.node.id.type !== "Identifier") return;
-    value = unwrap(def.node.init);
-  }
-  if (value?.type === "Literal" && !value.regex) return value;
-}
+const {
+  traceObject,
+  projection,
+  moduleMatch,
+  guardLiteral,
+  defaultValue,
+} = require("./factory-projection");
 
 // Trace a requested property path backwards. A call marker consumes one wrapper
 // return, keeping a factory's result distinct from the factory itself.
@@ -61,6 +23,22 @@ function traceFactory(context, target, returns, node, exporting, writes) {
   function identifier(id, path) {
     const variable = binding(context, id);
     if (!variable) return false;
+    if (
+      exporting &&
+      !path.length &&
+      variable.references.some(({ identifier }) => {
+        const member = identifier.parent;
+        const write = member.parent;
+        return (
+          member.type === "MemberExpression" &&
+          member.object === identifier &&
+          write.type === "AssignmentExpression" &&
+          write.left === member &&
+          trace(write.right, [])
+        );
+      })
+    )
+      return true;
     const live =
       exporting &&
       id === node &&
@@ -82,6 +60,8 @@ function traceFactory(context, target, returns, node, exporting, writes) {
           iterations = frame.creation.slice();
         }
         try {
+          const fallback = defaultValue(context, ref);
+          if (fallback && trace(fallback, path)) return true;
           const remaining = ref.memberWrite
             ? path.slice(1)
             : [...projection(ref.identifier, context), ...path];
@@ -93,17 +73,29 @@ function traceFactory(context, target, returns, node, exporting, writes) {
       }
       for (const def of variable.defs) {
         const origin = imported(def);
-        if (origin && moduleMatch(target, origin.source, origin.name, path, exporting)) return true;
+        if (path[0] === makerMarker)
+          return (
+            origin?.name === "createRequire" && ["module", "node:module"].includes(origin.source)
+          );
+        if (origin && moduleMatch(target, origin.source, origin.name, path, exporting, excluded))
+          return true;
         if (def.type === "FunctionName" && trace(def.node, path)) return true;
       }
     }
     return false;
   }
 
+  const makerMarker = Symbol("createRequire");
+  const loaderMarker = Symbol("loader");
   function call(value, path) {
     const callee = unwrap(value.callee);
-    if (loader(context, callee))
-      return moduleMatch(target, value.arguments[0]?.value, "default", path, exporting);
+    if (path[0] === loaderMarker) return trace(callee, [makerMarker]);
+    const source = staticValue(value.arguments[0]);
+    if (
+      source === target.source &&
+      (globalName(context, callee, "require") || trace(callee, [loaderMarker]))
+    )
+      return moduleMatch(target, source, "default", path, exporting);
     if (callee.type === "MemberExpression" && key(context, callee) === "bind") {
       const [marker, ...tail] = path;
       if (!marker?.call) return trace(callee.object, path);
@@ -117,7 +109,18 @@ function traceFactory(context, target, returns, node, exporting, writes) {
     ]);
   }
 
-  function trace(raw, path) {
+  let excluded;
+  function trace(raw, path, overrides = excluded) {
+    const previous = excluded;
+    excluded = overrides;
+    try {
+      return visit(raw, path);
+    } finally {
+      excluded = previous;
+    }
+  }
+
+  function visit(raw, path) {
     const value = unwrap(raw);
     if (!value || --budget < 0 || path.length > 32) return false;
     const [head, ...tail] = path;
@@ -147,7 +150,7 @@ function traceFactory(context, target, returns, node, exporting, writes) {
       case "MemberExpression":
         return trace(value.object, [key(context, value), ...path]);
       case "ImportExpression":
-        return moduleMatch(target, value.source.value, "*", path, exporting);
+        return moduleMatch(target, staticValue(value.source), "*", path, exporting, excluded);
       case "CallExpression":
         return call(value, path);
       case "NewExpression":
@@ -155,13 +158,7 @@ function traceFactory(context, target, returns, node, exporting, writes) {
       case "ArrayExpression":
         return typeof head === "string" && trace(value.elements[head], tail);
       case "ObjectExpression":
-        return value.properties.some(
-          (prop) =>
-            prop.type === "Property" &&
-            head != null &&
-            key(context, prop) === head &&
-            trace(prop.value, tail),
-        );
+        return traceObject(context, value, path, exporting, excluded, trace);
       case "FunctionDeclaration":
       case "FunctionExpression":
       case "ArrowFunctionExpression":

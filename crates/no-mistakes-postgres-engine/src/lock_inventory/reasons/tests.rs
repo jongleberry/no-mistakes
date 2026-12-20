@@ -93,3 +93,75 @@ fn ts_lines_handle_line_block_and_tight_closing_comments() {
         vec![1]
     );
 }
+
+#[test]
+fn category_trims_surrounding_punctuation_and_pipes() {
+    let trimmed_order = [
+        "category: order.",
+        "category: order!",
+        "category: order?",
+        "category: order:",
+        "category: order | other: fn_project",
+        "category: order |",
+        "category: | order |",
+        "category: (order)",
+        "category: \"order\"",
+        "category: 'order'",
+        "category: `order`",
+        "category: [order]",
+        "category: {order}",
+        "category: order - other: fn_project",
+    ];
+    for text in trimmed_order {
+        let lower = text.to_ascii_lowercase();
+        assert_eq!(
+            super::fields::category(text, &lower),
+            Some("order"),
+            "{text}"
+        );
+    }
+
+    for text in ["category: ux.", "category: ux |"] {
+        let lower = text.to_ascii_lowercase();
+        assert_eq!(super::fields::category(text, &lower), Some("ux"), "{text}");
+    }
+
+    for text in ["category: ...", "category: |||"] {
+        let lower = text.to_ascii_lowercase();
+        assert_eq!(super::fields::category(text, &lower), None, "{text}");
+    }
+
+    let rejected = [
+        ("category: order-only", Some("order-only")),
+        ("category: order | extra note", Some("order | extra note")),
+        ("category: order/ux", Some("order/ux")),
+        ("category: ux-hint", Some("ux-hint")),
+        ("category: _order_", Some("_order_")),
+        ("category: @order", Some("@order")),
+        ("category: #order", Some("#order")),
+    ];
+    for (text, expected) in rejected {
+        let lower = text.to_ascii_lowercase();
+        assert_eq!(super::fields::category(text, &lower), expected, "{text}");
+        let sql = format!("-- lock-reason: prevents: race; writer: w; {text}\nSELECT 1;\n");
+        let markers = super::sql_markers(&sql, "lock-reason:");
+        assert_eq!(markers.len(), 1, "{text}");
+        assert_eq!(markers[0].2.category, None, "{text}");
+        assert_eq!(markers[0].2.other, None, "{text}");
+    }
+
+    let sql = concat!(
+        "-- lock-reason: prevents: deadlock; writer: w; category: order | other: fn_project\n",
+        "-- lock-reason: prevents: deadlock; writer: w; category: order.\n",
+        "-- lock-reason: prevents: wait; writer: w; category: ux.\n",
+        "SELECT 1;\n",
+    );
+    let markers = super::sql_markers(sql, "lock-reason:");
+    assert_eq!(markers.len(), 3);
+    assert_eq!(markers[0].2.category.as_deref(), Some("order"));
+    assert_eq!(markers[0].2.other.as_deref(), Some("fn_project"));
+    assert_eq!(markers[1].2.category.as_deref(), Some("order"));
+    assert_eq!(markers[1].2.other, None);
+    assert_eq!(markers[2].2.category.as_deref(), Some("ux"));
+    assert_eq!(markers[2].2.other, None);
+}

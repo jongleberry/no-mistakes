@@ -24,8 +24,7 @@ async fn query_0(pool: &sqlx::PgPool) -> Result<(), sqlx::Error> {
 
 async fn query_1(pool: &sqlx::PgPool, flags: &[bool]) -> Result<(), sqlx::Error> {
     let mut q = sqlx::query("/* ok */ SELECT 1");
-    let bad = sqlx::query("SELECT 3");
-    flags.iter().for_each(|_| q = bad);
+    flags.iter().for_each(|_| q = sqlx::query("SELECT 3"));
     q.execute(pool).await?;
     Ok(())
 }

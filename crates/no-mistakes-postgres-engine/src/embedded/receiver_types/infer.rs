@@ -45,12 +45,12 @@ impl Derived {
     }
 
     /// Direct factory results already have a separate ownership proof.
-    /// Only follow a free call here when it invokes a factory result.
-    pub(super) fn resolve(&self) -> Vec<(u32, Type)> {
+    /// Follow a free call only for a factory result or a configured module import.
+    pub(super) fn resolve(&self, configured: impl Fn(&str) -> bool) -> Vec<(u32, Type)> {
         self.entries
             .iter()
             .filter(|(_, _, raw)| match raw {
-                Raw::Invoke(name, _) => self.factories.contains_key(name),
+                Raw::Invoke(name, _) => self.factories.contains_key(name) || configured(name),
                 Raw::Call(..) | Raw::Context(..) => true,
                 _ => false,
             })

@@ -65,6 +65,7 @@ macro_rules! visit_type_and_expression_methods {
         }
 
         fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
+            record_import_meta_glob(self, call);
             let receiver = self.scoped_handle_receiver(call);
             let previous = std::mem::replace(&mut self.value_flow.scoped_handles.receiver, receiver);
             self.visit_receiver_call(call);

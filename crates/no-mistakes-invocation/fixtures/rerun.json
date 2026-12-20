@@ -1,0 +1,52 @@
+[
+  [
+    "C:\\work\\app",
+    "'C:\\work\\app'",
+    "C:\\work\\app"
+  ],
+  [
+    "C:\\work space",
+    "'C:\\work space'",
+    null
+  ],
+  [
+    "a b's",
+    "'a b'\\''s'",
+    null
+  ],
+  [
+    "",
+    "''",
+    null
+  ],
+  [
+    "--config=x",
+    "--config=x",
+    "--config=x"
+  ],
+  [
+    "@args",
+    "@args",
+    null
+  ],
+  [
+    "a,b",
+    "a,b",
+    null
+  ],
+  [
+    "a&b",
+    "'a&b'",
+    null
+  ],
+  [
+    "%TEMP%",
+    "'%TEMP%'",
+    null
+  ],
+  [
+    "a\nb",
+    null,
+    null
+  ]
+]

@@ -10,16 +10,12 @@ use std::time::{Duration, Instant};
 #[test]
 fn timeout_parts_keep_subseconds_and_durations_past_u64_nanos() {
     for timeout in sample_timeouts() {
-        let (secs, subsec_nanos) = encode_timeout(timeout);
-        assert_eq!(
-            (secs, subsec_nanos),
-            (timeout.as_secs(), timeout.subsec_nanos())
-        );
-        assert_eq!(decode_timeout(secs, subsec_nanos), timeout);
+        let (secs, nanos) = encode_timeout(timeout);
+        assert_eq!((secs, nanos), (timeout.as_secs(), timeout.subsec_nanos()));
+        assert_eq!(decode_timeout(secs, nanos), timeout);
     }
-    let millennium = Duration::from_secs(31_556_952_000);
-    assert!(millennium.as_nanos() > u128::from(u64::MAX));
-    assert!(u64::try_from(millennium.as_nanos()).is_err());
+    assert!(MILLENNIUM.as_nanos() > u128::from(u64::MAX));
+    assert!(u64::try_from(MILLENNIUM.as_nanos()).is_err());
 }
 
 #[test]
@@ -172,10 +168,8 @@ fn publish_and_restore(expires_at: Instant, timeout: Duration) {
         committed: false,
     }));
     let observed = load().expect("published negative offset");
-    assert_eq!(
-        (observed.expires_at, observed.timeout),
-        (expires_at, timeout)
-    );
+    assert_eq!(observed.expires_at, expires_at);
+    assert_eq!(observed.timeout, timeout);
 }
 
 fn assert_eq_instant(expected: Option<Instant>, decoded: Instant, epoch: Instant) {
@@ -188,11 +182,12 @@ fn sample_timeouts() -> [Duration; 6] {
         Duration::from_millis(1),
         Duration::from_nanos(999_999_999),
         Duration::new(12, 34),
-        Duration::from_secs(31_556_952_000),
-        Duration::new(31_556_952_000, 999_999_999),
+        MILLENNIUM,
+        Duration::new(MILLENNIUM.as_secs(), 999_999_999),
     ]
 }
 
+const MILLENNIUM: Duration = Duration::from_hours(8_765_820);
 const I64_LIMIT: u64 = (i64::MAX as u64) + 1;
 
 struct Restore(Option<Deadline>);

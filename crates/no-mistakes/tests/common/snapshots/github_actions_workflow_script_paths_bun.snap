@@ -94,6 +94,46 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/main.yml",
+          "line": 31,
+          "message": ".github/workflows/main.yml:31: job `check` step 22 runs repository script `scripts/root.ts`, which is not covered by on.push.paths. Add `scripts/root.ts` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: bun --smol scripts/root.ts",
+          "target": "scripts/root.ts"
+        },
+        {
+          "file": ".github/workflows/main.yml",
+          "line": 32,
+          "message": ".github/workflows/main.yml:32: job `check` step 23 runs repository script `scripts/root.ts`, which is not covered by on.push.paths. Add `scripts/root.ts` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: bun build --packages=external scripts/root.ts",
+          "target": "scripts/root.ts"
+        },
+        {
+          "file": ".github/workflows/main.yml",
+          "line": 33,
+          "message": ".github/workflows/main.yml:33: job `check` step 24 runs repository script `scripts/root.ts`, which is not covered by on.push.paths. Add `scripts/root.ts` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: bun test --coverage-reporter=lcov scripts/root.ts",
+          "target": "scripts/root.ts"
+        },
+        {
+          "file": ".github/workflows/main.yml",
+          "line": 34,
+          "message": ".github/workflows/main.yml:34: job `check` step 25 runs repository script `scripts/root.ts`, which is not covered by on.push.paths. Add `scripts/root.ts` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: bun test --coverage-reporter text scripts/root.ts",
+          "target": "scripts/root.ts"
+        },
+        {
+          "file": ".github/workflows/main.yml",
+          "line": 35,
+          "message": ".github/workflows/main.yml:35: job `check` step 26 runs repository script `scripts/root.ts`, which is not covered by on.push.paths. Add `scripts/root.ts` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: bun build --packages external scripts/root.ts",
+          "target": "scripts/root.ts"
+        },
+        {
+          "file": ".github/workflows/main.yml",
           "line": 9,
           "message": ".github/workflows/main.yml:9: job `check` step 1 runs repository script `tools/ci/unit.test.ts`, which is not covered by on.push.paths. Add `tools/ci/unit.test.ts` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
           "rule": "github-actions-workflow-script-paths",

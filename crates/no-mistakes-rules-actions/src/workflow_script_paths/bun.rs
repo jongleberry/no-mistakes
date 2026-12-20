@@ -26,7 +26,9 @@ pub fn bun_input<'a>(args: impl Iterator<Item = &'a str>) -> Result<Option<BunIn
                 cwd = Some(value);
                 continue;
             }
-            "-e" | "--eval" => return Ok(None),
+            "--version" | "-v" | "--revision" | "--help" | "-h" | "-e" | "--eval" => {
+                return Ok(None)
+            }
             "--" => args.next().map(|(offset, _)| offset),
             _ if takes_value(command, flag) => {
                 if attached.is_none() {
@@ -66,11 +68,13 @@ fn takes_value(command: &str, flag: &str) -> bool {
                 | "-t"
                 | "--reporter"
                 | "--coverage-dir"
+                | "--coverage-reporter"
                 | "--rerun-each"
         ),
         "build" => matches!(
             flag,
             "--target"
+                | "--packages"
                 | "--outdir"
                 | "--outfile"
                 | "--format"
@@ -79,7 +83,7 @@ fn takes_value(command: &str, flag: &str) -> bool {
                 | "--public-path"
                 | "--entry-naming"
         ),
-        "run" => matches!(flag, "--filter" | "--shell"),
+        "" | "run" => matches!(flag, "--filter" | "--shell"),
         _ => false,
     }
 }
@@ -87,7 +91,7 @@ fn takes_value(command: &str, flag: &str) -> bool {
 fn boolean(command: &str, flag: &str) -> bool {
     matches!(
         flag,
-        "--watch" | "--hot" | "--silent" | "--bun" | "--no-env-file"
+        "--smol" | "--watch" | "--hot" | "--silent" | "--bun" | "--no-env-file"
     ) || match command {
         "test" => matches!(
             flag,

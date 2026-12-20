@@ -22,3 +22,14 @@ jobs:
       - run: bun --cwd .. test scripts/root.ts
       - run: bun --cwd= test scripts/root.ts
       - run: bun test --timeout=100 -- tools/ci/unit.test.ts
+      - run: bun --version
+      - run: bun -v
+      - run: bun --revision
+      - run: bun --help
+      - run: bun test -h
+      - run: bun --filter web build
+      - run: bun --smol scripts/root.ts
+      - run: bun build --packages=external scripts/root.ts
+      - run: bun test --coverage-reporter=lcov scripts/root.ts
+      - run: bun test --coverage-reporter text scripts/root.ts
+      - run: bun build --packages external scripts/root.ts

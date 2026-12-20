@@ -21,6 +21,8 @@ narrow, such as `['**/*.test.mts']`. Rule-level `exclude` still wins.
 A leading `// @ts-nocheck` can hide errors throughout a file. A later comment
 with that text cannot disable file checking. A Biome comment such as
 `// biome-ignore lint/suspicious/noVar: migration` can hide a lint violation.
+The same selection covers file-wide `biome-ignore-all` comments and both
+ends of a `biome-ignore-start` and `biome-ignore-end` range.
 Quoted examples and ordinary prose do not count.
 
 ## Why and when

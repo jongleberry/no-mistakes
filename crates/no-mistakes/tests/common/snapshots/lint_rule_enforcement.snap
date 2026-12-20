@@ -12,6 +12,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "samples/file.ts",
+          "import": "biome.jsonc",
+          "line": 1,
+          "message": "Required lint rule `suspicious/noVar` is unproven: a lint directive may suppress or override the rule. Enable it at error for this file in biome.jsonc and remove any suppression.",
+          "rule": "lint-rule-enforcement",
+          "sourceLine": "// biome-ignore-all lint/suspicious/noVar: generated sample",
+          "target": "suspicious/noVar"
+        },
+        {
           "file": "samples/notes.ts",
           "import": "biome.jsonc",
           "line": 6,
@@ -27,6 +36,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Required lint rule `suspicious/noVar` is unproven: the rule is not enabled at error for this file. Enable it at error for this file in biome.jsonc and remove any suppression.",
           "rule": "lint-rule-enforcement",
           "sourceLine": "const lake = 1;",
+          "target": "suspicious/noVar"
+        },
+        {
+          "file": "samples/range.ts",
+          "import": "biome.jsonc",
+          "line": 1,
+          "message": "Required lint rule `suspicious/noVar` is unproven: a lint directive may suppress or override the rule. Enable it at error for this file in biome.jsonc and remove any suppression.",
+          "rule": "lint-rule-enforcement",
+          "sourceLine": "// biome-ignore-start lint/suspicious/noVar: legacy sample",
           "target": "suspicious/noVar"
         }
       ],
@@ -65,6 +83,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "samples/file.ts",
+          "line": 1,
+          "message": "samples/file.ts:1: `biome-ignore` disables forbidden rule `lint/suspicious/noVar`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "// biome-ignore-all lint/suspicious/noVar: generated sample",
+          "target": "lint/suspicious/noVar"
+        },
+        {
           "file": "samples/notes.ts",
           "line": 1,
           "message": "samples/notes.ts:1: `@ts-nocheck` disables forbidden rule `@ts-nocheck`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
@@ -94,6 +120,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "samples/notes.ts:6: `biome-ignore` disables forbidden rule `lint/suspicious/noVar`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
           "rule": "forbidden-lint-suppressions",
           "sourceLine": "// biome-ignore lint/suspicious/noVar: example",
+          "target": "lint/suspicious/noVar"
+        },
+        {
+          "file": "samples/range.ts",
+          "line": 1,
+          "message": "samples/range.ts:1: `biome-ignore` disables forbidden rule `lint/suspicious/noVar`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "// biome-ignore-start lint/suspicious/noVar: legacy sample",
+          "target": "lint/suspicious/noVar"
+        },
+        {
+          "file": "samples/range.ts",
+          "line": 3,
+          "message": "samples/range.ts:3: `biome-ignore` disables forbidden rule `lint/suspicious/noVar`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "// biome-ignore-end lint/suspicious/noVar: legacy sample",
           "target": "lint/suspicious/noVar"
         }
       ],

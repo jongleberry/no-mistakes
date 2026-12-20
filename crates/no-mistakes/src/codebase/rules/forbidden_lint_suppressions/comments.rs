@@ -38,8 +38,17 @@ pub(crate) fn collect(program: &Program<'_>, source: &str) -> Vec<Suppression> {
             let span = comment.content_span();
             let raw = source.get(span.start as usize..span.end as usize)?;
             let text = raw.trim_start_matches(syntax::directive_whitespace);
-            if syntax::header(text, "biome-ignore") {
-                let (categories, _) = text["biome-ignore".len()..].split_once(':')?;
+            // Keep one configured directive for all Biome scopes.
+            if let Some(header) = [
+                "biome-ignore",
+                "biome-ignore-all",
+                "biome-ignore-start",
+                "biome-ignore-end",
+            ]
+            .into_iter()
+            .find(|name| syntax::header(text, name))
+            {
+                let (categories, _) = text[header.len()..].split_once(':')?;
                 let rules: Vec<_> = categories
                     .split_whitespace()
                     .filter(|id| *id == "lint" || id.starts_with("lint/"))

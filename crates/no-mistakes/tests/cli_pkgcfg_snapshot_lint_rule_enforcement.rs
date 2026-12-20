@@ -67,8 +67,27 @@ fn lint_rule_enforcement_check_json_snapshot() {
         assert_eq!(files(case), ["samples/clean.js"]);
     }
     assert_eq!(files("legacy"), ["samples/off.js"]);
-    assert_eq!(files("biome"), ["samples/notes.ts", "samples/off.js"]);
-    assert_eq!(files("comments"), ["samples/notes.ts"; 4]);
+    assert_eq!(
+        files("biome"),
+        [
+            "samples/file.ts",
+            "samples/notes.ts",
+            "samples/off.js",
+            "samples/range.ts"
+        ]
+    );
+    assert_eq!(
+        files("comments"),
+        [
+            "samples/file.ts",
+            "samples/notes.ts",
+            "samples/notes.ts",
+            "samples/notes.ts",
+            "samples/notes.ts",
+            "samples/range.ts",
+            "samples/range.ts"
+        ]
+    );
     assert_eq!(files("eslint"), ["src/bom.js", "src/off.js"]);
     assert_eq!(files("dynamic"), ["src/clean.js"]);
     assert_eq!(files("missing-extends"), ["src/clean.js"]);

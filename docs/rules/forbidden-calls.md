@@ -12,6 +12,10 @@ binding-aware call graph rather than text matching, so an imported alias and a
 static namespace member resolve to their canonical target while a shadowed
 global is not mistaken for the global API.
 
+Static destructuring of the global `Bun` object preserves the identity of every
+member. For example, `const { write: save } = Bun` makes `save(...)` a call to
+`Bun.write`. A parameter named `Bun` shadows the global. Its alias can still produce an `unknown call` finding.
+
 ## What it catches
 
 It reports selected call or constructor occurrences reachable from configured

@@ -114,7 +114,7 @@ fn populate_callable_export_resolutions(
             }
         }
     }
-    for entry in indexes.export_prerequisites.iter() {
+    for entry in &indexes.export_prerequisites {
         export_prerequisites.insert(entry.key().clone(), std::sync::Arc::clone(entry.value()));
     }
     edge_inputs

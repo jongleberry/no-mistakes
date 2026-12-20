@@ -59,17 +59,16 @@ fn collect_symbols(root: Node<'_>, source: &str) -> KotlinSymbols {
                         "function_declaration" | "class_declaration"
                     )
                 });
-                for (name, owner) in identifier_child(node, source).zip(owner).into_iter() {
+                if let Some((name, owner)) = identifier_child(node, source).zip(owner) {
                     type_parameters.entry(owner.id()).or_default().insert(name);
                 }
             }
             "function_declaration" | "class_declaration"
                 if binds_in_lexical_scope(node, source) =>
             {
-                for name in node
+                if let Some(name) = node
                     .child_by_field_name("name")
                     .map(|node| text(node, source))
-                    .into_iter()
                 {
                     record_binding(&mut local_bindings, node, name);
                     if node.kind() == "class_declaration" {
@@ -78,11 +77,10 @@ fn collect_symbols(root: Node<'_>, source: &str) -> KotlinSymbols {
                 }
             }
             "catch_block" | "setter" => {
-                for (parameter, name) in named_children(node)
+                if let Some((parameter, name)) = named_children(node)
                     .into_iter()
                     .find(|child| child.kind() == "identifier")
                     .map(|child| (child, text(child, source)))
-                    .into_iter()
                 {
                     record_binding(&mut local_bindings, parameter, name);
                 }
@@ -92,11 +90,10 @@ fn collect_symbols(root: Node<'_>, source: &str) -> KotlinSymbols {
                     .parent()
                     .is_none_or(|parent| parent.kind() != "function_type_parameters") =>
             {
-                for name in named_children(node)
+                if let Some(name) = named_children(node)
                     .into_iter()
                     .find(|child| child.kind() == "identifier")
                     .map(|child| text(child, source))
-                    .into_iter()
                 {
                     if node.kind() == "class_parameter"
                         && !has_token(node, "val")

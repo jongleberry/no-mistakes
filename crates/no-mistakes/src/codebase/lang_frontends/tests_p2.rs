@@ -129,3 +129,33 @@ fn ruby_tracks_lexical_module_namespaces() {
     let facts = collect_ruby_facts(&root, &files, &[".".into()], &store);
     assert!(facts.declarations.contains_key("Admin::Ledger"));
 }
+
+#[test]
+fn rust_syntax_links_ignore_strings_and_follow_grouped_reexports() {
+    let root = fixture("../rust-syntax");
+    let files = all_files(&root);
+    let facts = collect_rust_facts(&root, &files, &[".".into()], &store_for(&files));
+    let file = |name: &str| {
+        facts
+            .files
+            .values()
+            .find(|f| f.path.ends_with(name))
+            .unwrap()
+    };
+    assert_eq!(
+        file("lib.rs").mods,
+        ["actual", "bridge", "outer", "palette"]
+    );
+    assert_eq!(
+        file("bridge.rs").imports,
+        ["outer", "outer.inner", "outer.inner.Shade"]
+    );
+    assert!(file("bridge.rs").mods.is_empty());
+    assert_eq!(file("inner.rs").imports, ["palette", "palette.Hue"]);
+    assert!(file("broken.rs").mods.contains(&"actual".to_string()));
+    assert_eq!(file("consumer.rs").mods, ["fragment"]);
+    assert_eq!(
+        file("consumer.rs").imports,
+        ["contract", "palette", "stamps"]
+    );
+}

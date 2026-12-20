@@ -453,3 +453,36 @@ fn reports_connect_checkout_with_factory_and_external_fetch() {
     assert_eq!(findings[0].line, 5);
     assert_eq!(findings[0].target.as_deref(), Some(TARGET_EXTERNAL_CALL));
 }
+
+#[test]
+fn compile_options_handles_bun_redis_allow_external_and_pool() {
+    let default_opts = compile_options(&Options::default()).unwrap();
+    assert!(!default_opts.is_external_module("bun"));
+    assert!(default_opts.is_bun_redis_external());
+
+    let allow_bun = compile_options(&Options {
+        allow_modules: vec!["bun".to_owned()],
+        ..Default::default()
+    })
+    .unwrap();
+    assert!(!allow_bun.is_bun_redis_external());
+    assert!(allow_bun.exempt_external_modules[0].is_some());
+
+    let external_and_allow = compile_options(&Options {
+        external_modules: vec!["bun".to_owned()],
+        allow_modules: vec!["bun".to_owned()],
+        ..Default::default()
+    })
+    .unwrap();
+    assert!(!external_and_allow.is_external_module("bun"));
+    assert!(!external_and_allow.is_bun_redis_external());
+
+    let pool_bun = compile_options(&Options {
+        extra_modules: vec!["bun".to_owned()],
+        allow_modules: vec!["bun".to_owned()],
+        ..Default::default()
+    })
+    .unwrap();
+    assert!(!pool_bun.is_bun_redis_external());
+    assert!(pool_bun.exempt_external_modules[0].is_none());
+}

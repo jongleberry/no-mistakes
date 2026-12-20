@@ -28,22 +28,24 @@ pub(crate) fn note(visitor: &mut QueueVisitor<'_>, call: &CallExpression<'_>) {
             .single_flight
             .get(&binding.source)
             .is_some_and(|names| names.contains(&binding.imported));
-        if !configured
-            && !visitor
+        let matches_configured_name = configured
+            || visitor
                 .roles
                 .single_flight
                 .values()
-                .any(|names| names.contains(&binding.imported))
-        {
-            return;
-        }
+                .any(|names| names.contains(&binding.imported));
+        let line = crate::source::line_number(visitor.source, call.span.start);
         for label in &visitor.sweep_labels {
             visitor.facts.workers[worker].sweep_calls.push(SweepCall {
                 case: label.clone(),
+                line,
                 module: binding.source.clone(),
                 export: binding.imported.clone(),
                 identity: String::new(),
                 configured,
+                matches_configured_name,
+                origin_unresolved: false,
+                unresolved_exports: Vec::new(),
             });
         }
     }

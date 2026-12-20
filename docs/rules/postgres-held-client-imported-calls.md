@@ -44,8 +44,9 @@ While a client from a pool may still be checked out — inside a configured
 until every path has released that client — the rule reports:
 
 - a direct `pool.query` or `pool.connect` on that pool
-- an awaited direct external call (`fetch`, `globalThis.fetch`, or a configured
-  external module)
+- an awaited direct external call (`fetch`, `globalThis.fetch`, `Bun.redis`,
+  `globalThis.Bun.redis`, `Bun.RedisClient`, `redis` / `RedisClient` imported
+  from `"bun"`, or a configured external module)
 - a same-file or imported helper that queries the held pool or performs an
   external call
 
@@ -169,9 +170,12 @@ It reports a call whose resolved callee is a repository function when:
 - **External call (`target: "external-call"`)**:
   - The call is awaited (including inside `Promise.all`, `Promise.allSettled`,
     `Promise.any`, or `Promise.race` array literals) and the imported helper
-    (directly or transitively) calls global `fetch` / `globalThis.fetch`, an
-    export from an external module, or a method on a receiver constructed or
-    imported from an external module.
+    (directly or transitively) calls global `fetch` / `globalThis.fetch`,
+    `Bun.redis` / `globalThis.Bun.redis`, `new Bun.RedisClient(...)`, an export
+    from an external module (or `redis` / `RedisClient` from `"bun"`), or a
+    method on a receiver constructed or imported from an external module.
+    Other `"bun"` exports (such as `Bun.sql`, `sql`, `SQL`, and `hash`) stay
+    quiet unless `"bun"` is listed in `externalModules`.
 
 Pool identity tracks `const p = new Pool(...)` bindings where `Pool` comes from
 `pg` or a module listed in `extraModules`, as well as calls to repository pool

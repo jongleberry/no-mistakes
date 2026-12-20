@@ -19,13 +19,16 @@ pub(super) const DEFAULT_MESSAGE: &str =
 const DEFAULT_INCLUDE: &[&str] = &[
     "**/*.bash",
     "**/*.cjs",
+    "**/*.cs",
     "**/*.cts",
     "**/*.js",
     "**/*.jsx",
     "**/*.mjs",
     "**/*.mts",
     "**/*.py",
+    "**/*.rs",
     "**/*.sh",
+    "**/*.swift",
     "**/*.ts",
     "**/*.tsx",
     "**/*.yaml",
@@ -113,7 +116,7 @@ pub fn diagnostics_with_files_and_sources(
             rule,
             findings,
             defer_suppression,
-            super::file_diagnostics::InputUncertainty::Read,
+            super::file_diagnostics::InputUncertainty::ReadOrParse,
         )?);
     }
     Ok(super::file_diagnostics::sorted(diagnostics))

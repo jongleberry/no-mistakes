@@ -63,7 +63,7 @@ fn note(lookup: &Lookup, call: &ResolvedCallSite) -> AnalysisDiagnostics {
     let application = RuleDef::default();
     let gate = Gate::new(Path::new("/repo"), &application, lookup, &options, &dirs);
     let mut diagnostics = AnalysisDiagnostics::default();
-    gate.note(&mut diagnostics, call);
+    gate.note(&mut diagnostics, call, Default::default());
     diagnostics
 }
 

@@ -1,0 +1,8 @@
+rules:
+  - rule: forbidden-calls
+    scope: repository
+    options:
+      roots:
+        - file: src/archive.mts
+      targets:
+        - global: Bun.write

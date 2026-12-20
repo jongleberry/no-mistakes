@@ -135,6 +135,7 @@ impl<'a> Visit<'a> for QueueVisitor<'a> {
     }
 
     fn visit_export_default_declaration(&mut self, decl: &ExportDefaultDeclaration<'a>) {
+        super::extract_factory::note_export_default(self, decl);
         super::extract_worker_rate_limit::note_export_default(self, decl);
         walk::walk_export_default_declaration(self, decl);
     }
@@ -184,11 +185,9 @@ impl<'a> Visit<'a> for QueueVisitor<'a> {
     fn visit_class(&mut self, class: &Class<'a>) {
         super::extract_factory::visit_class(self, class);
     }
-
     fn visit_static_block(&mut self, block: &StaticBlock<'a>) {
         super::extract_factory::visit_static_block(self, block);
     }
-
     fn visit_statement(&mut self, stmt: &Statement<'a>) {
         match stmt {
             Statement::ForStatement(it) => super::extract_factory::visit_for(self, it),

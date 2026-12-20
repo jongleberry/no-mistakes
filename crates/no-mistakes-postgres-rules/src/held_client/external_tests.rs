@@ -165,3 +165,6 @@ fn external_detection_covers_globals_receivers_aliases_and_exports() {
         assert_eq!(check(s), want);
     }
 }
+
+#[path = "external_tests/bun.rs"]
+mod bun;

@@ -84,3 +84,18 @@ test("unwritten bun env", () => {
   readdirSync(bunEnv.IMPORTED_UNWRITTEN_DIR);
   readdirSync(BunDefault.env.DEFAULT_UNWRITTEN_DIR);
 });
+
+// Interpolated separators are data. Only the authored separator starts a command.
+await Bun.$`echo ${"x; widget-audit check"}`;
+await bunShell`echo "${'x"; widget-audit check'}"`;
+await Bun.$`${"widget-audit check"}`;
+await Bun.$`echo ${"it's safe"}; ${"widget-audit"} ${"check"}`;
+
+import { spawn as nodeSpawn } from "node:child_process";
+import { command } from "./fake-bun";
+declare const dynamicCommand: string[];
+Bun.spawn(dynamicCommand);
+Bun.spawnSync({ cmd: command });
+nodeSpawn(command[0], command.slice(1));
+nodeSpawn("widget-preview", ["serve"]);
+Bun.spawn(["widget-preview", "serve"]);

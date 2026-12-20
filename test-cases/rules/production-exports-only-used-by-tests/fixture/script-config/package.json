@@ -1,0 +1,7 @@
+{
+  "scripts": {
+    "check": "node scripts/prepare.mjs && inspect --config .dependency-cruiser.cjs src",
+    "nested": "audit --config=nested/settings.cjs src",
+    "syntax": "node -c src/module.js"
+  }
+}

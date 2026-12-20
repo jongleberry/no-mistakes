@@ -1,0 +1,36 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "configured": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/archive.mts",
+          "import": "save",
+          "line": 2,
+          "message": "forbidden call (application #1): global `Bun.write`",
+          "rule": "forbidden-calls",
+          "sourceLine": "await save(\"archive.txt\", \"example\");",
+          "target": "global `Bun.write`"
+        },
+        {
+          "file": "src/archive.mts",
+          "import": "save",
+          "line": 6,
+          "message": "forbidden call (application #1): unknown call",
+          "rule": "forbidden-calls",
+          "sourceLine": "save(\"example\");",
+          "target": "unknown call"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

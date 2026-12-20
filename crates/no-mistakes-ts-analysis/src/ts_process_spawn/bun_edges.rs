@@ -25,16 +25,7 @@ fn extract_bun_spawn_edge(
         .iter()
         .filter_map(|el| el.as_expression().and_then(string_or_template_literal))
         .collect();
-    let file_token = tokens
-        .iter()
-        .skip_while(|t| {
-            t.contains('=')
-                || matches!(
-                    t.as_str(),
-                    "node" | "tsx" | "npx" | "pnpm" | "npm" | "yarn" | "bunx" | "bun" | "run"
-                )
-        })
-        .find(|t| looks_like_file_path(t))?;
+    let file_token = shell_entry_token(tokens.iter().map(String::as_str))?;
     let entry = resolve_entry_file_inner(
         file_token,
         cwd.as_deref(),
@@ -51,7 +42,10 @@ fn extract_bun_spawn_edge(
 fn extract_bun_shell_chain<'a>(
     call: &'a oxc_ast::ast::CallExpression<'a>,
     semantic: Option<&oxc_semantic::Semantic<'_>>,
-) -> Option<(&'a oxc_ast::ast::TaggedTemplateExpression<'a>, Option<String>)> {
+) -> Option<(
+    &'a oxc_ast::ast::TaggedTemplateExpression<'a>,
+    Option<String>,
+)> {
     let mut cwd_calls = Vec::new();
     let mut current_callee = unwrap_ts_wrappers(&call.callee);
     let mut current_args = &call.arguments;
@@ -76,4 +70,39 @@ fn extract_bun_shell_chain<'a>(
             _ => return None,
         }
     }
+}
+
+fn resolve_bun_template(
+    template: &oxc_ast::ast::TemplateLiteral<'_>,
+    cwd: Option<&str>,
+    file_path: &Path,
+    root: &Path,
+    visible_files: Option<&dyn crate::ts_resolver::VisiblePathLookup>,
+) -> Option<PathBuf> {
+    // Only whitespace authored in a quasi separates arguments.
+    let mut words = Vec::new();
+    let mut word = String::new();
+    for (index, quasi) in template.quasis.iter().enumerate() {
+        quasi.value.cooked?;
+        for ch in no_mistakes_ts_facts::ast::template_quasi_text(quasi).chars() {
+            if ch.is_whitespace() {
+                if !word.is_empty() {
+                    words.push(std::mem::take(&mut word));
+                }
+            } else {
+                word.push(ch);
+            }
+        }
+        if let Some(expr) = template.expressions.get(index) {
+            match unwrap_ts_wrappers(expr) {
+                Expression::TemplateLiteral(inner) if inner.expressions.is_empty() => {
+                    word.push_str(&template_literal_text(inner));
+                }
+                _ => word.push_str(literal_string(expr).as_deref().unwrap_or("$__expr")),
+            }
+        }
+    }
+    words.push(word);
+    let token = shell_entry_token(words.iter().map(String::as_str))?;
+    resolve_entry_file_inner(token, cwd, file_path, root, visible_files)
 }

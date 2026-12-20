@@ -47,6 +47,7 @@ fn public_call_versions_are_readable_and_legacy_construction_is_explicit() {
         helper_definition: false,
         lock_helper: None,
         local_lock_helper_offset: None,
+        candidate_transactions: Vec::new(),
         transaction_id: None,
         caller_transaction_id: None,
         transaction_line: None,

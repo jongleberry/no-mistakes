@@ -1,5 +1,6 @@
 mod apply;
 mod control;
+mod deferred;
 mod helpers;
 mod index;
 mod join;
@@ -8,6 +9,7 @@ mod origin;
 mod place;
 mod prove;
 mod scope;
+mod targets;
 #[cfg(test)]
 mod tests;
 mod visit;

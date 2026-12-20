@@ -64,9 +64,9 @@ impl<'a> ScopeVisitor<'a> {
         {
             // Evaluate the reference once. The old value is still visible to
             // calls in the RHS until the assignment actually stores its result.
-            self.walk_write_reference(member);
+            let path = self.walk_write_reference(member);
             self.visit_expression(&assign.right);
-            self.apply_member_write(member);
+            self.apply_member_write(member, path);
         } else {
             walk::walk_assignment_expression(self, assign);
         }

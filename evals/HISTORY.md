@@ -19,6 +19,31 @@ person to rediscover it.
 | #1024 | all eleven flows re-baselined; #986's price claim retracted | [The full re-baseline](#the-full-re-baseline), [the variance finding](#the-gate-cannot-resolve-the-difference-it-was-built-on) |
 | #1033 | gate resolution measured; `power.py` added | [METHODOLOGY.md](METHODOLOGY.md#how-large-an-effect-can-a-gate-here-actually-resolve-1025) |
 
+## 2026-12-19 — embedded-owner cache example: never loaded, at the ceiling
+
+#7761: a review that loaded `typescript-rules` still missed a cached record
+that embeds its owner's username, made stale by an account-deletion scrub in
+another module. The cache-eviction line gained an example of that shape, and
+a new case, `rules-typescript-review-embedded-owner-cache`, reviews such a
+cache with the rename and deletion paths named but not shown.
+
+Commit `e1faf3ee0a`, agent `claude-sonnet-5-5`, judge `claude-opus-5-5`,
+Claude CLI 2.1.353, run one after another:
+
+| run | text | content grader | loaded |
+| --- | --- | --- | --- |
+| `--ablation none --runs 6`, `control` variant copy | old | 6/6 | 0/6 |
+| `--ablation none --runs 6` | new | 6/6 | 0/6 |
+| `--tag rules-typescript --ablation with-without --runs 3` | new | 3/3 with, 3/3 without | 0/3 |
+
+24 attempts, zero errored, `$2.05`. Every attempt answered in one turn
+without loading a skill, so the `--ablation none` rows score 0/6 on the
+`skill-fired` grader alone. The case is at the ceiling and the text was never
+read, so this run says nothing about the example. The miss in #7761 happened
+in a real checkout, where the deletion path had to be found; #7761's own
+check (code-reviewer re-running its mined case) is the measurement that can
+show a difference.
+
 ## 2026-12-19 — QA-pass rules lines: seven new cases, all at the ceiling
 
 #7869 asked for seven rules lines from a QA pass on a consumer repository,

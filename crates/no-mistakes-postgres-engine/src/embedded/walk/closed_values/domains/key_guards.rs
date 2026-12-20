@@ -81,26 +81,22 @@ impl ScopeVisitor<'_> {
         if scope + 1 != self.scopes.len() {
             return;
         }
-        // Constrain the shared decision so every projection sees the same rows.
-        if let Some(domain) = self
-            .domains()
-            .frames
-            .get(scope)
-            .and_then(|frame| frame.get(&key))
-            .filter(|domain| domain.rows.count == domain.rows.items.len())
-        {
-            let guard = super::DomainGuard {
-                domain: domain.id,
-                key: domain.field.clone().unwrap_or_default(),
-                literals,
+        // Constrain the active refinement and declared domain so a later find
+        // discarding the refinement cannot restore excluded rows.
+        let targets = self.complete_key_targets(scope, &key, statement.span().start);
+        if !targets.is_empty() {
+            let guards = targets.into_iter().map(|(domain, key)| super::DomainGuard {
+                domain,
+                key,
+                literals: literals.clone(),
                 include: true,
                 runtime_proof: true,
-            };
+            });
             self.literal_objects
                 .closed
                 .domains
                 .domain_guards
-                .push(guard);
+                .extend(guards);
             return;
         }
         let count = literals.len();

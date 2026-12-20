@@ -181,6 +181,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "await mixed('SELECT id FROM posts OFFSET 3')"
         },
         {
+          "file": "reference-effects.ts",
+          "line": 16,
+          "reason": "unproven fallback left operand",
+          "receiver": "run",
+          "sourceLine": "run('SELECT id FROM rebound OFFSET 1')"
+        },
+        {
+          "file": "reference-effects.ts",
+          "line": 6,
+          "reason": "unproven fallback left operand",
+          "receiver": "changed",
+          "sourceLine": "changed('SELECT id FROM changed OFFSET 1')"
+        },
+        {
+          "file": "reference-effects.ts",
+          "line": 9,
+          "reason": "unproven fallback left operand",
+          "receiver": "deleted",
+          "sourceLine": "deleted('SELECT id FROM deleted OFFSET 1')"
+        },
+        {
           "file": "review.ts",
           "line": 18,
           "reason": "unproven conditional alternate",
@@ -209,7 +230,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "run('SELECT id FROM shadowed OFFSET 1')"
         }
       ],
-      "unprovenMemberQuerySql": 13,
+      "unprovenMemberQuerySql": 16,
       "warnings": []
     }
   }

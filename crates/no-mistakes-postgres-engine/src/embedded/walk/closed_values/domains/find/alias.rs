@@ -39,7 +39,7 @@ impl ScopeVisitor<'_> {
     ) -> Option<Arc<Rows>> {
         let key = key_name(call)?;
         let scope = self.domain_scope(key)?;
-        let rows = self.filter_declared_rows(scope, key, rows, field);
+        let rows = self.filter_key_rows(scope, key, rows, field, call.span.start);
         // Row filtering follows the declared key type even when a write keeps
         // the key itself from pairing with the row.
         if self.domains().reassigned.contains(key, call.span.start)
@@ -61,30 +61,28 @@ impl ScopeVisitor<'_> {
         Some(rows)
     }
 
-    fn filter_declared_rows(
+    fn filter_key_rows(
         &self,
         scope: usize,
         key: &str,
         rows: &Arc<Rows>,
         field: &str,
+        position: u32,
     ) -> Arc<Rows> {
         if rows.count != rows.items.len() {
             return rows.clone();
         }
-        let Some(declared) = self
-            .domains()
-            .frames
-            .get(scope)
-            .and_then(|frame| frame.get(key))
+        let Some(active) = self
+            .active_domain(scope, key, position)
             .filter(|domain| domain.rows.count == domain.rows.items.len())
         else {
             return rows.clone();
         };
-        let declared_key = declared.field.as_deref().unwrap_or("");
+        let key_field = active.field.as_deref().unwrap_or("");
         let allowed = self
-            .guarded_rows(declared)
+            .guarded_rows(active)
             .into_iter()
-            .filter_map(|row| row.get(declared_key).map(String::as_str))
+            .filter_map(|row| row.get(key_field).map(String::as_str))
             .collect::<FxHashSet<_>>();
         let items = rows
             .items

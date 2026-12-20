@@ -65,13 +65,15 @@ fn collect_symbol_import_selectors_file(
         && !is_declaration_path(inputs.path)
         && inputs.resolver.verbatim_module_syntax(inputs.path);
     for import in &inputs.symbols.imports {
+        // CommonJS `require()` and TS `import x = require(...)` are handled
+        // separately by `collect_dynamic_and_side_effect_selectors` and
+        // `module_facts` unsupported diagnostics, not ESM selector edges.
+        if import.is_require {
+            continue;
+        }
         let type_only = import.is_type_only
             || (!verbatim_module_syntax && erased_type_import(file_facts, &import.local));
-        let load = if type_only {
-            WorkspaceLoadKind::Type
-        } else {
-            WorkspaceLoadKind::from(import.import_kind())
-        };
+        let load = selector_load_kind(type_only);
         let Some(target) = selector_target(&inputs, &import.source, load) else {
             selector_unknown(
                 &inputs,

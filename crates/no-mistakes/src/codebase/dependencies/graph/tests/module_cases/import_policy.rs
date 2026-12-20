@@ -237,6 +237,11 @@ fn import_meta_glob_uses_visible_files_and_preserves_load_kind() {
         assert!(!has_edge("ordinary.ts", target));
         assert!(has_edge("all.ts", target));
     }
+    assert!(has_edge("explicit.ts", "routes/.nested/page.ts"));
+    assert!(has_edge("explicit.ts", "routes/.hidden.ts"));
+    assert!(has_edge("recursive.ts", "routes/.nested/page.ts"));
+    assert!(has_edge("rootHidden.ts", "routes/.hidden.ts"));
+    assert!(!has_edge("rootHidden.ts", "routes/.nested/page.ts"));
     assert!(has_edge("ordinary.ts", "routes/public.ts"));
     assert!(has_edge("based.ts", "routes/public.ts"));
     assert!(!has_edge("based.ts", "routes/private.ts"));

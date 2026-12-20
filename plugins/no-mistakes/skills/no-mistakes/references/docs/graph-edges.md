@@ -10,7 +10,8 @@ the matched module. Patterns resolve
 relative to the caller or from the project root for a leading slash.
 A literal `base` changes the starting directory for relative patterns,
 including exclusions. For example, `import.meta.glob("./*.ts", { base: "./routes" })`
-loads modules under `routes`. Matches skip dot-prefixed files and directories
+loads modules under `routes`. Patterns can name dot-prefixed files and directories
+explicitly, as in `./.content/*.ts`. Wildcards cannot match a leading dot
 unless `exhaustive: true` is set. In a
 literal array, exclusions beginning with `!` override every inclusion.
 A computed pattern makes the entire call a computed dynamic import with no

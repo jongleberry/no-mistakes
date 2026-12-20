@@ -24,13 +24,10 @@ fn append_glob_edges(
                     }
                     let mut included = false;
                     for (base, matcher, negative) in &matchers {
-                        if target.strip_prefix(base).is_ok_and(|relative| {
-                            matcher.is_match(relative)
-                                && (glob.exhaustive
-                                    || !relative.components().any(|part| {
-                                        part.as_os_str().as_encoded_bytes().starts_with(b".")
-                                    }))
-                        }) {
+                        if target
+                            .strip_prefix(base)
+                            .is_ok_and(|relative| matcher.matches(relative, glob.exhaustive))
+                        {
                             included = !negative;
                             if *negative {
                                 break;
@@ -58,7 +55,7 @@ fn glob_matchers(
     importer: &Path,
     patterns: &[String],
     base_option: Option<&str>,
-) -> Option<Vec<(std::path::PathBuf, globset::GlobMatcher, bool)>> {
+) -> Option<Vec<(std::path::PathBuf, ImportGlob, bool)>> {
     let directory = importer.parent()?;
     let directory = match base_option {
         Some(base) => {
@@ -84,11 +81,7 @@ fn glob_matchers(
                 base = base.parent()?;
                 rest = parent;
             }
-            let matcher = globset::GlobBuilder::new(rest.strip_prefix("./").unwrap_or(rest))
-                .literal_separator(true)
-                .build()
-                .ok()?
-                .compile_matcher();
+            let matcher = ImportGlob::new(rest.strip_prefix("./").unwrap_or(rest))?;
             Some((base.to_owned(), matcher, negative))
         })
         .collect()
@@ -110,4 +103,58 @@ fn glob_project_root<'a>(inputs: &'a GraphEdgeBuildInputs<'_>, importer: &'a Pat
             })
         })
         .unwrap_or(inputs.root)
+}
+
+struct ImportGlob {
+    full: globset::GlobMatcher,
+    segments: Vec<globset::GlobMatcher>,
+}
+
+impl ImportGlob {
+    fn new(pattern: &str) -> Option<Self> {
+        let full = globset::GlobBuilder::new(pattern)
+            .literal_separator(true)
+            .build()
+            .ok()?
+            .compile_matcher();
+        let segments = pattern
+            .split('/')
+            .map(|part| globset::Glob::new(part).map(|glob| glob.compile_matcher()))
+            .collect::<Result<_, _>>()
+            .unwrap_or_default();
+        Some(Self { full, segments })
+    }
+
+    fn matches(&self, relative: &Path, exhaustive: bool) -> bool {
+        self.full.is_match(relative)
+            && (exhaustive
+                || !relative
+                    .iter()
+                    .any(|part| part.as_encoded_bytes().starts_with(b"."))
+                || self.matches_hidden(relative))
+    }
+
+    // Track reachable path prefixes so ** can consume zero or more visible
+    // components without shifting the dot check onto the wrong segment.
+    fn matches_hidden(&self, relative: &Path) -> bool {
+        let parts: Vec<_> = relative.iter().collect();
+        let mut reachable = vec![false; parts.len() + 1];
+        reachable[0] = true;
+        for segment in &self.segments {
+            let pattern = segment.glob().glob();
+            if pattern == "**" {
+                for (i, part) in parts.iter().enumerate() {
+                    reachable[i + 1] |= reachable[i] && !part.as_encoded_bytes().starts_with(b".");
+                }
+            } else {
+                for (i, part) in parts.iter().enumerate().rev() {
+                    reachable[i + 1] = reachable[i]
+                        && (pattern.starts_with('.') || !part.as_encoded_bytes().starts_with(b"."))
+                        && segment.is_match(part);
+                }
+                reachable[0] = false;
+            }
+        }
+        reachable[parts.len()]
+    }
 }

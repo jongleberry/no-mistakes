@@ -12,12 +12,12 @@ impl VisibleScopes {
 
 impl AnalysisSession {
     pub(crate) fn prepared_visible(&self, visible: &dyn VisiblePathLookup) -> Arc<PreparedVisible> {
-        self.increment("resolver.visible_preparations", 1);
+        self.increment("resolver.visible_preparation_requests", 1);
         let registry = self.visible_scopes();
         let mut created = false;
         let first = registry.first.get_or_init(|| {
             created = true;
-            collect(visible)
+            self.collect_visible(visible)
         });
         // The common single-projection path needs no content fingerprint,
         // bucket table, or second membership walk after collecting its input.
@@ -33,9 +33,14 @@ impl AnalysisSession {
                 return Arc::clone(scope);
             }
         }
-        let scope = collect(visible);
+        let scope = self.collect_visible(visible);
         bucket.push(Arc::clone(&scope));
         scope
+    }
+
+    fn collect_visible(&self, visible: &dyn VisiblePathLookup) -> Arc<PreparedVisible> {
+        self.increment("resolver.visible_preparations", 1);
+        collect(visible)
     }
 }
 

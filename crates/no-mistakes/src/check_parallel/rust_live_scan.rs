@@ -56,8 +56,13 @@ pub(super) fn append_deferred(
         .capture_check_result(rules::TEST_NO_LIVE_REPOSITORY_SCAN, result)?
     {
         task.findings.extend(diagnostics.findings);
+        task.findings.sort();
         task.pre_suppressed.extend(diagnostics.suppressed);
         task.advisories.extend(diagnostics.advisories);
+        task.advisories.sort();
     }
     Ok(task)
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+mod tests;

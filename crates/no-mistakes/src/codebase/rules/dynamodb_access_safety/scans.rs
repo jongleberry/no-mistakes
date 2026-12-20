@@ -53,7 +53,7 @@ pub fn required_scans(
         let wrappers = normalized_wrappers(&options.custom_wrappers);
         let mut has_sender = false;
         for file in selected {
-            if file.extension().and_then(|e| e.to_str()) == Some("rs") {
+            if super::language(&file) != DynamoLanguage::TypeScript {
                 continue;
             }
             let Ok(source) = sources.read_source_path(&file) else {

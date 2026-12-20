@@ -1,6 +1,6 @@
 use super::{
     executor_bindings, scoped_bindings, walk, EmbeddedSqlFileFacts, EmbeddedSqlOptions,
-    ExportTrust, Path, Program,
+    ExportTrust, ImportDemand, ImportedLiterals, Path, Program,
 };
 mod assemble;
 use assemble::assemble;
@@ -40,12 +40,14 @@ pub fn extract_with_scopes(
 
 #[doc(hidden)]
 #[derive(Clone, Copy, Default)]
-pub struct SqlProjectionDemand {
+pub struct SqlProjectionDemand<'a> {
     pub head_calls_only: bool,
     pub exact_sql_origins: bool,
     pub ratchet_member_sql: bool,
     /// Treat exported literal `as const` arrays as unwritten.
     pub trust_exported_literals: bool,
+    /// Members proven for this file's imports, on the second walk.
+    pub imported: Option<&'a ImportedLiterals>,
 }
 
 #[doc(hidden)]
@@ -54,7 +56,7 @@ pub fn extract_with_scope_demand(
     program: &Program<'_>,
     source: &str,
     options: &EmbeddedSqlOptions,
-    demand: SqlProjectionDemand,
+    demand: SqlProjectionDemand<'_>,
     scoped: &mut scoped_bindings::ScopedCollection,
 ) -> EmbeddedSqlFileFacts {
     record_embedded_collection!();
@@ -102,6 +104,16 @@ pub fn extract_with_scope_demand(
         )
     };
     let mut facts = finish(collected);
+    if executes && !demand.head_calls_only && demand.imported.is_none() {
+        let requests = walk::import_requests(program);
+        if !requests.is_empty() {
+            facts.pending_relative.imports = Some(Box::new(ImportDemand {
+                requests,
+                exact_sql_origins: demand.exact_sql_origins,
+                ratchet_member_sql: demand.ratchet_member_sql,
+            }));
+        }
+    }
     if let Some(trusted) = trusted {
         let mut alternative = finish(trusted);
         alternative.pending_relative.candidates = candidates.clone();

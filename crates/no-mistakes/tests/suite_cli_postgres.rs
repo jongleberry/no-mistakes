@@ -127,7 +127,10 @@ fn derived_sets_check_json_snapshot() {
         .join("../../fixtures/postgres/derived-sets");
     check_json_snapshot::assert_saved_fixture(
         "derived_sets",
-        &[("members", root.clone(), root.join(".no-mistakes.yml"))],
+        &[
+            ("members", root.clone(), root.join(".no-mistakes.yml")),
+            ("roots", root.clone(), root.join("roots.yml")),
+        ],
     );
 }
 
@@ -198,6 +201,22 @@ fn exported_paired_find_check_json_snapshot() {
         &[
             ("demo", demo.clone(), demo.join(".no-mistakes.yml")),
             ("importers", root.clone(), root.join(".no-mistakes.yml")),
+        ],
+        &[],
+        &["--include-sql-verdicts"],
+    );
+}
+
+#[test]
+fn imported_element_type_check_json_snapshot() {
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres/imported-element-type");
+    let demo = root.with_file_name("imported-element-type-demo");
+    check_json_snapshot::assert_saved_fixture_with_env_and_args(
+        "imported_element_type",
+        &[
+            ("demo", demo.clone(), demo.join(".no-mistakes.yml")),
+            ("imports", root.clone(), root.join(".no-mistakes.yml")),
         ],
         &[],
         &["--include-sql-verdicts"],

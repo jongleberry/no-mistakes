@@ -8,6 +8,7 @@ use sqlparser::tokenizer::{Token, TokenWithSpan};
 use std::collections::BTreeSet;
 
 mod literals;
+mod locks;
 use literals::Body;
 
 pub fn statement_lines(

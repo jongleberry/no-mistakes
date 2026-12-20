@@ -1,0 +1,25 @@
+{
+  "name": "bun-catalogs-fail",
+  "private": true,
+  "catalog": {
+    "zod": "^3.24.0",
+    "top-git": "github:example/top-git"
+  },
+  "catalogs": {
+    "tools": {
+      "top-file": "file:../vendor/top-file",
+      "ok-alias": "npm:clsx@^2.1.0"
+    }
+  },
+  "workspaces": {
+    "packages": ["packages/*"],
+    "catalog": {
+      "ws-link": "link:../local-util"
+    },
+    "catalogs": {
+      "ui": {
+        "ws-url": "https://example.invalid/pkg.tgz"
+      }
+    }
+  }
+}

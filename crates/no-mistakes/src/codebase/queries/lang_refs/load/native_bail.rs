@@ -1,10 +1,10 @@
 use super::super::kind::Frontend;
 use super::{lang_view, Corpus};
-use crate::codebase::lang_frontends::CollectedLangFacts;
+use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::ts_source::{FileInventory, SourceStore};
 use crate::config::v2::NoMistakesConfig;
 use std::path::PathBuf;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 #[test]
 fn swift_and_dotnet_do_not_use_the_shared_language_map() {
@@ -13,7 +13,8 @@ fn swift_and_dotnet_do_not_use_the_shared_language_map() {
         files: Arc::new(Vec::new()),
         sources: Arc::new(SourceStore::new(Arc::new(FileInventory::from_paths(&[])))),
         config: NoMistakesConfig::default(),
-        collected: Arc::new(CollectedLangFacts::default()),
+        session: AnalysisSession::disabled(),
+        collected: OnceLock::new(),
     };
     let file = PathBuf::from("Native.swift");
     let swift = match lang_view(&corpus, &file, Frontend::Swift) {

@@ -9,6 +9,7 @@ mod caller_alias;
 mod declared_modules;
 mod export_trust;
 mod head_helpers;
+mod imported_literals;
 mod imported_sql;
 mod package_roots;
 use package_roots::project_packages;
@@ -30,6 +31,9 @@ pub(crate) fn project_relative_executor_scopes(
     catalog: Option<&TsConfigCatalog>,
     files: &mut FileIdMap<CheckFileFacts>,
 ) -> u32 {
+    let aliases = files
+        .into_iter()
+        .any(|(_, f)| !f.postgres().caller_alias.violations.is_empty());
     let typed = typed::needed(files);
     let low_helpers = files.into_iter().any(|(_, file)| {
         !file
@@ -43,15 +47,11 @@ pub(crate) fn project_relative_executor_scopes(
         .into_iter()
         .any(|(_, file)| !file.postgres().query_annotation.is_empty());
     let head_helpers = head_helpers::has_candidates(files);
-    let exports = export_trust::has_candidates(files);
-    if !typed
-        && !exports
-        && !low_helpers
-        && !has_relative_candidates(files)
-        && !annotation
-        && !head_helpers
-        && !imported_sql::has_candidates(files)
-    {
+    let exports = imported_literals::has_candidates(files) || export_trust::has_candidates(files);
+    let imported = imported_sql::has_candidates(files);
+    let needs_scoped =
+        aliases || typed || exports || imported || annotation || low_helpers || head_helpers;
+    if !needs_scoped && !has_relative_candidates(files) {
         return finish_unproven(files);
     }
     let tsconfig = tsconfig_for(session, root, sources);
@@ -61,9 +61,8 @@ pub(crate) fn project_relative_executor_scopes(
         visible.insert(path.clone());
     }
     let resolver = ImportResolver::new_in_session(tsconfig.as_ref(), Some(&visible), session);
-    let imported = imported_sql::has_candidates(files);
     let fallback;
-    let scoped = if typed || exports || imported || annotation || low_helpers || head_helpers {
+    let scoped = if needs_scoped {
         // Compatibility collectors lack a boundary catalog, but still reuse
         // their supplied inventory, sources and workspace. Prepared entrypoints
         // always pass their existing catalog, preserving forced-config semantics.
@@ -90,9 +89,9 @@ pub(crate) fn project_relative_executor_scopes(
         None
     };
     if let Some(scoped) = &scoped {
+        // Before the other projections read this file's pending work.
         if exports {
-            // Before the other projections read this file's pending work.
-            export_trust::project(files, sources, |specifier, from| {
+            imported_literals::project(files, sources, |specifier, from| {
                 scoped.resolve(specifier, from).or_else(|| {
                     workspace.resolve_specifier_from_file_visible(specifier, from, &visible)
                 })
@@ -113,19 +112,20 @@ pub(crate) fn project_relative_executor_scopes(
         });
     }
     project_packages(files, sources, &workspace, &resolver);
-    caller_alias::project(files, &resolver);
     if let Some(resolver) = scoped {
+        let resolve = |specifier: &str, from: &Path| {
+            resolver.resolve(specifier, from).or_else(|| {
+                workspace.resolve_specifier_from_file_visible(specifier, from, &visible)
+            })
+        };
+        if aliases {
+            caller_alias::project(files, resolve);
+        }
         if head_helpers {
             head_helpers::project(files, &resolver, &workspace, &visible);
         }
         if imported {
-            // A pnpm workspace package name resolves through the workspace
-            // map, as it does for every other import-following analysis.
-            imported_sql::project(files, |specifier, from| {
-                resolver.resolve(specifier, from).or_else(|| {
-                    workspace.resolve_specifier_from_file_visible(specifier, from, &visible)
-                })
-            });
+            imported_sql::project(files, resolve);
         }
         if low_helpers {
             crate::codebase::postgres::sql_identifier_syntax::helper_recovery::project(
@@ -170,12 +170,11 @@ fn finish_unproven(files: &FileIdMap<CheckFileFacts>) -> u32 {
 
 fn has_relative_candidates(files: &FileIdMap<CheckFileFacts>) -> bool {
     files.into_iter().any(|(_, facts)| {
-        !facts.postgres().caller_alias.violations.is_empty()
-            || facts
-                .postgres()
-                .embedded_sql
-                .iter()
-                .any(|(_, embedded)| !embedded.pending_relative.candidates.is_empty())
+        facts
+            .postgres()
+            .embedded_sql
+            .iter()
+            .any(|(_, embedded)| !embedded.pending_relative.candidates.is_empty())
     })
 }
 

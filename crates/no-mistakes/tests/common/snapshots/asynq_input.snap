@@ -1,0 +1,46 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "go": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "broken.go",
+          "line": 1,
+          "message": "Cannot check Asynq enqueues because analysis failed to parse Go source. Fix the file and rerun the check.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "package worker",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "worker.go",
+          "import": "Enqueue",
+          "line": 11,
+          "message": "Asynq task `mail` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "client.Enqueue(asynq.NewTask(\"mail\", nil))",
+          "target": "mail"
+        }
+      ],
+      "skills": [
+        {
+          "name": "queue-rules",
+          "rules": [
+            "queue-no-enqueue-in-transaction"
+          ]
+        }
+      ],
+      "warnings": [
+        "broken.go: Cannot check Asynq enqueues because analysis failed to parse Go source. Fix the file and rerun the check."
+      ]
+    }
+  }
+}

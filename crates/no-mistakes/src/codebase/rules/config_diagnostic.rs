@@ -79,6 +79,17 @@ impl ConfigAnchor {
         &self.file
     }
 
+    pub(crate) fn exclude_line(&self, index: usize) -> usize {
+        let (Some(locations), Some(rule)) = (&self.locations, &self.rule_path) else {
+            return 1;
+        };
+        let path = rule.clone().key("exclude");
+        locations
+            .line(&path.clone().index(index))
+            .or_else(|| locations.line(&path))
+            .unwrap_or(1)
+    }
+
     pub(crate) fn option_line(&self, key: &str) -> usize {
         self.located(key, None)
     }

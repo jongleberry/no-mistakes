@@ -33,15 +33,9 @@ impl Lookup {
                 .any(|write| write.reaches(&self.path, &self.context, fresh))
         }) || self.member.origins.iter().any(|origin| {
             proof.escapes.get(origin).is_some_and(|events| {
-                events.iter().copied().any(|mut event| {
-                    // Match the lookup's execution context without changing lexical
-                    // ownership for direct calls and captured methods.
-                    if let Some((owner, outer)) = proof.immediate_owners.get(&event.owner) {
-                        event.owner = owner.unwrap_or_default();
-                        event.in_loop |= outer.is_some();
-                    }
+                events.iter().copied().any(|event| {
                     event.kind == EscapeKind::MemberWrite
-                        && capture_blocks(&event, &self.member, origin)
+                        && capture_blocks(&event.in_execution_context(proof), &self.member, origin)
                 })
             })
         })

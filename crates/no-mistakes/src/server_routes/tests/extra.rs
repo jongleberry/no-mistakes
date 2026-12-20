@@ -111,3 +111,18 @@ fn shared_fact_compatibility_preparation_matches_session_preparation() {
         session_indexed.related(&roots, RelatedDirection::Both)
     );
 }
+
+#[test]
+fn native_http_evidence_builds_one_project_filter_for_all_collectors() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/native-http-evidence");
+    let observer = crate::diagnostics::InvocationObserver::new(true);
+    crate::diagnostics::with_observer(Some(observer.clone()), || {
+        crate::server_routes::analyze_project_indexed(&root, None, &[]).unwrap();
+    });
+    // Counting discovery passes catches repeated MSBuild work independently of host speed.
+    assert_eq!(
+        observer.snapshot().work.get("test_filter.project_filters"),
+        Some(&1)
+    );
+}

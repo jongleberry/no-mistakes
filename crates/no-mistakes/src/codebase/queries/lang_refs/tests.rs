@@ -97,7 +97,12 @@ fn language_symbols_call_sites_and_dead_exports_match_cli() {
             .iter()
             .find(|row| row["name"] == case.live)
             .unwrap_or_else(|| panic!("{} missing {}", case.file, case.live));
-        assert_eq!(export["kind"], "declaration");
+        let expected_kind = match case.file {
+            "rustpkg/greeter.rs" | "swift/Sources/App/Greeter.swift" => "struct",
+            "dotnet/Greeter.cs" => "class",
+            _ => "declaration",
+        };
+        assert_eq!(export["kind"], expected_kind, "{}", case.file);
         let line = export["line"].as_u64().expect("line");
         assert!(line > 0);
         assert!(source_line(&root, case.file, line).contains(last_segment(case.live)));

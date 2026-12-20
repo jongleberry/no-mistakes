@@ -46,9 +46,12 @@ Configure executor selection (`importSpecifier`, `executorNames`,
 `executorFactoryNames`, `executorTypeNames`, `executorOptionProperties`,
 `executorOptions`, `trustedSqlTags`), `sqlInclude`, `helpers`, and
 `unanalyzable` (`report`, `advise`, or `ignore`; default `advise`). Unresolved
-SQL, parse failures, stored routine bodies, truncated alternatives, and
+SQL, parse failures, unsupported routine bodies, truncated alternatives, and
 unresolved executor receivers never pass as reasoned even when a comment is
 nearby.
+
+Match migration files with both `include` and `sqlInclude`. Put the SQL
+`-- lock-reason:` comment inside the routine beside the locking statement.
 
 When `postgres-lock-reason` shares executor configuration with
 `postgres-lock-inventory`, both rules reuse one prepared SQL and lock-site
@@ -104,7 +107,7 @@ scope (never inferred from hardcoded test globs).
 - `schemaCatalogPath`: ignored when inherited from a referenced project's
   `postgres` scope (this rule does not load a schema catalog).
 - `unanalyzable` (`report`, `advise`, or `ignore`; default `advise`): policy
-  for dynamic executor SQL, unparseable SQL or TypeScript, stored routine
+  for dynamic executor SQL, unparseable SQL or TypeScript, unsupported routine
   bodies (`CREATE FUNCTION` / `CREATE PROCEDURE`), truncated SQL alternatives,
   unresolved executor receivers, and unknown transaction isolation for UX locks. Unresolved SQL and helpers are never
   treated as reasoned, even when a `lock-reason:` comment appears nearby.

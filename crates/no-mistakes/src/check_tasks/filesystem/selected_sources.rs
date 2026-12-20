@@ -34,12 +34,12 @@ pub(super) fn run<'a>(
         }
     }
     if config.rule_configured(rules::TEST_NO_LIVE_REPOSITORY_SCAN)
-        && rules::test_no_live_repository_scan::has_rust_application(config)
+        && rules::test_no_live_repository_scan::has_native_application(config)
     {
         diagnostics.append(no_mistakes::perf_trace::filesystem_rule(
             rules::TEST_NO_LIVE_REPOSITORY_SCAN,
             || {
-                rules::test_no_live_repository_scan::check_rust(
+                rules::test_no_live_repository_scan::check_native(
                     root,
                     config,
                     files,
@@ -48,14 +48,15 @@ pub(super) fn run<'a>(
                 )
             },
         )?);
-        // Disable only Rust applications; TS applications still run in prepared graph phase.
+        // Disable only native applications; TS applications still run in prepared graph phase.
         for rule in &mut remaining.to_mut().rules {
             if rule.rule == rules::TEST_NO_LIVE_REPOSITORY_SCAN
-                && rule
-                    .options
-                    .get("language")
-                    .and_then(serde_yaml::Value::as_str)
-                    == Some("rust")
+                && matches!(
+                    rule.options
+                        .get("language")
+                        .and_then(serde_yaml::Value::as_str),
+                    Some("rust" | "go" | "csharp" | "swift")
+                )
             {
                 rule.enabled = false;
             }

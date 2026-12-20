@@ -43,6 +43,17 @@ fn parse_go_file(
     let module = go_import_path(path, roots, manifests);
     let declaration_lines = declarations::extract_go_declarations(&symbols);
     let (declarations, declaration_lines) = declaration_lines.into_iter().unzip();
+    let parsed_go = http::parse_go(&source);
+    let routes = parsed_go
+        .as_ref()
+        .map(|tree| http::extract_from_tree(tree, &source))
+        .unwrap_or_default();
+    let route_handlers = super::http_evidence::route_pairs_from_facts(&routes);
+    let http_call_facts = parsed_go
+        .as_ref()
+        .map(|tree| http_clients::extract_go_facts_from_tree(tree, &source))
+        .unwrap_or_default();
+    let http_calls = super::http_evidence::call_paths_from_facts(&http_call_facts);
     Some(LangFileFacts {
         path: path.to_path_buf(),
         package,
@@ -51,11 +62,14 @@ fn parse_go_file(
         declarations,
         declaration_lines,
         references: extract_named(&symbols, go_ref_re(), |_| true),
-        route_handlers: http::extract_http_routes(&text, &in_code),
-        http_calls: http_clients::extract_go(&text, &in_code),
+        route_handlers,
+        routes,
+        http_calls,
+        http_call_facts,
         queue_enqueues: extract_named(&text, asynq_task_re(), &in_code),
         queue_workers: extract_named(&text, asynq_handle_re(), &in_code),
         mods: Vec::new(),
+        ..Default::default()
     })
 }
 

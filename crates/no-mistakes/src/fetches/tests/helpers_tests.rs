@@ -4,7 +4,7 @@ use super::helpers::{
 };
 
 #[test]
-#[should_panic]
+#[should_panic(expected = "expected expression statement")]
 fn test_first_call_expression_panics_when_not_expression_statement() {
     let allocator = oxc_allocator::Allocator::default();
     let source = "if (true) {}";
@@ -14,7 +14,7 @@ fn test_first_call_expression_panics_when_not_expression_statement() {
 }
 
 #[test]
-#[should_panic]
+#[should_panic(expected = "expected call expression")]
 fn test_first_call_expression_panics_when_not_call_expression() {
     let allocator = oxc_allocator::Allocator::default();
     let source = "value;";
@@ -24,7 +24,7 @@ fn test_first_call_expression_panics_when_not_call_expression() {
 }
 
 #[test]
-#[should_panic]
+#[should_panic(expected = "expected expression statement")]
 fn test_first_statement_assignment_call_expression_panics_when_not_expression_statement() {
     let allocator = oxc_allocator::Allocator::default();
     let source = "if (true) {}";
@@ -34,7 +34,7 @@ fn test_first_statement_assignment_call_expression_panics_when_not_expression_st
 }
 
 #[test]
-#[should_panic]
+#[should_panic(expected = "expected assignment expression")]
 fn test_first_statement_assignment_call_expression_panics_when_not_assignment_expression() {
     let allocator = oxc_allocator::Allocator::default();
     let source = "cache(() => {});";
@@ -44,7 +44,7 @@ fn test_first_statement_assignment_call_expression_panics_when_not_assignment_ex
 }
 
 #[test]
-#[should_panic]
+#[should_panic(expected = "expected cache wrapper call expression")]
 fn test_first_statement_assignment_call_expression_panics_when_right_not_call_expression() {
     let allocator = oxc_allocator::Allocator::default();
     let source = "cachedFn = helper;";
@@ -54,7 +54,7 @@ fn test_first_statement_assignment_call_expression_panics_when_right_not_call_ex
 }
 
 #[test]
-#[should_panic]
+#[should_panic(expected = "expected object argument")]
 fn test_object_argument_from_call_expression_panics_when_not_object_argument() {
     let allocator = oxc_allocator::Allocator::default();
     let source = "fetch('/api', '/not-object')";

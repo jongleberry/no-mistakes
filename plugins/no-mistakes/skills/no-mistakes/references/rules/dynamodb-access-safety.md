@@ -3,6 +3,9 @@
 Static AST analysis for Rust (`aws-sdk-dynamodb`) and TypeScript/JavaScript
 (`@aws-sdk/client-dynamodb`, `@aws-sdk/lib-dynamodb`) DynamoDB calls.
 
+Add `go` to `options.languages` for direct AWS SDK v2 Scan, Query and GetItem
+calls using inline input literals on local New or NewFromConfig clients.
+
 ## Setup
 
 Enable the opt-in rule with `scope: repository` or `projects:`:
@@ -23,7 +26,7 @@ reads on Global Secondary Indexes, and verifies `KeyConditionExpression` keys.
 | --- | --- | --- |
 | `schemaPath` | unset | Path to a JSON/YAML DynamoDB schema declaration (`tables.<name>.partitionKey`, `sortKey`, `gsis`, `lsis`, `ttlAttribute`, `tenantKeyAttribute`). |
 | `schema` | unset | Inline schema object matching the `schemaPath` format. |
-| `languages` | `["rust", "typescript"]` | Subset of languages to scan (`"rust"`, `"typescript"`). |
+| `languages` | `["rust", "typescript"]` | Subset of languages to scan (`"rust"`, `"typescript"`, `"go"`). |
 | `include` | `[]` | Restrict analysis to matching repository-relative globs. |
 | `exclude` | `[]` | Skip matching repository-relative globs. |
 | `allowScans` | `[]` | Scoped `{ file, glob, table, reason }` exceptions for deliberate admin/backfill scans. Unused entries fail under `reportUnusedAllowEntries`. |

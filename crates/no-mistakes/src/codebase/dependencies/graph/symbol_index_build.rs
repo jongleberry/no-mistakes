@@ -63,7 +63,11 @@ impl SymbolIndex {
                         } else {
                             // A dynamic base may select any workspace scope. Only
                             // include package redirects matching this literal key.
-                            for package in &created_require_workspace.packages {
+                            for package in created_require_workspace
+                                .packages
+                                .iter()
+                                .chain(created_require_workspace.root_package.iter())
+                            {
                                 if let Some(target) = require(&package.dir) {
                                     record(target);
                                 }

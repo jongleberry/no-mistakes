@@ -35,6 +35,7 @@ pub(super) fn check_warnings(
             DynamoPaginationState::BoundedLoop | DynamoPaginationState::ContinuationTokenHandled
         );
     if fact.in_loop
+        && !fact.loop_iteration_uncertain
         && fact.retry == DynamoRetryState::None
         && !is_paginated_query
         && matches!(fact.operation, DynamoOpKind::GetItem | DynamoOpKind::Query)

@@ -3,6 +3,7 @@
 
 use crate::ast::{js_literal, module_export_name};
 use crate::codebase::rules::postgres_sql_statement_policy::manifest::mutated_bindings;
+use no_mistakes_postgres_engine::embedded::ModuleLiterals;
 use no_mistakes_ts_facts::extract::static_import_specifier;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
@@ -21,10 +22,19 @@ pub(crate) struct Hazard {
     pub(crate) specifier: String,
     /// The export reached; `None` when the whole module is.
     pub(crate) name: Option<String>,
+    /// Whether it also may write a list that holds only strings.
+    pub(crate) strings_too: bool,
+}
+
+/// What the joins after the fact pass need from one module.
+pub(crate) struct Evidence {
+    pub(crate) hazards: Vec<Hazard>,
+    /// What an importer may expand from this module.
+    pub(crate) literals: ModuleLiterals,
 }
 
 /// `None` when no embedded SQL profile can ask for the evidence.
-pub(crate) fn collect(program: &Program<'_>, demanded: bool) -> Option<Vec<Hazard>> {
+pub(crate) fn collect(program: &Program<'_>, source: &str, demanded: bool) -> Option<Evidence> {
     if !demanded {
         return None;
     }
@@ -32,7 +42,9 @@ pub(crate) fn collect(program: &Program<'_>, demanded: bool) -> Option<Vec<Hazar
     hazards.visit_program(program);
     let mut hazards = hazards.0;
     static_edges(program, &mut hazards);
-    Some(hazards)
+    let mut literals = ModuleLiterals::collect(program, source);
+    drop_own_written(program, &mut literals);
+    Some(Evidence { hazards, literals })
 }
 
 fn static_edges(program: &Program<'_>, hazards: &mut Vec<Hazard>) {
@@ -55,24 +67,28 @@ fn static_edges(program: &Program<'_>, hazards: &mut Vec<Hazard>) {
         match statement {
             Statement::ImportDeclaration(import) if !import.import_kind.is_type() => {
                 for specifier in import.specifiers.iter().flatten() {
-                    let name = match specifier {
+                    let (name, strings_too) = match specifier {
                         ImportDeclarationSpecifier::ImportSpecifier(named) => {
-                            let proven = named.import_kind.is_type()
-                                || scanned.as_ref().is_some_and(|(mutated, semantic)| {
-                                    !mutated.contains(named.local.name.as_str())
-                                        && reads::only_reads(semantic, &named.local)
-                                });
-                            if proven {
+                            let proven = |strings| {
+                                named.import_kind.is_type()
+                                    || scanned.as_ref().is_some_and(|(mutated, semantic)| {
+                                        !mutated.contains(named.local.name.as_str())
+                                            && reads::only_reads(semantic, &named.local, strings)
+                                    })
+                            };
+                            if proven(false) {
                                 continue;
                             }
-                            Some(module_export_name(&named.imported).into_owned())
+                            let name = module_export_name(&named.imported).into_owned();
+                            (Some(name), !proven(true))
                         }
                         // A default or namespace object is not followed.
-                        _ => None,
+                        _ => (None, true),
                     };
                     hazards.push(Hazard {
                         specifier: js_literal(&import.source).into_owned(),
                         name,
+                        strings_too,
                     });
                 }
             }
@@ -82,6 +98,7 @@ fn static_edges(program: &Program<'_>, hazards: &mut Vec<Hazard>) {
                         hazards.push(Hazard {
                             specifier: js_literal(&export.source).into_owned(),
                             name: Some(module_export_name(&specifier.local).into_owned()),
+                            strings_too: true,
                         });
                     }
                 }
@@ -90,11 +107,28 @@ fn static_edges(program: &Program<'_>, hazards: &mut Vec<Hazard>) {
                 hazards.push(Hazard {
                     specifier: js_literal(&export.source).into_owned(),
                     name: None,
+                    strings_too: true,
                 });
             }
             _ => {}
         }
     }
+}
+
+/// Drop the filtered lists of strings this module may write itself.
+fn drop_own_written(program: &Program<'_>, literals: &mut ModuleLiterals) {
+    if !literals.has_filterable() {
+        return;
+    }
+    let mutated = mutated_bindings(program);
+    let builder = SemanticBuilder::new().with_build_nodes(true);
+    let semantic = builder.build(program).semantic;
+    literals.retain_filterable(|name| {
+        let symbol = semantic.scoping().get_root_binding(name.into());
+        symbol.is_some_and(|symbol| {
+            !mutated.contains(name) && reads::only_reads_symbol(&semantic, symbol, true)
+        })
+    });
 }
 
 /// `import()`, `require` and `import x = require`, anywhere in the module.
@@ -105,6 +139,7 @@ impl Loads {
         self.0.push(Hazard {
             specifier,
             name: None,
+            strings_too: true,
         });
     }
 }

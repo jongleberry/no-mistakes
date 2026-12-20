@@ -57,10 +57,13 @@ fn parse_python_file(
         declaration_lines,
         references: extract_named(&symbols, python_ref_re()),
         route_handlers: http::extract_http_routes(&text),
+        routes: Vec::new(),
         http_calls: super::http_clients::extract_python(&text, &symbols),
+        http_call_facts: Vec::new(),
         queue_enqueues,
         queue_workers,
         mods: Vec::new(),
+        ..Default::default()
     })
 }
 

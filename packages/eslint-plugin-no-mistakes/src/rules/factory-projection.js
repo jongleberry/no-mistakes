@@ -13,6 +13,20 @@ function projection(id, context) {
   return path;
 }
 
+function restExcluded(context, id, excluded) {
+  const rest = id.parent;
+  if (rest?.type !== "RestElement" || rest.argument !== id) return excluded;
+  const pattern = rest.parent;
+  if (pattern?.type !== "ObjectPattern") return excluded;
+  const keys = new Set(excluded);
+  for (const prop of pattern.properties) {
+    if (prop.type !== "Property") continue;
+    const name = key(context, prop);
+    if (name != null) keys.add(name);
+  }
+  return keys;
+}
+
 function moduleMatch(target, source, name, path, exporting, excluded) {
   if (source !== target.source) return false;
   if (name === "*" || (name === "default" && path.length)) {
@@ -123,4 +137,4 @@ function traceObject(context, value, path, exporting, excluded, trace) {
   return false;
 }
 
-module.exports = { traceObject, projection, moduleMatch, guardLiteral, defaultValue };
+module.exports = { traceObject, projection, moduleMatch, guardLiteral, defaultValue, restExcluded };

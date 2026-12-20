@@ -22,7 +22,7 @@ MUST NOT is a defect. SHOULD NOT needs a stated reason.
 - MUST NOT rely on a layout alone to make an authenticated page dynamic.
 - MUST NOT expose server secrets through client props.
 - SHOULD NOT pass user fields the client does not need.
-- MUST NOT place a `loading.tsx` or `<Suspense>` boundary above a `redirect()`, `permanentRedirect()`, `notFound()`, `forbidden()` or `unauthorized()` call. Streaming can commit a 200 before the interrupt.
+- SHOULD NOT place a `loading.tsx` or `<Suspense>` boundary above a `redirect()`, `permanentRedirect()`, `notFound()`, `forbidden()` or `unauthorized()` call unless the route deliberately accepts a streamed 200 response; streaming can commit a 200 before the interrupt.
 - SHOULD NOT await independent reads sequentially in a Server Component. Start them together or move a section-specific read into that section's component.
 - MUST NOT point redirects or rewrites at routes that do not exist.
 - SHOULD NOT render user-supplied image URLs directly; the viewer's browser fetches them and leaks the viewer's IP address to that host.

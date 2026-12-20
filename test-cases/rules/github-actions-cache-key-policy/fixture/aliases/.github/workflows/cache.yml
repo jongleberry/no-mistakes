@@ -1,0 +1,18 @@
+env:
+  KEY: &key widgets-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('widgets.lock') }}
+  PREFIX: &prefix widgets-
+  PREFIXES: &prefixes [widgets-, fallback-]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/cache@v4
+        with:
+          path: .cache/widgets
+          key: *key
+          restore-keys: *prefix
+      - uses: actions/cache@v4
+        with:
+          path: .cache/widgets
+          key: *key
+          restore-keys: *prefixes

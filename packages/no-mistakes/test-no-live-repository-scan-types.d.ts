@@ -1,5 +1,5 @@
 /** Source language scanned by an application of `test-no-live-repository-scan`. */
-export type TestNoLiveRepositoryScanLanguage = "typescript" | "rust";
+export type TestNoLiveRepositoryScanLanguage = "typescript" | "rust" | "go" | "csharp" | "swift";
 
 /** Root selectors shared with `forbidden-calls`; Playwright roots are not accepted. */
 export type TestNoLiveRepositoryScanRoot =

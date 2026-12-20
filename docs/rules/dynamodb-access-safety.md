@@ -1,7 +1,11 @@
 # `dynamodb-access-safety`
 
 Detects unsafe, unbounded, or schema-invalid DynamoDB SDK access patterns in
-Rust and TypeScript without making live AWS calls.
+Rust, Go and TypeScript without making live AWS calls.
+
+Go SDK v2 reads use the same table and index checks. A direct scan on a
+local SDK client is evidence. A method called `Scan` on an unrelated client
+is insufficient.
 
 ## Why and when
 

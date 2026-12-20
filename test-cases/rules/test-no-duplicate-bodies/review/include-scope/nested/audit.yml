@@ -1,0 +1,18 @@
+version: 2
+reportUnusedAllowEntries: report
+projects:
+  component:
+    root: component
+rules:
+  - rule: test-no-duplicate-bodies
+    projects: [component]
+    include: ["*.test.js"]
+    exclude: [sample.test.js]
+  - rule: test-no-duplicate-bodies
+    scope: repository
+    include: [component/sample.test.js]
+    exclude: [component/sample.test.js]
+  - rule: test-no-duplicate-bodies
+    scope: repository
+    include: [absent.test.js]
+    exclude: [absent.test.js]

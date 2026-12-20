@@ -23,6 +23,7 @@ fn graph_build_plan(options: &AnalyzeProjectOptions) -> Result<GraphBuildPlan> {
             });
         } else if request.report_type == "symbols"
             && request.options.get("mode").and_then(Value::as_str) == Some("signature-impact")
+            && !request_has_language_file(request, options)
         {
             plan.include(no_mistakes::codebase::symbols::signature_impact_graph_plan());
         } else if request.report_type == "flow" {
@@ -112,20 +113,18 @@ fn check_fact_plan(
         .reports
         .iter()
         .any(|request| request.report_type == "reactUsages");
-    let symbols = options
-        .reports
-        .iter()
-        .any(|request| request.report_type == "symbols");
+    let symbols = options.reports.iter().any(|request| {
+        request.report_type == "symbols" && !request_has_language_file(request, options)
+    });
     let signature = options.reports.iter().any(|request| {
         request.report_type == "symbols"
             && request.options.get("mode").and_then(Value::as_str) == Some("signature-impact")
+            && !request_has_language_file(request, options)
     });
     graph.0.source |= signature;
-    if options
-        .reports
-        .iter()
-        .any(|request| request.report_type == "callSites")
-    {
+    if options.reports.iter().any(|request| {
+        request.report_type == "callSites" && !request_has_language_file(request, options)
+    }) {
         graph.0.imports = true;
         graph.0.function_calls = true;
         graph.0.value_flow = true;

@@ -1,7 +1,9 @@
-use super::load;
+use super::load::{self, Corpus, PreparedLangContext};
+use super::signature_impact;
 use super::{ensure_list_mode, requests_language_file};
 use crate::cli::Format;
-use crate::codebase::symbols::{Include, SymbolsArgs};
+use crate::codebase::queries::shared::{resolve_input_files_checked, resolve_targets};
+use crate::codebase::symbols::{ExportKindArg, Include, SymbolsArgs, SymbolsMode};
 use anyhow::{bail, Result};
 use is_terminal::IsTerminal;
 use serde::Serialize;
@@ -29,11 +31,23 @@ pub(crate) fn run_symbols(args: SymbolsArgs) -> Result<()> {
 }
 
 pub(super) fn write_symbols(args: &SymbolsArgs, format: Format, w: &mut dyn Write) -> Result<()> {
+    write_symbols_with_prepared(args, None, format, w)
+}
+
+pub(super) fn write_symbols_with_prepared(
+    args: &SymbolsArgs,
+    prepared: Option<PreparedLangContext<'_>>,
+    format: Format,
+    w: &mut dyn Write,
+) -> Result<()> {
     if !requests_language_file(&args.files) {
         bail!("symbols language writer requires a language file");
     }
+    if args.mode == SymbolsMode::SignatureImpact {
+        return signature_impact::write_signature_impact(args, prepared, format, w);
+    }
     ensure_list_mode(args)?;
-    let report = collect(args)?;
+    let report = collect_with_prepared(args, prepared)?;
     match format {
         Format::Json => {
             serde_json::to_writer(&mut *w, &report)?;
@@ -47,29 +61,35 @@ pub(super) fn write_symbols(args: &SymbolsArgs, format: Format, w: &mut dyn Writ
     Ok(())
 }
 
-fn collect(args: &SymbolsArgs) -> Result<Output> {
+fn collect_with_prepared(
+    args: &SymbolsArgs,
+    prepared: Option<PreparedLangContext<'_>>,
+) -> Result<Output> {
     let want_exports = matches!(args.include, Include::Exports | Include::Both);
     let want_imports = matches!(args.include, Include::Imports | Include::Both);
-    let mut files = Vec::new();
-    for file in &args.files {
-        let Some(view) = load::prepare_file(file, args.root.as_deref(), args.config.as_deref())?
-        else {
+    let (corpus, abs_files) = match prepared {
+        Some(ctx) => {
+            let corpus = Corpus::from_prepared(ctx);
+            let abs = resolve_input_files_checked(&args.files, corpus.root.as_path())?;
+            (corpus, abs)
+        }
+        None => {
+            let targets = resolve_targets(&args.files, args.root.as_deref(), None)?;
+            let corpus = load::open_corpus(&targets[0], args.config.as_deref())?;
+            (corpus, targets.into_iter().map(|t| t.abs_file).collect())
+        }
+    };
+    let mut files = Vec::with_capacity(abs_files.len());
+    for abs in &abs_files {
+        let Some(kind) = load::frontend(abs) else {
             bail!("pass only language files, or only TypeScript files, to symbols");
         };
-        files.push(file_output(
-            &view,
-            want_exports,
-            want_imports,
-            args.kinds.is_empty(),
-        ));
+        let view = load::prepare_file_in_corpus(&corpus, abs, kind)?;
+        files.push(file_output(&view, want_exports, want_imports, &args.kinds));
     }
     files.sort_by(|left, right| left.path.cmp(&right.path));
     Ok(Output {
-        roots: args
-            .files
-            .iter()
-            .map(|file| file.display().to_string())
-            .collect(),
+        roots: args.files.iter().map(|f| f.display().to_string()).collect(),
         files,
     })
 }
@@ -78,22 +98,22 @@ fn file_output(
     view: &super::view::View,
     want_exports: bool,
     want_imports: bool,
-    all_kinds: bool,
+    kinds: &[ExportKindArg],
 ) -> FileOutput {
     let mut exports = Vec::new();
-    if want_exports && all_kinds {
+    if want_exports {
         let mut names = view.declarations.clone();
         names.sort();
         names.dedup();
         for name in names {
+            let kind = view.declaration_kind(&name);
+            if !kinds.is_empty() && !kinds.iter().any(|wanted| wanted.matches_lang_kind(kind)) {
+                continue;
+            }
             let Some(line) = view.declaration_line(&name) else {
                 continue;
             };
-            exports.push(Named {
-                name,
-                kind: "declaration",
-                line,
-            });
+            exports.push(Named { name, kind, line });
         }
     }
     let mut imports = Vec::new();

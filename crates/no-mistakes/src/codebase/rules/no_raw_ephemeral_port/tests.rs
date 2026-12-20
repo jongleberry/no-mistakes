@@ -291,7 +291,15 @@ fn next_line_disable_is_skipped_unless_deferred() {
 #[test]
 fn prefilter_preserves_fixture_findings() {
     let opts = compile_options(Options::default()).unwrap();
-    for name in ["fail-python", "fail-listen", "pass", "allow", "disable"] {
+    for name in [
+        "fail-python",
+        "fail-listen",
+        "fail-bun-serve",
+        "pass-bun-serve",
+        "pass",
+        "allow",
+        "disable",
+    ] {
         let root = fixture(name);
         let files = crate::codebase::ts_source::discover_files(&root, &[]);
         let sources = super::super::source_store_for_files(&files);

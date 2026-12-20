@@ -66,7 +66,9 @@ When both a spelling and a target select one occurrence, the spelling match
 keeps its existing category and the occurrence appears once. Reachability
 follows import edges from the entry, so a file that `filesystem.skipDirectories`
 excludes from discovery can still be reported if it is imported from the entry.
-An unknown `<kind>` or a missing entry file is an error.
+An unknown `<kind>`, a missing entry file, or a non-TypeScript/JavaScript
+language entry file (`.rs`, `.swift`, `.cs`, `.py`, `.go`, `.rb`, `.php`,
+`.java`, `.kt`, `.ex`, `.exs`, `.dart`) is an error.
 
 Node API: `effects(options)`.
 

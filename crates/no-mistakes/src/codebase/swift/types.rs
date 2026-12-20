@@ -1,0 +1,56 @@
+use crate::codebase::lang_frontends::{NativeHttpCallFact, NativeRouteFact};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::path::PathBuf;
+
+#[derive(Debug, Clone, Default)]
+pub(crate) struct SwiftPackageFacts {
+    pub package_root: PathBuf,
+    pub local_package_paths: Vec<String>,
+    pub local_package_bindings: BTreeMap<String, String>,
+    pub products: BTreeMap<String, Vec<String>>,
+    pub targets: BTreeMap<String, SwiftTargetFacts>,
+}
+
+#[derive(Debug, Clone, Default)]
+pub(crate) struct SwiftTargetFacts {
+    pub name: String,
+    pub is_test: bool,
+    pub dependencies: Vec<String>,
+    pub local_dependencies: BTreeSet<String>,
+    pub product_packages: BTreeMap<String, String>,
+    pub guessed_root: bool,
+    pub roots: Vec<PathBuf>,
+    pub sources: Option<Vec<PathBuf>>,
+    pub exclude: Vec<PathBuf>,
+    pub members: Vec<PathBuf>,
+}
+
+#[derive(Debug, Clone, Default)]
+pub(crate) struct SwiftFileFacts {
+    pub path: PathBuf,
+    pub target: Option<String>,
+    pub is_support: bool,
+    pub possible_bases: BTreeSet<String>,
+    pub test_classes: BTreeSet<String>,
+    pub filter_blocker: Option<&'static str>,
+    pub result_names: Vec<String>,
+    pub aliases: Vec<String>,
+    pub imports: Vec<String>,
+    pub declarations: Vec<String>,
+    pub declaration_lines: Vec<u32>,
+    pub declaration_kinds: Vec<&'static str>,
+    pub references: Vec<String>,
+    pub helper_calls: Vec<String>,
+    pub endpoint_paths: Vec<String>,
+    pub routes: Vec<NativeRouteFact>,
+    pub http_call_facts: Vec<NativeHttpCallFact>,
+}
+
+#[derive(Debug, Clone, Default)]
+pub(crate) struct SwiftFactMap {
+    pub packages: Vec<SwiftPackageFacts>,
+    pub files: BTreeMap<PathBuf, SwiftFileFacts>,
+    pub declarations: HashMap<String, BTreeSet<PathBuf>>,
+    pub files_by_target: HashMap<String, BTreeSet<PathBuf>>,
+    pub unread_files: BTreeSet<PathBuf>,
+}

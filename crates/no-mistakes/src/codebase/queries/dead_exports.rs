@@ -113,12 +113,27 @@ fn compute(args: &DeadExportsArgs) -> Result<DeadExportsReport> {
         .collect();
 
     let any_dead = results.iter().any(|result| !result.referenced);
+    let mut diagnostics = analysis.diagnostics;
+    if symbols.incomplete_cjs_exports {
+        diagnostics.record_incomplete_cjs_exports(&target.abs_file, &target.root);
+    }
     Ok(DeadExportsReport {
         file: rel_str(&target.abs_file, &target.root),
         results,
         any_dead,
-        diagnostics: analysis.diagnostics,
+        diagnostics,
     })
+}
+
+pub fn language_report_with_prepared(
+    file: &std::path::Path,
+    names: &[String],
+    prepared: super::lang_refs::PreparedLangContext<'_>,
+) -> Result<Option<DeadExportsReport>> {
+    Ok(
+        super::lang_refs::language_dead_rows_with_prepared(file, names, prepared)?
+            .map(language_dead_report),
+    )
 }
 
 fn language_dead_report(rows: super::lang_refs::DeadExportRows) -> DeadExportsReport {

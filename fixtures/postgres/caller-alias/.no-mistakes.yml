@@ -3,7 +3,7 @@ effort: max
 rules:
   - rule: postgres-bounded-statements
     scope: repository
-    include: ["*.ts", "schema.json", "schema.sql"]
+    include: ["*.ts", "packages/**/*.ts", "schema.json", "schema.sql"]
     options:
       importSpecifier: "@example/db"
       executorNames: ["query"]

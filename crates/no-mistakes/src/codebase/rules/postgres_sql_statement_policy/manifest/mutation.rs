@@ -143,6 +143,10 @@ impl<'a> Visit<'a> for Scan<'_> {
     fn visit_assignment_expression(&mut self, expr: &oxc_ast::ast::AssignmentExpression<'a>) {
         self.assignment(expr);
         oxc_ast_visit::walk::walk_assignment_expression(self, expr);
+        // Record selected shapes after the target walk invalidates old bindings.
+        if expr.left.is_assignment_target_pattern() {
+            self.links.pattern(&expr.left, &expr.right, self.scoping);
+        }
     }
 
     fn visit_assignment_target(&mut self, left: &AssignmentTarget<'a>) {

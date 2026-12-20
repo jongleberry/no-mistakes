@@ -7,6 +7,7 @@ pub(crate) fn run_with_prepared(
     facts: &crate::codebase::ts_source::facts::TsFactMap,
     interner: &crate::codebase::analysis_session::PathInterner,
 ) -> Result<EffectsReport> {
+    ensure_ts_entry(root, entry)?;
     let entry_abs = crate::config::resolve(root, entry);
     if !entry_abs.is_file() {
         bail!("entry file not found: {}", entry_abs.display());

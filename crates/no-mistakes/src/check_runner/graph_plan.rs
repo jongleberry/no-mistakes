@@ -93,6 +93,15 @@ pub fn prepare(
             );
         plan.graph.include(fact_plan);
         plan.graph_context = fact_context;
+        if fact_plan.value_flow {
+            plan.graph_context.value_flow_exclude = std::sync::Arc::new(
+                config
+                    .value_flow_exclude
+                    .iter()
+                    .map(|path| no_mistakes::invocation::RepoPath::resolve_os_path(root, path))
+                    .collect(),
+            );
+        }
     }
     plan.graph.query_chunk_proofs |=
         config.rule_configured(no_mistakes::codebase::rules::QUERY_REACHED_PER_ITEM);

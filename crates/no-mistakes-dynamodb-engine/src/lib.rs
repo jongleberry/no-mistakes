@@ -5,6 +5,7 @@ pub(crate) mod control_flow_shared;
 pub mod evaluate;
 pub mod facts;
 mod flow_index;
+pub mod go;
 pub mod key_condition;
 pub mod rust;
 pub mod schema;
@@ -14,7 +15,7 @@ use facts::DynamoFileFacts;
 use rayon::prelude::*;
 use std::path::Path;
 
-/// Extract static DynamoDB facts from a single source file (`ts`/`tsx`/`js`/`jsx`/`mts`/`cts`/`mjs`/`cjs`/`rs`).
+/// Extract static DynamoDB facts from a single source file (`ts`/`tsx`/`js`/`jsx`/`mts`/`cts`/`mjs`/`cjs`/`rs`/`go`).
 pub fn extract_file_facts(
     path: &Path,
     rel_path: &str,
@@ -22,7 +23,14 @@ pub fn extract_file_facts(
     custom_wrappers: &[String],
 ) -> Option<DynamoFileFacts> {
     let ext = path.extension().and_then(|e| e.to_str())?;
-    if ext == "rs" {
+    if ext == "go" {
+        let tree = go::syntax::parse(source);
+        Some(go::extract(
+            rel_path,
+            source,
+            tree.as_ref().map(tree_sitter::Tree::root_node),
+        ))
+    } else if ext == "rs" {
         Some(rust::extract_rust_file_facts(
             rel_path,
             source,

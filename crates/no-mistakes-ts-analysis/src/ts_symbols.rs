@@ -19,6 +19,9 @@ include!("ts_symbols/commonjs.rs");
 include!("ts_symbols/pure_barrel.rs");
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "ts_symbols/commonjs_incomplete_tests.rs"]
+mod commonjs_incomplete_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 #[path = "ts_symbols/commonjs_tests.rs"]
 mod commonjs_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

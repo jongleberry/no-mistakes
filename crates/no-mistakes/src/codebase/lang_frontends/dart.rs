@@ -4,7 +4,7 @@ use super::strip::strip_comments_keep_strings;
 #[path = "dart_http.rs"]
 mod http;
 use crate::codebase::ts_source::SourceStore;
-pub(crate) use http::extract_http_paths;
+pub(crate) use http::extract_http_call_facts;
 use regex::Regex;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -55,6 +55,8 @@ fn parse_dart_file(
         .and_then(|root| dart_module(path, root, package_name.as_deref()));
     let declaration_lines = named_declarations(&symbols, dart_decl_re());
     let (declarations, declaration_lines) = declaration_lines.into_iter().unzip();
+    let http_call_facts = http::extract_http_call_facts(&source);
+    let http_calls = super::http_evidence::call_paths_from_facts(&http_call_facts);
     Some(LangFileFacts {
         path: path.to_path_buf(),
         package,
@@ -69,10 +71,13 @@ fn parse_dart_file(
         declaration_lines,
         references: extract_named(&symbols, dart_ref_re()),
         route_handlers: Vec::new(),
-        http_calls: Vec::new(),
+        routes: Vec::new(),
+        http_calls,
+        http_call_facts,
         queue_enqueues: Vec::new(),
         queue_workers: Vec::new(),
         mods: Vec::new(),
+        ..Default::default()
     })
 }
 

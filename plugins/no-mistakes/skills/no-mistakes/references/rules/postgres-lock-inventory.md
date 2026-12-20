@@ -41,12 +41,14 @@ accept an intentional addition, copy its `file`, `category`, and `key` from
 `added` as a compact JSON line in key order for review. When unresolved executor
 SQL prevents strict baseline creation, either narrow `include`/`exclude`/`sqlInclude`
 or opt into `baselineUnanalyzed: true` to ratchet resolved sites and
-fingerprint-keyed unresolved allowances. Line-only edits preserve keys; new or
-grown unresolved inputs fail, and unused allowances are reported in
-`unanalyzedRemoved` and fail `check` with `stale-baseline` when the scan
-completes, even alongside growth. Opt-in reports list growth in `unanalyzedAdded` and
-unused allowances in `unanalyzedRemoved`. Stored routine bodies remain unresolved.
-Executable statements alongside them still count. Omit per-rule `effort` and
+fingerprint-keyed unresolved allowances. Line-only edits preserve keys.
+New or grown unresolved inputs appear in `unanalyzedAdded` and fail `check`.
+When the scan completes, unused allowances appear in `unanalyzedRemoved` and
+fail `check` with `stale-baseline`, even when the same scan reports growth.
+
+Set both `include` and `sqlInclude` to `["migrations/**/*.sql"]` to inventory
+static locks in SQL and PL/pgSQL routine definitions. Review any remaining
+procedural gaps before accepting a baseline. Omit per-rule `effort` and
 uncertainty options.
 
 Use `await postgresLockInventory({ root, config, writeBaseline: false })` for
@@ -101,9 +103,11 @@ Counts cover the four row-lock strengths (`FOR UPDATE`, `FOR NO KEY UPDATE`,
 `FOR SHARE`, and `FOR KEY SHARE`), the `NOWAIT` and `SKIP LOCKED` modifiers,
 all recognized advisory-lock function prefixes, table locks, and sites found
 through configured helpers. The report preserves the configured scope and
-lists each unresolved SQL input separately. A stored function or procedure body remains unresolved. Top-level executable
-statements in the same source still contribute their sites. Configure helper
-names for calls into stored routines.
+lists each unresolved SQL input separately. In selected SQL files, static locks in SQL and
+PL/pgSQL functions and procedures count at their definition, including trigger
+functions. A loop the parser cannot analyze leaves a gap alongside the resolved
+locks. Dynamic SQL and unsupported bodies can still leave gaps. Calling a
+routine does not duplicate its locks unless the call itself is a configured helper.
 
 ## Options and defaults
 

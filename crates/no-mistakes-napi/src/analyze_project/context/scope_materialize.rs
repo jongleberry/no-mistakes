@@ -39,8 +39,9 @@ impl PreparedScopePlan {
         let partial_check_plan = incomplete_value_flow
             .then(|| {
                 self.check.as_ref().and_then(|check| {
-                    no_mistakes::codebase::rules::forbidden_dependencies::eligible_partial_graph_plan(
+                    no_mistakes::codebase::rules::partial_graph_plan(
                         &check.prepared.config,
+                        &check.session,
                     )
                 })
             })

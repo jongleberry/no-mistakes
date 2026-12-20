@@ -255,8 +255,19 @@ command. See [test-no-skips](eslint-rules/test-no-skips.md).
 
 The opt-in CLI and Node check [`test-no-duplicate-bodies`](rules/test-no-duplicate-bodies.md)
 finds identical test bodies and same-suite statement prefixes in selected
-JavaScript and TypeScript test files. It recognizes direct registrations from
-Vitest, Jest, Playwright, and Node’s test runner.
+JavaScript, TypeScript, Rust, C#, Swift, and Go test files. It recognizes direct
+registrations from Vitest, Jest, Playwright, Node’s test runner, Rust `#[test]`,
+xUnit/NUnit/MSTest, Swift Testing/XCTest, and Go `testing.T`.
+
+Portable native test lint checks also run through CLI `check`, async Node
+`check()`, and `analyzeProject()`:
+- [`test-no-skips`](rules/test-no-skips.md) reports skip/ignore/disable
+  directives in explicitly selected Rust, C#, Swift, and Go test files.
+- [`test-no-live-repository-scan`](rules/test-no-live-repository-scan.md) adds
+  `language: go`, `language: csharp`, and `language: swift` alongside `rust`
+  and `typescript`.
+- [`test-no-retries`](rules/test-no-retries.md) adds opt-in `.config/nextest.toml`
+  and NUnit `[Retry(N)]` checks when matched by `include`.
 
 The opt-in ESLint rules [`playwright-assert-after-navigation`](eslint-rules/playwright-assert-after-navigation.md)
 and [`playwright-require-interaction`](eslint-rules/playwright-require-interaction.md)
@@ -501,8 +512,15 @@ v1 is the Swift/.NET bar plus the named key feature for each stack: a module
 graph, `tests plan`, and either HTTP routes or queues. SwiftPM and NuGet
 dependency artifacts participate in semantic native test planning. `symbols`,
 `call-sites`, and `dead-exports` answer from those language facts for Swift,
-.NET, Python, Go, Rust, Rails, PHP, Java, Kotlin, Elixir, and Dart. Symbols use
-declaration locations, and call sites use one row per proven referencing file.
+.NET, Python, Go, Rust, Rails, PHP, Java, Kotlin, Elixir, and Dart across the
+CLI, standalone N-API, and batched `analyzeProject()`. Symbols use declaration
+locations, and call sites use one row per proven referencing file. For Rust,
+Swift, and .NET, `symbols` reports accurate declaration kinds (supporting
+`--kind` filtering), masks string literals so literal text never creates false
+references, extracts lowercase function/method/call references (plus Rust
+`pub const`/`pub static`/`pub use`/`macro_rules!`, Swift `macro`, and C#
+`delegate`/members), and supports `symbols --mode signature-impact`. `effects`
+explicitly rejects non-TS/JS entry files.
 Playwright, React, Next.js fetches, and applying every remaining rule family to every language it
 can (beyond the 6 shipped Rust SQLx and 4 shipped Python psycopg PostgreSQL rules, tracked in
 [#4740](https://github.com/jongleberry/no-mistakes/issues/4740)) are later work. Aside from the
@@ -519,18 +537,18 @@ per-language surface when those stacks are configured.
 | Domain                  | Module graph                                   | Test plan                                                                | HTTP routes                                                                             | Queues                                                                            | Status                           |
 | ----------------------- | ---------------------------------------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | -------------------------------- |
 | TypeScript / JavaScript | yes                                            | Vitest, Playwright, Jest                                                 | Express, Hono, Koa, Fastify, NestJS, Next.js, Remix file routes                         | BullMQ, glide-mq; Kafka static topics                                             | shipped (tRPC procedures opt-in) |
-| Swift                   | `swift-import`, `swift-ref`, `swift-package`   | `tests plan swift`, semantic `Package.swift` / `Package.resolved` impact | no (client `http` edges only)                                                           | declined: no documented language-specific producer or worker                      | shipped, narrower                |
-| .NET / C#               | `dotnet-using`, `dotnet-ref`, `dotnet-project` | `tests plan dotnet`, semantic project / central NuGet / lock impact      | ASP.NET `MapGet` / `[HttpGet]` literals                                                 | declined: no documented language-specific producer or worker                      | shipped (v1 extractors + plan)   |
+| Swift                   | `swift-import`, `swift-ref`, `swift-package`   | `tests plan swift`, semantic `Package.swift` / `Package.resolved` impact | opt-in Vapor/Hummingbird routes (`projects.*.routes`); client `http` edges | declined: no documented language-specific producer or worker                      | shipped (v1 + HTTP + test lint)  |
+| .NET / C#               | `dotnet-using`, `dotnet-ref`, `dotnet-project` | `tests plan dotnet`, semantic project / central NuGet / lock impact      | ASP.NET minimal APIs (`MapGroup`, helpers) + `[Route]`/`[HttpGet]` AST + `HttpClient` AST | declined: no documented language-specific producer or worker                      | shipped (v1 + HTTP + test lint)  |
 | Python, Django, Celery  | `python-import`, `python-ref`                  | `tests plan python`                                                      | Django `path(`, Flask, FastAPI                                                          | Celery `.delay(` / `@shared_task`                                                 | shipped (v1 extractors + plan)   |
-| Go, Asynq               | `go-import`, `go-ref`                          | `tests plan go`                                                          | net/http, Chi, Gin, Echo, Fiber literals                                                | Asynq `NewTask` / `HandleFunc`; Kafka static topics                               | shipped (v1 extractors + plan)   |
+| Go, Asynq               | `go-import`, `go-ref`                          | `tests plan go`                                                          | net/http (incl. Go 1.22 verbs), Chi `.Route`/`.Mount`, Gin, Echo, Fiber AST + `net/http` client AST | Asynq `NewTask` / `HandleFunc`; Kafka static topics                               | shipped (v1 + HTTP + test lint)  |
 | Kafka                   | n/a                                            | n/a                                                                      | n/a                                                                                     | static topic produce/consume                                                      | shipped (v1 extractors)          |
-| Rust                    | `rust-use`, `rust-mod`, `rust-package`         | `tests plan cargo`                                                       | Axum, Actix, Rocket literals                                                            | declined: no Rust job facts; Kafka static topics                                  | shipped (v1 extractors + plan)   |
+| Rust                    | `rust-use`, `rust-mod`, `rust-package`          | `tests plan cargo`                                                       | Axum `.nest`/`.merge`, Actix `web::scope`, Rocket `.mount` AST + `reqwest` AST          | declined: no Rust job facts; Kafka static topics                                  | shipped (v1 + HTTP + test lint)  |
 | Ruby on Rails           | `ruby-require`, `ruby-ref`                     | `tests plan rails`                                                       | `routes.rb` `to:` / `resources`                                                         | Active Job `perform_later`, Sidekiq `perform_async`; Kafka static topics          | shipped (v1 extractors + plan)   |
 | PHP                     | `php-use`, `php-package`                       | `tests plan php`                                                         | Laravel `Route::` / static resource and `apiResources` forms, or Symfony attribute/YAML | Laravel `::dispatch` / `ShouldQueue` or Symfony Messenger; Kafka static topics    | shipped (v1 extractors + plan)   |
 | Java, Spring            | `java-import`, `java-ref`                      | `tests plan java`                                                        | Spring `@RequestMapping` / `@GetMapping` literals                                       | declined: no documented language-specific producer or worker; Kafka static topics | shipped (v1 extractors + plan)   |
 | Kotlin, Spring          | `kotlin-import`, `kotlin-ref`                  | `tests plan kotlin`                                                      | Spring `@RequestMapping` / `@GetMapping` literals on `.kt`                              | declined: no documented language-specific producer or worker; Kafka static topics | shipped (v1 extractors + plan)   |
 | Elixir, Phoenix         | `elixir-import`, `elixir-ref`                  | `tests plan elixir`                                                      | Phoenix verb literals, literal `scope` prefixes, and static `resources`                 | declined: no documented language-specific producer or worker; Kafka static topics | shipped (v1 extractors + plan)   |
-| Dart / Flutter          | `dart-import`, `dart-ref`                      | `tests plan dart`                                                        | no Dart server graph; client `http` edges to TS routes                                  | declined: no documented language-specific producer or worker; Kafka static topics | shipped (v1 extractors + plan)   |
+| Dart / Flutter          | `dart-import`, `dart-ref`                      | `tests plan dart`                                                        | no Dart server graph; `tree-sitter-dart` client `http` edges to TS routes               | declined: no documented language-specific producer or worker; Kafka static topics | shipped (v1 + AST client)        |
 
 CI workflows and Terraform/OpenTofu are adjacent graph domains, not language
 frontends. They stay available to every language once files are tracked.
@@ -638,7 +656,9 @@ graphs. Use `dependents --relationship <lang>` for those.
 `symbols`, `exports-of`, `dead-exports`, and `call-sites`. For Swift, .NET,
 Python, Go, Rust, Rails, PHP, Java, Kotlin, Elixir, and Dart, `symbols`,
 `call-sites`, and `dead-exports` answer from the same language reference facts
-that build the canonical graph. `exports-of` and `importers` stay TypeScript.
+that build the canonical graph across CLI, N-API, and batched `analyzeProject()`.
+Rust, Swift, and .NET emit accurate declaration kinds for `--kind` filtering and
+support `--mode signature-impact`. `exports-of` and `importers` stay TypeScript.
 Aside from the shipped `no-mistakes swift importers|test-targets` CLI, no
 additional per-language CLIs are planned.
 
@@ -855,6 +875,12 @@ Go support is the language frontend. Asynq is the queue extractor. Configured
 | Queues           | BullMQ job name     | Asynq `NewTask("mail:welcome", …)` / `HandleFunc("mail:welcome", …)`; Kafka static topics |
 | Lockfile         | npm-family          | `go.mod` require directives (`lockfile diff`; not `go.sum`)                               |
 
+The transaction rule checks direct Go Asynq submissions inside configured
+inline transaction callbacks. A local `asynq.NewClient` and a literal
+`client.Enqueue(asynq.NewTask("mail", payload))` establish a submission.
+Task creation alone still contributes only graph evidence. Deferred calls,
+wrappers, dynamic names, and retry and worker options remain outside this check.
+
 Asynq task type strings are the virtual job identity, same as a BullMQ job
 name. A producer file gets `queue-enqueue`; the handler file gets
 `queue-worker`.
@@ -961,8 +987,11 @@ identity.
 Rust v1 is a language frontend at the Swift/.NET bar: configured
 `tests.rust.packages` emit `rust-use` / `rust-mod` / `rust-package` edges,
 `tests plan cargo` selects crate tests, and static Axum / Actix / Rocket
-registrations emit `route` edges. `symbols`, `call-sites`, and `dead-exports`
-answer from those `rust-use` facts. `Cargo.lock` diffs participate in
+registrations emit `route` edges. `symbols`, `call-sites`, `dead-exports`,
+and `symbols --mode signature-impact` answer from `syn`-backed declarations and
+references (with syntax-masked fallback when a file fails to parse), covering
+lowercase `pub fn`, `pub const`, `pub static`, `pub use`, and `macro_rules!`
+while excluding string literals and doc comments. `Cargo.lock` diffs participate in
 `lockfile diff`. Six PostgreSQL rules (`postgres-bounded-statements`,
 `postgres-explicit-columns`, `postgres-no-offset`,
 `postgres-no-transformed-uuid-predicates`, `postgres-lock-written-rows-only`,
@@ -1701,6 +1730,13 @@ check reports share the same static Oxlint and ESLint configuration support.
 [`test-correspondence`](rules/test-correspondence.md) checks test location and subject through CLI and asynchronous Node check reports. It supports Rust, TS/JS, Python, Go, Ruby, PHP, Java, Kotlin, Elixir, Dart, Swift, and C#.
 
 The opt-in [`dynamodb-access-safety`](rules/dynamodb-access-safety.md) rule, [`dynamodb analyze`](cli/dynamodb-analyze.md), and async `analyzeDynamodb()` share static AWS SDK DynamoDB fact extraction and validation across Rust (`aws-sdk-dynamodb`) and TypeScript/JavaScript (`@aws-sdk/client-dynamodb`, `@aws-sdk/lib-dynamodb`) without requiring live AWS credentials.
+
+Go SDK v2 support covers direct `Scan`, `Query`, and `GetItem` calls on local
+clients built with `dynamodb.New` or `NewFromConfig`. Inline input literals
+supply table, index, key condition, filter, limit and consistency facts.
+Go requires explicit rule selection. The check flags an unbounded `HasMorePages`
+loop whose only statement fetches the next page. Other loops and wrappers
+do not establish safety. Other native SDKs remain unsupported.
 
 The opt-in [`dynamodb-access-budgets`](rules/dynamodb-access-budgets.md) rule, [`dynamodb budgets`](cli/dynamodb-budgets.md), and async `dynamodbBudgets()` evaluate sanitized synthetic and runtime metrics against cost, amplification, capacity, and fault-resilience budgets without live AWS credentials.
 

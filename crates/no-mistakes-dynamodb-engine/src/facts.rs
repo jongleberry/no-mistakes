@@ -69,6 +69,8 @@ pub struct DynamoOperationFact {
     pub written_string_attributes: BTreeMap<String, String>,
     pub partition_key_literal: Option<String>,
     pub in_loop: bool,
+    #[serde(skip)]
+    pub loop_iteration_uncertain: bool,
     pub post_read_filter: bool,
     pub pagination: DynamoPaginationState,
     #[serde(skip)]

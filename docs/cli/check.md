@@ -29,3 +29,11 @@ PostgreSQL checks retain findings backed by matching migrations when a
 saved catalog is missing. A warning identifies the missing path.
 
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/check.md)
+
+## Generated files beside source
+
+A reporting filter can hide a caller that still proves a class is constructed.
+For expensive generated callers, `valueFlowExclude` trades that proof for a
+smaller value-flow analysis. Affected graph checks report incomplete analysis
+and a warning. Import checks can still report forbidden dependencies in the
+same file. With no exclusions, callers outside reporting filters still count.

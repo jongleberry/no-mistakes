@@ -56,6 +56,8 @@ mod cli_lockfile;
 mod cli_lockfile2;
 #[path = "cli_markdown_reachability_depth_three.rs"]
 mod cli_markdown_reachability_depth_three;
+#[path = "cli_native_http_evidence.rs"]
+mod cli_native_http_evidence;
 #[path = "cli_proxy.rs"]
 mod cli_proxy;
 #[path = "cli_queries.rs"]
@@ -68,6 +70,8 @@ mod cli_server;
 mod cli_server_lang;
 #[path = "cli_skill.rs"]
 mod cli_skill;
+#[path = "cli_ts_resolution_followups.rs"]
+mod cli_ts_resolution_followups;
 #[path = "cli_ts_resolution_symbols.rs"]
 mod cli_ts_resolution_symbols;
 #[path = "cli_typescript_paths_precedence.rs"]

@@ -99,8 +99,8 @@ impl DynamodbAccessSafetyOptions {
     pub fn validate(&self) -> Result<()> {
         for lang in &self.languages {
             anyhow::ensure!(
-                matches!(lang.as_str(), "rust" | "typescript"),
-                "unknown DynamoDB analysis language `{lang}`; expected `rust` or `typescript`"
+                matches!(lang.as_str(), "rust" | "typescript" | "go"),
+                "unknown DynamoDB analysis language `{lang}`; expected `rust`, `go` or `typescript`"
             );
         }
         anyhow::ensure!(
@@ -146,6 +146,7 @@ impl DynamodbAccessSafetyOptions {
 
     pub fn allows_language(&self, lang: DynamoLanguage) -> bool {
         let name = match lang {
+            DynamoLanguage::Go => "go",
             DynamoLanguage::Rust => "rust",
             DynamoLanguage::TypeScript => "typescript",
         };

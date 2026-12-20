@@ -30,7 +30,13 @@ fn package_json_registry_only_json_matches_snapshot() {
             ("all_dep_fields", fixture("all-dep-fields"), empty.clone()),
             ("finding_message", fixture("finding-message"), empty.clone()),
             ("pass", fixture("pass"), empty.clone()),
-            ("fail", fixture("fail"), empty),
+            ("fail", fixture("fail"), empty.clone()),
+            (
+                "bun_catalogs_pass",
+                fixture("bun-catalogs-pass"),
+                empty.clone(),
+            ),
+            ("bun_catalogs_fail", fixture("bun-catalogs-fail"), empty),
             (
                 "lockfile_tarball",
                 fixture("lockfile-tarball"),
@@ -106,6 +112,11 @@ fn package_json_registry_only_json_matches_snapshot() {
                 "web_only_ignore",
                 fixture("project-lockfile-scope"),
                 config("web-ignore.yml"),
+            ),
+            (
+                "unused_admin_exclusion_without_lockfile_check",
+                fixture("project-lockfile-scope"),
+                config("no-lockfile-excluded.yml"),
             ),
             (
                 "excluded_admin_report",

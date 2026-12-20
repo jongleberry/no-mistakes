@@ -78,7 +78,9 @@ fn parse_php_file(
         declaration_lines,
         references: extract_named(&text, php_use_re()),
         route_handlers: http::extract_php_routes(&text, laravel, symfony),
+        routes: Vec::new(),
         http_calls: super::http_clients::extract_php(&text),
+        http_call_facts: Vec::new(),
         queue_enqueues: if laravel {
             queue::extract_laravel_dispatches(&text)
         } else if symfony {
@@ -88,6 +90,7 @@ fn parse_php_file(
         },
         queue_workers,
         mods: Vec::new(),
+        ..Default::default()
     })
 }
 

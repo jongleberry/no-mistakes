@@ -1,0 +1,116 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "migration": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "migrations/001.sql",
+          "line": 5,
+          "message": "migrations/001.sql:5: cannot verify postgres-lock-reason (SQL could not be parsed completely). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "FOR child IN",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "migrations/002.sql",
+          "line": 5,
+          "message": "migrations/002.sql:5: cannot verify postgres-lock-reason (SQL could not be parsed completely). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "FOR child IN",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "migrations/003.sql",
+          "line": 1,
+          "message": "migrations/003.sql:1: cannot verify postgres-lock-reason (stored routine body could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "CREATE FUNCTION keep_item() RETURNS void LANGUAGE plpgsql AS $$",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/001.sql",
+          "line": 16,
+          "message": "migrations/001.sql:16: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "SELECT 1 FROM t WHERE id = NEW.t_id FOR UPDATE;",
+          "target": "for-update"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 16,
+          "message": "new PostgreSQL lock site (for-update, e8f59bae9c46fb83b74b22d41a891334#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "SELECT 1 FROM t WHERE id = NEW.t_id FOR UPDATE;",
+          "target": "for-update"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 24,
+          "message": "new PostgreSQL lock site (for-no-key-update, f6a7c3b9273413d576f044fe10754f13#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "SELECT id FROM t FOR NO KEY UPDATE;",
+          "target": "for-no-key-update"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 30,
+          "message": "new PostgreSQL lock site (for-key-share, 0a673f588113e2131dae625944682d15#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "SELECT id FROM t FOR KEY SHARE;",
+          "target": "for-key-share"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 5,
+          "message": "unanalyzed PostgreSQL lock inputs grew (SQL could not be parsed completely: 1 current, 0 baselined). Make the configured SQL or helper call statically analyzable or record the reviewed count in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "FOR child IN",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "migrations/002.sql",
+          "line": 5,
+          "message": "unanalyzed PostgreSQL lock inputs grew (SQL could not be parsed completely: 1 current, 0 baselined). Make the configured SQL or helper call statically analyzable or record the reviewed count in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "FOR child IN",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "migrations/003.sql",
+          "line": 1,
+          "message": "unanalyzed PostgreSQL lock inputs grew (stored routine body could not be resolved: 1 current, 0 baselined). Make the configured SQL or helper call statically analyzable or record the reviewed count in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "CREATE FUNCTION keep_item() RETURNS void LANGUAGE plpgsql AS $$",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "migrations/003.sql",
+          "line": 5,
+          "message": "new PostgreSQL lock site (for-share, d6774d5e27ef2845e72e094023267cad#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "PERFORM id FROM t FOR SHARE;",
+          "target": "for-share"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-inventory",
+            "postgres-lock-reason"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

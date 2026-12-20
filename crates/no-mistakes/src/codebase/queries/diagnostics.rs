@@ -61,6 +61,24 @@ impl QueryDiagnostics {
         self.partial
     }
 
+    pub(crate) fn record_incomplete_cjs_exports(&mut self, file: &Path, root: &Path) {
+        let rel = rel_str(file, root);
+        if self
+            .incomplete_files
+            .iter()
+            .any(|entry| entry.file == rel && entry.reason == "incomplete-cjs-exports")
+        {
+            return;
+        }
+        self.incomplete_files.push(QueryIncompleteFile {
+            file: rel,
+            reason: "incomplete-cjs-exports",
+            message: INCOMPLETE_CJS_EXPORTS_MESSAGE.into(),
+        });
+        self.incomplete_files.sort_by(|a, b| a.file.cmp(&b.file));
+        self.partial = true;
+    }
+
     pub(crate) fn write_human(&self, w: &mut dyn Write) -> io::Result<()> {
         if self.partial {
             writeln!(w, "Partial analysis: references may be missing.")?;
@@ -104,8 +122,21 @@ fn incomplete_reason(facts: Option<&TsFileFacts>) -> Option<(&'static str, Strin
                 .into(),
         ));
     }
+    if facts
+        .symbols
+        .as_deref()
+        .is_some_and(|symbols| symbols.incomplete_cjs_exports)
+    {
+        return Some((
+            "incomplete-cjs-exports",
+            INCOMPLETE_CJS_EXPORTS_MESSAGE.into(),
+        ));
+    }
     None
 }
+
+const INCOMPLETE_CJS_EXPORTS_MESSAGE: &str =
+    "CommonJS export writes cannot be statically enumerated; export and reverse results may be incomplete";
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;

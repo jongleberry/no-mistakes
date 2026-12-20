@@ -108,6 +108,11 @@ fn package_json_registry_only_json_matches_snapshot() {
                 config("web-ignore.yml"),
             ),
             (
+                "unused_admin_exclusion_without_lockfile_check",
+                fixture("project-lockfile-scope"),
+                config("no-lockfile-excluded.yml"),
+            ),
+            (
                 "excluded_admin_report",
                 fixture("project-lockfile-scope"),
                 config("excluded-report.yml"),

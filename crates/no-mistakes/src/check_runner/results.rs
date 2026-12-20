@@ -1,6 +1,6 @@
 use crate::check_parallel::DomainResults;
 use anyhow::Result;
-use no_mistakes::codebase::rules::RuleFinding;
+use no_mistakes::codebase::rules::{allow_audit::unused_exclusions, RuleFinding};
 use no_mistakes::config::v2::DisableDirectivePolicy;
 pub(crate) mod advisories;
 mod partial;
@@ -52,6 +52,11 @@ pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> 
         mut filesystem_rules,
     } = completed;
     let react_suppression_targets = react.react_suppression_targets.as_slice();
+    if session.check_failures().is_empty() {
+        rules
+            .findings
+            .extend(unused_exclusions(root, config, sources, session)?);
+    }
     let rule_suppression_sources = rules.suppression_sources.as_slice();
     let audit_directives = config.audits_disable_directives();
     let retain_suppression =

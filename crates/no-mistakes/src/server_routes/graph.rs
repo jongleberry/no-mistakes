@@ -76,7 +76,12 @@ pub fn analyze_project_with_prepared_indexed(
 fn analyze_project_with_prepared_inner<T>(
     prepared: &PreparedServerAnalysis,
     filters: &[String],
-    builder: impl FnOnce(&PreparedServerAnalysis, &HashMap<PathBuf, FileFacts>, &[PathBuf]) -> T,
+    builder: impl FnOnce(
+        &PreparedServerAnalysis,
+        &HashMap<PathBuf, FileFacts>,
+        &HashMap<PathBuf, Vec<crate::codebase::lang_frontends::NativeHttpCallFact>>,
+        &[PathBuf],
+    ) -> T,
 ) -> anyhow::Result<T> {
     let root = &prepared.root;
     let config_route_filter = prepared
@@ -113,9 +118,15 @@ fn analyze_project_with_prepared_inner<T>(
             }
         }
     }
-    crate::server_routes::lang::merge_language_route_facts(prepared, &mut facts, filter.as_ref());
+    let mut native_calls = HashMap::new();
+    crate::server_routes::lang::merge_language_route_facts_with_calls(
+        prepared,
+        &mut facts,
+        Some(&mut native_calls),
+        filter.as_ref(),
+    );
     crate::server_routes::remix::merge_remix_route_facts(prepared, &mut facts, filter.as_ref());
-    Ok(builder(prepared, &facts, &client_paths))
+    Ok(builder(prepared, &facts, &native_calls, &client_paths))
 }
 
 include!("graph_route_defs.rs");

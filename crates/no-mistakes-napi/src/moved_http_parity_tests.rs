@@ -172,3 +172,5 @@ fn server_edge_filters_exclude_unselected_language_client_sources() {
         .collect();
     assert_eq!(clients, ["go/client.go"], "{edges:?}");
 }
+
+mod native_evidence;

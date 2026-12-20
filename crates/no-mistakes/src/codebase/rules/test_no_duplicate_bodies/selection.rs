@@ -34,6 +34,11 @@ impl ApplicationSelection {
     }
 }
 
+pub(super) fn is_duplicate_body_source(path: &Path) -> bool {
+    super::super::complexity::is_ts_source(path)
+        || no_mistakes_rules_testing::test_no_duplicate_bodies::native::is_native_test_source(path)
+}
+
 impl TestBodySelection {
     pub fn prepare(
         root: &Path,
@@ -79,7 +84,7 @@ impl TestBodySelection {
                         rule,
                         files,
                         sources,
-                        snapshot.map(|view| (view, &mut nested)),
+                        snapshot.map(|view| (view, Purpose::Execute(&mut nested))),
                     )?,
                 })
             })
@@ -106,18 +111,30 @@ impl TestBodySelection {
     }
 
     pub fn configure_plan(self: &Arc<Self>, plan: &mut CheckFactPlan) {
-        plan.test_body_paths = Arc::clone(&self.paths);
+        // Oxc token collection only consumes JS/TS files; native files are parsed via syn/tree-sitter.
+        plan.test_body_paths = Arc::new(
+            self.paths
+                .iter()
+                .filter(|path| super::super::complexity::is_ts_source(path))
+                .cloned()
+                .collect(),
+        );
         plan.test_body_selection = (!self.applications.is_empty()).then(|| Arc::clone(self));
     }
 }
 
-pub(super) fn selected(
+pub(in crate::codebase::rules) enum Purpose<'a> {
+    Execute(&'a mut BTreeSet<PathBuf>),
+    Audit,
+}
+
+pub(in crate::codebase::rules) fn selected(
     root: &Path,
     config: &NoMistakesConfig,
     rule: &RuleDef,
     files: &[PathBuf],
     sources: &SourceStore,
-    scope: Option<(&VisiblePathSnapshot, &mut BTreeSet<PathBuf>)>,
+    scope: Option<(&VisiblePathSnapshot, Purpose<'_>)>,
 ) -> Result<Vec<PathBuf>> {
     anyhow::ensure!(
         !rule.include.is_empty(),
@@ -132,10 +149,10 @@ pub(super) fn selected(
         rule,
         files,
         sources,
-        super::super::complexity::is_ts_source,
+        is_duplicate_body_source,
         |roots, in_scope, paths| {
-            if let Some((snapshot, nested)) = scope {
-                literals::complete(root, rule, roots, in_scope, paths, snapshot, nested)?;
+            if let Some((snapshot, purpose)) = scope {
+                literals::complete(root, rule, roots, in_scope, paths, snapshot, purpose)?;
             }
             Ok(())
         },

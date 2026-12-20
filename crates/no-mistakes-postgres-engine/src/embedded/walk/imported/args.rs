@@ -6,7 +6,7 @@ use crate::embedded::helpers::{LiteralArg, SiteArg};
 use crate::embedded::EmbeddedSqlKind;
 use no_mistakes_ts_facts::syntax_helpers::byte_offset_to_line;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{CallExpression, Expression, ObjectPropertyKind, PropertyKey};
+use oxc_ast::ast::{BinaryOperator, CallExpression, Expression, ObjectPropertyKind, PropertyKey};
 
 /// Every argument must be a value the projection can reason about; at most one
 /// may be a SQL builder.
@@ -67,6 +67,18 @@ fn value(visitor: &ScopeVisitor<'_>, expression: &Expression<'_>, nested: bool) 
                 line: byte_offset_to_line(visitor.source, template.span.start as usize),
                 origin: template.span.start + 1,
             })
+        }
+        // Strict comparisons supply an unknown boolean. Keep both helper branches
+        // and require the same supported operands as other scalar arguments.
+        Expression::BinaryExpression(binary)
+            if matches!(
+                binary.operator,
+                BinaryOperator::StrictEquality | BinaryOperator::StrictInequality
+            ) =>
+        {
+            value(visitor, &binary.left, false)?;
+            value(visitor, &binary.right, false)?;
+            SiteArg::Scalar
         }
         Expression::NumericLiteral(_) => SiteArg::Scalar,
         Expression::BooleanLiteral(literal) => SiteArg::Bool(literal.value),

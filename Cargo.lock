@@ -1977,8 +1977,10 @@ dependencies = [
  "serde_yaml",
  "syn 3.0.10",
  "tempfile",
+ "toml",
  "tree-sitter",
  "tree-sitter-c-sharp",
+ "tree-sitter-go",
  "tree-sitter-swift",
 ]
 

@@ -8,6 +8,9 @@ pub(super) mod locations;
 mod partition;
 mod partition_sound;
 mod procedural;
+pub(super) fn routine_statements(items: Vec<LocatedStatement>) -> Vec<LocatedStatement> {
+    procedural::filter_body(items, false)
+}
 mod queries;
 mod query_locks;
 mod schema;

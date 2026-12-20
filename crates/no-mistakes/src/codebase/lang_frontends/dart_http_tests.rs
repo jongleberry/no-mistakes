@@ -1,4 +1,6 @@
-use super::extract_http_paths;
+fn extract_http_paths(source: &str) -> Vec<String> {
+    crate::codebase::lang_frontends::call_paths_from_facts(&super::extract_http_call_facts(source))
+}
 
 #[test]
 fn uri_parse_and_http_verbs_extract_absolute_paths() {
@@ -57,4 +59,14 @@ fn suffix_receivers_are_skipped() {
 #[test]
 fn query_slashes_on_hosted_urls_are_not_paths() {
     assert!(extract_http_paths(r#"Uri.parse("https://example.com?next=/api/users");"#).is_empty());
+}
+
+#[test]
+fn nested_uri_is_only_a_post() {
+    let calls = super::extract_http_call_facts(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/lang-frontends/http-client-boundaries/fixture/nested-request.dart.txt"
+    )));
+    assert_eq!(calls.len(), 1);
+    assert_eq!(calls[0].method, "POST");
 }

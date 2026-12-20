@@ -40,6 +40,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "earlier_untargeted": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".no-mistakes.yml",
+          "line": 14,
+          "message": "allow entry `a.yml#x` raised maxMinutes from 20 to 25; lower the limit, or justify the increase in a reviewed change",
+          "rule": "github-actions-job-timeouts",
+          "sourceLine": "- job: a.yml#x",
+          "target": "a.yml#x"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-job-timeouts"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "second_application": {
     "exitCode": 1,
     "report": {
@@ -52,6 +81,47 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".no-mistakes.yml",
           "line": 15,
+          "message": "allow entry `a.yml#x` raised maxMinutes from 20 to 25; lower the limit, or justify the increase in a reviewed change",
+          "rule": "github-actions-job-timeouts",
+          "sourceLine": "- job: a.yml#x",
+          "target": "a.yml#x"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-job-timeouts"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "swap": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "swap_raise": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".no-mistakes.yml",
+          "line": 18,
           "message": "allow entry `a.yml#x` raised maxMinutes from 20 to 25; lower the limit, or justify the increase in a reviewed change",
           "rule": "github-actions-job-timeouts",
           "sourceLine": "- job: a.yml#x",

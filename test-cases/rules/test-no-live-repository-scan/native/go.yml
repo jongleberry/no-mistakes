@@ -1,0 +1,8 @@
+version: 2
+rules:
+  - rule: test-no-live-repository-scan
+    scope: repository
+    include:
+      - scan_test.go
+    options:
+      language: go

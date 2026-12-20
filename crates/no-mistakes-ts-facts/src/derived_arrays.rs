@@ -37,6 +37,7 @@ const MAX_INVOCATIONS: usize = 65_536;
 
 pub struct Ctx<'a> {
     vals: &'a Vals,
+    projections: std::cell::RefCell<Vec<u32>>,
     reads: std::cell::RefCell<FxHashMap<u32, String>>,
     source: &'a str,
     /// Set when a result may hold an object of its root array.
@@ -46,6 +47,9 @@ pub struct Ctx<'a> {
 }
 
 impl<'a> Ctx<'a> {
+    pub fn take_projection_ends(&self) -> Vec<u32> {
+        self.projections.take()
+    }
     /// Module receivers reached during evaluation, excluding callback bindings.
     pub fn receiver_reads(self) -> impl Iterator<Item = (u32, String)> {
         self.reads.into_inner().into_iter()
@@ -53,6 +57,7 @@ impl<'a> Ctx<'a> {
     pub fn new(vals: &'a Vals, source: &'a str) -> Self {
         Self {
             vals,
+            projections: Default::default(),
             reads: Default::default(),
             source,
             shared: Default::default(),

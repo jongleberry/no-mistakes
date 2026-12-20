@@ -113,6 +113,10 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
         rules::test_reliability::options::validate_test_no_retries(rule.strict_rule_options()?)
             .map(drop)
     }),
+    (rules::test_no_skips::RULE_ID, |rule, _| {
+        let _: no_mistakes_rules_testing::test_no_skips::Options = rule.try_rule_options()?;
+        Ok(())
+    }),
     (rules::PLAYWRIGHT_NO_SERIAL, |rule, _| {
         rules::test_reliability::options::validate_playwright_no_serial(rule.strict_rule_options()?)
             .map(drop)

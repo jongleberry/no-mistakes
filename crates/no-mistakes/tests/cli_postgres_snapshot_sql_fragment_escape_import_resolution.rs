@@ -17,12 +17,12 @@ fn postgres_sql_fragment_escape_import_resolution_snapshot() {
     let report = &reports["imports"]["report"];
     let findings = report["rules"].as_array().expect("findings");
     assert_eq!(findings.len(), 3, "{findings:?}");
-    assert!(
+    assert_eq!(
         findings
             .iter()
             .filter(|finding| finding["file"] == "confirmed.ts")
-            .count()
-            == 2
+            .count(),
+        2
     );
     assert!(findings.iter().any(|finding| {
         finding["file"] == "require-consumer.cjs"

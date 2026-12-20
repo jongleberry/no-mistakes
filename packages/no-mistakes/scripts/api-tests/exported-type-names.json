@@ -668,6 +668,8 @@
   "TestNoLiveRepositoryScanRoot",
   "TestNoLiveRepositoryScanRuntimeAsset",
   "TestNoRetriesOptions",
+  "TestNoSkipsAllowKind",
+  "TestNoSkipsOptions",
   "TestPlan",
   "TestPlanFramework",
   "TestPlanGroup",

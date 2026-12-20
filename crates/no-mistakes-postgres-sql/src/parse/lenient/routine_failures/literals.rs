@@ -6,18 +6,17 @@ use sqlparser::tokenizer::{Location, Token, TokenWithSpan, Tokenizer};
 pub(super) struct Body {
     pub(super) start: Location,
     pub(super) sql: String,
-    origins: Vec<(usize, usize)>,
+    pub(super) origins: Vec<(usize, usize)>,
 }
 
 impl Body {
     pub(super) fn source_line(&self, line: usize, column: usize) -> usize {
-        let mut offset = 0;
-        for text in self.sql.split_inclusive('\n').take(line.saturating_sub(1)) {
-            offset += text.chars().count();
-        }
-        offset += column.saturating_sub(1);
-        let index = self.origins.partition_point(|origin| origin.0 <= offset);
-        self.origins[index - 1].1
+        crate::lock_inventory::InventoryLockFact::source_line(
+            &self.sql,
+            &self.origins,
+            line,
+            column,
+        )
     }
 
     fn append(&mut self, token: &TokenWithSpan, value: &str, source_lines: &[&str], escape: char) {

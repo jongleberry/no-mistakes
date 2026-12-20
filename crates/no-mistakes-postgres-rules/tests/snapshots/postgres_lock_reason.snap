@@ -1383,7 +1383,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "local-origin": {
     "exitCode": 0,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": ".no-mistakes.yml",
+          "import": "postgres-lock-reason",
+          "line": 6,
+          "message": "stale postgres-lock-reason exclude entry `**/*.test.ts` matched no visible file; remove the unused glob",
+          "rule": "unused-allow-entry",
+          "sourceLine": "exclude: [\"**/*.test.ts\"]",
+          "target": "**/*.test.ts"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
@@ -1548,7 +1558,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 5,
           "message": "sql/broken.sql:5: cannot verify postgres-lock-reason (stored routine body could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
           "rule": "postgres-lock-reason",
-          "sourceLine": "CREATE FUNCTION reserve_job() RETURNS bigint LANGUAGE sql AS $body$",
+          "sourceLine": "CREATE FUNCTION reserve_job() RETURNS bigint LANGUAGE plpgsql AS $body$",
           "target": "unanalyzable"
         },
         {
@@ -1610,7 +1620,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 5,
           "message": "sql/broken.sql:5: cannot verify postgres-lock-reason (stored routine body could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
           "rule": "postgres-lock-reason",
-          "sourceLine": "CREATE FUNCTION reserve_job() RETURNS bigint LANGUAGE sql AS $body$",
+          "sourceLine": "CREATE FUNCTION reserve_job() RETURNS bigint LANGUAGE plpgsql AS $body$",
           "target": "unanalyzable"
         },
         {

@@ -1,0 +1,332 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "csharp": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "ScanTests.cs",
+          "line": 20,
+          "message": "unresolved root: `Directory.GetFiles` enumerates a directory whose root cannot be proven bounded. Pass a fixture path or an owned temporary directory.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "Directory.GetFiles(unknownRoot);",
+          "target": "unresolved root"
+        },
+        {
+          "file": "ScanTests.cs",
+          "line": 30,
+          "message": "unresolved root: `Directory.GetFiles` enumerates a directory whose root cannot be proven bounded. Pass a fixture path or an owned temporary directory.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "Directory.GetFiles(root);",
+          "target": "unresolved root"
+        },
+        {
+          "file": "ScanTests.cs",
+          "line": 36,
+          "message": "unresolved root: `Directory.GetFiles` enumerates a directory whose root cannot be proven bounded. Pass a fixture path or an owned temporary directory.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "Directory.GetFiles(fixture.GetCurrentDirectory());",
+          "target": "unresolved root"
+        },
+        {
+          "file": "ScanTests.cs",
+          "line": 37,
+          "message": "unresolved root: `Directory.GetFiles` enumerates a directory whose root cannot be proven bounded. Pass a fixture path or an owned temporary directory.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "Directory.GetFiles(fixture.GetTempPath());",
+          "target": "unresolved root"
+        },
+        {
+          "file": "ScanTests.cs",
+          "line": 38,
+          "message": "unresolved root: `Directory.GetFiles` enumerates a directory whose root cannot be proven bounded. Pass a fixture path or an owned temporary directory.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "Directory.GetFiles(fixture.CreateTempSubdirectory().FullName);",
+          "target": "unresolved root"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "ScanTests.cs",
+          "line": 14,
+          "message": "`Directory.GetFiles` enumerates live repository path (Environment.CurrentDirectory). Use a bounded fixture directory or an owned temporary directory instead.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "Directory.GetFiles(Environment.CurrentDirectory);",
+          "target": "Directory.GetFiles"
+        },
+        {
+          "file": "ScanTests.cs",
+          "line": 15,
+          "message": "`Directory.GetFiles` enumerates live repository path (Path.GetTempPath). Use a bounded fixture directory or an owned temporary directory instead.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "Directory.GetFiles(Path.GetTempPath());",
+          "target": "Directory.GetFiles"
+        },
+        {
+          "file": "ScanTests.cs",
+          "line": 19,
+          "message": "`Directory.GetFiles` enumerates live repository path (path literal). Use a bounded fixture directory or an owned temporary directory instead.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "Directory.GetFiles(Path.Combine(\"fixtures\", \"..\", \"src\"));",
+          "target": "Directory.GetFiles"
+        },
+        {
+          "file": "ScanTests.cs",
+          "line": 28,
+          "message": "`Directory.GetFiles` enumerates live repository path (Environment.CurrentDirectory). Use a bounded fixture directory or an owned temporary directory instead.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "Directory.GetFiles(root);",
+          "target": "Directory.GetFiles"
+        },
+        {
+          "file": "ScanTests.cs",
+          "line": 39,
+          "message": "`Directory.GetFiles` enumerates live repository path (Directory.GetCurrentDirectory). Use a bounded fixture directory or an owned temporary directory instead.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "Directory.GetFiles(System.IO.Directory.GetCurrentDirectory());",
+          "target": "Directory.GetFiles"
+        },
+        {
+          "file": "ScanTests.cs",
+          "line": 40,
+          "message": "`Directory.GetFiles` enumerates live repository path (Path.GetTempPath). Use a bounded fixture directory or an owned temporary directory instead.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "Directory.GetFiles(System.IO.Path.GetTempPath());",
+          "target": "Directory.GetFiles"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-live-repository-scan"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "go": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "scan_test.go",
+          "line": 21,
+          "message": "unresolved root: `os.ReadDir` enumerates a directory whose root cannot be proven bounded. Pass a fixture path or an owned temporary directory.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "_, _ = os.ReadDir(os.Getenv(\"SCAN_ROOT\"))",
+          "target": "unresolved root"
+        },
+        {
+          "file": "scan_test.go",
+          "line": 33,
+          "message": "unresolved root: `os.ReadDir` enumerates a directory whose root cannot be proven bounded. Pass a fixture path or an owned temporary directory.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "os.ReadDir(root)",
+          "target": "unresolved root"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "scan_test.go",
+          "line": 15,
+          "message": "`os.ReadDir` enumerates live repository path (relative live path). Use a bounded fixture directory or an owned temporary directory instead.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "_, _ = os.ReadDir(\".\")",
+          "target": "os.ReadDir"
+        },
+        {
+          "file": "scan_test.go",
+          "line": 16,
+          "message": "`os.ReadDir` enumerates live repository path (os.TempDir). Use a bounded fixture directory or an owned temporary directory instead.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "_, _ = os.ReadDir(os.TempDir())",
+          "target": "os.ReadDir"
+        },
+        {
+          "file": "scan_test.go",
+          "line": 20,
+          "message": "`filepath.Glob` enumerates live repository path (relative live path). Use a bounded fixture directory or an owned temporary directory instead.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "_, _ = filepath.Glob(\"fixtures/../src/*.go\")",
+          "target": "filepath.Glob"
+        },
+        {
+          "file": "scan_test.go",
+          "line": 30,
+          "message": "`os.ReadDir` enumerates live repository path (relative live path). Use a bounded fixture directory or an owned temporary directory instead.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "os.ReadDir(root)",
+          "target": "os.ReadDir"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-live-repository-scan"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "go_report": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "scan_test.go",
+          "line": 15,
+          "message": "`os.ReadDir` enumerates live repository path (relative live path). Use a bounded fixture directory or an owned temporary directory instead.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "_, _ = os.ReadDir(\".\")",
+          "target": "os.ReadDir"
+        },
+        {
+          "file": "scan_test.go",
+          "line": 16,
+          "message": "`os.ReadDir` enumerates live repository path (os.TempDir). Use a bounded fixture directory or an owned temporary directory instead.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "_, _ = os.ReadDir(os.TempDir())",
+          "target": "os.ReadDir"
+        },
+        {
+          "file": "scan_test.go",
+          "line": 20,
+          "message": "`filepath.Glob` enumerates live repository path (relative live path). Use a bounded fixture directory or an owned temporary directory instead.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "_, _ = filepath.Glob(\"fixtures/../src/*.go\")",
+          "target": "filepath.Glob"
+        },
+        {
+          "file": "scan_test.go",
+          "line": 21,
+          "message": "unresolved root: `os.ReadDir` enumerates a directory whose root cannot be proven bounded. Pass a fixture path or an owned temporary directory.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "_, _ = os.ReadDir(os.Getenv(\"SCAN_ROOT\"))",
+          "target": "unresolved root"
+        },
+        {
+          "file": "scan_test.go",
+          "line": 30,
+          "message": "`os.ReadDir` enumerates live repository path (relative live path). Use a bounded fixture directory or an owned temporary directory instead.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "os.ReadDir(root)",
+          "target": "os.ReadDir"
+        },
+        {
+          "file": "scan_test.go",
+          "line": 33,
+          "message": "unresolved root: `os.ReadDir` enumerates a directory whose root cannot be proven bounded. Pass a fixture path or an owned temporary directory.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "os.ReadDir(root)",
+          "target": "unresolved root"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-live-repository-scan"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "swift": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "ScanTests.swift",
+          "line": 15,
+          "message": "unresolved root: `contentsOfDirectory` enumerates a directory whose root cannot be proven bounded. Pass a fixture path or an owned temporary directory.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "_ = try fm.contentsOfDirectory(atPath: unknownRoot)",
+          "target": "unresolved root"
+        },
+        {
+          "file": "ScanTests.swift",
+          "line": 24,
+          "message": "unresolved root: `contentsOfDirectory` enumerates a directory whose root cannot be proven bounded. Pass a fixture path or an owned temporary directory.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "_ = try fm.contentsOfDirectory(atPath: root)",
+          "target": "unresolved root"
+        },
+        {
+          "file": "ScanTests.swift",
+          "line": 26,
+          "message": "unresolved root: `contentsOfDirectory` enumerates a directory whose root cannot be proven bounded. Pass a fixture path or an owned temporary directory.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "_ = try fm.contentsOfDirectory(atPath: \"\\(makeOwned().path)/out\")",
+          "target": "unresolved root"
+        },
+        {
+          "file": "ScanTests.swift",
+          "line": 27,
+          "message": "unresolved root: `contentsOfDirectory` enumerates a directory whose root cannot be proven bounded. Pass a fixture path or an owned temporary directory.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "_ = try fm.contentsOfDirectory(atPath: fm.temporaryDirectory.appendingPathComponent(\"\\(root)\").path)",
+          "target": "unresolved root"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "ScanTests.swift",
+          "line": 10,
+          "message": "`contentsOfDirectory` enumerates live repository path (currentDirectoryPath). Use a bounded fixture directory or an owned temporary directory instead.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "_ = try fm.contentsOfDirectory(atPath: fm.currentDirectoryPath)",
+          "target": "contentsOfDirectory"
+        },
+        {
+          "file": "ScanTests.swift",
+          "line": 11,
+          "message": "`contentsOfDirectory` enumerates live repository path (NSTemporaryDirectory). Use a bounded fixture directory or an owned temporary directory instead.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "_ = try fm.contentsOfDirectory(atPath: NSTemporaryDirectory())",
+          "target": "contentsOfDirectory"
+        },
+        {
+          "file": "ScanTests.swift",
+          "line": 22,
+          "message": "`contentsOfDirectory` enumerates live repository path (currentDirectoryPath). Use a bounded fixture directory or an owned temporary directory instead.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "_ = try fm.contentsOfDirectory(atPath: root)",
+          "target": "contentsOfDirectory"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-live-repository-scan"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

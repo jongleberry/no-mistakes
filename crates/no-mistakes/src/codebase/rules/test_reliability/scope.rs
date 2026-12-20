@@ -48,6 +48,16 @@ impl ConfigPaths {
                 .is_some_and(|parent| self.workflows.contains(parent))
     }
 
+    pub(crate) fn native(
+        &self,
+        path: &Path,
+        rule: &crate::config::v2::schema::RuleDef,
+    ) -> bool {
+        rule.rule == TEST_NO_RETRIES
+            && !rule.include.is_empty()
+            && no_mistakes_rules_testing::test_reliability::native::is_native_retry_source(path)
+    }
+
     pub(crate) fn source(
         &self,
         root: &Path,

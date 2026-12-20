@@ -4,6 +4,7 @@ use crate::codebase::lang_frontends::declaration_lines::{
 use std::path::Path;
 
 mod aliases;
+mod http;
 mod patterns;
 mod test_declarations;
 use patterns::{
@@ -33,8 +34,11 @@ pub(super) fn parse_swift_file_with_sources(
         declaration_lines,
         references: extract_references(&stripped),
         endpoint_paths: extract_endpoint_paths(&stripped),
+        http_call_facts: Vec::new(),
+        routes: Vec::new(),
         ..Default::default()
     };
+    http::collect(&source, &mut file);
     if test_target || source.contains("typealias") {
         file.is_support = test_declarations::collect(&source, &mut file, test_target);
     }

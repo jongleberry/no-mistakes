@@ -138,6 +138,10 @@ field line, or on the first item line for a `restore-keys` sequence. Forbidden p
 the `path` line, or on the first item line for a `path` sequence. Invalid YAML is reported
 at the parser location.
 Workflow or action bytes that are not UTF-8 are reported on the line of the first invalid byte.
+A scalar alias in `with.key` or `with.restore-keys` carries the anchored text.
+The rule checks that text at the alias use, so a shared cache key can satisfy
+the lockfile policy and a shared restore prefix still faces the restore policy.
+
 Anchors, aliases, and other shapes whose cache steps cannot be aligned to ordinary block locations
 produce one finding on line 1 when a configured `caches` or `forbiddenPaths` path is involved, and
 are not partially judged. In particular, a cache step whose `with.path` uses a YAML alias (`*alias`)

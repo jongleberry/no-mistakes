@@ -21,7 +21,9 @@ fragments, so moving or splitting an application between files does not hide
 a raise: a named application is compared with the application of that name at
 the merge base wherever it was declared then. Names of these rows must be unique, so a
 duplicate fails config load instead of matching the wrong application. A missing base or an unreadable
-base config fails the run before findings.
+base config fails the run before findings. For an explicit config symlink,
+Git follows the link as committed at the merge base, so changing its target
+cannot hide a raised cap.
 
 With `rejectStepExceedingJob`, the rule also reports a step whose literal
 timeout exceeds its job timeout. With `rejectJobAtOrAboveStepSum`, it reports a

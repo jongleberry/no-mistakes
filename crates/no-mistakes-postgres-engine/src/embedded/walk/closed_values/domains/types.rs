@@ -44,6 +44,7 @@ impl ScopeVisitor<'_> {
             projection
         } else {
             let Some(values) = self.identifier_strings(ty) else {
+                self.defer_binding(id, ty);
                 return;
             };
             let count = values.len();

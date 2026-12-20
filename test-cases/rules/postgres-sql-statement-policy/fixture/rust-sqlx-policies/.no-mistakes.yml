@@ -1,0 +1,21 @@
+effort: max
+rules:
+  - rule: postgres-sql-statement-policy
+    scope: repository
+    options:
+      importSpecifier: sqlx
+      executorNames: [query]
+      unanalyzableSql: advise
+      include: ['src/**/*.rs']
+      bannedStatements: [TRUNCATE]
+  - rule: postgres-required-predicates
+    scope: repository
+    options:
+      importSpecifier: sqlx
+      executorNames: [query]
+      unanalyzableSql: advise
+      include: ['src/**/*.rs']
+      schemaCatalogPath: schema.json
+      relations:
+        - table: accounts
+          requireColumns: [id]

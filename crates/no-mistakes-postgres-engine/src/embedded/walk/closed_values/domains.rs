@@ -15,14 +15,17 @@ use std::sync::Arc;
 mod arrays;
 mod assigned;
 mod column;
+pub(in crate::embedded::walk) mod deferred;
 mod derived;
 mod destructure;
 pub(super) mod export_trust;
 mod filtered;
+mod filters;
 mod find;
 pub mod imported;
 mod key_guards;
 mod missing;
+mod pending_find;
 mod refine;
 mod rows;
 mod types;
@@ -56,7 +59,8 @@ pub(in crate::embedded::walk) struct Domains {
     trust_exports: bool,
     stable_locals: FxHashSet<u32>,
     filtered: FxHashMap<String, Vec<String>>,
-    pub(super) imported: imported::ImportedLiterals,
+    deferred: deferred::Deferred,
+    import_names: FxHashSet<String>,
     arrays: FxHashMap<String, Arc<Rows>>,
     frames: Vec<FxHashMap<String, Domain>>,
     // Narrowed key domains apply only after the guard that proves them. The
@@ -74,10 +78,14 @@ pub(in crate::embedded::walk) struct Domains {
 }
 impl Domains {
     pub(super) fn push(&mut self) {
+        self.deferred.aliases.push(Default::default());
+        self.deferred.bindings.push(Default::default());
         self.frames.push(Default::default());
         self.missing.push(Default::default());
     }
     pub(super) fn pop(&mut self) {
+        self.deferred.aliases.pop();
+        self.deferred.bindings.pop();
         self.frames.pop();
         self.missing.pop();
         // The scope index is reused by the next sibling, so its refinements go with it.

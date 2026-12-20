@@ -460,3 +460,10 @@ fn materialized_view_review_regressions_match_snapshot() {
         .iter()
         .all(|finding| finding["file"] == "migrations/003_current.sql"));
 }
+
+#[test]
+fn project_exclusions_check_json_snapshot() {
+    let root =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../test-cases/check/project-exclusions");
+    assert_saved_fixture("project_exclusions", &[("shared", root, PathBuf::new())]);
+}

@@ -9,7 +9,9 @@ use no_mistakes_ts_facts::derived_arrays::{expression_values, Val};
 use oxc_ast::ast::{CallExpression, VariableDeclarator};
 
 /// Unexported, unannotated top-level consts, the only ones considered.
-fn consts<'p, 'a>(program: &'p Program<'a>) -> impl Iterator<Item = &'p VariableDeclarator<'a>> {
+pub(super) fn consts<'p, 'a>(
+    program: &'p Program<'a>,
+) -> impl Iterator<Item = &'p VariableDeclarator<'a>> {
     program
         .body
         .iter()
@@ -35,7 +37,7 @@ fn sees_only_elements(call: &CallExpression<'_>) -> bool {
 }
 
 /// The list a chain of only `.filter` calls starts from.
-fn root<'p>(mut expr: &'p Expression<'_>) -> Option<&'p str> {
+pub(super) fn root<'p>(mut expr: &'p Expression<'_>) -> Option<&'p str> {
     let mut filtered = false;
     while let Expression::CallExpression(call) = unwrap_ts_wrappers(expr) {
         let Expression::StaticMemberExpression(member) = unwrap_ts_wrappers(&call.callee) else {

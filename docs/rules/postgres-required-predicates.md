@@ -2,6 +2,9 @@
 
 ## Why and when
 
+Configured Rust SQLx literals use the same statement checks as SQL files.
+Dynamic SQL and unrelated functions named `query` cannot establish a violation.
+
 Use this rule when some relations are unsafe to scan unbound (deleted rows,
 unpublished rows, a required tenant column, or a partition key the planner
 must see) and every SELECT, UPDATE, DELETE, and INSERT…SELECT must constrain

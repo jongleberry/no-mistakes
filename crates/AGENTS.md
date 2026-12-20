@@ -35,8 +35,6 @@ The public check, query, N-API, or integration runner owns one request-scoped
 prepare the visible-file inventory, `SourceStore`, resolver/catalog, fact map,
 workspace data, and canonical graph once. Lower layers borrow those inputs;
 never open an independent source/read/parse/resolution or graph pipeline.
-Sole exception: `relative_scope/imported_literals.rs` re-parses an importing file
-that another module's literals resolve ([#8037](https://github.com/jongleberry/no-mistakes/issues/8037)).
 
 `SourceStore` owns physical I/O for the request. Every source consumer uses
 the supplied store, including supplemental normalized paths, memoizing source

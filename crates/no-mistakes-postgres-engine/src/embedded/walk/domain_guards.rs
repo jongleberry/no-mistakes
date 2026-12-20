@@ -7,7 +7,7 @@ use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{BinaryOperator, Expression, Statement, UnaryOperator};
 use oxc_ast_visit::Visit;
 
-#[derive(Clone)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) struct DomainGuard {
     pub(super) domain: u32,
     pub(super) key: String,
@@ -16,6 +16,12 @@ pub(super) struct DomainGuard {
     pub(super) include: bool,
     /// A surviving key check proves only the tested projection at runtime.
     pub(super) runtime_proof: bool,
+}
+
+impl DomainGuard {
+    pub(super) fn accepts(&self, value: Option<&String>) -> bool {
+        value.is_some_and(|v| self.literals.contains(v)) == self.include
+    }
 }
 
 impl<'ast> ScopeVisitor<'ast> {

@@ -1,0 +1,130 @@
+//! A guarded find selects rows before projecting a field. All fields of the
+//! same result share the binding id, so paired columns cannot cross rows.
+use super::{
+    deferred::List, imported::ImportKind, BindingIdentifier, DomainGuard, Expression, ScopeVisitor,
+    Statement,
+};
+use std::collections::{BTreeMap, BTreeSet};
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(in crate::embedded::walk) struct Find {
+    field: String,
+    keys: Option<Vec<String>>,
+    after: u32,
+    projection: String,
+}
+
+impl Find {
+    pub(super) fn resolve(
+        &self,
+        rows: &[BTreeMap<String, String>],
+        guards: &[DomainGuard],
+    ) -> Option<Vec<String>> {
+        let mut seen = BTreeSet::new();
+        let mut matches = Vec::new();
+        for row in rows {
+            let value = row.get(&self.field)?;
+            if self.keys.as_ref().is_none_or(|keys| keys.contains(value)) && seen.insert(value) {
+                matches.push(row);
+            }
+        }
+        if matches.is_empty() {
+            return None;
+        }
+        super::column::survivors(&matches, |row| {
+            guards.iter().all(|g| g.accepts(row.get(&g.key)))
+        })
+        .into_iter()
+        .map(|row| row.get(&self.projection).cloned())
+        .collect()
+    }
+}
+
+impl ScopeVisitor<'_> {
+    // The local array use scan can be skipped when no local list exists.
+    pub(in crate::embedded::walk) fn record_find_guards(&mut self, statements: &[Statement<'_>]) {
+        let domains = &mut self.literal_objects.closed.domains;
+        for pair in statements.windows(2) {
+            if let Some((id, _, after)) = super::find::guard(&pair[0], &pair[1]) {
+                domains.guards.insert(id, after);
+            }
+        }
+    }
+
+    pub(super) fn defer_find(
+        &mut self,
+        id: &BindingIdentifier<'_>,
+        name: &str,
+        field: &str,
+        keys: Option<Vec<String>>,
+        after: u32,
+    ) {
+        if !self.domains().import_names.contains(name)
+            || self.domain_scope(name).is_some_and(|scope| scope != 0)
+        {
+            return;
+        }
+        let list = List {
+            name: name.to_owned(),
+            kind: ImportKind::Find,
+            guards: vec![],
+            predicates: vec![],
+            find: Some(Find {
+                field: field.to_owned(),
+                keys,
+                after,
+                projection: String::new(),
+            }),
+        };
+        if let Some(frame) = self
+            .literal_objects
+            .closed
+            .domains
+            .deferred
+            .bindings
+            .last_mut()
+        {
+            frame.insert(id.name.to_string(), (id.span.start, list));
+        }
+    }
+
+    fn pending_projection<'a>(&self, expr: &'a Expression<'_>) -> Option<(u32, &List, &'a str)> {
+        let (id, field, scope) = self.domain_subject(expr)?;
+        let (binding, list) = self
+            .domains()
+            .deferred
+            .bindings
+            .get(scope)?
+            .get(id.name.as_str())?;
+        match &list.find {
+            Some(find) if id.span.start < find.after => return None,
+            None if field.is_some() => return None,
+            _ => {}
+        }
+        Some((*binding, list, field.unwrap_or("")))
+    }
+
+    pub(super) fn deferred_target(&self, expr: &Expression<'_>) -> Option<(u32, String)> {
+        let (id, _, key) = self.pending_projection(expr)?;
+        Some((id, key.to_owned()))
+    }
+
+    pub(in crate::embedded::walk) fn deferred_column(
+        &self,
+        expr: &Expression<'_>,
+    ) -> Option<(u32, List)> {
+        let (id, list, field) = self.pending_projection(expr)?;
+        let mut column = list.clone();
+        if let Some(find) = &mut column.find {
+            find.projection = field.to_owned();
+        }
+        column.guards.extend(
+            self.domains()
+                .domain_guards
+                .iter()
+                .filter(|g| g.domain == id)
+                .cloned(),
+        );
+        Some((id, column))
+    }
+}

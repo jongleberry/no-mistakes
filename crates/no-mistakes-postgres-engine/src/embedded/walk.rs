@@ -33,6 +33,7 @@ mod syntax;
 mod undeclared;
 mod undeclared_receivers;
 mod variants;
+pub use variants::template::identifiers::Template;
 mod visitor;
 mod visitor_hooks;
 pub use closed_values::domains::imported::{

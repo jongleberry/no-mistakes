@@ -111,3 +111,16 @@ fn server_contracts_napi_honors_roots_scope() {
         .any(|row| row["route"] == "/api/v1/search"));
     assert!(value["clientRefs"].as_array().unwrap().is_empty());
 }
+
+#[test]
+fn nestjs_query_contract_reports_only_the_unknown_key() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/ast-snippets/server-routes/fixture/nest-query");
+    let output = crate::server_contracts_json_impl(crate::options::test_json_arg(
+        json!({ "root": root }).to_string(),
+    ))
+    .unwrap();
+    let report: Value = serde_json::from_str(&output).unwrap();
+    assert_eq!(report["routes"][0]["queryParams"], json!(["axis", "tone"]));
+    assert_eq!(report["mismatches"][0]["missingParams"], json!(["typo"]));
+}

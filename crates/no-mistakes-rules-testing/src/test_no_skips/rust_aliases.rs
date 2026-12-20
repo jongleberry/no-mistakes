@@ -79,6 +79,10 @@ impl ModuleUseIndex {
             .and_then(|bindings| bindings.get(head))
         {
             for (index, (target, exported)) in alternatives.iter().enumerate() {
+                // A direct import such as `use tokio;` leaves the attribute path unchanged.
+                if target.as_slice() == std::slice::from_ref(head) {
+                    continue;
+                }
                 if !require_exported || *exported || caller_mod.starts_with(current_mod) {
                     shadowed = true;
                     if seen_bindings.insert((current_mod.to_vec(), head.clone(), index)) {

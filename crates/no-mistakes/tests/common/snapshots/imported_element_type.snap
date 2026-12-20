@@ -357,6 +357,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "paired.mts",
+          "line": 5,
+          "message": "paired.mts:5: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (kind = 'beta')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return read(`SELECT ${kind}_id FROM ${kind}_records ${kind === 'beta' ? 'OFFSET 1' : 'LIMIT 1'}`)",
+          "target": "offset"
+        },
+        {
+          "file": "paired.mts",
+          "line": 9,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return read(`SELECT id FROM ${kind}_records LIMIT 1`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "paired.mts",
+          "line": 9,
+          "message": "paired.mts:9: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return read(`SELECT id FROM ${kind}_records LIMIT 1`)",
+          "target": "unanalyzable"
+        },
+        {
           "file": "receiver-write.mts",
           "line": 11,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
@@ -479,7 +503,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "sqlSkippedStatements": {
-        "postgres-no-offset": 12
+        "postgres-no-offset": 13
       },
       "sqlVerdicts": [
         {
@@ -1008,6 +1032,58 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "index": 0
           },
           "evidence": "exhaustive-union",
+          "file": "paired.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            122,
+            212
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "paired.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-offset",
+          "span": [
+            122,
+            212
+          ],
+          "status": "violation",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
           "file": "queried-type.mts",
           "profile": {
             "executorFactoryNames": [],
@@ -1386,6 +1462,64 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "span": [
             270,
             465
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "paired.mts",
+          "knownPrefix": "SELECT id FROM sql_placeholder_1_records LIMIT 1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            285,
+            331
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "paired.mts",
+          "knownPrefix": "SELECT id FROM sql_placeholder_1_records LIMIT 1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            285,
+            331
           ],
           "status": "abstain",
           "subcheck": "offset"

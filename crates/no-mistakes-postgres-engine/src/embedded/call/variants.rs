@@ -166,6 +166,7 @@ impl EmbeddedSqlCall {
                                 .recovered_placeholder_positions
                                 .clone(),
                             variants: vec![variant.clone()],
+                            deferred_template: None,
                             identifier_members: self
                                 .identifier_members
                                 .get(index)

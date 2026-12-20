@@ -1,12 +1,12 @@
 //! Literal lists and string types a file takes from another module.
 //!
 //! The walk sees one file, so it records which imported names could be closed
-//! sets. The request-wide projection resolves them and walks the file again.
+//! sets. The request-wide projection resolves them and fills deferred templates.
 use super::{Program, Row, Rows, ScopeVisitor, Statement};
 use crate::fx::FxHashMap;
-use no_mistakes_ts_facts::derived_arrays::{Val, Vals};
-use oxc_ast::ast::{ImportDeclarationSpecifier, TSTypeName, TSTypeQueryExprName};
-use oxc_ast_visit::{walk, Visit};
+
+use oxc_ast::ast::ImportDeclarationSpecifier;
+
 mod exported;
 pub use exported::{ExportedLiterals, ModuleLiterals};
 
@@ -51,43 +51,32 @@ impl ImportedLiterals {
         self.types.is_empty() && self.queries.is_empty() && self.lists.is_empty()
     }
 
-    pub(super) fn has_lists(&self) -> bool {
-        !self.lists.is_empty()
+    pub(super) fn get(&self, name: &str, kind: ImportKind) -> Option<&Vec<String>> {
+        match kind {
+            ImportKind::Type => &self.types,
+            ImportKind::Query => &self.queries,
+            ImportKind::Filter => &self.lists,
+        }
+        .get(name)
     }
-
-    pub(super) fn list_values(&self) -> Vals {
-        self.lists
-            .iter()
-            .map(|(name, values)| {
-                let values = values.iter().cloned().map(Val::Str).collect();
-                (name.clone(), values)
-            })
-            .collect()
+}
+impl ScopeVisitor<'_> {
+    pub(in crate::embedded::walk) fn record_named_import(&mut self, name: &str) {
+        let domains = &mut self.literal_objects.closed.domains;
+        domains.import_names.insert(name.to_owned());
+        domains.note_alias(
+            name,
+            Some(super::deferred::List {
+                name: name.to_owned(),
+                kind: ImportKind::Type,
+                predicates: vec![],
+            }),
+        );
     }
 }
 
 impl ScopeVisitor<'_> {
-    /// Replace the unknown an import binds with the members proven for it.
-    pub(in crate::embedded::walk) fn apply_imported_literals(&mut self, name: &str) {
-        let closed = &mut self.literal_objects.closed;
-        if let (Some(values), Some(frame)) = (
-            closed.domains.imported.types.get(name),
-            closed.relation_type_frames.last_mut(),
-        ) {
-            frame.insert(name.to_owned(), values.clone());
-        }
-        if let (Some(values), Some(frame)) = (
-            closed.domains.imported.queries.get(name),
-            closed.const_literal_arrays.last_mut(),
-        ) {
-            frame.insert(name.to_owned(), values.clone());
-        }
-    }
-}
-
-impl ScopeVisitor<'_> {
-    /// The rows `(typeof name)[number]` names when `name` is a filtered list or
-    /// an imported tuple. Both hold only strings, at module scope.
+    /// The rows `(typeof name)[number]` names when `name` is a local filtered list.
     pub(super) fn member_rows(&self, name: &str) -> Option<std::sync::Arc<Rows>> {
         if !matches!(self.domain_scope(name), None | Some(0)) {
             return None;
@@ -96,7 +85,6 @@ impl ScopeVisitor<'_> {
         let values = domains
             .filtered
             .get(name)
-            .or_else(|| domains.imported.queries.get(name))
             .filter(|values| !values.is_empty())?;
         let items = values
             .iter()
@@ -110,7 +98,10 @@ impl ScopeVisitor<'_> {
 }
 
 /// Every use of a named import that another module's literals could close.
-pub(in crate::embedded) fn import_requests(program: &Program<'_>) -> Vec<ImportRequest> {
+pub(in crate::embedded) fn import_requests(
+    facts: &crate::embedded::EmbeddedSqlFileFacts,
+    program: &Program<'_>,
+) -> Vec<ImportRequest> {
     let mut names = FxHashMap::default();
     for statement in &program.body {
         let Statement::ImportDeclaration(import) = statement else {
@@ -127,17 +118,14 @@ pub(in crate::embedded) fn import_requests(program: &Program<'_>) -> Vec<ImportR
             }
         }
     }
-    if names.is_empty() {
-        return Vec::new();
+    let mut uses = Vec::new();
+    collect_requests(facts, &mut uses);
+    if let Some(trusted) = &facts.pending_relative.export_trust {
+        collect_requests(&trusted.facts, &mut uses);
     }
-    let mut uses = Named::default();
-    uses.visit_program(program);
-    uses.found
-        .extend(super::filtered::roots(program).map(|name| (name.to_owned(), ImportKind::Filter)));
-    uses.found.sort();
-    uses.found.dedup();
-    uses.found
-        .into_iter()
+    uses.sort();
+    uses.dedup();
+    uses.into_iter()
         .filter_map(|(local, kind)| {
             let (specifier, imported) = names.get(local.as_str())?.clone();
             Some(ImportRequest {
@@ -150,22 +138,17 @@ pub(in crate::embedded) fn import_requests(program: &Program<'_>) -> Vec<ImportR
         .collect()
 }
 
-#[derive(Default)]
-struct Named {
-    found: Vec<(String, ImportKind)>,
-}
-
-impl<'a> Visit<'a> for Named {
-    fn visit_ts_type_reference(&mut self, reference: &oxc_ast::ast::TSTypeReference<'a>) {
-        if let TSTypeName::IdentifierReference(name) = &reference.type_name {
-            self.found.push((name.name.to_string(), ImportKind::Type));
+fn collect_requests(
+    facts: &crate::embedded::EmbeddedSqlFileFacts,
+    uses: &mut Vec<(String, ImportKind)>,
+) {
+    for call in facts
+        .calls
+        .iter()
+        .chain(facts.pending_relative.calls.iter().map(|p| &p.call))
+    {
+        if let Some(template) = &call.deferred_template {
+            template.requests(uses);
         }
-        walk::walk_ts_type_reference(self, reference);
-    }
-    fn visit_ts_type_query(&mut self, query: &oxc_ast::ast::TSTypeQuery<'a>) {
-        if let TSTypeQueryExprName::IdentifierReference(name) = &query.expr_name {
-            self.found.push((name.name.to_string(), ImportKind::Query));
-        }
-        walk::walk_ts_type_query(self, query);
     }
 }

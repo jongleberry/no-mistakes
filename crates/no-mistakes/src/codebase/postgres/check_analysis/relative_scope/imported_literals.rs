@@ -1,13 +1,11 @@
-//! Resolve the literal lists and string types a file imports, then walk that
-//! file again with their members. Type annotations are static facts. A list
+//! Resolve the literal lists and string types a file imports, then fill its
+//! deferred SQL templates. Type annotations are static facts. A list
 //! filtered at runtime also needs every importer to leave it unwritten.
 
 use super::export_trust::{self, written_exporters};
 use super::CheckFileFacts;
 use crate::codebase::postgres::embedded::{
-    extract_with_scope_demand, retain_unproven_spans, scoped_bindings, EmbeddedSqlFileFacts,
-    ExportedLiterals, ImportDemand, ImportKind, ImportRequest, ImportedLiterals,
-    SqlProjectionDemand,
+    EmbeddedSqlFileFacts, ExportedLiterals, ImportKind, ImportRequest, ImportedLiterals,
 };
 use crate::codebase::ts_source::{FileIdMap, SourceStore};
 use std::collections::{BTreeMap, BTreeSet};
@@ -46,13 +44,13 @@ pub(super) fn project(
                     })
                     .collect();
                 if !found.is_empty() {
-                    pending.push((path.to_path_buf(), profile, demand.clone(), found));
+                    pending.push((path.to_path_buf(), profile, found));
                 }
             }
         }
     }
     let mut lists = BTreeMap::<PathBuf, BTreeSet<String>>::new();
-    for (_, _, _, found) in &pending {
+    for (_, _, found) in &pending {
         for (request, (origin, name, _)) in found {
             if request.kind == ImportKind::Filter {
                 lists
@@ -67,7 +65,7 @@ pub(super) fn project(
     } else {
         written_exporters(files, sources, &lists, true, &resolve)
     };
-    for (path, profile, demand, found) in pending {
+    for (path, profile, found) in pending {
         let mut literals = ImportedLiterals::default();
         for (request, (origin, _, values)) in found {
             if request.kind != ImportKind::Filter || !written.contains(&origin) {
@@ -75,10 +73,18 @@ pub(super) fn project(
             }
         }
         if !literals.is_empty() {
-            rewalk(files, sources, &path, profile, &demand, &literals);
+            if let Some((_, facts)) = files
+                .get_mut(&path)
+                .and_then(|file| file.postgres_if_present_mut())
+                .and_then(|postgres| postgres.embedded_sql.get_mut(profile))
+            {
+                fill(facts, &literals);
+                if let Some(trust) = &mut facts.pending_relative.export_trust {
+                    fill(&mut trust.facts, &literals);
+                }
+            }
         }
     }
-    // After the second walk, which may offer a new trusted projection.
     export_trust::project(files, sources, resolve);
 }
 
@@ -109,54 +115,14 @@ fn follow(
     None
 }
 
-/// The one parse outside the fact pass, allowed by `crates/AGENTS.md`: an
-/// importing file is walked again once its imports have members.
-fn rewalk(
-    files: &mut FileIdMap<CheckFileFacts>,
-    sources: &SourceStore,
-    path: &Path,
-    profile: usize,
-    demand: &ImportDemand,
-    literals: &ImportedLiterals,
-) {
-    let Some((options, facts)) = files
-        .get_mut(path)
-        .and_then(|file| file.postgres_if_present_mut())
-        .and_then(|postgres| postgres.embedded_sql.get_mut(profile))
-    else {
-        return;
-    };
-    let Ok(source) = sources.read_source_path(path) else {
-        return;
-    };
-    let walked = crate::ast::with_program(path, &source, |program, _| {
-        let mut scoped = scoped_bindings::collect(program, options);
-        let demand = SqlProjectionDemand {
-            exact_sql_origins: demand.exact_sql_origins,
-            ratchet_member_sql: demand.ratchet_member_sql,
-            imported: Some(literals),
-            ..Default::default()
-        };
-        extract_with_scope_demand(path, program, &source, options, demand, &mut scoped)
-    });
-    let Ok(mut walked) = walked else {
-        return;
-    };
-    if let Some(trust) = &mut walked.pending_relative.export_trust {
-        keep_scans(&mut trust.facts, facts, &source);
+fn fill(facts: &mut EmbeddedSqlFileFacts, literals: &ImportedLiterals) {
+    for call in facts
+        .calls
+        .iter_mut()
+        .chain(facts.pending_relative.calls.iter_mut().map(|p| &mut p.call))
+    {
+        call.resolve_imports(literals);
     }
-    keep_scans(&mut walked, facts, &source);
-    *facts = walked;
-}
-
-/// The rule selection the first walk applied to this file.
-fn keep_scans(walked: &mut EmbeddedSqlFileFacts, first: &EmbeddedSqlFileFacts, source: &str) {
-    walked.postgres_rule_ids = first.postgres_rule_ids.clone();
-    walked.record_unproven_spans = first.record_unproven_spans;
-    if !walked.record_unproven_spans {
-        walked.unproven_member_queries.clear();
-    }
-    retain_unproven_spans(walked, source);
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

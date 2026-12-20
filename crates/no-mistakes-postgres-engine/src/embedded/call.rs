@@ -10,6 +10,8 @@ pub struct EmbeddedSqlCall {
     /// Concrete alternatives for a recoverable Dynamic call; empty for legacy calls.
     pub variants: Vec<EmbeddedSqlVariant>,
     #[doc(hidden)]
+    pub deferred_template: Option<Box<super::walk::Template>>,
+    #[doc(hidden)]
     pub identifier_members: Vec<String>,
     #[doc(hidden)]
     pub identifier_failure: Option<String>,

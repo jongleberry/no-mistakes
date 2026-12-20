@@ -54,6 +54,7 @@ impl<'a> ScopeVisitor<'a> {
         self.push_scope();
         self.shadow_parameter_generics(function.type_parameters.as_deref());
         self.record_params(&function.params);
+        self.defer_parameters(&function.params, &writes);
         // A named function expression shadows outer helpers only in its own
         // body. LocalFunctions does not resolve through this self-reference,
         // so record a shadow marker in the scope just pushed.
@@ -134,6 +135,7 @@ impl<'a> ScopeVisitor<'a> {
         self.push_scope();
         self.shadow_parameter_generics(arrow.type_parameters.as_deref());
         self.record_params(&arrow.params);
+        self.defer_parameters(&arrow.params, &writes);
         self.enter_function(arrow.span.start, false);
         self.enter_plain_function(None, arrow.span.start);
         if let Some(result) = arrow.body.as_expression() {

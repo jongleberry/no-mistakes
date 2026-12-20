@@ -165,7 +165,11 @@ pub(crate) fn outcome_summary(
 }
 
 fn noun<'a>(count: usize, singular: &'a str, plural: &'a str) -> &'a str {
-    if count == 1 { singular } else { plural }
+    if count == 1 {
+        singular
+    } else {
+        plural
+    }
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

@@ -15,25 +15,7 @@ pub(crate) fn trace_deleted_files(
                 let NodeId::File(neighbor_path) = neighbor else {
                     continue;
                 };
-                if test_filter.is_match(root, neighbor_path) {
-                    add_deleted_direct(
-                        neighbor_path,
-                        &rel_deleted,
-                        root,
-                        selected_map,
-                    );
-                    if !test_filter.is_native_member(root, neighbor_path) {
-                        continue;
-                    }
-                }
-                add_deleted_transitive(
-                    neighbor_path,
-                    &rel_deleted,
-                    graph,
-                    test_filter,
-                    root,
-                    selected_map,
-                );
+                trace_deleted_importer(neighbor_path, &rel_deleted, graph, test_filter, root, selected_map);
             }
         }
         let warn = Warning {
@@ -46,6 +28,23 @@ pub(crate) fn trace_deleted_files(
             warnings.push(warn);
         }
     }
+}
+
+fn trace_deleted_importer(
+    importer: &Path,
+    deleted: &str,
+    graph: &DepGraph,
+    test_filter: &TestFileFilter,
+    root: &Path,
+    selected: &mut HashMap<PathBuf, SelectedTest>,
+) {
+    if test_filter.is_match(root, importer) {
+        add_deleted_direct(importer, deleted, root, selected);
+        if !test_filter.is_native_member(root, importer) {
+            return;
+        }
+    }
+    add_deleted_transitive(importer, deleted, graph, test_filter, root, selected);
 }
 
 fn owner_widened_neighbor_allowed(

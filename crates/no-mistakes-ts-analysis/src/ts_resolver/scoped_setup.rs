@@ -67,6 +67,7 @@ impl<'a> ScopedImportResolver<'a> {
             automatic_fixed_roots,
             caches: ScopedDashMap::new(),
             scope_caches: ScopedDashMap::new(),
+            has_custom_conditions: catalog.configs.iter().any(|c| !c.custom_conditions.is_empty()),
             importer_selections: ScopedArc::new(ImporterSelectionCache {
                 selections: ScopedDashMap::new(),
                 builds: ScopedAtomicUsize::new(0),

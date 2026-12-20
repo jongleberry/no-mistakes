@@ -3,8 +3,22 @@ func first() {
     let url = URL(string: "/one")!
     var request = URLRequest(url: url)
     request.httpMethod = "POST"
+    URLSession.shared.dataTask(with: request).resume()
+    request.httpMethod = "PATCH"
 }
-func second() {
+func second(_ transport: URLSession) async throws {
     let url = URL(string: "/two")!
     var request = URLRequest(url: url)
+    _ = try await transport.data(for: request)
+}
+func replacePrepared() async throws {
+    let transport = URLSession.shared
+    var request = URLRequest(url: URL(string: "/discarded")!)
+    request = URLRequest(url: URL(string: "/replacement")!)
+    _ = try await transport.data(for: request)
+    _ = try await transport.data(for: URLRequest(url: URL(string: "/inline")!))
+}
+func preparedOnly() {
+    var request = URLRequest(url: URL(string: "/unsent")!)
+    request.httpMethod = "POST"
 }

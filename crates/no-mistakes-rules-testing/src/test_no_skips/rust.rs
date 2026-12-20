@@ -11,6 +11,12 @@ pub(super) fn scan(display: &str, source: &str) -> Result<Vec<(AllowKind, RuleFi
 }
 
 fn visit_items(items: &[Item], display: &str, out: &mut Vec<(AllowKind, RuleFinding)>) {
+    let mut aliases = Vec::new();
+    for item in items {
+        if let Item::Use(import) = item {
+            collect_aliases(&import.tree, &mut Vec::new(), &mut aliases);
+        }
+    }
     for item in items {
         match item {
             Item::Mod(m) => {
@@ -18,16 +24,15 @@ fn visit_items(items: &[Item], display: &str, out: &mut Vec<(AllowKind, RuleFind
                     visit_items(inner, display, out);
                 }
             }
-            Item::Fn(func) => scan_fn(func, display, out),
+            Item::Fn(func) if func.attrs.iter().any(|attr| is_test_attr(attr, &aliases)) => {
+                scan_fn(func, display, out);
+            }
             _ => {}
         }
     }
 }
 
 fn scan_fn(func: &ItemFn, display: &str, out: &mut Vec<(AllowKind, RuleFinding)>) {
-    if !func.attrs.iter().any(is_test_attr) {
-        return;
-    }
     let name = &func.sig.ident;
     for attr in &func.attrs {
         let segs = attr_segments(attr);
@@ -64,8 +69,36 @@ fn scan_fn(func: &ItemFn, display: &str, out: &mut Vec<(AllowKind, RuleFinding)>
     }
 }
 
-fn is_test_attr(attr: &Attribute) -> bool {
+fn collect_aliases(tree: &syn::UseTree, path: &mut Vec<String>, aliases: &mut Vec<String>) {
+    use syn::UseTree;
+    match tree {
+        UseTree::Path(part) => {
+            path.push(part.ident.to_string());
+            collect_aliases(&part.tree, path, aliases);
+            path.pop();
+        }
+        UseTree::Group(group) => {
+            for child in &group.items {
+                collect_aliases(child, path, aliases);
+            }
+        }
+        UseTree::Rename(rename) => {
+            path.push(rename.ident.to_string());
+            if known_test(path) {
+                aliases.push(rename.rename.to_string());
+            }
+            path.pop();
+        }
+        _ => {}
+    }
+}
+
+fn is_test_attr(attr: &Attribute, aliases: &[String]) -> bool {
     let segs = attr_segments(attr);
+    known_test(&segs) || matches!(segs.as_slice(), [name] if aliases.contains(name))
+}
+
+fn known_test(segs: &[String]) -> bool {
     let refs: Vec<&str> = segs.iter().map(String::as_str).collect();
     matches!(
         refs.as_slice(),

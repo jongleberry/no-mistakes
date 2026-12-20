@@ -155,6 +155,21 @@ fn swift_package_choice_and_unscoped_files_use_declared_boundaries() {
 
 #[test]
 fn language_fallback_and_go_package_dir_cover_remaining_shapes() {
+    for path in [
+        "pkg/Tests/A.cs",
+        "App.Tests/A.cs",
+        "pkg/tests/A.cs",
+        "App.Test/A.cs",
+    ] {
+        assert!(super::super::fallback_runner_match(
+            TestRunner::Dotnet,
+            path
+        ));
+    }
+    assert!(!super::super::fallback_runner_match(
+        TestRunner::Dotnet,
+        "pkg/src/A.cs"
+    ));
     assert!(super::super::fallback_runner_match(
         TestRunner::Python,
         "pkg/tests/helper.py"

@@ -13,6 +13,8 @@ pub enum TestRunner {
     Kotlin,
     Elixir,
     Dart,
+    Bun,
+    Node,
     Jest,
 }
 
@@ -32,6 +34,8 @@ impl TestRunner {
             "kotlin" => Some(Self::Kotlin),
             "elixir" => Some(Self::Elixir),
             "dart" => Some(Self::Dart),
+            "bun" => Some(Self::Bun),
+            "node" => Some(Self::Node),
             "jest" => Some(Self::Jest),
             _ => None,
         }
@@ -52,6 +56,8 @@ impl TestRunner {
             Self::Kotlin => "kotlin",
             Self::Elixir => "elixir",
             Self::Dart => "dart",
+            Self::Bun => "bun",
+            Self::Node => "node",
             Self::Jest => "jest",
         }
     }

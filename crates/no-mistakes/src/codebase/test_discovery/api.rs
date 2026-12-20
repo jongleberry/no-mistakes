@@ -66,7 +66,7 @@ pub fn discover_tests_from_prepared_projects(
             | TestRunner::Kotlin
             | TestRunner::Elixir
             | TestRunner::Dart
-            | TestRunner::Jest => None,
+            | TestRunner::Jest | TestRunner::Bun | TestRunner::Node => None,
         }
         .map(|reserved_runner| {
             prepared
@@ -131,6 +131,8 @@ pub fn project_filters_from_visible(
         TestRunner::Dotnet,
         TestRunner::Vitest,
         TestRunner::Playwright,
+        TestRunner::Bun,
+        TestRunner::Node,
         TestRunner::Jest,
         TestRunner::Swift,
         TestRunner::Python,
@@ -193,8 +195,4 @@ pub(crate) fn named_project_match(
         .any(|name| config.tests.playwright.projects.contains_key(name) && !rejected.contains(name))))
 }
 
-#[doc(hidden)]
-pub fn discover_cargo_tests_with_sources(root: &Path, config: &NoMistakesConfig, visible_paths: &[PathBuf], sources: &crate::codebase::ts_source::SourceStore) -> Result<DiscoveredTests> {
-    let files = crate::codebase::ts_source::discover_files_from_visible(root, &config.filesystem.skip_directories, visible_paths);
-    Ok(cargo_targets::CargoTargets::prepare(root, config, visible_paths, sources).discover(root, &files))
-}
+include!("cargo_api.rs");

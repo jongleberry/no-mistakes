@@ -11,16 +11,7 @@ pub fn exports_to_entry_path_for_load(
 
 include!("target.rs");
 
-/// Keep a reverse pattern if either runtime load can select it. Only
-/// package imports may redirect to a bare package specifier.
-pub fn has_pattern_target(key: &str, value: &serde_json::Value) -> bool {
-    [WorkspaceLoadKind::Import, WorkspaceLoadKind::Require]
-        .into_iter()
-        .any(|load| {
-            entry_for_load(value, load, key.starts_with('#'), None)
-                .is_some_and(|target| supported_pattern(&target))
-        })
-}
+include!("reverse_pattern.rs");
 
 fn entry_for_load(
     value: &serde_json::Value,
@@ -28,7 +19,17 @@ fn entry_for_load(
     internal: bool,
     capture: Option<&str>,
 ) -> Option<String> {
-    match package_target(value, load, internal) {
+    conditional_entry(value, load, internal, capture, &[])
+}
+
+fn conditional_entry(
+    value: &serde_json::Value,
+    load: WorkspaceLoadKind,
+    internal: bool,
+    capture: Option<&str>,
+    conditions: &[String],
+) -> Option<String> {
+    match conditional_target(value, load, internal, conditions) {
         PackageTarget::Selected(path) => mapped_path(path, capture),
         // Preserve the workspace compatibility fallback only after a miss.
         PackageTarget::Unmatched => {
@@ -78,8 +79,12 @@ pub fn resolve_export_subpath_for_load(
     subpath: &str,
     load: WorkspaceLoadKind,
 ) -> Option<String> {
+    conditional_subpath(exports, subpath, load, &[])
+}
+
+fn conditional_subpath(exports: &serde_json::Value, subpath: &str, load: WorkspaceLoadKind, conditions: &[String]) -> Option<String> {
     let (value, capture) = matching_subpath(exports, subpath)?;
-    entry_for_load(value, load, subpath.starts_with('#'), capture)
+    conditional_entry(value, load, subpath.starts_with('#'), capture, conditions)
 }
 
 fn mapped_path(target: &str, capture: Option<&str>) -> Option<String> {

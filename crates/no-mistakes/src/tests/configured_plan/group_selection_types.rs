@@ -19,6 +19,7 @@ pub(super) struct GroupSelectionInputs<'a, 'b> {
     pub(super) coverage_hints: &'a CoverageHints,
     pub(super) groups: &'a [TestPlanGroup],
     pub(super) target_only_group_index: Option<usize>,
+    pub(super) deleted: &'a [SelectedTest],
     pub(super) targeted_candidates: &'a [SelectedTest],
     pub(super) lockfile_seed_result: Option<&'a LockfileSeedResult>,
     pub(super) native_semantic_candidates: &'a [SelectedTest],

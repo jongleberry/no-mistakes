@@ -121,3 +121,30 @@ fn ignored_fragment_documents_do_not_invalidate_configuration() {
         &root.join(".no-mistakes/checks/unsupported.toml")
     ));
 }
+
+#[test]
+fn every_framework_selects_its_own_plan_and_ignored_test_runner() {
+    use crate::tests::configured_plan::dep_triggers::ignored_runner;
+    use crate::tests::prepared_plan::test_runner;
+    use clap::ValueEnum;
+
+    let config = NoMistakesConfig::default();
+    for &framework in TestFramework::value_variants() {
+        let name = framework.to_possible_value().unwrap();
+        let runner = test_runner(framework);
+        assert_eq!(runner.as_str(), name.get_name());
+        let ignored = serde_json::from_value(serde_json::json!(name.get_name())).unwrap();
+        assert_eq!(ignored_runner(ignored), runner);
+        assert!(!semantics::framework_semantics_changed(
+            &config, &config, framework
+        ));
+        let mut changed = config.clone();
+        changed.tests.bun.configs = Some(no_mistakes::config::v2::schema::StringOrList::One(
+            "bunfig.toml".into(),
+        ));
+        assert_eq!(
+            semantics::framework_semantics_changed(&config, &changed, framework),
+            framework == TestFramework::Bun,
+        );
+    }
+}

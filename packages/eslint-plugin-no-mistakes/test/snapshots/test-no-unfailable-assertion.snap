@@ -1672,6 +1672,28 @@
         "messageId": "same-value",
         "ruleId": "no-mistakes/test-no-unfailable-assertion",
         "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 50,
+        "endLine": 82,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/same-value.test.ts",
+        "line": 82,
+        "message": "Assertion cannot fail: it compares a literal or the same value against itself. Assert on the behavior under test instead.",
+        "messageId": "same-value",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 44,
+        "endLine": 83,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/same-value.test.ts",
+        "line": 83,
+        "message": "Assertion cannot fail: it compares a literal or the same value against itself. Assert on the behavior under test instead.",
+        "messageId": "same-value",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
       }
     ],
     "name": "same-value (typed)",
@@ -1819,6 +1841,28 @@
         "endLine": 34,
         "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/same-value.test.ts",
         "line": 34,
+        "message": "Assertion cannot fail: it compares a literal or the same value against itself. Assert on the behavior under test instead.",
+        "messageId": "same-value",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 50,
+        "endLine": 82,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/same-value.test.ts",
+        "line": 82,
+        "message": "Assertion cannot fail: it compares a literal or the same value against itself. Assert on the behavior under test instead.",
+        "messageId": "same-value",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 44,
+        "endLine": 83,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/same-value.test.ts",
+        "line": 83,
         "message": "Assertion cannot fail: it compares a literal or the same value against itself. Assert on the behavior under test instead.",
         "messageId": "same-value",
         "ruleId": "no-mistakes/test-no-unfailable-assertion",

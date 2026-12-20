@@ -3,6 +3,7 @@ use super::CheckFileFacts;
 use crate::codebase::ts_resolver::ScopedImportResolver;
 use crate::codebase::ts_source::FileIdMap;
 use crate::codebase::workspace_resolution::IndexedWorkspaceMap;
+use crate::codebase::{ts_resolver::ImportResolution, workspace_resolution::WorkspaceLoadKind};
 use crate::fx::PathSet;
 
 pub(super) fn has_candidates(files: &FileIdMap<CheckFileFacts>) -> bool {
@@ -24,6 +25,12 @@ pub(super) fn project(
         if let Some(target) = resolver.resolve(specifier, from) {
             return visible.contains(&target).then_some(target);
         }
-        workspace.resolve_specifier_from_file_visible(specifier, from, visible)
+        resolver.workspace_target(
+            workspace,
+            specifier,
+            from,
+            visible,
+            WorkspaceLoadKind::Import,
+        )
     });
 }

@@ -39,21 +39,27 @@ fn normalize_trigger_glob(pattern: &str) -> String {
     part
 }
 
-pub(in crate::tests) fn test_runner(framework: TestFramework) -> TestRunner {
+pub(in crate::tests) use crate::tests::prepared_plan::test_runner;
+
+pub(in crate::tests) fn ignored_runner(
+    framework: TestPlanIgnoredChangedTestsFramework,
+) -> TestRunner {
     match framework {
-        TestFramework::Dotnet => TestRunner::Dotnet,
-        TestFramework::Playwright => TestRunner::Playwright,
-        TestFramework::Vitest => TestRunner::Vitest,
-        TestFramework::Swift => TestRunner::Swift,
-        TestFramework::Python => TestRunner::Python,
-        TestFramework::Go => TestRunner::Go,
-        TestFramework::Cargo => TestRunner::Cargo,
-        TestFramework::Rails => TestRunner::Rails,
-        TestFramework::Php => TestRunner::Php,
-        TestFramework::Java => TestRunner::Java,
-        TestFramework::Kotlin => TestRunner::Kotlin,
-        TestFramework::Elixir => TestRunner::Elixir,
-        TestFramework::Dart => TestRunner::Dart,
-        TestFramework::Jest => TestRunner::Jest,
+        TestPlanIgnoredChangedTestsFramework::Dotnet => TestRunner::Dotnet,
+        TestPlanIgnoredChangedTestsFramework::Playwright => TestRunner::Playwright,
+        TestPlanIgnoredChangedTestsFramework::Vitest => TestRunner::Vitest,
+        TestPlanIgnoredChangedTestsFramework::Swift => TestRunner::Swift,
+        TestPlanIgnoredChangedTestsFramework::Python => TestRunner::Python,
+        TestPlanIgnoredChangedTestsFramework::Go => TestRunner::Go,
+        TestPlanIgnoredChangedTestsFramework::Cargo => TestRunner::Cargo,
+        TestPlanIgnoredChangedTestsFramework::Rails => TestRunner::Rails,
+        TestPlanIgnoredChangedTestsFramework::Php => TestRunner::Php,
+        TestPlanIgnoredChangedTestsFramework::Java => TestRunner::Java,
+        TestPlanIgnoredChangedTestsFramework::Kotlin => TestRunner::Kotlin,
+        TestPlanIgnoredChangedTestsFramework::Elixir => TestRunner::Elixir,
+        TestPlanIgnoredChangedTestsFramework::Dart => TestRunner::Dart,
+        TestPlanIgnoredChangedTestsFramework::Bun => TestRunner::Bun,
+        TestPlanIgnoredChangedTestsFramework::Node => TestRunner::Node,
+        TestPlanIgnoredChangedTestsFramework::Jest => TestRunner::Jest,
     }
 }

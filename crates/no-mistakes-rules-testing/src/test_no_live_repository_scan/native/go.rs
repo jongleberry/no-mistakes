@@ -180,7 +180,12 @@ fn bind_assign(
             .named_children(&mut l.walk())
             .filter(|expr| !expr.is_extra())
             .collect();
-        let mut values = (targets.len() == values.len())
+        let pair = targets.len() == 2
+            && matches!(
+                values.as_slice(),
+                [PathKind::Root("os.Getwd", 0) | PathKind::OwnedTemp(0)]
+            );
+        let mut values = (targets.len() == values.len() || pair)
             .then_some(values)
             .into_iter()
             .flatten();

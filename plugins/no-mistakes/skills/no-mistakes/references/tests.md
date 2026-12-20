@@ -675,3 +675,25 @@ with curl installed and loopback enabled. The server binds to `127.0.0.1` on
 port 0 so the OS selects a free port. If binding raises `PermissionError`,
 rerun in an environment that permits local binds and connections. Keep the
 real curl transfer. No external network or GitHub credentials are required.
+
+## Bun and Node
+
+```yaml
+tests:
+  bun:
+    configs: bunfig.toml
+  node:
+    projects:
+      native:
+        include: ["native/*.mjs"]
+```
+
+Run `no-mistakes tests plan bun --root . --changed-file src/value.js --format commands`
+or substitute `node`. The Bun config's `[test]` table supplies `root`, `preload`,
+`include` and `exclude`. Without an include, the configured Bun scope uses test
+and spec suffixes. Node requires project includes. Use the same framework
+names with `testsPlan({ root, framework, changedFiles })`.
+
+Set `compilerOptions.customConditions` in the importing project's tsconfig
+to activate additional workspace export conditions, for example `["bun"]`.
+Use `dependents` on each target to verify ownership.

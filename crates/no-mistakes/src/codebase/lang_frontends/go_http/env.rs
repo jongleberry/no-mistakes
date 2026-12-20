@@ -81,13 +81,7 @@ pub(super) fn is_router_constructor(expr: Node<'_>, source: &str) -> bool {
     let Some(func) = expr.child_by_field_name("function") else {
         return false;
     };
-    let text = source.get(func.byte_range()).unwrap_or("").trim();
-    let tail = text.rsplit('.').next().unwrap_or(text);
-    matches!(tail, "NewRouter" | "NewServeMux" | "Default")
-        || matches!(
-            text,
-            "gin.New" | "echo.New" | "fiber.New" | "chi.NewRouter" | "chi.NewMux"
-        )
+    super::constructors::is_router(func, source)
 }
 
 pub(super) fn seed_params(func: Node<'_>, source: &str) -> HashMap<String, RouterState> {

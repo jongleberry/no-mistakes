@@ -31,6 +31,13 @@ impl<'a> ProjectImportResolver<'a> {
 }
 
 impl ImportResolution for ProjectImportResolver<'_> {
+    fn custom_conditions(&self, importer: &Path) -> &[String] {
+        match self {
+            Self::Scoped(resolver) => resolver.custom_conditions(importer),
+            Self::Legacy(_) => &[],
+        }
+    }
+
     fn resolve(&self, specifier: &str, importing_file: &Path) -> Option<PathBuf> {
         match self {
             Self::Scoped(resolver) => resolver.resolve(specifier, importing_file),

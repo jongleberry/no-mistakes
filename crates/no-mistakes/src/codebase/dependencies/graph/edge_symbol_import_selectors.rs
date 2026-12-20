@@ -171,12 +171,13 @@ fn selector_load_kind(is_type_only: bool) -> WorkspaceLoadKind {
 }
 
 fn workspace_import_target(
+    resolver: &dyn ImportResolution,
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
     path: &Path,
     visible_files: &dyn crate::codebase::ts_resolver::VisiblePathLookup,
     import: &crate::codebase::ts_symbols::NamedImport,
 ) -> Option<PathBuf> {
-    workspace.resolve_specifier_from_file_visible_for_load(
+    resolver.workspace_target(workspace,
         &import.source,
         path,
         visible_files,

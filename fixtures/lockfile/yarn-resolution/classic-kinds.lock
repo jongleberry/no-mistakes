@@ -1,0 +1,27 @@
+# yarn lockfile v1
+
+sample-reg@^1.0.0:
+  version "1.0.0"
+  resolved "https://registry.yarnpkg.com/sample-reg/-/sample-reg-1.0.0.tgz"
+  integrity sha512-reg
+
+sample-ws@workspace:packages/ws:
+  version "0.0.0"
+
+sample-dir@file:../local-dir:
+  version "1.0.0"
+
+sample-tar@file:../archive.tgz:
+  version "1.0.0"
+
+sample-git@git+https://example.invalid/repo.git#abc123:
+  version "1.0.0"
+  resolved "git+https://example.invalid/repo.git#abc123"
+
+sample-resolved-git@^1.0.0:
+  version "1.0.0"
+  resolved "https://example.invalid/repo.git#abc123"
+
+sample-http-tar@https://example.invalid/pkg.tgz:
+  version "1.0.0"
+  resolved "https://example.invalid/pkg.tgz"

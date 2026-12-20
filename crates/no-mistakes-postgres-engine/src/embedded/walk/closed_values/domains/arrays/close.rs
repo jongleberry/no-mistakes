@@ -39,7 +39,7 @@ pub(super) fn close(
     if let Some(root) = check_projections(ctx, domains, exports) {
         domains.reasons.insert(
             name,
-            format!("exported root {root} may have changed before the projection"),
+            format!("{root} may have changed through an export before the projection"),
         );
         return;
     }

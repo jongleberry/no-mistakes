@@ -60,6 +60,7 @@ pub fn findings_for_inserts(
         .enumerate()
         .filter(|(_, insert)| {
             insert.source.multi_row
+                && !insert.session_private
                 && (matches!(insert.target, SqlConflictTarget::Targetless)
                     || !catalog.has_skipped_table(&insert.table))
                 && !order::pins_one_row(insert, catalog)

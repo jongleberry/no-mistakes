@@ -45,5 +45,5 @@ file whenever you add a new fixture so orphans are immediately visible.
 | `dotnet-graph-gaps/` | `tests/cli_native_graph_gaps.rs`; `no-mistakes-napi` — `.slnx`, `global using`, `<Using>`, `<ImplicitUsings>`, `Directory.Build.*`, `PackageReference`, multi-namespace, raw strings, and `Microsoft.Testing.Platform` |
 | `swift-graph-gaps/` | `tests/cli_native_graph_gaps.rs`; `no-mistakes-napi` — `Package@swift-*`, `.systemLibrary`, `.binaryTarget`, import modifiers, scoped/backtick imports, nested comments, raw/multiline strings, and `package macro` |
 | `native-http-boundaries/` | `tests/cli_native_http_evidence.rs`; `no-mistakes-napi` `native_evidence` — ASP.NET dynamic `MapGroup` fallback, lambda skip, cross-file helper limit, and named-only verb argument boundary cases |
-| `native-kafka-support/` | Manual audit (#8097), no owning test yet. Compare Kafka topic edges for Rust and TypeScript with C# and Swift SDK calls. |
+| `native-kafka-support/` | `cli_codebase_acceptance::queue_virtual::native_kafka_support_projects_csharp_and_swift_edges` (#8097). Compare Kafka topic edges for Rust, TypeScript, C#, and Swift SDK calls. |
 | `rust-use-layout/` | Manual audit (#7936), no owning test yet. Compare compact and multiline re-exports with an unrelated module. |

@@ -6,6 +6,7 @@ use std::collections::BTreeMap;
 #[doc(hidden)]
 pub struct SwiftResolvedPin {
     pub identity: String,
+    pub kind: String,
     pub location: String,
     pub version: String,
     pub revision: String,
@@ -59,12 +60,21 @@ pub fn parse_resolved_pins(source: &str) -> Result<Vec<SwiftResolvedPin>, SwiftR
         if identity.is_empty() {
             return Err(SwiftResolvedDiagnostic::Malformed);
         }
+        let kind = if version == 1 {
+            "remoteSourceControl".to_string()
+        } else {
+            pin.get("kind")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_string()
+        };
         let state = pin
             .get("state")
             .and_then(Value::as_object)
             .ok_or(SwiftResolvedDiagnostic::Malformed)?;
         result.push(SwiftResolvedPin {
             identity,
+            kind,
             location: location.to_string(),
             version: state
                 .get("version")

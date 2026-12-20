@@ -30,6 +30,7 @@ impl Uses {
         domains: &mut super::super::Domains,
         spreads: Vec<(String, String)>,
         speculative: &Vals,
+        exports: &mut FxHashMap<String, u32>,
     ) -> FxHashSet<String> {
         for elem in self.elements {
             if self.references.get(&elem.name).is_some_and(|refs| {
@@ -50,19 +51,27 @@ impl Uses {
         // Spreading copies references. A write through any copy invalidates
         // the shared rows in its sources, including transitive spreads.
         for (copy, source) in spreads.iter().rev() {
-            if domains.exported.contains(copy) {
-                domains.exported.insert(source.clone());
-            }
+            expose(exports, copy, source);
             if self.unsafe_names.contains(copy) {
                 self.unsafe_names.insert(source.clone());
             }
         }
         for (copy, source) in spreads {
-            if domains.exported.contains(&source) {
-                domains.exported.insert(copy);
-            }
+            expose(exports, &source, &copy);
         }
+        domains.exported.extend(exports.keys().cloned());
         domains.guards = self.guards;
         self.unsafe_names
+    }
+}
+
+// A shallow copy exposes its source rows only once the export exists.
+// Keep the earliest exposure when several exports share the same rows.
+fn expose(exports: &mut FxHashMap<String, u32>, from: &str, to: &str) {
+    if let Some(&end) = exports.get(from) {
+        exports
+            .entry(to.to_owned())
+            .and_modify(|at| *at = (*at).min(end))
+            .or_insert(end);
     }
 }

@@ -8,6 +8,11 @@ backfills. It complements replay safety: `ON CONFLICT` can avoid duplicate rows
 while still deadlocking if concurrent statements acquire the same index locks
 in incompatible orders.
 
+An explicit `INSERT INTO pg_temp.candidates` targets a session-private table.
+Its unique keys cannot contend across sessions, so the rule skips that insert
+even when the catalog lacks the temporary index. An unqualified `candidates`
+can resolve to a shared table and still needs an ordering proof.
+
 ## What it catches
 
 See [details](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-conflict-ordering-proof.md). Sources that provably yield at most

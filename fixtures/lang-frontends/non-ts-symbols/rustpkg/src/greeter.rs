@@ -56,3 +56,9 @@ pub fn string_only_fn() -> &'static str {
     "never called"
 }
 pub const SAMPLE_LIMIT: usize = 20;
+pub const HEX_ESCAPE_LIMIT: usize = 30;
+pub const UNICODE_ESCAPE_LIMIT: usize = 40;
+pub const CONTINUATION_LIMIT: usize = 50;
+pub const RAW_TEMPLATE_LIMIT: usize = 60;
+pub const ESCAPED_DOUBLE_BRACE: usize = 70;
+pub const cafe: usize = 80;

@@ -249,5 +249,67 @@
         }
       ]
     }
+  },
+  "mounted": {
+    "routes": [
+      {
+        "file": "backend/routes.ts",
+        "line": 8,
+        "method": "get",
+        "route": "/api/v2/birds/song",
+        "rawPath": "/api/v2/birds/song",
+        "queryParams": [
+          "tone"
+        ],
+        "framework": "nestjs"
+      },
+      {
+        "file": "backend/routes.ts",
+        "line": 8,
+        "method": "get",
+        "route": "/api/v2/wings/song",
+        "rawPath": "/api/v2/wings/song",
+        "queryParams": [
+          "tone"
+        ],
+        "framework": "nestjs"
+      },
+      {
+        "file": "backend/routes.ts",
+        "line": 18,
+        "method": "get",
+        "route": "/feed/seed",
+        "rawPath": "/feed/seed",
+        "queryParams": [],
+        "framework": "fastify"
+      }
+    ],
+    "edges": [
+      {
+        "from": "backend/routes.ts",
+        "to": "/api/v2/birds/song",
+        "kind": "server-route"
+      },
+      {
+        "from": "backend/routes.ts",
+        "to": "/api/v2/wings/song",
+        "kind": "server-route"
+      },
+      {
+        "from": "backend/routes.ts",
+        "to": "/feed/seed",
+        "kind": "server-route"
+      },
+      {
+        "from": "web/client.ts",
+        "to": "/api/v2/birds/song",
+        "kind": "client-call"
+      },
+      {
+        "from": "web/client.ts",
+        "to": "/feed/seed",
+        "kind": "client-call"
+      }
+    ]
   }
 }

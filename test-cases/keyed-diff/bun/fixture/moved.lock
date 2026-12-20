@@ -1,0 +1,8 @@
+{
+  "lockfileVersion": 1,
+  "packages": {
+    "removed": ["removed@1.0.0", "", {}, "sha512-ccc"],
+    "moving": ["moving@1.0.0", "", {}, "sha512-bbb"],
+    "alpha": ["alpha@1.0.0", "", {}, "sha512-aaa"]
+  }
+}

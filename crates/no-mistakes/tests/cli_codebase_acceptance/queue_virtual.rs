@@ -51,3 +51,21 @@ fn wrapper_only_queue_anchor_coexists_with_file_queries() {
     assert_eq!(selected.len(), 1, "{plan}");
     assert_eq!(selected[0]["test_file"], "worker.test.ts");
 }
+
+#[test]
+fn native_kafka_support_projects_csharp_and_swift_edges() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/native-kafka-support/fixture");
+    let edges = run_json(&root, &["queues", "edges"]);
+    let expected = serde_json::json!([
+        {"from": "Producer.cs", "to": "sample#sample:shape.created", "kind": "queue-enqueue"},
+        {"from": "Producer.swift", "to": "sample#sample:shape.created", "kind": "queue-enqueue"},
+        {"from": "producer.rs", "to": "sample#sample:shape.created", "kind": "queue-enqueue"},
+        {"from": "producer.ts", "to": "sample#sample:shape.created", "kind": "queue-enqueue"},
+        {"from": "sample#sample:shape.created", "to": "Consumer.cs", "kind": "queue-worker"},
+        {"from": "sample#sample:shape.created", "to": "Consumer.swift", "kind": "queue-worker"},
+        {"from": "sample#sample:shape.created", "to": "consumer.rs", "kind": "queue-worker"},
+        {"from": "sample#sample:shape.created", "to": "consumer.ts", "kind": "queue-worker"}
+    ]);
+    assert_eq!(edges, expected);
+}

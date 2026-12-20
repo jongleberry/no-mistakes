@@ -31,6 +31,7 @@ pub(super) fn analyze(
     audit: &AllowAudit,
     session: Option<&crate::codebase::analysis_session::AnalysisSession>,
 ) -> Result<Vec<RuleFinding>> {
+    super::prerequisites::require_reachable(graph, selection.entrypoint_files.iter(), session)?;
     let matchers = options
         .effects
         .iter()
@@ -94,14 +95,9 @@ pub(super) fn analyze(
         .collect::<Vec<_>>();
     super::prerequisites::require_reachable(
         graph,
-        selection.entrypoint_files.iter().chain(
-            traces
-                .iter()
-                .flat_map(|trace| trace.reached.iter().filter_map(NodeId::as_file))
-                .map(Path::to_path_buf)
-                .collect::<Vec<_>>()
-                .iter(),
-        ),
+        traces
+            .iter()
+            .flat_map(|trace| trace.reached.iter().filter_map(NodeId::as_file)),
         session,
     )?;
     let mut best: BTreeMap<(PathBuf, u32, String), SinkPath<'_>> = BTreeMap::new();

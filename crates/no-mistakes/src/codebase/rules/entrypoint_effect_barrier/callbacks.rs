@@ -26,6 +26,18 @@ pub(super) fn barrier_callback_edges(
             }
         }
     }
+    // Traversal coalesces calls by node pair. A direct invocation from the
+    // same caller keeps that pair reachable regardless of call order.
+    for site in graph.resolved_call_sites() {
+        if site.invocation == crate::codebase::dependencies::extract::InvocationKind::Callback {
+            continue;
+        }
+        if let Some(targets) = edges.get_mut(&source_node(site)) {
+            for target in site.target_nodes() {
+                targets.remove(target);
+            }
+        }
+    }
     edges
 }
 

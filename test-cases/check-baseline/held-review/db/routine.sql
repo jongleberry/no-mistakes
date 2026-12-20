@@ -1,4 +1,9 @@
--- lock-reason: prevents: routine body should still be unanalyzable; writer: worker
-CREATE FUNCTION reserve_job() RETURNS bigint LANGUAGE sql AS $body$
-  SELECT id FROM jobs FOR UPDATE;
+-- lock-reason: prevents: a comment hiding dynamic SQL; writer: worker
+CREATE FUNCTION reserve_job() RETURNS bigint LANGUAGE plpgsql AS $body$
+DECLARE
+  job_id bigint;
+BEGIN
+  EXECUTE format('SELECT id FROM %I FOR UPDATE', 'jobs') INTO job_id;
+  RETURN job_id;
+END;
 $body$;

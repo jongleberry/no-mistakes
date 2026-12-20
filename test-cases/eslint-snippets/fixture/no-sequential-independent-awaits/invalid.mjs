@@ -30,3 +30,9 @@ switch (mode) {
     await third();
     break;
 }
+async function afterParams(params) {
+  await params;
+  await first();
+  await second();
+  await third();
+}

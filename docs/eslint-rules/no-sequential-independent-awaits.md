@@ -4,6 +4,8 @@
 
 Consecutive independent awaits serialize work that may be able to run concurrently or execute in one request.
 
+Only awaited calls count. Awaiting an existing value such as `params` starts no new work. A configured authorization gate also ends the run so the rule never suggests starting a protected read alongside that gate.
+
 ## Disallowed
 
 ```js

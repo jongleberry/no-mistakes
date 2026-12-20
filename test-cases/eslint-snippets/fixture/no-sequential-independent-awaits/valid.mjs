@@ -55,3 +55,8 @@ async function shortCircuitGuard() {
   await (enabled && second());
   await third();
 }
+async function route(params) {
+  await params;
+  await read();
+  await refresh();
+}

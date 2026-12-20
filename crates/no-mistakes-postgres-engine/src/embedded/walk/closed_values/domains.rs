@@ -62,8 +62,7 @@ pub(in crate::embedded::walk) struct Domains {
     pub(in crate::embedded::walk) domain_guards: Vec<DomainGuard>,
     // The evaluated rows of every closed module-level const array.
     values: Vals,
-    // Names assigned anywhere in the file: an equality with one proves nothing.
-    reassigned: FxHashSet<String>,
+    reassigned: assigned::Assigned,
     missing: Vec<FxHashMap<String, String>>,
 }
 impl Domains {

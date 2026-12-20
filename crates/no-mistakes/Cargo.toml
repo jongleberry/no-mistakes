@@ -88,7 +88,7 @@ jsonc-parser = { version = "0.34", features = ["serde", "serde_json"] }
 memchr = "2"
 # Merman 0.8 requires explicit diagram selection; validation supports every family.
 merman-analysis = { version = "=0.12.3", optional = true, features = ["all-diagrams"] }
-no-mistakes-ts-facts = { workspace = true }
+no-mistakes-ts-facts = { workspace = true, features = ["keyset-sql"] }
 no-mistakes-ts-analysis = { workspace = true }
 num_cpus = "1.16"
 # Keep OXC crates aligned; the oxc-dependencies Dependabot group updates them together.

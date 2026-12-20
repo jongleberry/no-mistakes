@@ -45,7 +45,11 @@ pub(super) fn extract(program: &Program<'_>) -> Facts {
             Statement::ImportDeclaration(import) if !import.import_kind.is_type() => {
                 let source = crate::ast::js_literal(&import.source).into_owned();
                 for specifier in import.specifiers.iter().flatten() {
-                    if let ImportDeclarationSpecifier::ImportSpecifier(s) = specifier {
+                    if let ImportDeclarationSpecifier::ImportDefaultSpecifier(s) = specifier {
+                        facts
+                            .imports
+                            .insert(s.local.name.to_string(), (source.clone(), "default".into()));
+                    } else if let ImportDeclarationSpecifier::ImportSpecifier(s) = specifier {
                         if !s.import_kind.is_type() {
                             let imported = crate::ast::module_export_name(&s.imported);
                             facts.imports.insert(
@@ -54,6 +58,15 @@ pub(super) fn extract(program: &Program<'_>) -> Facts {
                             );
                         }
                     }
+                }
+            }
+            Statement::ExportDefaultDeclaration(export) => {
+                if let oxc_ast::ast::ExportDefaultDeclarationKind::Identifier(id) =
+                    &export.declaration
+                {
+                    facts
+                        .exports
+                        .insert("default".into(), Export::Local(id.name.to_string()));
                 }
             }
             Statement::ExportDeclaration(export) => {

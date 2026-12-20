@@ -9,8 +9,7 @@ expression: "serde_json::to_string_pretty(&json).unwrap()"
   "selected_tests": [
     {
       "test_file": "clock/Tests/QuartzChecks/Group.swift",
-      "full_suite": true,
-      "full_suite_reason": "Swift Testing declarations require the whole target",
+      "full_suite": false,
       "confidence": "high",
       "reasons": [
         {
@@ -37,7 +36,7 @@ expression: "serde_json::to_string_pretty(&json).unwrap()"
             "--package-path",
             "clock",
             "--filter",
-            "QuartzChecks"
+            "^QuartzChecks\\.(Group)/"
           ]
         }
       ]
@@ -114,8 +113,7 @@ expression: "serde_json::to_string_pretty(&json).unwrap()"
     },
     {
       "test_file": "clock/Tests/QuartzChecks/Modern.swift",
-      "full_suite": true,
-      "full_suite_reason": "Swift Testing declarations require the whole target",
+      "full_suite": false,
       "confidence": "high",
       "reasons": [
         {
@@ -142,7 +140,7 @@ expression: "serde_json::to_string_pretty(&json).unwrap()"
             "--package-path",
             "clock",
             "--filter",
-            "QuartzChecks"
+            "^QuartzChecks\\.(works\\()"
           ]
         }
       ]

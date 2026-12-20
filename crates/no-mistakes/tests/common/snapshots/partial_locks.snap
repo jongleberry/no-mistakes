@@ -119,7 +119,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "partial.sql",
           "line": 4,
-          "message": "new PostgreSQL lock site (for-share, 3dcacb30244cf16e14c772835a23b97a#1). Remove the lock or record the reviewed site in the baseline",
+          "message": "new PostgreSQL lock site (for-share, 1193904afa468f743cc208a3dc48c048#1). Remove the lock or record the reviewed site in the baseline",
           "rule": "postgres-lock-inventory",
           "sourceLine": "PERFORM id FROM samples FOR SHARE;",
           "target": "for-share"

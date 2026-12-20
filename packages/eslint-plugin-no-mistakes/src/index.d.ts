@@ -195,6 +195,8 @@ declare namespace plugin {
   export type PostgresUnanalyzable = PostgresOptions.PostgresUnanalyzable;
 
   export type PostgresExecutorOptions = PostgresOptions.PostgresExecutorOptions;
+  export type PostgresNoManualTransactionOptions =
+    PostgresOptions.PostgresNoManualTransactionOptions;
 
   export type NoUnboundedDrainLoopOptions = PostgresOptions.NoUnboundedDrainLoopOptions;
 

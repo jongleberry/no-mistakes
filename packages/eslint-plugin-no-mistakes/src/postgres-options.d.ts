@@ -11,6 +11,13 @@ export interface PostgresExecutorOptions {
   unanalyzable?: PostgresUnanalyzable;
 }
 
+export interface PostgresNoManualTransactionOptions extends PostgresExecutorOptions {
+  owners?: string[];
+  taggedExecutorNames?: string[];
+  rawQueryMethods?: string[];
+  transactionHelper?: string;
+}
+
 export type NoUnboundedDrainLoopOptions = PostgresExecutorOptions;
 
 export interface PostgresNonWritingCallee {

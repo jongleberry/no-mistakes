@@ -58,6 +58,7 @@ const CARGO_INDEX_WAITING_RE =
   /timed out waiting for ([A-Za-z0-9_-]+) v(\S+) to be available in registry/g;
 const CARGO_UPLOADED_RE = /^[ \t]*Uploaded ([A-Za-z0-9_-]+) v(\S+) to registry/gm;
 const ANSI_STYLE_RE = /\x1b\[[0-9;]*m/g;
+const FINAL_LOOKUP_MS = 5000;
 const INDEX_POLL_DELAYS_MS = [1000, 2000, 4000, 8000, 15000, 30000];
 const INDEX_POLL_WAIT_BUDGET_MS = 5 * 60 * 1000;
 const MAX_PUBLISH_ATTEMPTS = 5;
@@ -181,7 +182,10 @@ function publishCargo(
       const pending = crates.filter((crate) => !indexed.has(crate));
       const missingAccepted = acceptedUploads.filter((crate) => pending.includes(crate));
       const budget = remaining();
-      if (budget <= 0 && pending.length) {
+      if (
+        (budget <= 0 && pending.length) ||
+        (missingAccepted.length && budget <= FINAL_LOOKUP_MS)
+      ) {
         console.log(
           `Index wait expired; pending: ${pending.join(" ")}; missing accepted uploads: ${missingAccepted.join(" ")}; stopping to avoid duplicate uploads`,
         );
@@ -190,7 +194,7 @@ function publishCargo(
       if (missingAccepted.length) {
         const delay = Math.min(
           INDEX_POLL_DELAYS_MS[Math.min(waitRound, INDEX_POLL_DELAYS_MS.length - 1)],
-          budget,
+          budget - FINAL_LOOKUP_MS,
         );
         waitRound += 1;
         console.log(

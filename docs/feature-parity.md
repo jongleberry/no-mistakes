@@ -2,6 +2,8 @@
 
 # Feature Parity
 
+Rust supports live Cargo selection in `tests why` and `testsWhy()`, including Cargo fallback paths.
+
 TS/JS graph queries and test planning follow direct literal
 [`import.meta.glob` loads](graph-edges.md) in Vite and Bun projects through
 the same graph in CLI and Node requests.

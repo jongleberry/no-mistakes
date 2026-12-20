@@ -207,6 +207,7 @@ fn framework_plans_pre_filter_endpoints_and_parse_each_config_once() {
 
         if framework == TestFramework::Vitest {
             let why = crate::tests::why::why_steps(&crate::tests::WhyArgs {
+                framework: None,
                 root: root.clone(),
                 config: None,
                 tsconfig: None,

@@ -78,3 +78,22 @@ fn tests_plan_json_plans_cargo_workspace_modules_and_fallbacks() {
         "fallback execution_targets must be unfiltered: {fallback:#}"
     );
 }
+
+#[test]
+fn cargo_live_why_matches_saved_paths_and_rejects_conflicts() {
+    let root =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../test-cases/test-plan/cargo-why");
+    for (changed, saved) in [
+        ("src/lib.rs", "cargo-why-lib.rs.json"),
+        ("Cargo.toml", "cargo-why-Cargo.toml.json"),
+    ] {
+        let mut options =
+            json!({"root":root,"test":"tests/probe.rs","changed":changed,"framework":"cargo"});
+        let live = tests_why_json_impl(options.clone()).unwrap();
+        options["plan"] = json!(root.parent().unwrap().join(saved));
+        assert!(tests_why_json_impl(options.clone()).is_err());
+        options.as_object_mut().unwrap().remove("framework");
+        assert_eq!(live, tests_why_json_impl(options).unwrap());
+    }
+    assert!(tests_why_json_impl(json!({"test":"tests/probe.rs","framework":"unknown"})).is_err());
+}

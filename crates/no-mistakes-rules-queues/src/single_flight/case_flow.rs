@@ -1,83 +1,95 @@
 use oxc_ast::ast::{Statement, SwitchStatement};
 
-// A local break can bypass even a later unconditional return.
-#[derive(Clone, Copy, PartialEq)]
-enum Flow {
-    Next,
-    Exit,
-    LocalBreak,
+// A break bypasses the rest of a sequence until its target consumes it.
+// Targets still pending at the case boundary leave the job switch.
+#[derive(Default)]
+struct Flow<'a> {
+    next: bool,
+    breaks: Vec<Option<&'a str>>,
+}
+
+impl Flow<'_> {
+    fn join(mut self, other: Self) -> Self {
+        self.next |= other.next;
+        self.breaks.extend(other.breaks);
+        self
+    }
+
+    fn consume(mut self, target: Option<&str>) -> Self {
+        let before = self.breaks.len();
+        self.breaks.retain(|label| *label != target);
+        self.next |= before != self.breaks.len();
+        self
+    }
 }
 
 pub(crate) fn terminates(stmt: &Statement<'_>) -> bool {
-    flow(stmt, false) == Flow::Exit
+    !flow(stmt).next
 }
 
-fn sequence(body: &[Statement<'_>], local: bool) -> Flow {
-    body.iter()
-        .map(|stmt| flow(stmt, local))
-        .find(|f| *f != Flow::Next)
-        .unwrap_or(Flow::Next)
-}
-
-fn alternatives(left: Flow, right: Flow) -> Flow {
-    match (left, right) {
-        (Flow::LocalBreak, _) | (_, Flow::LocalBreak) => Flow::LocalBreak,
-        (Flow::Exit, Flow::Exit) => Flow::Exit,
-        _ => Flow::Next,
+fn onward<'a>() -> Flow<'a> {
+    Flow {
+        next: true,
+        breaks: Vec::new(),
     }
 }
 
-fn nested_switch(stmt: &SwitchStatement<'_>) -> Flow {
-    let mut next = Flow::Next;
-    for case in stmt.cases.iter().rev() {
-        match sequence(&case.consequent, true) {
-            Flow::Next => {}
-            Flow::Exit => next = Flow::Exit,
-            Flow::LocalBreak => return Flow::Next,
+fn sequence<'a>(body: &'a [Statement<'_>]) -> Flow<'a> {
+    let mut result = onward();
+    for stmt in body {
+        if !result.next {
+            break;
         }
-        if next == Flow::Next {
-            return Flow::Next;
-        }
+        result.next = false;
+        result = result.join(flow(stmt));
     }
-    if stmt.cases.iter().any(|case| case.test.is_none()) {
-        Flow::Exit
-    } else {
-        Flow::Next
-    }
+    result
 }
 
-fn flow(stmt: &Statement<'_>, local: bool) -> Flow {
+fn nested_switch<'a>(stmt: &'a SwitchStatement<'_>) -> Flow<'a> {
+    let mut result = onward();
+    // Every case can be entered directly. Only the last can fall off the end,
+    // but breaks from any case can skip all subsequent cases.
+    for case in &stmt.cases {
+        result.next = false;
+        result = result.join(sequence(&case.consequent));
+    }
+    result.next |= stmt.cases.iter().all(|case| case.test.is_some());
+    result.consume(None)
+}
+
+fn flow<'a>(stmt: &'a Statement<'_>) -> Flow<'a> {
     match stmt {
-        Statement::BreakStatement(_) if local => Flow::LocalBreak,
-        Statement::BreakStatement(_)
-        | Statement::ContinueStatement(_)
-        | Statement::ThrowStatement(_)
-        | Statement::ReturnStatement(_) => Flow::Exit,
-        Statement::BlockStatement(block) => sequence(&block.body, local),
-        Statement::IfStatement(branch) => alternatives(
-            flow(&branch.consequent, local),
-            branch
-                .alternate
-                .as_ref()
-                .map_or(Flow::Next, |alt| flow(alt, local)),
-        ),
-        Statement::SwitchStatement(inner) => nested_switch(inner),
-        Statement::LabeledStatement(label) => match flow(&label.body, true) {
-            Flow::LocalBreak => Flow::Next,
-            result => result,
+        Statement::BreakStatement(jump) => Flow {
+            next: false,
+            breaks: vec![jump.label.as_ref().map(|label| label.name.as_str())],
         },
-        Statement::TryStatement(attempt) => {
-            if let Some(finalizer) = &attempt.finalizer {
-                let result = sequence(&finalizer.body, local);
-                if result != Flow::Next {
-                    return result;
-                }
-            }
-            let body = sequence(&attempt.block.body, local);
-            attempt.handler.as_ref().map_or(body, |catch| {
-                alternatives(body, sequence(&catch.body.body, local))
-            })
+        Statement::ContinueStatement(_)
+        | Statement::ThrowStatement(_)
+        | Statement::ReturnStatement(_) => Flow::default(),
+        Statement::BlockStatement(block) => sequence(&block.body),
+        Statement::IfStatement(branch) => {
+            flow(&branch.consequent).join(branch.alternate.as_ref().map_or_else(onward, flow))
         }
-        _ => Flow::Next,
+        Statement::SwitchStatement(inner) => nested_switch(inner),
+        Statement::LabeledStatement(label) => {
+            flow(&label.body).consume(Some(label.label.name.as_str()))
+        }
+        Statement::TryStatement(attempt) => {
+            let mut result = attempt
+                .finalizer
+                .as_ref()
+                .map_or_else(onward, |block| sequence(&block.body));
+            if !result.next {
+                return result;
+            }
+            result.next = false;
+            result = result.join(sequence(&attempt.block.body));
+            if let Some(catch) = &attempt.handler {
+                result = result.join(sequence(&catch.body.body));
+            }
+            result
+        }
+        _ => onward(),
     }
 }

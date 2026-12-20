@@ -33,6 +33,14 @@ pub struct NamespaceSite {
 
 type LoaderForward = (Option<String>, Option<(String, Option<String>)>);
 
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ImportMetaGlob {
+    pub patterns: Vec<String>,
+    pub eager: bool,
+    pub exhaustive: bool,
+    pub base: Option<String>,
+}
+
 /// Namespace declarations and the uses of their names in one file.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct NamespaceFacts {
@@ -85,8 +93,8 @@ pub struct NamespaceFacts {
     /// specifiers keyed by the `import` or `require` keyword, with the operation
     /// that loaded the specifier.
     pub literal_import_spans: Vec<(u32, String, ImportKind)>,
-    /// Complete pattern lists and eager flag for direct import.meta.glob calls.
-    pub import_meta_globs: Vec<(Vec<String>, bool)>,
+    /// Literal patterns and options for direct import.meta.glob calls.
+    pub import_meta_globs: Vec<ImportMetaGlob>,
     /// Literal module loads through created require bindings, separate from dependency edges.
     #[doc(hidden)]
     pub created_require_specifiers: Vec<String>,

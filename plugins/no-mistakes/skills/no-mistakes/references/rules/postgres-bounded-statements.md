@@ -14,6 +14,14 @@ or `(typeof rows)[number]['table']` can also describe a closed identifier.
 For indexed types, preserve the literal types with `as const`. An inferred
 `string[]` permits arbitrary caller values even when the array never changes.
 
+A caller can invalidate a scalar parameter type without a cast. For example,
+after `const row: { table: string } = tables[0]` and `row.table = input`,
+`run(tables[0].table)` may pass a value outside the declared union. The check
+abstains for direct module-level calls through named imports when the exported
+function interpolates that parameter directly in an executor template.
+Pass a validated value or copy the row before editing it. Using the tuple
+only in a type query preserves expansion.
+
 Assign `.map`, `.flatMap` or `.filter` directly to a module-level `const`,
 as in `const tables = ROWS.map(row => row.table)`. You can also map or
 filter an array field such as `row.tables.filter(name => name !== "old")`.
@@ -41,8 +49,9 @@ Inside a function, an exported list is expanded only when it is declared
 elements are string literals or objects with string literal values, and no file
 in the checked tree can write it. An importer may read `NAME.length`, read
 `NAME[i].field`, call `every`, `findIndex`, `forEach`, `map` or `some` with one
-inline arrow whose single parameter is only read as `row.field`, and use
-`typeof NAME`. A field that is assigned, updated, deleted or called is not a
+inline arrow whose single parameter is only read as `row.field`, and name
+its type with a TypeScript type query such as `(typeof NAME)[number]`. A
+runtime `typeof NAME` expression is not one of these reads. A field that is assigned, updated, deleted or called is not a
 read, even through a cast. Anything else keeps the list open: `for...of`, `find`, `filter`,
 destructuring, passing or returning a row, a cast, a default or namespace
 import, a re-export, `import()`, `require`, or any module in the checked tree

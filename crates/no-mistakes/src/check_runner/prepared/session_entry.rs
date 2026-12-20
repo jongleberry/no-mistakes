@@ -31,6 +31,10 @@ pub(super) fn prepare_with_session(
                 .and_then(serde_yaml::Value::as_bool)
                 == Some(true)
     });
+    config.postgres_lock_inventory_configured_once = config
+        .rule_applications(no_mistakes::codebase::rules::POSTGRES_LOCK_INVENTORY)
+        .len()
+        == 1;
     selection.apply_to_config(root, &mut config, &visible_paths.paths_for(root));
     no_mistakes::codebase::rules::validate_rule_options_for_session(
         session,

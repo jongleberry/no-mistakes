@@ -186,6 +186,13 @@ table. The rule checks each member separately. For example, if a query adds
 paired with their table. Independent choices multiply, and more than 64
 combinations make the statement unanalyzable.
 
+A finite set stays finite when a module-level `const` takes the result of
+`.map`, `.flatMap` or `.filter` directly. The same holds for `.map` or
+`.filter` on an array field of a known row. Choosing between two rows
+(`cond ? ROWS[0] : ROWS[1]`) or two literal keys in a `.find` comparison
+also leaves a finite set. The rule can check each possible table even
+when the condition depends on runtime data.
+
 A table list built from other lists counts too. Spreads of `.map`, `.flatMap`
 and `.filter` over closed lists are evaluated statically, including pure
 nested chains, so generated table sets are checked member by member. The

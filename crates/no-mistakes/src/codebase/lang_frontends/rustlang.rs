@@ -21,9 +21,10 @@ mod rust_use;
 #[path = "rust_use_tests.rs"]
 mod rust_use_tests;
 use crate::codebase::ts_source::SourceStore;
-use regex::Regex;
+#[path = "rust_links_fallback.rs"]
+mod fallback_links;
+use fallback_links::{rust_imports, rust_mod_names};
 use std::path::{Path, PathBuf};
-use std::sync::OnceLock;
 
 pub(crate) fn collect_rust_facts(
     root: &Path,
@@ -48,7 +49,7 @@ fn parse_rust_file(
     sources: &SourceStore,
 ) -> Option<LangFileFacts> {
     let source = sources.read_path(path).ok()?;
-    let text = strip_comments_keep_strings_rust(&source);
+
     let package = owning_package(path, roots, packages);
     let package_root = package.as_ref().map(|name| {
         crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(root, Path::new(name)))
@@ -64,7 +65,12 @@ fn parse_rust_file(
     let module = src_root
         .as_ref()
         .and_then(|pkg| rust_module_from_path(pkg, path));
-    let parsed_rs = syn::parse_file(&source).ok();
+    sources.record_rust_parse();
+    let syntax = syn::parse_file(&source);
+    if let Some(plan) = sources.rust_scans.get() {
+        plan.project(path, syntax.as_ref());
+    }
+    let parsed_rs = syntax.ok();
     let mut capture_lines = Default::default();
     let (records, re_exports, references, path_modules) = if let Some(file) = parsed_rs.as_ref() {
         let parsed = rust_syn::extract_rust_syn(file, module.as_deref());
@@ -95,11 +101,29 @@ fn parse_rust_file(
         .map(super::http_clients::extract_rust_facts_from_file)
         .unwrap_or_default();
     let http_calls = super::http_evidence::call_paths_from_facts(&http_call_facts);
+    let (imports, mods) = match parsed_rs {
+        Some(file) => crate::codebase::dependencies::graph::rust_test_facts::ordinary_links(
+            sources,
+            &file,
+            module.as_deref(),
+            path,
+            package_root.as_deref(),
+            |target| rust_module_from_path(src_root.as_deref()?, target),
+        ),
+        None => {
+            sources.save_rust_projection(path, None);
+            let text = strip_comments_keep_strings_rust(&source);
+            (
+                rust_imports(&text, module.as_deref()),
+                rust_mod_names(&text, path, src_root.as_deref()),
+            )
+        }
+    };
     Some(LangFileFacts {
         path: path.to_path_buf(),
         package,
         module: module.clone(),
-        imports: rust_imports(&text, module.as_deref()),
+        imports,
         path_modules,
         declarations,
         declaration_lines,
@@ -113,22 +137,8 @@ fn parse_rust_file(
         http_call_facts,
         queue_enqueues: Vec::new(),
         queue_workers: Vec::new(),
-        mods: rust_mod_names(&text, path, src_root.as_deref()),
+        mods,
     })
-}
-
-fn rust_mod_names(text: &str, path: &Path, src_root: Option<&Path>) -> Vec<String> {
-    let mut mods = extract_named(text, rust_mod_re());
-    if let Some(src_root) = src_root {
-        for target in rust_path::path_attr_mods(text, path) {
-            if let Some(module) = rust_module_from_path(src_root, &target) {
-                mods.push(module);
-            }
-        }
-    }
-    mods.sort();
-    mods.dedup();
-    mods
 }
 
 fn record_rust_path_deps(
@@ -148,52 +158,4 @@ fn record_rust_path_deps(
             }
         }
     }
-}
-
-fn rust_imports(source: &str, module: Option<&str>) -> Vec<String> {
-    let mut imports = Vec::new();
-    for cap in rust_use_re().captures_iter(source) {
-        let kind = cap.get(1).map(|m| m.as_str()).unwrap_or("crate");
-        let tree = cap.get(2).map(|m| m.as_str()).unwrap_or("");
-        for item in rust_use::expand_rust_use(tree) {
-            imports.push(rust_use::qualify_rust_use(
-                kind,
-                &item.replace("::", "."),
-                module,
-            ));
-        }
-    }
-    let prefixes: Vec<String> = imports
-        .iter()
-        .flat_map(|import| rust_use::rust_path_prefixes(import))
-        .collect();
-    imports.extend(prefixes);
-    imports.sort();
-    imports.dedup();
-    imports
-}
-
-fn extract_named(source: &str, re: &Regex) -> Vec<String> {
-    let mut values: Vec<String> = re
-        .captures_iter(source)
-        .filter_map(|cap| cap.get(1).map(|m| m.as_str().replace("::", ".")))
-        .collect();
-    values.sort();
-    values.dedup();
-    values
-}
-
-fn rust_mod_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| {
-        Regex::new(r"(?m)^\s*(?:pub(?:\([^)]+\))?\s+)?mod\s+([A-Za-z_]\w*)\s*;").expect("mod")
-    })
-}
-
-fn rust_use_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| {
-        Regex::new(r"(?m)^\s*(?:pub(?:\([^)]+\))?\s+)?use\s+(crate|super|self)::(.+?)\s*;")
-            .expect("use")
-    })
 }

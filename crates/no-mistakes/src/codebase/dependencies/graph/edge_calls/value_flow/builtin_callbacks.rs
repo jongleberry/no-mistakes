@@ -33,7 +33,7 @@ impl CallableFileIndex {
                 .get(&(call.offset, call.end)).copied().flatten() else {
                 continue;
             };
-            for position in positions.iter() {
+            for position in positions {
                 if call.spread_at.is_some_and(|spread| *position >= spread) { continue; }
                 let Some(argument) = call.arguments.get(*position) else {
                     continue;

@@ -4,8 +4,11 @@
 
 use hcl::expr::{Expression, Object, ObjectKey, Operation, Traversal, TraversalOperator};
 use hcl::structure::{Block, Body, Structure};
-use hcl::template::{Directive, Element, Template};
+use hcl::template::Template;
+
+mod template;
 use std::path::Path;
+use template::walk_template;
 
 use super::classify::traversal_to_addr;
 use super::{TerraformRef, TfAddr};
@@ -20,7 +23,7 @@ pub(super) fn collect_body_refs(
     references: &mut Vec<TerraformRef>,
     bound: &[&str],
 ) {
-    for structure in body.iter() {
+    for structure in body {
         match structure {
             Structure::Attribute(attr) => {
                 push_expr_refs(&attr.expr, path, from_addr, references, bound);
@@ -49,7 +52,7 @@ fn collect_dynamic_refs(
     if let Some(iterator) = dynamic_iterator(block) {
         inner.push(iterator);
     }
-    for structure in block.body.iter() {
+    for structure in &block.body {
         match structure {
             Structure::Attribute(attr) if attr.key.as_str() == "for_each" => {
                 push_expr_refs(&attr.expr, path, from_addr, references, bound);
@@ -67,7 +70,7 @@ fn collect_dynamic_refs(
 /// The iterator name a `dynamic` block binds in its `content`: the explicit
 /// `iterator = name` if present, otherwise the block label.
 fn dynamic_iterator(block: &Block) -> Option<&str> {
-    for structure in block.body.iter() {
+    for structure in &block.body {
         if let Structure::Attribute(attr) = structure {
             if attr.key.as_str() == "iterator" {
                 if let Expression::Variable(name) = &attr.expr {
@@ -176,41 +179,10 @@ fn walk_object(
     sink: &mut Vec<(TfAddr, Option<String>)>,
     bound: &[&str],
 ) {
-    for (key, value) in object.iter() {
+    for (key, value) in object {
         if let ObjectKey::Expression(expr) = key {
             walk_expr(expr, sink, bound);
         }
         walk_expr(value, sink, bound);
-    }
-}
-
-fn walk_template(template: &Template, sink: &mut Vec<(TfAddr, Option<String>)>, bound: &[&str]) {
-    for element in template.elements() {
-        match element {
-            Element::Interpolation(interpolation) => walk_expr(&interpolation.expr, sink, bound),
-            Element::Directive(directive) => walk_directive(directive, sink, bound),
-            Element::Literal(_) => {}
-        }
-    }
-}
-
-fn walk_directive(directive: &Directive, sink: &mut Vec<(TfAddr, Option<String>)>, bound: &[&str]) {
-    match directive {
-        Directive::If(if_directive) => {
-            walk_expr(&if_directive.cond_expr, sink, bound);
-            walk_template(&if_directive.true_template, sink, bound);
-            if let Some(false_template) = &if_directive.false_template {
-                walk_template(false_template, sink, bound);
-            }
-        }
-        Directive::For(for_directive) => {
-            walk_expr(&for_directive.collection_expr, sink, bound);
-            let mut inner = bound.to_vec();
-            inner.push(for_directive.value_var.as_str());
-            if let Some(key_var) = &for_directive.key_var {
-                inner.push(key_var.as_str());
-            }
-            walk_template(&for_directive.template, sink, &inner);
-        }
     }
 }

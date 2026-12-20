@@ -150,7 +150,7 @@ impl<'ast> Visit<'ast> for RustVisitor {
     }
 
     fn visit_macro(&mut self, node: &'ast syn::Macro) {
-        for name in node.path.segments.last().into_iter() {
+        if let Some(name) = node.path.segments.last() {
             self.record_call(
                 &format!("<macro>.{}", name.ident),
                 node.path.span().start().line as u32,

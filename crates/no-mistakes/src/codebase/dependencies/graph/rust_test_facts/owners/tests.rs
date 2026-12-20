@@ -47,3 +47,24 @@ fn unprepared_rust_scan_re_parses_selected_files() {
     assert_eq!(output.findings.len(), 2);
     assert_eq!(fresh_sources.rust_parse_count(), 2);
 }
+
+#[test]
+fn ordinary_then_cargo_consumes_each_projection_once() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/rust-syntax")
+        .canonicalize()
+        .unwrap();
+    let snapshot = VisiblePathSnapshot::new(&root);
+    let files = snapshot.paths_for(&root);
+    let sources = snapshot.source_store_for(&root);
+    let facts =
+        crate::codebase::lang_frontends::collect_rust_facts(&root, &files, &[".".into()], &sources);
+    assert!(facts.files.contains_key(&root.join("src/broken.rs")));
+    for file in facts.files.keys() {
+        assert_eq!(
+            super::parse(file, &sources).is_some(),
+            !file.ends_with("broken.rs")
+        );
+    }
+    assert_eq!(sources.rust_parse_count(), facts.files.len());
+}

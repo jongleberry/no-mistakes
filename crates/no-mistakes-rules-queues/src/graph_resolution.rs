@@ -84,16 +84,28 @@ fn resolve_sweep_modules<R: ImportResolverFacade>(
             .resolve(&sweep.module, importer)
             .and_then(|path| remapper.remap(&path))
         {
-            let resolved = value_exports::resolve_value_origin(
+            match value_exports::resolve_value_origin(
                 facts,
                 resolver,
                 remapper,
                 &resolved,
                 &sweep.export,
-            )
-            .unwrap_or(resolved);
-            sweep.identity = format!("file:{}", resolved.display());
-            sweep.module = crate::source::relative_string(root, &resolved);
+            ) {
+                value_exports::ValueOriginResolution::Resolved(origin) => {
+                    sweep.identity = format!("file:{}", origin.file.display());
+                    sweep.module = crate::source::relative_string(root, &origin.file);
+                    sweep.export = origin.export;
+                    sweep.origin_unresolved = false;
+                    sweep.unresolved_exports.clear();
+                }
+                value_exports::ValueOriginResolution::Unresolved { seen_exports } => {
+                    let barrel = crate::source::relative_string(root, &resolved);
+                    sweep.identity = format!("unresolved-origin:{barrel}:{}", sweep.export);
+                    sweep.module = barrel;
+                    sweep.origin_unresolved = true;
+                    sweep.unresolved_exports = seen_exports;
+                }
+            }
         } else if importer_scoped(&sweep.module) {
             sweep.identity = format!(
                 "unresolved:{}:{}",

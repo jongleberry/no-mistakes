@@ -1,15 +1,66 @@
 use super::{InventoryLockFact, Lexeme, Segment};
 use sqlparser::ast::{LockType, NonBlock, Query, SetExpr, Spanned};
+use sqlparser::tokenizer::Span;
+
+mod gaps;
+
+pub(super) fn table_lock(
+    segment: &Segment<'_>,
+    lock: &sqlparser::ast::Lock,
+    scoped: bool,
+    out: &mut Vec<InventoryLockFact>,
+) -> Option<()> {
+    let at = lock.tables[0].name.span().start;
+    let head = segment.tokens[..segment.index_at(at)]
+        .iter()
+        .rev()
+        .find(|lexeme| !lexeme.word("only") && !lexeme.word("table"))
+        .filter(|lexeme| lexeme.word("lock"))?;
+    let wait = if lock.nowait {
+        let end = lock.tables.last().unwrap().name.span().end;
+        Some(
+            segment.tokens[segment.index_at(end)..]
+                .iter()
+                .find(|lexeme| lexeme.word("nowait"))?,
+        )
+    } else {
+        None
+    };
+    let scope = scoped.then(|| Span::new(head.at(), segment.end()));
+    segment.record_in("lock-table", head, scope, out);
+    if let Some(wait) = wait {
+        segment.record_in("nowait", wait, scope, out);
+    }
+    Some(())
+}
 
 pub(super) fn collect(
     segment: &Segment<'_>,
     query: &Query,
+    scope: Option<Span>,
     out: &mut Vec<InventoryLockFact>,
 ) -> Option<()> {
-    for (mode, head, wait, _) in clauses(segment, query)? {
-        segment.record(mode.category(), head, out);
+    let found = clauses(segment, query)?;
+    let scope = scope.map(|mut span| {
+        for (_, head, wait, _) in &found {
+            let end = match wait {
+                Some(("skip-locked", token)) => segment
+                    .tokens
+                    .get(segment.index_at(token.at()) + 1)
+                    .map_or(token.span.end, |locked| locked.span.end),
+                Some((_, token)) => token.span.end,
+                None => head.span.end,
+            };
+            if end > span.end {
+                span.end = end;
+            }
+        }
+        span
+    });
+    for (mode, head, wait, _) in found {
+        segment.record_in(mode.category(), head, scope, out);
         if let Some((category, token)) = wait {
-            segment.record(category, token, out);
+            segment.record_in(category, token, scope, out);
         }
     }
     Some(())
@@ -127,26 +178,5 @@ fn strength(kind: LockType, tokens: &[Lexeme<'_>]) -> Option<(RowLockMode, usize
         }
         (LockType::Share, [share, ..]) if share.word("share") => Some((RowLockMode::Share, 1)),
         _ => None,
-    }
-}
-
-impl crate::lock_inventory::Collector<'_> {
-    /// Procedural recovery can accept a control statement without projecting
-    /// its nested query. Check each physical clause before remapping body lines.
-    pub(crate) fn has_unprojected_row_lock(&self) -> bool {
-        let recorded: crate::fx::FxHashSet<_> = self
-            .inventory
-            .iter()
-            .map(|lock| (lock.line, lock.column))
-            .collect();
-        self.primary.segments.iter().any(|segment| {
-            segment.tokens.iter().enumerate().any(|(index, token)| {
-                let tail = &segment.tokens[index + 1..];
-                token.word("for")
-                    && (strength(LockType::Update, tail).is_some()
-                        || strength(LockType::Share, tail).is_some())
-                    && !recorded.contains(&(token.at().line as usize, token.at().column as usize))
-            })
-        })
     }
 }

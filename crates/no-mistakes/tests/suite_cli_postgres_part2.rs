@@ -188,3 +188,118 @@ mod cli_postgres_snapshot_issue_3426_regressions;
 
 #[path = "cli_postgres_snapshot_issue_3426_transaction.rs"]
 mod cli_postgres_snapshot_issue_3426_transaction;
+
+#[test]
+fn routine_locks_check_json_snapshot() {
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres/routine-locks");
+    check_json_snapshot::assert_saved_fixture(
+        "routine_locks",
+        &[
+            ("e-quoted", root.clone(), root.join("e-quoted.yml")),
+            ("explain", root.clone(), root.join("explain.yml")),
+            ("non-query-for", root.clone(), root.join("non-query-for.yml")),
+        ],
+    );
+}
+
+#[test]
+fn routine_locks_e_quoted_reason_counts_match_decoded_lines() {
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres/routine-locks");
+    let report = no_mistakes::postgres_lock_inventory::run(
+        &no_mistakes::postgres_lock_inventory::PostgresLockInventoryOptions {
+            root,
+            config: Some(std::path::PathBuf::from("e-quoted.yml")),
+            write_baseline: false,
+        },
+    )
+    .unwrap();
+    assert_eq!(report.sites.len(), 3);
+    assert_eq!(report.reason_counts.get("ux").copied(), Some(1));
+    assert_eq!(report.reason_counts.len(), 1);
+    assert_eq!(report.unmarked.len(), 2);
+    let categories: Vec<_> = report
+        .sites
+        .iter()
+        .map(|site| (site.category.as_str(), site.reason_category.as_deref()))
+        .collect();
+    assert_eq!(
+        categories,
+        vec![
+            ("for-share", None),
+            ("for-share", Some("ux")),
+            ("for-update", None),
+        ]
+    );
+}
+
+#[test]
+fn routine_locks_prefix_fingerprint_stays_stable_when_null_inserted() {
+    let base = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres/routine-locks");
+    let before = no_mistakes::postgres_lock_inventory::run(
+        &no_mistakes::postgres_lock_inventory::PostgresLockInventoryOptions {
+            root: base.join("prefix-before"),
+            config: Some(std::path::PathBuf::from(".no-mistakes.yml")),
+            write_baseline: false,
+        },
+    )
+    .unwrap();
+    let after = no_mistakes::postgres_lock_inventory::run(
+        &no_mistakes::postgres_lock_inventory::PostgresLockInventoryOptions {
+            root: base.join("prefix-after"),
+            config: Some(std::path::PathBuf::from(".no-mistakes.yml")),
+            write_baseline: false,
+        },
+    )
+    .unwrap();
+    assert_eq!(before.sites.len(), 1);
+    assert_eq!(after.sites.len(), 1);
+    assert_eq!(before.sites[0].key, after.sites[0].key);
+    assert_eq!(before.sites[0].line, 3);
+    assert_eq!(after.sites[0].line, 4);
+}
+
+#[test]
+fn routine_locks_baseline_init_refuses_unscoped_parse_failure_with_do_block() {
+    let source = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres/routine-locks/baseline-unscoped");
+    let unscoped = saved_fixture::materialize_path(&source);
+    let err = no_mistakes::postgres_lock_inventory::run(
+        &no_mistakes::postgres_lock_inventory::PostgresLockInventoryOptions {
+            root: unscoped.path().to_path_buf(),
+            config: Some(std::path::PathBuf::from("unscoped.yml")),
+            write_baseline: true,
+        },
+    )
+    .unwrap_err();
+    assert!(
+        err.to_string().contains(
+            "cannot rewrite lock inventory baseline while selected files could not be analyzed"
+        ),
+        "unexpected error: {err:#}"
+    );
+
+    let procedural = saved_fixture::materialize_path(&source);
+    let ok = no_mistakes::postgres_lock_inventory::run(
+        &no_mistakes::postgres_lock_inventory::PostgresLockInventoryOptions {
+            root: procedural.path().to_path_buf(),
+            config: Some(std::path::PathBuf::from("procedural-only.yml")),
+            write_baseline: true,
+        },
+    )
+    .unwrap();
+    assert!(ok.baseline_updated);
+    assert!(ok.failed_scans.is_empty());
+}
+
+#[test]
+fn module_timing_check_json_snapshot() {
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres/module-timing");
+    check_json_snapshot::assert_saved_fixture(
+        "module_timing",
+        &[("timing", root.clone(), root.join("timing.yml"))],
+    );
+}

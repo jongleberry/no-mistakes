@@ -1,5 +1,5 @@
 use super::RULE_ID;
-use crate::codebase::dependencies::graph::{CallRoot, DepGraph, GraphBuildPlan, NodeId};
+use crate::codebase::dependencies::graph::{DepGraph, GraphBuildPlan, NodeId};
 use crate::codebase::rules::config_diagnostic::ConfigAnchor;
 use crate::codebase::rules::path_filter::RulePathFilter;
 use crate::codebase::rules::RuleFinding;
@@ -11,14 +11,13 @@ use std::path::{Path, PathBuf};
 pub(crate) struct Selection {
     pub entrypoint_files: Vec<PathBuf>,
     pub barrier_nodes: Vec<NodeId>,
-    pub excluded: Vec<NodeId>,
     pub findings: Vec<RuleFinding>,
     invalid: bool,
 }
 
 impl Selection {
     pub fn configured(&self) -> bool {
-        !self.invalid && !self.entrypoint_files.is_empty() && !self.excluded.is_empty()
+        !self.invalid && !self.entrypoint_files.is_empty() && !self.barrier_nodes.is_empty()
     }
 }
 
@@ -121,7 +120,6 @@ pub(super) fn select(
     entrypoint_files.sort();
     entrypoint_files.dedup();
     let mut barrier_nodes = Vec::new();
-    let mut excluded = Vec::new();
     let mut invalid = false;
     for (index, barrier) in options.barriers.iter().enumerate() {
         let nodes = graph.module_export_nodes(&barrier.module, &barrier.export);
@@ -138,27 +136,16 @@ pub(super) fn select(
             ));
             continue;
         }
-        let files = nodes
-            .iter()
-            .filter_map(|node| node.as_file().map(Path::to_path_buf))
-            .collect::<Vec<_>>();
-        barrier_nodes.extend(nodes.iter().cloned());
-        excluded.extend(nodes);
-        for file in files {
-            excluded.extend(graph.expand_call_roots(&[CallRoot::File(file)]));
-        }
+        barrier_nodes.extend(nodes);
     }
     barrier_nodes.sort();
     barrier_nodes.dedup();
-    excluded.sort();
-    excluded.dedup();
     if entrypoint_files.is_empty() {
         invalid = true;
     }
     Selection {
         entrypoint_files,
         barrier_nodes,
-        excluded,
         findings,
         invalid,
     }

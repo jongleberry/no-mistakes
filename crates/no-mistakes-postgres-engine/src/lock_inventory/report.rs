@@ -24,6 +24,7 @@ pub fn build_report(
         unanalyzed_removed: Vec::new(),
         baseline_updated: false,
         failed_scans: Vec::new(),
+        legacy_sites: BTreeMap::new(),
         original_keys: BTreeMap::new(),
         observed_parse_failures: Vec::new(),
     };
@@ -66,6 +67,11 @@ fn append_file(
         report.observed_parse_failures.push(failure);
     }
     row.sites.sort_unstable();
+    let migrate = row
+        .sites
+        .iter()
+        .any(|site| site.legacy_fingerprint.is_some());
+    let mut legacy_ordinals = BTreeMap::new();
     let mut ordinals = BTreeMap::new();
     for site in &row.sites {
         let (hash, ordinal) = ordinals
@@ -81,21 +87,36 @@ fn append_file(
             category: site.category.clone(),
             key: format!("{hash:032x}#{ordinal}"),
         };
+        if migrate {
+            let legacy = site
+                .legacy_fingerprint
+                .as_ref()
+                .unwrap_or(&site.fingerprint);
+            let (old_hash, old) = legacy_ordinals
+                .entry((&site.category, legacy))
+                .or_insert_with(|| (fingerprint(&[file, &site.category, legacy]), 0));
+            *old += 1;
+            report.legacy_sites.insert(
+                entry.key.clone(),
+                super::OriginalKey {
+                    group: *hash,
+                    changed: *old_hash != *hash,
+                    key: format!("{old_hash:032x}#{old}"),
+                },
+            );
+        }
         if let Some(window) =
             reason_window.filter(|_| !matches!(entry.category.as_str(), "nowait" | "skip-locked"))
         {
-            let reason = row
-                .routine_reasons
-                .get(&(site.line, site.column))
-                .map_or_else(
-                    || {
-                        row.reason_lines
-                            .range(entry.line.saturating_sub(window)..=entry.line)
-                            .next_back()
-                            .map(|(_, reason)| reason)
-                    },
-                    Option::as_ref,
-                );
+            let reason = site.routine_reason.as_ref().map_or_else(
+                || {
+                    row.reason_lines
+                        .range(entry.line.saturating_sub(window)..=entry.line)
+                        .next_back()
+                        .map(|(_, reason)| reason)
+                },
+                Option::as_ref,
+            );
             if let Some(reason) = reason {
                 if let Some(category) = &reason.category {
                     *report.reason_counts.entry(category.clone()).or_default() += 1;
@@ -139,7 +160,7 @@ fn append_file(
                 key.clone(),
                 super::OriginalKey {
                     group: *hash,
-                    generic: *old_hash != *hash,
+                    changed: *old_hash != *hash,
                     key: format!("{old_hash:032x}#{original}"),
                 },
             );

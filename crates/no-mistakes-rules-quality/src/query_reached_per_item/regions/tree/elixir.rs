@@ -44,12 +44,12 @@ impl Walker<'_> {
         match name {
             "defmacro" | "defmacrop" => {}
             "def" | "defp" => {
-                for signature in arguments.and_then(|args| args.named_child(0)).into_iter() {
+                if let Some(signature) = arguments.and_then(|args| args.named_child(0)) {
                     self.walk_elixir_definition(signature, body, arguments, context);
                 }
             }
             "defmodule" => {
-                for body in body.into_iter() {
+                if let Some(body) = body {
                     self.walk(body, Context::default());
                 }
             }

@@ -2,14 +2,15 @@ use super::{parse::PreparedSql, SqlFunctionCallFact, SqlStatementFileFacts};
 use crate::erased_visit::VisitErased;
 use crate::fx::FxHashMap;
 use crate::statement_facts::SqlIsolationChanges;
-use sqlparser::ast::{Query, Spanned, Statement, Visitor};
+use sqlparser::ast::{Spanned, Statement};
 use sqlparser::tokenizer::{Location, Span, TokenWithSpan};
-use std::ops::ControlFlow;
 use std::sync::Arc;
 
 mod fact;
 pub use fact::InventoryLockFact;
+mod scan;
 pub(super) mod tokens;
+use scan::Scan;
 use tokens::Segments;
 
 pub(super) fn unanalyzed_routines(statements: &[Statement]) -> Vec<(usize, usize)> {
@@ -29,6 +30,7 @@ pub(crate) struct Collector<'sql> {
     recovery: FxHashMap<(*const TokenWithSpan, usize), Segments<'sql>>,
     inventory: Vec<InventoryLockFact>,
     isolation: SqlIsolationChanges,
+    scoped_fingerprints: bool,
 }
 
 pub(super) fn recovery_tokens<'a>(
@@ -55,7 +57,12 @@ impl<'sql> Collector<'sql> {
             recovery: FxHashMap::default(),
             inventory: Vec::new(),
             isolation: SqlIsolationChanges::collect(statements, locations, tokens, batch),
+            scoped_fingerprints: false,
         }
+    }
+
+    pub(crate) fn scope_fingerprints(&mut self) {
+        self.scoped_fingerprints = true;
     }
 
     pub(super) fn segments(&self) -> &Segments<'sql> {
@@ -82,6 +89,7 @@ impl<'sql> Collector<'sql> {
                 primary: &self.primary,
                 fallback,
                 inventory: &mut self.inventory,
+                scope: self.scoped_fingerprints.then(|| statement.span()),
             });
         }
     }
@@ -136,36 +144,6 @@ impl<'sql> Collector<'sql> {
             same_site
         });
         self.inventory
-    }
-}
-
-struct Scan<'a, 'sql> {
-    primary: &'a Segments<'sql>,
-    fallback: Option<&'a Segments<'sql>>,
-    inventory: &'a mut Vec<InventoryLockFact>,
-}
-
-impl Visitor for Scan<'_, '_> {
-    type Break = ();
-
-    fn pre_visit_statement(&mut self, statement: &Statement) -> ControlFlow<()> {
-        if let Statement::Lock(lock) = statement {
-            if self.primary.table_lock(lock, self.inventory).is_none() {
-                if let Some(fallback) = self.fallback {
-                    fallback.table_lock(lock, self.inventory);
-                }
-            }
-        }
-        ControlFlow::Continue(())
-    }
-
-    fn pre_visit_query(&mut self, query: &Query) -> ControlFlow<()> {
-        if !query.locks.is_empty() && !self.primary.row_locks(query, self.inventory) {
-            if let Some(fallback) = self.fallback {
-                fallback.row_locks(query, self.inventory);
-            }
-        }
-        ControlFlow::Continue(())
     }
 }
 

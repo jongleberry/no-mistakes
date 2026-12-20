@@ -81,10 +81,7 @@ pub(super) fn unqualified_type_name<'a>(node: Node<'_>, source: &'a str) -> Opti
 }
 
 pub(super) fn record_binding<'a>(bindings: &mut Bindings<'a>, node: Node<'_>, name: &'a str) {
-    for (scope, from) in when_subject_scope(node)
-        .or_else(|| regular_binding_scope(node))
-        .into_iter()
-    {
+    if let Some((scope, from)) = when_subject_scope(node).or_else(|| regular_binding_scope(node)) {
         record_at(bindings, scope, name, from);
     }
 }
@@ -94,10 +91,7 @@ pub(super) fn record_primary_parameter<'a>(
     node: Node<'_>,
     name: &'a str,
 ) {
-    for owner in ancestors(node)
-        .find(|ancestor| ancestor.kind() == "class_declaration")
-        .into_iter()
-    {
+    if let Some(owner) = ancestors(node).find(|ancestor| ancestor.kind() == "class_declaration") {
         record_at(bindings, owner, name, node.end_byte());
     }
 }

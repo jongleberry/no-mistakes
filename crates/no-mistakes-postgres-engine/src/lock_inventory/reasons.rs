@@ -1,5 +1,5 @@
 pub mod fields;
-#[derive(Debug, Default, Clone)]
+#[derive(Debug, Default, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Reason {
     pub category: Option<String>,
     pub other: Option<String>,
@@ -111,6 +111,25 @@ pub fn compile(
             Ok((marker.trim_start().to_owned(), window.unwrap_or(1)))
         })
         .transpose()
+}
+
+pub(super) fn match_routine_reason(
+    bodies: &mut std::collections::HashMap<*const u8, std::collections::BTreeMap<usize, Reason>>,
+    body: &str,
+    decoded_line: usize,
+    marker: &str,
+    window: usize,
+) -> Option<Reason> {
+    let markers = bodies.entry(body.as_ptr()).or_insert_with(|| {
+        sql_markers(body, marker)
+            .into_iter()
+            .map(|(line, _, reason)| (line, reason))
+            .collect()
+    });
+    markers
+        .range(decoded_line.saturating_sub(window)..=decoded_line)
+        .next_back()
+        .map(|(_, reason)| reason.clone())
 }
 
 #[cfg(test)]

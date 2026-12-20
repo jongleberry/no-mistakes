@@ -85,7 +85,7 @@ impl RefVisitor<'_> {
                     self.record_token_idents(group.stream(), None);
                 }
                 TokenTree::Punct(p) if p.as_char() == ',' => {
-                    template = template.and_then(|i| i.checked_sub(1))
+                    template = template.and_then(|i| i.checked_sub(1));
                 }
                 TokenTree::Literal(lit) if template == Some(0) => {
                     if let Ok(lit_str) =

@@ -7,7 +7,9 @@ use std::sync::Arc;
 
 mod demand;
 mod errors;
-use errors::{preparation_error, record_parse_failure};
+mod non_ts;
+use errors::preparation_error;
+use non_ts::{prepare_file, NonTsCallCache, NonTsInput};
 
 pub(super) fn collect(
     root: &Path,
@@ -38,7 +40,7 @@ pub(super) fn collect(
         {
             prepare_held(path, source.as_deref(), &rust, out);
         }
-        let non_ts_calls = std::cell::OnceCell::new();
+        let non_ts_calls = NonTsCallCache::new();
         let rel = crate::codebase::ts_source::relative_slash_path(root, path);
         for profile in &plan.embedded_sql_options {
             let scans = plan
@@ -67,63 +69,30 @@ pub(super) fn collect(
             } else {
                 demand
             };
+            let non_ts_file;
             let file = if !typescript {
                 if !super::supports_non_ts_sql(path, profile) {
                     continue;
                 }
-                let calls = non_ts_calls.get_or_init(|| {
-                    (*source).clone().map(|source| match extension {
-                        Some("py") => super::python_sql::extract(&source, plan.baseline_ratchet)
-                            .map(|(calls, literals)| {
-                                if !literals.is_empty() {
-                                    out.ratchet_python_literals.insert(path.clone(), literals);
-                                }
-                                calls
-                            })
-                            .map_err(|error| format!("could not analyze Python SQL: {error}")),
-                        _ => rust
-                            .get_or_init(|| syn::parse_file(&source))
-                            .as_ref()
-                            .map_err(Clone::clone)
-                            .and_then(super::rust_sql::parsed_calls)
-                            .map_err(|error| format!("could not analyze Rust SQL: {error}")),
-                    })
-                });
-                let (calls, parsed_ok) = match calls.as_ref() {
-                    Ok(Ok(calls)) => (Ok(calls.as_slice()), true),
-                    Ok(Err(error)) => {
-                        record_parse_failure(out, path, &rel, scans, error.clone());
-                        (Ok(&[][..]), false)
+                match prepare_file(
+                    &NonTsInput {
+                        path,
+                        rel: &rel,
+                        extension,
+                        source: &source,
+                        rust: &rust,
+                        cache: &non_ts_calls,
+                        baseline_ratchet: plan.baseline_ratchet,
+                    },
+                    profile,
+                    scans,
+                    out,
+                ) {
+                    Ok(file) => {
+                        non_ts_file = file;
+                        Ok(non_ts_file.as_ref())
                     }
-                    Err(error) => (Err(error), false),
-                };
-                match calls {
-                    Ok(calls) => {
-                        let calls: Vec<_> = calls
-                            .iter()
-                            .filter(|call| profile.executor_names.contains(&call.callee))
-                            .cloned()
-                            .collect();
-                        let file = super::super::EmbeddedSqlFileFacts {
-                            path: path.clone(),
-                            call_spans: calls.iter().map(|call| call.execution_range).collect(),
-                            calls,
-                            ..Default::default()
-                        };
-                        if parsed_ok
-                            && scans
-                                .iter()
-                                .any(|scan| scan.includes_ratchet_site(profile, path, &rel))
-                        {
-                            out.ratchet_non_ts.insert((path.clone(), profile.clone()));
-                        }
-                        let stored = out
-                            .non_ts_embedded
-                            .entry((path.clone(), profile.clone()))
-                            .or_insert_with(|| Arc::new(file));
-                        Ok(Arc::as_ref(stored))
-                    }
-                    Err(error) => Err(anyhow::anyhow!("{error}")),
+                    Err(error) => Err(error),
                 }
             } else {
                 facts.embedded_sql(path, profile)

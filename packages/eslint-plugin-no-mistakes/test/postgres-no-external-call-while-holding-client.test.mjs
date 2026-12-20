@@ -79,8 +79,18 @@ it("snapshots awaited calls outside Postgres while a client is held", async () =
       externalCase("generator-iife-return.js"),
       externalCase("callback-bind-member.js"),
       externalCase("helper-uncertain-stored-local.js"),
+      externalCase("import-equals-allowed.ts", [
+        { externalModules: ["service"], allowReceivers: ["allowedApi"] },
+      ]),
+      externalCase("import-equals-external.ts", [
+        { externalModules: ["service"], allowModules: ["service"] },
+      ]),
     ],
-    invalid: [externalCase("straight-fetch.js"), externalCase("straight-sdk.js")],
+    invalid: [
+      externalCase("straight-fetch.js"),
+      externalCase("straight-sdk.js"),
+      externalCase("import-equals-external.ts", [{ externalModules: ["service"] }]),
+    ],
   };
   await expect(snapshotDocument(snapshotSuite(rule, languageOptions, suite))).toMatchFileSnapshot(
     "snapshots/postgres-no-external-call-while-holding-client.snap",

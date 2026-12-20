@@ -25,6 +25,7 @@ pub(super) use producers::resolve_producers;
 pub(crate) use producers::{local_queues, resolved_binding};
 
 pub(super) fn resolve_workers<R: ImportResolverFacade>(
+    root: &Path,
     facts: &HashMap<PathBuf, FileFacts>,
     definitions: &HashMap<String, PathBuf>,
     resolver: &R,
@@ -46,6 +47,7 @@ pub(super) fn resolve_workers<R: ImportResolverFacade>(
                 .as_ref()
                 .and_then(|spec| resolver.resolve(spec, path))
                 .and_then(|path| remapper.remap(&path));
+            resolve_sweep_modules(root, path, &mut site, resolver, remapper);
             adopt_processor_jobs(&mut site, facts);
             let reachable_files =
                 if queue.is_none() && site.queue_name.is_none() && site.queue_name_import.is_none()
@@ -65,6 +67,40 @@ pub(super) fn resolve_workers<R: ImportResolverFacade>(
         }
     }
     out
+}
+
+fn resolve_sweep_modules<R: ImportResolverFacade>(
+    root: &Path,
+    importer: &Path,
+    site: &mut crate::extract::WorkerSite,
+    resolver: &R,
+    remapper: &dyn crate::PathRemapper,
+) {
+    for sweep in &mut site.sweep_calls {
+        if let Some(resolved) = resolver
+            .resolve(&sweep.module, importer)
+            .and_then(|path| remapper.remap(&path))
+        {
+            sweep.identity = format!("file:{}", resolved.display());
+            sweep.module = crate::source::relative_string(root, &resolved);
+        } else if importer_scoped(&sweep.module) {
+            sweep.identity = format!(
+                "unresolved:{}:{}",
+                crate::source::relative_string(root, importer),
+                sweep.module
+            );
+        } else {
+            sweep.identity = format!("package:{}", sweep.module);
+        }
+    }
+}
+
+fn importer_scoped(specifier: &str) -> bool {
+    specifier == "."
+        || specifier == ".."
+        || specifier.starts_with("./")
+        || specifier.starts_with("../")
+        || Path::new(specifier).is_absolute()
 }
 
 fn reachable_worker_files<R: ImportResolverFacade>(

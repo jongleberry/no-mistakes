@@ -11,7 +11,7 @@ mod entry;
 mod execute;
 mod playwright;
 mod setup;
-pub(super) use entry::run_all_with_session_options;
+pub(crate) use entry::run_all_with_session_options;
 pub use entry::{run_all_with_evidence, run_all_with_options, run_all_with_sql_verdicts};
 pub use entry::{write_baseline, write_baseline_allow_growth, AnalysisOptions};
 fn run(

@@ -467,7 +467,39 @@ queues:
 Run `no-mistakes queues check --format json`. For `single-flight-ordering`,
 use one queue and one ordering key for both enqueues or separate the state they own.
 The check matches direct named or default imports, including aliases, in
-inline processors inside named `switch (job.name)` cases, including fall-through. It compares
-static keys on `.add` and configured enqueue calls with inline options and
-literal concurrency one. It skips indirect wrappers, unresolved keys and
-bulk jobs. Omit the declaration for independent per-entity sweeps.
+inline processors inside named `switch (job.name)` cases, including fall-through.
+A relative specifier still selects the exact import spelling it names. Once such
+an import establishes a resolved module, other spellings of the same file and
+export join the group; identical relative specifiers in different directories
+remain independent.
+
+The ordering lane is glide-mq's `ordering` job option. BullMQ has no `ordering`
+option, so the check does not interpret ordering-shaped options on a queue proven
+to be constructed from `bullmq`; use provider-native serialization or a durable
+lock there. A configured factory whose queue implementation is unknown can still
+carry a glide-mq-compatible ordering option and is judged.
+
+```ts
+import { Queue, Worker } from "glide-mq";
+import { sweep } from "@fixture/maintenance";
+
+export const queue = new Queue("maintenance");
+// reported: cleanup and retention are separate lanes for the same sweep
+await queue.add("daily", {}, { ordering: { key: "cleanup" } });
+await queue.add("family", {}, { ordering: { key: `retention:${family}` } });
+
+new Worker("maintenance", async job => {
+  switch (job.name) {
+    case "daily": return sweep();
+    case "family": return sweep();
+  }
+});
+```
+
+The check compares keys on `.add` and configured enqueue calls with inline options
+when `ordering.concurrency` is one. glide-mq defaults an omitted concurrency to
+one. A dynamic template counts against another key only when its fixed text proves
+the keys cannot coincide, as `cleanup` and `retention:${family}` do. A template
+that can produce the other key, such as `${family}` beside `cleanup`, keeps that
+pair out of the report. It skips indirect wrappers, opaque keys and bulk jobs.
+Omit the declaration for independent per-entity sweeps.

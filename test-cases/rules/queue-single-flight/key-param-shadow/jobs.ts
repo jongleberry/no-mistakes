@@ -1,4 +1,4 @@
-import { Queue, Worker } from "bullmq";
+import { Queue, Worker } from "glide-mq";
 import { sweep } from "@fixture/maintenance";
 
 const key = "first";

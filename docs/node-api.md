@@ -4,6 +4,8 @@ The Node package exposes the same Rust analysis as the CLI. Applications
 receive structured reports directly, without subprocess startup or output
 parsing. Async calls keep CPU-intensive analysis off the JavaScript event loop.
 
+`complexity()` returns per-function McCabe scores for JavaScript, TypeScript, Rust, C# and Swift. The CLI and async `check()` and `analyzeProject()` check reports use the same scores for `complexity` and coverage-based `crap` findings.
+
 `postgresLockInventory()` returns the same report as `postgres lock-inventory`.
 With reason tracking enabled, optional `reasonCounts` summarizes declared
 categories. Site fields `reasonCategory` and `other` expose the category and

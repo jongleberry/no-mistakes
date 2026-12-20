@@ -1,7 +1,7 @@
 use super::QueueVisitor;
 use crate::extract_helpers::{binding_name, literal_expr, static_string};
 use crate::extract_job_id;
-use crate::extract_model::LocalQueue;
+use crate::extract_model::{LocalQueue, QueueLibrary};
 use no_mistakes_ts_facts::ast::js_literal;
 use oxc_ast::ast::{Argument, Expression, VariableDeclarator};
 use oxc_ast_visit::walk;
@@ -55,6 +55,22 @@ impl<'a> QueueVisitor<'a> {
         }
         if let Some(Expression::NewExpression(new_expr)) = &decl.init {
             if self.is_queue_constructor(&new_expr.callee) {
+                if let Expression::Identifier(id) = new_expr.callee.get_inner_expression() {
+                    let library = self
+                        .facts
+                        .imports
+                        .iter()
+                        .find(|import| {
+                            import.local == id.name.as_str()
+                                && matches!(import.imported.as_str(), "Queue" | "TestQueue")
+                        })
+                        .and_then(|import| QueueLibrary::source(&import.source));
+                    if let Some(library) = library {
+                        self.facts
+                            .queue_declaration_libraries
+                            .insert(declaration, library);
+                    }
+                }
                 let (queue_name, queue_import) = new_expr
                     .arguments
                     .first()
@@ -96,6 +112,19 @@ impl<'a> QueueVisitor<'a> {
         }
         if let Some(Expression::Identifier(id)) = &decl.init {
             if let Some(queue) = self.local_queue(id.name.as_str(), id.span.start) {
+                let library = self
+                    .lexical_binding(id.name.as_str(), id.span.start)
+                    .and_then(|binding| {
+                        self.facts
+                            .queue_declaration_libraries
+                            .get(&binding.resolve_at)
+                            .copied()
+                    });
+                if let Some(library) = library {
+                    self.facts
+                        .queue_declaration_libraries
+                        .insert(declaration, library);
+                }
                 self.note_queue_declaration(&name, declaration, queue);
                 if extract_job_id::queue_identifier(self, id) {
                     extract_job_id::note_queue_binding(self, &decl.id);

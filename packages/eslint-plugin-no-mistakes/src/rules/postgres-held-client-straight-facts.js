@@ -1,5 +1,7 @@
 "use strict";
 
+const { literalString } = require("./ast-property-name");
+
 function unwrap(node) {
   let current = node;
   while (
@@ -90,10 +92,22 @@ function releaseName(node) {
 
 function collectImports(ast) {
   const imports = new Map();
-  for (const stmt of ast.body ?? []) {
-    if (stmt.type !== "ImportDeclaration" || !stmt.source) continue;
+  for (const raw of ast.body ?? []) {
+    const stmt = raw.type === "ExportNamedDeclaration" ? raw.declaration : raw;
+    if (stmt?.type === "TSImportEqualsDeclaration") {
+      if (stmt.importKind === "type" || !stmt.id?.name) continue;
+      const ref = stmt.moduleReference;
+      if (ref?.type !== "TSExternalModuleReference") continue;
+      const source = literalString(unwrap(ref.expression));
+      if (typeof source === "string") {
+        imports.set(stmt.id.name, { source, imported: "*", kind: "namespace" });
+      }
+      continue;
+    }
+    if (stmt?.type !== "ImportDeclaration" || !stmt.source || stmt.importKind === "type") continue;
     const source = stmt.source.value;
     for (const spec of stmt.specifiers ?? []) {
+      if (spec.importKind === "type") continue;
       if (spec.type === "ImportSpecifier") {
         imports.set(spec.local.name, {
           source,

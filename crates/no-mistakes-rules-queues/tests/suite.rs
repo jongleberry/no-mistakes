@@ -42,6 +42,8 @@ mod resolver;
 mod scheduler_template;
 #[path = "queue_suite/shared_rate_limit.rs"]
 mod shared_rate_limit;
+#[path = "queue_suite/single_flight.rs"]
+mod single_flight;
 #[path = "queue_suite/wait_scopes.rs"]
 mod wait_scopes;
 #[path = "queue_suite/worker_rate_limit.rs"]

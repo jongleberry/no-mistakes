@@ -14,7 +14,7 @@ fn site_arg(value: &Val) -> Option<SiteArg> {
         Val::Bool(value) => SiteArg::Bool(*value),
         Val::Null => SiteArg::Null,
         Val::Undef => SiteArg::Undefined,
-        Val::Unknown => SiteArg::Scalar,
+        Val::Unknown | Val::Num(_) => SiteArg::Scalar,
         Val::Free => return None,
         Val::Sql(_) => SiteArg::Builder,
         Val::Arr(items) => SiteArg::Array(items.iter().map(nested_arg).collect::<Option<_>>()?),

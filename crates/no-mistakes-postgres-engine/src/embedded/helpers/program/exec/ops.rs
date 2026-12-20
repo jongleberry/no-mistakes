@@ -9,6 +9,7 @@ pub(super) fn truthiness(value: &Val) -> Option<bool> {
     match value {
         Val::Str(text) => Some(!text.value.is_empty()),
         Val::Bool(value) => Some(*value),
+        Val::Num(bits) => Some(f64::from_bits(*bits) != 0.0),
         Val::Null | Val::Undef => Some(false),
         Val::Obj(_) | Val::Arr(_) | Val::Sql(_) => Some(true),
         Val::Unknown | Val::Free => None,
@@ -26,6 +27,7 @@ pub(super) fn equals(left: &Val, right: &Val, strict: bool) -> Option<bool> {
     }
     match (left, right) {
         (Val::Str(a), Val::Str(b)) => Some(a.value == b.value),
+        (Val::Num(a), Val::Num(b)) => Some(a == b),
         (Val::Bool(a), Val::Bool(b)) => Some(a == b),
         (Val::Null, Val::Null) | (Val::Undef, Val::Undef) => Some(true),
         (Val::Unknown | Val::Free, _) | (_, Val::Unknown | Val::Free) => None,
@@ -51,8 +53,8 @@ pub(super) fn member(value: &Val, property: &str) -> Option<Val> {
         Val::Null | Val::Undef => Some(Val::Undef),
         Val::Unknown => Some(Val::Unknown),
         Val::Free => Some(Val::Free),
-        Val::Arr(_) if property == "length" => Some(Val::Unknown),
-        Val::Str(_) | Val::Bool(_) | Val::Arr(_) | Val::Sql(_) => None,
+        Val::Arr(items) if property == "length" => Some(Val::Num((items.len() as f64).to_bits())),
+        Val::Num(_) | Val::Str(_) | Val::Bool(_) | Val::Arr(_) | Val::Sql(_) => None,
     }
 }
 

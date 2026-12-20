@@ -101,6 +101,7 @@ pub enum Expr {
     Null,
     Undefined,
     Num,
+    Number(u64),
     Ident(String),
     /// An untagged template: every interpolation must be a literal string.
     Template(Vec<RecoveredSql>, Vec<(Expr, Mark)>),

@@ -80,3 +80,76 @@ fn runtime_key_guards_clear_only_checked_union_annotations() {
         }
     }
 }
+
+fn guard_calls() -> Vec<(usize, bool)> {
+    let name = "guard-projections.ts";
+    let options = EmbeddedSqlOptions::configured("@example/db", &[]);
+    let facts = extract_embedded_sql_from_source(&fixture(name), &read_fixture(name), &options);
+    facts
+        .calls
+        .iter()
+        .map(|call| {
+            assert!(!call.variants.is_empty(), "{call:#?}");
+            let typed = call.variants[0].type_annotation;
+            assert!(call
+                .variants
+                .iter()
+                .all(|variant| variant.type_annotation == typed));
+            (call.variants.len(), typed)
+        })
+        .collect()
+}
+
+#[test]
+fn guard_projections_compare_cooked_strings() {
+    assert_eq!(guard_calls()[..2], [(2, false), (2, false)]);
+}
+
+#[test]
+fn guard_projections_leave_siblings_unproved() {
+    assert_eq!(guard_calls()[2..], [(1, false), (1, true)]);
+}
+
+#[test]
+fn typed_locals_require_representable_runtime_strings() {
+    let name = "guard-locals.ts";
+    let options = EmbeddedSqlOptions::configured("@example/db", &[]);
+    let facts = extract_embedded_sql_from_source(&fixture(name), &read_fixture(name), &options);
+    assert_eq!(facts.calls.len(), 4);
+    assert_eq!(facts.calls[0].variants.len(), 2);
+    assert_eq!(facts.calls[2].variants.len(), 1);
+    assert!(facts.calls[3].variants.is_empty());
+}
+
+#[test]
+fn cooked_keys_select_the_runtime_tables() {
+    let name = "guard-keys.ts";
+    let options = EmbeddedSqlOptions::configured("@example/db", &[]);
+    let facts = extract_embedded_sql_from_source(&fixture(name), &read_fixture(name), &options);
+    let tables: Vec<Vec<_>> = facts
+        .calls
+        .iter()
+        .map(|call| {
+            let mut names: Vec<_> = call
+                .variants
+                .iter()
+                .map(|variant| variant.sql_text.strip_prefix("SELECT id FROM ").unwrap())
+                .collect();
+            names.sort_unstable();
+            names
+        })
+        .collect();
+    assert_eq!(
+        tables,
+        [
+            vec!["posts", "users"],
+            vec!["users"],
+            vec!["users"],
+            vec!["users"],
+            vec!["users"],
+            vec!["posts", "users"],
+            vec![],
+            vec![],
+        ]
+    );
+}

@@ -1,7 +1,6 @@
 use super::derive_call::derived_call;
 use super::{Ctx, Val};
-use crate::ast::{js_literal, template_quasi_text};
-use crate::syntax_helpers::{static_property_key_name, unwrap_ts_wrappers};
+use crate::syntax_helpers::{cooked_property_key_name, unwrap_ts_wrappers};
 use oxc_ast::ast::{
     BinaryExpression, BinaryOperator, Expression, LogicalExpression, LogicalOperator,
     ObjectExpression, ObjectPropertyKind, StaticMemberExpression, TemplateLiteral, UnaryOperator,
@@ -45,7 +44,12 @@ type Eval = Result<Val, String>;
 
 pub(super) fn eval(expr: &Expression<'_>, env: &Env<'_, '_>) -> Eval {
     match unwrap_ts_wrappers(expr) {
-        Expression::StringLiteral(s) => Ok(Val::Str(js_literal(s).into_owned())),
+        Expression::StringLiteral(s) => Ok(Val::Str(
+            s.value
+                .as_str()
+                .ok_or("it contains an unpaired surrogate")?
+                .to_owned(),
+        )),
         Expression::BooleanLiteral(b) => Ok(Val::Bool(b.value)),
         Expression::NumericLiteral(n) => Ok(Val::Num(n.value)),
         Expression::TemplateLiteral(t) => template(t, env),
@@ -96,10 +100,8 @@ fn boolean(expr: &Expression<'_>, env: &Env<'_, '_>) -> Result<bool, String> {
 fn template(t: &TemplateLiteral<'_>, env: &Env<'_, '_>) -> Eval {
     let mut text = String::new();
     for (index, quasi) in t.quasis.iter().enumerate() {
-        if quasi.value.cooked.is_none() {
-            return Err("it has an invalid escape".into());
-        }
-        text.push_str(&template_quasi_text(quasi));
+        let cooked = quasi.value.cooked.ok_or("it has an invalid escape")?;
+        text.push_str(cooked.as_str().ok_or("it contains an unpaired surrogate")?);
         if let Some(inner) = t.expressions.get(index) {
             match eval(inner, env)? {
                 Val::Str(part) => text.push_str(&part),
@@ -149,7 +151,7 @@ fn object_value(object: &ObjectExpression<'_>, env: &Env<'_, '_>) -> Eval {
         let ObjectPropertyKind::ObjectProperty(p) = property else {
             return Err("it spreads an object".into());
         };
-        let key = static_property_key_name(&p.key).ok_or("it has a computed key")?;
+        let key = cooked_property_key_name(&p.key).ok_or("it has a computed key")?;
         if p.key.is_computed() || key == "__proto__" {
             return Err("it has a computed or special key".into());
         }

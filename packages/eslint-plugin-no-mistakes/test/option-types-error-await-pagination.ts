@@ -17,6 +17,7 @@ export const exactLimitPaginationOptions: PaginationNoExactLimitHasNextOptions =
   bounds: ["pageSize", "options.limit"],
   rowProperties: ["rows"],
   literalFetchSizes: true,
+  checkUnverifiedLengths: true,
 };
 export const commonJsPaginationOptions: pluginRequire.PaginationNoExactLimitHasNextOptions = {};
 

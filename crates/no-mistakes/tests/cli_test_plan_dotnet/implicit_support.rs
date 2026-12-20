@@ -200,7 +200,12 @@ fn swift_override_keeps_package_and_target_identity() {
         assert_eq!(targets[0]["project"], "ClockChecks");
         assert_eq!(
             targets[0]["runner_args"],
-            serde_json::json!(["--package-path", package, "--filter", "ClockChecks"])
+            serde_json::json!([
+                "--package-path",
+                package,
+                "--filter",
+                r"^ClockChecks\.(tick\()"
+            ])
         );
     }
 }

@@ -26,16 +26,10 @@ pub(super) fn run_isolated(module: &str, test: &str, guard: &str, body: impl FnO
     // status check. Observe this child directly even if no signal arrives.
     let started = super::clock::now();
     let bound = Duration::from_secs(10);
-    let status = loop {
-        let remaining = bound.saturating_sub(started.elapsed());
-        if remaining.is_zero() {
-            break None;
-        }
-        if let Some(status) = child.try_wait().expect("poll isolated test process") {
-            break Some(status);
-        }
-        std::thread::sleep(remaining.min(Duration::from_millis(10)));
-    };
+    let status = poll_until(
+        || bound.saturating_sub(started.elapsed()),
+        || child.try_wait().expect("poll isolated test process"),
+    );
     let Some(status) = status else {
         let child_state = child.try_wait();
         let elapsed = started.elapsed();
@@ -102,4 +96,25 @@ fn isolated_acquisition_observes_exit_with_sigchld_blocked() {
         output.status.success() && String::from_utf8_lossy(&output.stdout).contains(test),
         "{output:?}"
     );
+}
+
+fn poll_until<T>(
+    mut remaining: impl FnMut() -> Duration,
+    mut poll: impl FnMut() -> Option<T>,
+) -> Option<T> {
+    loop {
+        let left = remaining();
+        // The child may have exited during the last sleep.
+        let status = poll();
+        if status.is_some() || left.is_zero() {
+            return status;
+        }
+        std::thread::sleep(left.min(Duration::from_millis(10)));
+    }
+}
+
+#[test]
+fn observes_exit_at_deadline() {
+    assert_eq!(poll_until(|| Duration::ZERO, || Some(0)), Some(0));
+    assert_eq!(poll_until(|| Duration::ZERO, || None::<i32>), None);
 }

@@ -27,7 +27,7 @@ impl Engine<'_> {
             Expr::Bool(value) => vec![(state, Value::Bool(*value))],
             Expr::Null => vec![(state, Value::Null)],
             Expr::Undefined => vec![(state, Value::Undefined)],
-            Expr::Num => vec![(state, Value::Scalar)],
+            Expr::Num | Expr::Number(_) => vec![(state, Value::Scalar)],
             Expr::Ident(name) => self.identifier_value(name, state)?,
             Expr::Member(object, name) => self.member(object, name, state)?,
             Expr::ComputedMember(object, key) => self.computed_member(object, key, state)?,

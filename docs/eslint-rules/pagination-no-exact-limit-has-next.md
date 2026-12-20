@@ -23,6 +23,8 @@ fetched rows with a list the rule cannot see, so it is not judged. The rule is s
 and best effort: a list sliced directly
 at its declaration is not judged.
 
+A helper that receives a page from its caller cannot show how many records the caller requested. In files dedicated to those helpers, `checkUnverifiedLengths` can flag equality and inclusive comparisons against configured bounds without a visible fetch. It defaults to off because unrelated arrays can have the same length. A strict `>` comparison remains valid.
+
 ## Disallowed
 
 ```js

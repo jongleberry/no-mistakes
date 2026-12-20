@@ -151,6 +151,27 @@ function isConstPrimitiveLiteral(node, context, allowUndefined = true) {
   );
 }
 
+// Only extend self-comparison when every possible branch is primitive.
+// Comparing the binding as well as the operator keeps distinct constants distinct.
+function repeatedPrimitive(left, right, context) {
+  left = unwrapExpression(left);
+  right = unwrapExpression(right);
+  if (left.type !== right.type) return false;
+  const pair = (key) => repeatedPrimitive(left[key], right[key], context);
+  if (left.type === "ConditionalExpression")
+    return pair("test") && pair("consequent") && pair("alternate");
+  if (
+    left.type === "LogicalExpression" ||
+    (left.type === "BinaryExpression" && left.operator === "+")
+  )
+    return left.operator === right.operator && pair("left") && pair("right");
+  return (
+    isConstPrimitiveLiteral(left, context, false) &&
+    isConstPrimitiveLiteral(right, context, false) &&
+    sameValue(canonicalValue(left, context), canonicalValue(right, context))
+  );
+}
+
 function isSameValueAssertion(assertion, context) {
   if (assertion.asyncModifier) return false;
   if (
@@ -167,9 +188,12 @@ function isSameValueAssertion(assertion, context) {
     assertion.matcherArgs.length === 1 &&
     assertion.matcherArgs[0].type !== "SpreadElement"
   ) {
-    return sameValue(
-      canonicalValue(assertion.actual, context),
-      canonicalValue(assertion.matcherArgs[0], context),
+    return (
+      repeatedPrimitive(assertion.actual, assertion.matcherArgs[0], context) ||
+      sameValue(
+        canonicalValue(assertion.actual, context),
+        canonicalValue(assertion.matcherArgs[0], context),
+      )
     );
   }
   return false;

@@ -42,7 +42,9 @@ impl ScopeVisitor<'_> {
         let rows = self.filter_declared_rows(scope, key, rows, field);
         // Row filtering follows the declared key type even when a write keeps
         // the key itself from pairing with the row.
-        if self.domains().reassigned.contains(key) || scope + 1 != self.scopes.len() {
+        if self.domains().reassigned.contains(key, call.span.start)
+            || scope + 1 != self.scopes.len()
+        {
             return Some(rows);
         }
         self.refine_domain(

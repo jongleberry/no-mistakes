@@ -73,36 +73,29 @@ impl<'a> Segments<'a> {
         row::modes(self.at(query.span().start)?, query)
     }
 
-    pub(super) fn row_locks(&self, query: &Query, out: &mut Vec<InventoryLockFact>) -> bool {
+    pub(super) fn row_locks(
+        &self,
+        query: &Query,
+        scope: Option<Span>,
+        out: &mut Vec<InventoryLockFact>,
+    ) -> bool {
         self.at(query.span().start)
-            .and_then(|segment| row::collect(segment, query, out))
+            .and_then(|segment| row::collect(segment, query, scope, out))
             .is_some()
     }
 
-    pub(super) fn table_lock(&self, lock: &Lock, out: &mut Vec<InventoryLockFact>) -> Option<()> {
-        let at = lock.tables[0].name.span().start;
-        let segment = self.at(at)?;
-        let index = segment.index_at(at);
-        let head = segment.tokens[..index]
-            .iter()
-            .rev()
-            .find(|lexeme| !lexeme.word("only") && !lexeme.word("table"))
-            .filter(|lexeme| lexeme.word("lock"))?;
-        let wait = if lock.nowait {
-            let end = lock.tables.last().unwrap().name.span().end;
-            Some(
-                segment.tokens[segment.index_at(end)..]
-                    .iter()
-                    .find(|lexeme| lexeme.word("nowait"))?,
-            )
-        } else {
-            None
-        };
-        segment.record("lock-table", head, out);
-        if let Some(wait) = wait {
-            segment.record("nowait", wait, out);
-        }
-        Some(())
+    pub(super) fn table_lock(
+        &self,
+        lock: &Lock,
+        scoped: bool,
+        out: &mut Vec<InventoryLockFact>,
+    ) -> Option<()> {
+        row::table_lock(
+            self.at(lock.tables[0].name.span().start)?,
+            lock,
+            scoped,
+            out,
+        )
     }
 }
 
@@ -153,6 +146,25 @@ impl<'a> Segment<'a> {
 
     fn record(&self, category: &str, lexeme: &Lexeme<'_>, out: &mut Vec<InventoryLockFact>) {
         out.push(self.fact(category, lexeme));
+    }
+
+    fn record_in(
+        &self,
+        category: &str,
+        lexeme: &Lexeme<'_>,
+        scope: Option<Span>,
+        out: &mut Vec<InventoryLockFact>,
+    ) {
+        let Some(span) = scope else {
+            return self.record(category, lexeme, out);
+        };
+        let normalized = fingerprint::normalize_scope(&self.tokens, span);
+        out.push(InventoryLockFact::new(
+            category,
+            &normalized,
+            lexeme.at(),
+            Span::new(self.start(), self.end()),
+        ));
     }
 
     fn fact(&self, category: &str, lexeme: &Lexeme<'_>) -> InventoryLockFact {

@@ -1,0 +1,202 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "e-quoted": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "e-quoted.sql",
+          "line": 1,
+          "message": "e-quoted.sql:1: PostgreSQL for-share lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "CREATE FUNCTION e_quoted_reasons() RETURNS void LANGUAGE sql AS E'SELECT id FROM jobs FOR UPDATE;\\n-- lock-reason: category: ux; prevents: double-claim; writer: worker\\nSELECT id FROM tasks FOR SHARE;\\nSELECT id FROM items FOR SHARE;';",
+          "target": "for-share"
+        },
+        {
+          "file": "e-quoted.sql",
+          "line": 1,
+          "message": "e-quoted.sql:1: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "CREATE FUNCTION e_quoted_reasons() RETURNS void LANGUAGE sql AS E'SELECT id FROM jobs FOR UPDATE;\\n-- lock-reason: category: ux; prevents: double-claim; writer: worker\\nSELECT id FROM tasks FOR SHARE;\\nSELECT id FROM items FOR SHARE;';",
+          "target": "for-update"
+        },
+        {
+          "file": "e-quoted.sql",
+          "line": 1,
+          "message": "e-quoted.sql:1: cannot verify postgres-lock-reason (transaction isolation for the UX lock is unknown). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "CREATE FUNCTION e_quoted_reasons() RETURNS void LANGUAGE sql AS E'SELECT id FROM jobs FOR UPDATE;\\n-- lock-reason: category: ux; prevents: double-claim; writer: worker\\nSELECT id FROM tasks FOR SHARE;\\nSELECT id FROM items FOR SHARE;';",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "e-quoted.sql",
+          "line": 1,
+          "message": "PostgreSQL lock site (for-share) is missing the configured reason marker; explain why the lock is needed beside the query",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "CREATE FUNCTION e_quoted_reasons() RETURNS void LANGUAGE sql AS E'SELECT id FROM jobs FOR UPDATE;\\n-- lock-reason: category: ux; prevents: double-claim; writer: worker\\nSELECT id FROM tasks FOR SHARE;\\nSELECT id FROM items FOR SHARE;';",
+          "target": "missing-reason-comment"
+        },
+        {
+          "file": "e-quoted.sql",
+          "line": 1,
+          "message": "PostgreSQL lock site (for-update) is missing the configured reason marker; explain why the lock is needed beside the query",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "CREATE FUNCTION e_quoted_reasons() RETURNS void LANGUAGE sql AS E'SELECT id FROM jobs FOR UPDATE;\\n-- lock-reason: category: ux; prevents: double-claim; writer: worker\\nSELECT id FROM tasks FOR SHARE;\\nSELECT id FROM items FOR SHARE;';",
+          "target": "missing-reason-comment"
+        },
+        {
+          "file": "e-quoted.sql",
+          "line": 1,
+          "message": "new PostgreSQL lock site (for-share, 22ecd2b63bfd942788030bfdf124cb77#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "CREATE FUNCTION e_quoted_reasons() RETURNS void LANGUAGE sql AS E'SELECT id FROM jobs FOR UPDATE;\\n-- lock-reason: category: ux; prevents: double-claim; writer: worker\\nSELECT id FROM tasks FOR SHARE;\\nSELECT id FROM items FOR SHARE;';",
+          "target": "for-share"
+        },
+        {
+          "file": "e-quoted.sql",
+          "line": 1,
+          "message": "new PostgreSQL lock site (for-share, b6b7e8f531b2a2916073c64ae2c9b6d5#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "CREATE FUNCTION e_quoted_reasons() RETURNS void LANGUAGE sql AS E'SELECT id FROM jobs FOR UPDATE;\\n-- lock-reason: category: ux; prevents: double-claim; writer: worker\\nSELECT id FROM tasks FOR SHARE;\\nSELECT id FROM items FOR SHARE;';",
+          "target": "for-share"
+        },
+        {
+          "file": "e-quoted.sql",
+          "line": 1,
+          "message": "new PostgreSQL lock site (for-update, 40799042b3167c9abf0e35a5e4bfe933#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "CREATE FUNCTION e_quoted_reasons() RETURNS void LANGUAGE sql AS E'SELECT id FROM jobs FOR UPDATE;\\n-- lock-reason: category: ux; prevents: double-claim; writer: worker\\nSELECT id FROM tasks FOR SHARE;\\nSELECT id FROM items FOR SHARE;';",
+          "target": "for-update"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-inventory",
+            "postgres-lock-reason"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "explain": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "explain.sql",
+          "line": 12,
+          "message": "explain.sql:12: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "EXPLAIN ANALYZE SELECT id FROM jobs FOR UPDATE;",
+          "target": "for-update"
+        },
+        {
+          "file": "explain.sql",
+          "line": 16,
+          "message": "explain.sql:16: PostgreSQL for-share lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "EXPLAIN (ANALYZE true) SELECT id FROM jobs FOR SHARE;",
+          "target": "for-share"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "explain.sql",
+          "line": 12,
+          "message": "new PostgreSQL lock site (for-update, 46bb66d24bab11106530e9e585dc08da#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "EXPLAIN ANALYZE SELECT id FROM jobs FOR UPDATE;",
+          "target": "for-update"
+        },
+        {
+          "file": "explain.sql",
+          "line": 16,
+          "message": "new PostgreSQL lock site (for-share, 92af74028174f1e1994f94580e87aaf5#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "EXPLAIN (ANALYZE true) SELECT id FROM jobs FOR SHARE;",
+          "target": "for-share"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-inventory",
+            "postgres-lock-reason"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "non-query-for": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "non-query-for.sql",
+          "line": 20,
+          "message": "non-query-for.sql:20: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "PERFORM id FROM jobs FOR UPDATE;",
+          "target": "for-update"
+        },
+        {
+          "file": "non-query-for.sql",
+          "line": 24,
+          "message": "non-query-for.sql:24: cannot verify postgres-lock-reason (stored routine body could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "CREATE FUNCTION loop_var_with_gap() RETURNS void LANGUAGE plpgsql AS $$",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "non-query-for.sql",
+          "line": 20,
+          "message": "new PostgreSQL lock site (for-update, 72d740a1426d1973b2a595ae921749c4#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "PERFORM id FROM jobs FOR UPDATE;",
+          "target": "for-update"
+        },
+        {
+          "file": "non-query-for.sql",
+          "line": 24,
+          "message": "incomplete PostgreSQL lock inventory (stored routine body could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "CREATE FUNCTION loop_var_with_gap() RETURNS void LANGUAGE plpgsql AS $$",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-inventory",
+            "postgres-lock-reason"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

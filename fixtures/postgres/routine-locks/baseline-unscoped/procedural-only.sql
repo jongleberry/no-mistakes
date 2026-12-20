@@ -1,0 +1,6 @@
+DO $$
+BEGIN
+  LOOP
+    EXIT;
+  END LOOP;
+END $$;

@@ -4,6 +4,7 @@ pub(super) use chain::{
     has_call_spread, join_root_start, note_spread, only_strings, shared_roots, Chains,
 };
 pub(in crate::embedded::walk) use join::join_text;
+pub(super) use join::{walk_module_order, ModuleEvent};
 use no_mistakes_ts_facts::derived_arrays::Val;
 pub(super) use no_mistakes_ts_facts::derived_arrays::{expression_values, Ctx, Vals};
 mod chain;

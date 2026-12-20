@@ -47,7 +47,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "migrations/001.sql",
           "line": 16,
-          "message": "new PostgreSQL lock site (for-update, e8f59bae9c46fb83b74b22d41a891334#1). Remove the lock or record the reviewed site in the baseline",
+          "message": "new PostgreSQL lock site (for-update, 8fcf11a549a231cb89edfa3fc92ca5d8#1). Remove the lock or record the reviewed site in the baseline",
           "rule": "postgres-lock-inventory",
           "sourceLine": "SELECT 1 FROM t WHERE id = NEW.t_id FOR UPDATE;",
           "target": "for-update"
@@ -55,7 +55,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "migrations/001.sql",
           "line": 24,
-          "message": "new PostgreSQL lock site (for-no-key-update, f6a7c3b9273413d576f044fe10754f13#1). Remove the lock or record the reviewed site in the baseline",
+          "message": "new PostgreSQL lock site (for-no-key-update, bad1913a68467f02790b44f6bfc5fb1b#1). Remove the lock or record the reviewed site in the baseline",
           "rule": "postgres-lock-inventory",
           "sourceLine": "SELECT id FROM t FOR NO KEY UPDATE;",
           "target": "for-no-key-update"
@@ -95,7 +95,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "migrations/003.sql",
           "line": 5,
-          "message": "new PostgreSQL lock site (for-share, d6774d5e27ef2845e72e094023267cad#1). Remove the lock or record the reviewed site in the baseline",
+          "message": "new PostgreSQL lock site (for-share, b486fd45a0a3418583733a517204a8e2#1). Remove the lock or record the reviewed site in the baseline",
           "rule": "postgres-lock-inventory",
           "sourceLine": "PERFORM id FROM t FOR SHARE;",
           "target": "for-share"

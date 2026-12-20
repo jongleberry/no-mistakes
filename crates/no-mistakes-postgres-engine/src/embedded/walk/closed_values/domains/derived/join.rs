@@ -1,9 +1,17 @@
 //! `.map(pure).join(literal)` over closed arrays, evaluated as one string.
 use super::super::unwrap_ts_wrappers;
 use super::{chain, Ctx, Val, Vals};
+use crate::fx::FxHashSet;
 use no_mistakes_ts_facts::ast::js_literal;
 use no_mistakes_ts_facts::derived_arrays::expression_values;
-use oxc_ast::ast::{Argument, CallExpression, Expression};
+use oxc_ast::ast::{
+    AccessorProperty, Argument, CallExpression, Expression, Program, PropertyDefinition,
+    VariableDeclaration, VariableDeclarator,
+};
+use oxc_ast_visit::{walk, Visit};
+use oxc_span::GetSpan;
+use oxc_syntax::scope::{ScopeFlags, ScopeId};
+use std::cell::Cell;
 
 /// `receiver.map(pure).join('sep')` over closed arrays, as one closed string.
 /// `shadowed` says a name is rebound where the call runs, so its array is not
@@ -14,6 +22,15 @@ pub(in crate::embedded::walk) fn join_text(
     source: &str,
     shadowed: &dyn Fn(&str) -> bool,
 ) -> Option<String> {
+    eval_join(call, vals, source, shadowed).map(|(_, text)| text)
+}
+
+fn eval_join<'a>(
+    call: &CallExpression<'_>,
+    vals: &'a Vals,
+    source: &'a str,
+    shadowed: &dyn Fn(&str) -> bool,
+) -> Option<(Ctx<'a>, String)> {
     let Expression::StaticMemberExpression(member) = unwrap_ts_wrappers(&call.callee) else {
         return None;
     };
@@ -39,5 +56,111 @@ pub(in crate::embedded::walk) fn join_text(
         })
         .collect::<Option<Vec<_>>>()?;
     let text = parts.join(&js_literal(separator));
-    (text.len() <= 4096).then_some(text)
+    (text.len() <= 4096).then_some((ctx, text))
+}
+
+pub(in super::super) enum ModuleEvent<'a> {
+    Candidate(u32),
+    PureJoin(Ctx<'a>, u32),
+}
+
+/// Walk `program` in module-evaluation order, closing each candidate at its
+/// declaration and clearing proven-pure `.join(literal)` calls whose inputs
+/// are fresh at that point.
+pub(in super::super) fn walk_module_order<'a>(
+    program: &'a Program<'a>,
+    source: &'a str,
+    vals: &mut Vals,
+    on_event: &mut dyn FnMut(ModuleEvent<'_>, Option<&mut Vals>),
+) {
+    let mut scan = ModuleOrder {
+        source,
+        vals,
+        on_event,
+        scopes: Vec::new(),
+        deferred_depth: 0,
+    };
+    scan.visit_program(program);
+}
+
+struct ModuleOrder<'a, 'b> {
+    source: &'a str,
+    vals: &'b mut Vals,
+    on_event: &'b mut dyn FnMut(ModuleEvent<'_>, Option<&mut Vals>),
+    scopes: Vec<FxHashSet<String>>,
+    deferred_depth: usize,
+}
+
+impl ModuleOrder<'_, '_> {
+    fn is_shadowed(&self, name: &str) -> bool {
+        self.scopes.iter().skip(1).any(|scope| scope.contains(name))
+    }
+}
+
+impl<'a> Visit<'a> for ModuleOrder<'a, '_> {
+    fn enter_scope(&mut self, flags: ScopeFlags, _: &Cell<Option<ScopeId>>) {
+        if self.deferred_depth > 0 || (!self.scopes.is_empty() && flags.is_function()) {
+            self.deferred_depth += 1;
+        }
+        self.scopes.push(FxHashSet::default());
+    }
+
+    fn leave_scope(&mut self) {
+        self.scopes.pop();
+        self.deferred_depth = self.deferred_depth.saturating_sub(1);
+    }
+
+    fn visit_variable_declaration(&mut self, decl: &VariableDeclaration<'a>) {
+        if self.deferred_depth == 0 && self.scopes.len() > 1 {
+            if let Some(scope) = self.scopes.last_mut() {
+                for item in &decl.declarations {
+                    crate::embedded::walk::resolve::for_each_bound_name(&item.id, &mut |name| {
+                        scope.insert(name.to_owned());
+                    });
+                }
+            }
+        }
+        walk::walk_variable_declaration(self, decl);
+    }
+
+    fn visit_variable_declarator(&mut self, decl: &VariableDeclarator<'a>) {
+        if self.deferred_depth == 0 && self.scopes.len() == 1 {
+            if let Some(init) = decl.init.as_ref().map(unwrap_ts_wrappers) {
+                (self.on_event)(ModuleEvent::Candidate(init.span().start), Some(self.vals));
+            }
+        }
+        walk::walk_variable_declarator(self, decl);
+    }
+
+    fn visit_property_definition(&mut self, prop: &PropertyDefinition<'a>) {
+        self.visit_decorators(&prop.decorators);
+        self.visit_property_key(&prop.key);
+        if let Some(value) = &prop.value {
+            if prop.r#static {
+                self.visit_expression(value);
+            }
+        }
+    }
+
+    fn visit_accessor_property(&mut self, prop: &AccessorProperty<'a>) {
+        self.visit_decorators(&prop.decorators);
+        self.visit_property_key(&prop.key);
+        if let Some(value) = &prop.value {
+            if prop.r#static {
+                self.visit_expression(value);
+            }
+        }
+    }
+
+    fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
+        if self.deferred_depth > 0 {
+            return;
+        }
+        if let Some((ctx, _)) =
+            eval_join(call, self.vals, self.source, &|name| self.is_shadowed(name))
+        {
+            (self.on_event)(ModuleEvent::PureJoin(ctx, call.span.end), None);
+        }
+        walk::walk_call_expression(self, call);
+    }
 }

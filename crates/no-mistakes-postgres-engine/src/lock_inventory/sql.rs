@@ -9,6 +9,7 @@ pub fn record_sql_statement(
     statement: &SqlStatementFileFacts,
     helpers: &LockHelperNames,
     source: Option<&str>,
+    reason: Option<(&str, usize)>,
 ) {
     row.native_scan_failed |= statement.lock_scan_failed();
     row.parse_failure_lines
@@ -22,7 +23,7 @@ pub fn record_sql_statement(
     let mut fingerprinter = SqlGapFingerprinter::new(source);
     record_parse_failures(statement, helpers, &mut fingerprinter, &mut row.gaps);
     if statement.has_native_lock_facts() {
-        row.sites.extend(sql_sites(helpers, statement));
+        row.sites.extend(sql_sites(helpers, statement, reason));
         row.gaps
             .extend(
                 statement
@@ -124,9 +125,8 @@ fn sql_statement_tokens_at(
             continue;
         };
         let last = non_ws.clone().next_back().unwrap_or(first);
-        let start_line = first.span.start.line as usize;
         let end = (last.span.end.line as usize, last.span.end.column as usize);
-        if line < start_line || line > end.0 || pos > end {
+        if line < first.span.start.line as usize || line > end.0 || pos > end {
             continue;
         }
         let mut normalized = String::new();
@@ -154,8 +154,10 @@ fn sql_statement_tokens_at(
 fn sql_sites<'a>(
     helpers: &'a LockHelperNames,
     statement: &'a SqlStatementFileFacts,
-) -> impl Iterator<Item = Occurrence> + 'a {
-    statement
+    reason: Option<(&'a str, usize)>,
+) -> Vec<Occurrence> {
+    let mut bodies = std::collections::HashMap::new();
+    let mut sites: Vec<_> = statement
         .lock_inventory
         .iter()
         .map(|lock| Occurrence {
@@ -163,13 +165,26 @@ fn sql_sites<'a>(
             column: lock.column,
             category: lock.category.clone(),
             fingerprint: lock.fingerprint.clone(),
+            routine_reason: reason.zip(lock.routine_statement.as_ref()).map(
+                |((marker, window), (body, ..))| {
+                    super::reasons::match_routine_reason(
+                        &mut bodies,
+                        body,
+                        lock.routine_lock_line,
+                        marker,
+                        window,
+                    )
+                },
+            ),
         })
-        .chain(
-            statement
-                .function_calls
-                .iter()
-                .filter_map(move |call| sql_helper(call, helpers)),
-        )
+        .collect();
+    sites.extend(
+        statement
+            .function_calls
+            .iter()
+            .filter_map(|c| sql_helper(c, helpers)),
+    );
+    sites
 }
 
 pub fn sql_helper(call: &SqlFunctionCallFact, helpers: &LockHelperNames) -> Option<Occurrence> {
@@ -180,5 +195,6 @@ pub fn sql_helper(call: &SqlFunctionCallFact, helpers: &LockHelperNames) -> Opti
         column: call.column,
         category: "helper".into(),
         fingerprint: format!("sql:{:?}", call.name_parts),
+        routine_reason: None,
     })
 }

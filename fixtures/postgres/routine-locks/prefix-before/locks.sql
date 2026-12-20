@@ -1,0 +1,4 @@
+CREATE FUNCTION claim_first() RETURNS void LANGUAGE plpgsql AS $$
+BEGIN
+  PERFORM id FROM jobs FOR UPDATE;
+END $$;

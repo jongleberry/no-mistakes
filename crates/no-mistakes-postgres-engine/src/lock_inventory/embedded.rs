@@ -114,6 +114,7 @@ fn version_sites(
                 column,
                 category: lock.category.clone(),
                 fingerprint: lock.fingerprint.clone(),
+                routine_reason: None,
             };
             *sites.entry((source_file, None, site)).or_insert(0) += 1;
         }

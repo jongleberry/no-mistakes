@@ -119,10 +119,13 @@ fn collect_call_edges_for_core(
                 output.opaque_external_members.insert(path.clone(), opaque);
             }
             let prerequisites = resolution.call_prerequisites.take();
-            if !prerequisites.is_empty() { output.call_prerequisites.insert(path.clone(), prerequisites); }
+            if !prerequisites.is_empty() {
+                output.call_prerequisites.calls.insert(path.clone(), prerequisites);
+            }
             Some(output)
         })
         .collect::<Vec<_>>();
+    let mut export_prerequisites = fx_map();
     let export_names = if plan.calls {
         populate_callable_export_resolutions(
             edge_inputs,
@@ -130,11 +133,13 @@ fn collect_call_edges_for_core(
             resolver,
             &indexes,
             callable_export_resolutions,
+            &mut export_prerequisites,
         )
     } else {
         None
     };
     let mut pass = merge_call_passes(per_file);
+    pass.call_prerequisites.exports = export_prerequisites;
     for (module, file) in pass.modules.drain(..) {
         module_files.entry(module).or_default().insert(file);
     }

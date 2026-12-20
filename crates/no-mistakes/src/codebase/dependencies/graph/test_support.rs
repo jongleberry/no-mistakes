@@ -58,7 +58,7 @@ pub(crate) fn from_typed_maps(root: PathBuf, forward: EdgeMap, reverse: EdgeMap)
         assertion_call_sites: AssertionCallSites::default(),
         call_execution: fx_map(),
         opaque_external_members: fx_map(),
-        call_prerequisites: fx_map(),
+        call_prerequisites: CallPrerequisites::default(),
         class_declarations: Vec::new(),
         class_ancestry: Default::default(),
         call_sites_by_file: fx_map(),

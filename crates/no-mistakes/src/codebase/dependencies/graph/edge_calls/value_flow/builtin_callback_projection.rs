@@ -69,6 +69,7 @@ pub(in super::super) fn project_builtin_callbacks(
         sites.extend(file_sites);
         for (offset, sources) in prerequisites {
             pass.call_prerequisites
+                .calls
                 .entry(path.clone()).or_default()
                 .entry(offset).or_default().extend(sources);
         }

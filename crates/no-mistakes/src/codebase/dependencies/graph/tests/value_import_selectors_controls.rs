@@ -31,9 +31,15 @@ fn value_import_selectors_abstain_when_a_reexport_source_is_incomplete() {
     };
     let resolver = ImportResolver::new(&tsconfig);
     let indexes = CallableResolutionIndexes::default();
-    let names =
-        populate_callable_export_resolutions(&inputs, &facts, &resolver, &indexes, &mut fx_map())
-            .unwrap();
+    let names = populate_callable_export_resolutions(
+        &inputs,
+        &facts,
+        &resolver,
+        &indexes,
+        &mut fx_map(),
+        &mut fx_map(),
+    )
+    .unwrap();
     let edges = project_value_import_selectors(&inputs, &facts, &resolver, &indexes, &names);
     let consumer = root.join("consumer.ts");
     assert!(!edges

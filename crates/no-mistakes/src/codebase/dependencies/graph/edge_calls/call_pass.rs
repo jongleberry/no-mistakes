@@ -9,7 +9,7 @@ struct CallPass {
     assertion_sites: AssertionCallSites,
     call_execution: CallExecution,
     opaque_external_members: FxHashMap<std::path::PathBuf, OpaqueExternalMembers>,
-    call_prerequisites: FxHashMap<std::path::PathBuf, FailedCallSources>,
+    call_prerequisites: CallPrerequisites,
     replacement_files: Vec<(
         std::path::PathBuf,
         std::sync::Arc<crate::codebase::dependencies::extract::ValueReplacementFacts>,

@@ -25,7 +25,6 @@ pub(crate) struct Options {
 
 pub(crate) fn graph_plan(config: &NoMistakesConfig) -> Option<GraphBuildPlan> {
     config.rule_configured(RULE_ID).then(|| GraphBuildPlan {
-        imports: true,
         calls: true,
         jsx_renders: true,
         ..Default::default()

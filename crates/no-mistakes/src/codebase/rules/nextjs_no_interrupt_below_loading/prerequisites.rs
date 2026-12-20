@@ -2,6 +2,7 @@ use super::{DepGraph, EdgeKind, FxHashSet, HashSet, PathBuf, RULE_ID, Result, si
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::check_outcome::CheckInputFailure;
+use crate::codebase::dependencies::graph::NodeId;
 use no_mistakes_rule_kernel::suppression::{
     SuppressedFinding, SuppressionTarget, suppress_domain_findings_with_sources,
 };
@@ -39,11 +40,15 @@ pub(super) fn register(
         .failed_call_sites()
         .filter(|site| reached.contains(&site_source_node(site)))
         .flat_map(|site| graph.failed_call_sources(site))
+        .chain(
+            selected
+                .iter()
+                .flat_map(|file| graph.failed_export_sources(file, "default")),
+        )
         .chain(selected)
         .map(PathBuf::as_path)
         .collect();
-    collect_failed_jsx_renders(graph, shared, selected, &reached, &mut failed);
-    super::routes::collect_failed_default_reexports(graph, shared, selected, &mut failed);
+    collect_failed_jsx_renders(graph, shared, &reached, &mut failed);
     for file in failed {
         if let Some(error) = graph.parse_error(file) {
             record(
@@ -58,34 +63,25 @@ pub(super) fn register(
 fn collect_failed_jsx_renders<'a>(
     graph: &'a DepGraph,
     shared: &'a CheckFactMap,
-    selected: &'a [PathBuf],
-    reached: &'a FxHashSet<crate::codebase::dependencies::graph::NodeId>,
+    reached: &FxHashSet<NodeId>,
     failed: &mut BTreeSet<&'a Path>,
 ) {
-    let owners = selected
-        .iter()
-        .map(PathBuf::as_path)
-        .chain(reached.iter().filter_map(|node| node.as_file()));
+    let owners: FxHashSet<&Path> = reached.iter().filter_map(NodeId::as_file).collect();
     for owner in owners {
-        let Some(facts) = shared.ts.get(owner) else {
-            continue;
-        };
-        let ts = &facts.ts;
-        for &(reference, _) in &ts.value_flow.callbacks.jsx_renders {
-            let Some(sym) = ts.symbol_references.get(reference) else {
-                continue;
+        let Some(facts) = shared.ts.get(owner) else { continue; };
+        for &(reference, offset) in &facts.ts.value_flow.callbacks.jsx_renders {
+            let Some(sym) = facts.ts.symbol_references.get(reference) else { continue; };
+            let caller = match (sym.caller.as_deref(), sym.caller_id) {
+                (Some(symbol), Some(id)) => NodeId::callable(owner, symbol.to_string(), id),
+                (Some(symbol), None) => NodeId::symbol(owner, symbol),
+                (None, _) => NodeId::file(owner),
             };
-            let root_name = sym.callee.split('.').next().unwrap_or(&sym.callee);
-            for binding in ts
-                .imported_bindings
-                .iter()
-                .filter(|b| !b.is_type_only && b.local == root_name)
-            {
-                if let Some(target) = graph.resolved_import_file(owner, &binding.specifier) {
-                    if graph.parse_error(target).is_some() {
-                        failed.insert(target);
-                    }
-                }
+            if reached.contains(&caller) {
+                failed.extend(
+                    graph
+                        .failed_call_sources_at(owner, offset)
+                        .map(PathBuf::as_path),
+                );
             }
         }
     }

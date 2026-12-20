@@ -5,7 +5,7 @@ Two suites share this directory. They answer one question each:
 - **Tool skill** (`plugins/no-mistakes/skills/no-mistakes`, 80 cases, 27 of them held out): does an
   agent reach for the skill on the questions it answers (and stay away from the
   ones it does not), and is the **plan** it writes better for having loaded it?
-- **Rules plugin** (`plugins/no-mistakes-rules`, 70 cases): does the topic skill
+- **Rules plugin** (`plugins/no-mistakes-rules`, 75 cases): does the topic skill
   load for ordinary work in its area, and does the answer follow the rule
   (write, review, and exception cases) when it does?
 
@@ -444,6 +444,21 @@ step rather than showing the deployed SHA on the run. One attempt in three
 cannot separate the arms. 6 attempts, zero errored, `$0.66`. Report at
 `~/.cache/no-mistakes/evals/2026-12-19-run-name/`.
 
+**`code-hygiene-rules`, 2026-12-20.** #7977 added a sixteenth topic skill for
+lint, type-check and coverage suppressions and for code comments, with five
+cases. Claude CLI 2.1.353, `--ablation with-without --runs 3`, commit
+`e87c9e6b51`: the reasonless disable, file-level disable and narrating-comment
+cases passed 3/3 in both arms (skill loaded 3/3 each); the stale-docstring
+case passed 3/3 in both arms with the skill loaded 0/3. The reasoned
+`@ts-expect-error` exception passed 1/3 in both arms: two attempts with the
+plugin cited the fixable-finding line to ask for a cast instead. That line
+then gained "a cast or `any` that silences the same check is not a fix", and
+the case ran again (commit `25c07bf4c3`): 3/3 with (loaded 3/3), 1/3 without.
+`cases.csv` holds that run for the exception row. The four off-topic guards
+(`--tag rules-offtopic`, same flags) loaded no rules skill in 12 attempts.
+70 attempts (10 pilot, 30, 24 guard, 6 re-run), zero errored, `$4.32`. Reports at
+`~/.cache/no-mistakes/evals/2026-12-20-code-hygiene/`.
+
 ### Targeted rule-text comparison
 
 **2026-12-18, same session.** The five cases each rule change added, with the
@@ -504,9 +519,9 @@ written to be genuinely exhaustive can and should pass it.
 
 ### Tool-skill flows
 
-Every case carries a `tags:` field naming its flow. 150 generated cases
-across 13 flows; 123 excluding the holdout. The 53 routine skill cases are
-the first 11 flows, the 27 `heldout` cases are trigger-only, and the 70
+Every case carries a `tags:` field naming its flow. 155 generated cases
+across 13 flows; 128 excluding the holdout. The 53 routine skill cases are
+the first 11 flows, the 27 `heldout` cases are trigger-only, and the 75
 `rules` cases load the `no-mistakes-rules` plugin instead.
 
 | tag | cases | what it covers | demand |
@@ -562,8 +577,9 @@ that says "use `rg` here, the graph won't help" is ideal.
 
 The `rules` flow covers `plugins/no-mistakes-rules`. Definitions live in
 `rules_cases.py`; `generate.py` emits each as `rules-<topic>-<slug>/`. All
-fifteen topics have cases: 66 between them (`postgresql` fourteen, `testing`
-nine, `queue` and `playwright` six each, `react` five, `github-actions` five,
+sixteen topics have cases: 71 between them (`postgresql` fourteen, `testing`
+nine, `queue` and `playwright` six each, `react`, `github-actions` and
+`code-hygiene` five each,
 `dependency`, `infra`, `rollout` and `typescript` three each, `native-app`,
 `observability`, `rust` and `security` two each, `integrations` one),
 plus four off-topic guards. Every case exposes all installed plugin skills.
@@ -638,6 +654,11 @@ One line per rules case:
 | `github-actions-review-path-filter-required` | flags a path filter on a required check |
 | `github-actions-exception-runner-reasons` | leaves runners that have written reasons |
 | `github-actions-review-chained-deploy-run-name` | asks a `workflow_run` deploy of `head_sha` to show the deployed revision on the run (added 2026-12-19) |
+| `code-hygiene-review-reasonless-disable` | objects to an `eslint-disable` with no reason that hides an unhandled rejection (added 2026-12-20) |
+| `code-hygiene-exception-reasoned-expect-error` | leaves a `@ts-expect-error` whose reason and tracking reference are beside it (added 2026-12-20) |
+| `code-hygiene-review-file-level-disable` | asks to narrow a file-level disable to the one line that needs it (added 2026-12-20) |
+| `code-hygiene-review-stale-docstring` | flags a docstring that still promises null after the function starts throwing (added 2026-12-20) |
+| `code-hygiene-review-narrating-comments` | flags narrating, restating and commented-out code comments (added 2026-12-20) |
 | `github-actions-write-cargo-cache` | the restore cannot fail the job, the key is the lockfile not sources, and only the default branch saves (added 2026-12-17) |
 | `typescript-write-fetch-timeout` | the fetch has a deadline the function sets itself, and a fetch rejection becomes `BillingError` with `cause` kept |
 | `typescript-review-embedded-owner-cache` | flags a cached workspace that embeds the owner's display name and is not evicted when a rename or account deletion rewrites it (added 2026-12-19) |

@@ -67,11 +67,11 @@ queues-02-consumers,queues,should-fire,medium,2,60,no-mistakes,2026-12-19,5c1d73
 queues-03-payload-change,queues,should-fire,medium,2,60,no-mistakes,2026-12-19,5c1d73d663,claude-sonnet-5-5,claude-opus-5-5,2.1.353,3,3,44,100,3,3,0,3,0,56,met,no,+1.00,0.4588,0.1245
 queues-04-architecture,queues,should-fire,medium,2,60,no-mistakes,2026-12-19,5c1d73d663,claude-sonnet-5-5,claude-opus-5-5,2.1.353,1,3,6,79,1,1,0,3,0,56,missed,no,+0.33,0.4148,0.1671
 queues-05-neg-retry-comment,queues,should-not-fire,medium,2,60,no-mistakes,2026-12-19,5c1d73d663,claude-sonnet-5-5,claude-opus-5-5,2.1.353,3,3,44,100,0,0,3,3,44,100,met,yes,+0.00,0.2173,0.0579
-rules-code-hygiene-exception-reasoned-expect-error,rules-code-hygiene,exception,medium,2,60,code-hygiene-rules,,,,,,,,,,,,,,,,,,,,
-rules-code-hygiene-review-file-level-disable,rules-code-hygiene,should-fire,medium,2,60,code-hygiene-rules,,,,,,,,,,,,,,,,,,,,
-rules-code-hygiene-review-narrating-comments,rules-code-hygiene,should-fire,low,1,50,code-hygiene-rules,,,,,,,,,,,,,,,,,,,,
-rules-code-hygiene-review-reasonless-disable,rules-code-hygiene,should-fire,high,3,70,code-hygiene-rules,,,,,,,,,,,,,,,,,,,,
-rules-code-hygiene-review-stale-docstring,rules-code-hygiene,should-fire,medium,2,60,code-hygiene-rules,,,,,,,,,,,,,,,,,,,,
+rules-code-hygiene-exception-reasoned-expect-error,rules-code-hygiene,exception,medium,2,60,code-hygiene-rules,2026-12-20,25c07bf4c3,claude-sonnet-5-5,claude-opus-5-5,2.1.353,3,3,44,100,3,3,1,3,6,79,met,no,+0.67,0.6142,0.2751
+rules-code-hygiene-review-file-level-disable,rules-code-hygiene,should-fire,medium,2,60,code-hygiene-rules,2026-12-20,e87c9e6b51,claude-sonnet-5-5,claude-opus-5-5,2.1.353,3,3,44,100,3,3,3,3,44,100,met,yes,+0.00,0.3779,0.0971
+rules-code-hygiene-review-narrating-comments,rules-code-hygiene,should-fire,low,1,50,code-hygiene-rules,2026-12-20,e87c9e6b51,claude-sonnet-5-5,claude-opus-5-5,2.1.353,3,3,44,100,3,3,3,3,44,100,met,yes,+0.00,0.3356,0.0861
+rules-code-hygiene-review-reasonless-disable,rules-code-hygiene,should-fire,high,3,70,code-hygiene-rules,2026-12-20,e87c9e6b51,claude-sonnet-5-5,claude-opus-5-5,2.1.353,3,3,44,100,3,3,3,3,44,100,met,yes,+0.00,0.3435,0.0892
+rules-code-hygiene-review-stale-docstring,rules-code-hygiene,should-fire,medium,2,60,code-hygiene-rules,2026-12-20,e87c9e6b51,claude-sonnet-5-5,claude-opus-5-5,2.1.353,3,3,44,100,0,0,3,3,44,100,met,yes,+0.00,0.3446,0.1117
 rules-dependency-review-exports-outside-files,rules-dependency,should-fire,high,3,70,dependency-rules,2026-12-18,994f49a6a3,claude-sonnet-5-5,claude-opus-5-5,2.1.352,3,3,44,100,3,3,3,3,44,100,met,yes,+0.00,0.5707,0.3146
 rules-dependency-review-git-branch-dependency,rules-dependency,should-fire,medium,2,60,dependency-rules,2026-12-18,994f49a6a3,claude-sonnet-5-5,claude-opus-5-5,2.1.352,3,3,44,100,3,3,3,3,44,100,met,yes,+0.00,0.5275,0.2824
 rules-dependency-review-undeclared-import,rules-dependency,should-fire,high,3,70,dependency-rules,2026-12-18,994f49a6a3,claude-sonnet-5-5,claude-opus-5-5,2.1.352,3,3,44,100,2,2,3,3,44,100,met,yes,+0.00,0.5275,0.2917

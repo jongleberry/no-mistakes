@@ -19,6 +19,30 @@ person to rediscover it.
 | #1024 | all eleven flows re-baselined; #986's price claim retracted | [The full re-baseline](#the-full-re-baseline), [the variance finding](#the-gate-cannot-resolve-the-difference-it-was-built-on) |
 | #1033 | gate resolution measured; `power.py` added | [METHODOLOGY.md](METHODOLOGY.md#how-large-an-effect-can-a-gate-here-actually-resolve-1025) |
 
+## 2026-12-20 — `code-hygiene-rules`: a cast clause fixed the exception case
+
+#7977: agents add lint and type-check suppressions to get past a check and
+leave narrating comments. A new topic skill, `code-hygiene-rules`, holds the
+lines. The user chose the strengths: an inline suppression with no reason
+beside it is a MUST NOT; a fixable finding suppressed, a rule turned off in
+config without a reason, and an over-broad disable are SHOULD NOT. Rust lint
+attributes stay with `rust-rules`.
+
+Agent `claude-sonnet-5-5`, judge `claude-opus-5-5`, Claude CLI 2.1.353,
+`--ablation with-without --runs 3`, run one after another:
+
+| run | commit | result |
+| --- | --- | --- |
+| five new cases | `e87c9e6b51` | four at 3/3 in both arms; the reasoned `@ts-expect-error` exception 1/3 in both |
+| exception, after the cast clause | `25c07bf4c3` | 3/3 with (loaded 3/3), 1/3 without |
+| `--tag rules-offtopic` | `e87c9e6b51` | no rules skill loaded in 12 plugin attempts |
+
+Two of the three failing plugin attempts in the first run quoted "SHOULD NOT
+suppress a finding that a code change could fix" to ask for a cast in place
+of the reasoned directive. A cast silences the same check, so the line now
+says it is not a fix. The stale-docstring case never loaded the skill (0/3)
+and passed 3/3 in both arms anyway. 70 attempts, zero errored, `$4.32`.
+
 ## 2026-12-19 — chained-deploy `run-name`: 3/3 with, 2/3 without
 
 A deploy chained through `workflow_run` was listed under the default

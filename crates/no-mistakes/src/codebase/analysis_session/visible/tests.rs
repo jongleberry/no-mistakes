@@ -160,6 +160,12 @@ fn sibling_files_reuse_a_verified_parent_prefix() {
     let observer = crate::diagnostics::InvocationObserver::new(true);
     let session = AnalysisSession::new(Some(observer.clone()));
     let normalized = crate::codebase::ts_resolver::normalize_path(&second);
+    let expected_calls = if no_mistakes_invocation::platform::path::metadata_proves_path_spelling()
+    {
+        1
+    } else {
+        2
+    };
     session.normalized_visible(&crate::fx::PathSet::from_iter([first]));
     assert_eq!(
         observer.snapshot().work["resolver.visible_canonicalize_calls"],
@@ -168,9 +174,9 @@ fn sibling_files_reuse_a_verified_parent_prefix() {
     let prepared = session.normalized_visible(&crate::fx::PathSet::from_iter([second.clone()]));
     assert_eq!(
         observer.snapshot().work["resolver.visible_canonicalize_calls"],
-        1
+        expected_calls
     );
-    assert!(prepared.contains_visible(&second));
+    assert_eq!(prepared.visible_cache_key(), vec![second.clone()]);
     assert_eq!(
         crate::codebase::ts_resolver::canonical_alias(&second, &normalized),
         None
@@ -182,8 +188,12 @@ fn symlink_parent_alias_matches_full_canonicalize() {
     let root =
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/tsconfig/symlink-workspace");
     let link = root.join("link");
-    let lexical = crate::codebase::ts_resolver::normalize_path(&root.join("link/src/value.ts"));
-    let sibling = crate::codebase::ts_resolver::normalize_path(&root.join("link/src/entry.ts"));
+    let lexical = crate::codebase::ts_resolver::normalize_path(
+        &root.join("link").join("src").join("value.ts"),
+    );
+    let sibling = crate::codebase::ts_resolver::normalize_path(
+        &root.join("link").join("src").join("entry.ts"),
+    );
     let missing = lexical.with_file_name("missing.ts");
     let observer = crate::diagnostics::InvocationObserver::new(true);
     let session = AnalysisSession::new(Some(observer.clone()));
@@ -194,46 +204,96 @@ fn symlink_parent_alias_matches_full_canonicalize() {
         missing.clone(),
     ]);
     let normalized = session.normalized_visible(&visible);
+    let mut expected_keys = std::collections::BTreeSet::new();
     for path in [&link, &lexical, &sibling, &missing] {
-        let direct = crate::codebase::ts_resolver::canonical_alias(
-            path,
-            &crate::codebase::ts_resolver::normalize_path(path),
-        );
-        match &direct {
-            Some(alias) => assert!(normalized.contains_visible(alias)),
-            None => assert!(normalized.contains_visible(path)),
+        let normalized_path = crate::codebase::ts_resolver::normalize_path(path);
+        expected_keys.insert(normalized_path.clone());
+        if let Some(alias) = crate::codebase::ts_resolver::canonical_alias(path, &normalized_path) {
+            expected_keys.insert(alias.as_ref().to_path_buf());
         }
     }
-    assert!(
-        observer.snapshot().work["resolver.visible_canonicalize_calls"] < 4,
-        "prefix reuse should skip a sibling canonicalize"
+    assert_eq!(
+        normalized.visible_cache_key(),
+        expected_keys.into_iter().collect::<Vec<_>>()
     );
+    let calls = observer.snapshot().work["resolver.visible_canonicalize_calls"];
+    if no_mistakes_invocation::platform::path::metadata_proves_path_spelling() {
+        assert!(calls < 4, "prefix reuse should skip a sibling canonicalize");
+    } else {
+        assert_eq!(calls, 4);
+    }
 }
 
 #[test]
 fn rejected_suffix_falls_back_to_canonicalize() {
-    let root = fixture_root();
-    let session = AnalysisSession::disabled();
-    session.normalized_visible(&crate::fx::PathSet::from_iter([root.join("utils.mts")]));
-    let too_long = root.join("a".repeat(300));
-    let dotted = root.join(".").join("utils.mts");
-    let visible = crate::fx::PathSet::from_iter([too_long.clone(), dotted.clone()]);
-    let normalized = session.normalized_visible(&visible);
-    for path in [&too_long, &dotted] {
-        let direct = crate::codebase::ts_resolver::canonical_alias(
-            path,
-            &crate::codebase::ts_resolver::normalize_path(path),
-        );
-        match &direct {
-            Some(alias) => assert!(normalized.contains_visible(alias)),
-            None => {
-                let normalized_path = crate::codebase::ts_resolver::normalize_path(path);
-                assert!(
-                    normalized.contains_visible(&normalized_path)
-                        || normalized.contains_visible(path)
-                );
-            }
-        }
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/tsconfig/symlink-workspace")
+            .canonicalize()
+            .unwrap(),
+    );
+    let observer = crate::diagnostics::InvocationObserver::new(true);
+    let session = AnalysisSession::new(Some(observer.clone()));
+    let calls = || {
+        observer
+            .snapshot()
+            .work
+            .get("resolver.visible_canonicalize_calls")
+            .copied()
+            .unwrap_or(0)
+    };
+    let reuse = no_mistakes_invocation::platform::path::metadata_proves_path_spelling();
+
+    let real_entry = root.join("real").join("src").join("entry.ts");
+    let primed = session.normalized_visible(&crate::fx::PathSet::from_iter([real_entry.clone()]));
+    assert_eq!(calls(), 1);
+    assert_eq!(primed.visible_cache_key(), vec![real_entry.clone()]);
+
+    // Control: NotFound under a verified prefix skips canonicalize where reuse is enabled.
+    let before = calls();
+    let missing = root.join("real").join("src").join("missing.ts");
+    let missing_out = session.normalized_visible(&crate::fx::PathSet::from_iter([missing.clone()]));
+    assert_eq!(calls() - before, if reuse { 0 } else { 1 });
+    assert_eq!(missing_out.visible_cache_key(), vec![missing]);
+
+    // Symlink in suffix under verified root must fall back to canonicalize.
+    let before = calls();
+    let link_entry = root.join("link").join("src").join("entry.ts");
+    let link_out = session.normalized_visible(&crate::fx::PathSet::from_iter([link_entry.clone()]));
+    assert_eq!(calls() - before, 1);
+    let mut expected_link = vec![link_entry, real_entry];
+    expected_link.sort();
+    assert_eq!(link_out.visible_cache_key(), expected_link);
+
+    // ParentDir (`..`) under verified link/src must fall back to canonicalize.
+    let before = calls();
+    let parent_dot = root
+        .join("link")
+        .join("src")
+        .join("..")
+        .join("src")
+        .join("value.ts");
+    let dot_out = session.normalized_visible(&crate::fx::PathSet::from_iter([parent_dot.clone()]));
+    assert_eq!(calls() - before, 1);
+    let mut expected_dot = vec![
+        crate::codebase::ts_resolver::normalize_path(&parent_dot),
+        root.join("real").join("src").join("value.ts"),
+    ];
+    expected_dot.sort();
+    assert_eq!(dot_out.visible_cache_key(), expected_dot);
+
+    // Non-NotFound IO errors (ENOTDIR, ENAMETOOLONG) under verified real/src must fall back.
+    let not_dir = root
+        .join("real")
+        .join("src")
+        .join("value.ts")
+        .join("nested.ts");
+    let too_long = root.join("real").join("src").join("a".repeat(300));
+    for rejected in [not_dir, too_long] {
+        let before = calls();
+        let out = session.normalized_visible(&crate::fx::PathSet::from_iter([rejected.clone()]));
+        assert_eq!(calls() - before, 1, "{rejected:?}");
+        assert_eq!(out.visible_cache_key(), vec![rejected]);
     }
 }
 

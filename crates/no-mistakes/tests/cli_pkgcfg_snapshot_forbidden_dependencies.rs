@@ -108,6 +108,18 @@ fn forbidden_dependencies_json_matches_snapshot() {
                 rules_path("forbidden-dependencies", "fixture", "dotnet-nuget-passes")
                     .join(".no-mistakes.yml"),
             ),
+            (
+                "dotnet_slnx_malformed",
+                rules_path("forbidden-dependencies", "fixture", "dotnet-slnx-malformed"),
+                rules_path("forbidden-dependencies", "fixture", "dotnet-slnx-malformed")
+                    .join(".no-mistakes.yml"),
+            ),
+            (
+                "dotnet_slnx_empty",
+                rules_path("forbidden-dependencies", "fixture", "dotnet-slnx-empty"),
+                rules_path("forbidden-dependencies", "fixture", "dotnet-slnx-empty")
+                    .join(".no-mistakes.yml"),
+            ),
         ],
     );
 }

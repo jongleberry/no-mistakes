@@ -59,6 +59,7 @@ pub(super) fn collect(
                             forbidden_dependencies::PreparedConfig {
                                 path: config_path,
                                 sources,
+                                session,
                             },
                             shared,
                             prepared_graph,

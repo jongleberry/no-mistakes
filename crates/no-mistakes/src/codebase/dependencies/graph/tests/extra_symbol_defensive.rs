@@ -337,6 +337,7 @@ fn symbol_edge_helpers_cover_defensive_symbol_branches() {
         rewrites: vec![],
         queue_project_factory_names: vec![],
         dotnet_projects: vec![],
+        dotnet_solution_errors: vec![],
         swift_packages: vec![],
         python_packages: vec![],
         python_correspondence_source_directories: Vec::new(),

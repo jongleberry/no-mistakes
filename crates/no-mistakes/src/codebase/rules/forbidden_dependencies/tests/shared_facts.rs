@@ -55,6 +55,7 @@ pub(super) fn check_with_prepared_facts_and_session(
         PreparedConfig {
             path: config_path,
             sources: None,
+            session: Some(session),
         },
         shared,
         prepared_graph,
@@ -299,4 +300,31 @@ fn graph_plan_and_shared_facts_empty_when_rule_is_not_configured() {
     assert!(graph_plan(&config).is_none());
     let findings = check_with_facts(&root, &config, None, None, &shared).unwrap();
     assert!(findings.is_empty());
+}
+
+#[test]
+fn standalone_check_reports_malformed_slnx_and_passes_empty_slnx() {
+    let fixtures_root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/forbidden-dependencies/fixture");
+    let malformed_root = crate::codebase::ts_resolver::normalize_path(
+        &fixtures_root.join("dotnet-slnx-malformed"),
+    );
+    let malformed_config = crate::config::v2::load_v2_config(&malformed_root, None).unwrap();
+    let error = check(&malformed_root, &malformed_config, None).unwrap_err();
+    let input = error
+        .downcast_ref::<crate::codebase::check_outcome::CheckInputFailure>()
+        .expect("malformed .slnx must return CheckInputFailure");
+    assert_eq!(input.file, Some(PathBuf::from("Workspace.slnx")));
+    assert!(
+        input
+            .message
+            .starts_with(crate::codebase::dotnet::MALFORMED_SLNX_PREFIX),
+        "{}",
+        input.message
+    );
+
+    let empty_root =
+        crate::codebase::ts_resolver::normalize_path(&fixtures_root.join("dotnet-slnx-empty"));
+    let empty_config = crate::config::v2::load_v2_config(&empty_root, None).unwrap();
+    assert!(check(&empty_root, &empty_config, None).unwrap().is_empty());
 }

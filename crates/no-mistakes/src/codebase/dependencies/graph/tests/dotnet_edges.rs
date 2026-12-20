@@ -13,6 +13,7 @@ fn empty_options() -> GraphConfigOptions {
         rewrites: Vec::new(),
         queue_project_factory_names: Vec::new(),
         dotnet_projects: Vec::new(),
+        dotnet_solution_errors: Vec::new(),
         swift_packages: Vec::new(),
         python_packages: Vec::new(),
         python_correspondence_source_directories: Vec::new(),

@@ -10,6 +10,18 @@ pub(crate) struct DotnetConfigProject {
     pub test: bool,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub(crate) struct DotnetSolutionDiagnostic {
+    pub path: PathBuf,
+    pub message: String,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct DotnetConfiguredProjects {
+    pub projects: Vec<DotnetConfigProject>,
+    pub solution_errors: Vec<DotnetSolutionDiagnostic>,
+}
+
 #[derive(Debug, Clone, Default)]
 pub(crate) struct DotnetProjectFacts {
     pub name: String,

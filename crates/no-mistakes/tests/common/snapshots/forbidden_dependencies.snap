@@ -142,6 +142,39 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "dotnet_slnx_empty": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "dotnet_slnx_malformed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "forbidden-dependencies",
+          "file": "Workspace.slnx",
+          "message": "malformed .slnx XML: expected 'Project' tag, not 'Solution' at 1:46"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "forbidden-dependencies `Workspace.slnx`: malformed .slnx XML: expected 'Project' tag, not 'Solution' at 1:46"
+      ]
+    }
+  },
   "exceptions_union": {
     "exitCode": 1,
     "report": {

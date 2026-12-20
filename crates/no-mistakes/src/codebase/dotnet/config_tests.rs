@@ -24,8 +24,36 @@ fn configured_projects_parses_slnx_xml_solutions() {
     assert!(is_solution_path("Workspace.slnx"));
     assert!(is_solution_path("Legacy.SLN"));
     assert!(!is_solution_path("Workspace.csproj"));
-    assert!(
-        parse_solution_projects_for_path(&root, &root.join("bad.slnx"), "<Solution><broken")
-            .is_empty()
+    let err = parse_solution_projects_for_path(&root, &root.join("bad.slnx"), "<Solution><broken")
+        .unwrap_err();
+    assert!(err.starts_with(MALFORMED_SLNX_PREFIX), "{err}");
+    assert_eq!(
+        parse_solution_projects_for_path(&root, &root.join("empty.slnx"), "<Solution />").unwrap(),
+        Vec::new()
     );
+}
+
+#[test]
+fn configured_projects_with_diagnostics_distinguishes_malformed_and_empty_slnx() {
+    let malformed_root = normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/rules/forbidden-dependencies/fixture/dotnet-slnx-malformed"),
+    );
+    let malformed_config = crate::config::v2::load_v2_config(&malformed_root, None).unwrap();
+    let malformed = configured_projects_with_diagnostics(&malformed_root, &malformed_config.tests.dotnet);
+    assert!(malformed.projects.is_empty());
+    assert_eq!(malformed.solution_errors.len(), 1);
+    assert!(malformed.solution_errors[0].path.ends_with("Workspace.slnx"));
+    assert!(malformed.solution_errors[0]
+        .message
+        .starts_with(MALFORMED_SLNX_PREFIX));
+
+    let empty_root = normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/rules/forbidden-dependencies/fixture/dotnet-slnx-empty"),
+    );
+    let empty_config = crate::config::v2::load_v2_config(&empty_root, None).unwrap();
+    let empty = configured_projects_with_diagnostics(&empty_root, &empty_config.tests.dotnet);
+    assert!(empty.projects.is_empty());
+    assert!(empty.solution_errors.is_empty());
 }

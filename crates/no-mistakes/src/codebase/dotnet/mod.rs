@@ -20,15 +20,13 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 pub(crate) use central_packages::{central_ancestor_files, msbuild_file_imports};
-pub(crate) use config::{configured_projects, is_solution_path, parse_solution_projects_for_path};
+pub use config::MALFORMED_SLNX_PREFIX;
+pub(crate) use config::{configured_projects, configured_projects_with_diagnostics, is_solution_path, parse_solution_projects_for_path};
 use csharp::parse_csharp_file_with_sources;
-pub(crate) use dependency_diff::{
-    dependency_only_central_packages_change, dependency_only_lockfile_change,
-    dependency_only_project_change, DotnetDependencyDiagnostic,
-};
+pub(crate) use dependency_diff::{dependency_only_central_packages_change, dependency_only_lockfile_change, dependency_only_project_change, DotnetDependencyDiagnostic};
 use project::parse_project;
 use project_index::project_index;
-pub(crate) use types::{DotnetConfigProject, DotnetFactMap, DotnetFileFacts, DotnetProjectFacts};
+pub(crate) use types::{DotnetConfigProject, DotnetConfiguredProjects, DotnetFactMap, DotnetFileFacts, DotnetProjectFacts, DotnetSolutionDiagnostic};
 
 pub(crate) fn is_dotnet_lockfile(path: &Path) -> bool {
     let Some(name) = path.file_name().and_then(|name| name.to_str()) else {

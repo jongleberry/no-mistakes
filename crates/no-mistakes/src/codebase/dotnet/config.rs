@@ -3,7 +3,12 @@ use std::collections::HashSet;
 use std::path::Path;
 use std::sync::LazyLock;
 
-use super::{normalize_path, resolve_msbuild_path, DotnetConfigProject};
+use super::{
+    normalize_path, resolve_msbuild_path, DotnetConfigProject, DotnetConfiguredProjects,
+    DotnetSolutionDiagnostic,
+};
+
+pub const MALFORMED_SLNX_PREFIX: &str = "malformed .slnx XML:";
 
 pub(crate) fn config_projects(
     config: &crate::config::v2::schema::DotnetConfig,
@@ -26,39 +31,53 @@ pub(crate) fn configured_projects(
     root: &Path,
     config: &crate::config::v2::schema::DotnetConfig,
 ) -> Vec<DotnetConfigProject> {
+    configured_projects_with_diagnostics(root, config).projects
+}
+
+pub(crate) fn configured_projects_with_diagnostics(
+    root: &Path,
+    config: &crate::config::v2::schema::DotnetConfig,
+) -> DotnetConfiguredProjects {
     let root = normalize_path(root);
     let mut projects = config_projects(config);
     let mut seen = projects
         .iter()
         .map(|project| normalize_path(&crate::config::resolve(&root, Path::new(&project.project))))
         .collect::<HashSet<_>>();
-    for project in solution_projects(&root, config) {
+    let (solution_items, solution_errors) = solution_projects(&root, config);
+    for project in solution_items {
         let project_path =
             normalize_path(&crate::config::resolve(&root, Path::new(&project.project)));
         if seen.insert(project_path) {
             projects.push(project);
         }
     }
-    projects
+    DotnetConfiguredProjects {
+        projects,
+        solution_errors,
+    }
 }
 
 fn solution_projects(
     root: &Path,
     config: &crate::config::v2::schema::DotnetConfig,
-) -> Vec<DotnetConfigProject> {
+) -> (Vec<DotnetConfigProject>, Vec<DotnetSolutionDiagnostic>) {
     let mut projects = Vec::new();
+    let mut errors = Vec::new();
     for solution in &config.solutions {
         let solution_path = resolve_msbuild_path(root, solution);
         let Ok(source) = std::fs::read_to_string(&solution_path) else {
             continue;
         };
-        projects.extend(parse_solution_projects_for_path(
-            root,
-            &solution_path,
-            &source,
-        ));
+        match parse_solution_projects_for_path(root, &solution_path, &source) {
+            Ok(parsed) => projects.extend(parsed),
+            Err(message) => errors.push(DotnetSolutionDiagnostic {
+                path: solution_path,
+                message,
+            }),
+        }
     }
-    projects
+    (projects, errors)
 }
 
 pub(crate) fn is_solution_path(path: &str) -> bool {
@@ -70,7 +89,7 @@ pub(crate) fn parse_solution_projects_for_path(
     root: &Path,
     solution_path: &Path,
     source: &str,
-) -> Vec<DotnetConfigProject> {
+) -> Result<Vec<DotnetConfigProject>, String> {
     let solution_dir = solution_path.parent().unwrap_or(root);
     let is_slnx = solution_path
         .extension()
@@ -79,15 +98,19 @@ pub(crate) fn parse_solution_projects_for_path(
     if is_slnx {
         parse_slnx_projects(root, solution_dir, source)
     } else {
-        parse_solution_projects(root, solution_dir, source)
+        Ok(parse_solution_projects(root, solution_dir, source))
     }
 }
 
-fn parse_slnx_projects(root: &Path, solution_dir: &Path, source: &str) -> Vec<DotnetConfigProject> {
-    let Ok(doc) = roxmltree::Document::parse(source) else {
-        return Vec::new();
-    };
-    doc.descendants()
+fn parse_slnx_projects(
+    root: &Path,
+    solution_dir: &Path,
+    source: &str,
+) -> Result<Vec<DotnetConfigProject>, String> {
+    let doc = roxmltree::Document::parse(source)
+        .map_err(|error| format!("{MALFORMED_SLNX_PREFIX} {error}"))?;
+    Ok(doc
+        .descendants()
         .filter(|node| node.is_element() && node.tag_name().name().eq_ignore_ascii_case("Project"))
         .filter_map(|node| {
             let raw_path = node
@@ -111,7 +134,7 @@ fn parse_slnx_projects(root: &Path, solution_dir: &Path, source: &str) -> Vec<Do
                 test: false,
             })
         })
-        .collect()
+        .collect())
 }
 
 fn parse_solution_projects(

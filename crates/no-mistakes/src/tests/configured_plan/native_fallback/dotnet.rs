@@ -127,6 +127,7 @@ pub(super) fn solution_fallback_tests(
         &solution_path,
         &source,
     )
+    .unwrap_or_default()
     .into_iter()
     .map(|project| project.project)
     .collect::<Vec<_>>();
@@ -141,6 +142,7 @@ pub(super) fn parse_solution_projects(
 ) -> Vec<String> {
     let fake_sln = solution_dir.join("solution.sln");
     no_mistakes::codebase::dotnet::parse_solution_projects_for_path(root, &fake_sln, source)
+        .unwrap_or_default()
         .into_iter()
         .map(|project| project.project)
         .collect()

@@ -20,7 +20,9 @@ mod unaccounted;
 pub(crate) use changed_inventory::{generate_plan_with_prepared, merge_selected_by_test_file};
 mod deleted_imports;
 mod dependency_seeds;
-pub(super) use deleted_imports::deleted_import_tests;
+pub(super) use deleted_imports::{
+    configured_deleted_imports, deleted_group_candidates, deleted_import_tests,
+};
 pub(crate) mod dotnet_warnings;
 mod fallback;
 mod framework;

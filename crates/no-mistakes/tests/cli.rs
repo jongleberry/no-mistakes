@@ -418,6 +418,8 @@ fn dependents_selects_conditions_per_importing_project() {
     for (target, importer) in [
         ("kit/source.ts#value", "configured/main.ts"),
         ("kit/source.ts", "configured/main.ts"),
+        ("kit/search.ts", "configured/main.ts"),
+        ("kit/register.ts", "configured/main.ts"),
         ("kit/tools.ts", "configured/main.ts"),
         ("configured/local.ts", "configured/main.ts"),
         ("kit/standard.ts", "plain/main.ts"),

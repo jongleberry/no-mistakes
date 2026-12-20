@@ -6,9 +6,8 @@ impl PreparedTestProjects {
     ) -> Vec<crate::codebase::dependencies::graph::VitestSetupProject> {
         [TestRunner::Vitest, TestRunner::Bun]
             .into_iter()
-            .filter_map(|runner| self.prepared_projects(runner))
-            .flatten()
-            .filter_map(|project| {
+            .flat_map(|runner| self.prepared_projects(runner).into_iter().flatten().map(move |project| (runner, project)))
+            .filter_map(|(runner, project)| {
                 let filter = compile_project_filter(project).ok()?;
                 let mut setups = project
                     .vitest_setup
@@ -38,6 +37,11 @@ impl PreparedTestProjects {
                             .map(move |path| (path, field))
                     })
                     .collect::<Vec<_>>();
+                if runner == TestRunner::Bun {
+                    if let Some(config) = &project.config {
+                        setups.push((self.root.join(config), crate::codebase::dependencies::graph::VitestSetupField::SetupFiles));
+                    }
+                }
                 setups.sort();
                 setups.dedup();
                 (!setups.is_empty()).then(|| {
@@ -54,6 +58,7 @@ impl PreparedTestProjects {
                         .cloned()
                         .collect();
                     (!tests.is_empty()).then(|| crate::codebase::dependencies::graph::VitestSetupProject {
+                        runner,
                         config: project.config.clone(),
                         scope: project.scope.clone(),
                         filter,

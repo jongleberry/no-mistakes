@@ -154,7 +154,7 @@ fn redirected_file_import<'a>(
     graph_files: &'a GraphFiles,
 ) -> Option<&'a Path> {
     let package = workspace.nearest_package(path)?;
-    if !package.redirects_to_package(key, kind.into()) {
+    if !package.redirects_to_package(key, kind.into(), resolver.custom_conditions(path)) {
         return None;
     }
     let resolved = resolver.classify_import(key, path, workspace, graph_files, kind);

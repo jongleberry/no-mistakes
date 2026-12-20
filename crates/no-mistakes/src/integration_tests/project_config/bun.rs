@@ -41,7 +41,7 @@ pub(super) fn projects(input: ConfigProjectInput<'_>) -> anyhow::Result<Vec<Conf
             .preload
             .into_iter()
             .flat_map(|paths| paths.values())
-            .map(|path| relative_slash_path(root, &input.config_dir.join(path)))
+            .map(|path| relative_slash_path(root, &root.join(path)))
             .collect(),
         ..Default::default()
     };

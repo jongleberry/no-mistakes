@@ -411,9 +411,22 @@ fn test_plan_runtime_runners_follow_configured_scope() {
 #[test]
 fn bun_nested_config_is_one_argument() {
     let root = fixture("runtime-nested-bun");
+    for changed in ["setup.ts", "unit/bunfig.toml"] {
+        let report = plan("bun", &root, changed);
+        assert_eq!(selected_files(&report), ["unit/preload.test.ts"], "{report}");
+    }
     let report = plan("bun", &root, "unit/preload.test.ts");
     assert_eq!(
         report["selected_tests"][0]["targets"][0]["runner_args"],
         serde_json::json!(["--config=unit/bunfig.toml", "unit/preload.test.ts"])
     );
+}
+
+#[test]
+fn mixed_runner_setup_keeps_bun_preload_for_nested_vitest_tests() {
+    let root = fixture("runtime-mixed-setup");
+    for (framework, changed) in [("bun", "bootstrap.ts"), ("vitest", "unit/setup.ts")] {
+        let report = plan(framework, &root, changed);
+        assert_eq!(selected_files(&report), ["unit/shared.test.ts"], "{report}");
+    }
 }

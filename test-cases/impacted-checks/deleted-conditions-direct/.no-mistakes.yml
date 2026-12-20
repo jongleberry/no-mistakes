@@ -1,3 +1,11 @@
 tests:
   bun:
     configs: bunfig.toml
+test_plan:
+  bun:
+    environments:
+      limited:
+        groups:
+          - type: direct
+            limit:
+              files: 1

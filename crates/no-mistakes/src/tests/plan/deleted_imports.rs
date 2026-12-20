@@ -36,3 +36,31 @@ pub(in crate::tests) fn deleted_import_tests(
     tests.sort_by(|a, b| a.test_file.cmp(&b.test_file));
     Ok(tests)
 }
+
+pub(in crate::tests) fn configured_deleted_imports(
+    prepared: &PreparedTestPlanRequest,
+    framework: crate::tests::TestFramework,
+    catalog: &HashSet<PathBuf>,
+) -> Result<Vec<SelectedTest>> {
+    if !crate::tests::prepared_plan::javascript_dependency_framework(Some(framework)) {
+        return Ok(Vec::new());
+    }
+    deleted_import_tests(prepared, Some(catalog))
+}
+
+pub(in crate::tests) fn deleted_group_candidates(
+    deleted: &[SelectedTest],
+    group: no_mistakes::config::v2::schema::TestPlanGroupType,
+) -> Vec<SelectedTest> {
+    use no_mistakes::config::v2::schema::TestPlanGroupType;
+    // A direct reason contains only the deleted file and the importing test.
+    deleted
+        .iter()
+        .filter(|test| match group {
+            TestPlanGroupType::Direct => test.reasons.iter().any(|reason| reason.path.len() == 2),
+            TestPlanGroupType::Dependencies => true,
+            _ => false,
+        })
+        .cloned()
+        .collect()
+}

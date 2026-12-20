@@ -105,6 +105,7 @@ fn assert_deleted_plan(root: &Path, framework: Option<&str>, expected: &str) {
     let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
         .args(["--lock-timeout", "0", "tests", "plan"])
         .args(framework)
+        .args(["--environment", "limited"])
         .arg("--root")
         .arg(root)
         .args(["--diff-stdin", "--format", "json"])

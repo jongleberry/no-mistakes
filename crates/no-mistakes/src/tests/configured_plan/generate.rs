@@ -134,11 +134,9 @@ pub(super) fn generate_configured_plan_with_prepared(
         });
         let native_semantic_seeds =
             native_semantic_seed_candidates(root, prepared, graph, &all_test_set, Some(framework));
-        let mut targeted_candidates = targeted_dependency_candidates(root, &all_tests, discovered_tests, &dependency_triggers.targeted);
-        if super::prepared_plan::javascript_dependency_framework(Some(framework)) {
-            targeted_candidates.extend(super::plan::deleted_import_tests(prepared, Some(&all_test_set))?);
-        }
+        let targeted_candidates = targeted_dependency_candidates(root, &all_tests, discovered_tests, &dependency_triggers.targeted);
         let mut groups = configured_groups(&env, framework);
+        let deleted = super::plan::configured_deleted_imports(prepared, framework, &all_test_set)?;
         let has_semantic_dependency_candidates = !targeted_candidates.is_empty()
             || lockfile_seed_result
                 .as_ref()
@@ -154,7 +152,7 @@ pub(super) fn generate_configured_plan_with_prepared(
             framework, root, changed_files, graph, all_tests: &all_tests,
             all_test_set: &all_test_set, test_filter: &test_filter,
             coverage_hints: &coverage_hints, groups: &groups, target_only_group_index,
-            targeted_candidates: &targeted_candidates,
+            targeted_candidates: &targeted_candidates, deleted: &deleted,
             lockfile_seed_result: lockfile_seed_result.as_ref(),
             native_semantic_candidates: &native_semantic_seeds.candidates,
             has_global_limit, remaining_global: global_limit, warnings, warnings_seen,

@@ -2,6 +2,7 @@
   "name": "@sample/configured",
   "imports": {
     "#local": { "bun": "./local.ts", "default": "./unused.ts" },
-    "#tools": "@sample/kit/tools"
+    "#tools": "@sample/kit/tools",
+    "#register": { "bun": "@sample/kit/register", "default": "./unused.ts" }
   }
 }

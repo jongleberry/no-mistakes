@@ -111,8 +111,8 @@ impl WorkspacePackage {
         require_entry.map(normalize_path)
     }
 
-    pub fn redirects_to_package(&self, specifier: &str, load: WorkspaceLoadKind) -> bool {
-        self.import_target(specifier, load, &[])
+    pub fn redirects_to_package(&self, specifier: &str, load: WorkspaceLoadKind, conditions: &[String]) -> bool {
+        self.import_target(specifier, load, conditions)
             .is_some_and(|target| !target.starts_with("./"))
     }
 }

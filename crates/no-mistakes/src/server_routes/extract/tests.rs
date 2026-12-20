@@ -323,3 +323,52 @@ fn extract_file_ignores_shadowed_bun_serve() {
     assert!(facts.routes.is_empty());
     assert!(!has_shape);
 }
+
+#[test]
+fn extract_file_ignores_parameter_and_catch_shadowed_bun_serve() {
+    let path = fixture("bun-serve-param-shadowed.ts");
+    let source = std::fs::read_to_string(&path).unwrap();
+    let facts = extract_file(&path).unwrap();
+    let has_shape = crate::ast::with_program(&path, &source, |program, _| {
+        super::extract::has_server_route_shape_from_program(&path, &source, program)
+    })
+    .unwrap();
+    assert!(
+        facts.routes.is_empty(),
+        "expected no routes, got {:?}",
+        facts.routes
+    );
+    assert!(!has_shape);
+}
+
+#[test]
+fn extract_file_keeps_global_bun_serve_outside_shadowed_scopes() {
+    let path = fixture("bun-serve-param-counter.ts");
+    let source = std::fs::read_to_string(&path).unwrap();
+    let facts = extract_file(&path).unwrap();
+    let has_shape = crate::ast::with_program(&path, &source, |program, _| {
+        super::extract::has_server_route_shape_from_program(&path, &source, program)
+    })
+    .unwrap();
+    assert!(has_shape);
+    assert_eq!(facts.bindings["Bun.serve"].framework, Framework::Bun);
+    let route_pairs: Vec<_> = facts
+        .routes
+        .iter()
+        .map(|route| {
+            (
+                route.method.as_str(),
+                route.raw_path.as_str(),
+                route.framework,
+            )
+        })
+        .collect();
+    assert_eq!(
+        route_pairs,
+        vec![
+            ("all", "/api/real-in-fn", Framework::Bun),
+            ("all", "/api/real-after-shadow", Framework::Bun),
+            ("all", "/api/real-global-after-shadow", Framework::Bun),
+        ]
+    );
+}

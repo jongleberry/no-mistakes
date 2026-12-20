@@ -1,43 +1,13 @@
-use super::{
-    commonjs::server_module_from_require,
-    helpers::{binding_names, method_name},
-    ServerRouteVisitor,
-};
+use super::{commonjs::server_module_from_require, helpers::method_name, ServerRouteVisitor};
 use crate::server_routes_extract::model::{Binding, Framework, RouteSite};
 use crate::text::line_number;
 use no_mistakes_ts_facts::ast::{js_literal, property_key_name, template_quasi_text};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
-    BindingPattern, CallExpression, Expression, ObjectExpression, ObjectProperty,
-    ObjectPropertyKind, PropertyKey,
+    CallExpression, Expression, ObjectExpression, ObjectProperty, ObjectPropertyKind, PropertyKey,
 };
-use std::collections::HashSet;
 
 const BUN_SERVE_BINDING: &str = "Bun.serve";
-
-#[derive(Default)]
-pub(super) struct BunServeState {
-    pub(super) bun_module_names: HashSet<String>,
-    pub(super) bun_serve_names: HashSet<String>,
-    shadowed_bun: bool,
-    shadowed_global_this: bool,
-}
-
-impl BunServeState {
-    pub(super) fn note_binding(&mut self, name: &str) {
-        if name == "Bun" {
-            self.shadowed_bun = true;
-        } else if name == "globalThis" {
-            self.shadowed_global_this = true;
-        }
-    }
-
-    pub(super) fn note_pattern(&mut self, pattern: &BindingPattern<'_>) {
-        for name in binding_names(pattern) {
-            self.note_binding(&name);
-        }
-    }
-}
 
 impl ServerRouteVisitor<'_> {
     pub(super) fn record_bun_serve(&mut self, call: &CallExpression<'_>) {
@@ -92,9 +62,9 @@ impl ServerRouteVisitor<'_> {
             Expression::Identifier(id) if self.bun.bun_module_names.contains(id.name.as_str()) => {
                 true
             }
-            Expression::Identifier(id) if id.name == "Bun" => !self.bun.shadowed_bun,
+            Expression::Identifier(id) if id.name == "Bun" => !self.bun.is_bun_shadowed(),
             _ => {
-                !self.bun.shadowed_global_this
+                !self.bun.is_global_this_shadowed()
                     && object.as_member_expression().is_some_and(|inner| {
                         no_mistakes_ts_facts::ast::member_property_name(inner).as_deref()
                             == Some("Bun")

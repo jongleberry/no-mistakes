@@ -1,6 +1,7 @@
 use no_mistakes_ts_facts::ast::js_literal;
 mod bindings;
 mod bun;
+mod bun_state;
 mod commonjs;
 mod helpers;
 mod imports;
@@ -14,7 +15,8 @@ mod shape;
 use crate::server_routes_extract::model::FileFacts;
 use helpers::{const_string, default_export_name};
 use oxc_ast::ast::{
-    CallExpression, ImportOrExportKind, ModuleExportName, TSImportEqualsDeclaration,
+    ArrowFunctionExpression, CallExpression, CatchClause, Function, ImportOrExportKind,
+    ModuleExportName, TSImportEqualsDeclaration,
 };
 use oxc_ast_visit::{walk, Visit};
 use std::collections::{BTreeSet, HashMap, HashSet};
@@ -51,7 +53,7 @@ pub(super) struct ServerRouteVisitor<'a> {
     pub(super) api_server_names: HashSet<String>,
     pub(super) client_http_names: HashSet<String>,
     pub(super) named_handler_query_params: HashMap<String, BTreeSet<String>>,
-    bun: bun::BunServeState,
+    bun: bun_state::BunServeState,
 }
 
 impl<'a> Visit<'a> for ServerRouteVisitor<'a> {
@@ -142,15 +144,16 @@ impl<'a> Visit<'a> for ServerRouteVisitor<'a> {
         walk::walk_call_expression(self, call);
     }
 
-    fn visit_function(
-        &mut self,
-        func: &oxc_ast::ast::Function<'a>,
-        flags: oxc_semantic::ScopeFlags,
-    ) {
-        if let Some(id) = &func.id {
-            self.bun.note_binding(id.name.as_str());
-        }
-        walk::walk_function(self, func, flags);
+    fn visit_function(&mut self, func: &Function<'a>, flags: oxc_semantic::ScopeFlags) {
+        self.visit_bun_function(func, flags);
+    }
+
+    fn visit_arrow_function_expression(&mut self, arrow: &ArrowFunctionExpression<'a>) {
+        self.visit_bun_arrow(arrow);
+    }
+
+    fn visit_catch_clause(&mut self, clause: &CatchClause<'a>) {
+        self.visit_bun_catch(clause);
     }
 
     fn visit_class(&mut self, class: &oxc_ast::ast::Class<'a>) {
@@ -182,7 +185,7 @@ impl<'a> ServerRouteVisitor<'a> {
             api_server_names: HashSet::new(),
             client_http_names: HashSet::new(),
             named_handler_query_params: HashMap::new(),
-            bun: bun::BunServeState::default(),
+            bun: bun_state::BunServeState::default(),
         }
     }
 }

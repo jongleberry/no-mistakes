@@ -1,0 +1,12 @@
+effects:
+  postgres:
+    targets:
+      - { module: '@fixture/db', export: readUser }
+rules:
+  - rule: entrypoint-effect-barrier
+    scope: repository
+    options:
+      entrypoints: [src/handlers/**/*.mts]
+      effects: [postgres]
+      barriers:
+        - { module: '@fixture/cache', export: cached }

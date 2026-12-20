@@ -14,6 +14,25 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "broken-helper": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "entrypoint-effect-barrier",
+          "file": "src/loaders.mts",
+          "message": "parsing src/loaders.mts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `}` but found `EOF`\", labels: [LabeledSpan { label: Some(\"`}` expected\"), span: Span { start: 95, end: 95 }, primary: true }, LabeledSpan { label: Some(\"Opened here\"), span: Span { start: 64, end: 65 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "config": {
     "exitCode": 1,
     "report": {
@@ -40,6 +59,40 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "src/missing/**/*.mts"
         }
       ],
+      "warnings": []
+    }
+  },
+  "direct-helper": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/cache.mts",
+          "import": "readUser",
+          "line": 4,
+          "message": "request handler reaches a configured effect without passing through a configured barrier; route through the barrier or add a justified allowance: handler `src/handlers/users.mts#handler` reaches `postgres` via handler → loadUser → readUser",
+          "rule": "entrypoint-effect-barrier",
+          "sourceLine": "return readUser(id);",
+          "target": "postgres: handler → loadUser → readUser"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "guarded-helper": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
       "warnings": []
     }
   },
@@ -103,6 +156,28 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "ordinary-callback": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/loaders.mts",
+          "import": "readUser",
+          "line": 4,
+          "message": "request handler reaches a configured effect without passing through a configured barrier; route through the barrier or add a justified allowance: handler `src/handlers/users.mts#handler` reaches `postgres` via handler → backgroundJob → load → readUser",
+          "rule": "entrypoint-effect-barrier",
+          "sourceLine": "const load = () => readUser('viewer');",
+          "target": "postgres: handler → backgroundJob → load → readUser"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "reaches": {
     "exitCode": 1,
     "report": {
@@ -158,6 +233,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "postgres: directHandler → readUser"
         }
       ],
+      "warnings": []
+    }
+  },
+  "shared-callback": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
       "warnings": []
     }
   }

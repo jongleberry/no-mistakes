@@ -1,0 +1,1 @@
+{"compilerOptions":{"baseUrl":".","paths":{"@fixture/db":["src/db.mts"],"@fixture/cache":["src/cache.mts"]}}}

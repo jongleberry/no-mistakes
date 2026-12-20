@@ -13,6 +13,7 @@ use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 mod prerequisites;
+mod routes;
 
 pub const RULE_ID: &str = "nextjs-no-interrupt-below-loading";
 
@@ -49,32 +50,6 @@ fn interrupts(site: &ResolvedCallSite, options: &Options) -> bool {
         })
 }
 
-fn route_stem(file: &Path) -> Option<&str> {
-    let ext = file.extension()?.to_str()?;
-    matches!(ext, "tsx" | "ts" | "jsx" | "js")
-        .then(|| file.file_stem()?.to_str())
-        .flatten()
-}
-
-fn boundary<'a>(
-    file: &Path,
-    apps: &[PathBuf],
-    loading: &FxHashMap<&Path, &'a Path>,
-) -> Option<&'a Path> {
-    let parent = file.parent()?;
-    let start = match route_stem(file)? {
-        "page" => parent,
-        // The segment layout wraps its own loading boundary.
-        "layout" => parent.parent()?,
-        _ => return None,
-    };
-    let app = apps.iter().find(|dir| parent.starts_with(dir))?;
-    start
-        .ancestors()
-        .take_while(|dir| dir.starts_with(app))
-        .find_map(|dir| loading.get(dir).copied())
-}
-
 pub(crate) fn check(
     root: &Path,
     config: &NoMistakesConfig,
@@ -86,7 +61,10 @@ pub(crate) fn check(
 ) -> Result<AnalysisDiagnostics> {
     let files = shared.graph_file_universe();
     let mut loading: FxHashMap<&Path, &Path> = FxHashMap::default();
-    for file in files.iter().filter(|file| route_stem(file) == Some("loading")) {
+    for file in files
+        .iter()
+        .filter(|file| routes::route_stem(file) == Some("loading"))
+    {
         if let Some(dir) = file.parent() {
             loading
                 .entry(dir)
@@ -133,7 +111,7 @@ pub(crate) fn check(
             .collect();
         let mut selected = Vec::new();
         for file in files {
-            let Some(loading_file) = boundary(file, &apps, &loading) else {
+            let Some(loading_file) = routes::boundary(file, &apps, &loading) else {
                 continue;
             };
             if !filter.is_match(file) {

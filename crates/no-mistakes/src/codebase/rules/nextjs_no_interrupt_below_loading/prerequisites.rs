@@ -43,10 +43,13 @@ pub(super) fn register(
         .map(PathBuf::as_path)
         .collect();
     collect_failed_jsx_renders(graph, shared, selected, &reached, &mut failed);
-    collect_failed_default_reexports(graph, shared, selected, &mut failed);
+    super::routes::collect_failed_default_reexports(graph, shared, selected, &mut failed);
     for file in failed {
         if let Some(error) = graph.parse_error(file) {
-            record(session, CheckInputFailure::source(file.to_path_buf(), error))?;
+            record(
+                session,
+                CheckInputFailure::source(file.to_path_buf(), error),
+            )?;
         }
     }
     Ok(())
@@ -81,47 +84,6 @@ fn collect_failed_jsx_renders<'a>(
                 if let Some(target) = graph.resolved_import_file(owner, &binding.specifier) {
                     if graph.parse_error(target).is_some() {
                         failed.insert(target);
-                    }
-                }
-            }
-        }
-    }
-}
-
-fn collect_failed_default_reexports<'a>(
-    graph: &'a DepGraph,
-    shared: &'a CheckFactMap,
-    selected: &'a [PathBuf],
-    failed: &mut BTreeSet<&'a Path>,
-) {
-    let mut queue: Vec<(&'a Path, &'a str)> =
-        selected.iter().map(|file| (file.as_path(), "default")).collect();
-    let mut seen: FxHashSet<(&'a Path, &'a str)> = FxHashSet::default();
-    while let Some((file, name)) = queue.pop() {
-        if !seen.insert((file, name)) {
-            continue;
-        }
-        if graph.parse_error(file).is_some() {
-            failed.insert(file);
-            continue;
-        }
-        let Some(facts) = shared.ts.get(file) else {
-            continue;
-        };
-        let ts = &facts.ts;
-        for export in ts.exported_bindings.iter().filter(|e| e.exported == name) {
-            if let Some(specifier) = export.specifier.as_deref() {
-                if let Some(target) = graph.resolved_import_file(file, specifier) {
-                    queue.push((target, export.local.as_str()));
-                }
-            } else {
-                for binding in ts
-                    .imported_bindings
-                    .iter()
-                    .filter(|b| !b.is_type_only && b.local == export.local)
-                {
-                    if let Some(target) = graph.resolved_import_file(file, &binding.specifier) {
-                        queue.push((target, binding.imported.as_str()));
                     }
                 }
             }

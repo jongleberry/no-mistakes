@@ -256,6 +256,12 @@ test("forbidden lint suppression options expose exact directive choices", () => 
     "oxlint-disable-next-line",
     "@ts-ignore",
     "@ts-expect-error",
+    "#pragma warning disable",
+    "SuppressMessage",
+    "swiftlint:disable",
+    "swiftlint:disable:this",
+    "swiftlint:disable:next",
+    "swiftlint:disable:previous",
   ]) {
     assert.ok(declaration.includes(`"${directive}"`));
   }

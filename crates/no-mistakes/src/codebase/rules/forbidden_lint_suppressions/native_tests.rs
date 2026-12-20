@@ -1,0 +1,127 @@
+use super::*;
+use crate::codebase::check_facts::{
+    collect_check_facts_with_graph_files_playwright_sources_and_session, CheckFactPlan,
+};
+
+mod parse;
+
+pub(super) fn native_fixture() -> PathBuf {
+    crate::test_support::rule_fixture_root(RULE_ID)
+        .parent()
+        .unwrap()
+        .join("native")
+}
+
+pub(super) fn native_config(name: &str) -> NoMistakesConfig {
+    crate::config::v2::load_v2_config(&native_fixture(), Some(&native_fixture().join(name)))
+        .unwrap()
+}
+
+fn native_files() -> Vec<PathBuf> {
+    [
+        "src/Service.cs",
+        "src/Suppressed.cs",
+        "src/FileSuppressed.cs",
+        "src/DynamicSuppress.cs",
+        "src/Broken.cs",
+        "Sources/App.swift",
+        "Sources/Suppressed.swift",
+        "Sources/FileSuppressed.swift",
+        "Sources/Broken.swift",
+        "outside/Excluded.cs",
+        "outside/Excluded.swift",
+    ]
+    .iter()
+    .map(|p| native_fixture().join(p))
+    .collect()
+}
+
+#[test]
+fn prepared_native_suppressions_are_borrowed_without_second_reads() {
+    let files = native_files();
+    let config = native_config("default.yml");
+    let sources = super::super::source_store_for_files(&files);
+    let paths = required_files(&native_fixture(), &config, &files).unwrap();
+    assert_eq!(paths.len(), 6, "{paths:?}");
+    let observer = crate::diagnostics::InvocationObserver::new(true);
+    let session =
+        crate::codebase::analysis_session::AnalysisSession::new(Some(Arc::clone(&observer)));
+    let facts = {
+        let _guard = crate::diagnostics::InvocationGuard::install(Arc::clone(&observer));
+        collect_check_facts_with_graph_files_playwright_sources_and_session(
+            &session,
+            &native_fixture(),
+            (paths.iter().cloned().collect(), Vec::new()),
+            CheckFactPlan {
+                lint_suppression_paths: Arc::clone(&paths),
+                ..Default::default()
+            },
+            None,
+            Arc::clone(&sources),
+        )
+    };
+    let reads = sources.physical_read_count();
+    let actual =
+        check_prepared(&native_fixture(), &config, &files, &sources, Some(&facts), false).unwrap();
+    assert!(!actual.is_empty());
+    assert_eq!(sources.physical_read_count(), reads);
+    assert_eq!(
+        observer.snapshot().work.get("parse.files"),
+        None,
+        "C# and Swift files must not go through the OXC TS parser"
+    );
+}
+
+#[test]
+fn native_lexical_and_normalized_aliases_share_prepared_identity() {
+    let mut files = native_files();
+    files.extend(
+        files
+            .clone()
+            .iter()
+            .map(|path| crate::codebase::ts_resolver::normalize_path(path)),
+    );
+    let actual = check_with_files(&native_fixture(), &native_config("default.yml"), &files).unwrap();
+    assert!(actual.iter().any(|f| f.file == "src/Service.cs"));
+    assert!(actual.iter().any(|f| f.file == "Sources/App.swift"));
+    assert!(!actual.iter().any(|f| f.file.starts_with("outside/")));
+}
+
+#[test]
+fn batch_check_fact_collection_handles_native_suppressions_without_oxc() {
+    use crate::codebase::check_facts::{
+        collect_check_fact_batch_with_session, BatchCheckFactRequest, FamilyPathScope,
+    };
+    let root = native_fixture();
+    let files = vec![root.join("src/Service.cs"), root.join("Sources/App.swift")];
+    let config = native_config("default.yml");
+    let sources = super::super::source_store_for_files(&files);
+    let paths = required_files(&root, &config, &files).unwrap();
+    let observer = crate::diagnostics::InvocationObserver::new(true);
+    let session =
+        crate::codebase::analysis_session::AnalysisSession::new(Some(Arc::clone(&observer)));
+    let maps = {
+        let _guard = crate::diagnostics::InvocationGuard::install(Arc::clone(&observer));
+        collect_check_fact_batch_with_session(
+            &session,
+            vec![BatchCheckFactRequest {
+                root: root.clone(),
+                files: files.clone(),
+                graph_files: Vec::new(),
+                plan: CheckFactPlan {
+                    lint_suppression_paths: Arc::clone(&paths),
+                    ..Default::default()
+                },
+                integration_discovery: FamilyPathScope::All,
+                playwright: None,
+                sources: Arc::clone(&sources),
+            }],
+        )
+    };
+    assert_eq!(maps.len(), 1);
+    let findings =
+        check_prepared(&root, &config, &files, &sources, Some(&maps[0]), false).unwrap();
+    assert!(findings.iter().any(|f| f.file == "src/Service.cs"));
+    assert!(findings.iter().any(|f| f.file == "Sources/App.swift"));
+    assert_eq!(observer.snapshot().work.get("parse.files"), None);
+}

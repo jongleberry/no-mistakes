@@ -141,3 +141,61 @@ for (const config of ["default", "ts", "blanket", "custom", "none", "excluded", 
     },
   );
 }
+
+for (const config of ["default", "blanket", "broken"]) {
+  test(
+    `compiled native C#/Swift forbidden lint suppression ${config} preserves CLI, async and batched parity`,
+    { skip: !addon?.endsWith(".node") },
+    async () => {
+      const cjs = require("../../index.js");
+      const esm = await import("../../index.mjs");
+      const directory = await mkdtemp(join(tmpdir(), "no-mistakes-native-suppression-parity-"));
+      const project = join(directory, "project");
+      try {
+        await cp(
+          join(__dirname, "../../../../test-cases/rules/forbidden-lint-suppressions/native"),
+          project,
+          { recursive: true },
+        );
+        const root = await realpath(project);
+        const cli =
+          process.env.NO_MISTAKES_TEST_CLI_PATH ||
+          join(dirname(addon), process.platform === "win32" ? "no-mistakes.exe" : "no-mistakes");
+        const options = { root, config: join(root, `${config}.yml`) };
+        const report = await cjs.check(options);
+        const request = { ...options, reports: [{ type: "check" }] };
+        assert.deepEqual(
+          normalizeCheckFailurePaths((await esm.analyzeProject(request)).reports[0].result),
+          normalizeCheckFailurePaths(report),
+        );
+        const findings = report.rules.filter((row) => row.rule === "forbidden-lint-suppressions");
+        assert.deepEqual(report.warnings, []);
+        if (config === "broken") {
+          const incomplete = (report.incomplete || []).filter(
+            (entry) => entry.consumer === "forbidden-lint-suppressions",
+          );
+          assert.equal(incomplete.length, 3, JSON.stringify(report.incomplete));
+        } else {
+          assert.equal((report.incomplete || []).length, 0);
+          assert.ok(findings.some((row) => row.file === "src/Service.cs"));
+          assert.ok(findings.some((row) => row.file === "Sources/App.swift"));
+          assert.ok(!findings.some((row) => row.file.startsWith("outside/")));
+        }
+        const child = spawnSync(
+          cli,
+          ["check", "--root", root, "--config", options.config, "--format", "json"],
+          { encoding: "utf8" },
+        );
+        assert.equal(child.error, undefined);
+        const hasFailures = findings.length > 0 || Boolean(report.incomplete?.length);
+        assert.equal(child.status, hasFailures ? 1 : 0, child.stderr);
+        assert.deepEqual(
+          normalizeCheckFailurePaths(JSON.parse(child.stdout)),
+          normalizeCheckFailurePaths(report),
+        );
+      } finally {
+        await rm(directory, { recursive: true, force: true });
+      }
+    },
+  );
+}

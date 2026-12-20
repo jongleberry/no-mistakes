@@ -3,13 +3,27 @@ use crate::codebase::rules::path_filter::GlobMatcher;
 use anyhow::{ensure, Result};
 use serde::Deserialize;
 
-pub(super) const DEFAULT_DIRECTIVES: [&str; 6] = [
+pub(super) const TS_LINT_DIRECTIVES: [&str; 6] = [
     "eslint-disable",
     "eslint-disable-line",
     "eslint-disable-next-line",
     "oxlint-disable",
     "oxlint-disable-line",
     "oxlint-disable-next-line",
+];
+pub(super) const DEFAULT_DIRECTIVES: [&str; 12] = [
+    "eslint-disable",
+    "eslint-disable-line",
+    "eslint-disable-next-line",
+    "oxlint-disable",
+    "oxlint-disable-line",
+    "oxlint-disable-next-line",
+    "#pragma warning disable",
+    "SuppressMessage",
+    "swiftlint:disable",
+    "swiftlint:disable:this",
+    "swiftlint:disable:next",
+    "swiftlint:disable:previous",
 ];
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
 pub enum Directive {
@@ -29,6 +43,18 @@ pub enum Directive {
     TsIgnore,
     #[serde(rename = "@ts-expect-error")]
     TsExpectError,
+    #[serde(rename = "#pragma warning disable")]
+    PragmaWarningDisable,
+    #[serde(rename = "SuppressMessage")]
+    SuppressMessage,
+    #[serde(rename = "swiftlint:disable")]
+    SwiftlintDisable,
+    #[serde(rename = "swiftlint:disable:this")]
+    SwiftlintDisableThis,
+    #[serde(rename = "swiftlint:disable:next")]
+    SwiftlintDisableNext,
+    #[serde(rename = "swiftlint:disable:previous")]
+    SwiftlintDisablePrevious,
 }
 impl Directive {
     pub(super) fn name(&self) -> &'static str {
@@ -41,6 +67,12 @@ impl Directive {
             Self::OxlintNext => "oxlint-disable-next-line",
             Self::TsIgnore => "@ts-ignore",
             Self::TsExpectError => "@ts-expect-error",
+            Self::PragmaWarningDisable => "#pragma warning disable",
+            Self::SuppressMessage => "SuppressMessage",
+            Self::SwiftlintDisable => "swiftlint:disable",
+            Self::SwiftlintDisableThis => "swiftlint:disable:this",
+            Self::SwiftlintDisableNext => "swiftlint:disable:next",
+            Self::SwiftlintDisablePrevious => "swiftlint:disable:previous",
         }
     }
 }

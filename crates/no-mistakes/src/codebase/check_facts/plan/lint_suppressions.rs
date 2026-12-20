@@ -1,13 +1,50 @@
 use super::CheckFactPlan;
+use crate::codebase::check_facts::CheckFileFacts;
+use crate::codebase::ts_source::facts::TsFileFacts;
+use std::path::Path;
+use std::sync::Arc;
+
 impl CheckFactPlan {
+    pub(crate) fn has_lint_suppression_path(&self, path: &Path) -> bool {
+        !self.lint_suppression_paths.is_empty()
+            && (self.lint_suppression_paths.contains(path)
+                || self
+                    .lint_suppression_paths
+                    .contains(&crate::codebase::ts_resolver::normalize_path(path)))
+    }
+
     pub(crate) fn collect_lint_suppressions(
         &self,
-        path: &std::path::Path,
+        path: &Path,
         program: &oxc_ast::ast::Program<'_>,
         source: &str,
     ) -> Option<Box<dyn std::any::Any + Send + Sync>> {
-        self.lint_suppression_paths.contains(path).then(|| {
+        self.has_lint_suppression_path(path).then(|| {
             crate::codebase::rule_analysis_hooks::collect_lint_suppressions(program, source)
         })
+    }
+
+    pub(crate) fn collect_non_ts_lint_suppression_facts(
+        &self,
+        path: &Path,
+        source: Arc<str>,
+        stored_source: Option<Arc<str>>,
+    ) -> CheckFileFacts {
+        let (payload, parse_error) =
+            crate::codebase::rule_analysis_hooks::collect_non_ts_lint_suppressions(path, &source);
+        let ts_source = (self.graph.source || stored_source.is_some()).then_some(source);
+        CheckFileFacts {
+            ts: Arc::new(TsFileFacts {
+                parse_error: parse_error.clone(),
+                source: ts_source,
+                ..TsFileFacts::default()
+            }),
+            source: stored_source,
+            lint_suppressions: Some(payload),
+            parse_error,
+            parsed: true,
+            server_route_client_boundary: self.server_route_client_boundary.then(Default::default),
+            ..CheckFileFacts::default()
+        }
     }
 }

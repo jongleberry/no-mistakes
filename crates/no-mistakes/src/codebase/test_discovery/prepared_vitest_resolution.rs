@@ -14,7 +14,7 @@ impl PreparedTestProjects {
             self.projects
                 .get(&runner)
                 .and_then(|projects| projects.as_ref().ok())
-                .is_some_and(|projects| projects.iter().any(|p| !p.vitest_setup.is_empty()))
+                .is_some_and(|projects| projects.iter().any(|p| !p.vitest_setup.is_empty() || !p.module_name_mapper.is_empty()))
         }) {
             return;
         }
@@ -34,6 +34,20 @@ impl PreparedTestProjects {
                     .as_deref()
                     .map(|scope| crate::config::resolve(root, std::path::Path::new(scope)))
                     .unwrap_or_else(|| root.to_path_buf());
+                // Bind package targets while the project catalog and workspace are available.
+                // Capture templates still need the actual import before expansion.
+                use crate::codebase::ts_resolver::ImportResolution;
+                let importer = fallback_root.join("jest.config.js");
+                for mapping in &mut project.module_name_mapper {
+                    for target in &mut mapping.replacements {
+                        if target.contains('$') || std::path::Path::new(target).is_absolute() {
+                            continue;
+                        }
+                        if let Some(path) = resolver.resolve(target, &importer) {
+                            *target = crate::integration_tests::test_config::jest::mapper::slash_path(&path);
+                        }
+                    }
+                }
                 let mapper_resolver = (!project.module_name_mapper.is_empty())
                     .then(|| {
                         crate::integration_tests::test_config::jest::mapper::ModuleNameMapperResolver::new(

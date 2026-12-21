@@ -187,8 +187,8 @@ fn jest_walks_shared_sources_per_project_and_reports_only_dynamic_spreads() {
         ]);
         assert_eq!(selected_files(&plan), vec![expected], "{plan}");
         let warnings = plan["warnings"].as_array().unwrap();
-        assert_eq!(warnings.len(), 1, "{plan}");
-        assert_eq!(warnings[0]["type"], "jest-setup-dynamic");
+        assert!(warnings.iter().any(|w| w["type"] == "jest-setup-dynamic"));
+        assert!(warnings.iter().any(|w| w["type"] == "test-config-fallback"));
     }
 }
 
@@ -376,4 +376,70 @@ fn jest_single_star_matches_the_root_component_without_selecting_siblings() {
     ]);
     assert_eq!(selected_files(&plan), vec!["src/example.test.js"]);
     assert_eq!(plan["fallback_triggered"], false);
+}
+
+#[test]
+fn jest_replaces_setup_fields_and_resolves_workspace_targets() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/jest-review-recovery");
+    for (changed, expected) in [
+        ("old.js", vec![]),
+        ("new.js", vec!["example.test.js"]),
+        ("packages/theme/index.js", vec!["example.test.js"]),
+    ] {
+        let plan = run_cli(&[
+            "tests",
+            "plan",
+            "jest",
+            "--root",
+            root.to_str().unwrap(),
+            "--changed-file",
+            changed,
+            "--json",
+        ]);
+        assert_eq!(plan["warnings"], serde_json::json!([]), "{plan}");
+        assert_eq!(selected_files(&plan), expected, "{plan}");
+    }
+}
+
+#[test]
+fn jest_unreadable_options_follow_the_config_policy() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/jest-review-recovery");
+    for config in [
+        "dynamic.js.yml",
+        "spread.js.yml",
+        "root.js.yml",
+        "projects.js.yml",
+        "invalid.json.yml",
+    ] {
+        let args = [
+            "tests",
+            "plan",
+            "jest",
+            "--root",
+            root.to_str().unwrap(),
+            "--config",
+            config,
+            "--changed-file",
+            "example.test.js",
+            "--json",
+        ];
+        let plan = run_cli(&args);
+        assert!(
+            plan["warnings"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|w| w["type"] == "test-config-fallback"),
+            "{config} {plan}"
+        );
+        assert_eq!(selected_files(&plan), ["example.test.js"]);
+        let strict = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+            .args(args)
+            .args(["--unresolved-config", "error"])
+            .output()
+            .unwrap();
+        assert!(!strict.status.success(), "{config}");
+    }
 }

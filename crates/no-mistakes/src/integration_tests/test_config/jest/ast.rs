@@ -11,6 +11,8 @@ use oxc_span::GetSpan;
 use std::collections::{BTreeMap, BTreeSet};
 
 mod display;
+mod setup;
+use crate::integration_tests::runner_config::record_unresolved_jest_config;
 mod factory;
 mod patterns;
 mod spreads;
@@ -75,13 +77,9 @@ fn apply_object_properties(
                         options,
                     )?;
                 } else if !scope.apply_import(&spread.argument, options)? {
-                    options.setup_files.push(super::ast_extract::dynamic_setup(
-                        VitestSetupField::SetupFiles,
-                        source,
-                        &spread.argument,
-                        scope.path,
-                        line_number(source, spread.span().start) as u32,
-                    ));
+                    let line = line_number(source, spread.span().start) as u32;
+                    record_unresolved_jest_config(scope.path, line);
+                    setup::unknown(options, source, &spread.argument, scope.path, line);
                 }
             }
             ObjectPropertyKind::ObjectProperty(prop) => {
@@ -107,42 +105,38 @@ fn apply_property(
 ) -> Result<()> {
     let path = scope.path;
     let value = unwrap_ts_wrappers(value);
+    let unresolved = |_: &anyhow::Error| {
+        record_unresolved_jest_config(path, line_number(source, value.span().start) as u32);
+    };
     match key {
         "displayName" => options.display_name = extract_display_name(value, bindings, source),
-        "rootDir" => options.root_dir = shared::optional_string(value, source),
-        "roots" => options.roots = Some(extract_string_array(value, bindings, source, "roots")?),
+        "rootDir" => {
+            options.root_dir = match value {
+                Expression::Identifier(id) if id.name == "__dirname" => Some(".".into()),
+                _ => shared::optional_string(value, source).or_else(|| {
+                    record_unresolved_jest_config(
+                        path,
+                        line_number(source, value.span().start) as u32,
+                    );
+                    None
+                }),
+            };
+        }
+        "roots" => {
+            options.roots = extract_string_array(value, bindings, source, "roots")
+                .inspect_err(unresolved)
+                .ok();
+        }
         "testMatch" | "testRegex" | "testPathIgnorePatterns" => {
             patterns::apply(key, value, bindings, source, path, options);
         }
-        "setupFiles" | "setupFilesAfterEnv" => {
-            options.setup_files.extend(extract_setup_list(
-                value,
-                bindings,
-                source,
-                path,
-                if key == "setupFilesAfterEnv" {
-                    VitestSetupField::SetupFilesAfterEnv
-                } else {
-                    VitestSetupField::SetupFiles
-                },
-            ));
-        }
-        "globalSetup" | "globalTeardown" => {
-            if let Some(dep) = extract_single_setup(
-                value,
-                source,
-                path,
-                if key == "globalTeardown" {
-                    VitestSetupField::GlobalTeardown
-                } else {
-                    VitestSetupField::GlobalSetup
-                },
-            ) {
-                options.global_setup.push(dep);
-            }
+        "setupFiles" | "setupFilesAfterEnv" | "globalSetup" | "globalTeardown" => {
+            setup::replace(key, value, bindings, source, path, options);
         }
         "moduleNameMapper" => {
-            options.module_name_mapper = extract_module_name_mapper(value, bindings, source)?;
+            options.module_name_mapper = extract_module_name_mapper(value, bindings, source)
+                .inspect_err(unresolved)
+                .unwrap_or_default();
         }
         "testTimeout" => {
             options.deadlines.case = Some(deadlines::declaration(value, path));

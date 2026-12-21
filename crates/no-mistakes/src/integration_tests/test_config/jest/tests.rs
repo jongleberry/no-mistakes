@@ -399,14 +399,11 @@ fn json_config_supports_projects_mapper_global_setups_and_display_name_object() 
         Some(&files)
     )
     .is_err());
-    assert!(config_project(
-        root,
-        "jest.config.json",
-        root,
-        r#"{"projects":[123]}"#,
-        Some(&files)
-    )
-    .is_err());
+    assert!(
+        parse_projects(root, "jest.config.json", r#"{"projects":[123]}"#, &files)
+            .unwrap()
+            .is_empty()
+    );
 }
 
 #[test]
@@ -434,14 +431,14 @@ fn ast_spread_regex_literal_dynamic_setups_and_missing_projects_are_handled() {
     assert_eq!(parsed.vitest_setup.len(), 1);
     assert!(parsed.vitest_setup[0].specifier.is_none());
 
-    let missing_err = parse_projects(
+    let missing = parse_projects(
         root,
         "jest.config.js",
         r#"module.exports = { projects: ["<rootDir>/does-not-exist/*"] };"#,
         &files,
     )
-    .unwrap_err();
-    assert!(missing_err.to_string().contains("matched no config file"));
+    .unwrap();
+    assert!(missing.is_empty());
 }
 
 #[test]

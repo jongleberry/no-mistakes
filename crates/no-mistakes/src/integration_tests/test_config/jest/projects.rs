@@ -7,6 +7,7 @@ use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::relative_slash_path;
 use crate::fx::PathSet;
 use crate::integration_tests::project_config::ConfigProjectInput;
+use crate::integration_tests::runner_config::record_unresolved_jest_config;
 use crate::integration_tests::types::ConfigProject;
 use anyhow::{Context, Result};
 use globset::GlobBuilder;
@@ -56,21 +57,18 @@ pub(super) fn resolve_project_entries(
                     &parent_root_dir,
                     raw_entry,
                     visible_files,
-                )?;
-                anyhow::ensure!(
-                    !matched_configs.is_empty(),
-                    "Jest project entry `{raw_entry}` in {} matched no config file",
-                    input.path.display()
-                );
+                )
+                .unwrap_or_default();
+                if matched_configs.is_empty() {
+                    record_unresolved_jest_config(input.path, 1);
+                }
                 for config_path in matched_configs {
-                    let source =
+                    let Ok(source) =
                         crate::integration_tests::runner_config::read_request_source(&config_path)
-                            .with_context(|| {
-                                format!(
-                                    "Jest project config does not exist: {}",
-                                    config_path.display()
-                                )
-                            })?;
+                    else {
+                        record_unresolved_jest_config(&config_path, 1);
+                        continue;
+                    };
                     let child_raw = relative_slash_path(input.root, &config_path);
                     let child_input = ConfigProjectInput {
                         root: input.root,
@@ -90,9 +88,7 @@ pub(super) fn resolve_project_entries(
                 }
             }
             JestProjectEntry::Dynamic { line } => {
-                crate::integration_tests::runner_config::record_unresolved_jest_config(
-                    input.path, *line,
-                );
+                record_unresolved_jest_config(input.path, *line);
             }
         }
     }
@@ -186,7 +182,14 @@ fn expand_project_entry(parent_root_dir: &Path, raw: &str) -> String {
 fn find_config_in_dir(dir: &Path, visible: &PathSet) -> Option<PathBuf> {
     JEST_CONFIG_CANDIDATES.iter().find_map(|candidate| {
         let path = normalize_path(&dir.join(candidate));
-        (visible.contains(&path) && has_project_config(&path)).then_some(path)
+        if !visible.contains(&path) {
+            return None;
+        }
+        if !has_project_config(&path) {
+            record_unresolved_jest_config(&path, 1);
+            return None;
+        }
+        Some(path)
     })
 }
 

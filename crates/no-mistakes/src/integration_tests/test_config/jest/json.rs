@@ -37,41 +37,50 @@ pub(super) fn package_json_has_jest_config(source: &str) -> bool {
 
 fn parse_json_object(object: &Map<String, Value>, path: &Path) -> Result<JestRawOptions> {
     let mut options = JestRawOptions::default();
-    parse_json_matchers(object, &mut options)?;
+    parse_json_matchers(object, &mut options, path);
     parse_json_setups(object, path, &mut options)?;
     if let Some(mapper) = object.get("moduleNameMapper") {
-        options.module_name_mapper = parse_json_mapper(mapper)?;
+        options.module_name_mapper = recover(parse_json_mapper(mapper), path).unwrap_or_default();
     }
     if let Some(timeout) = object.get("testTimeout") {
         options.deadlines.case = Some(deadlines::json_declaration(timeout, path));
     }
     if let Some(projects) = object.get("projects") {
-        options.projects = Some(parse_json_projects(projects, path)?);
+        options.projects = recover(parse_json_projects(projects, path), path);
     }
     Ok(options)
 }
 
-fn parse_json_matchers(object: &Map<String, Value>, options: &mut JestRawOptions) -> Result<()> {
+fn parse_json_matchers(object: &Map<String, Value>, options: &mut JestRawOptions, path: &Path) {
     if let Some(display_name) = object.get("displayName") {
         options.display_name = parse_display_name(display_name);
     }
-    if let Some(root_dir) = object.get("rootDir").and_then(Value::as_str) {
-        options.root_dir = Some(root_dir.to_string());
+    if let Some(root_dir) = object.get("rootDir") {
+        options.root_dir = recover(
+            serde_json::from_value(root_dir.clone()).map_err(Into::into),
+            path,
+        );
     }
     if let Some(roots) = object.get("roots") {
-        options.roots = Some(json_string_array(roots, "roots")?);
+        options.roots = recover(json_string_array(roots, "roots"), path);
     }
     if let Some(test_match) = object.get("testMatch") {
-        options.test_match = Some(json_string_array(test_match, "testMatch")?);
+        options.test_match = recover(json_string_array(test_match, "testMatch"), path);
     }
     if let Some(test_regex) = object.get("testRegex") {
-        options.test_regex = Some(json_string_or_array(test_regex, "testRegex")?);
+        options.test_regex = recover(json_string_or_array(test_regex, "testRegex"), path);
     }
     if let Some(ignore) = object.get("testPathIgnorePatterns") {
         options.test_path_ignore_patterns =
-            Some(json_string_array(ignore, "testPathIgnorePatterns")?);
+            recover(json_string_array(ignore, "testPathIgnorePatterns"), path);
     }
-    Ok(())
+}
+fn recover<T>(value: Result<T>, path: &Path) -> Option<T> {
+    value
+        .inspect_err(|_| {
+            crate::integration_tests::runner_config::record_unresolved_jest_config(path, 1);
+        })
+        .ok()
 }
 
 fn parse_json_setups(
@@ -131,7 +140,7 @@ fn parse_json_projects(projects: &Value, path: &Path) -> Result<Vec<JestProjectE
                 child_obj, path,
             )?)));
         } else {
-            anyhow::bail!("unsupported entry in Jest JSON `projects`");
+            parsed_projects.push(JestProjectEntry::Dynamic { line: 1 });
         }
     }
     Ok(parsed_projects)

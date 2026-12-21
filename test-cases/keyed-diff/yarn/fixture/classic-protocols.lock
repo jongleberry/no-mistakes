@@ -1,0 +1,5 @@
+# yarn lockfile v1
+"file:./alpha.tgz":
+  version "1.0.0"
+"beta@virtual:a#virtual:b#virtual:c#virtual:d#virtual:e#virtual:f#virtual:g#virtual:h#virtual:i#npm:1":
+  version "1.0.0"

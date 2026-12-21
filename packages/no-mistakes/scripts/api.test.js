@@ -261,6 +261,8 @@ test("forbidden lint suppression options expose exact directive choices", () => 
     "oxlint-disable-next-line",
     "@ts-ignore",
     "@ts-expect-error",
+    "@ts-nocheck",
+    "biome-ignore",
     "#pragma warning disable",
     "SuppressMessage",
     "swiftlint:disable",
@@ -290,7 +292,10 @@ test("lint rule enforcement exposes the shared check options", () => {
   const reportTypes = readFileSync(join(packageRoot, "check-report-types.d.ts"), "utf8");
   assert.match(reportTypes, /export interface FindingCause[\s\S]*"lint-prerequisite"/);
   assert.match(reportTypes, /uncoveredLines\?: number\[\];/);
-  assert.match(declaration, /export type LintRuleEnforcementLinter = "eslint" \| "oxlint";/);
+  assert.match(
+    declaration,
+    /export type LintRuleEnforcementLinter = "eslint" \| "oxlint" \| "eslint-legacy" \| "biome";/,
+  );
   assert.match(
     declaration,
     /export interface LintRuleEnforcementOptions[\s\S]*linter: LintRuleEnforcementLinter;[\s\S]*configFile: string;[\s\S]*requiredRules: string\[\];/,

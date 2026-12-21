@@ -102,7 +102,7 @@ class NativeRuntimeDownloadTests(RetryTimeoutTestMixin, unittest.TestCase):
                 output.write(base64.b64decode(
                     (FIXTURES / f"{name}.zip.base64").read_bytes()))
             return subprocess.CompletedProcess(argv, 0)
-        return subprocess.CompletedProcess(argv, 0, json.dumps(self.metadata))
+        return subprocess.CompletedProcess(argv, 0, json.dumps(self.metadata) + "\n200")
 
     def http_transport(self, scenario):
         scripts = json.loads((FIXTURES / "http-transfer-statuses.json").read_text())
@@ -175,7 +175,7 @@ class NativeRuntimeDownloadTests(RetryTimeoutTestMixin, unittest.TestCase):
         def transport(argv, **kwargs):
             self.calls.append((argv, kwargs))
             if "--output" not in argv:
-                return subprocess.CompletedProcess(argv, 0, json.dumps(self.metadata))
+                return subprocess.CompletedProcess(argv, 0, json.dumps(self.metadata) + "\n200")
             archive = Path(argv[argv.index("--output") + 1])
             downloads["count"] += 1
             if downloads["count"] == 1:
@@ -204,7 +204,7 @@ class NativeRuntimeDownloadTests(RetryTimeoutTestMixin, unittest.TestCase):
         def transport(argv, **kwargs):
             self.calls.append((argv, kwargs))
             if "--output" not in argv:
-                return subprocess.CompletedProcess(argv, 0, json.dumps(self.metadata))
+                return subprocess.CompletedProcess(argv, 0, json.dumps(self.metadata) + "\n200")
             archive = Path(argv[argv.index("--output") + 1])
             downloads["count"] += 1
             if downloads["count"] == 1:

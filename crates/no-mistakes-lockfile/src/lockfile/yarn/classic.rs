@@ -16,25 +16,24 @@ pub(in crate::lockfile) fn parse_classic_inner(
     content: &str,
     strict: bool,
 ) -> Result<Vec<ResolvedPackage>, YarnValidationError> {
-    parse_classic_raw(content, strict).map(|entries| {
-        entries
-            .into_iter()
-            .map(|entry| {
-                let kind = classify_classic(&entry.header, &entry.resolved);
-                let fingerprint = if entry.integrity.is_empty() {
-                    entry.resolved
-                } else {
-                    entry.integrity
-                };
-                ResolvedPackage {
-                    name: entry.name,
-                    version: entry.version,
-                    fingerprint,
-                    kind,
-                }
+    parse_classic_raw(content, strict)?
+        .into_iter()
+        .map(|entry| {
+            let kind = classify_classic(&entry.header, &entry.resolved, strict)
+                .ok_or(YarnValidationError::Malformed)?;
+            let fingerprint = if entry.integrity.is_empty() {
+                entry.resolved
+            } else {
+                entry.integrity
+            };
+            Ok(ResolvedPackage {
+                name: entry.name,
+                version: entry.version,
+                fingerprint,
+                kind,
             })
-            .collect()
-    })
+        })
+        .collect()
 }
 
 pub(in crate::lockfile) fn parse_classic_entries(

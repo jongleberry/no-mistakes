@@ -41,7 +41,7 @@ fn parse_inner(content: &str, strict: bool) -> Result<Vec<ResolvedPackage>, BunV
     let mut emitted_workspaces = HashSet::new();
     let mut resolved = Vec::new();
     for (name, entry) in packages {
-        match parse_entry(name, entry, &workspaces, &mut emitted_workspaces) {
+        match parse_entry(name, entry, &workspaces, &mut emitted_workspaces, strict) {
             Some(pkg) => resolved.push(pkg),
             None if strict => return Err(BunValidationError::Malformed),
             None => {}
@@ -110,6 +110,7 @@ fn parse_entry(
     entry: &Value,
     workspaces: &WorkspaceMap,
     emitted_workspaces: &mut HashSet<String>,
+    strict: bool,
 ) -> Option<ResolvedPackage> {
     if name.is_empty() {
         return None;
@@ -122,7 +123,7 @@ fn parse_entry(
                 n,
                 reference,
                 reference.to_string(),
-                classify_reference(reference),
+                classify_reference(reference, strict)?,
             )
         } else if is_bare_protocol(specifier) {
             let version = specifier
@@ -134,7 +135,7 @@ fn parse_entry(
                 name,
                 specifier,
                 version.to_string(),
-                classify_reference(specifier),
+                classify_reference(specifier, strict)?,
             )
         } else {
             (name, "", String::new(), ResolutionKind::Registry)

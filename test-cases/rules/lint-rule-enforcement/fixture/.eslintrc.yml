@@ -1,0 +1,9 @@
+rules:
+  no-var: 2
+overrides:
+  - files: ["samples/*.js"]
+    rules:
+      no-var: 0
+  - files: ["samples/clean.js"]
+    rules:
+      no-var: 2

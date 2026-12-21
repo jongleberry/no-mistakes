@@ -93,8 +93,7 @@ fn is_field(parent: Node<'_>, field: &str, node: Node<'_>) -> bool {
 /// and `[x]` also read the outer `x`, so they are uses.
 fn binding(node: Node<'_>) -> Option<(Vec<(usize, usize)>, bool)> {
     let parent = node.parent()?;
-    if matches!(parent.kind(), "parameter" | "lambda_parameter") && is_field(parent, "name", node)
-    {
+    if matches!(parent.kind(), "parameter" | "lambda_parameter") && is_field(parent, "name", node) {
         return Some((vec![ALL], true));
     }
     if parent.kind() == "capture_list_item" && is_field(parent, "name", node) {

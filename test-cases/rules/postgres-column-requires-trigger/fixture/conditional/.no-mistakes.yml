@@ -1,0 +1,18 @@
+version: 2
+rules:
+  - rule: postgres-column-requires-trigger
+    scope: repository
+    options:
+      schemaCatalogPath: schema.json
+      requirements:
+        - column: updated_at
+          function: fn_touch_updated_at
+          whenByTable:
+            matched: old."flag" IS DISTINCT FROM new.flag
+            removed: old.flag IS DISTINCT FROM new.flag
+            changed: old.flag IS DISTINCT FROM new.flag
+            wrong_function: old.flag IS DISTINCT FROM new.flag
+            late: old.flag IS DISTINCT FROM new.flag
+            unconditional: old.flag IS DISTINCT FROM new.flag
+            malformed: old.flag IS DISTINCT FROM new.flag
+            restricted: old.flag IS DISTINCT FROM new.flag

@@ -13,7 +13,7 @@ fn overlapping_exceptions_are_used_and_stale_targets_require_full_source_scope()
             .unwrap();
     let files = crate::codebase::ts_source::discover_files(&root, &[]);
     let sources = crate::codebase::rules::source_store_for_files(&files);
-    let findings = check_rule_application(
+    let (findings, _) = check_rule_application(
         &root,
         &config,
         &config.rules[0],
@@ -27,7 +27,7 @@ fn overlapping_exceptions_are_used_and_stale_targets_require_full_source_scope()
     assert_eq!(findings[0].target.as_deref(), Some("clean.ts"));
     let mut narrowed = config.clone();
     narrowed.rules[0].include = vec!["target.ts".into()];
-    let findings = check_rule_application(
+    let (findings, _) = check_rule_application(
         &root,
         &narrowed,
         &narrowed.rules[0],
@@ -62,7 +62,7 @@ fn dynamic_resources_cannot_prove_an_allow_entry_unused() {
         .any(|diagnostic| diagnostic.consumer.ends_with("accessor.ts")));
     let files = crate::codebase::ts_source::discover_files(&root, &[]);
     let sources = crate::codebase::rules::source_store_for_files(&files);
-    let findings = check_rule_application(
+    let (findings, _) = check_rule_application(
         &root,
         &config,
         &config.rules[0],
@@ -72,4 +72,109 @@ fn dynamic_resources_cannot_prove_an_allow_entry_unused() {
     )
     .unwrap();
     assert!(findings.is_empty(), "{findings:?}");
+}
+
+#[test]
+fn dotnet_diagnostics_are_scoped_to_reachable_applications_and_edges() {
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/rules/forbidden-dependencies/fixture/dotnet-nuget-unrelated-broken-project"),
+    );
+    let graph_files = crate::codebase::dependencies::graph::GraphFiles::discover(&root);
+    let tsconfig = resolve_tsconfig(&root, None).unwrap();
+    let config_path = root.join(".no-mistakes.yml");
+    let config = crate::config::v2::load_v2_config(&root, Some(&config_path)).unwrap();
+    let graph = DepGraph::build_with_plan_and_files_config(
+        &root,
+        &tsconfig,
+        GraphBuildPlan::all(),
+        &graph_files,
+        Some(&config_path),
+    )
+    .unwrap();
+
+    // CleanApp does not reach BrokenApp: no dotnet diagnostics, and unused-allow is audited.
+    let clean_opts: Options = config.rules[0].try_rule_options().unwrap();
+    let sources = crate::codebase::rules::source_store_for_files(graph_files.all());
+    let (clean_findings, clean_diags) = check_rule_application(
+        &root,
+        &config,
+        &config.rules[0],
+        &clean_opts,
+        &graph,
+        application_scope(None, None, Some(&sources)),
+    )
+    .unwrap();
+    assert!(clean_diags.is_empty(), "{clean_diags:?}");
+    assert!(
+        clean_findings
+            .iter()
+            .any(|f| f.rule == "unused-allow-entry" && f.target.as_deref() == Some("src/CleanApp/Unused.cs")),
+        "{clean_findings:?}"
+    );
+
+    // BrokenApp with relationships=[Http] (dotnet plan without DotnetProjectDependency) still reports its diagnostic.
+    let mut broken_using_opts: Options = config.rules[0].try_rule_options().unwrap();
+    broken_using_opts.roots = vec!["src/BrokenApp/Service.cs".to_string()];
+    broken_using_opts.relationships = vec![crate::codebase::dependencies::RelationshipArg::Http];
+    let (_, broken_using_diags) = check_rule_application(
+        &root,
+        &config,
+        &config.rules[0],
+        &broken_using_opts,
+        &graph,
+        application_scope(None, None, Some(&sources)),
+    )
+    .unwrap();
+    assert_eq!(broken_using_diags.len(), 1, "{broken_using_diags:?}");
+
+    // Import-only relationship skips dotnet diagnostics even on BrokenApp.
+    let mut import_only_opts = broken_using_opts;
+    import_only_opts.relationships = vec![crate::codebase::dependencies::RelationshipArg::Import];
+    let (_, import_only_diags) = check_rule_application(
+        &root,
+        &config,
+        &config.rules[0],
+        &import_only_opts,
+        &graph,
+        application_scope(None, None, Some(&sources)),
+    )
+    .unwrap();
+    assert!(import_only_diags.is_empty(), "{import_only_diags:?}");
+}
+
+#[test]
+fn dotnet_diagnostics_include_projects_reached_via_non_project_edges() {
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/rules/forbidden-dependencies/fixture/dotnet-nuget-reached-via-route"),
+    );
+    let graph_files = crate::codebase::dependencies::graph::GraphFiles::discover(&root);
+    let tsconfig = resolve_tsconfig(&root, None).unwrap();
+    let config_path = root.join(".no-mistakes.yml");
+    let config = crate::config::v2::load_v2_config(&root, Some(&config_path)).unwrap();
+    let graph = DepGraph::build_with_plan_and_files_config(
+        &root,
+        &tsconfig,
+        GraphBuildPlan::all(),
+        &graph_files,
+        Some(&config_path),
+    )
+    .unwrap();
+    let opts: Options = config.rules[0].try_rule_options().unwrap();
+    let sources = crate::codebase::rules::source_store_for_files(graph_files.all());
+    let (_, diags) = check_rule_application(
+        &root,
+        &config,
+        &config.rules[0],
+        &opts,
+        &graph,
+        application_scope(None, None, Some(&sources)),
+    )
+    .unwrap();
+    assert_eq!(diags.len(), 1, "{diags:?}");
+    assert!(
+        diags[0].path.ends_with("src/BrokenApp/BrokenApp.csproj"),
+        "{diags:?}"
+    );
 }

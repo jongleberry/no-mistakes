@@ -184,8 +184,12 @@ fn repeated_skipped_import_in_properties_phase_still_invalidates_explicit_slot()
         packages: Some(true),
         manage_central_versions: None,
         defaults_unproven: false,
-        compile_operations: 0,
+        item_operations: 0,
         setting_operations: 0,
+        package_references: BTreeSet::new(),
+        global_package_references: BTreeSet::new(),
+        unresolved_package_references: BTreeSet::new(),
+        unresolved_global_package_references: BTreeSet::new(),
     };
     items.note_skipped_import(Path::new("Missing.props"), "missing", Phase::Properties);
     items.targets_path = P::Explicit(dir.join("A.targets"));

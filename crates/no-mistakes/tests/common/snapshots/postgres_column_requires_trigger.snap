@@ -334,6 +334,91 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "conditional": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: table:changed: table has column updated_at but no BEFORE UPDATE FOR EACH ROW WHEN (old.flag IS DISTINCT FROM new.flag) trigger executing fn_touch_updated_at()",
+          "rule": "postgres-column-requires-trigger",
+          "sourceLine": "{",
+          "target": "table:changed"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: table:late: table has column updated_at but no BEFORE UPDATE FOR EACH ROW WHEN (old.flag IS DISTINCT FROM new.flag) trigger executing fn_touch_updated_at()",
+          "rule": "postgres-column-requires-trigger",
+          "sourceLine": "{",
+          "target": "table:late"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: table:malformed: cannot analyze WHEN for trigger touch: sql parser error: Expected: an expression, found: ) at Line: 1, Column: 12",
+          "rule": "postgres-column-requires-trigger",
+          "sourceLine": "{",
+          "target": "table:malformed"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: table:removed: table has column updated_at but no BEFORE UPDATE FOR EACH ROW WHEN (old.flag IS DISTINCT FROM new.flag) trigger executing fn_touch_updated_at()",
+          "rule": "postgres-column-requires-trigger",
+          "sourceLine": "{",
+          "target": "table:removed"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: table:restricted: trigger touch executes fn_touch_updated_at() only for UPDATE OF flag; it must fire on every UPDATE",
+          "rule": "postgres-column-requires-trigger",
+          "sourceLine": "{",
+          "target": "table:restricted"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: table:unconditional: table has column updated_at but no BEFORE UPDATE FOR EACH ROW WHEN (old.flag IS DISTINCT FROM new.flag) trigger executing fn_touch_updated_at()",
+          "rule": "postgres-column-requires-trigger",
+          "sourceLine": "{",
+          "target": "table:unconditional"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: table:unlisted: table has column updated_at but no BEFORE UPDATE FOR EACH ROW trigger executing fn_touch_updated_at()",
+          "rule": "postgres-column-requires-trigger",
+          "sourceLine": "{",
+          "target": "table:unlisted"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: table:wrong_function: table has column updated_at but no BEFORE UPDATE FOR EACH ROW WHEN (old.flag IS DISTINCT FROM new.flag) trigger executing fn_touch_updated_at()",
+          "rule": "postgres-column-requires-trigger",
+          "sourceLine": "{",
+          "target": "table:wrong_function"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-requires-trigger"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "empty_requirements": {
     "exitCode": 0,
     "report": {

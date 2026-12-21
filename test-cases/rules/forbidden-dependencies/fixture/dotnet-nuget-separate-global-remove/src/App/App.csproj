@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Legacy.Json" Version="1.0.0" />
+    <GlobalPackageReference Remove="Legacy.Json" />
+    <GlobalPackageReference Remove="Central.RemovedInProject" />
+  </ItemGroup>
+</Project>

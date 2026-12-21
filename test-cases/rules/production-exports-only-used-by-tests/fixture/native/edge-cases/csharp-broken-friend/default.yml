@@ -1,0 +1,11 @@
+rules:
+  - rule: production-exports-only-used-by-tests
+    scope: repository
+    options:
+      productionRoots:
+        - src/CoreLib
+        - src/NoFriendLib
+        - src/BrokenFriend
+      testGlobs:
+        - "tests/**/*.cs"
+      unanalyzable: report

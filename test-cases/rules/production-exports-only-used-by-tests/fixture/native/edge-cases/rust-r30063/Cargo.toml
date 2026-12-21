@@ -1,0 +1,8 @@
+[package]
+name = "edge_r30063"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "worker"
+path = "tools/worker.rs"

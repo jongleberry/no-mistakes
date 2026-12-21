@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 
 mod compile_items;
 mod compile_patterns;
+mod friends;
 mod regexes;
 mod usings;
 
@@ -72,6 +73,7 @@ pub(super) fn parse_with_sources(
         project_references: metadata.project_references,
         package_references: metadata.package_references,
         usings: usings::static_usings(xml, source),
+        internals_visible_to: friends::static_friends(xml),
         import_directory_build_props: usings::directory_build_import_enabled(
             source,
             "ImportDirectoryBuildProps",

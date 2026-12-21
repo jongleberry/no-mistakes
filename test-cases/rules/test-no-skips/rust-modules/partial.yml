@@ -1,0 +1,14 @@
+version: 2
+rules:
+  - rule: test-no-skips
+    scope: repository
+    include:
+      - src/branches.rs
+      - src/billing.rs
+      - src/globs.rs
+      - src/glob_missing.rs
+      - src/glob_depth.rs
+      - src/missing_inline_path.rs
+      - src/glob_external.rs
+      - src/glob_external_reexport.rs
+      - src/glob_external_forwarded.rs

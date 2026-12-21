@@ -9,3 +9,11 @@ fn start(port: u16) {
     TcpListener::bind();
     UdpSocket::bind("localhost:8080");
 }
+
+fn typed() {
+    UdpSocket::bind(("localhost", 0u16));
+    TcpListener::bind(("localhost", 0x00_00_u16));
+    TcpListener::bind(("localhost", 0o10_u16));
+    // no-mistakes-disable-next-line no-raw-ephemeral-port
+    TcpListener::bind(("localhost", 0u16));
+}

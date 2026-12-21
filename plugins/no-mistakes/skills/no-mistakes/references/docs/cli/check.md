@@ -428,8 +428,10 @@ and [`postgres-required-predicates`](../../rules/postgres-required-predicates.md
 also support `low` with the bounded SQL helper subset. Unsupported shapes follow
 the shared unanalyzable policy; selected `.sql` files retain their existing
 analysis. See the [bounded helper contract](../postgres-facts/low-helper-recovery.md).
-Configure [SQLx executors](../configuration/rules.md#rust-sqlx-executors) for Rust
-or [Python executors](../configuration/rules.md#python-psycopg-executors) for Python.
+Configure [SQLx executors](../configuration/rules.md#rust-sqlx-executors) for Rust,
+[Python executors](../configuration/rules.md#python-psycopg-executors) for Python,
+[C# Npgsql executors](../configuration/rules.md#c-npgsql-executors) for C#, or
+[Swift PostgresNIO executors](../configuration/rules.md#swift-postgresnio-executors) for Swift.
 The statement rules report findings at the Rust source line through the same
 `check --format json` output used for SQL files and TS/JS.
 

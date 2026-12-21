@@ -1,0 +1,90 @@
+use std::collections::{BTreeMap, BTreeSet};
+use tree_sitter::Node;
+
+pub(super) type Scope = BTreeMap<String, (Binding, u32)>;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Binding {
+    Client,
+    Connection,
+    Transaction,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum SwiftPgType {
+    Client,
+    Connection,
+    Query,
+}
+
+#[derive(Clone, Default)]
+pub(super) struct ImportScope {
+    pub(super) has_postgres_nio: bool,
+    pub(super) imported_symbols: BTreeSet<String>,
+    pub(super) shadowed_types: BTreeSet<String>,
+}
+
+impl ImportScope {
+    pub(super) fn record_import(&mut self, node: Node<'_>, source: &str) {
+        let mut cursor = node.walk();
+        let Some(ident) = node
+            .named_children(&mut cursor)
+            .find(|child| child.kind() == "identifier")
+        else {
+            return;
+        };
+        let raw = normalize_type(source.get(ident.byte_range()).unwrap_or_default());
+        if raw == "PostgresNIO" {
+            self.has_postgres_nio = true;
+        } else if let Some(symbol) = raw.strip_prefix("PostgresNIO.") {
+            self.imported_symbols.insert(clean_ident(symbol).to_owned());
+        }
+    }
+
+    pub(super) fn record_shadowed_type(&mut self, name: &str) {
+        let clean = clean_ident(name);
+        if !clean.is_empty() {
+            self.shadowed_types.insert(clean.to_owned());
+        }
+    }
+
+    pub(super) fn resolve_type(&self, raw: &str) -> Option<SwiftPgType> {
+        let normalized = normalize_type(raw);
+        let name = normalized.trim_end_matches(['?', '!']);
+        if let Some((head, tail)) = name.split_once('.') {
+            if clean_ident(head) == "PostgresNIO" && !self.shadowed_types.contains("PostgresNIO") {
+                return swift_pg_type_by_name(clean_ident(tail));
+            }
+            return None;
+        }
+        let ident = clean_ident(name);
+        if self.shadowed_types.contains(ident) {
+            return None;
+        }
+        if self.has_postgres_nio || self.imported_symbols.contains(ident) {
+            return swift_pg_type_by_name(ident);
+        }
+        None
+    }
+}
+
+pub(super) fn clean_ident(raw: &str) -> &str {
+    let trimmed = raw.trim();
+    trimmed
+        .strip_prefix('`')
+        .and_then(|s| s.strip_suffix('`'))
+        .unwrap_or(trimmed)
+}
+
+fn normalize_type(raw: &str) -> String {
+    raw.chars().filter(|ch| !ch.is_whitespace()).collect()
+}
+
+fn swift_pg_type_by_name(name: &str) -> Option<SwiftPgType> {
+    match name {
+        "PostgresClient" => Some(SwiftPgType::Client),
+        "PostgresConnection" => Some(SwiftPgType::Connection),
+        "PostgresQuery" => Some(SwiftPgType::Query),
+        _ => None,
+    }
+}

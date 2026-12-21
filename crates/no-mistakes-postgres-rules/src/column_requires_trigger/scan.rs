@@ -97,7 +97,7 @@ fn findings_for(
                 parse_error = Some(format!(
                     "cannot analyze WHEN for trigger {}: {error}",
                     trigger.name
-                ))
+                ));
             }
         }
     }

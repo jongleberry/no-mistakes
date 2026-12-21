@@ -1,5 +1,6 @@
+use no_mistakes_postgres_sql::erased_visit_mut::VisitMutErased;
 use sqlparser::{
-    ast::{Expr, Ident, VisitMut, VisitorMut},
+    ast::{Expr, Ident, VisitorMut},
     dialect::PostgreSqlDialect,
     parser::{Parser, ParserError},
     tokenizer::Token,
@@ -10,7 +11,7 @@ pub(super) fn parse(sql: &str) -> Result<Expr, ParserError> {
     let mut parser = Parser::new(&PostgreSqlDialect {}).try_with_sql(sql)?;
     let mut expr = parser.parse_expr()?;
     parser.expect_token(&Token::EOF)?;
-    let _ = expr.visit(&mut Normalize);
+    let _ = expr.visit_mut_erased(&mut Normalize);
     Ok(expr)
 }
 

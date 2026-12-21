@@ -430,3 +430,40 @@ fn global_mvc_import_only_enables_routes_in_its_project() {
     assert_eq!(findings.len(), 1, "{findings:?}");
     assert_eq!(findings[0].file, "Api/Routes/Handler.cs");
 }
+
+#[test]
+fn native_route_receivers_require_evidence() {
+    macro_rules! fixture {
+        ($file:literal) => {
+            include_str!(concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/../../test-cases/rules/server-route-client-boundary/native-shadow/",
+                $file
+            ))
+        };
+    }
+    for (file, source, expected) in [
+        ("Assigned.cs", fixture!("Assigned.cs"), true),
+        ("Inline.cs", fixture!("Inline.cs"), true),
+        ("Unproven.cs", fixture!("Unproven.cs"), false),
+        ("Generic.swift", fixture!("Generic.swift"), true),
+    ] {
+        let (facts, error) = extract_native(Path::new(file), source);
+        assert!(error.is_none(), "{file}: {error:?}");
+        assert_eq!(facts.has_server_route_shape, expected, "{file}");
+    }
+}
+
+#[test]
+fn typed_client_parameters_in_route_folders() {
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/rules/server-route-client-boundary/native-shadow/clients"),
+    );
+    let config = crate::config::v2::load_v2_config(&root, Some(&root.join("default.yml")))
+        .expect("load client parameter config");
+    let findings = super::super::check(&root, &config).expect("check client parameters");
+    let mut files: Vec<_> = findings.iter().map(|finding| finding.file.as_str()).collect();
+    files.sort_unstable();
+    assert_eq!(files, ["dotnet-api/Routes/Items.cs", "rust-api/src/routes/client.rs"]);
+}

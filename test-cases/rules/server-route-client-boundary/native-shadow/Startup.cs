@@ -1,5 +1,5 @@
 class Startup {
     void Configure(IApplicationBuilder app) {
-        app.UseEndpoints(endpoints => endpoints.MapGet("/items", List));
+        app.UseRouting().UseEndpoints(endpoints => endpoints.MapGet("/items", List));
     }
 }

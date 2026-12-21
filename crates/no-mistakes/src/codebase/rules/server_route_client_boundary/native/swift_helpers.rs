@@ -29,7 +29,8 @@ pub(super) fn is_url_session_type_name(ty: &str) -> bool {
 }
 
 pub(super) fn is_server_router_type_name(ty: &str) -> bool {
-    SERVER_ROUTERS.contains(&ty)
+    let base = ty.split_once('<').map_or(ty, |(name, _)| name.trim_end());
+    SERVER_ROUTERS.contains(&base)
 }
 
 pub(super) fn is_url_session_expr(

@@ -7,10 +7,6 @@ const ROUTE_ATTRS: &[&str] = &[
 ];
 const CONTROLLER_ATTRS: &[&str] = &["ApiController", "Route", "Controller"];
 const ROUTER_TYPES: &[&str] = &["WebApplication", "IEndpointRouteBuilder", "RouteGroupBuilder"];
-const FLUENT_ROUTER_METHODS: &[&str] = &[
-    "WithTags", "WithName", "RequireAuthorization", "WithOpenApi", "AllowAnonymous",
-    "WithGroupName", "AddEndpointFilter",
-];
 
 #[derive(Default)]
 pub(super) struct FileContext {
@@ -160,8 +156,11 @@ fn is_router_call_expr(node: Node<'_>, source: &str, bindings: &Bindings) -> boo
     match member {
         "Create" => is_short_type(Some(recv), source, "WebApplication"),
         "Build" => is_short_type(Some(recv), source, "WebApplication") || is_builder_expr(recv, source, bindings),
-        "MapGroup" => is_router_expr(recv, source, bindings),
-        m if FLUENT_ROUTER_METHODS.contains(&m) => is_router_expr(recv, source, bindings),
+        // Convention extensions return their builder. Require evidence at the
+        // root of the chain and stop at unrelated result-producing calls.
+        "MapGroup" | "UseRouting" | "CacheOutput" | "AllowAnonymous" => is_router_expr(recv, source, bindings),
+        m if ["With", "Require", "Disable", "AddEndpointFilter", "Produces", "Accepts", "ExcludeFromDescription"]
+            .iter().any(|prefix| m.starts_with(prefix)) => is_router_expr(recv, source, bindings),
         _ => false,
     }
 }
@@ -175,7 +174,7 @@ pub(super) fn is_builder_expr(node: Node<'_>, source: &str, bindings: &Bindings)
             .child_by_field_name("function")
             .filter(|f| f.kind() == "member_access_expression")
             .is_some_and(|func| {
-                matches!(text(func.child_by_field_name("name"), source), Some("CreateBuilder" | "CreateSlimBuilder"))
+                matches!(text(func.child_by_field_name("name"), source), Some("CreateBuilder" | "CreateSlimBuilder" | "CreateEmptyBuilder"))
                     && is_short_type(func.child_by_field_name("expression"), source, "WebApplication")
             }),
         _ => false,

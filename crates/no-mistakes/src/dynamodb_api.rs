@@ -90,8 +90,8 @@ pub fn analyze(options: &DynamodbAnalyzeOptions) -> Result<DynamodbAnalyzeReport
                 continue;
             }
         };
-        if language == DynamoLanguage::Go {
-            let facts = sources.go_dynamo(&path, &rel, &source);
+        if language.is_native_sdk() {
+            let facts = sources.native_dynamo(language, &path, &rel, &source);
             if facts.has_evidence() {
                 extracted.push(facts);
             }

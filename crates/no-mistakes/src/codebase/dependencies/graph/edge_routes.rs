@@ -128,7 +128,7 @@ fn collect_route_edges_with_graph_files(
     for glob in scan_globs.iter().filter_map(|g| Glob::new(g).ok()) {
         scan_gb.add(glob);
     }
-    let scan_gs = scan_gb
+    let scan_patterns = scan_gb
         .build()
         .expect("globset with individually validated scan globs should build");
 
@@ -137,7 +137,7 @@ fn collect_route_edges_with_graph_files(
         .iter()
         .filter(|p| {
             p.strip_prefix(root)
-                .map(|rel| scan_gs.is_match(rel))
+                .map(|rel| scan_patterns.is_match(rel))
                 .unwrap_or(false)
         })
         .cloned()

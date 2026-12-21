@@ -50,8 +50,8 @@ exports.rebound = 2;
 "#,
     );
     assert!(!rebound.incomplete_cjs_exports);
-    let rb_names: Vec<&str> = rebound.exports.iter().map(|e| e.name.as_str()).collect();
-    assert_eq!(rb_names, vec!["kept", "rebound"]);
+    let rebound_names: Vec<&str> = rebound.exports.iter().map(|e| e.name.as_str()).collect();
+    assert_eq!(rebound_names, vec!["kept", "rebound"]);
 
     let chained_both = syms(
         r#"
@@ -76,12 +76,12 @@ exports.added = 2;
 "#,
     );
     assert!(!chained_rev.incomplete_cjs_exports);
-    let cr_names: Vec<&str> = chained_rev
+    let reversed_names: Vec<&str> = chained_rev
         .exports
         .iter()
         .map(|e| e.name.as_str())
         .collect();
-    assert_eq!(cr_names, vec!["kept", "added"]);
+    assert_eq!(reversed_names, vec!["kept", "added"]);
 
     let restore_detached = syms(
         r#"

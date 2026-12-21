@@ -35,13 +35,13 @@ fn psycopg2_profiles_select_only_configured_driver_and_methods() {
     let psycopg2_exec = EmbeddedSqlOptions::configured("psycopg2", &["execute".to_string()]);
     let psycopg2_many = EmbeddedSqlOptions::configured("psycopg2", &["executemany".to_string()]);
     let psycopg2_other = EmbeddedSqlOptions::configured("psycopg2", &["query".to_string()]);
-    let psycopg_exec = EmbeddedSqlOptions::configured("psycopg", &["execute".to_string()]);
+    let execute_options = EmbeddedSqlOptions::configured("psycopg", &["execute".to_string()]);
 
     assert_eq!(driver(&psycopg2_both), Some(Driver::Psycopg2));
     assert_eq!(driver(&psycopg2_exec), Some(Driver::Psycopg2));
     assert_eq!(driver(&psycopg2_many), Some(Driver::Psycopg2));
     assert_eq!(driver(&psycopg2_other), None);
-    assert_eq!(driver(&psycopg_exec), Some(Driver::Psycopg));
+    assert_eq!(driver(&execute_options), Some(Driver::Psycopg));
     assert!(supports(py, &psycopg2_both));
     assert!(!supports(py, &psycopg2_other));
     assert!(!supports(Path::new("queries.rs"), &psycopg2_both));
@@ -51,7 +51,7 @@ fn psycopg2_profiles_select_only_configured_driver_and_methods() {
         "/../../test-cases/rules/postgres-no-offset/fixture/python-psycopg2/src/queries.py"
     ));
     let (calls, _) = extract(source, false).unwrap();
-    assert_eq!(select_calls(&calls, &psycopg_exec).len(), 0);
+    assert_eq!(select_calls(&calls, &execute_options).len(), 0);
     assert_eq!(select_calls(&calls, &psycopg2_other).len(), 0);
     let exec_only = select_calls(&calls, &psycopg2_exec);
     let many_only = select_calls(&calls, &psycopg2_many);

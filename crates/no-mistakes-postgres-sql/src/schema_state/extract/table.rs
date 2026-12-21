@@ -123,7 +123,7 @@ fn table_likes(
     tokens: &[TokenWithSpan],
     line: usize,
 ) -> Vec<SqlSchemaTableLike> {
-    let Some(like) = &table.like else {
+    let Some(template) = &table.like else {
         return Vec::new();
     };
     let copies = crate::parse::table_like_copies(tokens);
@@ -147,15 +147,16 @@ fn table_likes(
             })
             .collect();
     }
-    let (CreateTableLikeKind::Parenthesized(like) | CreateTableLikeKind::Plain(like)) = like;
-    qualified_name(&like.name)
+    let (CreateTableLikeKind::Parenthesized(template) | CreateTableLikeKind::Plain(template)) =
+        template;
+    qualified_name(&template.name)
         .map(|source| SqlSchemaTableLike {
             source,
             before_column: 0,
             line,
             comments: false,
             constraints: false,
-            defaults: like.defaults == Some(CreateTableLikeDefaults::Including),
+            defaults: template.defaults == Some(CreateTableLikeDefaults::Including),
             generated: false,
             identity: false,
             indexes: false,

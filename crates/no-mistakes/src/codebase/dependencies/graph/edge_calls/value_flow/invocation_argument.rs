@@ -20,17 +20,17 @@ impl ValueFlowResolution<'_, '_> {
         evaluate: impl FnOnce(&mut Self, &std::path::Path, Option<usize>, bool, &ValueExpression) -> FlowValue,
     ) -> Option<FlowValue> {
         let origins = self.default_origins.take();
-        let callee = self.value(caller, &call.callee);
+        let target_value = self.value(caller, &call.callee);
         self.default_origins = origins;
         // The ordinary graph may know the callable without the argument layout
         // of a factory result. Keep that uncertainty distinct from omission.
         if self.cache.ownership_callbacks
-            && matches!(callee.executor(), FlowValue::Unknown | FlowValue::Choice(_))
+            && matches!(target_value.executor(), FlowValue::Unknown | FlowValue::Choice(_))
         {
             return Some(FlowValue::Unknown);
         }
         let index = {
-            match bound_argument(&callee, index) {
+            match bound_argument(&target_value, index) {
                 BoundArgument::Known(file, argument, literal) => {
                     return Some(evaluate(self, file, None, literal, argument));
                 }

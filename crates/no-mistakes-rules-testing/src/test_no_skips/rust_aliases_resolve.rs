@@ -1,4 +1,4 @@
-use super::rust_aliases::{known_test, ModuleUseIndex, TestPathResolution};
+use super::rust_aliases::{known_test, IncompleteResolution, ModuleUseIndex, TestPathResolution};
 use std::collections::HashSet;
 
 const MAX_GLOB_DEPTH: usize = 32;
@@ -12,7 +12,7 @@ struct ResolveSeen {
 struct BindingOutcome {
     hit_test: bool,
     shadowed: bool,
-    unresolved: Option<String>,
+    incomplete: Option<IncompleteResolution>,
 }
 
 impl ModuleUseIndex {
@@ -72,15 +72,17 @@ impl ModuleUseIndex {
                 return self.resolve_test(&child_mod, tail, true, caller_mod, seen);
             }
             if self.unresolved_modules.contains(&child_mod) {
-                return TestPathResolution::UnresolvedModule(child_mod.join("::"));
+                return TestPathResolution::Incomplete(IncompleteResolution::UnresolvedModule(
+                    child_mod.join("::"),
+                ));
             }
         }
-        let mut unresolved = outcome.unresolved;
+        let mut incomplete = outcome.incomplete;
         if !outcome.shadowed {
             match self.resolve_globs(current_mod, segs, require_exported, caller_mod, seen) {
                 TestPathResolution::Test => return TestPathResolution::Test,
-                TestPathResolution::UnresolvedModule(name) if unresolved.is_none() => {
-                    unresolved = Some(name);
+                TestPathResolution::Incomplete(reason) if incomplete.is_none() => {
+                    incomplete = Some(reason);
                 }
                 _ => {}
             }
@@ -88,10 +90,7 @@ impl ModuleUseIndex {
                 return TestPathResolution::Test;
             }
         }
-        unresolved.map_or(
-            TestPathResolution::NotTest,
-            TestPathResolution::UnresolvedModule,
-        )
+        incomplete.map_or(TestPathResolution::NotTest, TestPathResolution::Incomplete)
     }
 
     fn resolve_bindings(
@@ -106,7 +105,7 @@ impl ModuleUseIndex {
         let mut out = BindingOutcome {
             hit_test: false,
             shadowed: false,
-            unresolved: None,
+            incomplete: None,
         };
         let Some(alternatives) = self
             .modules
@@ -123,19 +122,21 @@ impl ModuleUseIndex {
             }
             if !require_exported || *exported || caller_mod.starts_with(current_mod) {
                 out.shadowed = true;
-                if seen
-                    .bindings
-                    .insert((current_mod.to_vec(), head.clone(), index))
-                {
+                let key = (current_mod.to_vec(), head.clone(), index);
+                if seen.bindings.insert(key.clone()) {
                     let mut expanded = target.clone();
                     expanded.extend_from_slice(tail);
-                    match self.resolve_test(current_mod, &expanded, false, caller_mod, seen) {
+                    let res = self.resolve_test(current_mod, &expanded, false, caller_mod, seen);
+                    seen.bindings.remove(&key);
+                    match res {
                         TestPathResolution::Test => {
                             out.hit_test = true;
                             return out;
                         }
-                        TestPathResolution::UnresolvedModule(name) => out.unresolved = Some(name),
-                        TestPathResolution::NotTest => {}
+                        TestPathResolution::Incomplete(reason) if out.incomplete.is_none() => {
+                            out.incomplete = Some(reason);
+                        }
+                        _ => {}
                     }
                 }
             }
@@ -154,31 +155,32 @@ impl ModuleUseIndex {
         let Some(globs) = self.modules.get(current_mod).map(|scope| &scope.globs) else {
             return TestPathResolution::NotTest;
         };
-        let mut unresolved = None;
+        let mut incomplete = None;
         for (index, (prefix, exported)) in globs.iter().enumerate() {
             if require_exported && !*exported && !caller_mod.starts_with(current_mod) {
                 continue;
             }
-            if seen.active_globs.len() >= MAX_GLOB_DEPTH
-                || !seen.active_globs.insert((current_mod.to_vec(), index))
-            {
+            let key = (current_mod.to_vec(), index);
+            if seen.active_globs.contains(&key) {
                 continue;
             }
+            if seen.active_globs.len() >= MAX_GLOB_DEPTH {
+                incomplete.get_or_insert(IncompleteResolution::GlobDepthLimit(MAX_GLOB_DEPTH));
+                continue;
+            }
+            seen.active_globs.insert(key.clone());
             let mut expanded = prefix.clone();
             expanded.extend_from_slice(segs);
             let res = self.resolve_test(current_mod, &expanded, false, caller_mod, seen);
-            seen.active_globs.remove(&(current_mod.to_vec(), index));
+            seen.active_globs.remove(&key);
             match res {
                 TestPathResolution::Test => return TestPathResolution::Test,
-                TestPathResolution::UnresolvedModule(name) if unresolved.is_none() => {
-                    unresolved = Some(name);
+                TestPathResolution::Incomplete(reason) if incomplete.is_none() => {
+                    incomplete = Some(reason);
                 }
                 _ => {}
             }
         }
-        unresolved.map_or(
-            TestPathResolution::NotTest,
-            TestPathResolution::UnresolvedModule,
-        )
+        incomplete.map_or(TestPathResolution::NotTest, TestPathResolution::Incomplete)
     }
 }

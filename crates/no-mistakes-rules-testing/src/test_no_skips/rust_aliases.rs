@@ -7,10 +7,29 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) enum IncompleteResolution {
+    UnresolvedModule(String),
+    GlobDepthLimit(usize),
+}
+
+impl IncompleteResolution {
+    pub(super) fn into_message(self) -> String {
+        match self {
+            Self::UnresolvedModule(module) => {
+                format!("cannot resolve Rust test attribute through missing module `{module}`")
+            }
+            Self::GlobDepthLimit(limit) => format!(
+                "cannot resolve Rust test attribute: glob re-export chain exceeds depth limit ({limit})"
+            ),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) enum TestPathResolution {
     Test,
     NotTest,
-    UnresolvedModule(String),
+    Incomplete(IncompleteResolution),
 }
 
 #[derive(Default)]

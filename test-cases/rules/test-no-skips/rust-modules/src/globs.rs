@@ -101,3 +101,36 @@ use external_unknown::*;
 #[external_attr]
 #[ignore]
 fn counter_external_unknown_glob() {}
+
+mod shared_alias_modules {
+    pub mod first {
+        pub use tokio::main as first_non_test;
+    }
+
+    pub mod second {
+        pub use tokio::test as second_branch_t;
+    }
+}
+
+mod shared_alias_globs {
+    use crate::shared_alias_modules as m;
+    use m::first::*;
+    use m::second::*;
+
+    #[second_branch_t]
+    #[ignore]
+    async fn ignored_second_glob_shared_alias() {}
+
+    #[first_non_test]
+    #[ignore]
+    async fn counter_first_glob_shared_alias_non_test() {}
+}
+
+mod binding_cycle {
+    use self::b as a;
+    use self::a as b;
+
+    #[a]
+    #[ignore]
+    fn counter_binding_cycle_terminates() {}
+}

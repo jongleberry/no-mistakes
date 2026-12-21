@@ -61,25 +61,23 @@ pub(super) fn scan_facts(
     let mut out = Vec::new();
     for func in &facts.functions {
         let mut is_test = false;
-        let mut unresolved = None;
+        let mut incomplete = None;
         for segs in &func.attr_paths {
             match index.resolve_test_path(&func.mod_path, segs) {
                 TestPathResolution::Test => {
                     is_test = true;
                     break;
                 }
-                TestPathResolution::UnresolvedModule(module) if unresolved.is_none() => {
-                    unresolved = Some(module);
+                TestPathResolution::Incomplete(reason) if incomplete.is_none() => {
+                    incomplete = Some(reason);
                 }
                 _ => {}
             }
         }
         if is_test {
             emit_skip_findings(func, display, &mut out);
-        } else if let Some(module) = unresolved.filter(|_| !func.skips.is_empty()) {
-            return Err(format!(
-                "cannot resolve Rust test attribute through missing module `{module}`"
-            ));
+        } else if let Some(reason) = incomplete.filter(|_| !func.skips.is_empty()) {
+            return Err(reason.into_message());
         }
     }
     Ok(out)

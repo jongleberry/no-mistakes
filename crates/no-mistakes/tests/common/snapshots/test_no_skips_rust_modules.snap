@@ -36,9 +36,33 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "ignore"
         },
         {
+          "file": "src/glob_depth_counter.rs",
+          "line": 13,
+          "message": "Rust test `real_test_with_deep_glob_in_scope` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "src/glob_depth_counter.rs",
+          "line": 6,
+          "message": "Rust test `ignored_at_exact_glob_depth_limit` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
           "file": "src/glob_missing_counter.rs",
           "line": 11,
           "message": "Rust test `real_test_with_missing_glob` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "src/globs.rs",
+          "line": 121,
+          "message": "Rust test `ignored_second_glob_shared_alias` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
           "rule": "test-no-skips",
           "sourceLine": "#[ignore]",
           "target": "ignore"
@@ -127,6 +151,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "incomplete": [
         {
           "consumer": "test-no-skips",
+          "file": "src/glob_depth.rs",
+          "message": "cannot resolve Rust test attribute: glob re-export chain exceeds depth limit (32). Repair this file so test-no-skips can check it."
+        },
+        {
+          "consumer": "test-no-skips",
           "file": "src/glob_missing.rs",
           "message": "cannot resolve Rust test attribute through missing module `missing_glob_target`. Repair this file so test-no-skips can check it."
         },
@@ -160,6 +189,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/branches.rs",
           "line": 8,
           "message": "Rust test `ignored_first_branch` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "src/globs.rs",
+          "line": 121,
+          "message": "Rust test `ignored_second_glob_shared_alias` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
           "rule": "test-no-skips",
           "sourceLine": "#[ignore]",
           "target": "ignore"

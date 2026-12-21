@@ -7,4 +7,5 @@ rules:
       - src/billing.rs
       - src/globs.rs
       - src/glob_missing.rs
+      - src/glob_depth.rs
       - src/missing_inline_path.rs

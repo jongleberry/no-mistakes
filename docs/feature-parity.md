@@ -97,9 +97,17 @@ and `analyzeProject()` check reports. See the rule page for supported Dockerfile
 instructions, static build arguments, and unanalyzable inputs.
 
 The opt-in [`dependency-license-policy`](rules/dependency-license-policy.md)
-evaluates local `pnpm licenses list --json` output against denied SPDX license
-IDs/prefixes, aliases, and reasoned exceptions across Rust, CLI `check`, async
-Node `check()`, and `analyzeProject()` check reports with no network lookups.
+evaluates local dependency license reports (`pnpm licenses list --json`,
+`npm query ':not(:root)'`, `yarn licenses list --json`, or CycloneDX JSON via
+`inputFormat`) against denied SPDX license IDs/prefixes, aliases, and reasoned
+exceptions across Rust, CLI `check`, async Node `check()`, and
+`analyzeProject()` check reports with no network lookups.
+[`package-json-registry-only`](rules/package-json-registry-only.md) and
+[`forbidden-workspace-closure`](rules/forbidden-workspace-closure.md) also
+support configured `pnpm`, `npm`, `yarn`, and text `bun.lock` lockfiles
+(with optional `lockfileFormat`), reporting binary `bun.lockb`, unsupported
+versions, malformed inputs, and missing workspace importers instead of
+skipping silently.
 
 The opt-in [`docker-build-secrets`](rules/docker-build-secrets.md) check detects
 secret names and `${{ secrets.* }}` expressions passed via `with.build-args`,

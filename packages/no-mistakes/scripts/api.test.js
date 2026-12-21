@@ -605,8 +605,13 @@ test("dependency license policy exports its configuration options", () => {
     "utf8",
   );
   assert.match(declarations, /export interface DependencyLicenseException \{/);
+  assert.match(
+    declarations,
+    /export type DependencyLicenseInputFormat = "pnpm" \| "npm-query" \| "yarn-table" \| "cyclonedx";/,
+  );
   assert.match(declarations, /export interface DependencyLicensePolicyOptions \{/);
   assert.match(declarations, /inputPath: string;/);
+  assert.match(declarations, /inputFormat\?: DependencyLicenseInputFormat;/);
   assert.match(declarations, /deniedLicenseIds\?: string\[\];/);
   assert.match(declarations, /deniedLicensePrefixes\?: string\[\];/);
   assert.match(declarations, /licenseAliases\?: Record<string, string>;/);

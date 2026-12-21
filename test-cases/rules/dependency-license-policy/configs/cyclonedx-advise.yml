@@ -1,0 +1,10 @@
+version: 2
+rules:
+  - rule: dependency-license-policy
+    scope: repository
+    options:
+      inputPath: bom.json
+      inputFormat: cyclonedx
+      deniedLicensePrefixes:
+        - GPL
+      unanalyzable: advise

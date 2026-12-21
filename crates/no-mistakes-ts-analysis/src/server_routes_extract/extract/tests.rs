@@ -50,3 +50,33 @@ fn mounted_plugins_restore_receiver_and_versions_require_uri_mode() {
     assert_eq!(facts.routes[3].raw_path, "/sky");
     assert_eq!(facts.diagnostics.len(), 2);
 }
+
+#[test]
+fn mounted_shared_module_keeps_each_apps_settings() {
+    let file = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/routes/mounted/shared.ts");
+    let source = std::fs::read_to_string(&file).unwrap();
+    let arena = oxc_allocator::Allocator::default();
+    let parsed = oxc_parser::Parser::new(&arena, &source, oxc_span::SourceType::ts()).parse();
+    assert!(parsed.diagnostics.is_empty());
+    let facts = extract_program(&file, &source, &parsed.program);
+    let paths: Vec<_> = facts
+        .routes
+        .iter()
+        .map(|route| {
+            (
+                &facts.bindings[&route.binding].prefixes,
+                route.raw_path.as_str(),
+            )
+        })
+        .collect();
+    assert_eq!(paths.len(), 4, "{paths:?}");
+    assert_eq!(*paths[0].0, ["/amber/v3/reeds"]);
+    assert_eq!(*paths[1].0, ["/jade/reeds"]);
+    assert_eq!(paths[2].1, "/east/bud");
+    assert_eq!(paths[3].1, "/west/bud");
+    assert_eq!(
+        facts.diagnostics,
+        [(8, "Cannot resolve NestJS global prefix".into())]
+    );
+}

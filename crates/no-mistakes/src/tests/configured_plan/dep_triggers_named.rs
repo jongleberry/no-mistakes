@@ -2,7 +2,9 @@ use super::{
     compile_ordered_patterns, ignored_changed_test, matches_ordered,
     structured_trigger_skips_changed_test, DependencyTriggers,
 };
+use crate::codebase::ts_source::SourceStore;
 use crate::tests::plan::relative_path;
+use crate::tests::task_inputs::TaskInputView;
 use anyhow::Result;
 use no_mistakes::config::v2::schema::NamedFullSuiteTrigger;
 use std::collections::HashSet;
@@ -10,6 +12,7 @@ use std::path::{Path, PathBuf};
 
 pub(super) fn apply_named_triggers<'a>(
     root: &Path,
+    sources: &SourceStore,
     triggers: impl Iterator<Item = &'a NamedFullSuiteTrigger>,
     changed_files: &[PathBuf],
     discovered_test_files: &HashSet<PathBuf>,
@@ -17,11 +20,27 @@ pub(super) fn apply_named_triggers<'a>(
     result: &mut DependencyTriggers,
 ) -> Result<Option<(String, PathBuf)>> {
     let mut legacy_match = None;
+    let cache = TaskInputView::new(root, sources);
     for trigger in triggers {
-        let compiled_patterns = compile_ordered_patterns(&trigger.paths)?;
+        let compiled_patterns = if trigger.paths.is_empty() {
+            Vec::new()
+        } else {
+            compile_ordered_patterns(&trigger.paths)?
+        };
+        let compiled_task_inputs = (!trigger.task_inputs.is_empty() && !changed_files.is_empty())
+            .then(|| {
+                let compiled = cache.compile(&trigger.task_inputs);
+                result.warnings.extend(compiled.warnings().iter().cloned());
+                compiled
+            });
         for changed in changed_files {
             let rel = relative_path(root, changed);
-            if !matches_ordered(&compiled_patterns, &rel) {
+            let matched = (!compiled_patterns.is_empty()
+                && matches_ordered(&compiled_patterns, &rel))
+                || compiled_task_inputs
+                    .as_ref()
+                    .is_some_and(|compiled| compiled.matches(&rel));
+            if !matched {
                 continue;
             }
             if trigger.targets.is_empty() {

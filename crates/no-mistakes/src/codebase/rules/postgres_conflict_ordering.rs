@@ -37,6 +37,7 @@ pub(crate) struct Options {
 pub(crate) struct CompiledOptions {
     include: GlobMatcher,
     exclude: GlobMatcher,
+    allow_rust: bool,
     embedded: EmbeddedSqlOptions,
     schema_catalog_path: String,
     sql_sources: Option<PostgresSchemaOptions>,
@@ -71,7 +72,9 @@ pub(crate) fn check_with_files_sources_and_facts(
         .enumerate()
         .map(|(index, rule)| -> Result<super::PostgresFindings> {
             let opts: Options = rule.try_rule_options()?;
-            let compiled = compile_options(&opts)?;
+            let mut compiled = compile_options(&opts)?;
+            compiled.allow_rust =
+                config.requested_rule_analysis(rule)?.effort != crate::config::v2::Effort::Low;
             let scoped_files = super::selected_rule_files(root, config, rule, all_files)?;
             let mut files: Vec<PathBuf> = scoped_files
                 .iter()
@@ -106,6 +109,7 @@ pub(in crate::codebase::rules) fn compile_options(opts: &Options) -> Result<Comp
     let include = GlobMatcher::new(&opts.include, &format!("{RULE_ID} include"))?;
     let exclude = GlobMatcher::new(&opts.exclude, &format!("{RULE_ID} exclude"))?;
     Ok(CompiledOptions {
+        allow_rust: false,
         include,
         exclude,
         embedded: EmbeddedSqlOptions::configured(&opts.import_specifier, &opts.executor_names)

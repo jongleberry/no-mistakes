@@ -21,6 +21,24 @@ pub fn generic_checks(
     )
 }
 
+/// Evaluate configured `checks.commands` against changed files, including opt-in task inputs.
+pub fn generic_checks_with_task_inputs(
+    commands: &[CheckCommandDef],
+    changed_files: &[String],
+    missing: &BTreeSet<String>,
+    skip_always: bool,
+    matches_entrypoint: impl FnMut(&str, &GlobSet) -> Result<bool>,
+    matches_task_input: impl FnMut(usize, &str) -> Result<bool>,
+) -> Result<Vec<CheckCommand>> {
+    PreparedGenericChecks::new(commands)?.match_files_with_task_inputs(
+        changed_files,
+        missing,
+        skip_always,
+        matches_entrypoint,
+        matches_task_input,
+    )
+}
+
 /// Apply `supersedes` overrides among generic checks and merge with test checks.
 pub fn merge_generic_checks(
     commands: &[CheckCommandDef],

@@ -44,12 +44,12 @@ pub(super) fn flow_queue_definitions<'a>(
 
 pub(super) fn resolved_flow_queue(
     queue: &QueueKey,
-    definition: Option<&Option<&PathBuf>>,
+    definition: Option<Option<&PathBuf>>,
 ) -> Option<QueueKey> {
     match definition {
         None => Some(queue.clone()),
         Some(path) => Some(QueueKey {
-            queue_file: (*path)?.clone(),
+            queue_file: path?.clone(),
             queue_name: queue.queue_name.clone(),
         }),
     }
@@ -70,7 +70,7 @@ pub(super) fn opaque_queues(
                 queue_file: queue_file.clone(),
                 queue_name: queue_name.clone(),
             };
-            resolved_flow_queue(&queue, flow_queues.get(queue_name.as_str()))
+            resolved_flow_queue(&queue, flow_queues.get(queue_name.as_str()).copied())
         })
         .collect()
 }

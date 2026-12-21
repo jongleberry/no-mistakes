@@ -133,3 +133,7 @@ ON CONFLICT (right_id, left_id) DO NOTHING;
 ```
 
 Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-conflict-ordering.md).
+
+For configured Rust SQLx calls, the rule pairs each conflict target with the
+statement from the same call and variant. An unrelated call between inserts
+cannot supply the ordering proof.

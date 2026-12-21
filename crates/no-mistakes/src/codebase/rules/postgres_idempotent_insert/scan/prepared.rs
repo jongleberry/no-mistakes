@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 
 pub(crate) fn scan(
     root: &Path,
+    allow_rust: bool,
     opts: &CompiledOptions,
     files: &[PathBuf],
     sources: &SourceStore,
@@ -31,7 +32,12 @@ pub(crate) fn scan(
             statements.extend(file);
         }
     }
-    for path in files.iter().filter(|path| is_embedded_source(path)) {
+    for path in files.iter().filter(|path| {
+        is_embedded_source(path)
+            || (allow_rust
+                && opts.policy.scans_embedded()
+                && crate::codebase::postgres::prepared::rust_sql::supports(path, &opts.embedded))
+    }) {
         let file = prepared.embedded_sql(path, &opts.embedded)?;
         embedded.push(file);
         if let Some(projected) =

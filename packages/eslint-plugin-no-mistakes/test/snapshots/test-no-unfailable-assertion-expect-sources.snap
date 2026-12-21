@@ -27,6 +27,14 @@
     }
   },
   {
+    "file": "repeated.test.ts",
+    "lines": [
+      2,
+      3
+    ],
+    "options": null
+  },
+  {
     "file": "indexed.test.ts",
     "lines": [
       15,

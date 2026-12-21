@@ -35,4 +35,22 @@ function glaze(clay) {
   Promise.all(Array.from([], (function* () { yield* clay.map(fire); })()));
   Promise.all(((work = clay.map(fire)) => work).apply(null, void 0));
   Promise.all(((work = clay.map(fire)) => work).apply(null, [void 0, []].slice(1)));
+  Promise.all(warm ? (function* () { yield clay.map(fire); })() : []);
+  Promise.all((batch = (function* () { yield clay.map(fire); })()));
+  Promise.all((prime(), (function* () { yield clay.map(fire); })()));
+  Promise.all(warm && (function* () { yield clay.map(fire); })());
+  Promise.all((function* () { yield clay.map(fire); })() || []);
+  Promise.all(batch ?? (function* () { yield clay.map(fire); })());
+  Promise.all([], (function* () { yield clay.map(fire); })());
+  Promise.all([{ ...(function* () { yield clay.map(fire); })() }]);
+  const tray = { [slot]() { Promise.all(clay.map(fire)); } };
+  Promise.all(((function* () { yield clay.map(fire); })(), []));
+  Promise.all((function* () { yield clay.map(fire); })() ? [] : []);
+  Promise.all((function* () { yield clay.map(fire); })() && []);
+  Promise.all((batch += (function* () { yield clay.map(fire); })()));
+  Promise.all([...(warm ? [] : (function* () { yield clay.map(fire); })())]);
+  Promise.all(Array.from(batch ||= (function* () { yield clay.map(fire); })()));
+  class Rack { [slot]() { Promise.all(clay.map(fire)); } }
+  const bins = { [slot]: () => Promise.all(clay.map(fire)) };
+  Promise.all([(function* () { yield clay.map(fire); }).apply(null, null)]);
 }

@@ -63,8 +63,16 @@ fn go_interfaces_report_partial_results() {
             .any(|k| k == "go-implements"));
     }
     let diagnostics = value["diagnostics"].as_array().unwrap();
-    assert_eq!(diagnostics.len(), 6);
-    for name in ["Hidden", "Extended", "Customized", "Variable", "Painter"] {
+    assert_eq!(diagnostics.len(), 8);
+    for name in [
+        "Hidden",
+        "Extended",
+        "Customized",
+        "Variable",
+        "Painter",
+        "Circular",
+        "Ambiguous",
+    ] {
         let diagnostic = diagnostics
             .iter()
             .find(|item| {

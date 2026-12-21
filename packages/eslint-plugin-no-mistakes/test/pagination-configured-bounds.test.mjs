@@ -13,10 +13,20 @@ const configured = {
   rowProperties: ["rows"],
   literalFetchSizes: true,
 };
+const helpers = {
+  names: ["hasMore", "hasNextPage"],
+  bounds: ["limit", "getEffectiveLimit()"],
+  literalFetchSizes: true,
+  checkUnverifiedLengths: true,
+};
 const cases = [
   ["bounds-invalid.mjs", undefined],
   ["bounds-invalid.mjs", configured],
   ["bounds-valid.mjs", configured],
+  ["helper-invalid.mjs", helpers],
+  ["helper-valid.mjs", helpers],
+  ["helper-invalid.mjs", { ...helpers, checkUnverifiedLengths: false }],
+  ["helper-invalid.mjs", { ...helpers, literalFetchSizes: false, bounds: ["limit"] }],
 ];
 
 it("snapshots configured page bounds", async () => {
@@ -31,6 +41,7 @@ it("snapshots configured page bounds", async () => {
   expect(rows[0].findings).toEqual([]);
   expect(rows[1].findings).toHaveLength(11);
   expect(rows[2].findings).toEqual([]);
+  expect(rows.slice(3).map(({ findings }) => findings.length)).toEqual([2, 0, 0, 0]);
   await expect(snapshotDocument(rows)).toMatchFileSnapshot(`snapshots/${rule}-bounds.snap`);
 });
 
@@ -46,7 +57,7 @@ it("reports the same configured bounds through Oxlint", () => {
       "--format",
       "json",
       "--no-ignore",
-      ...overrides[0].files,
+      ...overrides.flatMap(({ files }) => files),
     ],
     { cwd: resolve(root, "test-cases"), encoding: "utf8", timeout: 15_000 },
   );
@@ -54,7 +65,11 @@ it("reports the same configured bounds through Oxlint", () => {
   const lines = oxlintFindings(JSON.parse(result.stdout).diagnostics).map(
     ({ file, line }) => `${file.split("/").pop()}:${line}`,
   );
-  expect(lines).toEqual(
-    [3, 7, 11, 15, 19, 24, 29, 34, 39, 44, 49].map((line) => `bounds-invalid.mjs:${line}`),
+  expect(lines.sort()).toEqual(
+    [
+      ...[3, 7, 11, 15, 19, 24, 29, 34, 39, 44, 49].map((line) => `bounds-invalid.mjs:${line}`),
+      "helper-invalid.mjs:3",
+      "helper-invalid.mjs:4",
+    ].sort(),
   );
 });

@@ -22,6 +22,14 @@ pub(crate) struct DotnetConfiguredProjects {
     pub solution_errors: Vec<DotnetSolutionDiagnostic>,
 }
 
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) enum DirectoryBuildPath {
+    #[default]
+    Auto,
+    Explicit(PathBuf),
+    Unresolved(String),
+}
+
 #[derive(Debug, Clone, Default)]
 pub(crate) struct DotnetProjectFacts {
     pub name: String,
@@ -45,6 +53,8 @@ pub(crate) struct DotnetProjectFacts {
     pub usings: BTreeSet<String>,
     pub import_directory_build_props: bool,
     pub import_directory_build_targets: bool,
+    pub directory_build_props_path: DirectoryBuildPath,
+    pub directory_build_targets_path: DirectoryBuildPath,
 }
 
 #[derive(Debug, Clone, Default)]

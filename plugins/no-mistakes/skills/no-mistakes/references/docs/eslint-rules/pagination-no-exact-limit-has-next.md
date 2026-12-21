@@ -24,7 +24,7 @@ async function page(limit) {
 
 ## Options
 
-For helpers receiving a list from their caller, use a narrow file override with `{"names":["anotherBatch"],"bounds":["capacity"],"checkUnverifiedLengths":true}`. The `checkUnverifiedLengths` option defaults to false. It covers `==`, `===` and `>=` with length on the left and their reversed forms. Numeric literals still need fetch evidence.
+For helpers receiving a list from their caller, use a narrow file override with `{"names":["anotherBatch"],"bounds":["capacity"],"checkUnverifiedLengths":true}`. The `checkUnverifiedLengths` option defaults to false. It covers `==`, `===` and `>=` with length on the left and their reversed forms. Set `literalFetchSizes` too for positive integers. Add `"getEffectiveLimit()"` to `bounds` for direct calls with any arguments. Exclude intentional batch readers.
 
 
 Enable this rule explicitly. The optional `names` array replaces the default flag names `hasNext` and `hasMore`. The rule checks variable initializers, assignments, and object properties comparing a fetched list's length to the identifier `limit` with equality or greater-than-or-equal, including reversed operands. It looks for a local constant initialized by a call and leaves array literals and local slices alone. It recognizes a fetch for one extra row when the list is a local constant initialized by a call that takes `limit + 1` directly, via a `limit` or `take` option, or via a corresponding query builder method. It follows `offset`, `skip`, and `orderBy` modifiers while looking for the nearest limit.
@@ -39,7 +39,7 @@ Page bounds beyond `limit` are opt-in:
   object, for example `["rows"]` so `page.rows.length === pageLimit` matches a
   `page` initialized by the fetch call.
 - `literalFetchSizes` (boolean) also matches a positive integer such as `25`, but
-  only when the fetch call asks for exactly that many rows (`limit: 25`). A
+  for a visible fetch only when the call asks for exactly that many rows (`limit: 25`). A
   `rowProperties` list reassigned to a slice after the fetch (`page.rows =
   page.rows.slice(0, 25)`) is also reported when the fetch asked for 26 rows,
   since the trimmed length is 25 with or without an extra row. A slice cap larger

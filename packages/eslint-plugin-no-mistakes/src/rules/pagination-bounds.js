@@ -39,8 +39,13 @@ function positiveInteger(node) {
 }
 
 // Describes the configured page bounds. `bounds` entries are exact identifiers or
-// static dotted paths; `literalFetchSizes` additionally accepts a positive integer.
-function createBounds({ bounds = ["limit"], rowProperties = [], literalFetchSizes = false }) {
+// static dotted paths. A trailing () selects a direct helper in unverified mode.
+function createBounds({
+  bounds = ["limit"],
+  rowProperties = [],
+  literalFetchSizes = false,
+  checkUnverifiedLengths = false,
+}) {
   const paths = new Set(bounds);
   const rows = new Set(rowProperties);
   return {
@@ -50,6 +55,13 @@ function createBounds({ bounds = ["limit"], rowProperties = [], literalFetchSize
       const path = staticPath(node);
       if (path !== null && paths.has(path)) {
         return { kind: "path", path, node: unwrapExpression(node) };
+      }
+      const call = unwrapExpression(node);
+      if (checkUnverifiedLengths && call?.type === "CallExpression") {
+        const callee = unwrapExpression(call.callee);
+        if (callee.type === "Identifier" && paths.has(callee.name + "()")) {
+          return { kind: "helper", node: call };
+        }
       }
       const value = literalFetchSizes ? positiveInteger(node) : null;
       return value === null ? null : { kind: "literal", value, node: unwrapExpression(node) };

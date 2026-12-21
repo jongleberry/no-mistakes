@@ -1,9 +1,10 @@
-use super::{Items, Phase, CONDITIONAL};
+use super::directory_build::{self, Kind, TargetResolution};
+use super::{DirectoryBuildPath, Items, Phase, CONDITIONAL};
+use std::path::Path;
 
 impl Items<'_> {
     pub(super) fn sdk_props(&mut self, uncertainty: u8, phase: Phase) {
-        // SDK defaults are added after Directory.Build.props, before project items.
-        self.inherited("Directory.Build.props", self.props, uncertainty, phase);
+        self.inherited_directory_build(Kind::Props, uncertainty, phase);
         if phase != Phase::Items {
             return;
         }
@@ -17,10 +18,11 @@ impl Items<'_> {
     }
 
     pub(super) fn sdk_targets(&mut self, uncertainty: u8, phase: Phase) {
-        self.inherited("Directory.Build.targets", self.targets, uncertainty, phase);
-        self.inherited(
+        self.inherited_directory_build(Kind::Targets, uncertainty, phase);
+        self.inherited_file(
             "Directory.Packages.props",
             self.packages_enabled(),
+            None,
             uncertainty,
             phase,
         );
@@ -34,38 +36,71 @@ impl Items<'_> {
         }
     }
 
-    pub(super) fn inherited(
+    fn inherited_directory_build(&mut self, kind: Kind, uncertainty: u8, phase: Phase) {
+        let enabled = match kind {
+            Kind::Props => self.props,
+            Kind::Targets => self.targets,
+        };
+        self.inherited_file(kind.file_name(), enabled, Some(kind), uncertainty, phase);
+    }
+
+    fn inherited_file(
         &mut self,
         name: &str,
         enabled: Option<bool>,
+        kind: Option<Kind>,
         uncertainty: u8,
         phase: Phase,
     ) {
-        // The item pass replays the switch from the property pass. A later
-        // assignment must not skip an import that already happened.
-        let enabled = if phase == Phase::Properties {
-            self.import_switches.push(enabled);
-            enabled
+        let (enabled, override_path) = if phase == Phase::Properties {
+            let path = match kind {
+                Some(Kind::Props) => self.props_path.clone(),
+                Some(Kind::Targets) => self.targets_path.clone(),
+                None => DirectoryBuildPath::Auto,
+            };
+            self.import_resolutions.push((enabled, path.clone()));
+            if enabled != Some(false) {
+                match kind {
+                    Some(Kind::Props) => self.metadata.directory_build_props_path = path.clone(),
+                    Some(Kind::Targets) => {
+                        self.metadata.directory_build_targets_path = path.clone();
+                    }
+                    None => {}
+                }
+            }
+            (enabled, path)
         } else {
-            let recorded = self.import_switches.get(self.import_switch_at).copied();
-            self.import_switch_at += 1;
-            recorded.unwrap_or(enabled)
+            let recorded = self.import_resolutions.get(self.import_at).cloned();
+            self.import_at += 1;
+            recorded.unwrap_or((enabled, DirectoryBuildPath::Auto))
         };
         if enabled == Some(false) {
             return;
         }
-        if let Some(path) = self
-            .directory
-            .ancestors()
-            .map(|dir| dir.join(name))
-            .find(|p| self.inventory_set.contains(p.as_path()))
-        {
-            let uncertain = if enabled.is_none() {
-                uncertainty | CONDITIONAL
-            } else {
-                uncertainty
-            };
-            self.import(path, uncertain, phase);
+        let uncertain = if enabled.is_none() {
+            uncertainty | CONDITIONAL
+        } else {
+            uncertainty
+        };
+        match directory_build::resolve_target(
+            name,
+            &override_path,
+            self.directory,
+            self.inventory_set,
+        ) {
+            TargetResolution::Found(path) => self.import(path, uncertain, phase),
+            TargetResolution::Unresolved(raw) => {
+                let prop = match kind {
+                    Some(k) => k.property_name(),
+                    None => name,
+                };
+                let reason = format!("{prop} could not be resolved statically");
+                self.note_skipped_import(Path::new(&raw), &reason, phase);
+                if phase == Phase::Properties {
+                    self.fallback();
+                }
+            }
+            TargetResolution::Absent => {}
         }
     }
 
@@ -75,7 +110,6 @@ impl Items<'_> {
         self.packages = None;
         self.manage_central_versions = None;
         self.defaults_unproven = true;
-        // A later import may add an earlier removal back into Compile.
         self.possible_widened(super::super::default_compile_files(
             self.inventory,
             self.directory,

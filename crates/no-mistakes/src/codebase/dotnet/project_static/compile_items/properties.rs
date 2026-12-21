@@ -27,7 +27,7 @@ pub(super) fn attribute_list(
     Some(expand_known(raw, properties).unwrap_or_else(|| raw.to_string()))
 }
 
-fn expand_known(value: &str, properties: &BTreeMap<String, String>) -> Option<String> {
+pub(super) fn expand_known(value: &str, properties: &BTreeMap<String, String>) -> Option<String> {
     if value.contains("@(") || value.contains("%(") {
         return None;
     }

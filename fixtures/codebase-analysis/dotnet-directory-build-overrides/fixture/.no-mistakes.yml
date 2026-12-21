@@ -1,0 +1,20 @@
+version: 2
+tests:
+  dotnet:
+    projects:
+      custom_targets:
+        project: apps/CustomTargets/CustomTargets.csproj
+      custom_props:
+        project: apps/CustomProps/CustomProps.csproj
+      inherited_targets:
+        project: apps/InheritedTargets/InheritedTargets.csproj
+      opted_out:
+        project: apps/OptedOut/OptedOut.csproj
+      late_props:
+        project: apps/LateProps/LateProps.csproj
+      missing_override:
+        project: apps/MissingOverride/MissingOverride.csproj
+      dynamic_override:
+        project: apps/DynamicOverride/DynamicOverride.csproj
+      default_project:
+        project: apps/DefaultProject/DefaultProject.csproj

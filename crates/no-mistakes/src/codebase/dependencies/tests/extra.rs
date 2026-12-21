@@ -167,6 +167,33 @@ fn target_module_filter_keeps_only_matching_module_nodes() {
 }
 
 #[test]
+fn target_module_filter_matches_nuget_case_insensitively_only() {
+    let entries = vec![
+        graph::NodeEntry {
+            node: NodeId::module("Legacy.Json"),
+            depth: 1,
+            via: vec![EdgeKind::DotnetProjectDependency],
+        },
+        graph::NodeEntry {
+            node: NodeId::module("Legacy.Json"),
+            depth: 1,
+            via: vec![EdgeKind::Import],
+        },
+        graph::NodeEntry {
+            node: NodeId::module("Legacy.Json"),
+            depth: 1,
+            via: vec![EdgeKind::Import, EdgeKind::DotnetProjectDependency],
+        },
+    ];
+
+    let filtered = apply_target_module_filters(entries, &["legacy.json".to_string()]).unwrap();
+
+    assert_eq!(filtered.len(), 2);
+    assert_eq!(filtered[0].via, vec![EdgeKind::DotnetProjectDependency]);
+    assert_eq!(filtered[1].via, vec![EdgeKind::DotnetProjectDependency]);
+}
+
+#[test]
 fn file_filters_exclude_module_nodes_without_target_module_filter() {
     let entries = node_entries_fixture("module-queue-file-filter.json");
     let mut args = traverse_args(PathBuf::from("/repo"), vec![PathBuf::from("src/entry.mts")]);

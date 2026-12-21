@@ -1,3 +1,4 @@
+use super::collect_xcode_packages;
 use super::tests::{fixture_root, plan_args};
 use crate::codebase::swift::collect_swift_facts_with_config;
 use crate::codebase::ts_source::{discover_files_from_visible, VisiblePathSnapshot};
@@ -65,6 +66,10 @@ fn direct_xcode_project_loads_referenced_local_swift_package() {
     let visible = snapshot.paths_for(&root);
     let config = load_v2_config_from_visible(&root, None, &visible).expect("load config");
     let all_files = discover_files_from_visible(&root, &[], &visible);
+    let collected = collect_xcode_packages(&root, &all_files, &config.tests.swift.xcode, None);
+    assert!(collected
+        .extra_swift_packages
+        .contains(&root.join("Packages/CoreKit")));
     let facts = collect_swift_facts_with_config(
         &root,
         &all_files,
@@ -73,10 +78,9 @@ fn direct_xcode_project_loads_referenced_local_swift_package() {
         &config.tests.swift.xcode,
         None,
     );
-
     assert!(
         facts.xcode_diagnostics.is_empty(),
-        "unexpected diagnostics: {:?}",
+        "{:?}",
         facts.xcode_diagnostics
     );
     assert!(facts
@@ -89,14 +93,8 @@ fn direct_xcode_project_loads_referenced_local_swift_package() {
     let report = swift_api::analyze_project(&root, None).expect("analyze local-package fixture");
     let targets = report.test_targets("Packages/CoreKit/Sources/CoreKit/Token.swift");
     let target_names: Vec<&str> = targets.iter().map(|t| t.target.as_str()).collect();
-    assert!(
-        target_names.contains(&"AppTests"),
-        "expected AppTests in {targets:?}"
-    );
-    assert!(
-        target_names.contains(&"CoreKitTests"),
-        "expected CoreKitTests in {targets:?}"
-    );
+    assert!(target_names.contains(&"AppTests"), "{targets:?}");
+    assert!(target_names.contains(&"CoreKitTests"), "{targets:?}");
 
     let plan = crate::tests::plan::generate_plan(&plan_args(
         &root,

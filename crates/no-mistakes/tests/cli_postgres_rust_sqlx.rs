@@ -326,7 +326,13 @@ fn postgres_rust_sqlx_conflicts_check_json_snapshot() {
             .filter(|item| item["rule"] == "postgres-conflict-ordering")
             .collect::<Vec<_>>())
     );
-    assert_eq!(result["rules"].as_array().unwrap().len(), 8);
+    assert_eq!(result["rules"].as_array().unwrap().len(), 9);
+    assert!(result["rules"].as_array().unwrap().iter().any(|item| {
+        item["rule"] == "postgres-no-generated-column-writes"
+            && item["file"] == "src/input.rs"
+            && item["line"] == 4
+            && item["target"] == "unanalyzable"
+    }));
     assert_eq!(result["advisories"].as_array().unwrap().len(), 2);
     assert_eq!(result["incomplete"].as_array().unwrap().len(), 4);
 }
@@ -374,6 +380,12 @@ fn postgres_rust_sqlx_provenance_check_json_snapshot() {
                 "src/queries.rs",
                 4,
                 "computed_at",
+            ),
+            (
+                "postgres-no-generated-column-writes",
+                "src/queries.rs",
+                3,
+                "unanalyzable",
             ),
             (
                 "postgres-no-generated-column-writes",

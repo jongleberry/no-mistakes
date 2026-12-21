@@ -268,6 +268,8 @@ fn merging_catalog_entries_keeps_schema_order() {
 
 #[test]
 fn qualified_writes_never_fall_back_to_unqualified_or_other_schema_tables() {
+    // GeneratedTableColumns stays strict for proven writes; the rule layer
+    // diagnoses qualified writes against unqualified-DDL tables via unanalyzableSql.
     let bare = catalog();
     assert_eq!(
         find_generated_column_writes("UPDATE items SET created_at = now()", &bare).len(),
@@ -281,6 +283,8 @@ fn qualified_writes_never_fall_back_to_unqualified_or_other_schema_tables() {
         find_generated_column_writes("UPDATE public.items SET created_at = now()", &bare)
             .is_empty()
     );
+    assert!(bare.get("missing.items").is_none());
+    assert!(bare.get("public.items").is_none());
     assert!(!bare.contains_table("missing.items"));
     assert!(!bare.contains_table("public.items"));
 

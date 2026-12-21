@@ -1,0 +1,155 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "advise": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "writes.sql",
+          "line": 2,
+          "message": "writes.sql:2: postgres-no-generated-column-writes application #0 has unresolved SQL for generated-write: the schema of the unqualified table definition matching `public.items` is unresolved",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE public.items SET created_at = now();",
+          "target": "generated-write"
+        },
+        {
+          "file": "writes.sql",
+          "line": 3,
+          "message": "writes.sql:3: postgres-no-generated-column-writes application #0 has unresolved SQL for generated-write: the schema of the unqualified table definition matching `missing.items` is unresolved",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE missing.items SET created_at = now();",
+          "target": "generated-write"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "writes.sql",
+          "import": "catalog_items.created_at",
+          "line": 6,
+          "message": "writes.sql:6: do not write generated column `catalog_items.created_at`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE catalog_items SET created_at = now();",
+          "target": "created_at"
+        },
+        {
+          "file": "writes.sql",
+          "import": "items.created_at",
+          "line": 1,
+          "message": "writes.sql:1: do not write generated column `items.created_at`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE items SET created_at = now();",
+          "target": "created_at"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "ignore": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "writes.sql",
+          "import": "catalog_items.created_at",
+          "line": 6,
+          "message": "writes.sql:6: do not write generated column `catalog_items.created_at`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE catalog_items SET created_at = now();",
+          "target": "created_at"
+        },
+        {
+          "file": "writes.sql",
+          "import": "items.created_at",
+          "line": 1,
+          "message": "writes.sql:1: do not write generated column `items.created_at`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE items SET created_at = now();",
+          "target": "created_at"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "report": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "writes.sql",
+          "import": "catalog_items.created_at",
+          "line": 6,
+          "message": "writes.sql:6: do not write generated column `catalog_items.created_at`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE catalog_items SET created_at = now();",
+          "target": "created_at"
+        },
+        {
+          "file": "writes.sql",
+          "import": "items.created_at",
+          "line": 1,
+          "message": "writes.sql:1: do not write generated column `items.created_at`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE items SET created_at = now();",
+          "target": "created_at"
+        },
+        {
+          "file": "writes.sql",
+          "line": 2,
+          "message": "writes.sql:2: write to `public.items` may assign a generated or trigger-maintained column on an unqualified table definition whose schema is unresolved; qualify the CREATE TABLE, supply schemaCatalogPath with a schema, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE public.items SET created_at = now();",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "writes.sql",
+          "line": 3,
+          "message": "writes.sql:3: write to `missing.items` may assign a generated or trigger-maintained column on an unqualified table definition whose schema is unresolved; qualify the CREATE TABLE, supply schemaCatalogPath with a schema, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE missing.items SET created_at = now();",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

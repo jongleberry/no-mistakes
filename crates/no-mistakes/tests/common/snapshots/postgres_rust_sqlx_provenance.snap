@@ -91,6 +91,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/queries.rs",
+          "line": 3,
+          "message": "src/queries.rs:3: write to `missing.items` may assign a generated or trigger-maintained column on an unqualified table definition whose schema is unresolved; qualify the CREATE TABLE, supply schemaCatalogPath with a schema, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "::sqlx::query(\"UPDATE missing.items SET created_at = now()\").execute(db).await?;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/queries.rs",
           "line": 8,
           "message": "src/queries.rs:8: executed SQL is not statically recoverable, so a write to a generated or trigger-maintained column cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-no-generated-column-writes",

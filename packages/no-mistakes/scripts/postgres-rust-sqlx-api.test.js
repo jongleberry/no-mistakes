@@ -167,6 +167,7 @@ test("async check preserves SQLx conflict and trigger order", { skip: !compiled 
       ["postgres-idempotent-insert", "src/input.rs", 8, "insert"],
       ["postgres-idempotent-insert", "src/input.rs", 16, "insert"],
       ["postgres-no-generated-column-writes", "src/input.rs", 3, "created_at"],
+      ["postgres-no-generated-column-writes", "src/input.rs", 4, "unanalyzable"],
       ["postgres-no-generated-column-writes", "src/input.rs", 8, "unanalyzable"],
     ],
   );
@@ -207,6 +208,7 @@ test(
       report.rules.map(({ rule, file, line, target }) => [rule, file, line, target]),
       [
         ["postgres-no-generated-column-writes", "src/queries.rs", 2, "created_at"],
+        ["postgres-no-generated-column-writes", "src/queries.rs", 3, "unanalyzable"],
         ["postgres-no-generated-column-writes", "src/queries.rs", 4, "computed_at"],
         ["postgres-no-generated-column-writes", "src/queries.rs", 8, "unanalyzable"],
       ],

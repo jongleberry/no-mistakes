@@ -85,6 +85,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/input.rs",
+          "line": 4,
+          "message": "src/input.rs:4: write to `missing.items` may assign a generated or trigger-maintained column on an unqualified table definition whose schema is unresolved; qualify the CREATE TABLE, supply schemaCatalogPath with a schema, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "::sqlx::query(\"UPDATE missing.items SET created_at = now()\").execute(db).await?;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/input.rs",
           "line": 7,
           "message": "src/input.rs:7: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS",
           "rule": "postgres-idempotent-insert",

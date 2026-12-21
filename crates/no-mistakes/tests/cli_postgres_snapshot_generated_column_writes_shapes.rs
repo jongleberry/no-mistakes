@@ -188,3 +188,66 @@ fn postgres_no_generated_column_writes_guarded_readd_after_drop_snapshot() {
         &[],
     );
 }
+
+#[test]
+fn postgres_no_generated_column_writes_qualified_write_unqualified_ddl_snapshot() {
+    let rule = "postgres-no-generated-column-writes";
+    let root = rules_path(rule, "fixture", "qualified-write-unqualified-ddl");
+    let cases = [
+        ("report", root.clone(), root.join(".no-mistakes.yml")),
+        ("advise", root.clone(), root.join("advise.yml")),
+        ("ignore", root.clone(), root.join("ignore.yml")),
+    ];
+    let report = assert_saved_fixture_report(
+        "postgres_no_generated_column_writes_qualified_write_unqualified_ddl",
+        &cases,
+        &[],
+        &[],
+    );
+    let summary = |label: &str, key: &str| {
+        report[label]["report"][key]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|f| {
+                (
+                    f["file"].as_str().unwrap(),
+                    f["line"].as_u64().unwrap(),
+                    f["target"].as_str().unwrap(),
+                )
+            })
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        summary("report", "rules"),
+        [
+            ("writes.sql", 6, "created_at"),
+            ("writes.sql", 1, "created_at"),
+            ("writes.sql", 2, "unanalyzable"),
+            ("writes.sql", 3, "unanalyzable"),
+        ]
+    );
+    assert_eq!(advisory_count(&report, "report"), 0);
+    assert_eq!(
+        summary("advise", "rules"),
+        [
+            ("writes.sql", 6, "created_at"),
+            ("writes.sql", 1, "created_at"),
+        ]
+    );
+    assert_eq!(
+        summary("advise", "advisories"),
+        [
+            ("writes.sql", 2, "generated-write"),
+            ("writes.sql", 3, "generated-write"),
+        ]
+    );
+    assert_eq!(
+        summary("ignore", "rules"),
+        [
+            ("writes.sql", 6, "created_at"),
+            ("writes.sql", 1, "created_at"),
+        ]
+    );
+    assert_eq!(advisory_count(&report, "ignore"), 0);
+}

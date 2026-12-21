@@ -1,0 +1,53 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "imported_values": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/lib.rs",
+          "import": "POOL",
+          "line": 5,
+          "message": "Could not determine whether `POOL` is a SQLx pool at acquire(). Annotate the binding with SQLx PgPool or the fully qualified non-pool type",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "POOL.acquire().await?;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/lib.rs",
+          "import": "fallback",
+          "line": 14,
+          "message": "Could not determine whether `fallback` is a SQLx pool at acquire(). Annotate the binding with SQLx PgPool or the fully qualified non-pool type",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "fallback.acquire().await?;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/lib.rs",
+          "import": "pool",
+          "line": 10,
+          "message": "Could not determine whether `pool` is a SQLx pool at acquire(). Annotate the binding with SQLx PgPool or the fully qualified non-pool type",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "pool.acquire().await?;",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-held-client-imported-calls"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

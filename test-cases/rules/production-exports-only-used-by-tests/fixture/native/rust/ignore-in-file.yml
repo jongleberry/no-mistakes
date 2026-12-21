@@ -1,0 +1,11 @@
+rules:
+  - rule: production-exports-only-used-by-tests
+    scope: repository
+    options:
+      productionRoots: [src]
+      testGlobs: ["tests/**/*.rs"]
+      ignoreExportsUsedInFile: true
+      platformConsumedExports:
+        - file: src/calc.rs
+          exports: [platform_hook]
+      unanalyzable: report

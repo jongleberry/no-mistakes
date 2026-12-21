@@ -2,14 +2,15 @@ use super::batch::{
     extract_batch_get_size, extract_batch_write_size, extract_item_or_key_attrs,
     extract_transact_items,
 };
-use super::bindings::{self, Binding, Scope};
+use super::bindings::{Binding, Scope};
+use super::conditions;
 use super::syntax::{
     bool_literal, dict_string_map, has_kwargs_unpack, int_literal, kwarg, line_number, str_literal,
 };
 use crate::facts::{
     DynamoLanguage, DynamoOpKind, DynamoOperationFact, DynamoPaginationState, StaticValue,
 };
-use ruff_python_ast::{Expr, ExprCall, Operator};
+use ruff_python_ast::ExprCall;
 use ruff_text_size::Ranged;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -83,10 +84,15 @@ fn apply_read_options(op: &mut DynamoOperationFact, call: &ExprCall, scope: &Sco
         op.consistent_read_uncertain = op.consistent_read.known().is_none();
     }
     if let Some(kce) = kwarg(call, "KeyConditionExpression") {
-        op.key_condition_expression = key_condition_expr(kce, scope);
+        op.key_condition_expression = conditions::key_condition_expr(kce, scope);
     }
     if let Some(filter) = kwarg(call, "FilterExpression") {
-        op.filter_expression = str_literal(filter).map_or(StaticValue::Unknown, StaticValue::Known);
+        if let Some(text) = str_literal(filter) {
+            op.filter_expression = StaticValue::Known(text);
+        } else {
+            op.filter_expression = StaticValue::Unknown;
+            op.filter_expression_present = conditions::is_filter_present(filter, scope);
+        }
     }
     if let Some(limit) = kwarg(call, "Limit").and_then(int_literal) {
         op.limit = StaticValue::Known(limit);
@@ -138,49 +144,4 @@ fn apply_write_options(
         }
         _ => {}
     }
-}
-
-pub(super) fn key_condition_expr(expr: &Expr, scope: &Scope) -> StaticValue<String> {
-    if let Some(text) = str_literal(expr) {
-        return StaticValue::Known(text);
-    }
-    format_boto3_condition(expr, scope).map_or(StaticValue::Unknown, StaticValue::Known)
-}
-
-fn format_boto3_condition(expr: &Expr, scope: &Scope) -> Option<String> {
-    match expr {
-        Expr::BinOp(bin) if bin.op == Operator::BitAnd => {
-            let left = format_boto3_condition(&bin.left, scope)?;
-            let right = format_boto3_condition(&bin.right, scope)?;
-            Some(format!("{left} AND {right}"))
-        }
-        Expr::Call(call) => format_key_call(call, scope),
-        _ => None,
-    }
-}
-
-fn format_key_call(call: &ExprCall, scope: &Scope) -> Option<String> {
-    let Expr::Attribute(attr) = call.func.as_ref() else {
-        return None;
-    };
-    let Expr::Call(key_call) = attr.value.as_ref() else {
-        return None;
-    };
-    if bindings::resolve_expr(&key_call.func, scope) != Some(Binding::KeyCls) {
-        return None;
-    }
-    let key = key_call.arguments.args.first().and_then(str_literal)?;
-    let template = [
-        ("eq", "{k} = :v"),
-        ("lt", "{k} < :v"),
-        ("lte", "{k} <= :v"),
-        ("gt", "{k} > :v"),
-        ("gte", "{k} >= :v"),
-        ("begins_with", "begins_with({k}, :v)"),
-        ("between", "{k} BETWEEN :v AND :v"),
-    ]
-    .into_iter()
-    .find(|&(name, _)| name == attr.attr.as_str())?
-    .1;
-    Some(template.replace("{k}", &key))
 }

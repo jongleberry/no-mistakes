@@ -39,12 +39,12 @@ no-mistakes-rules-actions.workspace = true
 no-mistakes-rules-quality.workspace = true
 no-mistakes-ts-facts.workspace = true
 no-mistakes-workflow-topology.workspace = true
-oxc_allocator = "0.162.0"
-oxc_ast = "0.162.0"
-oxc_ast_visit = "0.162.0"
-oxc_semantic = "0.162.0"
-oxc_span = "0.162.0"
-oxc_syntax = "0.162.0"
+oxc_allocator = "0.163.0"
+oxc_ast = "0.163.0"
+oxc_ast_visit = "0.163.0"
+oxc_semantic = "0.163.0"
+oxc_span = "0.163.0"
+oxc_syntax = "0.163.0"
 proc-macro2 = { version = "1", default-features = false, features = ["span-locations"] }
 ra-ap-rustc_lexer = "=0.186.0"
 rayon = "1.10"
@@ -55,7 +55,7 @@ serde_json = { version = "1", features = ["raw_value"] }
 serde_yaml = "0.9"
 syn = { version = "3", default-features = false, features = ["parsing", "printing", "full", "visit"] }
 toml = { version = "1.1", default-features = false, features = ["std", "parse", "serde"] }
-tree-sitter = "=0.27.2"
+tree-sitter = "=0.27.3"
 tree-sitter-c-sharp = "=0.24.0"
 tree-sitter-go = "=0.25.0"
 tree-sitter-swift = "=0.7.4"

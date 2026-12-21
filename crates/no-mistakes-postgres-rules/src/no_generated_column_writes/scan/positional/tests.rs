@@ -167,6 +167,7 @@ fn embedded_file(calls: Vec<EmbeddedSqlCall>) -> EmbeddedSqlFileFacts {
         pending_imported: Vec::new(),
         imported_call_lines: Default::default(),
         source_comment_spans: Vec::new(),
+        rust: None,
         fragments: Vec::new(),
         fragment_variants: Vec::new(),
         fragment_sites: Vec::new(),

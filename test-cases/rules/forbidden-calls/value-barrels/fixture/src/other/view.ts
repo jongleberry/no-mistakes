@@ -1,0 +1,14 @@
+import { load } from "./named";
+import { read } from "./renamed";
+import { load as star } from "./star";
+import { load as forwarded } from "./forward";
+import { load as chained } from "./chain";
+import * as api from "./named";
+setTimeout(() => load(), 100);
+setTimeout(() => read(), 100);
+setTimeout(() => star(), 100);
+setTimeout(() => forwarded(), 100);
+setTimeout(() => chained(), 100);
+setTimeout(() => api.load(), 100);
+const callback = api.load;
+[1].map(callback);

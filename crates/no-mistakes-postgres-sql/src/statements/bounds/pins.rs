@@ -153,8 +153,8 @@ fn extract_conjunct(
             right,
             ..
         } => {
-            let resolved = resolver.column(left);
-            if resolved.is_none() && resolver.candidate_column(left).is_none() {
+            let left_column = resolver.column(left);
+            if left_column.is_none() && resolver.candidate_column(left).is_none() {
                 return;
             }
             let shared = resolver
@@ -166,7 +166,7 @@ fn extract_conjunct(
                     .clone()
                     .or_else(|| any_source::other(right, item, resolver, positions))
             };
-            if let Some((item, _)) = resolved {
+            if let Some((item, _)) = left_column {
                 pin(left, source_for(item), false);
             }
             candidate::pin(left, false, resolver, restricted, out, source_for);

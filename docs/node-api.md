@@ -6,6 +6,8 @@ The Node package exposes the same Rust analysis as the CLI. Applications
 receive structured reports directly, without subprocess startup or output
 parsing. Async calls keep CPU-intensive analysis off the JavaScript event loop.
 
+Async `check()` and `analyzeProject()` apply configured `forbidden-calls` callback roots. The package exports `ForbiddenCallCallbackRoot` and `ForbiddenCallCallbackSelector` for configuration authors.
+
 Configured `lint-rule-enforcement` and `forbidden-lint-suppressions` share Biome, legacy ESLint and TypeScript findings across asynchronous `check()` and `analyzeProject()` check reports.
 
 `complexity()` returns per-function McCabe scores for JavaScript, TypeScript, Rust, C# and Swift. The CLI and async `check()` and `analyzeProject()` check reports use the same scores for `complexity` and coverage-based `crap` findings.
@@ -68,6 +70,7 @@ The [Node API reference](../plugins/no-mistakes/skills/no-mistakes/references/do
 contains the CLI mapping, runtime exports, call examples and report fields.
 
 The DynamoDB report from `analyzeDynamodb` (CLI `dynamodb analyze`) lists unverified sends in each file’s optional `unresolvedSendLines` array. These lines do not contribute to `operationsCount`.
+C# and Swift reads use the `csharp` and `swift` language tags. A malformed file carries its own `parseError` alongside results from valid files.
 Go SDK v2 reads, writes, batches and transactions use the same operation fields and carry `language: "go"`. A paginator constructor alone adds no operation.
 Python `boto3` client, session, paginator, and `Table` resource operations carry `language: "python"`.
 

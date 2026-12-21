@@ -11,7 +11,7 @@ pub(crate) mod project_config;
 mod resolve;
 pub(crate) mod runner_config;
 mod standalone;
-mod test_config;
+pub(crate) mod test_config;
 pub(crate) use test_config::playwright::graph_project_options;
 #[cfg(test)]
 mod test_support;

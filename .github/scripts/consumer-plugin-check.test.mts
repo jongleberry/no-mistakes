@@ -327,6 +327,7 @@ test("catalog growth requires pinned abstentions for every new statement", (t) =
   symlinkSync(path.resolve(import.meta.dirname, "../.."), path.join(cwd, "tools"));
   mkdirSync(path.join(consumer, "node_modules/.bin"), { recursive: true });
   symlinkSync(path.join(root, "cli/pinned"), path.join(consumer, "node_modules/.bin/no-mistakes"));
+  symlinkSync(path.join(root, "seed"), path.join(consumer, "node_modules/no-mistakes"));
   for (const name of ["main", "earlier", "shared", "missing", "opaque", "parse"]) {
     const summary = path.join(cwd, name);
     const result = spawnSync("bash", ["-c", step.run], {
@@ -344,6 +345,13 @@ test("catalog growth requires pinned abstentions for every new statement", (t) =
     });
     const accepted = name === "main" || name === "earlier";
     assert.equal(result.status, accepted ? 0 : 1, name + result.stderr);
+    if (name === "main") {
+      assert.ok(result.stdout.includes([
+        "Pinned packages: seed@1.2.3 sprout@1.2.4",
+        "Pinned binary SHA256: ba2603135b189e1ec22b7ab143e7b24c53f729b8ca4e26c5ce1daec76fa01468",
+        "Pinned command: node_modules/.bin/no-mistakes --timeout 0 --lock-timeout 0 check --root . --format json --include-sql-verdicts > ../reports/pinned.json",
+      ].join("\n")), result.stdout);
+    }
     if (accepted) assert.match(readFileSync(summary, "utf8"), /newly resolved by main/);
     else assert.equal(existsSync(summary), false);
   }
@@ -353,8 +361,11 @@ test("consumer diagnostics bound each section and retain the full report on fail
   const steps = workflow.jobs.check.steps;
   const check = steps.find((step) => step.name === "Run no-mistakes check");
   const upload = steps.find((step) => step.name === "Upload consumer check reports");
+  assert.notEqual(check["continue-on-error"], true);
   assert.match(upload.if, /always\(\)/);
+  assert.equal(upload["continue-on-error"], true);
   assert.equal(upload.with.path, "reports/*.json");
+  assert.equal(upload.with["if-no-files-found"], "warn");
   const root = path.join(import.meta.dirname, "fixtures/consumer-check");
   const cwd = mkdtempSync(path.join(os.tmpdir(), "consumer-report-"));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
@@ -367,6 +378,7 @@ test("consumer diagnostics bound each section and retain the full report on fail
   });
   assert.equal(result.status, 1, result.stderr);
   assert.equal(readFileSync(path.join(cwd, "reports/check.json"), "utf8"), report);
+  assert.doesNotMatch(result.stdout, /Pinned /);
   assert.match(result.stdout, /alpha.ts.*…/);
   assert.match(result.stdout, /sample-10.*\n  2 more/);
   assert.doesNotMatch(result.stdout, /sample-11|excluded/);

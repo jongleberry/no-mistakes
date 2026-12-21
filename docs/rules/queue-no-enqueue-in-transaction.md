@@ -264,3 +264,17 @@ import { enqueue } from "@sample/jobs";
 per-item publishes that should use a bulk API.
 
 Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/queue-no-enqueue-in-transaction.md).
+
+## Native transaction callbacks
+
+A configured `TileWorker.perform_async(1)` or `TileJob.perform_later(1)`
+inside a Rails transaction block can race the commit. The same applies to
+a standalone Laravel `Tile::dispatch(1);` inside a transaction closure.
+Moving the call past the callback or using a transactional outbox avoids
+the race. A nested after-commit block and a chained Laravel
+`Tile::dispatch(1)->afterCommit();` produce no finding.
+
+Kafka findings in Go and Rust identify the literal broker configuration
+and topic of a direct submission. Constructing a record or writer alone
+does not submit work. Dynamic destinations and deferred calls stay outside
+the proof.

@@ -1,0 +1,10 @@
+rules:
+  - rule: production-exports-only-used-by-tests
+    scope: repository
+    options:
+      productionRoots:
+        - Sources/CoreLib
+        - Sources/BrokenConsumer
+      testGlobs:
+        - "Tests/**/*.swift"
+      unanalyzable: report

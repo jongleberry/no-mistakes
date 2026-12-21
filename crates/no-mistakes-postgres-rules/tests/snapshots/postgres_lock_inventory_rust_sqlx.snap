@@ -1,0 +1,155 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "rust-sqlx": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/accounts.rs",
+          "line": 3,
+          "message": "new PostgreSQL lock site (for-update, dabdf9a914e116650c20c0a6bfe24062#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "::sqlx::query(\"SELECT id FROM accounts WHERE id = $1 FOR UPDATE\")",
+          "target": "for-update"
+        },
+        {
+          "file": "src/accounts.rs",
+          "line": 6,
+          "message": "PostgreSQL lock site (helper) is missing the configured reason marker; explain why the lock is needed beside the query",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "lock_account_row(db).await?;",
+          "target": "missing-reason-comment"
+        },
+        {
+          "file": "src/accounts.rs",
+          "line": 6,
+          "message": "new PostgreSQL lock site (helper, 719cdaa8f1cd0ad3157e7de469667291#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "lock_account_row(db).await?;",
+          "target": "helper"
+        },
+        {
+          "file": "src/accounts.rs",
+          "line": 7,
+          "message": "PostgreSQL lock site (for-update) is missing the configured reason marker; explain why the lock is needed beside the query",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "::sqlx::query(\"SELECT id FROM ledgers WHERE id = $1 FOR UPDATE\")",
+          "target": "missing-reason-comment"
+        },
+        {
+          "file": "src/accounts.rs",
+          "line": 7,
+          "message": "new PostgreSQL lock site (for-update, 843801d1ecbd469ebf08c120b83ab758#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "::sqlx::query(\"SELECT id FROM ledgers WHERE id = $1 FOR UPDATE\")",
+          "target": "for-update"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-inventory"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "rust-sqlx-clean": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "rust-sqlx-dynamic": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/accounts.rs",
+          "line": 3,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "::sqlx::query(&format!(\"SELECT id FROM {table} WHERE id = $1 FOR UPDATE\"))",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-inventory"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "rust-sqlx-invalid": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-lock-inventory",
+          "file": "src/accounts.rs",
+          "message": "could not analyze Rust SQL: cannot parse string into token stream"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/accounts.rs",
+          "line": 1,
+          "message": "incomplete PostgreSQL lock inventory (Rust source could not be analyzed). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "async fn reserve(db: &::sqlx::PgPool) -> Result<(), ::sqlx::Error> {",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-inventory"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "rust-sqlx-unselected": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

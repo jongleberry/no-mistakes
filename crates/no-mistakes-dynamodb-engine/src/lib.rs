@@ -7,6 +7,7 @@ pub mod facts;
 mod flow_index;
 pub mod go;
 pub mod key_condition;
+pub mod native;
 mod native_retry;
 pub mod python;
 pub mod rust;
@@ -17,7 +18,7 @@ use facts::DynamoFileFacts;
 use rayon::prelude::*;
 use std::path::Path;
 
-/// Extract static DynamoDB facts from a single source file (`ts`/`tsx`/`js`/`jsx`/`mts`/`cts`/`mjs`/`cjs`/`rs`/`go`/`py`).
+/// Extract static DynamoDB facts from a single source file (`ts`/`tsx`/`js`/`jsx`/`mts`/`cts`/`mjs`/`cjs`/`rs`/`go`/`py`/`cs`/`swift`).
 pub fn extract_file_facts(
     path: &Path,
     rel_path: &str,
@@ -25,7 +26,9 @@ pub fn extract_file_facts(
     custom_wrappers: &[String],
 ) -> Option<DynamoFileFacts> {
     let ext = path.extension().and_then(|e| e.to_str())?;
-    if ext == "go" {
+    if let Some(lang) = native::language(path) {
+        Some(native::extract(lang, rel_path, source))
+    } else if ext == "go" {
         let tree = go::syntax::parse(source);
         Some(go::extract(
             rel_path,

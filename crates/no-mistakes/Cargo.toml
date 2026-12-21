@@ -92,13 +92,13 @@ no-mistakes-ts-facts = { workspace = true, features = ["keyset-sql"] }
 no-mistakes-ts-analysis = { workspace = true }
 num_cpus = "1.16"
 # Keep OXC crates aligned; the oxc-dependencies Dependabot group updates them together.
-oxc_allocator = "0.162.0"
-oxc_ast = "0.162.0"
-oxc_ast_visit = "0.162.0"
-oxc_diagnostics = "0.162.0"
-oxc_parser = "0.162.0"
-oxc_span = "0.162.0"
-oxc_syntax = { version = "0.162.0", features = ["to_js_string"] }
+oxc_allocator = "0.163.0"
+oxc_ast = "0.163.0"
+oxc_ast_visit = "0.163.0"
+oxc_diagnostics = "0.163.0"
+oxc_parser = "0.163.0"
+oxc_span = "0.163.0"
+oxc_syntax = { version = "0.163.0", features = ["to_js_string"] }
 proc-macro2 = { version = "1", default-features = false, features = ["span-locations"] }
 percent-encoding = "2.3"
 url = "2.5"
@@ -109,6 +109,7 @@ ruff_python_ast = "0.0.24"
 ruff_python_parser = "0.0.24"
 ruff_text_size = "0.0.24"
 regex = "1"
+regress = "0.12"
 regex-syntax = "0.8"
 quick-xml = "0.42.0"
 roxmltree = "0.21"
@@ -121,7 +122,7 @@ spdx = "0.13.8"
 sqlparser = { version = "0.64", features = ["visitor", "serde"] }
 syn = { version = "3", default-features = false, features = ["parsing", "printing", "full", "visit"] }
 toml = { version = "1.1", default-features = false, features = ["std", "parse", "serde"] }
-tree-sitter = "=0.27.2"
+tree-sitter = "=0.27.3"
 tree-sitter-bash = "=0.25.1"
 tree-sitter-c-sharp = "=0.24.0"
 tree-sitter-dart = "=0.3.0"
@@ -139,7 +140,7 @@ unicode-id-start = "1.4.0"
 wait-timeout = "0.2"
 tempfile = "3"
 # Keep aligned with the OXC group above; its AST/string types are shared.
-oxc_semantic = "0.162.0"
+oxc_semantic = "0.163.0"
 comrak = { version = "1.4.0", default-features = false }
 semver = { version = "1", default-features = false }
 

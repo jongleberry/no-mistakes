@@ -12,6 +12,13 @@ binding-aware call graph rather than text matching, so an imported alias and a
 static namespace member resolve to their canonical target while a shadowed
 global is not mistaken for the global API.
 
+A callback root isolates work triggered by a timer. For example,
+`setTimeout(() => fetch("/updates"), 100)` starts a request when time passes.
+A debounce such as `setTimeout(() => { pending = false; }, 100)` only updates
+state. A request elsewhere in the scheduling function falls outside this root.
+Transitive traversal also catches requests in imported helpers and a timer
+that schedules itself again.
+
 Static destructuring of the global `Bun` object preserves the identity of every
 member. For example, `const { write: save } = Bun` makes `save(...)` a call to
 `Bun.write`. A parameter named `Bun` shadows the global. Its alias can still produce an `unknown call` finding.
@@ -83,3 +90,14 @@ An `arrayIncludes` condition can now report `call(["banned", ...rest])` even
 when the rule ignores unknown arguments. The fixed prefix proves the array
 contains `"banned"`. For `call(["allowed", ...rest])`, the spread leaves
 membership unknown, so the prefix alone cannot prove exclusion.
+
+A module export target can protect a source directory and its submodules.
+For example, a timer callback calling a helper defined under `src/api/client`
+is flagged through an alias, a namespace import or a barrel. A sibling import
+of `./topics` in `src/local` that resolves to a local helper stays clean.
+
+Exact import spellings such as `./topics` still match. Repository paths
+require a trailing `/**` for a directory or a file extension for a single
+file. This keeps the `events` package separate from the `events/**` source
+tree. When a factory creates an exported value, the resolved module still
+identifies its source even without a known function declaration.

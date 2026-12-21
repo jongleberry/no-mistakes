@@ -43,10 +43,11 @@ pub(crate) fn include_providers(
     wrappers: &[String],
     scans: &mut std::collections::BTreeMap<PathBuf, Vec<Vec<String>>>,
 ) {
-    for file in files
-        .iter()
-        .filter(|p| super::language(p) == no_mistakes_dynamodb_engine::facts::DynamoLanguage::TypeScript)
-    {
+    for file in files.iter().filter(|p| {
+        super::is_dynamodb_source(p)
+            && super::prepared::language(p)
+                == no_mistakes_dynamodb_engine::facts::DynamoLanguage::TypeScript
+    }) {
         if scans
             .get(file)
             .is_some_and(|sets| sets.iter().any(|w| w == wrappers))

@@ -47,6 +47,25 @@ projects' include paths (`testDir` and `testMatch` for Playwright).
 `vitest: true` or `playwright: true` includes that merged set, and a named
 list still errors for names present in neither source.
 
+Use a callback root to select the function passed at a zero-based argument
+position. The required `files` glob or list selects scheduling sites. An
+unshadowed global can also be qualified with `window` or `globalThis`.
+
+```yaml
+roots:
+  - callbackOf: { global: setTimeout, argument: 0 }
+    files: web/**
+targets:
+  - global: fetch
+  - global: setTimeout
+traversal: transitive
+```
+
+Pass an inline function, local function binding or imported function. An
+unresolved argument reports `unknown call` at the scheduler unless
+`unknownCalls: ignore` is set. Move requests to an explicit user action
+and keep the timer callback limited to local state.
+
 The executable examples below use a `glob` root so they do not need a runner
 catalog. Catalog roots belong in a repository that already configures
 `tests.vitest` or `tests.playwright`.
@@ -121,10 +140,13 @@ and the visit budget still uses the full occurrence count.
 `file` and `transitive` traversal. `targets` must be non-empty unless
 `unknownCalls: finding` is selected (including the default).
 
-Every selector is a one-key mapping. These are the accepted shapes:
+Most selectors use one key. A callback root requires two sibling keys,
+`callbackOf` and `files`. These are the accepted shapes:
 
 ```yaml
 roots:
+  - callbackOf: { global: setTimeout, argument: 0 }
+    files: web/**
   - file: src/entry.mts
   - module: src/startup.mts
   - function: { file: src/jobs.mts, symbol: runJob }
@@ -525,3 +547,12 @@ repair hint, and emits no definitive findings from the incomplete graph. Use a
 narrower analysis root that omits generated assets or simplify shared receiver
 mutations. Rule include/exclude filters do not remove full-graph evidence.
 See [check prerequisites](../docs/cli/check.md).
+
+For a source tree use `moduleExport: { module: "src/api/client/**", export: "*" }`.
+Only a trailing
+`/**` or a file extension enables repository path matching. Use
+`src/api/client/topics.ts` for one file. Exact import spellings such as
+`./topics` still match. A bare `events` selects the package. Use `events/**`
+to select that repository directory. The graph follows re-exports to
+the defining file. A named export selects the imported name before any local
+alias. Missing relative imports follow `unknownCalls` for module targets.

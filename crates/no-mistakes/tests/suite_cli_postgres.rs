@@ -65,8 +65,12 @@ mod cli_postgres_csharp_swift;
 mod cli_postgres_lock_inventory;
 #[path = "cli_postgres_lock_inventory_lifecycle.rs"]
 mod cli_postgres_lock_inventory_lifecycle;
+#[path = "cli_postgres_lock_inventory_rust_sqlx.rs"]
+mod cli_postgres_lock_inventory_rust_sqlx;
 #[path = "cli_postgres_lock_reason.rs"]
 mod cli_postgres_lock_reason;
+#[path = "cli_postgres_lock_reason_ordering_rust_sqlx.rs"]
+mod cli_postgres_lock_reason_ordering_rust_sqlx;
 #[path = "cli_postgres_python_psycopg.rs"]
 mod cli_postgres_python_psycopg;
 
@@ -77,6 +81,8 @@ mod cli_postgres_snapshot_column_bound_evidence;
 
 #[path = "cli_postgres_rust_sqlx.rs"]
 mod cli_postgres_rust_sqlx;
+#[path = "cli_postgres_rust_sqlx_comments.rs"]
+mod cli_postgres_rust_sqlx_comments;
 #[path = "cli_postgres_snapshot_nested_selection.rs"]
 mod cli_postgres_snapshot_nested_selection;
 

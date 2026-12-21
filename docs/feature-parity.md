@@ -200,6 +200,9 @@ operations (`languages: ["python"]`) and Celery transaction enqueue checks
 (`beginTransactions` with `celery` `delay`/`apply_async`/`send_task`) share
 one request-scoped Python AST parse across CLI `check`, async Node `check()`,
 and `analyzeDynamodb()`.
+Configured inline callbacks also cover Rails Sidekiq and Active Job, Laravel
+dispatch, and direct Go kafka-go and Rust Kafka submissions with literal
+broker and topic identities. These checks leave queue graph extraction unchanged.
 
 TS/JS [`postgres-held-client-imported-calls`](rules/postgres-held-client-imported-calls.md)
 reports a direct pool query or checkout, an awaited external call, and a
@@ -545,7 +548,7 @@ references, extracts lowercase function/method/call references (plus Rust
 `delegate`/members), and supports `symbols --mode signature-impact`. `effects`
 explicitly rejects non-TS/JS entry files.
 Playwright, React, Next.js fetches, and applying every remaining rule family to every language it
-can (beyond the 14 shipped Rust SQLx and 4 shipped Python psycopg PostgreSQL rules, tracked in
+can (beyond the 17 shipped Rust SQLx and 4 shipped Python psycopg PostgreSQL rules, tracked in
 [#8229](https://github.com/jongleberry/no-mistakes/issues/8229)) are later work. Aside from the
 shipped `no-mistakes swift importers|test-targets` CLI (and its N-API / `analyzeProject` bindings),
 no additional per-language CLIs are planned: one `no-mistakes` invocation analyzes every
@@ -1088,15 +1091,17 @@ and `symbols --mode signature-impact` answer from `syn`-backed declarations and
 references (with syntax-masked fallback when a file fails to parse), covering
 lowercase `pub fn`, `pub const`, `pub static`, `pub use`, and `macro_rules!`
 while excluding string literals and doc comments. `Cargo.lock` diffs participate in
-`lockfile diff`. Fourteen PostgreSQL rules (`postgres-bounded-statements`,
+`lockfile diff`. Seventeen PostgreSQL rules (`postgres-bounded-statements`,
 `postgres-explicit-columns`, `postgres-no-offset`,
 `postgres-no-transformed-uuid-predicates`, `postgres-lock-written-rows-only`,
 `postgres-sql-statement-policy`, `postgres-required-predicates`,
 `postgres-sql-shape-policy`, `postgres-grouping-not-aggregation`, `postgres-no-duplicate-keyed-lookups`, `postgres-no-test-state-mutation`,
 `postgres-conflict-ordering`, `postgres-idempotent-insert`,
-and `postgres-require-query-annotation`) are shipped for configured Rust SQLx
+`postgres-require-query-annotation`, `postgres-lock-inventory`,
+`postgres-lock-reason`, and `postgres-lock-ordering`) are shipped for configured Rust SQLx
 executors; remaining PostgreSQL rules over Rust SQL
-(catalog provenance in #8292, identifiers in #8293 and lock analysis in #8294) are later work.
+(catalog provenance in #8292 and identifiers in #8293) are later work. Lock acquisition order
+across awaited helpers is not analyzed; it needs its own cross-helper analysis.
 There is no dedicated `no-mistakes rust` CLI.
 
 | Feature          | TS/JS reference     | Rust equivalent                                                                                                                                                                                                                                                                                                      |
@@ -1109,7 +1114,7 @@ There is no dedicated `no-mistakes rust` CLI.
 | HTTP clients     | `fetch` `http` edge | `reqwest::get` / `reqwest::Client::new().get` static literals; computed URLs are non-edges                                                                                                                                                                                                                           |
 | Queues           | BullMQ              | declined: no Rust job facts; Kafka static topics                                                                                                                                                                                                                                                                     |
 | Lockfile         | npm-family          | `Cargo.lock` name, version, and checksum (`lockfile diff`)                                                                                                                                                                                                                                                           |
-| Checks           | `unique-exports`    | `rust-*` filesystem rules, `coverage-patch`, `complexity`, `crap`, `duplication`, `test-correspondence`, `test-no-live-repository-scan`, `dynamodb-access-safety`, `query-reached-per-item`, and 14 Rust SQLx PostgreSQL rules                                                                                          |
+| Checks           | `unique-exports`    | `rust-*` filesystem rules, `coverage-patch`, `complexity`, `crap`, `duplication`, `test-correspondence`, `test-no-live-repository-scan`, `dynamodb-access-safety`, `query-reached-per-item`, and 17 Rust SQLx PostgreSQL rules                                                                                          |
 
 The Rust fact pass records no language-specific queue jobs. Rust files
 selected by a queue glob are still eligible for the shared Kafka scanner.
@@ -1706,7 +1711,7 @@ directive bans have the same finding locations and targets; C# and Swift syntax
 errors and dynamic `SuppressMessage` `checkId` expressions fail closed in
 `incomplete`.
 
-TS/JS production export consumers can be checked with explicit test/helper scope through [`production-exports-only-used-by-tests`](rules/production-exports-only-used-by-tests.md), available through CLI and async Node check reports. Static named aliases and re-exports preserve symbol ownership; dynamic or unresolved relationships follow the shared uncertainty policy. Exact `platformConsumedExports` entries can declare known platform consumers for selected names in root-relative files; sibling exports retain ordinary analysis. Next.js projects exempt the framework-consumed names on App Router, Pages Router, `proxy`, and `instrumentation-client` files. Identical star-reexport origins stay one symbol, and a tsconfig `paths` pattern match decides alias ownership.
+TS/JS, Rust, C#, and Swift production export consumers can be checked with explicit test/helper scope through [`production-exports-only-used-by-tests`](rules/production-exports-only-used-by-tests.md), available through CLI and async Node check reports. Static named aliases and re-exports preserve symbol ownership; dynamic or unresolved relationships follow the shared uncertainty policy. Exact `platformConsumedExports` entries can declare known platform consumers for selected names in root-relative files; sibling exports retain ordinary analysis. Next.js projects exempt the framework-consumed names on App Router, Pages Router, `proxy`, and `instrumentation-client` files. Identical star-reexport origins stay one symbol, and a tsconfig `paths` pattern match decides alias ownership. Native checks require `Cargo.toml`, `.csproj`, or `Package.swift` manifests, resolve crate/project/target visibility (`pub`/`pub(crate)`, `public`/`internal` with `InternalsVisibleTo`, `public`/`package`/`internal` with `@testable import`), follow `pub use` and Swift `typealias`/`@_exported import` re-exports, exempt native entrypoints (`main`, `#[no_mangle]`, `#[proc_macro*]`, `[ApiController]`, `@main`, `@objc`), and fail closed via `unanalyzable` on syntax errors, missing manifests, or dynamic lookup boundaries.
 
 Low-effort PostgreSQL query annotation also projects the fixed head of an exact trusted local SQL builder through direct `.text` executor reads, with paired `.values` reads, in CLI and asynchronous Node checks. Direct immutable string exports follow one prepared source import.
 
@@ -1850,6 +1855,7 @@ check reports share the same static Oxlint, flat and legacy ESLint, and Biome co
 
 The opt-in [`dynamodb-access-safety`](rules/dynamodb-access-safety.md) rule, [`dynamodb analyze`](cli/dynamodb-analyze.md), and async `analyzeDynamodb()` share static AWS SDK DynamoDB fact extraction and validation across Rust (`aws-sdk-dynamodb`) and TypeScript/JavaScript (`@aws-sdk/client-dynamodb`, `@aws-sdk/lib-dynamodb`) without requiring live AWS credentials.
 
+C# (Amazon.DynamoDBv2) and Swift (AWSDynamoDB) support local Scan, Query and GetItem requests and async Query and Scan pagination. Write, transaction and retry proofs remain outside these read adapters.
 Go SDK v2 support covers direct reads, writes, batches and transactions on local
 clients built with `dynamodb.New` or `NewFromConfig`. Inline input literals
 supply table, index, key condition, filter, limit and consistency facts.

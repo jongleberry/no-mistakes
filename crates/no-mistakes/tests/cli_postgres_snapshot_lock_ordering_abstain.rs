@@ -42,3 +42,31 @@ fn imported_filter_find_check_json_snapshot() {
         &["--include-sql-verdicts"],
     );
 }
+
+#[test]
+fn export_find_check_json_snapshot() {
+    let rule = "postgres-lock-ordering";
+    let cases = [
+        "export-find",
+        "export-find-each",
+        "export-find-shadow",
+        "export-find-write",
+        "export-find-other",
+        "export-find-unknown",
+        "export-find-replaced",
+        "export-find-rows",
+        "export-find-nested",
+    ];
+    assert_saved_fixture_report(
+        "postgres_export_find",
+        &cases.map(|name| {
+            (
+                name,
+                rules_path(rule, "fixture", name),
+                rules_path(rule, "configs", "export-find.yml"),
+            )
+        }),
+        &[],
+        &["--include-sql-verdicts"],
+    );
+}

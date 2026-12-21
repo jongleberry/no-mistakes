@@ -1346,7 +1346,9 @@ test("catalog check options have named public declarations", () => {
 test("dynamodb-access-safety and analyzeDynamodb export named declarations", () => {
   const declarations = readFileSync(join(packageRoot, "dynamodb-types.d.ts"), "utf8");
   assert.ok(
-    declarations.includes('export type DynamoLanguage = "rust" | "typescript" | "go" | "python";'),
+    declarations.includes(
+      'export type DynamoLanguage = "rust" | "typescript" | "go" | "python" | "csharp" | "swift";',
+    ),
   );
   assert.match(declarations, /unresolvedSendLines\?: number\[\];/);
   for (const name of [
@@ -1411,4 +1413,13 @@ test("dynamodb-access-safety and analyzeDynamodb export named declarations", () 
     assert.ok(budgetsTypes.includes(`${field}?: string;`));
     assert.ok(budgetsTypes.includes(`${field}: string | null;`));
   }
+});
+
+test("setup edge details preserve Jest declaration names", () => {
+  const declarations = readFileSync(join(packageRoot, "test-impact-types.d.ts"), "utf8");
+  assert.ok(
+    declarations.includes(
+      'field: "setupFiles" | "setupFilesAfterEnv" | "globalSetup" | "globalTeardown";',
+    ),
+  );
 });

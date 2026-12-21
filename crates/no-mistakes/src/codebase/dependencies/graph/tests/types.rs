@@ -298,10 +298,10 @@ mod tests_types {
     fn node_id_symbol_and_symbol_in_remain_hash_eq_compatible() {
         let interner = PathInterner::new();
         let standalone = NodeId::symbol("src/widget.ts", "Widget");
-        let interned = NodeId::symbol_in(&interner, "src/widget.ts", "Widget");
-        assert_eq!(standalone, interned);
-        assert_eq!(hash_of(&standalone), hash_of(&interned));
-        match (&standalone, &interned) {
+        let symbol_id = NodeId::symbol_in(&interner, "src/widget.ts", "Widget");
+        assert_eq!(standalone, symbol_id);
+        assert_eq!(hash_of(&standalone), hash_of(&symbol_id));
+        match (&standalone, &symbol_id) {
             (NodeId::Symbol { symbol: left, .. }, NodeId::Symbol { symbol: right, .. }) => {
                 assert!(!Arc::ptr_eq(left.as_arc(), right.as_arc()));
                 assert_eq!(left.as_ref(), right.as_ref());

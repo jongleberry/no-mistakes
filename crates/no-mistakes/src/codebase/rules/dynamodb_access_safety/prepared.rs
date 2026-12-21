@@ -23,11 +23,16 @@ pub(super) struct Application<'a> {
 }
 
 pub(crate) fn language(file: &Path) -> DynamoLanguage {
-    match file.extension().and_then(|e| e.to_str()) {
-        Some("go") => DynamoLanguage::Go,
-        Some("py") => DynamoLanguage::Python,
-        Some("rs") => DynamoLanguage::Rust,
-        _ => DynamoLanguage::TypeScript,
+    if let Some(lang) = no_mistakes_dynamodb_engine::native::language(file) {
+        lang
+    } else if file.extension().is_some_and(|e| e == "go") {
+        DynamoLanguage::Go
+    } else if file.extension().is_some_and(|e| e == "py") {
+        DynamoLanguage::Python
+    } else if file.extension().is_some_and(|e| e == "rs") {
+        DynamoLanguage::Rust
+    } else {
+        DynamoLanguage::TypeScript
     }
 }
 
@@ -88,7 +93,9 @@ pub(super) fn applications<'a>(
         let mut projections = Vec::new();
         for (wrappers, consumers) in groups {
             let projection = match language(&file) {
-                DynamoLanguage::Go => Ok(sources.go_dynamo(&file, &rel, &source)),
+                lang @ (DynamoLanguage::Go | DynamoLanguage::CSharp | DynamoLanguage::Swift) => {
+                    Ok(sources.native_dynamo(lang, &file, &rel, &source))
+                }
                 DynamoLanguage::Python => Ok(sources.python_dynamo(&file, &rel, &source)),
                 DynamoLanguage::Rust => Ok(rust.facts(&wrappers, || {
                     if let Some(session) = session {

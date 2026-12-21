@@ -103,3 +103,11 @@ The first line is `{"version":2}`. Each following line holds one resolved
 site or unresolved allowance. The writer sorts both together by key and ends
 the file with a newline. Independent edits can merge without changing commas
 on neighboring records. Edits at the same insertion point can still conflict.
+
+## Rust SQLx
+
+Selected Rust SQLx files get the same inventory as TypeScript: executor lock
+sites, configured helper calls and reason comments. A file the rule cannot
+analyze (a parse error, SQL built at run time, missing facts) is reported as
+unanalyzed by the standalone inventory and by `check` alike, so a silent skip is
+never counted as a clean scan.

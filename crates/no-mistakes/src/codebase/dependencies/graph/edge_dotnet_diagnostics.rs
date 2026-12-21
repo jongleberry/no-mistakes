@@ -1,3 +1,11 @@
+impl DepGraph {
+    pub(crate) fn dotnet_project_diagnostics(
+        &self,
+    ) -> &[crate::codebase::dotnet::DotnetSolutionDiagnostic] {
+        &self.dotnet_project_diagnostics
+    }
+}
+
 fn dotnet_project_diagnostics(
     facts: &crate::codebase::dotnet::DotnetFactMap,
 ) -> Vec<crate::codebase::dotnet::DotnetSolutionDiagnostic> {

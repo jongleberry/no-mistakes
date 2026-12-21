@@ -54,7 +54,8 @@ pub(super) fn check_warnings(
     } else if matches!(
         fact.operation,
         DynamoOpKind::Query | DynamoOpKind::PaginateQuery
-    ) && matches!(fact.filter_expression, StaticValue::Known(_))
+    ) && (matches!(fact.filter_expression, StaticValue::Known(_))
+        || fact.filter_expression_present)
     {
         let index_arg = if fact.index_name_uncertain {
             None

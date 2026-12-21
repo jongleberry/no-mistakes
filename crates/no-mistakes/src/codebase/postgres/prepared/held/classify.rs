@@ -70,16 +70,26 @@ fn classify_local(
 pub(super) fn classify(
     base: &Expr,
     pool: Option<usize>,
+    parameter_count: usize,
     helpers: &BTreeMap<String, LocalHelper>,
     params: &BTreeMap<String, usize>,
     held: &BTreeSet<usize>,
 ) -> Option<Site> {
     let line = base.span().start().line;
-    if pool.is_some_and(|p| held.contains(&p)) {
+    if let Some(id) = pool {
+        // Only distinct parameters are assumed independent. Fresh local IDs
+        // identify bindings, but two factories can return the same pool.
+        let kind = if held.contains(&id) {
+            SiteKind::HeldPoolQuery
+        } else if id >= parameter_count || held.iter().any(|p| *p >= parameter_count) {
+            SiteKind::UnresolvedIdentity
+        } else {
+            return None;
+        };
         return Some(Site {
             line,
             callee: "acquire".into(),
-            kind: SiteKind::HeldPoolQuery,
+            kind,
         });
     }
     let Expr::Call(call) = base else { return None };
@@ -118,4 +128,59 @@ pub(super) fn classify(
         }),
         _ => None,
     }
+}
+
+use super::{acquire, origins, pools, statement};
+
+pub(super) fn local_helpers<'a>(
+    functions: impl Iterator<Item = &'a ItemFn>,
+    origins: &origins::Origins,
+) -> BTreeMap<String, LocalHelper> {
+    let mut helpers = BTreeMap::new();
+    for f in functions {
+        let params = pools(f, &origins.pools);
+        if let Some(index) = f
+            .block
+            .stmts
+            .first()
+            .and_then(statement)
+            .and_then(|(_, e)| acquire(e))
+            .and_then(|p| params.get(&p))
+        {
+            helpers.insert(f.sig.ident.to_string(), LocalHelper::Acquires(*index));
+        } else if is_safe_local_helper(f) {
+            helpers.insert(f.sig.ident.to_string(), LocalHelper::Safe);
+        }
+    }
+    helpers
+}
+
+pub(super) fn takes_owner(expr: &Expr, binding: &str) -> bool {
+    let args = match super::unparen(expr) {
+        Expr::Try(t) => return takes_owner(&t.expr, binding),
+        Expr::Await(a) => return takes_owner(&a.base, binding),
+        Expr::Call(c) => &c.args,
+        Expr::MethodCall(m) if super::owned(&m.receiver).as_deref() == Some(binding) => {
+            return true
+        }
+        Expr::MethodCall(m) => &m.args,
+        _ => return false,
+    };
+    args.iter()
+        .any(|arg| super::owned(arg).as_deref() == Some(binding))
+}
+
+pub(super) fn dropped_owner(expr: &Expr) -> Option<String> {
+    let Expr::Call(call) = expr else { return None };
+    let Expr::Path(path) = &*call.func else {
+        return None;
+    };
+    let parts = path.path.segments.iter().map(|s| s.ident.to_string());
+    if path.path.is_ident("drop")
+        || parts.clone().eq(["mem", "drop"])
+        || parts.eq(["std", "mem", "drop"])
+    {
+        return super::owned(call.args.first()?);
+    }
+    None
 }

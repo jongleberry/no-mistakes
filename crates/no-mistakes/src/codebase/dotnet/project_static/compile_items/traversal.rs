@@ -16,12 +16,14 @@ impl Items<'_> {
         // must change before the property pass records the next SDK import.
         if fresh {
             self.properties.clear();
-            if phase == Phase::Properties {
-                self.props = None;
-                self.targets = None;
-                self.packages = None;
-                self.manage_central_versions = None;
-            }
+        }
+        if phase == Phase::Properties {
+            self.properties.clear();
+            self.props = None;
+            self.targets = None;
+            self.packages = None;
+            self.manage_central_versions = None;
+            self.invalidate_directory_build_paths();
         }
         if phase == Phase::Items {
             self.fallback();
@@ -37,9 +39,13 @@ impl Items<'_> {
         phase: Phase,
     ) {
         for item in document.descendants().filter(Node::is_element) {
+            let scope = super::scope::classify_scope(item);
+            if scope == super::scope::Scope::Disabled {
+                continue;
+            }
             let name = item.tag_name().name();
             let item_uncertainty = uncertainty
-                | if super::scope::uncertain_scope(item) {
+                | if scope == super::scope::Scope::Uncertain {
                     super::CONDITIONAL
                 } else {
                     0
@@ -63,13 +69,16 @@ impl Items<'_> {
                 })
             {
                 if name.eq_ignore_ascii_case("Compile") {
-                    self.compile_operations += 1;
+                    self.item_operations += 1;
                     self.compile(item, item_uncertainty);
                 } else if name.eq_ignore_ascii_case("PackageReference") {
+                    self.item_operations += 1;
                     self.package_reference(item, item_uncertainty);
                 } else if name.eq_ignore_ascii_case("GlobalPackageReference") {
+                    self.item_operations += 1;
                     self.global_package_reference(item, item_uncertainty);
                 } else if name.eq_ignore_ascii_case("ProjectReference") {
+                    self.item_operations += 1;
                     self.project_reference(item, base, item_uncertainty);
                 }
             }
@@ -98,7 +107,7 @@ impl Items<'_> {
                 if !upgrading {
                     return;
                 }
-                let unchanged = self.compile_operations == previous.compile_operations
+                let unchanged = self.item_operations == previous.item_operations
                     && self.setting_operations == previous.setting_operations;
                 uncertainty = if unchanged { uncertainty } else { POSITIONAL };
             }
@@ -113,7 +122,7 @@ impl Items<'_> {
             path.clone(),
             Visit {
                 uncertainty,
-                compile_operations: self.compile_operations,
+                item_operations: self.item_operations,
                 setting_operations: self.setting_operations,
                 items_applied,
             },
@@ -144,7 +153,7 @@ impl Items<'_> {
             );
         }
         if let Some(visit) = self.seen.get_mut(&path) {
-            visit.compile_operations = self.compile_operations;
+            visit.item_operations = self.item_operations;
             visit.setting_operations = self.setting_operations;
             if phase == Phase::Items {
                 visit.items_applied = true;
@@ -183,3 +192,7 @@ impl Items<'_> {
         *switch = value.filter(|_| !uncertain || *switch == value);
     }
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+#[path = "traversal_tests.rs"]
+mod tests;

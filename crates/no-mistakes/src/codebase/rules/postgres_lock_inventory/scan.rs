@@ -24,6 +24,7 @@ pub(super) fn collect(
             let row = match options.classify_file(root, path, &sql)? {
                 LockScanTarget::Sql => native(options, path, sources, facts),
                 LockScanTarget::TypeScript => typescript(options, path, sources, facts),
+                LockScanTarget::Rust => super::rust::scan(options, path, sources, facts),
             };
             Some(row.map(|row| (relative_slash_path(root, path), row)))
         })

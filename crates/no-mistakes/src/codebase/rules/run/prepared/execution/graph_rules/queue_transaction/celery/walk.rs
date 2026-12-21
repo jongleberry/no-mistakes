@@ -1,10 +1,10 @@
-use super::bindings::{self as b, Binding, Scope};
-use super::calls::find_calls;
+use super::bindings::{self as b, Scope};
+use super::calls::{find_calls, FindingKind};
 use no_mistakes_dynamodb_engine::python::bindings::{hide_params, hide_target};
 use no_mistakes_rules_queues::queue_no_enqueue_in_transaction::options::Targets;
 use ruff_python_ast::{ExceptHandler, Expr, ModModule, Stmt};
 
-pub(super) type Violation = (usize, &'static str, Option<String>);
+pub(super) type Violation = (usize, &'static str, FindingKind);
 
 pub(super) fn violations(
     module: &ModModule,
@@ -14,6 +14,8 @@ pub(super) fn violations(
     let mut walker = Walker {
         source,
         targets,
+        module_scope: super::scope::collect_module_scope(&module.body, targets),
+        in_function: false,
         out: Vec::new(),
     };
     walker.stmts(&module.body, &mut Scope::new(), false);
@@ -25,6 +27,8 @@ pub(super) fn violations(
 struct Walker<'a, 'b> {
     source: &'a str,
     targets: &'a Targets<'b>,
+    module_scope: Scope,
+    in_function: bool,
     out: Vec<Violation>,
 }
 
@@ -66,33 +70,19 @@ impl Walker<'_, '_> {
     }
 
     fn visit_binding_stmt(&mut self, stmt: &Stmt, scope: &mut Scope, in_tx: bool) {
-        let maybe_expr = |w: &mut Self, expr: &Expr, s: &Scope| {
-            if in_tx {
-                w.expr(expr, s);
+        if in_tx {
+            match stmt {
+                Stmt::Assign(node) => self.expr(&node.value, scope),
+                Stmt::AnnAssign(node) => {
+                    if let Some(val) = &node.value {
+                        self.expr(val, scope);
+                    }
+                }
+                Stmt::AugAssign(node) => self.expr(&node.value, scope),
+                _ => {}
             }
-        };
-        match stmt {
-            Stmt::Assign(node) => {
-                maybe_expr(self, &node.value, scope);
-                let bound = b::resolve_expr(&node.value, scope);
-                node.targets
-                    .iter()
-                    .for_each(|t| b::assign(t, bound.clone(), scope));
-            }
-            Stmt::AnnAssign(node) => {
-                let bound = node.value.as_ref().and_then(|val| {
-                    maybe_expr(self, val, scope);
-                    b::resolve_expr(val, scope)
-                });
-                b::assign(&node.target, bound, scope);
-            }
-            Stmt::AugAssign(node) => {
-                maybe_expr(self, &node.value, scope);
-                hide_target(&node.target, scope);
-            }
-            Stmt::Delete(node) => node.targets.iter().for_each(|t| hide_target(t, scope)),
-            _ => {}
         }
+        super::scope::apply_binding(stmt, scope);
     }
 
     fn visit_for(&mut self, node: &ruff_python_ast::StmtFor, scope: &mut Scope, in_tx: bool) {
@@ -128,7 +118,7 @@ impl Walker<'_, '_> {
         scope: &mut Scope,
         in_tx: bool,
     ) {
-        let task_name = b::task_decorator_name(&node.decorator_list, &node.name, scope);
+        let task_binding = b::task_decorator_binding(&node.decorator_list, &node.name, scope);
         if in_tx {
             node.decorator_list
                 .iter()
@@ -138,29 +128,35 @@ impl Walker<'_, '_> {
                 .decorator_list
                 .iter()
                 .any(|d| b::is_tx_boundary(&d.expression, scope, self.targets));
-            let mut inner = scope.clone();
+            let mut inner = if self.in_function {
+                scope.clone()
+            } else {
+                self.module_scope.clone()
+            };
             hide_params(&node.parameters, &mut inner);
+            let prev_fn = self.in_function;
+            self.in_function = true;
             self.stmts(&node.body, &mut inner, tx);
+            self.in_function = prev_fn;
         }
         scope.remove(node.name.as_str());
-        if let Some(name) = task_name {
-            scope.insert(node.name.to_string(), Binding::Task(name));
+        if let Some(binding) = task_binding {
+            scope.insert(node.name.to_string(), binding);
         }
     }
 
     fn visit_with(&mut self, node: &ruff_python_ast::StmtWith, scope: &mut Scope, in_tx: bool) {
-        let mut inner = scope.clone();
         let mut enters_tx = in_tx;
         for item in &node.items {
-            if in_tx {
-                self.expr(&item.context_expr, &inner);
+            if enters_tx {
+                self.expr(&item.context_expr, scope);
             }
-            enters_tx |= b::is_tx_boundary(&item.context_expr, &inner, self.targets);
+            enters_tx |= b::is_tx_boundary(&item.context_expr, scope, self.targets);
             if let Some(var) = &item.optional_vars {
-                hide_target(var, &mut inner);
+                hide_target(var, scope);
             }
         }
-        self.stmts(&node.body, &mut inner, enters_tx);
+        self.stmts(&node.body, scope, enters_tx);
     }
 
     fn visit_if(&mut self, node: &ruff_python_ast::StmtIf, scope: &mut Scope, in_tx: bool) {

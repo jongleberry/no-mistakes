@@ -18,3 +18,9 @@ tests:
         project: apps/DynamicOverride/DynamicOverride.csproj
       default_project:
         project: apps/DefaultProject/DefaultProject.csproj
+      skipped_after_override:
+        project: apps/SkippedAfterOverride/SkippedAfterOverride.csproj
+      disabled_after_override:
+        project: apps/DisabledAfterOverride/DisabledAfterOverride.csproj
+      conditional_after_override:
+        project: apps/ConditionalAfterOverride/ConditionalAfterOverride.csproj

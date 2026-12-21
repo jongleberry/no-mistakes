@@ -77,3 +77,35 @@ fn analyze_dynamodb_python_operations() {
         "{file}"
     );
 }
+
+#[test]
+fn analyze_dynamodb_native_reads() {
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/dynamodb-access-safety/fixture/native");
+    let raw = serde_json::json!({ "root": root }).to_string();
+    let out = analyze_dynamodb_json_impl(crate::options::test_json_arg(raw)).unwrap();
+    let report: serde_json::Value = serde_json::from_str(&out).unwrap();
+    assert_eq!(report["operationsCount"], 12);
+    let files = report["files"].as_array().unwrap();
+    assert_eq!(files.len(), 5);
+    for file in &files[..2] {
+        assert!(file["parseError"].is_string());
+    }
+    for (file, lang) in files[2..4].iter().zip(["csharp", "swift"]) {
+        assert_eq!(file["language"], lang);
+        let ops = &file["operations"];
+        assert_eq!(ops[0]["limit"]["value"], 4);
+        assert_eq!(ops[3]["indexName"]["value"], "missing");
+        assert_eq!(ops[4]["table"]["status"], "unknown");
+        assert_eq!(
+            ops[2]["pagination"] == "unboundedPaginator",
+            lang == "swift"
+        );
+        assert_eq!(
+            ops[5]["pagination"] == "unboundedPaginator",
+            lang == "csharp"
+        );
+        assert!(!file["unresolvedSendLines"].as_array().unwrap().is_empty());
+    }
+    assert_eq!(files[4]["unresolvedSendLines"], serde_json::json!([7]));
+}

@@ -60,6 +60,7 @@ pub(super) fn assemble(
             .iter()
             .map(|comment| (comment.span.start, comment.span.end))
             .collect(),
+        rust: None,
         fragments,
         fragment_variants: collected.fragment_variants,
         fragment_sites: collected.fragment_sites,

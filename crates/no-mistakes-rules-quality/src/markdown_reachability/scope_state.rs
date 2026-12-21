@@ -100,17 +100,17 @@ fn traversal_seeds(
     exclude_roots: &GlobMatcher,
 ) -> (Vec<PathBuf>, usize, usize) {
     let mut seeds = Vec::new();
-    let mut named = 0usize;
+    let mut named_count = 0usize;
     for path in graph.keys() {
         if !is_named(path, names) {
             continue;
         }
-        named += 1;
+        named_count += 1;
         if excludes_root(root, path, exclude_roots) {
             continue;
         }
         seeds.push(path.clone());
     }
     let kept = seeds.len();
-    (seeds, named, kept)
+    (seeds, named_count, kept)
 }

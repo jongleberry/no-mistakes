@@ -291,3 +291,17 @@ supplies `reasonCategory` (`ux` or `order`) and the optional upstream name
 Counts include incomplete declarations. Enable `postgres-lock-reason` to
 validate them. The inventory uses line proximity, so review nearby statements
 that share a marker window.
+
+## Rust SQLx files
+
+When `importSpecifier: sqlx`, executors and `include` select a `.rs` file, lock
+sites (`FOR UPDATE`, advisory locks), configured `helpers` and
+`requireReasonComment` markers are inventoried like TypeScript. Helpers match a
+direct call (`lock_row(db)`, `ledger::lock_row(db)`) or a method call
+(`db.lock_row()`) by terminal name; calls inside macro bodies are not seen.
+Reason markers are `//` or `/* */` comments; `///` doc comments never match.
+
+A selected file that cannot be analyzed is reported in `unanalyzed` and
+`failedScans`, never skipped: `Rust source could not be analyzed` (parse error or
+facts not prepared, e.g. `effort: low`) or `executor SQL could not be resolved`
+(dynamic SQL). Narrow `include`/`exclude` to silence a path.

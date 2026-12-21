@@ -83,11 +83,17 @@ pub fn has_kwargs_unpack(call: &ExprCall) -> bool {
     call.arguments.keywords.iter().any(|kw| kw.arg.is_none())
 }
 
-pub fn is_dynamodb_kwarg(call: &ExprCall) -> bool {
+pub fn is_dynamodb_kwarg(method: &str, call: &ExprCall) -> bool {
+    let method_kwarg = match method {
+        "get_item" | "update_item" | "delete_item" => Some("Key"),
+        "put_item" => Some("Item"),
+        _ => None,
+    };
     call.arguments.keywords.iter().any(|kw| {
-        kw.arg
-            .as_ref()
-            .is_some_and(|id| DYNAMO_KWARGS.contains(&id.as_str()))
+        kw.arg.as_ref().is_some_and(|id| {
+            let name = id.as_str();
+            DYNAMO_KWARGS.contains(&name) || method_kwarg == Some(name)
+        })
     })
 }
 

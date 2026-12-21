@@ -95,14 +95,14 @@ impl Scanner<'_> {
             return false;
         };
         let mut explained = FxHashSet::default();
-        let mut explainer = Explainer {
+        let mut explanation = Explainer {
             param,
             ids: self.ids,
             explained: &mut explained,
         };
         match body {
-            Body::Function(body) => explainer.visit_function_body(body),
-            Body::Arrow(arrow) => explainer.visit_arrow_function_expression(arrow),
+            Body::Function(body) => explanation.visit_function_body(body),
+            Body::Arrow(arrow) => explanation.visit_arrow_function_expression(arrow),
         }
         binding
             .references

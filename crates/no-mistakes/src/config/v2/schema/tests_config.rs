@@ -122,6 +122,10 @@ pub struct SwiftConfig {
     /// Literal argv for one declared package. Omitted packages stay `swift test`.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub base_commands: BTreeMap<String, Vec<String>>,
+    /// Swift toolchain version (e.g. `6.0` or `5.10.1`) used to select
+    /// `Package@swift-X[.Y[.Z]].swift` manifests the same way SwiftPM does.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub toolchain_version: Option<String>,
 }
 
 impl SwiftConfig {

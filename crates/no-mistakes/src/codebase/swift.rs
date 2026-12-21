@@ -1,3 +1,4 @@
+pub(crate) mod imports;
 mod manifest;
 mod manifest_files;
 mod resolved;
@@ -6,7 +7,9 @@ mod source;
 mod target_membership;
 mod types;
 pub(crate) use manifest_files::{
-    is_swift_manifest_file, is_swift_manifest_name, visible_package_manifests,
+    is_swift_manifest_file, is_swift_manifest_name, is_versioned_swift_manifest,
+    select_primary_manifest, select_primary_manifest_on_disk, visible_package_manifests,
+    SwiftToolchainVersion,
 };
 use target_membership::target_index;
 pub(crate) use types::{SwiftFactMap, SwiftFileFacts, SwiftPackageFacts, SwiftTargetFacts};
@@ -15,7 +18,7 @@ use crate::codebase::ts_source::SourceStore;
 use crate::invocation::check_timeout;
 use no_mistakes_invocation::RepoPath;
 use rayon::prelude::*;
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 
 pub(crate) use manifest::{
@@ -29,29 +32,30 @@ pub(crate) use resolved::{diff_resolved_pins, parse_resolved_pins, SwiftResolved
 pub(crate) use source::http::extract_routes_from_tree;
 use source::parse_swift_file_with_sources;
 
-pub(crate) fn collect_swift_facts(
+pub(crate) fn collect_swift_facts_with_toolchain(
     root: &Path,
     all_files: &[PathBuf],
     packages: &[String],
-) -> SwiftFactMap {
-    collect_swift_facts_with_sources(root, all_files, packages, None)
-}
-
-pub(crate) fn collect_swift_facts_with_sources(
-    root: &Path,
-    all_files: &[PathBuf],
-    packages: &[String],
+    toolchain_version: Option<&str>,
     sources: Option<&SourceStore>,
 ) -> SwiftFactMap {
-    collect_projected_swift_facts(root, all_files, packages, sources, |_, _, _| {})
+    collect_projected_swift_facts_with_toolchain(
+        root,
+        all_files,
+        packages,
+        toolchain_version,
+        sources,
+        |_, _, _| {},
+    )
 }
 
 pub(crate) type SwiftOwners = HashMap<PathBuf, (String, bool)>;
 
-pub(crate) fn collect_projected_swift_facts(
+pub(crate) fn collect_projected_swift_facts_with_toolchain(
     root: &Path,
     all_files: &[PathBuf],
     packages: &[String],
+    toolchain_version: Option<&str>,
     sources: Option<&SourceStore>,
     project: impl FnOnce(&mut [SwiftPackageFacts], &[PathBuf], &mut SwiftOwners),
 ) -> SwiftFactMap {
@@ -60,13 +64,27 @@ pub(crate) fn collect_projected_swift_facts(
     if packages.is_empty() {
         return SwiftFactMap::default();
     }
+    let parsed_version = toolchain_version.and_then(|v| SwiftToolchainVersion::parse(v).ok());
+    let mut unread_manifests = BTreeSet::new();
     let mut package_facts: Vec<SwiftPackageFacts> = packages
         .iter()
         .take_while(|_| check_timeout().is_ok())
-        .filter_map(|package| parse_package(root, package, all_files, sources))
+        .filter_map(|p| {
+            parse_package(
+                root,
+                p,
+                all_files,
+                parsed_version,
+                sources,
+                &mut unread_manifests,
+            )
+        })
         .collect();
     if package_facts.is_empty() {
-        return SwiftFactMap::default();
+        return SwiftFactMap {
+            unread_files: unread_manifests,
+            ..Default::default()
+        };
     }
     let swift_files: Vec<PathBuf> = all_files
         .iter()
@@ -97,6 +115,7 @@ pub(crate) fn collect_projected_swift_facts(
 
     let mut facts = SwiftFactMap {
         packages: package_facts,
+        unread_files: unread_manifests,
         ..Default::default()
     };
     for (path, file) in parsed.into_iter().take_while(|_| check_timeout().is_ok()) {
@@ -128,13 +147,24 @@ fn parse_package(
     root: &Path,
     package: &str,
     all_files: &[PathBuf],
+    toolchain_version: Option<SwiftToolchainVersion>,
     sources: Option<&SourceStore>,
+    unread_files: &mut BTreeSet<PathBuf>,
 ) -> Option<SwiftPackageFacts> {
     let package_root = RepoPath::resolve_os_path(root, package.trim_end_matches(['/', '\\']));
     let manifest_paths = manifest_files::discover_manifest_paths(&package_root, all_files);
-    let manifest = manifest_files::select_primary_manifest(&package_root, &manifest_paths)
-        .unwrap_or_else(|| package_root.join("Package.swift"));
-    let source = SourceStore::read_optional(sources, &manifest)?;
+    let manifest = manifest_files::resolve_package_manifest(
+        &package_root,
+        &manifest_paths,
+        toolchain_version,
+        sources,
+    )?;
+    let Some(source) = SourceStore::read_optional(sources, &manifest) else {
+        if manifest_paths.contains(&manifest) {
+            unread_files.insert(manifest);
+        }
+        return None;
+    };
     let norm = crate::codebase::ts_resolver::normalize_path;
     let targets = parse_manifest_targets(&source)
         .into_iter()

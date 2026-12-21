@@ -1,0 +1,7 @@
+version: 2
+tests:
+  swift:
+    packages:
+      - .
+      - LocalHelper
+    toolchainVersion: "6.0.1"

@@ -50,7 +50,7 @@ pub(super) fn configure(
     entries.into_iter().map(|(_, project)| project).collect()
 }
 
-use crate::codebase::swift::{collect_projected_swift_facts, SwiftOwners};
+use crate::codebase::swift::{collect_projected_swift_facts_with_toolchain, SwiftOwners};
 use std::path::PathBuf;
 
 fn belongs(file: &Path, package: &SwiftPackageFacts, packages: &[SwiftPackageFacts]) -> bool {
@@ -70,10 +70,11 @@ pub(crate) fn collect_plan_facts(
     config: &super::NoMistakesConfig,
     sources: Option<&crate::codebase::ts_source::SourceStore>,
 ) -> SwiftFactMap {
-    collect_projected_swift_facts(
+    collect_projected_swift_facts_with_toolchain(
         root,
         files,
         &config.tests.swift.packages,
+        config.tests.swift.toolchain_version.as_deref(),
         sources,
         |packages, files, owners| {
             project_owners(root, config, packages, files, owners);

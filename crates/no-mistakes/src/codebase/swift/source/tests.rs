@@ -14,7 +14,6 @@ fn swift_interpolation_preserves_following_endpoint_and_skips_comments() {
 
 #[test]
 fn compiled_patterns_and_keyword_table_are_reused() {
-    assert!(std::ptr::eq(swift_import_regex(), swift_import_regex()));
     assert!(std::ptr::eq(
         swift_declaration_regex(),
         swift_declaration_regex()

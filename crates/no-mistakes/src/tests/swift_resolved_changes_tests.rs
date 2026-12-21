@@ -317,3 +317,29 @@ fn missing_baseline_uses_environment_fallback_policy_without_causal_selection() 
         .iter()
         .any(|warning| warning.r#type == "swift-resolved-no-baseline"));
 }
+
+#[test]
+fn versioned_only_package_resolved_change_seeds_active_versioned_manifest() {
+    let base = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/swift-versioned-manifests");
+    let fixture = materialize_saved_fixture(&base.join("versioned-only"));
+    let root = fixture.path().canonicalize().unwrap();
+    git_init(&root);
+    git_commit_all(&root, "base");
+    std::fs::copy(
+        base.join("configs/resolved-changed.json"),
+        root.join("Package.resolved"),
+    )
+    .unwrap();
+    let plan = crate::tests::plan::generate_plan(&plan_args(
+        &root,
+        root.join("Package.resolved"),
+        Some("HEAD"),
+        false,
+    ))
+    .unwrap();
+    assert!(!plan.fallback_triggered, "{plan:#?}");
+    assert!(plan.warnings.is_empty(), "{plan:#?}");
+    assert_eq!(dependency_group(&plan), ["Tests/OnlyTests/OnlyTests.swift"]);
+    assert_dependency_causality(&plan, "Package.resolved");
+}

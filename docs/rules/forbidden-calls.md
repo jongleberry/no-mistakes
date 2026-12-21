@@ -90,3 +90,8 @@ An `arrayIncludes` condition can now report `call(["banned", ...rest])` even
 when the rule ignores unknown arguments. The fixed prefix proves the array
 contains `"banned"`. For `call(["allowed", ...rest])`, the spread leaves
 membership unknown, so the prefix alone cannot prove exclusion.
+
+A module export target can protect a source directory and its submodules.
+For example, a timer callback calling a helper defined under `src/api/client`
+is flagged through an alias, a namespace import or a barrel. A sibling import
+of `./topics` in `src/local` that resolves to a local helper stays clean.

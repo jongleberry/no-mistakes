@@ -71,7 +71,7 @@ fn target_label(
             _ => {}
         }
     }
-    ((site.has_unknown_target() || opaque_external_member)
+    ((site.has_unknown_target() || opaque_external_member || unresolved_import(site, targets))
         && unknown_calls == &UnknownCalls::Finding)
         .then(|| "unknown call".to_string())
 }
@@ -94,9 +94,7 @@ fn target_matches(root: &Path, selector: &Target, site: &ResolvedCallSite) -> bo
             KnownCallTargetRef::Global { name } if name == selector.global),
         Target::Exact(_) => false,
         Target::Terminal(selector) => terminal_name(candidate.target) == selector.terminal,
-        Target::ModuleExport(selector) => matches!(candidate.target,
-            KnownCallTargetRef::ModuleExport { specifier, export_path, .. }
-                if specifier == selector.module_export.module && export_path == selector.module_export.export),
+        Target::ModuleExport(selector) => module_matches(root, &selector.module_export, candidate.target),
         Target::Function(selector) => {
             let expected_file = crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(root, Path::new(&selector.function.file)));
             match candidate.target {
@@ -108,6 +106,30 @@ fn target_matches(root: &Path, selector: &Target, site: &ResolvedCallSite) -> bo
         }
     })
 }
+fn module_matches(root: &Path, selector: &super::config::ModuleExportSelector, target: KnownCallTargetRef<'_>) -> bool {
+    let KnownCallTargetRef::ModuleExport { specifier, export_path, repository_target, .. } = target else {
+        return false;
+    };
+    if selector.export != "*" && selector.export != export_path {
+        return false;
+    }
+    let module = selector.module.as_str();
+    let Some((file, _)) = repository_target else {
+        return specifier == module;
+    };
+    let path = module.strip_suffix("/**").unwrap_or(module);
+    file.strip_prefix(root).is_ok_and(|relative| relative.starts_with(path))
+}
+
+// Missing relative modules retain an import identity like external packages,
+// but cannot establish whether the binding belongs to a selected source tree.
+fn unresolved_import(site: &ResolvedCallSite, targets: &[Target]) -> bool {
+    targets.iter().any(|target| matches!(target, Target::ModuleExport(_)))
+        && site.targets().any(|candidate| matches!(candidate.target,
+            KnownCallTargetRef::ModuleExport { specifier, repository_target: None, .. }
+                if specifier.starts_with("./") || specifier.starts_with("../")))
+}
+
 fn terminal_name(target: KnownCallTargetRef<'_>) -> &str {
     match target {
         KnownCallTargetRef::Global { name } => name.rsplit('.').next().unwrap_or(name),

@@ -431,3 +431,15 @@ fn forbidden_calls_cache_harness_json_matches_snapshot() {
         )],
     );
 }
+
+#[test]
+fn forbidden_calls_resolved_modules_json_matches_snapshot() {
+    let fixture = root("resolved-modules");
+    assert_saved_fixture(
+        "forbidden_calls_resolved_modules",
+        &[
+            ("tree", fixture.clone(), fixture.join(".no-mistakes.yml")),
+            ("named", fixture.clone(), fixture.join("named.yml")),
+        ],
+    );
+}

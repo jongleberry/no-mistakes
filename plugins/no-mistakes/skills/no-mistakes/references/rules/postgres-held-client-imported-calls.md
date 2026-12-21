@@ -423,10 +423,14 @@ fail the check on stale entries.
 
 Include the Rust source in the rule scope. For a parameter typed as
 `&sqlx::PgPool`, reuse the acquired connection or drop the owner before
-awaiting another acquisition. List external crate names under
+awaiting another acquisition, including wildcard bindings such as
+`let _ = pool.acquire().await?`. List external crate names under
 `externalModules`. The Rust projection inspects top-level statements
 and same-file functions whose first statement awaits acquisition.
-Nested control flow and cross-file helpers are outside this projection.
+Awaited calls to imported, re-exported, or path-qualified helpers that pass
+a held pool are reported as `unanalyzable` through the rule's `unanalyzable`
+policy instead of being skipped silently. Nested control flow remains outside
+this projection.
 
 Use `sqlx::PgPool`, `sqlx::postgres::PgPool` or an explicit file-level
 import of either type, including an alias. Release the owner with

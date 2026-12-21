@@ -177,6 +177,7 @@ pub(crate) fn collect_with_postgres(
         postgres_file,
         sql_source_prerequisites: Default::default(),
         server_route_client_boundary,
+        server_route_client_boundary_error: None,
         playwright,
         playwright_test_flow,
         playwright_fetch,

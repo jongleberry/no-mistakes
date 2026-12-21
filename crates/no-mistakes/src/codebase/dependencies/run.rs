@@ -4,6 +4,19 @@ pub fn run(args: TraverseArgs, direction: Direction) -> Result<()> {
     let mut timings = crate::codebase::timing::PhaseTimings::start();
 
     let result = collect_and_filter_entries(&args, direction, &cwd_early, &mut timings)?;
+    for diagnostic in &result.diagnostics {
+        if diagnostic.kind
+            == crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnanalyzableGoSource
+        {
+            if let Some(file) = &diagnostic.file {
+                crate::diagnostics::print_stderr(format_args!(
+                    "warning: {}: {}. Go interface dependencies may be incomplete.",
+                    file.display(),
+                    diagnostic.detail
+                ));
+            }
+        }
+    }
     let output_result = output_results(&args, &result);
 
     timings.mark("output");

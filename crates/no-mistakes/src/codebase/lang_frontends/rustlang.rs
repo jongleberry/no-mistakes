@@ -33,6 +33,12 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use workspace_edges::{apply_workspace_facts, resolve_file_location};
 
+pub(crate) fn extract_rust_routes_from_file(
+    parsed: &syn::File,
+) -> Vec<super::http_evidence::NativeRouteFact> {
+    http::extract_from_file(parsed)
+}
+
 pub(crate) fn collect_rust_facts(
     root: &Path,
     all_files: &[PathBuf],
@@ -151,6 +157,7 @@ fn parse_rust_file(
     };
     Some((
         LangFileFacts {
+            go_types: None,
             path: path.to_path_buf(),
             package,
             module,

@@ -36,6 +36,7 @@ pub use view_key::{has_reportable_shape, visible_key};
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Offender {
     pub complete_set_input: bool,
+    pub(super) staged_key: bool,
     /// The catalog's name for the table.
     pub table: String,
     pub object: CatalogObjectRef,

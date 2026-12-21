@@ -1,0 +1,197 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "broken": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "rust-api/src/routes/file_suppressed.rs",
+          "line": 1,
+          "message": "directive for `server-route-client-boundary` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-file server-route-client-boundary",
+          "target": "server-route-client-boundary"
+        },
+        {
+          "file": "rust-api/src/routes/suppressed.rs",
+          "line": 2,
+          "message": "directive for `server-route-client-boundary` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line server-route-client-boundary",
+          "target": "server-route-client-boundary"
+        }
+      ],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "server-route-client-boundary",
+          "file": "dotnet-api/BrokenRoutes/Broken.cs",
+          "message": "failed to parse C# source: syntax error"
+        },
+        {
+          "consumer": "server-route-client-boundary",
+          "file": "rust-api/src/broken_routes/broken.rs",
+          "message": "failed to parse Rust source: cannot parse string into token stream"
+        },
+        {
+          "consumer": "server-route-client-boundary",
+          "file": "swift-api/Sources/Api/BrokenRoutes/Broken.swift",
+          "message": "failed to parse Swift source: syntax error"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "dotnet-api/BrokenRoutes/Broken.cs",
+          "line": 1,
+          "message": "cannot verify server-route-client-boundary: failed to parse C# source: syntax error; repair source syntax so this check can verify the file",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "namespace Api.BrokenRoutes;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "rust-api/src/broken_routes/broken.rs",
+          "line": 1,
+          "message": "cannot verify server-route-client-boundary: failed to parse Rust source: cannot parse string into token stream; repair source syntax so this check can verify the file",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "pub fn broken( {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "swift-api/Sources/Api/BrokenRoutes/Broken.swift",
+          "line": 1,
+          "message": "cannot verify server-route-client-boundary: failed to parse Swift source: syntax error; repair source syntax so this check can verify the file",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "func broken( {",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "server-route-client-boundary"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "default": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "dotnet-api/Routes/OrdersClient.cs",
+          "line": 13,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "await _http.GetAsync($\"/api/orders/{id}\");"
+        },
+        {
+          "file": "dotnet-api/Routes/OrdersClient.cs",
+          "line": 14,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "var req = new HttpRequestMessage(HttpMethod.Post, path);"
+        },
+        {
+          "file": "dotnet-api/Routes/OrdersClient.cs",
+          "line": 15,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "await _http.SendAsync(req);"
+        },
+        {
+          "file": "rust-api/src/mixed/client.rs",
+          "line": 3,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "let _ = client.post(url).send().await;"
+        },
+        {
+          "file": "rust-api/src/routes/client.rs",
+          "line": 5,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "let _ = client.get(&url).send().await;"
+        },
+        {
+          "file": "rust-api/src/routes/client.rs",
+          "line": 6,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "let _ = reqwest::get(\"/api/users\").await;"
+        },
+        {
+          "file": "rust-api/src/routes/ts_helper.ts",
+          "line": 4,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "return axios.get('/api/users');"
+        },
+        {
+          "file": "swift-api/Sources/Api/Routes/ItemsClient.swift",
+          "line": 4,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "_ = try await URLSession.shared.data(from: url)"
+        },
+        {
+          "file": "swift-api/Sources/Api/Routes/ItemsClient.swift",
+          "line": 5,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "_ = AF.request(endpoint)"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "server-route-client-boundary"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "opt_out": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "rust-api/src/routes/file_suppressed.rs",
+          "line": 1,
+          "message": "directive for `server-route-client-boundary` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-file server-route-client-boundary",
+          "target": "server-route-client-boundary"
+        },
+        {
+          "file": "rust-api/src/routes/suppressed.rs",
+          "line": 2,
+          "message": "directive for `server-route-client-boundary` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line server-route-client-boundary",
+          "target": "server-route-client-boundary"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

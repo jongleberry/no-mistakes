@@ -140,6 +140,7 @@ fn standard_relationship_edges() -> std::collections::HashSet<EdgeKind> {
         EdgeKind::PythonReference,
         EdgeKind::GoImport,
         EdgeKind::GoReference,
+        EdgeKind::GoImplements,
         EdgeKind::RustUse,
         EdgeKind::RustMod,
         EdgeKind::RustPackage,

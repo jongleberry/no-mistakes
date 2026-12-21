@@ -62,6 +62,10 @@ impl CheckFactPlan {
             Arc::make_mut(&mut self.lint_suppression_paths)
                 .extend(other.lint_suppression_paths.iter().cloned());
         }
+        if !other.native_boundary_paths.is_empty() {
+            Arc::make_mut(&mut self.native_boundary_paths)
+                .extend(other.native_boundary_paths.iter().cloned());
+        }
         Arc::make_mut(&mut self.postgres_executor_warning_scans)
             .extend(other.postgres_executor_warning_scans.iter().cloned());
         self.imports |= other.imports;

@@ -24,12 +24,7 @@ pub(super) fn splits(values: &[ArgumentValue]) -> Vec<Invocation> {
     let Some(parts) = lex::segments(text) else {
         return vec![unmatched(values)];
     };
-    let commands = commands(parts, values);
-    if commands.is_empty() {
-        vec![unmatched(values)]
-    } else {
-        commands
-    }
+    commands(parts, values)
 }
 
 fn commands(parts: Vec<lex::Part>, values: &[ArgumentValue]) -> Vec<Invocation> {
@@ -68,11 +63,13 @@ fn commands(parts: Vec<lex::Part>, values: &[ArgumentValue]) -> Vec<Invocation> 
             }
             continue;
         }
-        let mut tokens = part
-            .words
-            .into_iter()
-            .skip(executable_index)
-            .map(|word| Token::Known(word.text));
+        let mut tokens = part.words.into_iter().skip(executable_index).map(|word| {
+            if word.text.contains('\0') {
+                Token::Unknown
+            } else {
+                Token::Known(word.text)
+            }
+        });
         if let Some(executable) = tokens.next() {
             out.push(Invocation {
                 executable,

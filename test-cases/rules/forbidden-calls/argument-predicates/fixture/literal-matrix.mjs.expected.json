@@ -134,7 +134,16 @@
       "line": 8,
       "values": [
         {
-          "kind": "unknown"
+          "kind": "array",
+          "items": [
+            {
+              "kind": "scalar",
+              "value": "first"
+            },
+            {
+              "kind": "unknown"
+            }
+          ]
         },
         {
           "kind": "unknown"

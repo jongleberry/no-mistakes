@@ -1,0 +1,152 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "configured": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "tests/launch.test.ts",
+          "import": "Bun.$",
+          "line": 17,
+          "message": "Cannot determine which command `Bun.$` launches, so a configured repository analyzer may run. Pass a literal executable or a local const command array.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "await Bun.$`widget-preview && ${tool}`;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "tests/launch.test.ts",
+          "import": "Bun.$",
+          "line": 18,
+          "message": "Cannot determine which command `Bun.$` launches, so a configured repository analyzer may run. Pass a literal executable or a local const command array.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "await Bun.$`widget-preview && npx ${tool}`;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "tests/launch.test.ts",
+          "import": "Bun.spawn",
+          "line": 12,
+          "message": "Cannot determine which command `Bun.spawn` launches, so a configured repository analyzer may run. Pass a literal executable or a local const command array.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "Bun.spawn([\"npx\", \"-y\", tool]);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "tests/launch.test.ts",
+          "import": "Bun.spawnSync",
+          "line": 13,
+          "message": "Cannot determine which command `Bun.spawnSync` launches, so a configured repository analyzer may run. Pass a literal executable or a local const command array.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "Bun.spawnSync({ cmd: [\"bunx\", tool] });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "tests/launch.test.ts",
+          "import": "exec",
+          "line": 5,
+          "message": "Cannot determine which command `exec` launches, so a configured repository analyzer may run. Pass a literal executable or a local const command array.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "exec(tool);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "tests/launch.test.ts",
+          "import": "execFile",
+          "line": 14,
+          "message": "Cannot determine which command `execFile` launches, so a configured repository analyzer may run. Pass a literal executable or a local const command array.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "execFile(\"yarn\", [\"exec\", tool]);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "tests/launch.test.ts",
+          "import": "execFile",
+          "line": 7,
+          "message": "Cannot determine which command `execFile` launches, so a configured repository analyzer may run. Pass a literal executable or a local const command array.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "execFile(tool, args);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "tests/launch.test.ts",
+          "import": "execFileSync",
+          "line": 8,
+          "message": "Cannot determine which command `execFileSync` launches, so a configured repository analyzer may run. Pass a literal executable or a local const command array.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "execFileSync(tool);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "tests/launch.test.ts",
+          "import": "execSync",
+          "line": 6,
+          "message": "Cannot determine which command `execSync` launches, so a configured repository analyzer may run. Pass a literal executable or a local const command array.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "execSync(tool);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "tests/launch.test.ts",
+          "import": "fork",
+          "line": 9,
+          "message": "Cannot determine which command `fork` launches, so a configured repository analyzer may run. Pass a literal executable or a local const command array.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "fork(tool);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "tests/launch.test.ts",
+          "import": "spawn",
+          "line": 10,
+          "message": "Cannot determine which command `spawn` launches, so a configured repository analyzer may run. Pass a literal executable or a local const command array.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "spawn(\"pnpm\", [\"exec\", ...args]);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "tests/launch.test.ts",
+          "import": "spawn",
+          "line": 15,
+          "message": "Cannot determine which command `spawn` launches, so a configured repository analyzer may run. Pass a literal executable or a local const command array.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "spawn(\"pnpm\", [\"exec\", \"npx\", tool]);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "tests/launch.test.ts",
+          "import": "spawn",
+          "line": 16,
+          "message": "Cannot determine which command `spawn` launches, so a configured repository analyzer may run. Pass a literal executable or a local const command array.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "spawn(\"widget-preview && $TOOL\", { shell: true });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "tests/launch.test.ts",
+          "import": "spawnSync",
+          "line": 11,
+          "message": "Cannot determine which command `spawnSync` launches, so a configured repository analyzer may run. Pass a literal executable or a local const command array.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "spawnSync(\"npm\", [\"exec\", \"--\", tool]);",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-live-repository-scan"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

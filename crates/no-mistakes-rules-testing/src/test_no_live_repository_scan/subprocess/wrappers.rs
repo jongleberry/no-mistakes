@@ -69,7 +69,7 @@ pub(super) fn scan_dir(executable: &Token, argv: &[Token]) -> Option<String> {
 fn verb(argv: &[Token], verbs: &[&str]) -> Option<Vec<Token>> {
     let (name, rest) = argv.split_first()?;
     let Token::Known(name) = name else {
-        return None;
+        return Some(argv.to_vec());
     };
     verbs
         .contains(&name.as_str())
@@ -149,7 +149,7 @@ fn skip_npx(argv: &[Token]) -> Option<&[Token]> {
 fn yarn(argv: &[Token]) -> (Vec<Token>, Option<String>) {
     let (rest, dir) = skip_cwd(argv);
     let line = match rest.first() {
-        Some(Token::Known(token)) if token == "dlx" || token == "run" => {
+        Some(Token::Known(token)) if matches!(token.as_str(), "dlx" | "run" | "exec") => {
             skip_separator(&rest[1..]).to_vec()
         }
         _ => rest.to_vec(),

@@ -367,3 +367,73 @@ fn postgres_union_loop_preserves_row_pairs_and_order() {
         ))
     );
 }
+
+#[test]
+fn const_array_sql_expansion_check_json_snapshot() {
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres/const-array-sql-expansion");
+    let reports = check_json_snapshot::assert_saved_fixture_report(
+        "const_array_sql_expansion",
+        &[("cases", root.clone(), root.join("no-mistakes.yml"))],
+        &[],
+        &["--include-sql-verdicts"],
+    );
+    let report = &reports["cases"]["report"];
+    let rules = report["rules"].as_array().unwrap();
+    let verdicts = report["sqlVerdicts"].as_array().unwrap();
+    for clean in [
+        "src/property-keys-clean.mts",
+        "src/template-expansion-clean.mts",
+    ] {
+        assert!(
+            !rules.iter().any(|f| f["file"] == clean),
+            "clean fixture {clean} had rule findings: {rules:?}"
+        );
+        let file_verdicts: Vec<_> = verdicts.iter().filter(|v| v["file"] == clean).collect();
+        assert!(!file_verdicts.is_empty(), "no verdicts for {clean}");
+        for v in file_verdicts {
+            assert_eq!(v["status"], "proven-clear", "{clean}: {v:?}");
+            assert_eq!(v["evidence"], "exhaustive-union", "{clean}: {v:?}");
+        }
+    }
+    for abstain in [
+        "src/property-keys-abstain.mts",
+        "src/template-expansion-abstain.mts",
+    ] {
+        let inv: Vec<_> = rules
+            .iter()
+            .filter(|f| {
+                f["file"] == abstain
+                    && f["rule"] == "postgres-lock-inventory"
+                    && f["target"] == "unanalyzable"
+            })
+            .collect();
+        let pol: Vec<_> = rules
+            .iter()
+            .filter(|f| f["file"] == abstain && f["rule"] == "postgres-sql-statement-policy")
+            .collect();
+        let ord_v: Vec<_> = verdicts
+            .iter()
+            .filter(|v| v["file"] == abstain && v["rule"] == "postgres-lock-ordering")
+            .collect();
+        let pol_v: Vec<_> = verdicts
+            .iter()
+            .filter(|v| v["file"] == abstain && v["rule"] == "postgres-sql-statement-policy")
+            .collect();
+        assert!(!inv.is_empty(), "expected findings for {abstain}");
+        assert_eq!(inv.len(), pol.len(), "{abstain} inventory vs policy");
+        assert_eq!(
+            inv.len(),
+            ord_v.len(),
+            "{abstain} inventory vs ordering verdicts"
+        );
+        assert_eq!(
+            inv.len(),
+            pol_v.len(),
+            "{abstain} inventory vs policy verdicts"
+        );
+        for v in ord_v.into_iter().chain(pol_v) {
+            assert_eq!(v["status"], "abstain", "{abstain}: {v:?}");
+        }
+    }
+}

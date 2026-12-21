@@ -1,5 +1,7 @@
-use super::{EmbeddedSqlCall, EmbeddedSqlKind, Recovered, Template, LIMIT};
+use super::{EmbeddedSqlCall, EmbeddedSqlKind, ImportKind, Recovered, StrPart, Template, LIMIT};
 use crate::embedded::ImportedLiterals;
+
+const MAX_RESOLVED_VALUE_BYTES: usize = 4096;
 
 impl super::Input {
     fn fragment(&self, value: &str) -> Recovered {
@@ -17,6 +19,23 @@ impl super::Input {
     }
 }
 
+fn resolve_parts(parts: &[StrPart], imports: &ImportedLiterals) -> Option<String> {
+    let mut text = String::new();
+    for part in parts {
+        match part {
+            StrPart::Lit(s) => text.push_str(s),
+            StrPart::Import(name) => {
+                let value = imports.get(name, ImportKind::Const)?.first()?;
+                text.push_str(value);
+            }
+        }
+        if text.len() > MAX_RESOLVED_VALUE_BYTES {
+            return None;
+        }
+    }
+    Some(text)
+}
+
 impl Template {
     pub(super) fn render(self, call: &mut EmbeddedSqlCall, imports: &ImportedLiterals) -> bool {
         let mut count = 1usize;
@@ -31,11 +50,22 @@ impl Template {
                 input.count = resolved.len();
                 input.values = resolved;
             }
-            if input.values.iter().any(|v| {
-                (input.condition.is_none() && v.is_empty())
-                    || v.contains('\0')
-                    || crate::embedded::helpers::sentinel::contains(v)
-            }) {
+            if let Some(deferred) = input.deferred_values.take() {
+                let Some(resolved) = deferred
+                    .iter()
+                    .map(|parts| resolve_parts(parts, imports))
+                    .collect::<Option<Vec<_>>>()
+                else {
+                    return false;
+                };
+                input.count = resolved.len();
+                input.values = resolved;
+            }
+            if input
+                .values
+                .iter()
+                .any(|v| v.contains('\0') || crate::embedded::helpers::sentinel::contains(v))
+            {
                 return false;
             }
             let stride = *dimensions.entry(input.id).or_insert_with(|| {

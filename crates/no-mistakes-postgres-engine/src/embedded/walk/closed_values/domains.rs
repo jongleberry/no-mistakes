@@ -28,16 +28,12 @@ mod loop_join;
 mod missing;
 mod pending_find;
 mod refine;
+mod row;
 mod rows;
 mod types;
 mod uses;
-
-type Row = FxHashMap<String, String>;
-#[derive(Clone)]
-struct Rows {
-    items: Vec<Row>,
-    count: usize,
-}
+use no_mistakes_ts_facts::derived_arrays::StrPart;
+use row::{Row, Rows};
 #[derive(Clone)]
 struct Domain {
     id: u32,
@@ -75,6 +71,7 @@ pub(in crate::embedded::walk) struct Domains {
     pub(in crate::embedded::walk) domain_guards: Vec<DomainGuard>,
     // The evaluated rows of every closed module-level const array.
     values: Vals,
+    module_const_strings: FxHashMap<String, String>,
     reassigned: assigned::Assigned,
     missing: Vec<FxHashMap<String, String>>,
 }
@@ -100,6 +97,7 @@ pub(in crate::embedded::walk) struct Column {
     pub id: u32,
     pub count: usize,
     pub values: Vec<String>,
+    pub deferred: Option<Vec<Vec<StrPart>>>,
     pub typed: bool,
 }
 
@@ -126,10 +124,16 @@ impl ScopeVisitor<'_> {
             return Some(text.clone());
         }
         let in_function = !self.function_scopes.is_empty();
-        derived::join_text(call, &self.domains().values, self.source, &|name| {
-            self.domain_scope(name) != Some(0)
-                || (in_function && self.domains().exported.contains(name))
-        })
+        derived::join_text(
+            call,
+            &self.domains().values,
+            &self.domains().module_const_strings,
+            self.source,
+            &|name| {
+                self.domain_scope(name) != Some(0)
+                    || (in_function && self.domains().exported.contains(name))
+            },
+        )
     }
     fn domain_bind(&mut self, name: &str, domain: Domain) {
         if let Some(frame) = self.literal_objects.closed.domains.frames.last_mut() {

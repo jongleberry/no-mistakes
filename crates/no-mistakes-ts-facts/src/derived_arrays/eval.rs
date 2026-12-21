@@ -1,9 +1,10 @@
 use super::derive_call::derived_call;
+use super::template::{eval_template, StrPart};
 use super::{Ctx, Val};
 use crate::syntax_helpers::{cooked_property_key_name, unwrap_ts_wrappers};
 use oxc_ast::ast::{
     BinaryExpression, BinaryOperator, Expression, LogicalExpression, LogicalOperator,
-    ObjectExpression, ObjectPropertyKind, StaticMemberExpression, TemplateLiteral, UnaryOperator,
+    ObjectExpression, ObjectPropertyKind, StaticMemberExpression, UnaryOperator,
 };
 use std::rc::Rc;
 
@@ -52,7 +53,7 @@ pub(super) fn eval(expr: &Expression<'_>, env: &Env<'_, '_>) -> Eval {
         )),
         Expression::BooleanLiteral(b) => Ok(Val::Bool(b.value)),
         Expression::NumericLiteral(n) => Ok(Val::Num(n.value)),
-        Expression::TemplateLiteral(t) => template(t, env),
+        Expression::TemplateLiteral(t) => eval_template(t, env),
         Expression::Identifier(_) | Expression::StaticMemberExpression(_) => {
             let value = place(expr, env)?;
             share(env, &value);
@@ -97,35 +98,26 @@ fn boolean(expr: &Expression<'_>, env: &Env<'_, '_>) -> Result<bool, String> {
     }
 }
 
-fn template(t: &TemplateLiteral<'_>, env: &Env<'_, '_>) -> Eval {
-    let mut text = String::new();
-    for (index, quasi) in t.quasis.iter().enumerate() {
-        let cooked = quasi.value.cooked.ok_or("it has an invalid escape")?;
-        text.push_str(cooked.as_str().ok_or("it contains an unpaired surrogate")?);
-        if let Some(inner) = t.expressions.get(index) {
-            match eval(inner, env)? {
-                Val::Str(part) => text.push_str(&part),
-                _ => return Err("a template part is not a closed string".into()),
-            }
-        }
-    }
-    if text.len() > 256 {
-        return Err("it builds a string longer than 256 bytes".into());
-    }
-    Ok(Val::Str(text))
-}
-
 /// Reads an element or one of its fields without marking it shared: only the
 /// value a callback finally produces can alias its root, not a path through it.
 pub(super) fn place(expr: &Expression<'_>, env: &Env<'_, '_>) -> Eval {
     match unwrap_ts_wrappers(expr) {
-        Expression::Identifier(id) => env
-            .elems
-            .iter()
-            .rev()
-            .find(|(name, _)| name == id.name.as_str())
-            .map(|(_, value)| value.clone())
-            .ok_or_else(|| format!("it reads `{}`, which is not its element", id.name)),
+        Expression::Identifier(id) => {
+            let name = id.name.as_str();
+            if let Some((_, value)) = env.elems.iter().rev().find(|(bound, _)| bound == name) {
+                return match value {
+                    Val::Opaque(reason) => Err(reason.clone()),
+                    other => Ok(other.clone()),
+                };
+            }
+            if let Some(text) = env.ctx.const_strings.and_then(|map| map.get(name)) {
+                return Ok(Val::Str(text.clone()));
+            }
+            if env.ctx.import_names.is_some_and(|set| set.contains(name)) {
+                return Ok(Val::DeferredStr(vec![StrPart::Import(name.to_owned())]));
+            }
+            Err(format!("it reads `{name}`, which is not its element"))
+        }
         Expression::StaticMemberExpression(member) => field(member, env),
         _ => eval(expr, env),
     }
@@ -138,11 +130,15 @@ fn field(member: &StaticMemberExpression<'_>, env: &Env<'_, '_>) -> Eval {
     let Val::Obj(fields) = place(&member.object, env)? else {
         return Err("it reads a field of a non-object".into());
     };
-    fields
+    let value = fields
         .into_iter()
         .find(|(key, _)| key == member.property.name.as_str())
         .map(|(_, value)| value)
-        .ok_or_else(|| format!("it reads missing field {}", member.property.name))
+        .ok_or_else(|| format!("it reads missing field {}", member.property.name))?;
+    match value {
+        Val::Opaque(reason) => Err(reason),
+        other => Ok(other),
+    }
 }
 
 fn object_value(object: &ObjectExpression<'_>, env: &Env<'_, '_>) -> Eval {
@@ -156,7 +152,14 @@ fn object_value(object: &ObjectExpression<'_>, env: &Env<'_, '_>) -> Eval {
             return Err("it has a computed or special key".into());
         }
         // A later duplicate key replaces the earlier value, as in JavaScript.
-        let value = eval(&p.value, env)?;
+        let value = match eval(&p.value, env) {
+            Ok(value) => value,
+            Err(reason) if reason == super::derive_call::EXHAUSTED => return Err(reason),
+            Err(reason) => {
+                env.ctx.had_opaque.set(true);
+                Val::Opaque(reason)
+            }
+        };
         fields.retain(|(existing, _)| existing != key.as_ref());
         fields.push((key.to_string(), value));
     }

@@ -143,13 +143,14 @@ fn derive_as(
             return Err(EXHAUSTED.into());
         }
         ctx.budget.set(ctx.budget.get() - 1);
-        let value = run(callback, item, ctx, parent).map_err(|why| {
+        let mut value = run(callback, item, ctx, parent).map_err(|why| {
             if why == EXHAUSTED {
                 why
             } else {
                 format!("callback {snippet} is not pure: {why}")
             }
         })?;
+        annotate_opaque(&mut value, &snippet);
         if too_large(&value) {
             return Err(format!(
                 "callback {snippet} builds a value that is too large"
@@ -178,23 +179,22 @@ fn derive_as(
     ctx.projections.borrow_mut().push(call.span.end);
     Ok(out)
 }
-// A receiver error that already names a callback, not a name containing the word.
 fn names_callback(why: &str) -> bool {
     why.starts_with("callback ") || why.contains(" callback ")
 }
 
-fn expression_kind(expr: &Expression<'_>) -> &'static str {
-    match unwrap_ts_wrappers(expr) {
-        Expression::StringLiteral(_) => "string literal",
-        Expression::NumericLiteral(_) => "numeric literal",
-        Expression::BooleanLiteral(_) => "boolean literal",
-        Expression::NullLiteral(_) => "null literal",
-        Expression::ObjectExpression(_) => "object literal",
-        Expression::TemplateLiteral(_) => "template literal",
-        Expression::ConditionalExpression(_) => "conditional expression",
-        Expression::ChainExpression(_) => "optional chain",
-        Expression::StaticMemberExpression(_) => "member expression",
-        Expression::NewExpression(_) => "new expression",
-        _ => "expression",
+fn annotate_opaque(value: &mut Val, snippet: &str) {
+    if let Val::Obj(fields) = value {
+        for (_, field) in fields {
+            if let Val::Opaque(why) = field {
+                if !names_callback(why) && why != EXHAUSTED {
+                    *why = format!("callback {snippet} is not pure: {why}");
+                }
+            }
+        }
     }
+}
+
+fn expression_kind(expr: &Expression<'_>) -> &'static str {
+    super::template::expression_kind(expr)
 }

@@ -19,15 +19,17 @@ use std::cell::Cell;
 pub(in crate::embedded::walk) fn join_text(
     call: &CallExpression<'_>,
     vals: &Vals,
+    const_strings: &crate::fx::FxHashMap<String, String>,
     source: &str,
     shadowed: &dyn Fn(&str) -> bool,
 ) -> Option<String> {
-    eval_join(call, vals, source, shadowed).map(|(_, text)| text)
+    eval_join(call, vals, const_strings, source, shadowed).map(|(_, text)| text)
 }
 
 fn eval_join<'a>(
     call: &CallExpression<'_>,
     vals: &'a Vals,
+    const_strings: &'a crate::fx::FxHashMap<String, String>,
     source: &'a str,
     shadowed: &dyn Fn(&str) -> bool,
 ) -> Option<(Ctx<'a>, String)> {
@@ -43,7 +45,7 @@ fn eval_join<'a>(
     if chain::chain_root_name(&member.object).is_none_or(shadowed) {
         return None;
     }
-    let ctx = Ctx::new(vals, source);
+    let ctx = Ctx::new(vals, source).with_const_strings(const_strings);
     let values = expression_values(&member.object, &ctx).ok()?;
     if values.len() > 64 {
         return None;
@@ -71,11 +73,13 @@ pub(in super::super) fn walk_module_order<'a>(
     program: &'a Program<'a>,
     source: &'a str,
     vals: &mut Vals,
+    const_strings: &crate::fx::FxHashMap<String, String>,
     on_event: &mut dyn FnMut(ModuleEvent<'_>, Option<&mut Vals>),
 ) {
     let mut scan = ModuleOrder {
         source,
         vals,
+        const_strings,
         on_event,
         scopes: Vec::new(),
         deferred_depth: 0,
@@ -86,6 +90,7 @@ pub(in super::super) fn walk_module_order<'a>(
 struct ModuleOrder<'a, 'b> {
     source: &'a str,
     vals: &'b mut Vals,
+    const_strings: &'a crate::fx::FxHashMap<String, String>,
     on_event: &'b mut dyn FnMut(ModuleEvent<'_>, Option<&mut Vals>),
     scopes: Vec<FxHashSet<String>>,
     deferred_depth: usize,
@@ -157,7 +162,9 @@ impl<'a> Visit<'a> for ModuleOrder<'a, '_> {
             return;
         }
         if let Some((ctx, _)) =
-            eval_join(call, self.vals, self.source, &|name| self.is_shadowed(name))
+            eval_join(call, self.vals, self.const_strings, self.source, &|name| {
+                self.is_shadowed(name)
+            })
         {
             (self.on_event)(ModuleEvent::PureJoin(ctx, call.span.end), None);
         }

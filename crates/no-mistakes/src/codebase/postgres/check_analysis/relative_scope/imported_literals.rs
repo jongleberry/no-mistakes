@@ -88,23 +88,7 @@ pub(super) fn project(
         written_exporters(files, sources, support, &object_lists, false, &resolve)
     };
     for (path, profile, found) in pending {
-        let mut literals = ImportedLiterals::default();
-        for (request, (origin, _, resolved)) in found {
-            match (request.kind, resolved) {
-                (ImportKind::Type | ImportKind::Query, Resolved::Values(values)) => {
-                    literals.insert(&request, values);
-                }
-                (ImportKind::Filter | ImportKind::Find, Resolved::Values(values))
-                    if !written_strings.contains(&origin) =>
-                {
-                    literals.insert(&request, values);
-                }
-                (ImportKind::Find, Resolved::Rows(rows)) if !written_objects.contains(&origin) => {
-                    literals.insert_rows(&request, rows);
-                }
-                _ => {}
-            }
-        }
+        let literals = build_literals(found, &written_strings, &written_objects);
         if !literals.is_empty() {
             if let Some((_, facts)) = files
                 .get_mut(&path)
@@ -119,6 +103,34 @@ pub(super) fn project(
         }
     }
     export_trust::project(files, sources, support, resolve);
+}
+
+fn build_literals(
+    found: Vec<(ImportRequest, Found)>,
+    written_strings: &BTreeSet<PathBuf>,
+    written_objects: &BTreeSet<PathBuf>,
+) -> ImportedLiterals {
+    let mut literals = ImportedLiterals::default();
+    for (request, (origin, _, resolved)) in found {
+        match (request.kind, resolved) {
+            (
+                ImportKind::Type | ImportKind::Query | ImportKind::Const,
+                Resolved::Values(values),
+            ) => {
+                literals.insert(&request, values);
+            }
+            (ImportKind::Filter | ImportKind::Find, Resolved::Values(values))
+                if !written_strings.contains(&origin) =>
+            {
+                literals.insert(&request, values);
+            }
+            (ImportKind::Find, Resolved::Rows(rows)) if !written_objects.contains(&origin) => {
+                literals.insert_rows(&request, rows);
+            }
+            _ => {}
+        }
+    }
+    literals
 }
 
 /// Join what the fact pass read from each module along the re-export chain.

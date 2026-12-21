@@ -65,21 +65,39 @@ impl ScopeVisitor<'_> {
     pub(in crate::embedded::walk) fn domain_column(&self, expr: &Expression<'_>) -> Option<Column> {
         let (domain, key) = self.domain_entry(expr)?;
         let rows = self.guarded_rows(domain);
-        Some(Column {
-            id: domain.id,
-            count: if domain.rows.count == domain.rows.items.len() {
-                rows.len()
-            } else {
-                domain.rows.count
-            },
-            values: rows
-                .into_iter()
-                .map(|row| row.get(key.as_str()).cloned())
-                .collect::<Option<_>>()?,
-            typed: domain.typed
+        let count = if domain.rows.count == domain.rows.items.len() {
+            rows.len()
+        } else {
+            domain.rows.count
+        };
+        let typed =
+            domain.typed
                 && !self.domains().domain_guards.iter().any(|guard| {
                     guard.runtime_proof && guard.domain == domain.id && guard.key == key
-                }),
+                });
+        if let Some(values) = rows
+            .iter()
+            .map(|row| row.get(key.as_str()).cloned())
+            .collect::<Option<Vec<_>>>()
+        {
+            return Some(Column {
+                id: domain.id,
+                count,
+                values,
+                deferred: None,
+                typed,
+            });
+        }
+        let deferred = rows
+            .iter()
+            .map(|row| row.deferred_parts(key.as_str()))
+            .collect::<Option<Vec<_>>>()?;
+        Some(Column {
+            id: domain.id,
+            count,
+            values: Vec::new(),
+            deferred: Some(deferred),
+            typed,
         })
     }
 
@@ -101,7 +119,7 @@ impl ScopeVisitor<'_> {
         })
     }
 
-    fn domain_entry(&self, expr: &Expression<'_>) -> Option<(&Domain, String)> {
+    pub(super) fn domain_entry(&self, expr: &Expression<'_>) -> Option<(&Domain, String)> {
         let (id, field, scope) = self.domain_subject(expr)?;
         let domain = self.active_domain(scope, id.name.as_str(), id.span.start)?;
         project_field(domain, field)

@@ -47,10 +47,7 @@ impl ScopeVisitor<'_> {
                     return;
                 };
                 let row = Row::from_iter([(String::new(), text.to_owned())]);
-                let rows = Arc::new(Rows {
-                    items: vec![row],
-                    count: 1,
-                });
+                let rows = Arc::new(Rows::plain(vec![row], 1));
                 self.domain_bind(
                     id.name.as_str(),
                     Domain {
@@ -119,10 +116,7 @@ impl ScopeVisitor<'_> {
                 if items.is_empty() {
                     return;
                 }
-                Arc::new(Rows {
-                    count: items.len(),
-                    items,
-                })
+                Arc::new(rows.filtered(items))
             } else {
                 rows
             };

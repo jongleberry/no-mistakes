@@ -18,8 +18,9 @@ pub(super) fn key_name<'a>(call: &'a CallExpression<'_>) -> Option<&'a str> {
     let Expression::BinaryExpression(b) = unwrap_ts_wrappers(f.body.as_expression()?) else {
         return None;
     };
-    match unwrap_ts_wrappers(&b.right) {
-        Expression::Identifier(id) if id.name != param.name => Some(id.name.as_str()),
+    match (unwrap_ts_wrappers(&b.left), unwrap_ts_wrappers(&b.right)) {
+        (_, Expression::Identifier(id)) if id.name != param.name => Some(id.name.as_str()),
+        (Expression::Identifier(id), _) if id.name != param.name => Some(id.name.as_str()),
         _ => None,
     }
 }
@@ -98,9 +99,6 @@ impl ScopeVisitor<'_> {
         if items.len() == rows.items.len() || items.is_empty() {
             return rows.clone();
         }
-        Arc::new(Rows {
-            count: items.len(),
-            items,
-        })
+        Arc::new(rows.filtered(items))
     }
 }

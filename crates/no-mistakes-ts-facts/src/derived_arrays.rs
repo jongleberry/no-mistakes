@@ -5,66 +5,34 @@
 use crate::fx::FxHashMap;
 use crate::syntax_helpers::unwrap_ts_wrappers;
 use bind::bind;
+pub use ctx::Ctx;
 use derive_call::spread_values;
 use eval::{child_env, eval, root_env, Env};
 use oxc_ast::ast::{ArrayExpression, ArrayExpressionElement, ArrowFunctionExpression, Expression};
-use std::cell::Cell;
 use std::rc::Rc;
+pub use template::StrPart;
 mod bind;
+mod ctx;
 mod derive_call;
 mod eval;
 mod limit;
+mod template;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Val {
     Str(String),
+    DeferredStr(Vec<StrPart>),
     Bool(bool),
     Num(f64),
     Obj(Vec<(String, Val)>),
     Arr(Vec<Val>),
+    Opaque(String),
 }
 
 pub type Vals = FxHashMap<String, Vec<Val>>;
 
 /// Intermediate sets stay small; the caller applies the 64-member cap to the result.
 const MAX_MEMBERS: usize = 4096;
-
-/// Callback invocations one evaluation may make across every nested chain.
-/// Nested derivations re-evaluate their inner chain per outer element, so a
-/// few `flatMap` levels over a full closed set multiply into more invocations
-/// than a manifest load may spend even when every result is empty.
-const MAX_INVOCATIONS: usize = 65_536;
-
-pub struct Ctx<'a> {
-    vals: &'a Vals,
-    projections: std::cell::RefCell<Vec<u32>>,
-    reads: std::cell::RefCell<FxHashMap<u32, String>>,
-    source: &'a str,
-    /// Set when a result may hold an object of its root array.
-    shared: Cell<bool>,
-    /// Invocations left before the evaluation is too large to finish.
-    budget: Cell<usize>,
-}
-
-impl<'a> Ctx<'a> {
-    pub fn take_projection_ends(&self) -> Vec<u32> {
-        self.projections.take()
-    }
-    /// Module receivers reached during evaluation, excluding callback bindings.
-    pub fn receiver_reads(self) -> impl Iterator<Item = (u32, String)> {
-        self.reads.into_inner().into_iter()
-    }
-    pub fn new(vals: &'a Vals, source: &'a str) -> Self {
-        Self {
-            vals,
-            projections: Default::default(),
-            reads: Default::default(),
-            source,
-            shared: Default::default(),
-            budget: Cell::new(MAX_INVOCATIONS),
-        }
-    }
-}
 
 /// The elements of a const array, with each spread resolved.
 pub fn array_values(array: &ArrayExpression<'_>, ctx: &Ctx<'_>) -> Result<Vec<Val>, String> {
@@ -188,6 +156,8 @@ fn numeric_output(value: &Val) -> bool {
     }
 }
 
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+mod const_opaque_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod errors_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

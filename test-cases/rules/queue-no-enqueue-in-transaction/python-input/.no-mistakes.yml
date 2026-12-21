@@ -1,0 +1,11 @@
+rules:
+  - rule: queue-no-enqueue-in-transaction
+    scope: repository
+    options:
+      unanalyzable: advise
+      beginTransactions:
+        - module: example.db
+          export: atomic
+      publishers:
+        - module: celery
+          export: delay

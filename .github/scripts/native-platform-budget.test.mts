@@ -137,6 +137,12 @@ test("native main enforces the macOS timing limit and reports Windows durations"
   const reference = readWorkflow(path.join(root, ".github/workflows/ci.yml")).jobs[
     "native-api-tests-macos"
   ].steps.find((s) => s.name === report.name);
-  assert.deepEqual(report, reference);
+  const command =
+    "node .github/scripts/report-native-api-tests.mts target/native-api-tests.json target";
+  assert.equal(reference.run, command + " --native-cpu");
+  assert.deepEqual(report, {
+    ...reference,
+    run: command + " ${{ runner.os == 'Windows' && '--report-only' || '--native-cpu' }}",
+  });
   assert.equal(native.steps.find((s) => s.name === "Run native API suite").id, "real-napi");
 });

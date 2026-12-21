@@ -53,6 +53,8 @@ pub struct DynamoOperationFact {
     pub consistent_read_uncertain: bool,
     pub key_condition_expression: StaticValue<String>,
     pub filter_expression: StaticValue<String>,
+    #[serde(skip)]
+    pub filter_expression_present: bool,
     pub expression_attribute_names: BTreeMap<String, String>,
     #[serde(skip)]
     pub expression_attribute_names_uncertain: bool,

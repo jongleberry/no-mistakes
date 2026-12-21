@@ -2,8 +2,7 @@ use super::{FileId, FileInventory};
 use dashmap::{DashMap, DashSet};
 use std::cell::Cell;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::AtomicUsize;
-use std::sync::{Arc, OnceLock};
+use std::sync::{atomic::AtomicUsize, Arc, OnceLock};
 mod config_locations;
 mod disable_comments;
 mod dockerfile;
@@ -11,9 +10,11 @@ mod duplication;
 mod json;
 pub use json::{JsonLoadError, JsonParseOutcome};
 mod go;
+mod msbuild;
 mod optional;
 mod ports;
 mod positional_yaml;
+mod python;
 mod read;
 mod regular_paths;
 mod roots;
@@ -41,8 +42,10 @@ pub struct SourceStore {
     pub(crate) rust_scans:
         OnceLock<crate::codebase::rules::test_no_live_repository_scan::rust::RustScans>,
     rust_test_skips: OnceLock<rust_parses::TestSkipSlots>,
+    msbuild: OnceLock<msbuild::Slots>,
     ports: OnceLock<ports::Slots>,
     go: OnceLock<go::Slots>,
+    python: OnceLock<python::Slots>,
     queue: OnceLock<go::Slots>,
     native_dynamo: OnceLock<go::DynamoSlots>,
     rust_complexity: OnceLock<rust_complexity::Slots>,
@@ -76,18 +79,19 @@ impl SourceStore {
         inventory: Arc<FileInventory>,
         observer: Option<Arc<crate::diagnostics::InvocationObserver>>,
     ) -> Self {
-        let reads = (0..inventory.len()).map(|_| OnceLock::new()).collect();
         Self {
+            reads: (0..inventory.len()).map(|_| OnceLock::new()).collect(),
             inventory,
             python_errors: OnceLock::new(),
             complete_inventory: false,
             inferred_roots: OnceLock::new(),
             observer,
-            reads,
             rust_scans: OnceLock::new(),
             rust_test_skips: OnceLock::new(),
+            msbuild: OnceLock::new(),
             ports: OnceLock::new(),
             go: OnceLock::new(),
+            python: OnceLock::new(),
             queue: OnceLock::new(),
             native_dynamo: OnceLock::new(),
             rust_complexity: OnceLock::new(),
@@ -156,15 +160,11 @@ impl SourceStore {
     #[doc(hidden)]
     pub fn read_path(&self, path: &Path) -> SourceReadOutcome {
         if let Some(id) = self.inventory.id_for_normalized_path(path) {
-            return self
-                .read(id)
-                .expect("inventory IDs always resolve to their source slot");
+            return self.read(id).expect("inventory IDs resolve");
         }
         let path = resolve_path_preserving_symlinks(path);
         if let Some(id) = self.inventory.id_for_normalized_path(&path) {
-            return self
-                .read(id)
-                .expect("inventory IDs always resolve to their source slot");
+            return self.read(id).expect("inventory IDs resolve");
         }
         let cell = once_lock_slot(&self.supplemental_reads, path.clone());
         self.increment("source.requests", 1);
@@ -189,11 +189,6 @@ impl SourceStore {
             self.increment("source.cache_hits", 1);
         }
         result
-    }
-    fn increment(&self, metric: &'static str, amount: u64) {
-        if let Some(observer) = &self.observer {
-            observer.increment(metric, amount);
-        }
     }
 }
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

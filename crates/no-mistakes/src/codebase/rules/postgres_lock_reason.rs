@@ -14,6 +14,7 @@ mod configuration_tests;
 mod options;
 
 mod ratchet;
+mod rust;
 mod scan;
 #[cfg(test)]
 mod tests;

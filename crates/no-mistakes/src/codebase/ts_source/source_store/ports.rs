@@ -1,7 +1,7 @@
 use super::{once_lock_slot, SourceStore};
 use dashmap::DashMap;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, LazyLock, OnceLock};
 use tree_sitter::{Node, Parser};
 
 type PortLines = (Vec<usize>, bool);
@@ -44,7 +44,57 @@ fn collect(path: &Path, source: &str) -> PortLines {
         }
         stack.extend(node.named_children(&mut node.walk()));
     }
-    (lines, !root.has_error())
+    (
+        lines,
+        !root.has_error() || binds_recovered(path, root, source),
+    )
+}
+
+// Recovery can leave a bind inside ERROR without any call node, or insert a
+// missing token inside its arguments. Only use text to locate candidates in
+// damaged trees. Definite findings always come from the parsed calls above.
+fn binds_recovered(path: &Path, root: Node<'_>, source: &str) -> bool {
+    // Comments are legal between the callee and its argument list.
+    const GAP: &str = r"(?:\s|/\*(?:[^*]|\*+[^*/])*\*+/|//[^\n]*\n)";
+    static LISTENER: LazyLock<regex::Regex> = LazyLock::new(|| {
+        regex::Regex::new(&format!(
+            r"\bnew{GAP}+(?:System\.Net\.Sockets\.)?TcpListener{GAP}*\("
+        ))
+        .unwrap()
+    });
+    static RUST: LazyLock<regex::Regex> = LazyLock::new(|| {
+        regex::Regex::new(&format!(r"\b(?:TcpListener|UdpSocket)::bind{GAP}*\(")).unwrap()
+    });
+    static SWIFT: LazyLock<regex::Regex> =
+        LazyLock::new(|| regex::Regex::new(&format!(r"\.bind{GAP}*\(")).unwrap());
+
+    let pattern = match path.extension().and_then(|s| s.to_str()) {
+        Some("cs") => &LISTENER,
+        Some("rs") => &RUST,
+        _ => &SWIFT,
+    };
+    pattern.find_iter(source).all(|candidate| {
+        let mut current = root.named_descendant_for_byte_range(candidate.start(), candidate.end());
+        while let Some(node) = current {
+            if node.has_error() {
+                return false;
+            }
+            if matches!(
+                node.kind(),
+                "object_creation_expression"
+                    | "call_expression"
+                    | "comment"
+                    | "line_comment"
+                    | "block_comment"
+                    | "multiline_comment"
+            ) || node.kind().ends_with("string_literal")
+            {
+                return true;
+            }
+            current = node.parent();
+        }
+        false
+    })
 }
 
 fn children(node: Node<'_>) -> Vec<Node<'_>> {

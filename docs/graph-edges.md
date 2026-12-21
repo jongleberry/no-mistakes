@@ -642,9 +642,13 @@ not assumed to equal a concrete literal route such as `/user/settings`.
   follows ordinary static import/re-export and literal CommonJS `require(...)`
   or `require.resolve(...)` dependencies, retaining edits and deletions as
   owner triggers; computed or non-literal forms are not followed.
-- `trpc` is opt-in. It only follows static `router({ ... })` / `createTRPCRouter`
-  procedure keys and `trpc.user.get.query()`-style client calls whose path exists
-  in a configured router glob. Empty `projects.*.trpc.routers` lists disable the
+- `trpc` starts at configured router files and follows static nested objects,
+  `router`, `createTRPCRouter`, and `mergeRouters` through named imports and
+  re-exports. A mounted procedure keeps its full path and points to its defining
+  file. Single-segment calls, subscriptions, `useQuery`, `useMutation`,
+  `useSuspenseQuery`, and `useInfiniteQuery` require a receiver traced to
+  `createTRPCReact`, `createTRPCNext`, `createTRPCClient`, or `createTRPCProxyClient`.
+  Empty `projects.*.trpc.routers` lists disable the
   extractor; there is no hardcoded `src/trpc`. Computed keys and
   `trpc[ns][proc].query()` produce no edge. Unfiltered `dependencies` and
   `--relationship all` omit these edges; request `--relationship trpc`.

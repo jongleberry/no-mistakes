@@ -54,7 +54,7 @@ pub(super) fn publish(
     file: &str,
     doc: &BaselineDocument,
     existing: bool,
-) -> Result<()> {
+) -> Result<Vec<u8>> {
     if !file.ends_with(".jsonl") {
         return baseline_file_io::publish(root, file, doc, existing);
     }
@@ -64,5 +64,6 @@ pub(super) fn publish(
         serde_json::to_writer(&mut bytes, entry)?;
         bytes.push(b'\n');
     }
-    baseline_file_io::publish_bytes(root, file, &bytes, existing)
+    baseline_file_io::publish_bytes(root, file, &bytes, existing)?;
+    Ok(bytes)
 }

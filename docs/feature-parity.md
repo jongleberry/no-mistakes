@@ -630,7 +630,10 @@ rollback. Materialized views retain their physical relation identity.
 tRPC procedures are a TypeScript-only opt-in graph: configured
 `projects.*.trpc.routers` globs plus static `router({ user: { get: procedure.query() } })`
 and `trpc.user.get.query()` calls emit `trpc-call` / `trpc-procedure` edges
-through `src/router.ts#procedure:user.get` virtual nodes. Request
+through `src/router.ts#procedure:user.get` virtual nodes. Nested objects and
+`mergeRouters` retain the mounted path while named imports point to the module
+defining the procedure. Single-segment calls, subscriptions and query or mutation
+hooks require a client created by a recognized tRPC factory. Request
 `--relationship trpc`. Empty router lists disable the extractor; there is no
 hardcoded `src/trpc`. Unfiltered `dependencies` and `--relationship all` omit
 these edges. Do not reuse queue virtual nodes or `--relationship queue`.

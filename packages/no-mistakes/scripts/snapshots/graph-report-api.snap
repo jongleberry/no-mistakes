@@ -250,6 +250,54 @@
       ]
     }
   },
+  "trpc": [
+    {
+      "routerFile": "src/branch.ts",
+      "procedure": "market.fruit.list",
+      "depth": 1,
+      "via": [
+        "trpc-call"
+      ]
+    },
+    {
+      "routerFile": "src/branch.ts",
+      "procedure": "market.fruit.plant",
+      "depth": 1,
+      "via": [
+        "trpc-call"
+      ]
+    },
+    {
+      "routerFile": "src/branch.ts",
+      "procedure": "market.fruit.watch",
+      "depth": 1,
+      "via": [
+        "trpc-call"
+      ]
+    },
+    {
+      "routerFile": "src/router.ts",
+      "procedure": "health",
+      "depth": 1,
+      "via": [
+        "trpc-call"
+      ]
+    },
+    {
+      "path": "src/branch.ts",
+      "depth": 2,
+      "via": [
+        "trpc-procedure"
+      ]
+    },
+    {
+      "path": "src/router.ts",
+      "depth": 2,
+      "via": [
+        "trpc-procedure"
+      ]
+    }
+  ],
   "mounted": {
     "routes": [
       {

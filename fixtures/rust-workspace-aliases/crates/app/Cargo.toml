@@ -13,6 +13,7 @@ name = "not-a-dep"
 path = "../no-build/src/lib.rs"
 
 [dependencies]
+shared_alias = { package = "core-pkg", path = "../core" }
 alias_core = { package = "core-pkg", workspace = true }
 dup_primary = { package = "dup-primary", workspace = true }
 dup_secondary = { package = "dup-lib", path = "../dup-b" }
@@ -21,4 +22,4 @@ unconfigured = { path = "../unconfigured" }
 
 [build-dependencies]
 gen_alias = { package = "codegen-pkg", workspace = true }
-alias_core = { package = "codegen-pkg", path = "../codegen" }
+shared_alias = { package = "codegen-pkg", path = "../codegen" }

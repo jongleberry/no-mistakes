@@ -1,1 +1,1 @@
-use alias_core::item;
+use shared_alias::item;

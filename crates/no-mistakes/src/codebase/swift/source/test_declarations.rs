@@ -1,16 +1,14 @@
 mod filters;
 
-use tree_sitter::{Node, Parser};
+use tree_sitter::Node;
 
 // Only a complete parse can establish the absence of a runnable declaration.
-pub(super) fn collect(source: &str, file: &mut super::SwiftFileFacts, test_target: bool) -> bool {
-    let mut parser = Parser::new();
-    parser
-        .set_language(&tree_sitter_swift::LANGUAGE.into())
-        .expect("compatible Swift grammar");
-    let Some(tree) = parser.parse(source, None) else {
-        return false;
-    };
+pub(super) fn collect(
+    tree: &tree_sitter::Tree,
+    source: &str,
+    file: &mut super::SwiftFileFacts,
+    test_target: bool,
+) -> bool {
     let mut support = test_target && !tree.root_node().has_error();
     if test_target && !support {
         file.filter_blocker = Some("Incomplete Swift syntax tree");

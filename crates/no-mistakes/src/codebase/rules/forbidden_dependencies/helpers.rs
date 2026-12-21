@@ -1,7 +1,7 @@
 use super::{Options, RULE_ID};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::dependencies::graph::NodeId;
-use crate::codebase::dependencies::{EdgeKind, RelationshipArg};
+use crate::codebase::dependencies::{EdgeKind, ModuleGlobMatcher, RelationshipArg};
 use crate::codebase::rules::config_diagnostic::ConfigAnchor;
 use anyhow::Result;
 use globset::{Glob, GlobSet, GlobSetBuilder};
@@ -9,7 +9,7 @@ use globset::{Glob, GlobSet, GlobSetBuilder};
 pub(super) fn config_matchers(
     anchor: &ConfigAnchor,
     opts: &Options,
-) -> Result<(Option<GlobSet>, Option<GlobSet>), Vec<RuleFinding>> {
+) -> Result<(Option<ModuleGlobMatcher>, Option<GlobSet>), Vec<RuleFinding>> {
     if opts.roots.is_empty()
         || (opts.forbidden_modules.is_empty() && opts.forbidden_files.is_empty())
     {
@@ -29,7 +29,7 @@ pub(super) fn config_matchers(
             ),
         )]);
     }
-    let modules = match build_globset(&opts.forbidden_modules) {
+    let modules = match ModuleGlobMatcher::new(&opts.forbidden_modules) {
         Ok(matcher) => matcher,
         Err(error) => {
             return Err(vec![config_emit(

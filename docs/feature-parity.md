@@ -831,9 +831,12 @@ Configure projects through `tests.dotnet.projects` or `tests.dotnet.solutions`
 Empty project lists disable the extractor; there is no hardcoded `Controllers/`
 glob. The .NET graph also tracks multiple and nested namespaces per file,
 project-wide `global using` directives, `.csproj` `<Using>` items, standard SDK
-`<ImplicitUsings>`, NuGet `PackageReference` module nodes (for
-`forbidden-dependencies` `forbiddenModules`), SDK-style `Directory.Build.props` /
-`Directory.Build.targets` ancestor and `<Import>` edges, and
+`<ImplicitUsings>`, NuGet `PackageReference` module nodes (matched
+case-insensitively for `forbidden-dependencies` `forbiddenModules` and
+`dependencies --target-module` / `targetModules`), SDK-style
+`DirectoryBuildPropsPath` / `DirectoryBuildTargetsPath` overrides before
+nearest-ancestor `Directory.Build.props` / `Directory.Build.targets` discovery
+and `<Import>` edges, and
 `Microsoft.Testing.Platform` test projects. C# has no documented language-specific
 queue producer or worker. The shared [Kafka](#kafka) scanner matches static
 topics under configured `projects.*.queues` globs.

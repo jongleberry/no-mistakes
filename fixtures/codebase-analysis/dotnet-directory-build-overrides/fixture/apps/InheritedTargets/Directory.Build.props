@@ -1,0 +1,5 @@
+<Project>
+  <PropertyGroup>
+    <DirectoryBuildTargetsPath>$(MSBuildThisFileDirectory)../../shared/Custom.targets</DirectoryBuildTargetsPath>
+  </PropertyGroup>
+</Project>

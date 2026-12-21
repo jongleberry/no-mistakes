@@ -56,7 +56,7 @@ impl Items<'_> {
                 })
             {
                 self.setting_operations += 1;
-                self.setting(item, item_uncertainty != 0);
+                self.setting(item, base, item_uncertainty != 0);
             } else if phase == Phase::Items
                 && item.parent_element().is_some_and(|parent| {
                     parent.tag_name().name().eq_ignore_ascii_case("ItemGroup")
@@ -152,9 +152,20 @@ impl Items<'_> {
         }
     }
 
-    pub(super) fn setting(&mut self, item: Node<'_, '_>, uncertain: bool) {
+    pub(super) fn setting(&mut self, item: Node<'_, '_>, base: &Path, uncertain: bool) {
         super::properties::record(&mut self.properties, item, uncertain);
         let name = item.tag_name().name();
+        let text = item.text().unwrap_or("");
+        if super::directory_build::try_record_override(
+            name,
+            (&mut self.props_path, &mut self.targets_path),
+            text,
+            (base, self.directory),
+            &self.properties,
+            uncertain,
+        ) {
+            return;
+        }
         let switch = if name.eq_ignore_ascii_case("ImportDirectoryBuildProps") {
             &mut self.props
         } else if name.eq_ignore_ascii_case("ImportDirectoryBuildTargets") {

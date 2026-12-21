@@ -21,16 +21,49 @@ fn evaluated_usings_and_import_flags_match_msbuild_semantics() {
         BTreeSet::from(["Core.Alpha".to_string(), "Core.Beta".to_string()])
     );
 
+    let project_dir = Path::new("/repo/src/App");
     let mut facts = super::super::DotnetProjectFacts::default();
-    apply_import_flags(payload.get("Properties"), &mut facts);
+    apply_import_flags(payload.get("Properties"), project_dir, &mut facts);
     assert!(facts.import_directory_build_props);
     assert!(!facts.import_directory_build_targets);
+    assert_eq!(facts.directory_build_props_path, DirectoryBuildPath::Auto);
+    assert_eq!(facts.directory_build_targets_path, DirectoryBuildPath::Auto);
 
     let disabled = serde_json::json!({
         "ImportDirectoryBuildProps": "false",
-        "ImportDirectoryBuildTargets": "TRUE"
+        "ImportDirectoryBuildTargets": "TRUE",
+        "DirectoryBuildPropsPath": "../../shared/Custom.props",
+        "DirectoryBuildTargetsPath": "  shared\\Custom.targets  "
     });
-    apply_import_flags(Some(&disabled), &mut facts);
+    apply_import_flags(Some(&disabled), project_dir, &mut facts);
     assert!(!facts.import_directory_build_props);
     assert!(facts.import_directory_build_targets);
+    assert_eq!(
+        facts.directory_build_props_path,
+        DirectoryBuildPath::Explicit(super::super::resolve_msbuild_path(
+            project_dir,
+            "../../shared/Custom.props"
+        ))
+    );
+    assert_eq!(
+        facts.directory_build_targets_path,
+        DirectoryBuildPath::Explicit(super::super::resolve_msbuild_path(
+            project_dir,
+            "shared\\Custom.targets"
+        ))
+    );
+
+    let cleared = serde_json::json!({
+        "DirectoryBuildPropsPath": "   ",
+        "DirectoryBuildTargetsPath": ""
+    });
+    apply_import_flags(Some(&cleared), project_dir, &mut facts);
+    assert_eq!(facts.directory_build_props_path, DirectoryBuildPath::Auto);
+    assert_eq!(facts.directory_build_targets_path, DirectoryBuildPath::Auto);
+
+    let cmd = super::super::msbuild_command(&project_dir.join("App.csproj"), "dotnet");
+    assert!(cmd.get_args().any(|arg| {
+        let s = arg.to_string_lossy();
+        s.contains("DirectoryBuildPropsPath") && s.contains("DirectoryBuildTargetsPath")
+    }));
 }

@@ -55,14 +55,19 @@ pub(crate) fn record(
         call.candidate_transactions.extend_from_slice(ids);
     }
     if let Some(rendered) = shape.text.and_then(super::super::text::render) {
-        call.sql_text = Some(rendered.sql);
-        call.kind = if rendered.dynamic {
-            crate::EmbeddedSqlKind::Dynamic
-        } else {
-            crate::EmbeddedSqlKind::Inline
-        };
-        call.identifier_origins = rendered.origins;
-        call.recovered_placeholder_positions = rendered.positions;
+        // One proven unbounded execution is enough for the finding. A later literal or
+        // opaque rendering of the same helper does not make that earlier execution bounded.
+        let keep_proven = call.execution_awaited && !call.identifier_origins.is_empty();
+        if !keep_proven {
+            call.sql_text = Some(rendered.sql);
+            call.kind = if rendered.dynamic {
+                crate::EmbeddedSqlKind::Dynamic
+            } else {
+                crate::EmbeddedSqlKind::Inline
+            };
+            call.identifier_origins = rendered.origins;
+            call.recovered_placeholder_positions = rendered.positions;
+        }
     }
     if call.execution_awaited {
         // A second await of the same origin is still an execution. Drop the single

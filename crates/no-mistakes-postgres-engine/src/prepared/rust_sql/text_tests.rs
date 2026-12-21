@@ -151,7 +151,7 @@ fn helper_composition_instantiates_the_callers_origin() {
             sqlx::query(format!("SELECT * FROM {}", table))
         }
         async fn run(db: &sqlx::PgPool, outer: &str) -> Result<(), sqlx::Error> {
-            load(outer).execute(db).await?;
+            load(outer).execute(db).await?; load("fixture_table").execute(db).await?;
             Ok(())
         }
         "#,

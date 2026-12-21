@@ -20,7 +20,7 @@ impl Collector<'_> {
         for child in suffix.named_children(&mut cursor) {
             match child.kind() {
                 "lambda_literal" => {
-                    self.walk_lambda(child, closure_binding.clone(), imports, scope)
+                    self.walk_lambda(child, closure_binding.clone(), imports, scope);
                 }
                 "value_arguments" => {
                     let mut arg_cursor = child.walk();

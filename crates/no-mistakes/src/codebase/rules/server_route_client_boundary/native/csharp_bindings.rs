@@ -1,0 +1,176 @@
+use super::helpers::{
+    is_builder_expr, is_builder_type, is_router_expr, is_router_type, is_short_type,
+    is_this_member, text,
+};
+use std::collections::HashSet;
+use tree_sitter::Node;
+
+#[derive(Default, Clone)]
+pub(super) struct Bindings {
+    pub(super) clients: HashSet<String>,
+    pub(super) factories: HashSet<String>,
+    pub(super) routers: HashSet<String>,
+    pub(super) builders: HashSet<String>,
+    pub(super) in_aspnet_controller: bool,
+}
+
+impl Bindings {
+    pub(super) fn remove_all(&mut self, name: &str) {
+        self.clients.remove(name);
+        self.factories.remove(name);
+        self.routers.remove(name);
+        self.builders.remove(name);
+    }
+
+    pub(super) fn set_client(&mut self, name: &str) {
+        self.remove_all(name);
+        self.clients.insert(name.to_string());
+    }
+
+    pub(super) fn set_factory(&mut self, name: &str) {
+        self.remove_all(name);
+        self.factories.insert(name.to_string());
+    }
+
+    pub(super) fn set_router(&mut self, name: &str) {
+        self.remove_all(name);
+        self.routers.insert(name.to_string());
+    }
+
+    pub(super) fn set_builder(&mut self, name: &str) {
+        self.remove_all(name);
+        self.builders.insert(name.to_string());
+    }
+}
+
+pub(super) fn collect_declared_bindings(node: Node<'_>, source: &str, bindings: &mut Bindings) {
+    let mut cursor = node.walk();
+    for child in node.named_children(&mut cursor) {
+        let mut inner = child.walk();
+        match child.kind() {
+            "parameter_list" => {
+                for p in child.named_children(&mut inner).filter(|n| n.kind() == "parameter") {
+                    if let Some(name) = text(p.child_by_field_name("name"), source) {
+                        classify_typed(name, p.child_by_field_name("type"), source, bindings);
+                    }
+                }
+            }
+            "declaration_list" => {
+                for m in child.named_children(&mut inner) {
+                    if m.kind() == "field_declaration" {
+                        collect_var_decl_bindings(m, source, bindings);
+                    } else if m.kind() == "property_declaration" {
+                        if let Some(name) = text(m.child_by_field_name("name"), source) {
+                            classify_typed(name, m.child_by_field_name("type"), source, bindings);
+                        }
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+pub(super) fn collect_lambda_params(node: Node<'_>, source: &str, bindings: &mut Bindings) {
+    let Some(params) = node.child_by_field_name("parameters") else {
+        return;
+    };
+    if matches!(params.kind(), "implicit_parameter" | "identifier") {
+        if let Some(name) = text(Some(params), source) {
+            bindings.remove_all(name);
+        }
+        return;
+    }
+    let mut cursor = params.walk();
+    for p in params.named_children(&mut cursor).filter(|n| n.kind() == "parameter") {
+        if let Some(name) = text(p.child_by_field_name("name"), source) {
+            classify_typed(name, p.child_by_field_name("type"), source, bindings);
+        }
+    }
+}
+
+fn classify_typed(name: &str, ty: Option<Node<'_>>, source: &str, bindings: &mut Bindings) {
+    if is_short_type(ty, source, "HttpClient") {
+        bindings.set_client(name);
+    } else if is_short_type(ty, source, "IHttpClientFactory") {
+        bindings.set_factory(name);
+    } else if is_router_type(ty, source) {
+        bindings.set_router(name);
+    } else if is_builder_type(ty, source) {
+        bindings.set_builder(name);
+    } else {
+        bindings.remove_all(name);
+    }
+}
+
+pub(super) fn collect_var_decl_bindings(node: Node<'_>, source: &str, bindings: &mut Bindings) {
+    let mut cursor = node.walk();
+    for decl in node.named_children(&mut cursor).filter(|c| c.kind() == "variable_declaration") {
+        let ty = decl.child_by_field_name("type");
+        let mut vc = decl.walk();
+        for d in decl.named_children(&mut vc).filter(|c| c.kind() == "variable_declarator") {
+            let Some(name) = text(d.child_by_field_name("name").or_else(|| d.named_child(0)), source)
+            else {
+                continue;
+            };
+            let init = d.child_by_field_name("value").or_else(|| {
+                let mut c = d.walk();
+                let found = d
+                    .children(&mut c)
+                    .find(|tok| tok.kind() == "=")
+                    .and_then(|eq| eq.next_named_sibling());
+                found
+            });
+            if is_short_type(ty, source, "HttpClient")
+                || init.is_some_and(|c| is_http_client_init(c, source, bindings))
+            {
+                bindings.set_client(name);
+            } else if is_short_type(ty, source, "IHttpClientFactory")
+                || init.is_some_and(|c| is_http_factory_receiver(c, source, bindings))
+            {
+                bindings.set_factory(name);
+            } else if is_router_type(ty, source)
+                || init.is_some_and(|c| is_router_expr(c, source, bindings))
+            {
+                bindings.set_router(name);
+            } else if is_builder_type(ty, source)
+                || init.is_some_and(|c| is_builder_expr(c, source, bindings))
+            {
+                bindings.set_builder(name);
+            } else {
+                bindings.remove_all(name);
+            }
+        }
+    }
+}
+
+pub(super) fn is_http_client_init(node: Node<'_>, source: &str, bindings: &Bindings) -> bool {
+    match node.kind() {
+        "object_creation_expression" => {
+            is_short_type(node.child_by_field_name("type"), source, "HttpClient")
+        }
+        "invocation_expression" => node
+            .child_by_field_name("function")
+            .filter(|f| f.kind() == "member_access_expression")
+            .is_some_and(|f| {
+                text(f.child_by_field_name("name"), source) == Some("CreateClient")
+                    && f.child_by_field_name("expression")
+                        .is_some_and(|r| is_http_factory_receiver(r, source, bindings))
+            }),
+        "equals_value_clause" | "parenthesized_expression" => node
+            .named_child(0)
+            .is_some_and(|c| is_http_client_init(c, source, bindings)),
+        _ => false,
+    }
+}
+
+fn is_http_factory_receiver(node: Node<'_>, source: &str, bindings: &Bindings) -> bool {
+    match node.kind() {
+        "identifier" => text(Some(node), source).is_some_and(|n| bindings.factories.contains(n)),
+        "member_access_expression" => is_this_member(node, source, &bindings.factories),
+        "parenthesized_expression" => node
+            .named_child(0)
+            .is_some_and(|c| is_http_factory_receiver(c, source, bindings)),
+        _ => false,
+    }
+}

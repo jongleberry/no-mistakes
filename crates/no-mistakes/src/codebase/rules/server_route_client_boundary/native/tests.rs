@@ -55,6 +55,7 @@ pub fn run(c: &Client) {
 fn csharp_attributes_properties_and_factory_clients_are_detected() {
     let source = r#"
 using System.Net.Http;
+using Microsoft.AspNetCore.Mvc;
 public class OrdersController {
     public HttpClient Client { get; set; }
     [HttpGet]
@@ -70,7 +71,167 @@ public class OrdersController {
     let (facts, error) = extract_native(Path::new("Routes/Orders.cs"), source);
     assert!(error.is_none());
     assert!(facts.has_server_route_shape);
-    assert_eq!(facts.client_call_lines, vec![9, 10, 11]);
+    assert_eq!(facts.client_call_lines, vec![10, 11, 12]);
+}
+
+#[test]
+fn csharp_rejects_unrelated_factory_shadowed_client_and_unverified_routes() {
+    let source = r#"
+using System.Net.Http;
+public class CustomService {
+    private readonly HttpClient _http;
+    public CustomService(HttpClient http) => _http = http;
+
+    [HttpGet]
+    [Custom.HttpPost]
+    public async Task Run(CustomFactory factory, CustomStore _http, CustomRouter router, string url) {
+        var notClient = factory.CreateClient("api");
+        await notClient.GetAsync(url);
+        await _http.GetAsync(url);
+        router.MapGet(url, () => "ok");
+    }
+}
+"#;
+    let (facts, error) = extract_native(Path::new("Routes/Custom.cs"), source);
+    assert!(error.is_none());
+    assert!(!facts.has_server_route_shape);
+    assert!(facts.client_call_lines.is_empty());
+}
+
+#[test]
+fn csharp_accepts_aspnet_route_groups_builders_and_controller_bases() {
+    let minimal = r#"
+public static class Endpoints {
+    public static void Setup(IHttpClientFactory f, string path, string url) {
+        var builder = WebApplication.CreateBuilder();
+        var app = builder.Build();
+        var api = app.MapGroup("/api").WithTags("v1");
+        api.MapMethods(path, new[] { "GET" }, () => "ok");
+        WebApplication.Create().MapGet(path, () => "ok");
+        var f2 = f;
+        _ = (f2).CreateClient("x").GetAsync(url);
+        Action<UnrelatedStore> shadow = _http => { _ = _http.GetAsync(url); };
+        Action<HttpClient> typed = (HttpClient c) => { _ = c.GetAsync(url); };
+    }
+}
+"#;
+    let (facts, error) = extract_native(Path::new("Routes/Endpoints.cs"), minimal);
+    assert!(error.is_none());
+    assert!(facts.has_server_route_shape);
+    assert_eq!(facts.client_call_lines, vec![10, 12]);
+
+    let controller = r#"
+using Mvc = Microsoft.AspNetCore.Mvc;
+[ApiController]
+public class AttrController {
+    [HttpHead]
+    public void Check() {}
+}
+public class BaseController : ControllerBase {
+    [HttpDelete]
+    public void Remove() {}
+}
+public class AliasedController {
+    [Mvc.HttpPatch]
+    public void Update() {}
+}
+"#;
+    let (facts, error) = extract_native(Path::new("Routes/Controllers.cs"), controller);
+    assert!(error.is_none());
+    assert!(facts.has_server_route_shape);
+}
+
+#[test]
+fn rust_router_parameters_and_block_shadowing_are_precise() {
+    let source = r#"
+use actix_web::web;
+use reqwest::Client;
+
+pub struct Registry;
+impl Registry {
+    pub fn configure(cfg: &mut web::ServiceConfig, path: &str) {
+        cfg.route(path, web::get().to(|| async { "ok" }));
+    }
+}
+
+pub async fn run(client: &Client, url: &str) {
+    {
+        let client = CustomCache;
+        client.get(url);
+    }
+    let _ = client.get(url).send().await;
+}
+"#;
+    let (facts, error) = extract_native(Path::new("routes/param.rs"), source);
+    assert!(error.is_none());
+    assert!(facts.has_server_route_shape);
+    assert_eq!(facts.client_call_lines, vec![17]);
+
+    let unrelated = r#"
+pub struct Router;
+impl Router { pub fn route(&self, _p: &str) {} }
+pub fn mount(router: &Router, path: &str) { router.route(path); }
+"#;
+    let (facts, error) = extract_native(Path::new("routes/custom.rs"), unrelated);
+    assert!(error.is_none());
+    assert!(!facts.has_server_route_shape);
+}
+
+#[test]
+fn swift_property_ast_and_inner_shadowing_are_precise() {
+    let source = r#"
+import Foundation
+
+final class Service {
+    let session: URLSession = .shared
+
+    func ignored(url: URL) {
+        let label = "URLSession"
+        let routerText = "Router(fake)"
+        let config = URLSessionConfiguration.default
+        _ = label.data(from: url)
+        _ = config.data(from: url)
+        _ = routerText.get(url)
+    }
+
+    func paramShadow(session: FakeCache, url: URL) {
+        _ = session.data(from: url)
+    }
+
+    func innerShadow(maybe: FakeCache?, url: URL) async throws {
+        if let session = maybe {
+            _ = session.data(from: url)
+        }
+        if true {
+            let session = FakeCache()
+            _ = session.data(from: url)
+        }
+        _ = try await self.session.data(from: url)
+    }
+}
+"#;
+    let (facts, error) = extract_native(Path::new("Routes/Service.swift"), source);
+    assert!(error.is_none());
+    assert!(!facts.has_server_route_shape);
+    assert_eq!(facts.client_call_lines, vec![28]);
+
+    let grouped = r#"
+import Foundation
+import Vapor
+
+func setup(app: Application?, session: URLSession?, path: String, url: URL) async throws {
+    let group = app.grouped("v2")
+    let localApp = Application()
+    let copy = session
+    group.get(path) { _ in "ok" }
+    localApp.post(path) { _ in "ok" }
+    _ = try await (copy).data(from: url)
+}
+"#;
+    let (facts, error) = extract_native(Path::new("Routes/Grouped.swift"), grouped);
+    assert!(error.is_none());
+    assert!(facts.has_server_route_shape);
+    assert_eq!(facts.client_call_lines, vec![11]);
 }
 
 #[test]

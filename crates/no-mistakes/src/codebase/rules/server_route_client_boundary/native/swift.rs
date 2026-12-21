@@ -2,14 +2,13 @@ use super::FileFacts;
 use std::collections::HashSet;
 use tree_sitter::{Node, Parser};
 
-const URL_SESSION_METHODS: &[&str] = &[
-    "data", "dataTask", "download", "downloadTask", "upload", "uploadTask", "bytes",
-];
-const ROUTE_VERBS: &[&str] = &["get", "post", "put", "patch", "delete", "head", "on"];
-const SERVER_ROUTERS: &[&str] = &[
-    "Application", "RoutesBuilder", "Router", "RouterGroup",
-    "Vapor.Application", "Vapor.RoutesBuilder", "Hummingbird.Router",
-];
+#[path = "swift_helpers.rs"]
+mod helpers;
+use helpers::{
+    is_client_call, is_dynamic_route_call, is_router_expr, is_server_router_type_name,
+    is_url_session_expr, is_url_session_type_name, prop_name, property_type_and_init, text,
+    unwrap_type_name,
+};
 
 pub(super) fn extract(source: &str, disabled: bool) -> (FileFacts, Option<String>) {
     let mut parser = Parser::new();
@@ -17,7 +16,10 @@ pub(super) fn extract(source: &str, disabled: bool) -> (FileFacts, Option<String
         .set_language(&tree_sitter_swift::LANGUAGE.into())
         .expect("compatible Swift grammar");
     let Some(tree) = parser.parse(source, None) else {
-        return (FileFacts { disabled, ..Default::default() }, Some("failed to parse Swift source".into()));
+        return (
+            FileFacts { disabled, ..Default::default() },
+            Some("failed to parse Swift source".into()),
+        );
     };
     if tree.root_node().has_error() {
         return (
@@ -57,7 +59,15 @@ fn walk(
 ) {
     let scoped = matches!(
         node.kind(),
-        "function_declaration" | "init_declaration" | "class_declaration" | "lambda_literal"
+        "function_declaration"
+            | "init_declaration"
+            | "class_declaration"
+            | "lambda_literal"
+            | "if_statement"
+            | "do_statement"
+            | "for_statement"
+            | "while_statement"
+            | "switch_entry"
     );
     let (mut inner_s, mut inner_r);
     let (active_s, active_r) = if scoped {
@@ -92,24 +102,63 @@ fn collect_scope_bindings(
     sessions: &mut HashSet<String>,
     routers: &mut HashSet<String>,
 ) {
+    let mut bc = node.walk();
+    for bound in node.children_by_field_name("bound_identifier", &mut bc) {
+        if let Some(name) = text(Some(bound), source) {
+            let eq_rhs = bound
+                .next_sibling()
+                .filter(|s| s.kind() == "=")
+                .and_then(|eq| eq.next_named_sibling());
+            if let Some(init) = eq_rhs {
+                apply_binding(name, None, Some(init), source, sessions, routers);
+            }
+        }
+    }
     let mut cursor = node.walk();
-    for child in node.named_children(&mut cursor).filter(|c| c.kind() == "parameter") {
-        let (mut name, mut ty) = (None, None);
-        let mut pc = child.walk();
-        for part in child.named_children(&mut pc) {
-            if part.kind() == "simple_identifier" {
-                name = source.get(part.byte_range()).map(str::trim);
-            } else if part.kind() == "user_type" {
-                ty = source.get(part.byte_range()).map(str::trim);
+    for child in node.named_children(&mut cursor) {
+        match child.kind() {
+            "parameter" => record_param_binding(child, source, sessions, routers),
+            "class_body" => {
+                let mut cc = child.walk();
+                for member in child
+                    .named_children(&mut cc)
+                    .filter(|m| m.kind() == "property_declaration")
+                {
+                    record_property_binding(member, source, sessions, routers);
+                }
             }
+            _ => {}
         }
-        if let (Some(name), Some(ty)) = (name, ty) {
-            if matches!(ty, "URLSession" | "Foundation.URLSession") {
-                sessions.insert(name.to_string());
-            } else if SERVER_ROUTERS.contains(&ty) {
-                routers.insert(name.to_string());
-            }
+    }
+}
+
+fn record_param_binding(
+    param: Node<'_>,
+    source: &str,
+    sessions: &mut HashSet<String>,
+    routers: &mut HashSet<String>,
+) {
+    let (mut name, mut ty) = (None, None);
+    let mut pc = param.walk();
+    for part in param.named_children(&mut pc) {
+        if part.kind() == "simple_identifier" {
+            name = text(Some(part), source);
+        } else if let Some(found) = unwrap_type_name(part, source) {
+            ty = Some(found);
         }
+    }
+    let Some(name) = name else {
+        return;
+    };
+    if ty.is_some_and(is_url_session_type_name) {
+        sessions.insert(name.to_string());
+        routers.remove(name);
+    } else if ty.is_some_and(is_server_router_type_name) {
+        routers.insert(name.to_string());
+        sessions.remove(name);
+    } else {
+        sessions.remove(name);
+        routers.remove(name);
     }
 }
 
@@ -119,60 +168,33 @@ fn record_property_binding(
     sessions: &mut HashSet<String>,
     routers: &mut HashSet<String>,
 ) {
-    let text = source.get(node.byte_range()).unwrap_or_default();
     let Some(name) = prop_name(node, source) else {
         return;
     };
-    if text.contains("URLSession") {
+    let (ty, init) = property_type_and_init(node, source);
+    apply_binding(name, ty, init, source, sessions, routers);
+}
+
+fn apply_binding(
+    name: &str,
+    ty: Option<&str>,
+    init: Option<Node<'_>>,
+    source: &str,
+    sessions: &mut HashSet<String>,
+    routers: &mut HashSet<String>,
+) {
+    if ty.is_some_and(is_url_session_type_name)
+        || init.is_some_and(|expr| is_url_session_expr(expr, source, sessions))
+    {
         sessions.insert(name.to_string());
-    } else if SERVER_ROUTERS
-        .iter()
-        .any(|ty| text.contains(&format!(": {ty}")) || text.contains(&format!("{ty}(")))
+        routers.remove(name);
+    } else if ty.is_some_and(is_server_router_type_name)
+        || init.is_some_and(|expr| is_router_expr(expr, source, routers))
     {
         routers.insert(name.to_string());
+        sessions.remove(name);
+    } else {
+        sessions.remove(name);
+        routers.remove(name);
     }
-}
-
-fn is_client_call(node: Node<'_>, source: &str, sessions: &HashSet<String>) -> bool {
-    let Some((receiver, member)) = call_nav_parts(node, source) else {
-        return false;
-    };
-    if member == "request"
-        && matches!(
-            receiver,
-            "AF" | "Alamofire.AF" | "Session.default" | "Alamofire.Session.default"
-        )
-    {
-        return true;
-    }
-    URL_SESSION_METHODS.contains(&member)
-        && (matches!(receiver, "URLSession.shared" | "Foundation.URLSession.shared")
-            || sessions.contains(receiver)
-            || receiver.starts_with("URLSession(")
-            || receiver.starts_with("Foundation.URLSession("))
-}
-
-fn is_dynamic_route_call(node: Node<'_>, source: &str, routers: &HashSet<String>) -> bool {
-    call_nav_parts(node, source)
-        .is_some_and(|(receiver, member)| ROUTE_VERBS.contains(&member) && routers.contains(receiver))
-}
-
-fn call_nav_parts<'a>(node: Node<'_>, source: &'a str) -> Option<(&'a str, &'a str)> {
-    let callee = node.named_child(0).filter(|n| n.kind() == "navigation_expression")?;
-    let recv = callee.child_by_field_name("target").or_else(|| callee.named_child(0))?;
-    let suffix = callee.child_by_field_name("suffix").or_else(|| callee.named_child(1))?;
-    let receiver = source.get(recv.byte_range())?.trim();
-    let member = source.get(suffix.byte_range())?.trim().trim_start_matches('.');
-    Some((receiver, member))
-}
-
-fn prop_name<'a>(node: Node<'_>, source: &'a str) -> Option<&'a str> {
-    let mut cursor = node.walk();
-    for child in node.named_children(&mut cursor).filter(|c| c.kind() == "pattern") {
-        let mut pc = child.walk();
-        if let Some(id) = child.named_children(&mut pc).find(|n| n.kind() == "simple_identifier") {
-            return source.get(id.byte_range()).map(str::trim);
-        };
-    }
-    None
 }

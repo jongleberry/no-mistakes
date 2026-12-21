@@ -5,7 +5,10 @@ projects:
     routes:
       - rust-api/src/routes/**
       - rust-api/src/mixed/**
+      - rust-api/src/param_routes/**
       - dotnet-api/Routes/**
+      - dotnet-api/CustomMapFolder/**
+      - dotnet-api/GroupRoutes/**
       - swift-api/Sources/Api/Routes/**
       - unconfigured/routes/**
 tests:

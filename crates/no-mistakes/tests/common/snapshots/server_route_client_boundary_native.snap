@@ -91,6 +91,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "dotnet-api/GroupRoutes/Client.cs",
+          "line": 10,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "return http.GetAsync(url);"
+        },
+        {
           "file": "dotnet-api/Routes/OrdersClient.cs",
           "line": 13,
           "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
@@ -117,6 +124,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
           "rule": "server-route-client-boundary",
           "sourceLine": "let _ = client.post(url).send().await;"
+        },
+        {
+          "file": "rust-api/src/param_routes/client.rs",
+          "line": 2,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "let _ = reqwest::get(\"/api/items\").await;"
         },
         {
           "file": "rust-api/src/routes/client.rs",
@@ -152,6 +166,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
           "rule": "server-route-client-boundary",
           "sourceLine": "_ = AF.request(endpoint)"
+        },
+        {
+          "file": "swift-api/Sources/Api/Routes/ShadowingCounter.swift",
+          "line": 25,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "_ = try await session.data(from: url)"
         }
       ],
       "skills": [

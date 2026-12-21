@@ -1,13 +1,13 @@
 use super::FileFacts;
 use std::collections::HashSet;
 use syn::visit::{self, Visit};
-use syn::{Expr, ExprCall, ExprMethodCall, FnArg, ItemFn, Pat, Stmt};
+use syn::{Attribute, Block, Expr, ExprCall, ExprMethodCall, FnArg, ImplItemFn, ItemFn, Pat, Signature, Stmt};
 
 #[path = "rust_helpers.rs"]
 mod helpers;
 use helpers::{
-    is_client_expr, is_client_type, is_router_expr, is_server_route_attr, path_strings,
-    scan_use_tree,
+    is_client_expr, is_client_type, is_router_expr, is_router_type, is_server_route_attr,
+    path_strings, scan_use_tree,
 };
 
 pub(super) fn extract(source: &str, disabled: bool) -> (FileFacts, Option<String>) {
@@ -73,10 +73,9 @@ impl RustBoundaryVisitor {
     }
 }
 
-impl<'ast> Visit<'ast> for RustBoundaryVisitor {
-    fn visit_item_fn(&mut self, func: &'ast ItemFn) {
-        if func
-            .attrs
+impl RustBoundaryVisitor {
+    fn visit_fn_like(&mut self, attrs: &[Attribute], sig: &Signature, block: &Block) {
+        if attrs
             .iter()
             .any(|attr| is_server_route_attr(attr, self.imports_server_router))
         {
@@ -86,16 +85,36 @@ impl<'ast> Visit<'ast> for RustBoundaryVisitor {
         let saved_routers = self.routers.clone();
         self.clients.clear();
         self.routers.clear();
-        for input in &func.sig.inputs {
+        for input in &sig.inputs {
             if let FnArg::Typed(pat_ty) = input {
-                if is_client_type(&pat_ty.ty, self.imports_reqwest_client) {
-                    if let Pat::Ident(ident) = pat_ty.pat.as_ref() {
+                if let Pat::Ident(ident) = pat_ty.pat.as_ref() {
+                    if is_client_type(&pat_ty.ty, self.imports_reqwest_client) {
                         self.clients.insert(ident.ident.to_string());
+                    } else if is_router_type(&pat_ty.ty, self.imports_server_router) {
+                        self.routers.insert(ident.ident.to_string());
                     }
                 }
             }
         }
-        visit::visit_block(self, &func.block);
+        visit::visit_block(self, block);
+        self.clients = saved_clients;
+        self.routers = saved_routers;
+    }
+}
+
+impl<'ast> Visit<'ast> for RustBoundaryVisitor {
+    fn visit_item_fn(&mut self, func: &'ast ItemFn) {
+        self.visit_fn_like(&func.attrs, &func.sig, &func.block);
+    }
+
+    fn visit_impl_item_fn(&mut self, func: &'ast ImplItemFn) {
+        self.visit_fn_like(&func.attrs, &func.sig, &func.block);
+    }
+
+    fn visit_block(&mut self, block: &'ast Block) {
+        let saved_clients = self.clients.clone();
+        let saved_routers = self.routers.clone();
+        visit::visit_block(self, block);
         self.clients = saved_clients;
         self.routers = saved_routers;
     }
@@ -104,16 +123,17 @@ impl<'ast> Visit<'ast> for RustBoundaryVisitor {
         if let Stmt::Local(local) = stmt {
             if let Some(init) = &local.init {
                 self.visit_expr(&init.expr);
-                let (ident, typed_client) = match &local.pat {
-                    Pat::Ident(ident) => (Some(&ident.ident), false),
+                let (ident, typed_client, typed_router) = match &local.pat {
+                    Pat::Ident(ident) => (Some(&ident.ident), false, false),
                     Pat::Type(pat_ty) => match pat_ty.pat.as_ref() {
                         Pat::Ident(ident) => (
                             Some(&ident.ident),
                             is_client_type(&pat_ty.ty, self.imports_reqwest_client),
+                            is_router_type(&pat_ty.ty, self.imports_server_router),
                         ),
-                        _ => (None, false),
+                        _ => (None, false, false),
                     },
-                    _ => (None, false),
+                    _ => (None, false, false),
                 };
                 if let Some(ident) = ident {
                     let name = ident.to_string();
@@ -124,7 +144,9 @@ impl<'ast> Visit<'ast> for RustBoundaryVisitor {
                     } else {
                         self.clients.remove(&name);
                     }
-                    if is_router_expr(&init.expr, &self.routers, self.imports_server_router) {
+                    if typed_router
+                        || is_router_expr(&init.expr, &self.routers, self.imports_server_router)
+                    {
                         self.routers.insert(name);
                     } else {
                         self.routers.remove(&name);

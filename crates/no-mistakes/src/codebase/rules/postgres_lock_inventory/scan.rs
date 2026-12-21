@@ -24,7 +24,7 @@ pub(super) fn collect(
             let row = match options.classify_file(root, path, &sql)? {
                 LockScanTarget::Sql => native(options, path, sources, facts),
                 LockScanTarget::TypeScript => typescript(options, path, sources, facts),
-                LockScanTarget::UnadmittedRust => Ok(unadmitted_rust()),
+                LockScanTarget::Rust => super::rust::scan(options, path, sources, facts),
             };
             Some(row.map(|row| (relative_slash_path(root, path), row)))
         })
@@ -133,10 +133,4 @@ fn typescript(
         }
     }
     Ok(row)
-}
-
-fn unadmitted_rust() -> FileInventory {
-    let mut row = FileInventory::default();
-    row.scan_failure = Some("Rust SQLx lock sites are not admitted");
-    row
 }

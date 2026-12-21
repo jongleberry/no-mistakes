@@ -92,7 +92,7 @@ pub(super) fn collect(
                     } else if site.kind == SiteKind::UnresolvedOwner {
                         format!("Could not determine whether reassignment releases the SQLx connection `{}`. Pass a mutable reference to the helper and drop the owner explicitly", site.callee)
                     } else if site.kind == SiteKind::UnresolvedPool {
-                        format!("Could not determine whether `{}` is a SQLx pool at acquire(). Annotate the binding with its concrete type", site.callee)
+                        format!("Could not determine whether `{}` is a SQLx pool at acquire(). Annotate the binding with SQLx PgPool or the fully qualified non-pool type", site.callee)
                     } else {
                         format!(
                             "Could not resolve imported helper `{}` while holding a SQLx connection",

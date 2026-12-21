@@ -12,6 +12,7 @@ use std::path::{Path, PathBuf};
 mod baseline;
 use no_mistakes_postgres_rules::lock_inventory as findings;
 pub(in crate::codebase::rules) mod options;
+mod rust;
 mod scan;
 #[cfg(test)]
 mod tests;

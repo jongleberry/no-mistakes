@@ -38,6 +38,8 @@ fn dotnet_directory_build_overrides_honor_explicit_paths_and_counter_fixtures() 
         BTreeSet::from([
             "apps/CustomTargets/CustomTargets.csproj".to_string(),
             "apps/CustomTargets/Program.cs".to_string(),
+            "apps/DisabledAfterOverride/DisabledAfterOverride.csproj".to_string(),
+            "apps/DisabledAfterOverride/Program.cs".to_string(),
             "apps/InheritedTargets/InheritedTargets.csproj".to_string(),
             "apps/InheritedTargets/Program.cs".to_string(),
         ])
@@ -47,6 +49,8 @@ fn dotnet_directory_build_overrides_honor_explicit_paths_and_counter_fixtures() 
         BTreeSet::from([
             "apps/CustomTargets/CustomTargets.csproj".to_string(),
             "apps/CustomTargets/Program.cs".to_string(),
+            "apps/DisabledAfterOverride/DisabledAfterOverride.csproj".to_string(),
+            "apps/DisabledAfterOverride/Program.cs".to_string(),
             "apps/InheritedTargets/InheritedTargets.csproj".to_string(),
             "apps/InheritedTargets/Program.cs".to_string(),
             "shared/Custom.targets".to_string(),
@@ -57,6 +61,8 @@ fn dotnet_directory_build_overrides_honor_explicit_paths_and_counter_fixtures() 
         BTreeSet::from([
             "apps/CustomTargets/CustomTargets.csproj".to_string(),
             "apps/CustomTargets/Program.cs".to_string(),
+            "apps/DisabledAfterOverride/DisabledAfterOverride.csproj".to_string(),
+            "apps/DisabledAfterOverride/Program.cs".to_string(),
             "apps/InheritedTargets/InheritedTargets.csproj".to_string(),
             "apps/InheritedTargets/Program.cs".to_string(),
             "shared/Custom.targets".to_string(),
@@ -84,7 +90,9 @@ fn dotnet_directory_build_overrides_honor_explicit_paths_and_counter_fixtures() 
     assert!(root_targets.contains("apps/CustomProps/CustomProps.csproj"));
     assert!(root_targets.contains("apps/LateProps/LateProps.csproj"));
     for excluded in [
+        "apps/ConditionalAfterOverride/ConditionalAfterOverride.csproj",
         "apps/CustomTargets/CustomTargets.csproj",
+        "apps/DisabledAfterOverride/DisabledAfterOverride.csproj",
         "apps/InheritedTargets/InheritedTargets.csproj",
         "apps/OptedOut/OptedOut.csproj",
         "apps/MissingOverride/MissingOverride.csproj",

@@ -6,6 +6,7 @@ pub(crate) mod declaration_lines;
 mod elixir;
 mod facts;
 mod go;
+pub(crate) mod go_interfaces;
 mod http_clients;
 pub(crate) mod http_evidence;
 pub(super) mod http_routes;
@@ -94,7 +95,7 @@ pub(crate) use kotlin::collect_kotlin_facts;
 pub(crate) use php::collect_php_facts;
 pub(crate) use python::collect_python_facts;
 pub(crate) use ruby::collect_ruby_facts;
-pub(crate) use rustlang::collect_rust_facts;
+pub(crate) use rustlang::{collect_rust_facts, extract_rust_routes_from_file};
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
 pub(crate) struct LangFrontendConfig {

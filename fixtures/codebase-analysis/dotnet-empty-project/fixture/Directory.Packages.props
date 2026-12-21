@@ -1,0 +1,6 @@
+<Project>
+  <Import Project="shared/common.props" />
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+</Project>

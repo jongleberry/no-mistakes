@@ -3,7 +3,7 @@ use std::path::Path;
 
 mod aliases;
 mod extract;
-mod http;
+pub(super) mod http;
 mod patterns;
 mod test_declarations;
 use extract::{extract_declarations, extract_references};

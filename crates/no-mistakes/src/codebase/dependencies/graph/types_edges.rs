@@ -97,6 +97,7 @@ pub enum EdgeKind {
     PythonReference,
     GoImport,
     GoReference,
+    GoImplements,
     RustUse,
     RustMod,
     RustPackage,

@@ -125,6 +125,8 @@ fn client_paths_match_normalized_route_patterns() {
     assert_eq!(normalize_route_pattern("/api/users?query=1"), "/api/users");
     assert_eq!(normalize_route_pattern(""), "/");
     assert_eq!(normalize_route_pattern("/users/{id:int}"), "/users/:id");
+    assert_eq!(normalize_route_pattern("/items/<id>"), "/items/:id");
+    assert_eq!(normalize_route_pattern("/files/<path..>"), "/files/**");
 }
 
 #[test]

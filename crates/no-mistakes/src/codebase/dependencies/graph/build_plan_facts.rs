@@ -4,6 +4,7 @@ fn allowed_requests_language_frontends(allowed: &HashSet<EdgeKind>) -> bool {
         EdgeKind::PythonReference,
         EdgeKind::GoImport,
         EdgeKind::GoReference,
+        EdgeKind::GoImplements,
         EdgeKind::RustUse,
         EdgeKind::RustMod,
         EdgeKind::RustPackage,
@@ -68,7 +69,11 @@ fn effective_ts_fact_plan(
     fact_plan.imports |= fact_plan.trpc_router;
     fact_plan.server_routes = options.is_some_and(|options| {
         options.project_route_globset.is_some()
-            && (plan.routes || plan.swift || fact_plan.project_http_calls)
+            && (plan.routes
+                || plan.swift
+                || fact_plan.project_http_calls
+                || (plan.http
+                    && (!options.rust_packages.is_empty() || !options.dotnet_projects.is_empty())))
     });
     fact_plan
 }

@@ -12,6 +12,19 @@ pub(crate) fn normalize_route_pattern(raw: &str) -> String {
         let segment = &path[start..end];
         start = end + 1;
         normalized.push('/');
+        if let Some(rocket) = segment
+            .strip_prefix('<')
+            .and_then(|part| part.strip_suffix('>'))
+            .filter(|part| !part.is_empty() && !part.contains(['<', '>']))
+        {
+            if rocket.ends_with("..") {
+                normalized.push_str("**");
+            } else {
+                normalized.push(':');
+                normalized.push_str(rocket);
+            }
+            continue;
+        }
         let Some(parameter) = segment
             .strip_prefix('{')
             .and_then(|part| part.strip_suffix('}'))

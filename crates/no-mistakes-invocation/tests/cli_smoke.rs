@@ -2,7 +2,6 @@
 // Workspace validation runs the shared tests in the core suite with Cargo's exact CLI path.
 #![cfg(all(any(windows, target_os = "macos"), not(nm_workspace_validation)))]
 
-#[cfg_attr(windows, allow(unused_imports, reason = "Unix uses the pipe helpers."))]
 mod cli_invocation;
 
 #[cfg(unix)]

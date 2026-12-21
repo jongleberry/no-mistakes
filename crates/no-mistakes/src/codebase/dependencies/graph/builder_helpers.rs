@@ -76,7 +76,7 @@ fn collect_http_process_edges(
             &sources,
             &inputs.interner,
         ));
-        edges.extend(collect_lang_http_client_edges(inputs, session));
+        edges.extend(collect_lang_http_client_edges(inputs, facts, session));
     }
     if inputs.plan.process {
         edges.extend(collect_process_spawn_edges(

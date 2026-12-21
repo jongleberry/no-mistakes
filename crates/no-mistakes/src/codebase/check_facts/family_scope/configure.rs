@@ -33,6 +33,14 @@ pub fn configure_family_path_scopes(
     }
     if plan.server_route_client_boundary {
         plan.boundary_paths = from_rule_ids(root, files, config, &[SERVER_ROUTE_CLIENT_BOUNDARY])?;
+        plan.native_boundary_paths = Arc::new(
+            crate::codebase::rules::server_route_client_boundary::native::configured_native_paths(
+                root,
+                config,
+                files,
+                Some(sources),
+            ),
+        );
     }
     if plan.react {
         // react_traits default targets expand from the repository root; frontend_root

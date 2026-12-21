@@ -1,10 +1,12 @@
 pub mod extract;
 pub mod graph;
+mod module_matcher;
 pub mod output;
 pub mod query;
 
+pub(crate) use module_matcher::ModuleGlobMatcher;
+
 use anyhow::{bail, Context, Result};
-use globset::{Glob, GlobSetBuilder};
 use is_terminal::IsTerminal;
 use std::collections::HashMap;
 use std::io;
@@ -148,19 +150,18 @@ fn apply_target_module_filters(
     entries: Vec<graph::NodeEntry>,
     target_modules: &[String],
 ) -> Result<Vec<graph::NodeEntry>> {
-    if target_modules.is_empty() {
+    let Some(filter) = ModuleGlobMatcher::new(target_modules)? else {
         return Ok(entries);
-    }
-    let mut builder = GlobSetBuilder::new();
-    for pattern in target_modules {
-        builder.add(Glob::new(pattern)?);
-    }
-    let filter = builder.build()?;
+    };
     Ok(entries
         .into_iter()
-        .filter(|entry| match &entry.node {
-            graph::NodeId::Module(specifier) => filter.is_match(specifier.as_ref()),
-            _ => false,
+        .filter_map(|mut entry| match &entry.node {
+            graph::NodeId::Module(specifier) => {
+                let via = filter.matched_via(specifier.as_ref(), &entry.via)?;
+                entry.via = via;
+                Some(entry)
+            }
+            _ => None,
         })
         .collect())
 }

@@ -80,6 +80,8 @@ pub(super) fn parse_with_sources(
             source,
             "ImportDirectoryBuildTargets",
         ),
+        directory_build_props_path: metadata.directory_build_props_path,
+        directory_build_targets_path: metadata.directory_build_targets_path,
         ..Default::default()
     }
 }

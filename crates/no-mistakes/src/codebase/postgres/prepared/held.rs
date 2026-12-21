@@ -11,6 +11,8 @@ pub(crate) enum SiteKind {
     },
     UnresolvedHelper,
     UnresolvedPool,
+    UnresolvedIdentity,
+    UnresolvedOwner,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -139,6 +141,7 @@ pub(super) fn collect(file: &syn::File) -> Vec<Site> {
                     if let Some(site) = classify(
                         base,
                         pool,
+                        f.sig.inputs.len(),
                         &aliases,
                         &params,
                         &held.values().copied().collect(),
@@ -166,6 +169,13 @@ pub(super) fn collect(file: &syn::File) -> Vec<Site> {
                 // Assignment drops the old value after evaluating the RHS. Shadowing keeps it alive.
                 if let Some(old) = handles.remove(&b) {
                     if matches!(stmt, Stmt::Expr(Expr::Assign(_), _)) {
+                        if classify::takes_owner(e, &b) {
+                            sites.push(Site {
+                                line: e.span().start().line,
+                                callee: b.clone(),
+                                kind: SiteKind::UnresolvedOwner,
+                            });
+                        }
                         held.remove(&old);
                     }
                 }

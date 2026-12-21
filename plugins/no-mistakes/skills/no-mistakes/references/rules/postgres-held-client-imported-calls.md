@@ -429,6 +429,7 @@ awaiting another acquisition, including wildcard bindings such as
 and same-file functions whose first statement awaits acquisition.
 If an imported type such as `shared::Database` produces an `unanalyzable`
 acquisition, use an explicit SQLx pool type to establish pool identity.
+Reuse one pool binding for shared factories. Pass a mutable connection reference to setup helpers so ownership stays visible.
 Awaited calls to imported, re-exported, or path-qualified helpers that pass
 a held pool are reported as `unanalyzable` through the rule's `unanalyzable`
 policy instead of being skipped silently. Nested control flow remains outside

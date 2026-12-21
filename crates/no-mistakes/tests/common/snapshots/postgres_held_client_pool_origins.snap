@@ -66,6 +66,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "src/identity.rs",
+          "import": "acquire",
+          "line": 10,
+          "message": "Could not rule out a second checkout from the held SQLx pool. Release the connection before acquiring from another factory result",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "let next = b.acquire().await?;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/identity.rs",
+          "import": "client",
+          "line": 21,
+          "message": "Could not determine whether reassignment releases the SQLx connection `client`. Pass a mutable reference to the helper and drop the owner explicitly",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "client = configure(client).await?;",
+          "target": "unanalyzable"
+        },
+        {
           "file": "src/lib.rs",
           "import": "acquire",
           "line": 66,

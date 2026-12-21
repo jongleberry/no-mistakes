@@ -84,8 +84,14 @@ pub(super) fn collect(
                     ..
                 }
                 | SiteKind::UnresolvedHelper
+                | SiteKind::UnresolvedIdentity
+                | SiteKind::UnresolvedOwner
                 | SiteKind::UnresolvedPool => {
-                    let body = if site.kind == SiteKind::UnresolvedPool {
+                    let body = if site.kind == SiteKind::UnresolvedIdentity {
+                        "Could not rule out a second checkout from the held SQLx pool. Release the connection before acquiring from another factory result".into()
+                    } else if site.kind == SiteKind::UnresolvedOwner {
+                        format!("Could not determine whether reassignment releases the SQLx connection `{}`. Pass a mutable reference to the helper and drop the owner explicitly", site.callee)
+                    } else if site.kind == SiteKind::UnresolvedPool {
                         format!("Could not determine whether `{}` is a SQLx pool at acquire(). Annotate the binding with its concrete type", site.callee)
                     } else {
                         format!(

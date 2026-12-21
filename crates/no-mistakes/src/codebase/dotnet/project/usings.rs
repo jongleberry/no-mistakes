@@ -7,10 +7,15 @@ pub(super) fn evaluated_usings(items: Option<&serde_json::Value>) -> BTreeSet<St
     trimmed_identities(items, "Using").collect()
 }
 
-pub(super) fn evaluated_package_references(items: Option<&serde_json::Value>) -> BTreeSet<String> {
-    trimmed_identities(items, "PackageReference")
-        .chain(trimmed_identities(items, "GlobalPackageReference"))
-        .collect()
+pub(super) fn evaluated_package_references(
+    properties: Option<&serde_json::Value>,
+    items: Option<&serde_json::Value>,
+) -> BTreeSet<String> {
+    let mut packages: BTreeSet<String> = trimmed_identities(items, "PackageReference").collect();
+    if import_enabled(properties, "ManagePackageVersionsCentrally") {
+        packages.extend(trimmed_identities(items, "GlobalPackageReference"));
+    }
+    packages
 }
 
 fn trimmed_identities<'a>(

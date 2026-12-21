@@ -20,18 +20,18 @@ package and `swift test` otherwise. Its `command` keeps the generated
 
 `testsPlan(options)` returns `fallbackTriggered` and `fallbackReason` when a
 `dotnet` or `swift` plan has to fall back from native graph tracing to
-framework-scoped discovered tests. Vitest plans also use this surface for a
-dynamic or unresolved `setupFiles`/`globalSetup` declaration: the result is
+framework-scoped discovered tests. Vitest and Jest plans also use this surface for a
+dynamic or unresolved setup declaration. The result is
 bounded to its known project owner when possible. Its helper closure follows
 ordinary static imports/re-exports and literal CommonJS `require(...)` or
 `require.resolve(...)` dependencies, retaining edits and deletions as owner
 triggers; computed or non-literal forms are not followed. Resolved setup paths
 use `via: ["vitest-setup"]` and may add `viaDetails`, an optional array aligned
 with `via` whose setup edge detail is `{ type: "vitest-setup", field:
-"setupFiles" | "globalSetup" }`.
+"setupFiles" | "setupFilesAfterEnv" | "globalSetup" | "globalTeardown" }`.
 
 `testsWhy()` and `testsGraph()` expose the same optional structured `detail`,
-and the Mermaid graph renders the Vitest field in the edge label. The optional
+and the Mermaid graph renders the setup field in the edge label. The optional
 fields preserve compatibility with previously saved plan JSON and are absent
 for ordinary edges.
 
@@ -89,7 +89,7 @@ provenance without a separate API: plan reasons use optional edge-aligned
 `viaDetails`, why steps use optional `detail`, and graph JSON edges use
 optional `detail`. Details are `{ type: "resource", consumerFile,
 callSites: [{ callKind, line }] }` for literal runtime filesystem edges or
-`{ type: "vitest-setup", field: "setupFiles" | "globalSetup" }` for setup
+`{ type: "vitest-setup", field: "setupFiles" | "setupFilesAfterEnv" | "globalSetup" | "globalTeardown" }` for setup
 edges.
 
 `check(options)` returns the same structured check report as CLI JSON,

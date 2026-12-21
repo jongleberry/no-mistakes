@@ -12,6 +12,20 @@ struct AnalysisCollector {
 
 mod playwright_projects;
 mod vitest_json;
+pub(in crate::integration_tests) fn record_unresolved_jest_config(path: &Path, line: u32) {
+    REQUEST_CACHES.with(|caches| {
+        if let Some(cache) = caches.borrow_mut().last_mut() {
+            cache.jest_gaps.insert(path.to_owned(), line);
+        }
+    });
+}
+pub(crate) fn take_jest_gaps() -> BTreeMap<PathBuf, u32> {
+    REQUEST_CACHES.with(|caches| {
+        let mut caches = caches.borrow_mut();
+        let cache = caches.last_mut().expect("missing runner cache");
+        std::mem::take(&mut cache.jest_gaps)
+    })
+}
 pub(in crate::integration_tests) use playwright_projects::record_unresolved_projects;
 pub(crate) use playwright_projects::take_unresolved_projects;
 pub(crate) use vitest_json::take_unresolved_vitest_projects;
@@ -22,6 +36,7 @@ pub(in crate::integration_tests) use vitest_json::{
 struct RequestCache {
     plain_configs: HashSet<PathBuf>,
     unresolved_projects: BTreeMap<PathBuf, UnresolvedPlaywrightProject>,
+    jest_gaps: BTreeMap<PathBuf, u32>,
     unresolved_vitest_projects: BTreeMap<PathBuf, u32>,
     programs: ParsedProgramCache,
     fact_plan: Option<RunnerConfigFactPlan>,
@@ -39,6 +54,7 @@ impl RequestCache {
             plain_configs: HashSet::new(),
             programs: crate::ast::current_request_parse_cache().unwrap_or_default(),
             unresolved_projects: BTreeMap::new(),
+            jest_gaps: BTreeMap::new(),
             unresolved_vitest_projects: BTreeMap::new(),
             fact_plan,
             helper_fact_paths: HashSet::new(),

@@ -70,7 +70,7 @@ fn findings_for(
                                 .columns
                                 .iter()
                                 .any(|column| column.name == other.column)
-                            && covers(trigger, other)
+                            && covers(trigger, other, &table.name)
                     })
             })
             .map(|trigger| {
@@ -86,18 +86,24 @@ fn findings_for(
             })
             .collect();
     }
-    if table
-        .triggers
-        .iter()
-        .any(|trigger| covers(trigger, requirement))
-    {
-        return Vec::new();
+    let mut column_lists = Vec::new();
+    let mut parse_error = None;
+    for trigger in &table.triggers {
+        match matches_trigger(trigger, requirement, &table.name) {
+            Ok(true) if covers_columns(trigger, requirement) => return Vec::new(),
+            Ok(true) => column_lists.push(trigger),
+            Ok(false) => {}
+            Err(error) => {
+                parse_error = Some(format!(
+                    "cannot analyze WHEN for trigger {}: {error}",
+                    trigger.name
+                ));
+            }
+        }
     }
-    let column_lists: Vec<&CatalogTrigger> = table
-        .triggers
-        .iter()
-        .filter(|trigger| column_list_only(trigger, requirement))
-        .collect();
+    if let Some(message) = parse_error {
+        return vec![catalog.schema_finding(RULE_ID, catalog_path, &object, &message)];
+    }
     if let [trigger] = column_lists.as_slice() {
         let columns = trigger.update_columns.join(", ");
         return vec![catalog.schema_finding(
@@ -110,43 +116,51 @@ fn findings_for(
             ),
         )];
     }
+    let label = requirement_label(requirement);
+    let expected = match requirement.when_by_table.get(&table.name) {
+        Some(expr) => format!("{label} WHEN ({expr})"),
+        None => label,
+    };
     vec![catalog.schema_finding(
         RULE_ID,
         catalog_path,
         &object,
         &format!(
             "table has column {} but no {} trigger executing {}()",
-            requirement.column,
-            requirement_label(requirement),
-            requirement.function
+            requirement.column, expected, requirement.function
         ),
     )]
 }
 
-fn covers(trigger: &CatalogTrigger, requirement: &Requirement) -> bool {
-    trigger.when.is_none()
-        && trigger.matches(
-            &requirement.function,
-            requirement.timing,
-            &requirement.events,
-            requirement.for_each_row,
-        )
-        && (requirement.allow_column_list
-            || !requirement.events.contains(&TriggerEvent::Update)
-            || trigger.update_columns.is_empty())
+fn covers(trigger: &CatalogTrigger, requirement: &Requirement, table: &str) -> bool {
+    covers_columns(trigger, requirement)
+        && matches_trigger(trigger, requirement, table).unwrap_or(false)
 }
 
-fn column_list_only(trigger: &CatalogTrigger, requirement: &Requirement) -> bool {
-    trigger.when.is_none()
-        && trigger.matches(
-            &requirement.function,
-            requirement.timing,
-            &requirement.events,
-            requirement.for_each_row,
-        )
-        && !requirement.allow_column_list
-        && requirement.events.contains(&TriggerEvent::Update)
-        && !trigger.update_columns.is_empty()
+fn covers_columns(trigger: &CatalogTrigger, requirement: &Requirement) -> bool {
+    requirement.allow_column_list
+        || !requirement.events.contains(&TriggerEvent::Update)
+        || trigger.update_columns.is_empty()
+}
+
+fn matches_trigger(
+    trigger: &CatalogTrigger,
+    requirement: &Requirement,
+    table: &str,
+) -> Result<bool, sqlparser::parser::ParserError> {
+    if !trigger.matches(
+        &requirement.function,
+        requirement.timing,
+        &requirement.events,
+        requirement.for_each_row,
+    ) {
+        return Ok(false);
+    }
+    match (requirement.when_by_table.get(table), &trigger.when) {
+        (None, None) => Ok(true),
+        (Some(expected), Some(actual)) => Ok(super::predicate::parse(actual)? == *expected),
+        _ => Ok(false),
+    }
 }
 
 fn same_function(trigger: &CatalogTrigger, requirement: &Requirement) -> bool {

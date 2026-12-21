@@ -1,3 +1,5 @@
+import type { Unanalyzable } from "./traversal-types";
+
 /** Source language scanned by an application of `test-no-live-repository-scan`. */
 export type TestNoLiveRepositoryScanLanguage = "typescript" | "rust" | "go" | "csharp" | "swift";
 
@@ -58,4 +60,6 @@ export interface TestNoLiveRepositoryScanOptions {
   entrypoints?: string[];
   /** Repo-relative versioned JSON baseline file (`language: "rust"` only, shrink-only). */
   baselineFile?: string;
+  /** How analyzer subprocesses whose executable cannot be statically resolved are reported; default: `"report"`. */
+  unanalyzable?: Unanalyzable;
 }

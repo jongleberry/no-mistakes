@@ -11,7 +11,18 @@ pub struct PythonConfig {
 #[derive(Debug, Clone, Deserialize, Serialize, Default, PartialEq)]
 #[serde(rename_all = "camelCase", default, deny_unknown_fields)]
 pub struct GoConfig {
+    pub workspace: bool,
+    pub build: Option<GoBuild>,
     pub modules: Vec<String>,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq, Hash)]
+#[serde(deny_unknown_fields)]
+pub struct GoBuild {
+    pub goos: String,
+    pub goarch: String,
+    #[serde(default)]
+    pub tags: Vec<String>,
 }
 #[derive(Debug, Clone, Copy, Deserialize, Serialize, Default, PartialEq, Eq)]
 #[serde(rename_all = "kebab-case")]

@@ -1,0 +1,12 @@
+tests:
+  go:
+    workspace: true
+    build: {goos: linux, goarch: amd64, tags: [ink]}
+rules:
+  - rule: test-correspondence
+    scope: repository
+    include: ["extra/**"]
+    options:
+      language: go
+      testDirectories: [tests]
+      checks: [location]

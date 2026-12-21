@@ -14,6 +14,13 @@ fn collect_dotnet_project_edges(
                 EdgeKind::DotnetProjectDependency,
             ));
         }
+        for package in &project.package_references {
+            edges.push((
+                NodeId::file_in(interner, &project.project_path),
+                NodeId::module_in(interner, package),
+                EdgeKind::DotnetProjectDependency,
+            ));
+        }
 
         let Some(source_files) = facts.files_by_project.get(&project.project_path) else {
             continue;

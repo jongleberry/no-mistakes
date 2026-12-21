@@ -7,6 +7,7 @@ fn partition_files_by_extension_buckets_go_mod_and_php_universe() {
         PathBuf::from("app.py"),
         PathBuf::from("go.mod"),
         PathBuf::from("pkg/main.go"),
+        PathBuf::from("Cargo.toml"),
         PathBuf::from("src/lib.rs"),
         PathBuf::from("app.rb"),
         PathBuf::from("index.php"),
@@ -26,7 +27,10 @@ fn partition_files_by_extension_buckets_go_mod_and_php_universe() {
         parts.go,
         vec![PathBuf::from("go.mod"), PathBuf::from("pkg/main.go")]
     );
-    assert_eq!(parts.rs, vec![PathBuf::from("src/lib.rs")]);
+    assert_eq!(
+        parts.rs,
+        vec![PathBuf::from("Cargo.toml"), PathBuf::from("src/lib.rs")]
+    );
     assert_eq!(parts.rb, vec![PathBuf::from("app.rb")]);
     assert_eq!(parts.php, vec![PathBuf::from("index.php")]);
     assert_eq!(parts.json, vec![PathBuf::from("composer.json")]);

@@ -1,0 +1,33 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "workspace": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "extra/tests/size_test.go",
+          "line": 1,
+          "message": "extra/tests/size_test.go: test has no corresponding source in its expected location",
+          "rule": "test-correspondence",
+          "sourceLine": "package extra"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-correspondence"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -19,30 +19,28 @@ fn collect_swift_facts_returns_empty_when_packages_do_not_parse() {
 #[test]
 fn target_index_prefers_the_deepest_matching_target_root() {
     let file = PathBuf::from("/repo/Client/Sources/App/Generated/Client.swift");
-    let package = SwiftPackageFacts {
+    let mut package = SwiftPackageFacts {
         package_root: PathBuf::from("/repo/Client"),
-        local_package_paths: Vec::new(),
-        local_package_bindings: BTreeMap::new(),
-        products: BTreeMap::new(),
-        targets: BTreeMap::from([
-            (
-                "App".to_string(),
-                SwiftTargetFacts {
-                    name: "App".to_string(),
-                    roots: vec![PathBuf::from("/repo/Client/Sources/App")],
-                    ..Default::default()
-                },
-            ),
-            (
-                "Generated".to_string(),
-                SwiftTargetFacts {
-                    name: "Generated".to_string(),
-                    roots: vec![PathBuf::from("/repo/Client/Sources/App/Generated")],
-                    ..Default::default()
-                },
-            ),
-        ]),
+        ..Default::default()
     };
+    package.targets = BTreeMap::from([
+        (
+            "App".to_string(),
+            SwiftTargetFacts {
+                name: "App".to_string(),
+                roots: vec![PathBuf::from("/repo/Client/Sources/App")],
+                ..Default::default()
+            },
+        ),
+        (
+            "Generated".to_string(),
+            SwiftTargetFacts {
+                name: "Generated".to_string(),
+                roots: vec![PathBuf::from("/repo/Client/Sources/App/Generated")],
+                ..Default::default()
+            },
+        ),
+    ]);
 
     let index = target_index(&mut [package], std::slice::from_ref(&file));
 
@@ -55,30 +53,28 @@ fn target_index_prefers_the_deepest_matching_target_root() {
 #[test]
 fn target_index_keeps_a_deeper_root_when_a_later_root_is_shallower() {
     let deep = PathBuf::from("/repo/Client/Sources/App/Generated/Client.swift");
-    let package = SwiftPackageFacts {
+    let mut package = SwiftPackageFacts {
         package_root: PathBuf::from("/repo/Client"),
-        local_package_paths: Vec::new(),
-        local_package_bindings: BTreeMap::new(),
-        products: BTreeMap::new(),
-        targets: BTreeMap::from([
-            (
-                "Aaa".to_string(),
-                SwiftTargetFacts {
-                    name: "Aaa".to_string(),
-                    roots: vec![PathBuf::from("/repo/Client/Sources/App/Generated")],
-                    ..Default::default()
-                },
-            ),
-            (
-                "Zzz".to_string(),
-                SwiftTargetFacts {
-                    name: "Zzz".to_string(),
-                    roots: vec![PathBuf::from("/repo/Client/Sources/App")],
-                    ..Default::default()
-                },
-            ),
-        ]),
+        ..Default::default()
     };
+    package.targets = BTreeMap::from([
+        (
+            "Aaa".to_string(),
+            SwiftTargetFacts {
+                name: "Aaa".to_string(),
+                roots: vec![PathBuf::from("/repo/Client/Sources/App/Generated")],
+                ..Default::default()
+            },
+        ),
+        (
+            "Zzz".to_string(),
+            SwiftTargetFacts {
+                name: "Zzz".to_string(),
+                roots: vec![PathBuf::from("/repo/Client/Sources/App")],
+                ..Default::default()
+            },
+        ),
+    ]);
 
     let index = target_index(&mut [package], std::slice::from_ref(&deep));
 
@@ -140,4 +136,26 @@ fn executable_and_custom_targets_own_their_configured_source_roots() {
         Some("CustomTests")
     );
     assert_eq!(facts.files[&plugin].target.as_deref(), Some("Plugin"));
+}
+
+#[test]
+fn versioned_swift_manifests_are_excluded_from_sources_and_recorded() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/swift-graph-gaps/fixture");
+    let v5 = root.join("Package.swift");
+    let v6 = root.join("Package@swift-6.0.swift");
+    let app = root.join("Sources/App/App.swift");
+    let facts = collect_swift_facts(
+        &root,
+        &[v5.clone(), v6.clone(), app.clone()],
+        &[".".to_string()],
+    );
+    assert!(!facts.files.contains_key(&v5));
+    assert!(!facts.files.contains_key(&v6));
+    assert!(facts.files.contains_key(&app));
+    assert_eq!(facts.packages[0].manifest_paths, vec![v5, v6]);
+    assert!(is_swift_manifest_file(Path::new(
+        "Package@swift-5.10.swift"
+    )));
+    assert!(!is_swift_manifest_file(Path::new("Package@swift-.swift")));
 }

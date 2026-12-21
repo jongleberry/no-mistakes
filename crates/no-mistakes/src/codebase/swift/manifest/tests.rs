@@ -199,6 +199,31 @@ fn local_package_and_product_identities_are_case_insensitive() {
 }
 
 #[test]
+fn manifest_targets_parse_system_library_and_binary_target() {
+    let source = r#"
+        let package = Package(targets: [
+            .systemLibrary(name: "CLib"),
+            .binaryTarget(name: "Prebuilt", path: "Artifacts/Prebuilt.xcframework"),
+        ])
+    "#;
+    let targets = parse_manifest_targets(source);
+    let clib = targets
+        .iter()
+        .find(|t| t.name == "CLib")
+        .expect("systemLibrary should parse");
+    assert!(!clib.is_test);
+    assert_eq!(clib.roots, vec![std::path::PathBuf::from("Sources/CLib")]);
+
+    let prebuilt = targets
+        .iter()
+        .find(|t| t.name == "Prebuilt")
+        .expect("binaryTarget should parse");
+    assert!(!prebuilt.is_test);
+    assert!(prebuilt.roots.is_empty());
+    assert!(!prebuilt.guessed_root);
+}
+
+#[test]
 fn manifest_targets_ignore_malformed_dependency_lists_and_calls() {
     let source = r#"
         let package = Package(

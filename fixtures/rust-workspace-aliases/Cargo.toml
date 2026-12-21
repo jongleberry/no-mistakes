@@ -1,0 +1,21 @@
+[workspace]
+resolver = "2"
+members = [
+  "crates/app",
+  "crates/core",
+  "crates/codegen",
+  "crates/dup-a",
+  "crates/dup-b",
+  "crates/no-build",
+  "crates/unconfigured",
+]
+exclude = ["crates/excluded"]
+
+[workspace.package]
+edition = "2021"
+
+[workspace.dependencies]
+core-pkg = { path = "crates/core" }
+codegen-pkg = { path = "crates/codegen" }
+dup-primary = { package = "dup-lib", path = "crates/dup-a" }
+dup-ambig = { package = "dup-lib", version = "0.1.0" }

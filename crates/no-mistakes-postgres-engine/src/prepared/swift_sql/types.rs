@@ -3,8 +3,9 @@ use tree_sitter::Node;
 
 pub(super) type Scope = BTreeMap<String, (Binding, u32)>;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) enum Binding {
+    Sql(super::super::literal_sql::LiteralSql),
     Client,
     Connection,
     Transaction,

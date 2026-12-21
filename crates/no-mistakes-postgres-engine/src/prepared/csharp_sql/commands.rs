@@ -31,7 +31,7 @@ pub(super) fn apply_command_args(
             None => Some(position),
         };
         match slot {
-            Some(0) => state.sql = extract_literal(expr, source),
+            Some(0) => state.sql = extract_literal(expr, source).into_iter().collect(),
             Some(1) => {
                 state.has_connection = matches!(
                     resolve_binding(expr, None, source, usings, scope),
@@ -76,7 +76,7 @@ pub(super) fn apply_command_property(
     scope: &Scope,
 ) {
     match prop {
-        "CommandText" => state.sql = extract_literal(right, source),
+        "CommandText" => state.sql = extract_literal(right, source).into_iter().collect(),
         "Connection" => {
             state.has_connection = matches!(
                 resolve_binding(right, None, source, usings, scope),

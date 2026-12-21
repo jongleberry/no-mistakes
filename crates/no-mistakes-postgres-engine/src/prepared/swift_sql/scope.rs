@@ -34,6 +34,19 @@ pub(super) fn collect_file_shadows(node: Node<'_>, source: &str, imports: &mut I
 }
 
 pub(super) fn collect_mutations(node: Node<'_>, source: &str, out: &mut BTreeSet<String>) {
+    if node.kind() == "for_statement" {
+        let mut local = BTreeSet::new();
+        for child in node.named_children(&mut node.walk()) {
+            if Some(child) == node.child_by_field_name("collection") {
+                collect_mutations(child, source, out);
+            } else {
+                collect_mutations(child, source, &mut local);
+            }
+        }
+        let hidden = loop_names(node, source);
+        out.extend(local.difference(&hidden).cloned());
+        return;
+    }
     if node.kind() == "assignment" {
         if let Some(target) = node
             .child_by_field_name("target")
@@ -109,4 +122,21 @@ fn collect_lambda_params<'a>(node: Node<'a>, source: &'a str, out: &mut Vec<&'a 
     for child in node.named_children(&mut cursor) {
         collect_lambda_params(child, source, out);
     }
+}
+
+pub(super) fn loop_names(node: Node<'_>, source: &str) -> BTreeSet<String> {
+    let mut names = BTreeSet::new();
+    let mut pending: Vec<_> = node.child_by_field_name("item").into_iter().collect();
+    while let Some(pattern) = pending.pop() {
+        for child in pattern.named_children(&mut pattern.walk()) {
+            match child.kind() {
+                "pattern" => pending.push(child),
+                "simple_identifier" => {
+                    names.insert(clean_ident(&source[child.byte_range()]).to_owned());
+                }
+                _ => {}
+            }
+        }
+    }
+    names
 }

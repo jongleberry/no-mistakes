@@ -248,3 +248,48 @@ fn review_lambda_mutation() {
         .iter()
         .all(|call| call.kind == EmbeddedSqlKind::Dynamic));
 }
+
+#[test]
+fn command_alternatives_and_loop_aliases() {
+    let calls = extract(include_str!(
+        "../../../../../test-cases/csharp-npgsql/Flow.cs"
+    ))
+    .unwrap();
+    let texts: Vec<_> = calls.iter().map(|call| call.sql_text.as_deref()).collect();
+    assert_eq!(
+        texts,
+        [
+            Some("SELECT 1 OFFSET 1"),
+            Some("SELECT 2"),
+            Some("SELECT 3 OFFSET 1"),
+            Some("SELECT 4"),
+            Some("SELECT 5 OFFSET 1"),
+            Some("SELECT 6"),
+            Some("SELECT 7 OFFSET 1"),
+            Some("SELECT 8"),
+            None,
+            None,
+            None,
+        ]
+    );
+}
+
+#[test]
+fn ternary_and_local_alias_execution() {
+    let calls = extract(include_str!(
+        "../../../../../test-cases/rules/postgres-no-offset/fixture/native-bindings/src/Bindings.cs"
+    ))
+    .unwrap();
+    let texts: Vec<_> = calls.iter().map(|call| call.sql_text.as_deref()).collect();
+    assert_eq!(
+        texts,
+        [
+            Some("SELECT 1 OFFSET 10"),
+            Some("SELECT 2"),
+            Some("SELECT 3"),
+            Some("SELECT 4"),
+            None,
+            Some("SELECT 5"),
+        ]
+    );
+}

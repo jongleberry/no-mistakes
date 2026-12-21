@@ -15,7 +15,7 @@ pub(super) enum Binding {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) struct CommandState {
     pub(super) creation: usize,
-    pub(super) sql: Option<LiteralSql>,
+    pub(super) sql: Vec<LiteralSql>,
     pub(super) has_connection: bool,
     pub(super) transaction_valid: bool,
 }

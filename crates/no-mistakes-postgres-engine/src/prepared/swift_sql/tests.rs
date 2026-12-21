@@ -160,3 +160,48 @@ fn review_raw_escapes() {
     assert_eq!(positions[2].source_line, 7);
     assert_eq!(positions[3].source_line, 8);
 }
+
+#[test]
+fn nested_loop_patterns_preserve_outer_receivers() {
+    let calls = extract(include_str!(
+        "../../../../../test-cases/swift-postgresnio/Flow.swift"
+    ))
+    .unwrap();
+    let texts: Vec<_> = calls.iter().map(|call| call.sql_text.as_deref()).collect();
+    assert_eq!(
+        texts,
+        [
+            None,
+            Some("SELECT 2"),
+            Some("SELECT 3 OFFSET 1"),
+            Some("SELECT 4"),
+            Some("SELECT 5 OFFSET 1"),
+            Some("SELECT 6"),
+            Some("SELECT 7 OFFSET 1"),
+            Some("SELECT 8"),
+            Some("SELECT 9 OFFSET 1"),
+            Some("SELECT 10"),
+            None,
+            Some("SELECT 12 OFFSET 1"),
+        ]
+    );
+}
+
+#[test]
+fn loop_restores_receiver_and_literal() {
+    let calls = extract(include_str!(
+        "../../../../../test-cases/rules/postgres-no-offset/fixture/native-bindings/src/Bindings.swift"
+    )).unwrap();
+    let texts: Vec<_> = calls.iter().map(|call| call.sql_text.as_deref()).collect();
+    assert_eq!(
+        texts,
+        [
+            None,
+            Some("SELECT 2 OFFSET 2"),
+            Some("SELECT 3"),
+            None,
+            Some("SELECT 5"),
+            Some("SELECT 4 OFFSET 4"),
+        ]
+    );
+}

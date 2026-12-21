@@ -43,9 +43,12 @@ impl Collector<'_> {
 
     pub(super) fn walk_expr(&mut self, node: Node<'_>, usings: &UsingScope, scope: &mut Scope) {
         match node.kind() {
+            "conditional_expression" | "switch_expression" => {
+                self.walk_choice(node, &mut usings.clone(), scope);
+            }
             "invocation_expression" => {
                 if let Some(call) = executed_call(node, self.state.source, usings, scope) {
-                    self.state.calls.push(call);
+                    self.state.calls.extend(call);
                 }
                 let mut cursor = node.walk();
                 for child in node.named_children(&mut cursor) {
@@ -72,7 +75,7 @@ impl Collector<'_> {
                 // so execution is still reported, but require fresh SQL proof.
                 for (binding, _) in lambda_scope.values_mut() {
                     if let Binding::Command(command) = binding {
-                        command.sql = None;
+                        command.sql.clear();
                     }
                 }
                 if let Some(params) = node.child_by_field_name("parameters") {
@@ -152,7 +155,7 @@ impl Collector<'_> {
                         scope,
                     );
                 } else if prop == "CommandText" {
-                    state.sql = None;
+                    state.sql.clear();
                 }
                 let stamp = self.next_stamp();
                 // Update aliases together while keeping branch snapshots independent.

@@ -98,3 +98,17 @@ fn postgres_swift_postgresnio_check_json_snapshot() {
     assert_eq!(advice[0]["file"], "Sources/Imported.swift");
     assert_eq!(advice[0]["line"], 4);
 }
+
+#[test]
+fn postgres_native_bindings_check_json_snapshot() {
+    let root = rules_path("postgres-no-offset", "fixture", "native-bindings");
+    let report = assert_saved_fixture_report(
+        "postgres_native_bindings",
+        &[("native", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let report = &report["native"]["report"];
+    assert_eq!(report["rules"].as_array().unwrap().len(), 3);
+    assert_eq!(report["advisories"].as_array().unwrap().len(), 3);
+}

@@ -118,7 +118,7 @@ impl<'a> Collector<'a> {
                 for child in node.named_children(&mut cursor) {
                     self.walk_stmt(child, usings, &mut inner);
                 }
-                retain_unchanged(scope, &inner);
+                super::branches::project(scope, &inner);
             }
             "local_declaration_statement" => {
                 let mut cursor = node.walk();
@@ -129,11 +129,11 @@ impl<'a> Collector<'a> {
                 }
             }
             "using_statement" => self.walk_using_stmt(node, usings, scope),
-            "if_statement" => self.walk_if(node, usings, scope),
+            "if_statement" => self.walk_choice(node, usings, scope),
             "for_statement" | "foreach_statement" | "while_statement" | "do_statement" => {
                 self.walk_loop(node, usings, scope);
             }
-            "try_statement" | "switch_statement" => self.walk_try_or_switch(node, usings, scope),
+            "try_statement" | "switch_statement" => self.walk_choice(node, usings, scope),
             "local_function_statement" => {
                 invalidate_mutations(node, self.state.source, scope);
                 let mut fn_scope = Scope::new();
@@ -156,32 +156,7 @@ impl<'a> Collector<'a> {
                 self.walk_expr(child, usings, &mut inner);
             }
         }
-        retain_unchanged(scope, &inner);
-    }
-
-    fn walk_try_or_switch(&mut self, node: Node<'_>, usings: &mut UsingScope, scope: &mut Scope) {
-        invalidate_mutations(node, self.state.source, scope);
-        let mut cursor = node.walk();
-        for child in node.named_children(&mut cursor) {
-            let mut branch = scope.clone();
-            self.walk_stmt(child, usings, &mut branch);
-        }
-    }
-
-    fn walk_if(&mut self, node: Node<'_>, usings: &mut UsingScope, scope: &mut Scope) {
-        if let Some(cond) = node.child_by_field_name("condition") {
-            self.walk_expr(cond, usings, scope);
-        }
-        let mut consequence_scope = scope.clone();
-        if let Some(consequence) = node.child_by_field_name("consequence") {
-            self.walk_stmt(consequence, usings, &mut consequence_scope);
-        }
-        if let Some(alternative) = node.child_by_field_name("alternative") {
-            let mut alt_scope = scope.clone();
-            self.walk_stmt(alternative, usings, &mut alt_scope);
-            retain_unchanged(scope, &alt_scope);
-        }
-        retain_unchanged(scope, &consequence_scope);
+        super::branches::project(scope, &inner);
     }
 
     fn walk_loop(&mut self, node: Node<'_>, usings: &mut UsingScope, scope: &mut Scope) {
@@ -191,5 +166,6 @@ impl<'a> Collector<'a> {
         for child in node.named_children(&mut cursor) {
             self.walk_stmt(child, usings, &mut inner);
         }
+        retain_unchanged(scope, &inner);
     }
 }

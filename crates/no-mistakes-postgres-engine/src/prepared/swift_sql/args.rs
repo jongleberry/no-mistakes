@@ -26,7 +26,7 @@ pub(super) fn first_sql_argument(
         return None;
     }
     let expr = value_argument_expr(first)?;
-    if let Some(sql) = extract_literal(expr, source) {
+    if let Some(Binding::Sql(sql)) = super::exprs::resolve_binding(expr, source, imports, scope) {
         return Some(sql);
     }
     extract_postgres_query_literal(expr, source, imports, scope)

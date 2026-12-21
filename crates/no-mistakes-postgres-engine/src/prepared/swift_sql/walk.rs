@@ -48,20 +48,38 @@ impl<'a> Collector<'a> {
             "assignment" => self.walk_assignment(node, imports, scope),
             "call_expression" => self.walk_call(node, imports, scope),
             "lambda_literal" => self.walk_lambda(node, None, imports, scope),
-            "if_statement"
+            "ternary_expression"
+            | "if_statement"
             | "guard_statement"
             | "switch_statement"
             | "do_statement"
             | "for_statement"
             | "while_statement"
             | "repeat_while_statement" => {
+                let collection = node.child_by_field_name("collection");
+                if let Some(expr) = collection {
+                    self.walk_node(expr, imports, scope);
+                }
                 let mut mutated = BTreeSet::new();
                 collect_mutations(node, self.state.source, &mut mutated);
                 for name in &mutated {
                     scope.remove(name);
                 }
                 let mut inner = scope.clone();
-                self.walk_children(node, imports, &mut inner);
+                let hidden = super::scope::loop_names(node, self.state.source);
+                for name in &hidden {
+                    inner.remove(name);
+                }
+                for child in node.named_children(&mut node.walk()) {
+                    if Some(child) != collection {
+                        self.walk_node(child, imports, &mut inner);
+                    }
+                }
+                for name in hidden {
+                    if let Some(original) = scope.get(&name) {
+                        inner.insert(name, original.clone());
+                    }
+                }
                 retain_unchanged(scope, &inner);
             }
             "statements" => {

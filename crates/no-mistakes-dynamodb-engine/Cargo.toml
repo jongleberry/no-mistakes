@@ -34,10 +34,10 @@ anyhow = "1"
 globset = "0.4"
 no-mistakes-rule-kernel.workspace = true
 no-mistakes-ts-facts.workspace = true
-oxc_ast = "0.162.0"
-oxc_ast_visit = "0.162.0"
-oxc_span = "0.162.0"
-oxc_syntax = { version = "0.162.0", features = ["to_js_string"] }
+oxc_ast = "0.163.0"
+oxc_ast_visit = "0.163.0"
+oxc_span = "0.163.0"
+oxc_syntax = { version = "0.163.0", features = ["to_js_string"] }
 proc-macro2 = { version = "1", default-features = false, features = ["span-locations"] }
 rayon = "1.10"
 ruff_python_ast = "0.0.24"

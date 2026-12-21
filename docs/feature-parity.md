@@ -931,7 +931,10 @@ Within configured modules, a change to a Go interface reaches concrete types
 that satisfy it even without an import. The graph checks direct methods on
 both value and pointer receivers across non-test files in the same package.
 It requires a nonempty interface of exported ASCII-initial methods with
-built-in scalar or `error` parameters and results. Embedded interfaces,
+built-in scalar or `error` parameters and results. The matcher treats `byte` as
+`uint8` and `rune` as `int32` and follows package-local aliases to these supported
+types across files. A defined type such as `type Shade byte` stays distinct.
+Embedded interfaces,
 promoted methods, variadic parameters, generic declarations and user-defined signature
 types are outside this projection.
 

@@ -181,3 +181,25 @@ fn go_interfaces_warn_without_losing_valid_dependents() {
         .replace('\\', "/")
         .contains("app/controls/broken.go: could not parse Go method sets"));
 }
+
+#[test]
+fn go_interfaces_resolve_package_aliases_before_matching() {
+    let output = Command::new(bin())
+        .current_dir(lang_fixture("go-aliases"))
+        .args([
+            "dependents",
+            "app/contract/read.go",
+            "--root",
+            ".",
+            "--format",
+            "paths",
+        ])
+        .output()
+        .unwrap();
+    assert!(output.status.success());
+    assert_eq!(
+        stdout(&output).lines().collect::<Vec<_>>(),
+        ["app/ink/pen.go"]
+    );
+    assert!(!String::from_utf8_lossy(&output.stderr).contains("could not analyze"));
+}

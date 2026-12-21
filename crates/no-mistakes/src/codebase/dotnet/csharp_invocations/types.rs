@@ -1,5 +1,8 @@
 use crate::codebase::dependencies::extract::InvocationKind;
 use crate::codebase::lang_frontends::native_syntax_gaps::NativeSyntaxGap;
+pub(crate) use crate::codebase::lang_frontends::scoped_binding_index::{
+    NativeLocalBinding as CSharpLocalBinding, NativeLocalKind as CSharpLocalKind,
+};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct CSharpCallableDecl {
@@ -33,21 +36,6 @@ pub(crate) struct CSharpNamespaceUsing {
     pub namespace: String,
     pub enclosing_namespace: Option<String>,
     pub is_global: bool,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum CSharpLocalKind {
-    Value { type_name: Option<String> },
-    LocalFn { canonical_scope: String },
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct CSharpLocalBinding {
-    pub block_id: usize,
-    pub name: String,
-    pub kind: CSharpLocalKind,
-    pub declared_at: usize,
-    pub is_member: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

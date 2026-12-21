@@ -1,4 +1,7 @@
 use crate::codebase::lang_frontends::native_syntax_gaps::NativeSyntaxGap;
+pub(crate) use crate::codebase::lang_frontends::scoped_binding_index::{
+    NativeLocalBinding as SwiftLocalBinding, NativeLocalKind as SwiftLocalKind,
+};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct SwiftCallableDecl {
@@ -19,21 +22,6 @@ pub(crate) struct SwiftTypeAlias {
     pub block_id: usize,
     pub alias: String,
     pub target: String,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum SwiftLocalKind {
-    Value { type_name: Option<String> },
-    LocalFn { canonical_scope: String },
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct SwiftLocalBinding {
-    pub block_id: usize,
-    pub name: String,
-    pub kind: SwiftLocalKind,
-    pub declared_at: usize,
-    pub is_member: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -1,5 +1,20 @@
 use crate::fx::{fx_map, FxHashMap};
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum NativeLocalKind {
+    Value { type_name: Option<String> },
+    LocalFn { canonical_scope: String },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct NativeLocalBinding {
+    pub block_id: usize,
+    pub name: String,
+    pub kind: NativeLocalKind,
+    pub declared_at: usize,
+    pub is_member: bool,
+}
+
 /// Per-file `(block_id, name)` index over lexically scoped bindings so lookups
 /// walk only the enclosing block chain in O(depth) instead of scanning every
 /// binding in the file on every call.

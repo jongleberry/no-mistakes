@@ -1,17 +1,7 @@
-use super::parse::{CSharpVis, ParsedCSharpFile};
-use tree_sitter::{Node, Tree};
+use super::csharp_exports::{CSharpExportFacts, CSharpVis};
+use tree_sitter::Node;
 
-pub(super) fn parse_tree(source: &str) -> Tree {
-    let mut parser = tree_sitter::Parser::new();
-    parser
-        .set_language(&tree_sitter_c_sharp::LANGUAGE.into())
-        .expect("compatible C# grammar");
-    parser
-        .parse(source, None)
-        .expect("tree-sitter-c-sharp produces tree")
-}
-
-pub(super) fn record_using(node: Node<'_>, src: &str, out: &mut ParsedCSharpFile) {
+pub(super) fn record_using(node: Node<'_>, src: &str, out: &mut CSharpExportFacts) {
     let is_global = has_token(node, "global");
     let is_static = has_token(node, "static");
     let is_alias = has_token(node, "=");
@@ -29,7 +19,9 @@ pub(super) fn record_using(node: Node<'_>, src: &str, out: &mut ParsedCSharpFile
             }
         }
     } else if let Some(target_node) = named.last() {
-        let target = text(*target_node, src).trim().trim_start_matches("global::");
+        let target = text(*target_node, src)
+            .trim()
+            .trim_start_matches("global::");
         if is_static {
             let rhs = strip_generics(target);
             if !rhs.is_empty() {
@@ -41,7 +33,7 @@ pub(super) fn record_using(node: Node<'_>, src: &str, out: &mut ParsedCSharpFile
     }
 }
 
-pub(super) fn record_assembly_attr(node: Node<'_>, src: &str, out: &mut ParsedCSharpFile) {
+pub(super) fn record_assembly_attr(node: Node<'_>, src: &str, out: &mut CSharpExportFacts) {
     let raw = text(node, src);
     if !raw.contains("InternalsVisibleTo") {
         return;
@@ -89,7 +81,9 @@ fn has_static_main(node: Node<'_>, src: &str) -> bool {
     let mut stack = vec![node];
     while let Some(cur) = stack.pop() {
         if cur.kind() == "method_declaration" {
-            let name = cur.child_by_field_name("name").map(|n| clean_ident(text(n, src)));
+            let name = cur
+                .child_by_field_name("name")
+                .map(|n| clean_ident(text(n, src)));
             if name.as_deref() == Some("Main") && has_modifier(cur, src, "static") {
                 return true;
             }

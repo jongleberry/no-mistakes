@@ -8,7 +8,7 @@ use std::path::PathBuf;
 pub(super) fn extend_mod(base: &ModKey, inline: &[String]) -> ModKey {
     let mut mod_path = base.mod_path.clone();
     mod_path.extend(inline.iter().cloned());
-    ModKey { crate_dir: base.crate_dir.clone(), mod_path }
+    ModKey { crate_dir: base.crate_dir.clone(), target: base.target.clone(), mod_path }
 }
 
 pub(super) fn resolve_mod_path(
@@ -22,23 +22,27 @@ pub(super) fn resolve_mod_path(
     }
     let (first, rest) = (&segs[0], &segs[1..]);
     let mut target = match first.as_str() {
-        "crate" => ModKey { crate_dir: cur.crate_dir.clone(), mod_path: Vec::new() },
+        "crate" => ModKey {
+            crate_dir: cur.crate_dir.clone(),
+            target: cur.target.clone(),
+            mod_path: Vec::new(),
+        },
         "self" => cur.clone(),
         "super" => {
             let mut mp = cur.mod_path.clone();
             mp.pop()?;
-            ModKey { crate_dir: cur.crate_dir.clone(), mod_path: mp }
+            ModKey { crate_dir: cur.crate_dir.clone(), target: cur.target.clone(), mod_path: mp }
         }
         other => {
             let pkg = ws.packages.get(&cur.crate_dir)?;
             if other == pkg.library_name {
-                ModKey { crate_dir: cur.crate_dir.clone(), mod_path: Vec::new() }
+                ModKey { crate_dir: cur.crate_dir.clone(), target: String::new(), mod_path: Vec::new() }
             } else if let Some(dep_dir) = pkg.dep_aliases.get(other) {
-                ModKey { crate_dir: dep_dir.clone(), mod_path: Vec::new() }
+                ModKey { crate_dir: dep_dir.clone(), target: String::new(), mod_path: Vec::new() }
             } else {
                 let mut mp = cur.mod_path.clone();
                 mp.push(other.to_owned());
-                ModKey { crate_dir: cur.crate_dir.clone(), mod_path: mp }
+                ModKey { crate_dir: cur.crate_dir.clone(), target: cur.target.clone(), mod_path: mp }
             }
         }
     };
@@ -100,17 +104,21 @@ pub(super) fn collect_module_exports(module: &ModKey, idx: &ModIndex) -> Vec<Dec
     out
 }
 
+fn same_target(a: &ModKey, b: &ModKey) -> bool {
+    a.crate_dir == b.crate_dir && a.target == b.target
+}
+
 pub(super) fn can_see(consumer: &ModKey, owner: &ModKey, vis: &RustVisibility) -> bool {
     match vis {
         RustVisibility::Public => true,
-        RustVisibility::Crate => consumer.crate_dir == owner.crate_dir,
+        RustVisibility::Crate => same_target(consumer, owner),
         RustVisibility::Super => {
-            consumer.crate_dir == owner.crate_dir
+            same_target(consumer, owner)
                 && (owner.mod_path.len() <= 1
                     || consumer.mod_path.starts_with(&owner.mod_path[..owner.mod_path.len() - 1]))
         }
         RustVisibility::In(path) => {
-            if consumer.crate_dir != owner.crate_dir {
+            if !same_target(consumer, owner) {
                 return false;
             }
             let prefix: Vec<&str> = path.iter().map(String::as_str).filter(|s| *s != "crate").collect();

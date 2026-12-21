@@ -88,7 +88,7 @@ impl ConsumerSets {
                                 && (file_is_test || r.in_cfg_test) == is_test
                         });
                         if used {
-                            self.record(&decl_key, &cur_mod, is_test, idx);
+                            self.record(&decl_key, &cur_mod, file, is_test, idx);
                         }
                     }
                 } else if !is_test && is_local_or_ws_path(&cur_mod, &u.segments, ws) {
@@ -108,7 +108,7 @@ impl ConsumerSets {
                 .unwrap_or_default();
             let scope_key = (u.mod_path.clone(), u.scope.clone(), local);
             if let Some(decl_key) = resolve_item_path(&cur_mod, &u.segments, ws, idx) {
-                self.record(&decl_key, &cur_mod, is_test, idx);
+                self.record(&decl_key, &cur_mod, file, is_test, idx);
                 let map = if is_test { &mut test_aliases } else { &mut prod_aliases };
                 map.insert(scope_key, decl_key);
             } else if let Some(target_mod) = resolve_mod_path(&cur_mod, &u.segments, ws, idx) {
@@ -122,11 +122,7 @@ impl ConsumerSets {
             let cur_mod = extend_mod(base_mod, &pref.mod_path);
             let mod_aliases = if is_test { &test_mod_aliases } else { &prod_mod_aliases };
             if let Some(decl_key) = resolve_qualified_ref(&cur_mod, pref, mod_aliases, ws, idx) {
-                if decl_key.module == cur_mod && !is_test {
-                    self.same_file.insert(decl_key);
-                } else {
-                    self.record(&decl_key, &cur_mod, is_test, idx);
-                }
+                self.record(&decl_key, &cur_mod, file, is_test, idx);
             }
         }
 
@@ -140,17 +136,30 @@ impl ConsumerSets {
             }
             let aliases = if is_test { &test_aliases } else { &prod_aliases };
             if let Some(decl_key) = lookup_scoped(aliases, &iref.mod_path, &iref.scope, &iref.name) {
-                self.record(decl_key, &cur_mod, is_test, idx);
+                self.record(decl_key, &cur_mod, file, is_test, idx);
             }
         }
     }
 
-    fn record(&mut self, decl_key: &DeclKey, consumer_mod: &ModKey, is_test: bool, idx: &ModIndex) {
-        let Some((_, decl)) = idx.decls.get(decl_key) else { return };
+    /// A non-test reference from the declaration's own file is a same-file use, even across modules.
+    fn record(
+        &mut self,
+        decl_key: &DeclKey,
+        consumer_mod: &ModKey,
+        consumer_file: &Path,
+        is_test: bool,
+        idx: &ModIndex,
+    ) {
+        let Some((decl_file, decl)) = idx.decls.get(decl_key) else { return };
         if !can_see(consumer_mod, &decl_key.module, &decl.vis) {
             return;
         }
-        if is_test { self.test.insert(decl_key.clone()); } else { self.prod.insert(decl_key.clone()); }
+        let set = match (is_test, decl_file == consumer_file) {
+            (true, _) => &mut self.test,
+            (false, true) => &mut self.same_file,
+            (false, false) => &mut self.prod,
+        };
+        set.insert(decl_key.clone());
     }
 }
 

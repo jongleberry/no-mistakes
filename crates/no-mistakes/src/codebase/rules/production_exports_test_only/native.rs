@@ -2,6 +2,8 @@ pub(super) mod csharp;
 pub(super) mod rust;
 pub(super) mod swift;
 
+pub(super) use crate::codebase::dotnet::csharp_exports::first_tree_error_line;
+
 use super::{config::Selection, uncertain, AnalysisDiagnostics, RuleDef, RuleFinding, RULE_ID};
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::rules::path_filter::RulePathFilter;
@@ -127,20 +129,4 @@ pub(super) fn append_native_report(
             .findings
             .push(native_finding(ctx, &file, line, &name));
     }
-}
-
-pub(super) fn first_tree_error_line(root: tree_sitter::Node<'_>) -> usize {
-    let mut stack = vec![root];
-    while let Some(node) = stack.pop() {
-        if node.is_error() || node.is_missing() {
-            return node.start_position().row + 1;
-        }
-        let mut cursor = node.walk();
-        for child in node.children(&mut cursor) {
-            if child.has_error() {
-                stack.push(child);
-            }
-        }
-    }
-    1
 }

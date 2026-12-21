@@ -1,5 +1,3 @@
-mod parse;
-mod parse_helpers;
 mod resolve;
 mod resolve_helpers;
 
@@ -10,9 +8,7 @@ use crate::codebase::dotnet::{
 use crate::codebase::ts_source::relative_slash_path;
 use anyhow::Result;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
-use rayon::prelude::*;
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::PathBuf;
 
 pub(super) fn check(ctx: &NativeContext<'_>) -> Result<AnalysisDiagnostics> {
     let mut diagnostics = AnalysisDiagnostics::default();
@@ -42,13 +38,38 @@ pub(super) fn check(ctx: &NativeContext<'_>) -> Result<AnalysisDiagnostics> {
         }
     }
 
-    let mut owned_cs: Vec<(PathBuf, PathBuf)> = Vec::new();
+    let mut parsed_files = BTreeMap::new();
     for file in ctx.files {
         if file.extension().and_then(|e| e.to_str()) != Some("cs") {
             continue;
         }
-        if let Some(owner) = facts.files.get(file).and_then(|f| f.project.clone()) {
-            owned_cs.push((file.clone(), owner));
+        let test = ctx.options.test(file);
+        if let Some((owner, facts_file)) = facts
+            .files
+            .get(file)
+            .and_then(|f| Some((f.project.clone()?, &f.exports)))
+        {
+            for (line, reason) in &facts_file.unanalyzable {
+                diagnostics.unanalyzable(ctx.policy, native_uncertain(ctx, file, *line, reason));
+                if !test {
+                    broken_projects.insert(owner.clone());
+                }
+            }
+            parsed_files.insert(file.clone(), (owner, facts_file));
+        } else if facts.unread_files.contains(file) {
+            diagnostics.unanalyzable(
+                ctx.policy,
+                native_uncertain(ctx, file, 1, "failed to read C# source"),
+            );
+            if !test {
+                broken_projects.extend(
+                    facts
+                        .projects
+                        .iter()
+                        .filter(|(_, p)| p.compile_files.contains(file))
+                        .map(|(path, _)| path.clone()),
+                );
+            }
         } else if ctx.options.production(file) && ctx.filter.is_match(file) {
             diagnostics.unanalyzable(
                 ctx.policy,
@@ -61,35 +82,8 @@ pub(super) fn check(ctx: &NativeContext<'_>) -> Result<AnalysisDiagnostics> {
             );
         }
     }
-    owned_cs.sort();
-    if owned_cs.is_empty() {
+    if parsed_files.is_empty() {
         return Ok(diagnostics);
-    }
-
-    let parsed: Vec<_> = owned_cs
-        .par_iter()
-        .map(|(path, proj)| (path.clone(), proj.clone(), parse::parse_file(path, ctx.sources)))
-        .collect();
-
-    let mut parsed_files = BTreeMap::new();
-    for (path, proj, res) in parsed {
-        match res {
-            Ok(file) => {
-                for (line, reason) in &file.unanalyzable {
-                    diagnostics.unanalyzable(ctx.policy, native_uncertain(ctx, &path, *line, reason));
-                    if !ctx.options.test(&path) {
-                        broken_projects.insert(proj.clone());
-                    }
-                }
-                parsed_files.insert(path, (proj, file));
-            }
-            Err((line, reason)) => {
-                diagnostics.unanalyzable(ctx.policy, native_uncertain(ctx, &path, line, &reason));
-                if !ctx.options.test(&path) {
-                    broken_projects.insert(proj);
-                }
-            }
-        }
     }
 
     let report = resolve::analyze(ctx, &facts, &parsed_files, &broken_projects);

@@ -1,4 +1,4 @@
-use super::parse::{CSharpVis, ParsedCSharpFile};
+use crate::codebase::dotnet::csharp_exports::{CSharpExportFacts, CSharpVis};
 use crate::codebase::dotnet::DotnetFactMap;
 use crate::codebase::rules::production_exports_test_only::native::NativeContext;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
@@ -29,7 +29,7 @@ pub(super) struct CSharpIndex {
 pub(super) fn build_index(
     ctx: &NativeContext<'_>,
     facts: &DotnetFactMap,
-    parsed: &BTreeMap<PathBuf, (PathBuf, ParsedCSharpFile)>,
+    parsed: &BTreeMap<PathBuf, (PathBuf, &CSharpExportFacts)>,
 ) -> CSharpIndex {
     let mut idx = CSharpIndex::default();
     for (proj_path, proj) in &facts.projects {

@@ -47,6 +47,21 @@ fn production_exports_native_check_json_snapshot() {
         "fixture/native/edge-cases/swift-broken-testable",
         ".",
     );
+    let edge_rust_lib_and_bin = rules_path(
+        "production-exports-only-used-by-tests",
+        "fixture/native/edge-cases/rust-lib-and-bin",
+        ".",
+    );
+    let edge_rust_unresolved_reexport = rules_path(
+        "production-exports-only-used-by-tests",
+        "fixture/native/edge-cases/rust-unresolved-reexport",
+        ".",
+    );
+    let edge_rust_same_file_modules = rules_path(
+        "production-exports-only-used-by-tests",
+        "fixture/native/edge-cases/rust-same-file-modules",
+        ".",
+    );
     assert_saved_fixture(
         "production_exports_native",
         &[
@@ -94,6 +109,21 @@ fn production_exports_native_check_json_snapshot() {
                 "edge_rust",
                 edge_rust.clone(),
                 edge_rust.join("default.yml"),
+            ),
+            (
+                "edge_rust_lib_and_bin",
+                edge_rust_lib_and_bin.clone(),
+                edge_rust_lib_and_bin.join("default.yml"),
+            ),
+            (
+                "edge_rust_unresolved_reexport",
+                edge_rust_unresolved_reexport.clone(),
+                edge_rust_unresolved_reexport.join("default.yml"),
+            ),
+            (
+                "edge_rust_same_file_modules",
+                edge_rust_same_file_modules.clone(),
+                edge_rust_same_file_modules.join("default.yml"),
             ),
             (
                 "edge_csharp",

@@ -1,4 +1,4 @@
-use super::parse::{CSharpVis, ParsedCSharpFile};
+use crate::codebase::dotnet::csharp_exports::{CSharpExportFacts, CSharpVis};
 use super::resolve_helpers::{
     build_index, is_affected_by_broken, resolve_qualified, transitive_project_refs, CSharpIndex,
     DeclKey, MergedDecl,
@@ -24,7 +24,7 @@ struct ConsumerSets {
 pub(super) fn analyze(
     ctx: &NativeContext<'_>,
     facts: &DotnetFactMap,
-    parsed: &BTreeMap<PathBuf, (PathBuf, ParsedCSharpFile)>,
+    parsed: &BTreeMap<PathBuf, (PathBuf, &CSharpExportFacts)>,
     broken_projects: &BTreeSet<PathBuf>,
 ) -> CSharpReport {
     let index = build_index(ctx, facts, parsed);
@@ -81,7 +81,7 @@ impl ConsumerSets {
         file: &Path,
         proj: &PathBuf,
         consumer_asm: &str,
-        pf: &ParsedCSharpFile,
+        pf: &CSharpExportFacts,
         is_test: bool,
     ) {
         let mut usings: BTreeSet<String> = idx.global_usings.get(proj).cloned().unwrap_or_default();

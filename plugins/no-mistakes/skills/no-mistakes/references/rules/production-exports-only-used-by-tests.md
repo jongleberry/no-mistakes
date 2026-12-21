@@ -704,7 +704,12 @@ tracks resolved public declarations without falling back to raw name-only hits:
   re-exports preserve declaring symbol ownership. Entrypoints (`fn main`, `#[no_mangle]`,
   `#[export_name]`, `#[proc_macro*]`, `#[napi]`, `#[wasm_bindgen]`) are exempt.
   Missing/broken `Cargo.toml`, syntax errors, unresolved `mod` declarations,
-  `include!()`, and unresolved local glob imports fail closed via `unanalyzable`.
+  `include!()`, unresolved local glob imports, and unresolved local `pub use`
+  re-exports (named or glob, for example into a macro-generated module) fail closed via
+  `unanalyzable`. A package with both `src/lib.rs` and `src/main.rs` keeps the library and
+  each binary as separate crates, so a same-named `pub fn` in each is judged separately;
+  a `crate::` path stays inside the target that wrote it. A non-test use in the
+  declaration's own file, including from another inline module, is a same-file use.
 - **C#**: namespace-scoped `public` and `internal` types (`class`, `struct`, `interface`,
   `enum`, `record`, `delegate`), scoped by `.csproj` `ProjectReference` and
   `InternalsVisibleTo` boundaries (`<InternalsVisibleTo>` or `[assembly: InternalsVisibleTo]`).

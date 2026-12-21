@@ -3,6 +3,8 @@ mod config;
 mod csharp;
 mod csharp_attributes;
 mod csharp_declarations;
+pub(crate) mod csharp_exports;
+mod csharp_exports_helpers;
 pub(crate) mod csharp_http;
 mod csharp_member_refs;
 mod csharp_namespaces;
@@ -31,6 +33,7 @@ pub(crate) use dependency_diff::{
     dependency_only_central_packages_change, dependency_only_lockfile_change,
     dependency_only_project_change, DotnetDependencyDiagnostic,
 };
+pub(crate) use msbuild_paths::resolve_msbuild_path;
 use project::parse_project;
 pub(crate) use project_index::configured_source_files;
 use project_index::project_index;
@@ -179,17 +182,6 @@ fn insert_decl(
 
 pub(super) fn normalize_path(path: &Path) -> PathBuf {
     crate::codebase::ts_resolver::normalize_path(path)
-}
-
-pub(crate) fn resolve_msbuild_path(base: &Path, raw: &str) -> PathBuf {
-    let slash = no_mistakes_invocation::RepoPath::slash_portable_display(Path::new(raw));
-    let slash_path = Path::new(&slash);
-    if slash_path.is_absolute() {
-        return normalize_path(slash_path);
-    }
-    normalize_path(&no_mistakes_invocation::RepoPath::resolve_os_path(
-        base, &slash,
-    ))
 }
 
 #[cfg(any(test, feature = "test-instrumentation"))]

@@ -185,7 +185,7 @@ fn go_interfaces_warn_without_losing_valid_dependents() {
 #[test]
 fn go_interfaces_resolve_package_aliases_before_matching() {
     let output = Command::new(bin())
-        .current_dir(lang_fixture("go-aliases"))
+        .current_dir(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/go-aliases"))
         .args([
             "dependents",
             "app/contract/read.go",

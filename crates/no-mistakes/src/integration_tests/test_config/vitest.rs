@@ -190,6 +190,7 @@ fn to_project(
         declared_deadlines: options.deadlines,
         matcher_warnings: Vec::new(),
         vitest_concurrent: options.concurrent.unwrap_or(false),
+        module_name_mapper: Vec::new(),
         vitest_setup: options
             .setup_files
             .into_iter()

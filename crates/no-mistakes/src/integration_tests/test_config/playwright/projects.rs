@@ -68,6 +68,7 @@ impl ParsedPlaywrightConfig {
                     matcher_warnings,
                     vitest_concurrent: false,
                     vitest_setup: Vec::new(),
+                    module_name_mapper: Vec::new(),
                 }
             })
             .collect())

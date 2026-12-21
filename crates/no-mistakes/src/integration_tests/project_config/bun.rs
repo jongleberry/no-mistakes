@@ -83,6 +83,7 @@ pub(super) fn projects(input: ConfigProjectInput<'_>) -> anyhow::Result<Vec<Conf
         matcher_warnings: Vec::new(),
         vitest_concurrent: false,
         vitest_setup: setups,
+        module_name_mapper: Vec::new(),
     }])
 }
 

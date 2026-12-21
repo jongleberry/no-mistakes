@@ -9,6 +9,7 @@ mod test_declarations;
 use extract::{extract_declarations, extract_references};
 use patterns::swift_interpolation_regex;
 
+use super::exports::extract_export_facts;
 use super::imports::extract_swift_imports;
 use super::SwiftFileFacts;
 
@@ -35,14 +36,28 @@ pub(super) fn parse_swift_file_with_sources(
         routes: Vec::new(),
         ..Default::default()
     };
-    http::collect(&source, &mut file);
+    let tree = parse_tree(&source);
+    http::collect(&tree, &source, &mut file);
     if test_target || source.contains("typealias") {
-        file.is_support = test_declarations::collect(&source, &mut file, test_target);
+        file.is_support = test_declarations::collect(&tree, &source, &mut file, test_target);
     }
+    let is_main_file = path.file_name().and_then(|n| n.to_str()) == Some("main.swift");
+    file.exports = extract_export_facts(&tree, &source, is_main_file);
     Some(file)
 }
 
 pub(super) use aliases::retain_shadowed_tests;
+
+/// One parse per file: route, test-declaration and export extraction all read this tree.
+fn parse_tree(source: &str) -> tree_sitter::Tree {
+    let mut parser = tree_sitter::Parser::new();
+    parser
+        .set_language(&tree_sitter_swift::LANGUAGE.into())
+        .expect("compatible Swift grammar");
+    parser
+        .parse(source, None)
+        .expect("tree-sitter-swift produces a tree")
+}
 
 fn swift_path_pattern(path: &str) -> String {
     swift_interpolation_regex()

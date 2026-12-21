@@ -114,7 +114,7 @@ opt-level = 2
 [profile.test]
 debug = 0
 
-# Full LTO + single codegen unit for maximum runtime perf (trades ~60–90 s link time).
+# Local release profile; release builds override LTO and codegen units (see docs/development/release.md).
 [profile.release]
 lto = true
 codegen-units = 1

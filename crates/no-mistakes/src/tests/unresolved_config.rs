@@ -17,6 +17,7 @@ pub(super) fn warning_type(kind: TsConfigDiagnosticKind) -> &'static str {
     }
 }
 
+pub(super) mod jest;
 const WARNING_TYPE: &str = "test-config-fallback";
 
 pub(super) fn warning(file: String, line: u32, message: String) -> Warning {
@@ -55,6 +56,7 @@ pub(super) fn apply(
     prepared: &PreparedTestPlanRequest,
     plan: &mut TestPlan,
 ) -> Result<()> {
+    jest::apply(args, prepared, plan);
     if args.direct_test_owner {
         return Ok(());
     }

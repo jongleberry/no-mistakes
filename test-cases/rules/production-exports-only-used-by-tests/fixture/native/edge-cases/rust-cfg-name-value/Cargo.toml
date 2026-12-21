@@ -1,0 +1,7 @@
+[package]
+name = "edge_cfg"
+version = "0.1.0"
+edition = "2021"
+
+[features]
+x = []

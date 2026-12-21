@@ -188,18 +188,21 @@ fn default_vitest_discovery_includes_workspace_and_projects_configs() {
 }
 
 #[test]
-fn jest_invalid_regex_through_config_loader_is_an_error() {
+fn jest_invalid_regex_through_config_loader_preserves_warnings() {
     let root = Path::new("/nm-jest-invalid-regex");
     let tsconfig = super::super::test_support::tsconfig_without_config(root);
-    let error = load_config_projects(
+    let projects = load_config_projects(
         root,
         Framework::Jest,
         "jest.config.js",
         root,
-        r#"module.exports = { testRegex: "(" };"#,
+        include_str!("../../../../../fixtures/test-plan/jest-lookaround/jest.config.js"),
         root,
         &tsconfig,
     )
-    .unwrap_err();
-    assert!(error.to_string().contains("invalid Jest testRegex"));
+    .unwrap();
+    let warnings = &projects[0].matcher_warnings;
+    assert_eq!(warnings.len(), 3);
+    assert_eq!(warnings[0].property, "testRegex");
+    assert_eq!(warnings[0].expression, "(");
 }

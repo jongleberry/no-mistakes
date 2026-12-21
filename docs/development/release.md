@@ -1,4 +1,4 @@
-<!-- cspell:ignore Sigstore TLOG packument unpromoted ECONNRESET ECONNREFUSED ETIMEDOUT vouchington Zpublish -->
+<!-- cspell:ignore Sigstore TLOG packument unpromoted ECONNRESET ECONNREFUSED ETIMEDOUT vouchington Zpublish codegen -->
 
 # Release stages
 
@@ -185,6 +185,21 @@ sets the profile overrides before restoring the target cache so Cargo and the
 cache action use the same profile. Local `cargo build --release` uses the
 manifest defaults. See [Windows release build timings](ci-builds.md#windows-release-build-timings)
 for the measurement behind the Windows override.
+
+Paired measurements at `6f9eb1dbc8` (#8002) compared fat LTO with one codegen
+unit (`lto = true`, `codegen-units = 1`) against the shipped cross-crate
+ThinLTO with 16 codegen units (`lto = thin`, `codegen-units = 16`). Fat LTO
+took 3.16× the CLI build wall time (17m26s vs 5m32s on a 24-core Linux
+workstation; +35% peak build RSS) and gave no meaningful runtime gain: 4 of 5
+repository workloads (`check`, `tests plan cargo`, `importers`, `dependents`)
+were within -1.7% to +0.3% wall time with overlapping ranges, and
+`tests plan vitest` measured 8.4% slower (under a noisy load window, with no
+gain in quiet rounds), so ThinLTO stays. Revisit this choice if future crate
+splits break cross-crate ThinLTO inlining on a hot path (>5% regression on a
+representative workload), or—since native Windows (`x86_64-pc-windows-msvc`)
+runtime was not measured—if native Windows measurements are more than 5% slower
+on a representative workload with `lto = false` than with `lto = thin` once
+Windows release build time has headroom for `thin`.
 
 The native jobs require the HTML report written by `cargo build --timings` and
 upload it as `release-timings-<target>` when the artifact service is available.

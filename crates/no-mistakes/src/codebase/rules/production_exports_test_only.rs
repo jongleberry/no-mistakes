@@ -1,5 +1,6 @@
 pub(in crate::codebase::rules) mod config;
 mod extends;
+mod native;
 mod nextjs;
 mod prerequisites;
 mod runtime_reachability;

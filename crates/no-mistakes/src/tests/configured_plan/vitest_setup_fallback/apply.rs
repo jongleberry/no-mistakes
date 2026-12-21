@@ -30,7 +30,7 @@ pub(in crate::tests::configured_plan) fn apply_selection(
         group_results,
         fallback_reasons,
     } = selection_state;
-    if framework != TestFramework::Vitest || all_test_count == 0 {
+    if !matches!(framework, TestFramework::Vitest | TestFramework::Jest) || all_test_count == 0 {
         return None;
     }
     let fallback_remaining = dependency_group
@@ -42,9 +42,9 @@ pub(in crate::tests::configured_plan) fn apply_selection(
         picked,
         diagnostics: selected_diagnostics,
     } = select_with_budget(
+        framework,
         root,
-        changed_files,
-        deleted_files,
+        (changed_files, deleted_files),
         projects,
         discovered,
         used,

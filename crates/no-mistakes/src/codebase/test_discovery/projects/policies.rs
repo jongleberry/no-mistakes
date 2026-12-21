@@ -2,7 +2,9 @@ use super::runner_config;
 use crate::codebase::test_discovery::TestRunner;
 use crate::config::v2::schema::{NoMistakesConfig, StringOrList, TestProjectPolicy};
 use crate::integration_tests::project_config::prefix_globs;
-use crate::integration_tests::types::{ConfigProject, DeclaredDeadlines, VitestSetupDependency};
+use crate::integration_tests::types::{
+    ConfigProject, DeclaredDeadlines, ModuleNameMapping, VitestSetupDependency,
+};
 use std::collections::BTreeMap;
 use std::path::Path;
 
@@ -11,6 +13,7 @@ struct RunnerDetails {
     setups: Vec<VitestSetupDependency>,
     deadlines: DeclaredDeadlines,
     concurrent: bool,
+    mapper: Vec<ModuleNameMapping>,
 }
 
 /// Build only projects described directly by no-mistakes policy without
@@ -56,6 +59,7 @@ pub(super) fn apply_explicit_policy_projects(
                         setups: candidate.vitest_setup.clone(),
                         deadlines: candidate.declared_deadlines.clone(),
                         concurrent: candidate.vitest_concurrent,
+                        mapper: candidate.module_name_mapper.clone(),
                     },
                 )
             })
@@ -118,6 +122,7 @@ fn configured_project(
         directory_fallback: None,
         matcher_warnings: Vec::new(),
         vitest_setup: runtime.setups,
+        module_name_mapper: runtime.mapper,
         vitest_concurrent: runtime.concurrent,
         declared_deadlines: runtime.deadlines,
     })

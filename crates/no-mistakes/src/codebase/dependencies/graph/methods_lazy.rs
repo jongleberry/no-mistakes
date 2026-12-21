@@ -40,7 +40,7 @@ impl DepGraph {
         }
         self.effective_edges.get_or_init(|| {
             self.edges.with_setup_edges(
-                self.materialize_vitest_setup_edges(),
+                self.materialize_vitest_setup_edges(None),
                 |(node, kind)| adjacency_sort_key(node, *kind),
             )
         })

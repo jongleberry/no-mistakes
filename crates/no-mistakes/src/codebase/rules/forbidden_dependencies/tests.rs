@@ -1,3 +1,4 @@
+use super::shared::application_scope;
 use super::*;
 
 use std::path::{Path, PathBuf};
@@ -30,14 +31,15 @@ fn check_application(root: &Path, opts: &Options, graph: &DepGraph) -> Result<Ve
         }],
         ..Default::default()
     };
-    check_rule_application(
+    Ok(check_rule_application(
         root,
         &config,
         &config.rules[0],
         opts,
         graph,
         application_scope(None, None, None),
-    )
+    )?
+    .0)
 }
 
 fn check_with_facts(

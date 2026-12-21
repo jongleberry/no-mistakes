@@ -155,3 +155,7 @@ SELECT id FROM public.flight_cards WHERE kite_id = $1 OR spare_kite_id = $1;
 ```
 
 Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-sql-shape-policy.md).
+
+## Rust SQLx
+
+At max effort, configured Rust SQLx calls use the same prepared statement facts. Dynamic SQL cannot establish a violation.

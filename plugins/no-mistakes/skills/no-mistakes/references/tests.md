@@ -379,6 +379,7 @@ Resolved setup edges use `via: ["vitest-setup"]`; optional aligned
 Explain the dependency path from a changed file to a selected test.
 
 ```sh
+no-mistakes tests why tests/probe.rs --framework cargo --changed src/lib.rs --format json
 no-mistakes tests why tests/users.test.mts --plan plan.json
 no-mistakes tests why tests/users.test.mts --changed src/api.mts --format json
 ```
@@ -389,7 +390,12 @@ Key flags:
 - `--changed <FILE>` — changed file to compute the path from (without a prior plan).
 - `--format text|json`.
 
-Node API: `testsWhy(options)`.
+For live Cargo selection, pass `--framework cargo` with `--changed`. Omit
+`--tsconfig` and `--plan`. In Node use
+`await testsWhy({ framework: "cargo", changed: "src/lib.rs", test: "tests/probe.rs" })`.
+Omit `framework` when reading `plan` or `planJson`. A `cargo fallback` edge
+indicates widened selection. Read `fallback_reason` (Node `fallbackReason`) on Cargo fallback steps for the planner diagnostic. Planner warnings or incomplete analysis produce
+an error with diagnostics. Inspect `tests plan cargo` for the full report.
 
 ## `tests impact`
 

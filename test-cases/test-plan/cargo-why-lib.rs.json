@@ -1,0 +1,97 @@
+{
+    "changed_files": [
+        "src/lib.rs"
+    ],
+    "selected_tests": [
+        {
+            "test_file": "tests/probe.rs",
+            "confidence": "high",
+            "reasons": [
+                {
+                    "changed_file": "src/lib.rs",
+                    "path": [
+                        "src/lib.rs",
+                        "tests/probe.rs"
+                    ],
+                    "via": [
+                        "rust"
+                    ]
+                }
+            ],
+            "targets": [
+                {
+                    "runner": "cargo",
+                    "config": ".",
+                    "project": "probe-kit",
+                    "base_command": [
+                        "cargo",
+                        "test"
+                    ],
+                    "runner_args": [
+                        "--manifest-path",
+                        "Cargo.toml",
+                        "-p",
+                        "probe-kit",
+                        "--test",
+                        "probe"
+                    ]
+                }
+            ]
+        }
+    ],
+    "groups": [
+        {
+            "type": "direct",
+            "selected": [],
+            "remaining": 2,
+            "limit": null
+        },
+        {
+            "type": "dependencies",
+            "selected": [
+                "tests/probe.rs"
+            ],
+            "remaining": 1,
+            "limit": null
+        }
+    ],
+    "warnings": [],
+    "fallback_triggered": false,
+    "fallback_reason": null,
+    "execution_targets": [
+        {
+            "runner": "cargo",
+            "config": ".",
+            "project": "probe-kit",
+            "base_command": [
+                "cargo",
+                "test"
+            ],
+            "runner_args": [
+                "--manifest-path",
+                "Cargo.toml",
+                "-p",
+                "probe-kit",
+                "--test",
+                "probe"
+            ],
+            "test_files": [
+                "tests/probe.rs"
+            ]
+        }
+    ],
+    "inventory": {
+        "scope": "repository",
+        "total_files": 4,
+        "skipped_files": 0,
+        "sources": {
+            "repository": 4,
+            "projects": 0,
+            "runner_tests": 0,
+            "runner_setups": 0,
+            "framework_scope": 0,
+            "imports": 0,
+            "explicit_inputs": 0
+        }
+    }
+}

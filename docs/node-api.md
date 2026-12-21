@@ -1,5 +1,7 @@
 # Node/N-API Guide
 
+The async `testsWhy()` binding mirrors `tests why` for live Cargo paths and saved plans.
+
 The Node package exposes the same Rust analysis as the CLI. Applications
 receive structured reports directly, without subprocess startup or output
 parsing. Async calls keep CPU-intensive analysis off the JavaScript event loop.

@@ -164,6 +164,7 @@ include!("edge_react.rs");
 include!("edge_resources.rs");
 include!("edge_resource_resolution.rs");
 include!("edge_dotnet_scope.rs");
+include!("edge_dotnet_diagnostics.rs");
 include!("edge_dotnet.rs");
 include!("edge_dotnet_http.rs");
 include!("edge_dotnet_central.rs");

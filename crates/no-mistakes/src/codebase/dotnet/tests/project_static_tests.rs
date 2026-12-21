@@ -203,10 +203,13 @@ fn missing_import_source_retains_default_candidates() {
     let sources = crate::codebase::ts_source::SourceStore::new(std::sync::Arc::new(
         crate::codebase::ts_source::FileInventory::from_paths(&[]),
     ));
+    let all_files = [project.clone(), retained.clone(), targets];
+    let inventory_set = all_files.iter().map(PathBuf::as_path).collect();
     let facts = super::super::project_static::parse_with_sources(
         &project,
         &source,
-        &[project.clone(), retained.clone(), targets],
+        &all_files,
+        &inventory_set,
         Some(&sources),
     );
 
@@ -220,6 +223,8 @@ fn malformed_project_retains_default_candidate_uncertainty() {
     let root = normalize_path(&fixture());
     let project = root.join("tests/MissingImport.Tests/MissingImport.Tests.csproj");
     let retained = root.join("tests/MissingImport.Tests/Retained.cs");
+    let all_files = [project.clone(), retained.clone()];
+    let inventory_set = all_files.iter().map(PathBuf::as_path).collect();
     let facts = super::super::project_static::parse_with_sources(
         &project,
         concat!(
@@ -228,7 +233,8 @@ fn malformed_project_retains_default_candidate_uncertainty() {
             "  </PropertyGroup>\n",
             "</Project>\n",
         ),
-        &[project.clone(), retained.clone()],
+        &all_files,
+        &inventory_set,
         None,
     );
 

@@ -17,6 +17,6 @@ impl BlockingStatuses {
 
     pub(super) fn complete(&mut self, set: &SetExpr) -> bool {
         self.visits += 1;
-        self.by_set[&(set as *const SetExpr)]
+        self.by_set[&std::ptr::from_ref::<SetExpr>(set)]
     }
 }

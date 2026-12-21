@@ -19,10 +19,9 @@ impl Visitor for ReferenceCount<'_> {
     type Break = ();
 
     fn pre_visit_query(&mut self, query: &Query) -> ControlFlow<()> {
-        let inherited = self
-            .scopes
-            .last()
-            .is_some_and(|scope| scope.hidden && !scope.early.contains(&(query as *const Query)));
+        let inherited = self.scopes.last().is_some_and(|scope| {
+            scope.hidden && !scope.early.contains(&std::ptr::from_ref::<Query>(query))
+        });
         let mut scope = Visibility {
             hidden: inherited,
             early: Vec::new(),
@@ -39,7 +38,7 @@ impl Visitor for ReferenceCount<'_> {
                         scope.early.extend(
                             with.cte_tables[..=index]
                                 .iter()
-                                .map(|cte| cte.query.as_ref() as *const Query),
+                                .map(|cte| std::ptr::from_ref::<Query>(cte.query.as_ref())),
                         );
                     }
                 }
@@ -76,7 +75,7 @@ impl Visitor for ReferenceCount<'_> {
                 && !self
                     .writes
                     .iter()
-                    .any(|targets| targets.contains(&(relation as *const TableFactor)))
+                    .any(|targets| targets.contains(&std::ptr::from_ref::<TableFactor>(relation)))
                 && object_name_identity(name) == self.name
             {
                 self.count += 1;

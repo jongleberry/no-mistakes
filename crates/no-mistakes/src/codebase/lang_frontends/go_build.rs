@@ -98,12 +98,12 @@ fn filename_matches(path: &Path, build: &GoBuild) -> bool {
     let mut parts = suffix.strip_suffix("_test").unwrap_or(suffix).rsplit('_');
     let mut last = parts.next().unwrap_or_default();
     if has(ARCH, last) {
-        if last != build.goarch {
+        if !enabled(build, last) {
             return false;
         }
         last = parts.next().unwrap_or_default();
     }
-    !(has(UNIX, last) || has(OTHER, last)) || platform(build, last)
+    !(has(UNIX, last) || has(OTHER, last)) || enabled(build, last)
 }
 
 fn enabled(b: &GoBuild, tag: &str) -> bool {
@@ -111,6 +111,13 @@ fn enabled(b: &GoBuild, tag: &str) -> bool {
         || tag == b.goarch
         || (tag == "unix" && has(UNIX, &b.goos))
         || b.tags.iter().any(|s| s == tag)
+}
+
+enum HeaderLine {
+    Modern(bool),
+    Legacy(Option<bool>),
+    Blank,
+    Comment,
 }
 
 peg::parser! {
@@ -129,20 +136,23 @@ peg::parser! {
     rule old() = "//" ws() "+build" ![^' '|'\t'|'\r'|'\n']
     rule block() = "/*" (!"*/" [_])* "*/"
     rule comment() = "//" [^'\n']*
-    rule line() -> Option<(bool,bool)> =
-        modern() space() v:expr(0) ws() {Some((true,v))}
-        / old() space() v:legacy() ws() {Some((false,v))}
-        / !modern() !old() comment() {None}
-        / {None}
+    rule directive() -> HeaderLine =
+        modern() space() v:expr(0) ws() {HeaderLine::Modern(v)}
+    rule line() -> HeaderLine =
+        directive()
+        / old() space() v:legacy() ws() &"\n" {HeaderLine::Legacy(Some(v))}
+        / old() [^'\n']* {HeaderLine::Legacy(None)}
+        / !modern() comment() {HeaderLine::Comment}
+        / {HeaderLine::Blank}
     // A block ends the legacy prefix. Modern directives still count on fresh lines.
-    rule after_block() -> Option<(bool,bool)> =
-        (block() ws())+ comment()? {None}
-        / old() [^'\n']* {None}
-        / line()
+    rule after_block() -> HeaderLine =
+        (block() ws())+ comment()? {HeaderLine::Comment}
+        / directive()
+        / !modern() comment()? {HeaderLine::Comment}
     #[no_eof]
-    pub rule header() -> Vec<Option<(bool,bool)>> =
+    pub rule header() -> Vec<HeaderLine> =
         "\u{feff}"? prefix:(ws() l:line() "\n" {l})*
-        ws() !modern() !old() rest:(ws() l:after_block() "\n" {l})* ws() !modern()
+        ws() !modern() rest:(ws() l:after_block() "\n" {l})* ws() !modern()
         {prefix.into_iter().chain(rest).collect()}
  }
 }
@@ -150,13 +160,18 @@ peg::parser! {
 fn matches_header(text: &str, build: &GoBuild) -> Option<bool> {
     let mut modern = None;
     let mut legacy = true;
-    for (current, value) in constraints::header(text, build).ok()?.into_iter().flatten() {
-        if current {
-            if modern.replace(value).is_some() {
-                return None;
+    // Only a blank line in the leading comment prefix commits pending constraints.
+    let mut pending = Some(true);
+    for line in constraints::header(text, build).ok()? {
+        match line {
+            HeaderLine::Modern(value) => {
+                if modern.replace(value).is_some() {
+                    return None;
+                }
             }
-        } else {
-            legacy &= value;
+            HeaderLine::Legacy(value) => pending = pending.zip(value).map(|(a, b)| a && b),
+            HeaderLine::Blank => legacy = pending?,
+            HeaderLine::Comment => {}
         }
     }
     Some(modern.unwrap_or(legacy))

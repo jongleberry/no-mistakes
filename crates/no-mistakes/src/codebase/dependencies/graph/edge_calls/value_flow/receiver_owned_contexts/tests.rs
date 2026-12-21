@@ -49,7 +49,7 @@ fn compare(root: &OriginNode, owner: u32) -> usize {
     let pointers = |frames: &[Option<&OriginNode>]| {
         frames
             .iter()
-            .map(|frame| frame.map(|node| node as *const OriginNode as usize))
+            .map(|frame| frame.map(|node| std::ptr::from_ref::<OriginNode>(node) as usize))
             .collect::<Vec<_>>()
     };
     assert_eq!(pointers(actual.as_slice()), pointers(&expected));

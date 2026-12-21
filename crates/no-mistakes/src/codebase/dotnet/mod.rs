@@ -8,6 +8,7 @@ mod csharp_member_refs;
 mod csharp_namespaces;
 mod dependency_diff;
 mod dependency_fingerprint;
+mod msbuild_paths;
 mod project;
 mod project_index;
 mod project_items;
@@ -58,9 +59,10 @@ pub(crate) fn collect_dotnet_facts_with_sources(
         return DotnetFactMap::default();
     }
 
+    let inventory_set = project::build_inventory_set(root, all_files);
     let project_facts: Vec<(Option<DotnetProjectFacts>, Vec<String>)> = projects
         .par_iter()
-        .map(|project| parse_project(root, all_files, project, sources))
+        .map(|project| parse_project(root, all_files, &inventory_set, project, sources))
         .collect();
 
     let mut facts = DotnetFactMap::default();
@@ -190,6 +192,8 @@ pub(crate) fn resolve_msbuild_path(base: &Path, raw: &str) -> PathBuf {
     ))
 }
 
+#[cfg(any(test, feature = "test-instrumentation"))]
+pub mod inventory_counter;
 #[cfg(any(test, feature = "test-instrumentation"))]
 pub mod test_support;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]

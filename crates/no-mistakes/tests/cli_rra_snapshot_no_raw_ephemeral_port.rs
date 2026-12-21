@@ -67,6 +67,16 @@ fn no_raw_ephemeral_port_json_matches_snapshot() {
                 rules_path(RULE, "configs", "allow-binder.yml"),
             ),
             (
+                "allow_oauth_loopback",
+                rules_path(RULE, "fixture", "allow-oauth-loopback"),
+                rules_path(RULE, "configs", "allow-oauth-loopback.yml"),
+            ),
+            (
+                "allow_oauth_loopback_counter",
+                rules_path(RULE, "fixture", "allow-oauth-loopback-counter"),
+                rules_path(RULE, "configs", "allow-oauth-loopback.yml"),
+            ),
+            (
                 "custom_message",
                 rules_path(RULE, "fixture", "fail-listen"),
                 rules_path(RULE, "configs", "custom-message.yml"),
@@ -109,6 +119,11 @@ fn no_raw_ephemeral_port_json_matches_snapshot() {
             (
                 "native",
                 rules_path(RULE, "fixture", "native"),
+                empty.clone(),
+            ),
+            (
+                "native_cutoff",
+                rules_path(RULE, "fixture", "native-cutoff"),
                 empty.clone(),
             ),
             (

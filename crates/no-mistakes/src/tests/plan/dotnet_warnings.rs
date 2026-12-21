@@ -23,6 +23,28 @@ pub(crate) fn extend(warnings: &mut Vec<Warning>, root: &Path, facts: &DotnetFac
                 "Static MSBuild analysis could not resolve Compile Include `{includes}`; possible compile items were retained"
             ));
         }
+        if !project.unresolved_package_references.is_empty() {
+            let items = project
+                .unresolved_package_references
+                .iter()
+                .map(String::as_str)
+                .collect::<Vec<_>>()
+                .join("`, `");
+            details.push(format!(
+                "Static MSBuild analysis could not resolve PackageReference Include `{items}`"
+            ));
+        }
+        if !project.unresolved_project_references.is_empty() {
+            let items = project
+                .unresolved_project_references
+                .iter()
+                .map(String::as_str)
+                .collect::<Vec<_>>()
+                .join("`, `");
+            details.push(format!(
+                "Static MSBuild analysis could not resolve ProjectReference Include `{items}`"
+            ));
+        }
         if details.is_empty() {
             continue;
         }

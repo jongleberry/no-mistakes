@@ -1,4 +1,7 @@
-use super::{Arc, ValueAssignedMutations, FxHashSet, Owner, ValueFlowResolution, ModuleAssignedMutations, fx_set};
+use super::{
+    fx_set, Arc, FxHashSet, ModuleAssignedMutations, Owner, ValueAssignedMutations,
+    ValueFlowResolution,
+};
 
 pub(super) struct GuardedSummary {
     assigned: Arc<ValueAssignedMutations>,
@@ -13,7 +16,7 @@ impl ValueFlowResolution<'_, '_> {
     ) -> Arc<ValueAssignedMutations> {
         let key = (
             file.to_path_buf(),
-            guards as *const ModuleAssignedMutations as usize,
+            std::ptr::from_ref::<ModuleAssignedMutations>(guards) as usize,
         );
         let cache = self.module_writer_phases.guarded.get_or_init(|| {
             dashmap::DashMap::with_hasher_and_shard_amount(rustc_hash::FxBuildHasher, 8)

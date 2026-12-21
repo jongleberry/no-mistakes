@@ -81,7 +81,7 @@ fn validate_named(triggers: &[NamedFullSuiteTrigger]) -> Result<(), String> {
         }
         if trigger.paths.is_empty() && trigger.task_inputs.is_empty() {
             return Err(format!(
-                "fullSuiteTriggers[{index}] `{name}` must specify at least one of paths or taskInputs"
+                "fullSuiteTriggers[{index}] `{name}` paths must not be empty unless taskInputs is configured"
             ));
         }
         if trigger.targets.is_empty() && trigger.include_changed_tests.is_some() {

@@ -336,4 +336,132 @@ fn parsers_handle_edge_cases_and_unsupported_schemes() {
         resolve::relative_path_between(&PathBuf::from("/a/b"), &PathBuf::from("/a/c")),
         "../c"
     );
+    assert_eq!(
+        resolve::relative_path_between(&PathBuf::from("/a/b"), &PathBuf::from("/a/b")),
+        "."
+    );
+
+    let multi_scheme_files = vec![
+        PathBuf::from("/repo/ios/App.xcodeproj/xcshareddata/xcschemes/Alpha.xcscheme"),
+        PathBuf::from("/repo/ios/App.xcodeproj/xcshareddata/xcschemes/Beta.xcscheme"),
+    ];
+    diags.clear();
+    assert!(resolve::resolve_scheme(
+        &proj,
+        &XcodeContainerConfig {
+            path: "ios/App.xcodeproj".into(),
+            scheme: None,
+            test_plan: None,
+        },
+        &multi_scheme_files,
+        &mut diags,
+    )
+    .is_none());
+    assert!(diags
+        .iter()
+        .any(|d| d.message.contains("Multiple shared schemes")));
+}
+
+#[test]
+fn covers_missing_files_malformed_structures_and_workspace_project_merge() {
+    use crate::config::v2::schema::{XcodeConfig, XcodeContainerConfig};
+    let proj = PathBuf::from("/repo/ios/Missing.xcodeproj");
+    let pbx = proj.join("project.pbxproj");
+    let mut diags = Vec::new();
+
+    assert!(pbxproj::parse_pbxproj(&proj, &[], None, &mut diags).is_none());
+    assert!(diags
+        .iter()
+        .any(|d| d.message.contains("Cannot read `project.pbxproj`")));
+    assert!(workspace::parse_workspace(
+        &PathBuf::from("/repo/ios/Missing.xcworkspace"),
+        &[],
+        None,
+        &mut diags
+    )
+    .is_none());
+    assert!(diags
+        .iter()
+        .any(|d| d.message.contains("Cannot read `contents.xcworkspacedata`")));
+    assert!(test_plan::parse_test_plan(
+        &PathBuf::from("/repo/ios/Missing.xctestplan"),
+        None,
+        &mut diags
+    )
+    .is_none());
+    assert!(diags
+        .iter()
+        .any(|d| d.message.contains("Cannot read configured `.xctestplan`")));
+
+    for (src, expected) in [
+        ("(a, b)", "root value is not a dictionary"),
+        ("{ archiveVersion = 1; }", "missing an `objects` dictionary"),
+        (
+            "{ objects = {}; rootObject = MISSING; }",
+            "missing a valid `rootObject`",
+        ),
+    ] {
+        diags.clear();
+        assert!(pbxproj::parse_pbxproj_source(&proj, &pbx, src, &[], &mut diags).is_none());
+        assert!(
+            diags.iter().any(|d| d.message.contains(expected)),
+            "{diags:?}"
+        );
+    }
+
+    diags.clear();
+    let dir_pbx = r#"{ objects = { R = { isa = PBXProject; mainGroup = G; projectDirPath = "Sub"; targets = (); }; G = { isa = PBXGroup; children = (); sourceTree = "<group>"; }; }; rootObject = R; }"#;
+    let parsed = pbxproj::parse_pbxproj_source(&proj, &pbx, dir_pbx, &[], &mut diags).unwrap();
+    assert_eq!(parsed.project_root, PathBuf::from("/repo/ios/Sub"));
+
+    diags.clear();
+    let plan_src = r#"{"testTargets":[{"target":{"containerPath":"group:A.xcodeproj","name":"T1"}},{"target":{"containerPath":"B.xcodeproj","name":"T2"}}]}"#;
+    let plan = test_plan::parse_test_plan_source(
+        &PathBuf::from("/repo/ios/P.xctestplan"),
+        plan_src,
+        &mut diags,
+    )
+    .unwrap();
+    assert_eq!(plan.targets.len(), 2);
+
+    diags.clear();
+    let ws_src = r#"<Workspace version="1.0"><Group location="group:"><FileRef location="group:A.xcodeproj"/></Group></Workspace>"#;
+    let ws = workspace::parse_workspace_source(
+        &PathBuf::from("/repo/ios/App.xcworkspace"),
+        &PathBuf::from("/repo/ios/App.xcworkspace/contents.xcworkspacedata"),
+        ws_src,
+        &[],
+        &mut diags,
+    )
+    .unwrap();
+    assert_eq!(ws.xcode_projects.len(), 1);
+
+    // Listing both .xcodeproj and .xcworkspace merges workspace metadata onto the same project.
+    let root = fixture_root("swift-xcode-project");
+    let snapshot = VisiblePathSnapshot::new(&root);
+    let visible = snapshot.paths_for(&root);
+    let all_files = discover_files_from_visible(&root, &[], &visible);
+    let merged = collect_xcode_packages(
+        &root,
+        &all_files,
+        &XcodeConfig {
+            projects: vec![XcodeContainerConfig {
+                path: "ios/Acme.xcodeproj".into(),
+                scheme: Some("Acme".into()),
+                test_plan: None,
+            }],
+            workspaces: vec![XcodeContainerConfig {
+                path: "ios/Acme.xcworkspace".into(),
+                scheme: Some("AcmeWS".into()),
+                test_plan: Some("ios/Acme.xctestplan".into()),
+            }],
+            test_plans: vec!["ios/Acme.xctestplan".into()],
+        },
+        None,
+    );
+    assert_eq!(merged.packages.len(), 1);
+    let origin = merged.packages[0].xcode.as_ref().unwrap();
+    assert!(origin.is_workspace);
+    assert_eq!(origin.scheme.as_deref(), Some("AcmeWS"));
+    assert_eq!(origin.test_plan.as_deref(), Some("Acme"));
 }

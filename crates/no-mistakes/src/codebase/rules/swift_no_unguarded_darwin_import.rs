@@ -70,7 +70,11 @@ pub fn diagnostics_with_files_and_sources(
     defer_suppression: bool,
 ) -> Result<AnalysisDiagnostics> {
     let mut diagnostics = AnalysisDiagnostics::default();
-    let package_index = PackageIndex::from_files(all_files, sources);
+    let package_index = PackageIndex::from_files(
+        all_files,
+        sources,
+        config.tests.swift.toolchain_version.as_deref(),
+    );
     for rule in config.rule_applications(RULE_ID) {
         let mut compiled = compile_options(rule.try_rule_options()?)?;
         compiled.allow.setup(root, config, rule, sources);

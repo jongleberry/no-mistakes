@@ -1,0 +1,6 @@
+version: 2
+tests:
+  swift:
+    packages:
+      - .
+      - LocalHelper

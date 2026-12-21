@@ -7,8 +7,9 @@ pub(super) mod http;
 mod patterns;
 mod test_declarations;
 use extract::{extract_declarations, extract_references};
-use patterns::{swift_import_regex, swift_interpolation_regex};
+use patterns::swift_interpolation_regex;
 
+use super::imports::extract_swift_imports;
 use super::SwiftFileFacts;
 
 pub(super) fn parse_swift_file_with_sources(
@@ -18,13 +19,14 @@ pub(super) fn parse_swift_file_with_sources(
 ) -> Option<SwiftFileFacts> {
     let source = crate::codebase::ts_source::SourceStore::read_optional(sources, path)?;
     let code_mask = crate::codebase::rules::swift_code_mask(&source);
-    let records = extract_declarations(&crate::codebase::rules::swift_declaration_mask(&source));
+    let declaration_mask = crate::codebase::rules::swift_declaration_mask(&source);
+    let records = extract_declarations(&declaration_mask);
     let (declarations, declaration_lines, declaration_kinds) = unzip_declaration_records(records);
     let test_target = target.as_ref().is_some_and(|(_, test)| *test);
     let mut file = SwiftFileFacts {
         path: path.to_path_buf(),
         target: target.map(|(name, _)| name),
-        imports: extract_imports(&code_mask),
+        imports: extract_swift_imports(&declaration_mask),
         declarations,
         declaration_lines,
         declaration_kinds,
@@ -41,14 +43,6 @@ pub(super) fn parse_swift_file_with_sources(
 }
 
 pub(super) use aliases::retain_shadowed_tests;
-
-fn extract_imports(source: &str) -> Vec<String> {
-    sorted_unique(
-        swift_import_regex()
-            .captures_iter(source)
-            .filter_map(|cap| cap.get(1).map(|m| m.as_str().trim_matches('`').to_string())),
-    )
-}
 
 fn swift_path_pattern(path: &str) -> String {
     swift_interpolation_regex()

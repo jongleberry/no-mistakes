@@ -21,6 +21,8 @@ mod cli_check_production_exports_importer_gaps;
 mod cli_check_production_exports_issue_3175_3176;
 #[path = "cli_check_production_exports_issue_3221.rs"]
 mod cli_check_production_exports_issue_3221;
+#[path = "cli_check_production_exports_native.rs"]
+mod cli_check_production_exports_native;
 #[path = "cli_check_production_exports_script_entry.rs"]
 mod cli_check_production_exports_script_entry;
 #[path = "cli_check_production_exports_test_only.rs"]

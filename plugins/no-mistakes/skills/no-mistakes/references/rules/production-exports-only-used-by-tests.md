@@ -692,6 +692,39 @@ await import(entry); // no-mistakes-disable-line production-exports-only-used-by
 
 The generic rule `message` customizes diagnostics for agents.
 
+## Native languages (Rust, C#, and Swift)
+
+When configured `productionRoots` contain `.rs`, `.cs`, or `.swift` files, the rule
+tracks resolved public declarations without falling back to raw name-only hits:
+
+- **Rust**: module-level `pub`, `pub(crate)`, `pub(super)`, and `pub(in ...)` items
+  (`fn`, `struct`, `enum`, `trait`, `type`, `const`, `static`), scoped by `Cargo.toml`
+  crate and module trees. `#[cfg(test)]` items and modules are classified as test
+  consumers, never production consumers. `pub use` (named, renamed, and glob)
+  re-exports preserve declaring symbol ownership. Entrypoints (`fn main`, `#[no_mangle]`,
+  `#[export_name]`, `#[proc_macro*]`, `#[napi]`, `#[wasm_bindgen]`) are exempt.
+  Missing/broken `Cargo.toml`, syntax errors, unresolved `mod` declarations,
+  `include!()`, and unresolved local glob imports fail closed via `unanalyzable`.
+- **C#**: namespace-scoped `public` and `internal` types (`class`, `struct`, `interface`,
+  `enum`, `record`, `delegate`), scoped by `.csproj` `ProjectReference` and
+  `InternalsVisibleTo` boundaries (`<InternalsVisibleTo>` or `[assembly: InternalsVisibleTo]`).
+  `partial` types merge into one declaration identity; `file` and `private` types are
+  ignored. Entrypoints (`static Main`, `[ApiController]`, `Controller`/`ControllerBase`)
+  are exempt. Missing/broken `.csproj`, syntax errors, and `Type.GetType`/`Assembly.GetType`
+  fail closed via `unanalyzable`.
+- **Swift**: top-level `open`, `public`, `package`, and `internal` declarations
+  (`struct`, `class`, `actor`, `enum`, `protocol`, `typealias`, `func`, `let`, `var`),
+  scoped by `Package.swift` target dependencies, `import`, `@testable import`, and
+  `@_exported import`. `private` and `fileprivate` declarations are ignored; `typealias`
+  re-exports preserve declaring symbol ownership. Entrypoints (`@main`, `main.swift`,
+  `@objc`, `@_cdecl`) are exempt. Missing `Package.swift`/target, syntax errors, and
+  `NSClassFromString`/`NSSelectorFromString` fail closed via `unanalyzable`.
+
+Inherent/instance member methods (`x.method()`) are outside native candidate scope
+because proving absence of production callers requires cross-file receiver type
+inference. `ignoreExportsUsedInFile`, `platformConsumedExports`, `unanalyzable`, and
+`no-mistakes-disable-*` comments work identically across all supported languages.
+
 ## CLI and Node API
 
 Run `no-mistakes check --root <root> --format json`. The same configured rule runs

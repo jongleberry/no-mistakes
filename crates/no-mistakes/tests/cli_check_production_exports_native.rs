@@ -1,0 +1,100 @@
+use super::check_json_snapshot::{assert_saved_fixture, rules_path};
+
+#[test]
+fn production_exports_native_check_json_snapshot() {
+    let rust_root = rules_path(
+        "production-exports-only-used-by-tests",
+        "fixture/native/rust",
+        ".",
+    );
+    let csharp_root = rules_path(
+        "production-exports-only-used-by-tests",
+        "fixture/native/csharp",
+        ".",
+    );
+    let swift_root = rules_path(
+        "production-exports-only-used-by-tests",
+        "fixture/native/swift",
+        ".",
+    );
+    let broken_root = rules_path(
+        "production-exports-only-used-by-tests",
+        "fixture/native/broken",
+        ".",
+    );
+    let edge_rust = rules_path(
+        "production-exports-only-used-by-tests",
+        "fixture/native/edge-cases/rust",
+        ".",
+    );
+    let edge_csharp = rules_path(
+        "production-exports-only-used-by-tests",
+        "fixture/native/edge-cases/csharp",
+        ".",
+    );
+    let edge_swift = rules_path(
+        "production-exports-only-used-by-tests",
+        "fixture/native/edge-cases/swift",
+        ".",
+    );
+    assert_saved_fixture(
+        "production_exports_native",
+        &[
+            (
+                "rust_default",
+                rust_root.clone(),
+                rust_root.join("default.yml"),
+            ),
+            (
+                "rust_ignore_in_file",
+                rust_root.clone(),
+                rust_root.join("ignore-in-file.yml"),
+            ),
+            (
+                "csharp_default",
+                csharp_root.clone(),
+                csharp_root.join("default.yml"),
+            ),
+            (
+                "csharp_ignore_in_file",
+                csharp_root.clone(),
+                csharp_root.join("ignore-in-file.yml"),
+            ),
+            (
+                "swift_default",
+                swift_root.clone(),
+                swift_root.join("default.yml"),
+            ),
+            (
+                "swift_ignore_in_file",
+                swift_root.clone(),
+                swift_root.join("ignore-in-file.yml"),
+            ),
+            (
+                "broken_report",
+                broken_root.clone(),
+                broken_root.join("report.yml"),
+            ),
+            (
+                "broken_advise",
+                broken_root.clone(),
+                broken_root.join("advise.yml"),
+            ),
+            (
+                "edge_rust",
+                edge_rust.clone(),
+                edge_rust.join("default.yml"),
+            ),
+            (
+                "edge_csharp",
+                edge_csharp.clone(),
+                edge_csharp.join("default.yml"),
+            ),
+            (
+                "edge_swift",
+                edge_swift.clone(),
+                edge_swift.join("default.yml"),
+            ),
+        ],
+    );
+}

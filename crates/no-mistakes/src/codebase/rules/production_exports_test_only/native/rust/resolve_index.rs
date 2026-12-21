@@ -1,0 +1,151 @@
+use super::parse::{ParsedRustFile, RustDecl};
+use super::resolve_paths::{extend_mod, resolve_mod_path};
+use crate::codebase::dependencies::graph::rust_test_facts::OrdinaryWorkspace;
+use crate::codebase::rules::production_exports_test_only::native::NativeContext;
+use crate::codebase::ts_resolver::normalize_path;
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
+use std::path::{Path, PathBuf};
+
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub(super) struct ModKey {
+    pub(super) crate_dir: PathBuf,
+    pub(super) mod_path: Vec<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub(super) struct DeclKey {
+    pub(super) module: ModKey,
+    pub(super) name: String,
+}
+
+pub(super) struct ModIndex {
+    pub(super) file_mod: HashMap<PathBuf, (ModKey, bool)>,
+    pub(super) known_mods: HashSet<ModKey>,
+    pub(super) decls: BTreeMap<DeclKey, (PathBuf, RustDecl)>,
+    pub(super) reexports: HashMap<DeclKey, (ModKey, String)>,
+    pub(super) glob_reexports: HashMap<ModKey, Vec<ModKey>>,
+    pub(super) unanalyzable: Vec<(PathBuf, usize, String)>,
+    pub(super) broken_crates: BTreeSet<PathBuf>,
+}
+
+pub(super) fn build_index(
+    ctx: &NativeContext<'_>,
+    ws: &OrdinaryWorkspace,
+    parsed: &BTreeMap<PathBuf, ParsedRustFile>,
+    initial_broken: &BTreeSet<PathBuf>,
+) -> ModIndex {
+    let mut idx = ModIndex {
+        file_mod: HashMap::new(),
+        known_mods: HashSet::new(),
+        decls: BTreeMap::new(),
+        reexports: HashMap::new(),
+        glob_reexports: HashMap::new(),
+        unanalyzable: Vec::new(),
+        broken_crates: initial_broken.clone(),
+    };
+    let mut attached: HashSet<PathBuf> = HashSet::new();
+    let mut queue: VecDeque<(PathBuf, ModKey, bool)> = VecDeque::new();
+    for (dir, pkg) in &ws.packages {
+        for root in pkg.library.iter().chain(parsed.keys().filter(|p| {
+            ws.owner_dir(p) == Some(dir.as_path())
+                && matches!(p.file_name().and_then(|n| n.to_str()), Some("lib.rs" | "main.rs"))
+        })) {
+            if parsed.contains_key(root) && attached.insert(root.clone()) {
+                queue.push_back((
+                    root.clone(),
+                    ModKey { crate_dir: dir.clone(), mod_path: Vec::new() },
+                    false,
+                ));
+            }
+        }
+    }
+    while let Some((file, mk, is_test_mod)) = queue.pop_front() {
+        idx.known_mods.insert(mk.clone());
+        idx.file_mod.insert(file.clone(), (mk.clone(), is_test_mod));
+        let Some(pf) = parsed.get(&file) else { continue };
+        for md in &pf.mod_decls {
+            let child_test = is_test_mod || md.in_cfg_test;
+            let parent_mk = extend_mod(&mk, &md.parent_mod);
+            idx.known_mods.insert(parent_mk.clone());
+            if let Some(target) = resolve_mod_file(&file, &md.name, md.path_attr.as_deref(), parsed) {
+                let mut child_path = parent_mk.mod_path.clone();
+                child_path.push(md.name.clone());
+                let child_mk = ModKey { crate_dir: mk.crate_dir.clone(), mod_path: child_path };
+                if attached.insert(target.clone()) {
+                    queue.push_back((target, child_mk, child_test));
+                }
+            } else if !child_test && !ctx.options.test(&file) {
+                idx.unanalyzable.push((
+                    file.clone(),
+                    md.line,
+                    format!("unresolved Rust module declaration `mod {}`", md.name),
+                ));
+                idx.broken_crates.insert(mk.crate_dir.clone());
+            }
+        }
+    }
+    for file in parsed.keys() {
+        if !idx.file_mod.contains_key(file) {
+            if let Some(dir) = ws.owner_dir(file) {
+                let stem = file.file_stem().and_then(|s| s.to_str()).unwrap_or("root");
+                let mk = ModKey {
+                    crate_dir: dir.to_path_buf(),
+                    mod_path: vec![format!("__bin_{stem}")],
+                };
+                idx.known_mods.insert(mk.clone());
+                idx.file_mod.insert(file.clone(), (mk, false));
+            }
+        }
+    }
+    for (file, pf) in parsed {
+        let Some((base_mod, file_test)) = idx.file_mod.get(file).cloned() else { continue };
+        if file_test { continue; }
+        for decl in &pf.decls {
+            let m = extend_mod(&base_mod, &decl.mod_path);
+            idx.known_mods.insert(m.clone());
+            idx.decls.insert(DeclKey { module: m, name: decl.name.clone() }, (file.clone(), decl.clone()));
+        }
+    }
+    for (file, pf) in parsed {
+        let Some((base_mod, file_test)) = idx.file_mod.get(file).cloned() else { continue };
+        if file_test { continue; }
+        for u in pf.uses.iter().filter(|u| u.is_reexport) {
+            let cur_mod = extend_mod(&base_mod, &u.mod_path);
+            if u.is_glob {
+                if let Some(target_mod) = resolve_mod_path(&cur_mod, &u.segments, ws, &idx) {
+                    idx.glob_reexports.entry(cur_mod).or_default().push(target_mod);
+                }
+            } else if u.segments.len() >= 2 {
+                let (mod_segs, item) = (&u.segments[..u.segments.len() - 1], &u.segments[u.segments.len() - 1]);
+                if let Some(target_mod) = resolve_mod_path(&cur_mod, mod_segs, ws, &idx) {
+                    let exported = u.alias.clone().unwrap_or_else(|| item.clone());
+                    idx.reexports.insert(DeclKey { module: cur_mod, name: exported }, (target_mod, item.clone()));
+                }
+            }
+        }
+    }
+    idx
+}
+
+fn resolve_mod_file(
+    parent_file: &Path,
+    name: &str,
+    path_attr: Option<&str>,
+    parsed: &BTreeMap<PathBuf, ParsedRustFile>,
+) -> Option<PathBuf> {
+    let dir = parent_file.parent()?;
+    if let Some(attr) = path_attr {
+        let candidate = normalize_path(&dir.join(attr));
+        return parsed.contains_key(&candidate).then_some(candidate);
+    }
+    let stem = parent_file.file_stem().and_then(|s| s.to_str()).unwrap_or("");
+    let base = if matches!(stem, "lib" | "main" | "mod") {
+        dir.to_path_buf()
+    } else {
+        dir.join(stem)
+    };
+    [base.join(format!("{name}.rs")), base.join(name).join("mod.rs")]
+        .into_iter()
+        .map(|p| normalize_path(&p))
+        .find(|p| parsed.contains_key(p))
+}

@@ -1,0 +1,149 @@
+use super::parse::{CSharpVis, ParsedCSharpFile};
+use super::resolve_helpers::{
+    build_index, is_affected_by_broken, resolve_qualified, transitive_project_refs, CSharpIndex,
+    DeclKey, MergedDecl,
+};
+use crate::codebase::dotnet::DotnetFactMap;
+use crate::codebase::rules::production_exports_test_only::native::NativeContext;
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::path::{Path, PathBuf};
+
+#[derive(Default)]
+pub(super) struct CSharpReport {
+    pub(super) findings: Vec<(PathBuf, usize, String)>,
+    pub(super) unanalyzable: Vec<(PathBuf, usize, String)>,
+}
+
+#[derive(Default)]
+struct ConsumerSets {
+    prod: HashSet<DeclKey>,
+    test: HashSet<DeclKey>,
+    same_file: HashSet<DeclKey>,
+}
+
+pub(super) fn analyze(
+    ctx: &NativeContext<'_>,
+    facts: &DotnetFactMap,
+    parsed: &BTreeMap<PathBuf, (PathBuf, ParsedCSharpFile)>,
+    broken_projects: &BTreeSet<PathBuf>,
+) -> CSharpReport {
+    let index = build_index(ctx, facts, parsed);
+    let proj_closures = transitive_project_refs(facts);
+    let mut sets = ConsumerSets::default();
+    for (file, (proj, pf)) in parsed {
+        let is_test = ctx.options.test(file);
+        let asm = facts.projects.get(proj).map(|p| p.assembly_name.as_str()).unwrap_or("");
+        sets.collect_file(&index, &proj_closures, file, proj, asm, pf, is_test);
+    }
+    let mut report = CSharpReport::default();
+    for (key, merged) in &index.decls {
+        if merged.is_entrypoint
+            || sets.prod.contains(key)
+            || (ctx.options.ignore_exports_used_in_file && sets.same_file.contains(key))
+            || is_affected_by_broken(key, merged.vis, &proj_closures, broken_projects)
+            || !sets.test.contains(key)
+        {
+            continue;
+        }
+        let platform_hit = merged.locations.iter().any(|(f, _)| {
+            ctx.options
+                .platform_exports()
+                .get(f)
+                .is_some_and(|names| names.contains(&key.name))
+        });
+        if platform_hit {
+            continue;
+        }
+        if let Some((file, line)) = merged
+            .locations
+            .iter()
+            .find(|(f, _)| ctx.options.production(f) && ctx.filter.is_match(f))
+        {
+            report.findings.push((file.clone(), *line, key.name.clone()));
+        }
+    }
+    report
+}
+
+impl ConsumerSets {
+    #[expect(clippy::too_many_arguments, reason = "internal helper borrowing prepared C# index and per-file scope")]
+    fn collect_file(
+        &mut self,
+        idx: &CSharpIndex,
+        proj_closures: &HashMap<PathBuf, HashSet<PathBuf>>,
+        file: &Path,
+        proj: &PathBuf,
+        consumer_asm: &str,
+        pf: &ParsedCSharpFile,
+        is_test: bool,
+    ) {
+        let mut usings: BTreeSet<String> = idx.global_usings.get(proj).cloned().unwrap_or_default();
+        for (ns, _) in &pf.usings {
+            usings.insert(ns.clone());
+        }
+        for ns in &pf.namespaces {
+            let mut cur = ns.as_str();
+            loop {
+                usings.insert(cur.to_owned());
+                match cur.rsplit_once('.') {
+                    Some((parent, _)) => cur = parent,
+                    None => break,
+                }
+            }
+        }
+        usings.insert(String::new());
+        let mut aliases: HashMap<String, String> =
+            idx.global_aliases.get(proj).cloned().unwrap_or_default();
+        for (alias, rhs, _) in &pf.aliases {
+            aliases.insert(alias.clone(), rhs.clone());
+        }
+        let visible = |key: &DeclKey, merged: &MergedDecl| -> bool {
+            if key.project == *proj {
+                return true;
+            }
+            if !proj_closures.get(proj).is_some_and(|set| set.contains(&key.project)) {
+                return false;
+            }
+            match merged.vis {
+                CSharpVis::Public => true,
+                CSharpVis::Internal => idx
+                    .ivt_by_project
+                    .get(&key.project)
+                    .is_some_and(|set| set.contains(consumer_asm)),
+            }
+        };
+        let mut record = |key: &DeclKey| {
+            let is_same = idx
+                .decls
+                .get(key)
+                .is_some_and(|m| m.locations.iter().any(|(f, _)| f == file));
+            if is_same && !is_test {
+                self.same_file.insert(key.clone());
+            } else if is_test {
+                self.test.insert(key.clone());
+            } else {
+                self.prod.insert(key.clone());
+            }
+        };
+        for q in pf.qualified_refs.iter().chain(&pf.static_usings) {
+            for key in resolve_qualified(q, &idx.decls, &idx.by_name, &visible) {
+                record(&key);
+            }
+        }
+        for name in &pf.bare_refs {
+            if let Some(target) = aliases.get(name) {
+                for key in resolve_qualified(target, &idx.decls, &idx.by_name, &visible) {
+                    record(&key);
+                }
+                continue;
+            }
+            let Some(candidates) = idx.by_name.get(name) else { continue };
+            for key in candidates {
+                let Some(merged) = idx.decls.get(key) else { continue };
+                if usings.contains(&key.namespace) && visible(key, merged) {
+                    record(key);
+                }
+            }
+        }
+    }
+}

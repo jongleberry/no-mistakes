@@ -1,3 +1,4 @@
+use super::swift_projects::xcode::XcodeTargetArgs;
 use super::types::TestRunner;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
@@ -23,6 +24,20 @@ pub(super) fn target_for_with_base(
     test_file: &str,
     swift_base: Option<&[String]>,
 ) -> TestExecutionTarget {
+    target_for_with_options(
+        runner, config, workspace, project, test_file, swift_base, None,
+    )
+}
+
+pub(super) fn target_for_with_options(
+    runner: TestRunner,
+    config: Option<&str>,
+    workspace: bool,
+    project: Option<&str>,
+    test_file: &str,
+    swift_base: Option<&[String]>,
+    xcode: Option<&XcodeTargetArgs>,
+) -> TestExecutionTarget {
     assert_ne!(
         runner,
         TestRunner::Cargo,
@@ -32,7 +47,7 @@ pub(super) fn target_for_with_base(
         return dotnet_target_for(config, project, test_file);
     }
     if runner == TestRunner::Swift {
-        return swift_target_for(config, project, test_file, swift_base);
+        return swift_target_for(config, workspace, project, test_file, swift_base, xcode);
     }
     if let Some(target) =
         super::lang_targets::language_target_for(runner, config, project, test_file)
@@ -102,10 +117,19 @@ fn dotnet_target_for(
 
 fn swift_target_for(
     package: Option<&str>,
+    workspace: bool,
     project: Option<&str>,
     test_file: &str,
     swift_base: Option<&[String]>,
+    xcode: Option<&XcodeTargetArgs>,
 ) -> TestExecutionTarget {
+    if let Some(container) =
+        package.filter(|path| path.ends_with(".xcodeproj") || path.ends_with(".xcworkspace"))
+    {
+        return super::swift_projects::xcode::xcodebuild_target_for(
+            container, workspace, project, test_file, swift_base, xcode,
+        );
+    }
     let mut runner_args = Vec::new();
     if let Some(package) = package {
         runner_args.push("--package-path".to_string());

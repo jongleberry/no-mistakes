@@ -10,6 +10,7 @@ pub(crate) struct SwiftPackageFacts {
     pub local_package_bindings: BTreeMap<String, String>,
     pub products: BTreeMap<String, Vec<String>>,
     pub targets: BTreeMap<String, SwiftTargetFacts>,
+    pub xcode: Option<super::xcode::SwiftXcodeOrigin>,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -54,4 +55,5 @@ pub(crate) struct SwiftFactMap {
     pub declarations: HashMap<String, BTreeSet<PathBuf>>,
     pub files_by_target: HashMap<String, BTreeSet<PathBuf>>,
     pub unread_files: BTreeSet<PathBuf>,
+    pub xcode_diagnostics: Vec<super::xcode::SwiftXcodeDiagnostic>,
 }

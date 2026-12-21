@@ -18,6 +18,8 @@ pub use runners::{
     CargoTestRunner, DotnetConfig, DotnetProjectConfig, GoBuild, GoConfig, JestConfig, PhpConfig,
     PythonConfig, RailsConfig, RustLangConfig, StorybookConfig,
 };
+mod xcode;
+pub use xcode::{XcodeConfig, XcodeContainerConfig};
 
 #[derive(Debug, Clone, Deserialize, Serialize, Default, PartialEq)]
 #[serde(rename_all = "camelCase", default, deny_unknown_fields)]
@@ -119,9 +121,12 @@ pub struct VitestConfig {
 pub struct SwiftConfig {
     pub packages: Vec<String>,
     pub projects: BTreeMap<String, TestProjectPolicy>,
-    /// Literal argv for one declared package. Omitted packages stay `swift test`.
+    /// Literal argv for one declared package or Xcode container.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub base_commands: BTreeMap<String, Vec<String>>,
+    /// Explicit opt-in Xcode projects, workspaces, and test plans.
+    #[serde(default, skip_serializing_if = "XcodeConfig::is_empty")]
+    pub xcode: XcodeConfig,
 }
 
 impl SwiftConfig {

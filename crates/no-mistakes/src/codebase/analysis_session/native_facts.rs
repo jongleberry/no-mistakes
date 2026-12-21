@@ -2,8 +2,9 @@ use super::AnalysisSession;
 use crate::codebase::dotnet::{
     collect_dotnet_facts_with_sources, DotnetConfigProject, DotnetFactMap,
 };
-use crate::codebase::swift::{collect_swift_facts_with_sources, SwiftFactMap};
+use crate::codebase::swift::{collect_swift_facts_with_xcode, SwiftFactMap};
 use crate::codebase::ts_source::SourceStore;
+use crate::config::v2::schema::XcodeConfig;
 use dashmap::mapref::entry::Entry;
 use dashmap::DashMap;
 use rustc_hash::FxBuildHasher;
@@ -42,7 +43,7 @@ impl<C: Hash> Hash for NativeKey<C> {
 type CacheMap<C, V> = DashMap<NativeKey<C>, Arc<OnceLock<Arc<V>>>, FxBuildHasher>;
 
 pub(super) struct NativeFactsCache {
-    swift: CacheMap<Vec<String>, SwiftFactMap>,
+    swift: CacheMap<(Vec<String>, XcodeConfig), SwiftFactMap>,
     dotnet: CacheMap<Vec<DotnetConfigProject>, DotnetFactMap>,
 }
 
@@ -60,16 +61,25 @@ impl NativeFactsCache {
         root: &Path,
         files: &Arc<Vec<PathBuf>>,
         packages: &[String],
+        xcode: &XcodeConfig,
         sources: &Arc<SourceStore>,
     ) -> Arc<SwiftFactMap> {
-        get_or_init(&self.swift, root, files, packages.to_vec(), sources, || {
-            let facts = collect_swift_facts_with_sources(root, files, packages, Some(sources));
-            session.record_work(
-                "swift_frontends.file_extractions",
-                (facts.files.len() + facts.unread_files.len()) as u64,
-            );
-            Arc::new(facts)
-        })
+        get_or_init(
+            &self.swift,
+            root,
+            files,
+            (packages.to_vec(), xcode.clone()),
+            sources,
+            || {
+                let facts =
+                    collect_swift_facts_with_xcode(root, files, packages, xcode, Some(sources));
+                session.record_work(
+                    "swift_frontends.file_extractions",
+                    (facts.files.len() + facts.unread_files.len()) as u64,
+                );
+                Arc::new(facts)
+            },
+        )
     }
 
     pub(super) fn dotnet(

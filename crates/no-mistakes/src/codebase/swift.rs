@@ -5,29 +5,29 @@ pub(crate) mod scanner;
 mod source;
 mod target_membership;
 mod types;
+mod xcode;
 pub(crate) use manifest_files::{
     is_swift_manifest_file, is_swift_manifest_name, visible_package_manifests,
 };
 use target_membership::target_index;
 pub(crate) use types::{SwiftFactMap, SwiftFileFacts, SwiftPackageFacts, SwiftTargetFacts};
+pub(crate) use xcode::is_xcode_manifest_path;
 
 use crate::codebase::ts_source::SourceStore;
+use crate::config::v2::schema::XcodeConfig;
 use crate::invocation::check_timeout;
-use no_mistakes_invocation::RepoPath;
 use rayon::prelude::*;
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 
 pub(crate) use manifest::{
     dependency_only_manifest_change, formatting_only_manifest_change, SwiftManifestDiagnostic,
 };
-use manifest::{
-    parse_local_package_bindings, parse_local_package_paths, parse_manifest_products,
-    parse_manifest_targets,
-};
+use manifest_files::{parse_package, parse_package_at_root};
 pub(crate) use resolved::{diff_resolved_pins, parse_resolved_pins, SwiftResolvedDiagnostic};
 use source::parse_swift_file_with_sources;
 
+#[cfg(test)]
 pub(crate) fn collect_swift_facts(
     root: &Path,
     all_files: &[PathBuf],
@@ -42,21 +42,39 @@ pub(crate) fn collect_swift_facts_with_sources(
     packages: &[String],
     sources: Option<&SourceStore>,
 ) -> SwiftFactMap {
-    collect_projected_swift_facts(root, all_files, packages, sources, |_, _, _| {})
+    collect_swift_facts_with_xcode(root, all_files, packages, &XcodeConfig::default(), sources)
+}
+
+pub(crate) fn collect_swift_facts_with_xcode(
+    root: &Path,
+    all_files: &[PathBuf],
+    packages: &[String],
+    xcode: &XcodeConfig,
+    sources: Option<&SourceStore>,
+) -> SwiftFactMap {
+    collect_projected_swift_facts_with_xcode(
+        root,
+        all_files,
+        packages,
+        xcode,
+        sources,
+        |_, _, _| {},
+    )
 }
 
 pub(crate) type SwiftOwners = HashMap<PathBuf, (String, bool)>;
 
-pub(crate) fn collect_projected_swift_facts(
+pub(crate) fn collect_projected_swift_facts_with_xcode(
     root: &Path,
     all_files: &[PathBuf],
     packages: &[String],
+    xcode: &XcodeConfig,
     sources: Option<&SourceStore>,
     project: impl FnOnce(&mut [SwiftPackageFacts], &[PathBuf], &mut SwiftOwners),
 ) -> SwiftFactMap {
     #[cfg(any(test, feature = "test-instrumentation"))]
     test_support::record_fact_collection(root);
-    if packages.is_empty() {
+    if packages.is_empty() && xcode.is_empty() {
         return SwiftFactMap::default();
     }
     let mut package_facts: Vec<SwiftPackageFacts> = packages
@@ -64,18 +82,44 @@ pub(crate) fn collect_projected_swift_facts(
         .take_while(|_| check_timeout().is_ok())
         .filter_map(|package| parse_package(root, package, all_files, sources))
         .collect();
-    if package_facts.is_empty() {
-        return SwiftFactMap::default();
+    let mut xcode_diagnostics = Vec::new();
+    if !xcode.is_empty() {
+        let xcode_result = xcode::collect_xcode_packages(root, all_files, xcode, sources);
+        xcode_diagnostics = xcode_result.diagnostics;
+        let known_roots: BTreeSet<PathBuf> = package_facts
+            .iter()
+            .map(|pkg| pkg.package_root.clone())
+            .collect();
+        for extra_root in xcode_result.extra_swift_packages {
+            if !known_roots.contains(&extra_root) {
+                if let Some(pkg) = parse_package_at_root(extra_root, all_files, sources) {
+                    package_facts.push(pkg);
+                }
+            }
+        }
+        package_facts.extend(xcode_result.packages);
     }
+    if package_facts.is_empty() {
+        return SwiftFactMap {
+            xcode_diagnostics,
+            ..Default::default()
+        };
+    }
+    let explicit_members: BTreeSet<&PathBuf> = package_facts
+        .iter()
+        .flat_map(|pkg| pkg.targets.values())
+        .flat_map(|t| t.members.iter())
+        .collect();
     let swift_files: Vec<PathBuf> = all_files
         .iter()
         .take_while(|_| check_timeout().is_ok())
         .filter(|path| {
             path.extension().and_then(|ext| ext.to_str()) == Some("swift")
                 && !is_swift_manifest_file(path)
-                && package_facts
-                    .iter()
-                    .any(|pkg| path.starts_with(&pkg.package_root))
+                && (explicit_members.contains(path)
+                    || package_facts
+                        .iter()
+                        .any(|pkg| path.starts_with(&pkg.package_root)))
         })
         .cloned()
         .collect();
@@ -96,6 +140,7 @@ pub(crate) fn collect_projected_swift_facts(
 
     let mut facts = SwiftFactMap {
         packages: package_facts,
+        xcode_diagnostics,
         ..Default::default()
     };
     for (path, file) in parsed.into_iter().take_while(|_| check_timeout().is_ok()) {
@@ -121,37 +166,6 @@ pub(crate) fn collect_projected_swift_facts(
     }
     source::retain_shadowed_tests(&mut facts);
     facts
-}
-
-fn parse_package(
-    root: &Path,
-    package: &str,
-    all_files: &[PathBuf],
-    sources: Option<&SourceStore>,
-) -> Option<SwiftPackageFacts> {
-    let package_root = RepoPath::resolve_os_path(root, package.trim_end_matches(['/', '\\']));
-    let manifest_paths = manifest_files::discover_manifest_paths(&package_root, all_files);
-    let manifest = manifest_files::select_primary_manifest(&package_root, &manifest_paths)
-        .unwrap_or_else(|| package_root.join("Package.swift"));
-    let source = SourceStore::read_optional(sources, &manifest)?;
-    let norm = crate::codebase::ts_resolver::normalize_path;
-    let targets = parse_manifest_targets(&source)
-        .into_iter()
-        .map(|mut t| {
-            t.roots
-                .iter_mut()
-                .for_each(|r| *r = package_root.join(norm(r.as_path())));
-            (t.name.clone(), t)
-        })
-        .collect();
-    Some(SwiftPackageFacts {
-        package_root,
-        manifest_paths,
-        local_package_paths: parse_local_package_paths(&source),
-        local_package_bindings: parse_local_package_bindings(&source),
-        products: parse_manifest_products(&source),
-        targets,
-    })
 }
 
 #[cfg(any(test, feature = "test-instrumentation"))]

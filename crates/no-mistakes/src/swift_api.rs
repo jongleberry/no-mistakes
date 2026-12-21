@@ -10,19 +10,15 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use crate::codebase::dependencies::graph::{DepGraph, EdgeKind, GraphBuildPlan, NodeId};
-use crate::codebase::swift::collect_swift_facts;
+use crate::codebase::swift::collect_swift_facts_with_xcode;
 use crate::codebase::ts_resolver::{normalize_path, TsConfig};
 use crate::config::v2::load_v2_config_from_visible;
 use crate::config::v2::schema::SwiftConfig;
 
 mod command;
-use command::test_command;
-
-struct TargetInfo {
-    target: String,
-    is_test: bool,
-    package_root: PathBuf,
-}
+mod targets;
+use command::{test_command, xcodebuild_test_command};
+use targets::{build_target_index, TargetInfo, XcodeCommandMeta};
 
 /// A built Swift graph plus the file→target index used to answer queries.
 pub struct SwiftReport {
@@ -83,7 +79,13 @@ pub fn analyze_project(root: &Path, config_path: Option<&Path>) -> Result<SwiftR
     );
     let prepared_graph = prepared_graph?;
     let all_files = graph_files.all();
-    let facts = collect_swift_facts(&root, all_files, &packages);
+    let facts = collect_swift_facts_with_xcode(
+        &root,
+        all_files,
+        &packages,
+        &config.tests.swift.xcode,
+        None,
+    );
     crate::invocation::check_timeout()?;
     let graph = DepGraph::build_with_plan_files_prepared_config_and_swift_facts(
         &root,
@@ -96,26 +98,7 @@ pub fn analyze_project(root: &Path, config_path: Option<&Path>) -> Result<SwiftR
     );
     let graph = graph?;
     crate::invocation::check_timeout()?;
-    let mut targets = HashMap::new();
-    for package in &facts.packages {
-        crate::invocation::check_timeout()?;
-        for (name, target) in &package.targets {
-            // Target names are unique only within a package, and nested packages
-            // can share a name, so scope membership to this target's own source
-            // roots rather than the (prefix-matching) package root.
-            let files = facts.files_by_target.get(name).into_iter().flatten();
-            for file in files.filter(|path| target.roots.iter().any(|r| path.starts_with(r))) {
-                targets.insert(
-                    file.clone(),
-                    TargetInfo {
-                        target: name.clone(),
-                        is_test: target.is_test,
-                        package_root: package.package_root.clone(),
-                    },
-                );
-            }
-        }
-    }
+    let targets = build_target_index(&facts)?;
 
     crate::invocation::check_timeout()?;
     Ok(SwiftReport {
@@ -156,7 +139,7 @@ impl SwiftReport {
             EdgeKind::SwiftPackageDependency,
         ]
         .into();
-        let mut seen: BTreeSet<(String, String)> = BTreeSet::new();
+        let mut seen: BTreeSet<(String, String, Option<XcodeCommandMeta>)> = BTreeSet::new();
         // The queried file's own test target covers it, but `dependents_of` does
         // not return the root node, so seed it explicitly.
         self.record_test_target(&path, &mut seen);
@@ -166,10 +149,21 @@ impl SwiftReport {
             self.record_test_target(path, &mut seen);
         }
         seen.into_iter()
-            .map(|(target, package)| {
+            .map(|(target, package, xcode)| {
                 let base = SwiftConfig::base_command_in(&self.base_commands, &package);
+                let command = match xcode {
+                    Some(meta) => xcodebuild_test_command(
+                        &package,
+                        meta.workspace,
+                        meta.scheme.as_deref(),
+                        meta.test_plan.as_deref(),
+                        &target,
+                        base,
+                    ),
+                    None => test_command(&package, &target, base),
+                };
                 TestTargetRow {
-                    command: test_command(&package, &target, base),
+                    command,
                     target,
                     package,
                 }
@@ -177,10 +171,18 @@ impl SwiftReport {
             .collect()
     }
 
-    fn record_test_target(&self, path: &Path, seen: &mut BTreeSet<(String, String)>) {
+    fn record_test_target(
+        &self,
+        path: &Path,
+        seen: &mut BTreeSet<(String, String, Option<XcodeCommandMeta>)>,
+    ) {
         if let Some(info) = self.targets.get(path) {
             if info.is_test {
-                seen.insert((info.target.clone(), self.rel(&info.package_root)));
+                seen.insert((
+                    info.target.clone(),
+                    self.rel(&info.package_root),
+                    info.xcode.clone(),
+                ));
             }
         }
     }

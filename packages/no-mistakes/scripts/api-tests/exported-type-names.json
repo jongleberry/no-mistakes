@@ -779,5 +779,7 @@
   "WorkspaceRelativeImportAllowEntry",
   "WriteCheckBaselineOptions",
   "WritePlanningImpactArtifactsOptions",
+  "XcodeConfig",
+  "XcodeContainerConfig",
   "ZshReadonlyParameterOptions"
 ]

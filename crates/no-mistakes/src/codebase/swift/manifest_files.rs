@@ -1,4 +1,46 @@
+use crate::codebase::ts_source::SourceStore;
+use no_mistakes_invocation::RepoPath;
 use std::path::{Path, PathBuf};
+
+pub(super) fn parse_package(
+    root: &Path,
+    package: &str,
+    all_files: &[PathBuf],
+    sources: Option<&SourceStore>,
+) -> Option<super::SwiftPackageFacts> {
+    let package_root = RepoPath::resolve_os_path(root, package.trim_end_matches(['/', '\\']));
+    parse_package_at_root(package_root, all_files, sources)
+}
+
+pub(super) fn parse_package_at_root(
+    package_root: PathBuf,
+    all_files: &[PathBuf],
+    sources: Option<&SourceStore>,
+) -> Option<super::SwiftPackageFacts> {
+    let manifest_paths = discover_manifest_paths(&package_root, all_files);
+    let manifest = select_primary_manifest(&package_root, &manifest_paths)
+        .unwrap_or_else(|| package_root.join("Package.swift"));
+    let source = SourceStore::read_optional(sources, &manifest)?;
+    let norm = crate::codebase::ts_resolver::normalize_path;
+    let targets = super::manifest::parse_manifest_targets(&source)
+        .into_iter()
+        .map(|mut t| {
+            t.roots
+                .iter_mut()
+                .for_each(|r| *r = package_root.join(norm(r.as_path())));
+            (t.name.clone(), t)
+        })
+        .collect();
+    Some(super::SwiftPackageFacts {
+        package_root,
+        manifest_paths,
+        local_package_paths: super::manifest::parse_local_package_paths(&source),
+        local_package_bindings: super::manifest::parse_local_package_bindings(&source),
+        products: super::manifest::parse_manifest_products(&source),
+        targets,
+        xcode: None,
+    })
+}
 
 /// Returns true for `Package.swift` and SwiftPM versioned manifests (`Package@swift-*.swift`).
 pub(crate) fn is_swift_manifest_file(path: &Path) -> bool {

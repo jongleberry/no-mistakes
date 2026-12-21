@@ -91,13 +91,12 @@ fn discover_from_projects_from_files(
                     .or_default()
                     .push(index);
             }
-            matched_targets.insert(targets::target_for_with_base(
-                request.runner,
-                project.config.as_deref(),
-                project.workspace,
-                project.runner_project_arg.as_deref(),
-                &rel,
-                swift_base(request.config, request.runner, project.config.as_deref()),
+            let xcode = (request.runner == TestRunner::Swift)
+                .then(|| swift_projects::xcode::resolve_xcode_target_args(request.root, request.config, files, project.config.as_deref()))
+                .flatten();
+            matched_targets.insert(targets::target_for_with_options(
+                request.runner, project.config.as_deref(), project.workspace, project.runner_project_arg.as_deref(),
+                &rel, swift_base(request.config, request.runner, project.config.as_deref()), xcode.as_ref(),
             ));
         }
         if !matched_targets.is_empty() {

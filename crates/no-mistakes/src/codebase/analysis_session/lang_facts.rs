@@ -107,9 +107,26 @@ impl AnalysisSession {
         packages: &[String],
         sources: &Arc<SourceStore>,
     ) -> Arc<crate::codebase::swift::SwiftFactMap> {
+        self.swift_facts_with_xcode(
+            root,
+            files,
+            packages,
+            &crate::config::v2::schema::XcodeConfig::default(),
+            sources,
+        )
+    }
+
+    pub(crate) fn swift_facts_with_xcode(
+        &self,
+        root: &Path,
+        files: &Arc<Vec<PathBuf>>,
+        packages: &[String],
+        xcode: &crate::config::v2::schema::XcodeConfig,
+        sources: &Arc<SourceStore>,
+    ) -> Arc<crate::codebase::swift::SwiftFactMap> {
         self.lang_facts
             .native
-            .swift(self, root, files, packages, sources)
+            .swift(self, root, files, packages, xcode, sources)
     }
 
     pub(crate) fn dotnet_facts(

@@ -27,14 +27,15 @@ fn collect_swift_edges_with_facts(
     let Some(config_options) = inputs.config_options else {
         return Vec::new();
     };
-    if config_options.swift_packages.is_empty() {
+    if config_options.swift_packages.is_empty() && config_options.swift_xcode.is_empty() {
         return Vec::new();
     }
     let owned_facts = inputs.prepared_facts.is_none().then(|| {
-        crate::codebase::swift::collect_swift_facts_with_sources(
+        crate::codebase::swift::collect_swift_facts_with_xcode(
             inputs.root,
             inputs.all_files,
             &config_options.swift_packages,
+            &config_options.swift_xcode,
             inputs.sources,
         )
     });

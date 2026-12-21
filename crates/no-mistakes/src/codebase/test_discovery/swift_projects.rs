@@ -1,5 +1,6 @@
 use crate::codebase::ts_source::relative_slash_path;
 mod override_files;
+pub(super) mod xcode;
 use crate::config::v2::schema::{NoMistakesConfig, TestProjectPolicy};
 use crate::integration_tests::project_config::prefix_globs;
 use crate::integration_tests::types::ConfigProject;
@@ -11,7 +12,9 @@ pub(super) fn swift_projects_from_visible(
     config: &NoMistakesConfig,
     visible_paths: &[PathBuf],
 ) -> Vec<ConfigProject> {
-    if visible_paths.is_empty() || config.tests.swift.packages.is_empty() {
+    if visible_paths.is_empty()
+        || (config.tests.swift.packages.is_empty() && config.tests.swift.xcode.is_empty())
+    {
         return swift_projects_from_facts(root, config, &Default::default());
     }
     let all_files = crate::codebase::ts_source::discover_files_from_visible(
@@ -46,8 +49,9 @@ fn from_packages(
         let package_projects = packages
             .iter()
             .find(|candidate| {
-                crate::codebase::ts_resolver::normalize_path(&candidate.package_root)
-                    == package_root
+                candidate.xcode.is_none()
+                    && crate::codebase::ts_resolver::normalize_path(&candidate.package_root)
+                        == package_root
             })
             .map(|pkg| {
                 let complete = !pkg.targets.values().any(|t| t.is_test && t.guessed_root);
@@ -105,6 +109,7 @@ fn from_packages(
             projects.extend(package_projects);
         }
     }
+    xcode::extend_xcode_projects(root, packages, &mut projects);
     apply_configured_projects(root, config, &mut projects);
     projects
 }

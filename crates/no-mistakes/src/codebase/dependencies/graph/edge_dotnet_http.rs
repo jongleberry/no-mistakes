@@ -21,14 +21,15 @@ fn prepare_swift_http_facts(
     let config = inputs.config_options?;
     if (!inputs.plan.http && !inputs.plan.routes)
         || inputs.swift_facts.is_some()
-        || config.swift_packages.is_empty()
+        || (config.swift_packages.is_empty() && config.swift_xcode.is_empty())
     {
         return None;
     }
-    Some(crate::codebase::swift::collect_swift_facts_with_sources(
+    Some(crate::codebase::swift::collect_swift_facts_with_xcode(
         inputs.root,
         inputs.graph_files.all(),
         &config.swift_packages,
+        &config.swift_xcode,
         Some(sources),
     ))
 }

@@ -109,6 +109,22 @@ fn swift_impls_require_file() {
 }
 
 #[test]
+fn swift_xcode_importers_and_test_targets_impl_work() {
+    let options = json!({
+        "root": fixture_root("swift-xcode-project"),
+        "file": "Packages/AcmeKit/Sources/AcmeKit/Formatter.swift",
+    })
+    .to_string();
+    let importers =
+        swift_importers_json_impl(crate::options::test_json_arg(options.clone())).unwrap();
+    assert!(importers.contains("Router.swift"), "{importers}");
+    let targets = swift_test_targets_json_impl(crate::options::test_json_arg(options)).unwrap();
+    assert!(targets.contains("AcmeAppTests"), "{targets}");
+    assert!(targets.contains("xcodebuild test"), "{targets}");
+    assert!(!targets.contains("AcmeUITests"), "{targets}");
+}
+
+#[test]
 fn options_reject_unknown_fields() {
     let options = json!({ "root": ".", "bogus": true }).to_string();
     assert!(parse_options::<InfraOptions>(&options).is_err());

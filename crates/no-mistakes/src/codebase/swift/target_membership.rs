@@ -32,8 +32,21 @@ pub(super) fn target_index(
     packages: &mut [SwiftPackageFacts],
     swift_files: &[PathBuf],
 ) -> HashMap<PathBuf, (String, bool)> {
-    let mut index = HashMap::new();
+    let mut index: HashMap<PathBuf, (String, bool)> = HashMap::new();
+    for package in packages.iter() {
+        for target in package.targets.values() {
+            for member in &target.members {
+                index
+                    .entry(member.clone())
+                    .and_modify(|(_, is_test)| *is_test |= target.is_test)
+                    .or_insert_with(|| (target.name.clone(), target.is_test));
+            }
+        }
+    }
     for file in swift_files.iter().take_while(|_| check_timeout().is_ok()) {
+        if index.contains_key(file) {
+            continue;
+        }
         let mut owners = Vec::new();
         let mut best = None;
         for target in packages

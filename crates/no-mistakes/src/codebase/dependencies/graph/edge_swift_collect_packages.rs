@@ -9,6 +9,13 @@ fn swift_target_members<'a>(
         swift_owning_package(facts, path)
             .is_some_and(|owner| owner.package_root == package.package_root)
     };
+    if package.xcode.is_some() {
+        return target
+            .members
+            .iter()
+            .filter(|path| facts.files.contains_key(*path))
+            .collect();
+    }
     if target.members.is_empty() {
         return facts
             .files
@@ -143,6 +150,15 @@ fn swift_owning_package<'a>(
     facts: &'a crate::codebase::swift::SwiftFactMap,
     path: &Path,
 ) -> Option<&'a crate::codebase::swift::SwiftPackageFacts> {
+    if let Some(explicit) = facts.packages.iter().find(|package| {
+        package.xcode.is_some()
+            && package
+                .targets
+                .values()
+                .any(|target| target.members.iter().any(|member| member == path))
+    }) {
+        return Some(explicit);
+    }
     facts
         .packages
         .iter()

@@ -44,6 +44,7 @@ fn effective_fact_plan_skips_config_dependent_domains_without_required_config() 
         dotnet_projects: vec![],
         dotnet_solution_errors: vec![],
         swift_packages: vec![],
+        swift_xcode: Default::default(),
         python_packages: vec![],
         python_correspondence_source_directories: Vec::new(),
         go_build: None,

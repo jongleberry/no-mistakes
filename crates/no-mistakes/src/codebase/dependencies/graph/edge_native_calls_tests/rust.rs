@@ -22,20 +22,20 @@ fn rust_native_invocations_preserve_identities_shadowing_and_syntax_gaps() {
     );
     assert!(graph.call_sites_in_file(&unconfigured).is_empty());
 
-    let same = sites_in_caller(&graph, &lib, "same_name_and_aliases");
-    assert_eq!(same.len(), 3);
+    let aliased = sites_in_caller(&graph, &lib, "same_name_and_aliases");
+    assert_eq!(aliased.len(), 3);
     assert!(matches!(
-        &same[0].target,
+        &aliased[0].target,
         ResolvedCallTarget::ModuleExport { repository_target: Some((f, s)), .. }
             if f == &safe && s == "run"
     ));
     assert!(matches!(
-        &same[1].target,
+        &aliased[1].target,
         ResolvedCallTarget::ModuleExport { repository_target: Some((f, s)), .. }
             if f == &risky && s == "run"
     ));
     assert!(matches!(
-        &same[2].target,
+        &aliased[2].target,
         ResolvedCallTarget::ModuleExport { specifier, export_path, repository_target: None, .. }
             if specifier == "std" && export_path == "process::Command::new"
     ));

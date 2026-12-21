@@ -25,20 +25,20 @@ fn csharp_native_invocations_preserve_identities_shadowing_and_syntax_gaps() {
     assert!(has_call_edge(&graph, &service, "Demo.App.Service.ScopedAndStaticCalls", &safe, "Demo.Safe.Client.Send"));
     assert!(!has_call_edge(&graph, &service, "Demo.App.Service.ScopedAndStaticCalls", &risky, "Demo.Risky.Client.Send"));
 
-    let same = sites_in_caller(&graph, &service, "Demo.App.Service.SameNameAndAliases");
-    assert_eq!(same.len(), 3);
+    let aliased = sites_in_caller(&graph, &service, "Demo.App.Service.SameNameAndAliases");
+    assert_eq!(aliased.len(), 3);
     assert!(matches!(
-        &same[0].target,
+        &aliased[0].target,
         ResolvedCallTarget::ModuleExport { repository_target: Some((f, s)), .. }
             if f == &safe && s == "Demo.Safe.Runner.Run"
     ));
     assert!(matches!(
-        &same[1].target,
+        &aliased[1].target,
         ResolvedCallTarget::ModuleExport { repository_target: Some((f, s)), .. }
             if f == &risky && s == "Demo.Risky.Runner.Run"
     ));
     assert!(matches!(
-        &same[2].target,
+        &aliased[2].target,
         ResolvedCallTarget::ModuleExport { specifier, export_path, repository_target: None, .. }
             if specifier == "System.Diagnostics" && export_path == "Process.Start"
     ));

@@ -24,20 +24,20 @@ fn swift_native_invocations_preserve_identities_shadowing_and_syntax_gaps() {
     assert!(has_call_edge(&graph, &service, "LocalService.callMembers", &safe, "Client.send"));
     assert!(has_call_edge(&graph, &service, "LocalService.callMembers", &risky, "Client.send"));
 
-    let same = sites_in_caller(&graph, &service, "sameNameAndAliases");
-    assert_eq!(same.len(), 3);
+    let aliased = sites_in_caller(&graph, &service, "sameNameAndAliases");
+    assert_eq!(aliased.len(), 3);
     assert!(matches!(
-        &same[0].target,
+        &aliased[0].target,
         ResolvedCallTarget::ModuleExport { specifier, export_path, repository_target: Some((f, s)), .. }
             if specifier == "SafeKit" && export_path == "run" && f == &safe && s == "run"
     ));
     assert!(matches!(
-        &same[1].target,
+        &aliased[1].target,
         ResolvedCallTarget::ModuleExport { specifier, export_path, repository_target: Some((f, s)), .. }
             if specifier == "RiskyKit" && export_path == "run" && f == &risky && s == "run"
     ));
     assert!(matches!(
-        &same[2].target,
+        &aliased[2].target,
         ResolvedCallTarget::ModuleExport { specifier, export_path, repository_target: None, .. }
             if specifier == "Foundation" && export_path == "Process.run"
     ));

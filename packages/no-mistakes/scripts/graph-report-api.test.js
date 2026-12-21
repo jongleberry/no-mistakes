@@ -102,6 +102,32 @@ test(
   },
 );
 
+test(
+  "async Go dependents preserve method-set evidence and parse diagnostics",
+  { skip: !compiled, timeout: 20_000 },
+  async () => {
+    const api = require("../index.js");
+    const root = join(repository, "fixtures/lang-frontends/go-interfaces");
+    const pending = api.dependents({
+      root,
+      files: ["app/contract/read.go"],
+      relationships: ["go"],
+      depth: 1,
+    });
+    assert.equal(typeof pending.then, "function");
+    const report = await pending;
+    assert.deepEqual(
+      report.files.map((file) => file.path),
+      ["app/ink/mark.go", "app/ink/pen.go"],
+    );
+    for (const file of report.files) {
+      assert.ok(file.via.includes("go-implements"));
+    }
+    assert.equal(report.diagnostics[0].kind, "unanalyzable-go-source");
+    assert.equal(report.diagnostics[0].file.replaceAll("\\", "/"), "app/controls/broken.go");
+  },
+);
+
 test("composed tRPC dependencies agree with the CLI", { skip: !compiled }, async () => {
   const api = require("../index.js");
   const root = fixture("codebase-analysis", "trpc-composed");

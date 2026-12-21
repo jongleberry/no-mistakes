@@ -448,6 +448,7 @@ fn playwright_and_tsconfig_diagnostics_keep_distinct_warning_types() {
         (Kind::InvalidExtends, "tsconfig-invalid-extends"),
         (Kind::InvalidReference, "tsconfig-invalid-reference"),
         (Kind::UnresolvedPlaywrightProjects, "test-config-fallback"),
+        (Kind::UnanalyzableGoSource, "unanalyzable-go-source"),
     ] {
         assert_eq!(
             crate::tests::unresolved_config::warning_type(kind),

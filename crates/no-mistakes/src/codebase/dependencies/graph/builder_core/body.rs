@@ -127,7 +127,8 @@
         let workspace = supplied_workspace
             .or(owned_workspace.as_ref())
             .unwrap_or(&empty_workspace);
-        let fact_diagnostics = graph_fact_diagnostics(fact_plan, files, facts);
+        let mut fact_diagnostics = graph_fact_diagnostics(fact_plan, files, facts);
+        record_go_diagnostics(&edge_inputs, &session, &mut fact_diagnostics);
         let owned_playwright_snapshot = (plan.playwright_routes || plan.playwright_selectors)
             .then(|| {
                 edge_inputs.visible_paths.is_none().then(|| {

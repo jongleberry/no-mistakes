@@ -33,12 +33,12 @@ no-mistakes-rules-actions.workspace = true
 no-mistakes-ts-analysis.workspace = true
 no-mistakes-ts-facts.workspace = true
 no-mistakes-workflow-topology.workspace = true
-oxc_allocator = "0.162.0"
-oxc_ast = "0.162.0"
-oxc_ast_visit = "0.162.0"
-oxc_diagnostics = "0.162.0"
-oxc_span = "0.162.0"
-oxc_syntax = { version = "0.162.0", features = ["to_js_string"] }
+oxc_allocator = "0.163.0"
+oxc_ast = "0.163.0"
+oxc_ast_visit = "0.163.0"
+oxc_diagnostics = "0.163.0"
+oxc_span = "0.163.0"
+oxc_syntax = { version = "0.163.0", features = ["to_js_string"] }
 proc-macro2 = { version = "1", default-features = false, features = ["span-locations"] }
 pulldown-cmark = { version = "0.13", default-features = false }
 rayon = "1.10"

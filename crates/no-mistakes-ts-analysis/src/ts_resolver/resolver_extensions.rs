@@ -9,7 +9,7 @@ pub(crate) fn strip_specifier_query_fragment(specifier: &str) -> &str {
     // `?query` or `#fragment` suffixes.
     if let Some(rest) = specifier.strip_prefix('#') {
         rest.find(['?', '#'])
-            .map_or(specifier, |index| &specifier[..index + 1])
+            .map_or(specifier, |index| &specifier[..=index])
     } else {
         specifier.split(['?', '#']).next().unwrap_or(specifier)
     }

@@ -15,7 +15,7 @@ mod tests_config_jvm;
 pub use tests_config_jvm::{DartConfig, ElixirConfig, JavaConfig, KotlinConfig};
 mod runners;
 pub use runners::{
-    CargoTestRunner, DotnetConfig, DotnetProjectConfig, GoConfig, JestConfig, PhpConfig,
+    CargoTestRunner, DotnetConfig, DotnetProjectConfig, GoBuild, GoConfig, JestConfig, PhpConfig,
     PythonConfig, RailsConfig, RustLangConfig, StorybookConfig,
 };
 

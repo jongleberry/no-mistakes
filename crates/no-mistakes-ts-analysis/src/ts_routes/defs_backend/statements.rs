@@ -3,6 +3,7 @@ fn collect_from_statement(
     source: &str,
     register_object: &str,
     register_object_in_scope: bool,
+    const_strings: &mut HashMap<String, String>,
     results: &mut Vec<(String, u32)>,
 ) {
     match stmt {
@@ -12,11 +13,13 @@ fn collect_from_statement(
                 source,
                 register_object,
                 register_object_in_scope,
+                const_strings,
                 results,
             );
         }
         Statement::VariableDeclaration(var_decl) => {
-            let register_object_in_scope = register_object_in_scope
+            record_var_decl_const_strings(var_decl, const_strings);
+            let in_scope = register_object_in_scope
                 && !var_decl
                     .declarations
                     .iter()
@@ -27,21 +30,24 @@ fn collect_from_statement(
                         init,
                         source,
                         register_object,
-                        register_object_in_scope,
+                        in_scope,
+                        const_strings,
                         results,
                     );
                 }
             }
         }
         Statement::BlockStatement(block) => {
-            let register_object_in_scope =
+            let in_scope =
                 register_object_in_scope && !statements_shadow_name(&block.body, register_object);
+            let mut block_consts = const_strings.clone();
             for s in &block.body {
                 collect_from_statement(
                     s,
                     source,
                     register_object,
-                    register_object_in_scope,
+                    in_scope,
+                    &mut block_consts,
                     results,
                 );
             }
@@ -52,12 +58,14 @@ fn collect_from_statement(
                 source,
                 register_object,
                 register_object_in_scope,
+                const_strings,
                 results,
             );
         }
         Statement::ExportDeclaration(export) => match &export.declaration {
             oxc_ast::ast::Declaration::VariableDeclaration(var_decl) => {
-                let register_object_in_scope = register_object_in_scope
+                record_var_decl_const_strings(var_decl, const_strings);
+                let in_scope = register_object_in_scope
                     && !var_decl
                         .declarations
                         .iter()
@@ -68,7 +76,8 @@ fn collect_from_statement(
                             init,
                             source,
                             register_object,
-                            register_object_in_scope,
+                            in_scope,
+                            const_strings,
                             results,
                         );
                     }
@@ -80,6 +89,7 @@ fn collect_from_statement(
                     source,
                     register_object,
                     register_object_in_scope,
+                    const_strings,
                     results,
                 );
             }
@@ -92,6 +102,7 @@ fn collect_from_statement(
                     source,
                     register_object,
                     register_object_in_scope,
+                    const_strings,
                     results,
                 );
             }
@@ -100,36 +111,12 @@ fn collect_from_statement(
     }
 }
 
-fn collect_from_function_body(
-    func: &oxc_ast::ast::Function,
-    source: &str,
-    register_object: &str,
-    register_object_in_scope: bool,
-    results: &mut Vec<(String, u32)>,
-) {
-    let Some(body) = &func.body else {
-        return;
-    };
-    let register_object_in_scope = register_object_in_scope
-        && !function_name_shadows_name(func, register_object)
-        && !params_shadow_name(&func.params, register_object)
-        && !statements_shadow_name(&body.statements, register_object);
-    for s in &body.statements {
-        collect_from_statement(
-            s,
-            source,
-            register_object,
-            register_object_in_scope,
-            results,
-        );
-    }
-}
-
 fn collect_from_expression(
     expr: &Expression,
     source: &str,
     register_object: &str,
     register_object_in_scope: bool,
+    const_strings: &HashMap<String, String>,
     results: &mut Vec<(String, u32)>,
 ) {
     if let Expression::CallExpression(call) = expr {
@@ -146,13 +133,21 @@ fn collect_from_expression(
                     }
                 }
             } else if register_object_in_scope && prop.as_deref() == Some("serve") {
-                collect_bun_serve_routes(call, member.object(), register_object, source, results);
+                collect_bun_serve_routes(
+                    call,
+                    member.object(),
+                    register_object,
+                    source,
+                    const_strings,
+                    results,
+                );
             }
             collect_from_expression(
                 member.object(),
                 source,
                 register_object,
                 register_object_in_scope,
+                const_strings,
                 results,
             );
         }
@@ -161,6 +156,7 @@ fn collect_from_expression(
             source,
             register_object,
             register_object_in_scope,
+            const_strings,
             results,
         );
         for arg in &call.arguments {
@@ -170,6 +166,7 @@ fn collect_from_expression(
                     source,
                     register_object,
                     register_object_in_scope,
+                    const_strings,
                     results,
                 );
             }

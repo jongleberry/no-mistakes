@@ -53,7 +53,7 @@ fn normalize_sql_key(sql: &str) -> String {
             out.push(sql[start..index].to_ascii_lowercase());
             continue;
         }
-        out.push(sql[index..index + 1].to_string());
+        out.push(sql[index..=index].to_string());
         index += 1;
     }
     out.join(" ")

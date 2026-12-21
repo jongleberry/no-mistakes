@@ -1,0 +1,8 @@
+[package]
+name = "core-pkg"
+version = "0.1.0"
+edition.workspace = true
+
+[lib]
+name = "core_entry"
+path = "src/entry.rs"

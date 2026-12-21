@@ -1,12 +1,9 @@
+use super::schema::NoMistakesConfig;
+use crate::config::{find_automatic_config_path, find_automatic_config_path_from_visible, resolve};
 use anyhow::Result;
 use no_mistakes_invocation::RepoPath;
 use std::path::{Path, PathBuf};
-
-use super::schema::NoMistakesConfig;
-use crate::config::{find_automatic_config_path, find_automatic_config_path_from_visible, resolve};
-
 const V2_STEMS: &[&str] = &[".no-mistakes"];
-
 pub(crate) fn automatic_v2_config_paths(root: &Path) -> Vec<PathBuf> {
     V2_STEMS
         .iter()
@@ -17,7 +14,6 @@ pub(crate) fn automatic_v2_config_paths(root: &Path) -> Vec<PathBuf> {
         })
         .collect()
 }
-
 mod aliases;
 mod declared;
 mod fragment_validation;
@@ -30,6 +26,7 @@ mod strict_value;
 pub use declared::declared_config;
 mod sections;
 mod selection;
+mod workspace;
 pub(crate) use selection::{load_v2_config_from_selected_source_store, select_config_from_visible};
 mod provenance;
 pub(crate) use fragments::{
@@ -47,7 +44,6 @@ use validation::validate_v2_config;
 mod swift_commands;
 mod targeted_triggers;
 mod test_config;
-
 /// Load the unified `.no-mistakes.yml` (or a recognized legacy config) from
 /// `root`, returning a [`NoMistakesConfig`].
 ///
@@ -58,7 +54,6 @@ mod test_config;
 pub fn load_v2_config(root: &Path, cli_config: Option<&Path>) -> Result<NoMistakesConfig> {
     load_v2_config_with_path(root, cli_config).map(|(config, _)| config)
 }
-
 pub(crate) fn load_v2_config_with_path(
     root: &Path,
     cli_config: Option<&Path>,
@@ -75,7 +70,6 @@ pub(crate) fn load_v2_config_with_path(
     let visible = crate::codebase::ts_source::discover_visible_paths(root);
     load_v2_config_with_path_from_visible(root, None, &visible)
 }
-
 /// Load config while reusing a request's canonical visible-path candidates.
 /// Explicit configs deliberately bypass visibility filtering, matching
 /// [`load_v2_config`].
@@ -87,7 +81,6 @@ pub fn load_v2_config_from_visible(
 ) -> Result<NoMistakesConfig> {
     load_v2_config_with_path_from_visible(root, cli_config, visible_paths).map(|(config, _)| config)
 }
-
 pub(crate) fn load_v2_config_with_path_from_visible(
     root: &Path,
     cli_config: Option<&Path>,
@@ -136,7 +129,10 @@ pub(crate) fn effective_v2_config_path_from_visible(
 }
 
 fn parse_v2_config(root: &Path, source: &str, path: &Path) -> Result<NoMistakesConfig> {
-    let config = parse_v2_config_quiet(root, source, path)?;
+    let mut config = parse_v2_config_quiet(root, source, path)?;
+    workspace::expand(root, &mut config.tests.go, |p| {
+        Ok(std::fs::read_to_string(p)?)
+    })?;
     emit_v2_deprecation_warnings(&config, path);
     Ok(config)
 }

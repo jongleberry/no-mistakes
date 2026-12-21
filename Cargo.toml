@@ -86,6 +86,8 @@ duration_suboptimal_units = "deny"
 duration_subsec = "deny"
 explicit_iter_loop = "deny"
 explicit_into_iter_loop = "deny"
+range_plus_one = "deny"
+range_minus_one = "deny"
 
 # Keep local, CI, and release validation artifacts small. Debug assertions remain enabled.
 # Use CARGO_PROFILE_DEV_DEBUG=2 / CARGO_PROFILE_TEST_DEBUG=2 for debugger symbols.

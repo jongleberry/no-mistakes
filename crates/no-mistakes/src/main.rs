@@ -86,7 +86,7 @@ enum Command {
     Importers(queries::ImportersArgs),
     /// List a file's named exports and who imports each one.
     ExportsOf(queries::ExportsOfArgs),
-    /// Check whether other files reference the given exports (non-zero if dead).
+    /// Check whether other files reference exports (imports/re-exports count conservatively; non-zero if dead).
     DeadExports(queries::DeadExportsArgs),
     /// List call sites with argument shapes for TS/JS or reference-only rows for native symbols.
     CallSites(queries::CallSitesArgs),

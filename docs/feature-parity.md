@@ -629,7 +629,10 @@ rollback. Materialized views retain their physical relation identity.
 tRPC procedures are a TypeScript-only opt-in graph: configured
 `projects.*.trpc.routers` globs plus static `router({ user: { get: procedure.query() } })`
 and `trpc.user.get.query()` calls emit `trpc-call` / `trpc-procedure` edges
-through `src/router.ts#procedure:user.get` virtual nodes. Request
+through `src/router.ts#procedure:user.get` virtual nodes. Nested objects and
+`mergeRouters` retain the mounted path while named imports point to the module
+defining the procedure. Single-segment calls, subscriptions and query or mutation
+hooks require a client created by a recognized tRPC factory. Request
 `--relationship trpc`. Empty router lists disable the extractor; there is no
 hardcoded `src/trpc`. Unfiltered `dependencies` and `--relationship all` omit
 these edges. Do not reuse queue virtual nodes or `--relationship queue`.
@@ -716,7 +719,10 @@ configured TypeScript routes, while configured Python (`requests` / `httpx`), Go
 `HttpRequestMessage`) literals match configured non-TS routes via
 `--relationship http`. `server edges` merges TS, .NET, and configured
 language-frontend routes and reports their static client calls, including Swift
-`URLRequest` calls with a literal URL and method, as `client-call`
+`URLRequest` calls with a local URL (root-relative or loopback HTTP(S);
+external hosts are rejected) and a compatible HTTP verb matching a route
+(`HEAD` matches `GET` on frameworks that auto-serve it such as Vapor; wrong
+verbs and external URLs produce no `client-call` or `http` edge)
 (Swift `Endpoint` and Dart `Uri.parse` / `http.*` literals are not merged into
 `server edges`; query them with `dependents --relationship http`). Computed,
 concatenated, and interpolated URLs stay non-edges.
@@ -783,14 +789,23 @@ leading `/`) emit `route` edges from the registration file to the file that
 declares the handler method. Handler names are the bare method ident after an
 optional type qualifier (`UserHandlers.ListUsers` → `ListUsers`).
 
-Literal `MapGroup` prefixes compose across nested groups and registration
-helpers. For example, a helper registering `/orders` under `/api` and `/v1`
-produces `/api/v1/orders`. MVC controllers can supply multiple `[Route]`
-prefixes. A verb without a template inherits the route, while a template
-starting with `~/` overrides the controller prefix. Same-file registrations
-appear in `server routes` even when no cross-file handler edge is needed.
-Computed group prefixes and conventional `{controller}/{action}` routing
-do not establish a literal route.
+Literal `MapGroup` prefixes compose across nested groups and same-file
+registration helpers. For example, a helper in the same file registering
+`/orders` under `/api` and `/v1` produces `/api/v1/orders`; a helper defined in
+another file does not receive the caller's group prefix and retains only its own
+unprefixed literal route. MVC controllers can supply multiple `[Route]`
+prefixes. A verb without arguments (such as `[HttpGet]`) inherits the route,
+while a verb with a named-only argument and no template (such as
+`[HttpPost(Name = "create-order")]`) does not inherit it. A template starting
+with `~/` overrides the controller prefix. Same-file registrations with named
+identifier or member-access handlers appear in `server routes` even when no
+cross-file handler edge is needed; inline lambda handlers (such as
+`app.MapGet("/inline-lambda", () => "ok")`) are skipped. Direct computed group
+prefixes (such as `app.MapGroup(dynPrefix).MapGet(...)`) emit no route, whereas
+an unmounted same-file helper called with a computed group prefix (such as
+`FallbackHelper.RegisterFallback(app.MapGroup(dynPrefix))`) is not marked
+mounted and can still yield its bare unprefixed literal route. Conventional
+`{controller}/{action}` routing does not establish a literal route.
 
 Static `client.GetAsync("/users")`, `PostAsync`, `PutAsync`, `PatchAsync`,
 `DeleteAsync`, `GetFromJsonAsync`, `PostAsJsonAsync`, `PutAsJsonAsync`,
@@ -808,11 +823,17 @@ app.MapGet("/users", UserHandlers.ListUsers);
 public object GetOrders() => new object();
 ```
 
-Configure projects through `tests.dotnet.projects` the same way `tests plan
-dotnet` already does. Empty project lists disable the extractor; there is no
-hardcoded `Controllers/` glob. Queues are declined: no documented static
-language-specific producer or worker; Kafka static topics still match under
-configured `projects.*.queues` globs (see [Kafka](#kafka)).
+Configure projects through `tests.dotnet.projects` or `tests.dotnet.solutions`
+(classic `.sln` and XML `.slnx`) the same way `tests plan dotnet` already does.
+Empty project lists disable the extractor; there is no hardcoded `Controllers/`
+glob. The .NET graph also tracks multiple and nested namespaces per file,
+project-wide `global using` directives, `.csproj` `<Using>` items, standard SDK
+`<ImplicitUsings>`, NuGet `PackageReference` module nodes (for
+`forbidden-dependencies` `forbiddenModules`), SDK-style `Directory.Build.props` /
+`Directory.Build.targets` ancestor and `<Import>` edges, and
+`Microsoft.Testing.Platform` test projects. C# has no documented language-specific
+queue producer or worker. The shared [Kafka](#kafka) scanner matches static
+topics under configured `projects.*.queues` globs.
 ASP.NET route literals stay the HTTP surface. A method-name
 pattern would invent a framework these docs do not name. Shipped C# check rules
 include [`coverage-patch`](rules/coverage-patch.md),
@@ -898,9 +919,9 @@ Go support is the language frontend. Asynq is the queue extractor. Configured
 | Queues           | BullMQ job name     | Asynq `NewTask("mail:welcome", …)` / `HandleFunc("mail:welcome", …)`; Kafka static topics |
 | Lockfile         | npm-family          | `go.mod` require directives (`lockfile diff`; not `go.sum`)                               |
 
-Go plans run whole packages without a `-run` filter. A `go.work` entry
-alone does not add a module to the configured scope. Files behind build
-constraints such as `//go:build ignore` can still contribute imports.
+Go plans run whole packages without a `-run` filter. Workspace membership
+and build filtering are independent opt-ins. By default only listed modules
+participate and imports from all build variants contribute to the graph.
 An implicit interface implementation alone creates no dependency between
 the concrete type and the interface.
 

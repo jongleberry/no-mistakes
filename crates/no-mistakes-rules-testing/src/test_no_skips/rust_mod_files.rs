@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use syn::{Attribute, Item, UseTree, Visibility};
 
-pub(super) type ModuleBindings = HashMap<String, (Vec<String>, bool)>;
+pub(super) type ModuleBindings = HashMap<String, Vec<(Vec<String>, bool)>>;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum RustModuleLoadError {
@@ -72,12 +72,18 @@ fn collect_use(
         }
         UseTree::Name(name) => {
             path.push(name.ident.to_string());
-            bindings.insert(name.ident.to_string(), (path.clone(), exported));
+            bindings
+                .entry(name.ident.to_string())
+                .or_default()
+                .push((path.clone(), exported));
             path.pop();
         }
         UseTree::Rename(rename) => {
             path.push(rename.ident.to_string());
-            bindings.insert(rename.rename.to_string(), (path.clone(), exported));
+            bindings
+                .entry(rename.rename.to_string())
+                .or_default()
+                .push((path.clone(), exported));
             path.pop();
         }
         UseTree::Glob(_) => {}

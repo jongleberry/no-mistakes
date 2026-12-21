@@ -50,6 +50,7 @@ fn lang_files(root: &Path) -> Vec<PathBuf> {
 fn lang_options() -> GraphConfigOptions {
     GraphConfigOptions {
         python_packages: vec!["app".into()],
+        go_build: None,
         go_modules: vec![".".into(), "worker".into()],
         rust_packages: vec![".".into(), "src".into()],
         rails_apps: vec![".".into()],
@@ -123,6 +124,7 @@ fn language_frontend_edges_cover_configured_extractors() {
 
     let go_http = lang_fixture("go-http");
     let go_http_options = GraphConfigOptions {
+        go_build: None,
         go_modules: vec![".".into()],
         ..options.clone()
     };

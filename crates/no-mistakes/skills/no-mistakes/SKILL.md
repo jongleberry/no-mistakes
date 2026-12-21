@@ -118,6 +118,7 @@ almost every CLI command; see
 when the matching language/test configuration is present. `no-mistakes dependents --test`
 is a lower-level fallback; prefer the planner because it includes configured
 groups, limits, diffs, and deleted-file behavior.
+For Go workspace membership and target filtering, see [Go scope](references/docs/configuration/tests.md#go-build-and-workspace-scope).
 
 ## Reference routing
 

@@ -374,6 +374,58 @@ fn extract_file_keeps_global_bun_serve_outside_shadowed_scopes() {
 }
 
 #[test]
+fn extract_file_restores_bun_shadowing_after_block_scopes() {
+    let path = fixture("bun-serve-block-shadow.ts");
+    let facts = extract_file(&path).unwrap();
+    let route_pairs: Vec<_> = facts
+        .routes
+        .iter()
+        .map(|route| (route.method.as_str(), route.raw_path.as_str()))
+        .collect();
+    assert_eq!(
+        route_pairs,
+        vec![
+            ("all", "/api/after-block"),
+            ("all", "/api/after-for"),
+            ("all", "/api/after-class"),
+            ("all", "/api/after-class-expr"),
+        ]
+    );
+}
+
+#[test]
+fn extract_file_ignores_locally_shadowed_imported_bun_serve() {
+    let shadowed_path = fixture("bun-serve-import-shadowed.ts");
+    let shadowed_source = std::fs::read_to_string(&shadowed_path).unwrap();
+    let shadowed_facts = extract_file(&shadowed_path).unwrap();
+    let has_shape = crate::ast::with_program(&shadowed_path, &shadowed_source, |program, _| {
+        super::extract::has_server_route_shape_from_program(
+            &shadowed_path,
+            &shadowed_source,
+            program,
+        )
+    })
+    .unwrap();
+    assert!(shadowed_facts.routes.is_empty());
+    assert!(!has_shape);
+
+    let counter_path = fixture("bun-serve-import-shadow-counter.ts");
+    let counter_facts = extract_file(&counter_path).unwrap();
+    let route_pairs: Vec<_> = counter_facts
+        .routes
+        .iter()
+        .map(|route| (route.method.as_str(), route.raw_path.as_str()))
+        .collect();
+    assert_eq!(
+        route_pairs,
+        vec![
+            ("all", "/api/real-imported-serve"),
+            ("all", "/api/real-imported-mod"),
+        ]
+    );
+}
+
+#[test]
 fn nestjs_query_keys_are_import_checked_and_scoped_to_the_handler() {
     let facts = extract_file(&fixture("nest-query/controller.ts")).unwrap();
     assert_eq!(facts.routes.len(), 2);

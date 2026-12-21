@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+echo "sample stdout"
+echo "sample stderr" >&2
+sleep 0.3
+exit 7

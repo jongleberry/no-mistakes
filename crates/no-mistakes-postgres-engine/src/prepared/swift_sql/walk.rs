@@ -124,6 +124,7 @@ impl<'a> Collector<'a> {
                 Some(raw) => merge_annotation(binding, raw, imports),
                 None => binding,
             };
+            let binding = binding.or_else(|| declared_type.map(|_| Binding::Declared));
             let name = super::scope::pattern_ident(pattern, self.state.source);
             let static_type = declared_type.map(|raw| raw.trim().to_owned());
             self.set_binding(name, binding, static_type, scope);

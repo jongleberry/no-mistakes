@@ -1,6 +1,6 @@
 import PostgresNIO
 
-func factoryEvidence(seed: Int, client: PostgresClient) async throws {
+func factoryEvidence(seed: Int, client: PostgresClient, replacement: Any) async throws {
     try await Cache().query("SELECT cache")
     try await makeSearchIndex().query("SELECT search")
     let cache = Cache()
@@ -21,4 +21,9 @@ func factoryEvidence(seed: Int, client: PostgresClient) async throws {
     try await makePostgresClient().withConnection { conn in
         try await conn.query("SELECT 4")
     }
+    var replacementTyped: DatabaseClient = replacement as! DatabaseClient
+    replacementTyped = makeReplacementDatabaseClient()
+    try await replacementTyped.query("SELECT 5")
+    var untouchedTyped: DatabaseClient = replacement as! DatabaseClient
+    try await untouchedTyped.simpleQuery("SELECT 6")
 }

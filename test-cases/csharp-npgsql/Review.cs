@@ -60,4 +60,10 @@ class ReviewCases {
         uninitialized = GetCommand();
         uninitialized.ExecuteNonQuery();
     }
+
+    void ParameterCases(DatabaseCommand replacementParameter, DatabaseCommand untouchedParameter) {
+        replacementParameter = MakeReplacementCommand();
+        replacementParameter.ExecuteReader();
+        untouchedParameter.ExecuteNonQuery();
+    }
 }

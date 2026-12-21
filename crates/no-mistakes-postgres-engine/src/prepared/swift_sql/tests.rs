@@ -209,7 +209,7 @@ fn review_binding_chains_annotations_and_reassignment() {
         "../../../../../test-cases/swift-postgresnio/Review.swift"
     ))
     .unwrap();
-    assert_eq!(calls.len(), 11);
+    assert_eq!(calls.len(), 13);
 
     assert_eq!(calls[0].kind, EmbeddedSqlKind::Dynamic);
     assert_eq!(calls[0].sql_text, None);
@@ -252,4 +252,14 @@ fn review_binding_chains_annotations_and_reassignment() {
     assert_eq!(calls[9].unproven_receiver_evidence, None);
     assert_eq!(calls[10].kind, EmbeddedSqlKind::Dynamic);
     assert_eq!(calls[10].unproven_receiver_evidence, None);
+    let typed = calls[11]
+        .unproven_receiver_evidence
+        .as_ref()
+        .expect("variable reassignment keeps its declared type");
+    assert!(typed.type_names.contains("DatabaseClient"));
+    assert!(typed
+        .factory_names
+        .contains("makeReplacementDatabaseClient"));
+    assert_eq!(calls[12].kind, EmbeddedSqlKind::Dynamic);
+    assert_eq!(calls[12].unproven_receiver_evidence, None);
 }

@@ -315,7 +315,7 @@ fn review_type_evidence_chains_and_reassignment() {
         "../../../../../test-cases/csharp-npgsql/Review.cs"
     ))
     .unwrap();
-    assert_eq!(calls.len(), 15);
+    assert_eq!(calls.len(), 17);
 
     for call in &calls[..2] {
         let evidence = call
@@ -381,4 +381,12 @@ fn review_type_evidence_chains_and_reassignment() {
     assert_eq!(calls[14].callee, "ExecuteNonQuery");
     assert_eq!(calls[14].kind, EmbeddedSqlKind::Dynamic);
     assert_eq!(calls[14].unproven_receiver_evidence, None);
+    let parameter = calls[15]
+        .unproven_receiver_evidence
+        .as_ref()
+        .expect("parameter reassignment keeps its declared type");
+    assert!(parameter.type_names.contains("DatabaseCommand"));
+    assert!(parameter.factory_names.contains("MakeReplacementCommand"));
+    assert_eq!(calls[16].kind, EmbeddedSqlKind::Dynamic);
+    assert_eq!(calls[16].unproven_receiver_evidence, None);
 }

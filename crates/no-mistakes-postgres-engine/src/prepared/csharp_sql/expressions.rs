@@ -138,7 +138,13 @@ fn declaration_static_type(
             .get(init.byte_range())
             .map(clean_ident)
             .and_then(|name| scope.get(name))
-            .and_then(|entry| entry.static_type.clone()),
+            .and_then(|entry| {
+                if matches!(&entry.binding, Binding::Declared) {
+                    None
+                } else {
+                    entry.static_type.clone()
+                }
+            }),
         _ => None,
     }
 }

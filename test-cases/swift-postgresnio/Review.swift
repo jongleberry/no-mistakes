@@ -40,4 +40,11 @@ func reviewCases(cfg: PostgresClientConfiguration, logger: Logger, replacement: 
     var inferredFactoryConn = provenCast
     inferredFactoryConn = reconnect()
     _ = try await inferredFactoryConn.query("SELECT 11 OFFSET 11", logger: logger)
+
+    var replacementTyped: DatabaseClient = replacement as! DatabaseClient
+    replacementTyped = makeReplacementDatabaseClient()
+    _ = try await replacementTyped.query("SELECT 12 OFFSET 12", logger: logger)
+
+    var untouchedTyped: DatabaseClient = replacement as! DatabaseClient
+    _ = try await untouchedTyped.simpleQuery("SELECT 13 OFFSET 13", logger: logger)
 }

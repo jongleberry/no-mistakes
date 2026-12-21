@@ -2,7 +2,7 @@ using Npgsql;
 
 class FactoryEvidence
 {
-    void Run(dynamic unknownConnection, NpgsqlCommand provenCommand)
+    void Run(dynamic unknownConnection, NpgsqlCommand provenCommand, DatabaseCommand replacementParameter, DatabaseCommand untouchedParameter)
     {
         new Cache().ExecuteReader();
         MakeSearchIndex().ExecuteReader();
@@ -31,5 +31,8 @@ class FactoryEvidence
         NpgsqlCommand uninitialized;
         uninitialized = GetCommand();
         uninitialized.ExecuteReader();
+        replacementParameter = MakeReplacementCommand();
+        replacementParameter.ExecuteReader();
+        untouchedParameter.ExecuteScalar();
     }
 }

@@ -79,6 +79,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "offset"
         },
         {
+          "file": "src/FactoryEvidence.cs",
+          "line": 35,
+          "message": "src/FactoryEvidence.cs:35: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
+          "rule": "postgres-no-offset",
+          "sourceLine": "replacementParameter.ExecuteReader();",
+          "target": "offset"
+        },
+        {
+          "file": "src/FactoryEvidence.cs",
+          "line": 36,
+          "message": "src/FactoryEvidence.cs:36: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
+          "rule": "postgres-no-offset",
+          "sourceLine": "untouchedParameter.ExecuteScalar();",
+          "target": "offset"
+        },
+        {
           "file": "src/Queries.cs",
           "line": 41,
           "message": "src/Queries.cs:41: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",

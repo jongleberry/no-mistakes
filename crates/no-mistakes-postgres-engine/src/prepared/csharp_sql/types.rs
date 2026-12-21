@@ -18,8 +18,15 @@ pub(super) enum Binding {
     DataSource,
     Transaction,
     UnknownPostgres,
+    Declared,
     Command(CommandState),
     Unproven(EmbeddedSqlReceiverEvidence),
+}
+
+impl Binding {
+    pub(super) fn resolved(&self) -> Option<Self> {
+        (!matches!(self, Self::Declared)).then(|| self.clone())
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

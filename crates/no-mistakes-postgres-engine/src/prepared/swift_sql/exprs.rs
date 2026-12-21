@@ -56,7 +56,7 @@ pub(super) fn resolve_binding(
     match node.kind() {
         "simple_identifier" | "identifier" => {
             let name = clean_ident(source.get(node.byte_range())?);
-            scope.get(name).map(|entry| entry.binding.clone())
+            scope.get(name).and_then(|entry| entry.binding.resolved())
         }
         "call_expression" => {
             let callee = call_callee(node)?;

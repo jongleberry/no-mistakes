@@ -32,7 +32,7 @@ pub(super) fn resolve_binding(
     match node.kind() {
         "identifier" => {
             let name = clean_ident(source.get(node.byte_range())?);
-            let binding = scope.get(name).map(|entry| entry.binding.clone());
+            let binding = scope.get(name).and_then(|entry| entry.binding.resolved());
             merge_annotation(binding, declared_type, usings)
         }
         "object_creation_expression" => {

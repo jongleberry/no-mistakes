@@ -618,11 +618,39 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "var listener = new System.Net.Sockets.TcpListener(IPAddress.Loopback, 0);"
         },
         {
+          "file": "Socket.cs",
+          "line": 7,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "var hex = new TcpListener(IPAddress.Any, 0x0);"
+        },
+        {
           "file": "Socket.swift",
           "line": 1,
           "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice",
           "rule": "no-raw-ephemeral-port",
           "sourceLine": "let listener = bootstrap.bind(host: \"localhost\", port: 0)"
+        },
+        {
+          "file": "Socket.swift",
+          "line": 8,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "let binary = bootstrap.bind(host: \"localhost\", port: 0b0_000)"
+        },
+        {
+          "file": "socket.rs",
+          "line": 14,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "UdpSocket::bind((\"localhost\", 0u16));"
+        },
+        {
+          "file": "socket.rs",
+          "line": 15,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "TcpListener::bind((\"localhost\", 0x00_00_u16));"
         },
         {
           "file": "socket.rs",

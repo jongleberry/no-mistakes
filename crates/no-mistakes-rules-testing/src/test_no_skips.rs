@@ -7,11 +7,15 @@ mod csharp_attrs;
 mod go;
 mod rust;
 mod rust_aliases;
+mod rust_aliases_resolve;
+mod rust_glob_targets;
 mod rust_mod_files;
+mod rust_mod_paths;
 mod swift;
 
 pub use rust::{parse_file_facts as parse_rust_file_facts, RustFileFacts};
 pub use rust_mod_files::{RustModuleFactsLoader, RustModuleLoadError, RustModuleLoadOutcome};
+pub use rust_mod_paths::RustModuleRootKind;
 
 pub const RULE_ID: &str = "test-no-skips";
 
@@ -80,9 +84,10 @@ pub fn scan_rust_facts(
     path: &Path,
     facts: &RustFileFacts,
     options: &Options,
+    root_kind: RustModuleRootKind,
     load_facts: RustModuleFactsLoader<'_>,
 ) -> Result<Vec<RuleFinding>, String> {
-    let raw = rust::scan_facts(display, path, facts, load_facts)?;
+    let raw = rust::scan_facts(display, path, facts, root_kind, load_facts)?;
     Ok(filter_findings(raw, options))
 }
 

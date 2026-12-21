@@ -161,8 +161,8 @@ fn redirected_file_import<'a>(
     if !package.redirects_to_package(key, kind.into(), resolver.custom_conditions(path)) {
         return None;
     }
-    let resolved = resolver.classify_import(key, path, workspace, graph_files, kind);
-    graph_files.visible_path(resolved.preferred_path()?)
+    let import_result = resolver.classify_import(key, path, workspace, graph_files, kind);
+    graph_files.visible_path(import_result.preferred_path()?)
 }
 
 fn created_require_file_import<'a>(

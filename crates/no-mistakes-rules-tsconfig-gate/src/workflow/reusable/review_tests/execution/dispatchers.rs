@@ -56,13 +56,16 @@ fn indeterminate_local_reusable_results_only_allow_guaranteed_continuations() {
         ".github/workflows/caller.yml",
         "on: push\njobs:\n  call:\n    uses: ./.github/workflows/callee.yml\n  ordinary:\n    needs: call\n    runs-on: ubuntu-latest\n    steps:\n      - run: tsc --noEmit -p ordinary/tsconfig.json\n  failure:\n    needs: call\n    if: failure()\n    runs-on: ubuntu-latest\n    steps:\n      - run: tsc --noEmit -p failure/tsconfig.json\n  always:\n    needs: call\n    if: always()\n    runs-on: ubuntu-latest\n    steps:\n      - run: tsc --noEmit -p always/tsconfig.json\n",
     );
-    let callee = document(
+    let reused_workflow = document(
         ".github/workflows/callee.yml",
         "on: workflow_call\njobs:\n  setup:\n    runs-on: ubuntu-latest\n    steps:\n      - run: command -v true\n",
     );
 
     assert_eq!(
-        scanned_projects(vec![caller, callee], &["ordinary", "failure", "always"],),
+        scanned_projects(
+            vec![caller, reused_workflow],
+            &["ordinary", "failure", "always"],
+        ),
         BTreeSet::from(["always/tsconfig.json".to_string()])
     );
 }

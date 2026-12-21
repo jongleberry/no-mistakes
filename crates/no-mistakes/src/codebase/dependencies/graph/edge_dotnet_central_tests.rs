@@ -53,6 +53,17 @@ fn dotnet_directory_build_overrides_honor_explicit_paths_and_counter_fixtures() 
         ])
     );
     assert_eq!(
+        traverse_dotnet_dependents(&root, "shared/ThisDirBase.targets"),
+        BTreeSet::from([
+            "apps/CustomTargets/CustomTargets.csproj".to_string(),
+            "apps/CustomTargets/Program.cs".to_string(),
+            "apps/InheritedTargets/InheritedTargets.csproj".to_string(),
+            "apps/InheritedTargets/Program.cs".to_string(),
+            "shared/Custom.targets".to_string(),
+        ])
+    );
+    assert!(traverse_dotnet_dependents(&root, "shared/UnresolvedExpr.targets").is_empty());
+    assert_eq!(
         traverse_dotnet_dependents(&root, "shared/Custom.props"),
         BTreeSet::from([
             "apps/CustomProps/CustomProps.csproj".to_string(),
@@ -78,6 +89,7 @@ fn dotnet_directory_build_overrides_honor_explicit_paths_and_counter_fixtures() 
         "apps/OptedOut/OptedOut.csproj",
         "apps/MissingOverride/MissingOverride.csproj",
         "apps/DynamicOverride/DynamicOverride.csproj",
+        "apps/SkippedAfterOverride/SkippedAfterOverride.csproj",
         "apps/Unconfigured/Unconfigured.csproj",
     ] {
         assert!(
@@ -89,6 +101,7 @@ fn dotnet_directory_build_overrides_honor_explicit_paths_and_counter_fixtures() 
     let root_props = traverse_dotnet_dependents(&root, "Directory.Build.props");
     assert!(root_props.contains("apps/LateProps/LateProps.csproj"));
     assert!(root_props.contains("apps/DefaultProject/DefaultProject.csproj"));
+    assert!(root_props.contains("apps/SkippedAfterOverride/SkippedAfterOverride.csproj"));
     assert!(!root_props.contains("apps/CustomProps/CustomProps.csproj"));
     assert!(traverse_dotnet_dependents(&root, "shared/Unused.targets").is_empty());
 }

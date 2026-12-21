@@ -90,14 +90,14 @@ pub(super) fn plain_view(usage: &SqlViewUseFact, catalog: Option<&SchemaCatalog>
             .any(|read| schema_dependency_applies(read, catalog));
     let mut maybe_embedded = false;
     for argument in &usage.row_arguments {
-        let own_column = owns_column(&argument.name);
-        match bare_owner(argument, own_column, catalog) {
+        let is_owned = owns_column(&argument.name);
+        match bare_owner(argument, is_owned, catalog) {
             Some(RowOwner::ViewColumn) => return Verdict::Invalid,
             Some(RowOwner::ViewRow) => embedded = true,
             Some(RowOwner::PeerColumn) => {}
             None => {
                 maybe_embedded = true;
-                uncertain |= own_column != Some(false);
+                uncertain |= is_owned != Some(false);
             }
         }
     }

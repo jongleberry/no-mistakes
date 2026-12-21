@@ -26,20 +26,20 @@ workspace = true
 crate-type = ["rlib"]
 
 [dependencies]
-tree-sitter = "=0.27.2"
+tree-sitter = "=0.27.3"
 tree-sitter-c-sharp = "=0.24.0"
 tree-sitter-swift = "=0.7.4"
 cpd-core = "=0.1.23"
-oxc_parser = "0.162.0"
-oxc_ast = "0.162.0"
-oxc_ast_visit = "0.162.0"
-oxc_span = "0.162.0"
-oxc_syntax = { version = "0.162.0", features = ["to_js_string"] }
+oxc_parser = "0.163.0"
+oxc_ast = "0.163.0"
+oxc_ast_visit = "0.163.0"
+oxc_span = "0.163.0"
+oxc_syntax = { version = "0.163.0", features = ["to_js_string"] }
 proc-macro2 = { version = "1", default-features = false, features = ["span-locations"] }
 serde = { version = "1", features = ["derive"] }
 syn = { version = "3", default-features = false, features = ["parsing", "printing", "full", "visit"] }
 
 [dev-dependencies]
 insta = "1.49.0"
-oxc_allocator = "0.162.0"
+oxc_allocator = "0.163.0"
 serde_json = "1"

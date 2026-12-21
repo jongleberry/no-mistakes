@@ -291,3 +291,11 @@ supplies `reasonCategory` (`ux` or `order`) and the optional upstream name
 Counts include incomplete declarations. Enable `postgres-lock-reason` to
 validate them. The inventory uses line proximity, so review nearby statements
 that share a marker window.
+
+## Rust SQLx files
+
+Rust lock sites, reason comments and helper acquisition order are not admitted
+yet. When `importSpecifier: sqlx`, executors and `include` select a `.rs` file,
+both `postgres lock-inventory` and `check` report it as unanalyzed (`Rust SQLx
+lock sites are not admitted`, also in `failedScans`) instead of skipping
+it. Narrow `include`/`exclude` to the TypeScript and SQL paths to silence it.

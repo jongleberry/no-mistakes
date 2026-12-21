@@ -79,12 +79,12 @@ pub(super) fn runtime_imports(
             })?;
         for specifier in collected.relative {
             let specifier = script_relative_specifier(&specifier);
-            let Some(resolved) = resolver.resolve(specifier, &path) else {
+            let Some(target_path) = resolver.resolve(specifier, &path) else {
                 continue;
             };
-            let resolved = ts_resolver::normalize_path(&resolved);
-            if resolved.starts_with(dir) && is_script_module(&resolved) {
-                pending.push_back(resolved);
+            let target_path = ts_resolver::normalize_path(&target_path);
+            if target_path.starts_with(dir) && is_script_module(&target_path) {
+                pending.push_back(target_path);
             }
         }
         imports.extend(collected.imports);

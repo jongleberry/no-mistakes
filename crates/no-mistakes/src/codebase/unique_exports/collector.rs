@@ -77,7 +77,7 @@ pub(super) fn collect_file_exports<R: ImportResolverFacade>(
                 }
             }
             ExportKind::ReExport { source, imported } => {
-                let resolved = resolve_export_source(
+                let target_path = resolve_export_source(
                     source,
                     &file.path,
                     resolver,
@@ -85,7 +85,7 @@ pub(super) fn collect_file_exports<R: ImportResolverFacade>(
                     remapper,
                     export_source_load_kind(export),
                 );
-                let resolved_origin = resolved.as_ref().and_then(|target| {
+                let resolved_origin = target_path.as_ref().and_then(|target| {
                     find_target_export_origin(
                         target, imported, files, resolver, workspace, remapper, visiting,
                     )

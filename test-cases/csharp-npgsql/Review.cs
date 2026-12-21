@@ -55,5 +55,9 @@ class ReviewCases {
         var inferredFactoryCommand = conn.CreateCommand();
         inferredFactoryCommand = ReconnectCommand();
         inferredFactoryCommand.ExecuteReader();
+
+        NpgsqlCommand uninitialized;
+        uninitialized = GetCommand();
+        uninitialized.ExecuteNonQuery();
     }
 }

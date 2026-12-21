@@ -28,5 +28,8 @@ class FactoryEvidence
         var dataSource = MakePostgresDataSource();
         var lifecycleCommand = dataSource.CreateCommand();
         lifecycleCommand.ExecuteReader();
+        NpgsqlCommand uninitialized;
+        uninitialized = GetCommand();
+        uninitialized.ExecuteReader();
     }
 }

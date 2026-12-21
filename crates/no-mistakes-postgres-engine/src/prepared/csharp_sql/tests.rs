@@ -315,7 +315,7 @@ fn review_type_evidence_chains_and_reassignment() {
         "../../../../../test-cases/csharp-npgsql/Review.cs"
     ))
     .unwrap();
-    assert_eq!(calls.len(), 14);
+    assert_eq!(calls.len(), 15);
 
     for call in &calls[..2] {
         let evidence = call
@@ -378,4 +378,7 @@ fn review_type_evidence_chains_and_reassignment() {
     assert_eq!(calls[12].unproven_receiver_evidence, None);
     assert_eq!(calls[13].kind, EmbeddedSqlKind::Dynamic);
     assert_eq!(calls[13].unproven_receiver_evidence, None);
+    assert_eq!(calls[14].callee, "ExecuteNonQuery");
+    assert_eq!(calls[14].kind, EmbeddedSqlKind::Dynamic);
+    assert_eq!(calls[14].unproven_receiver_evidence, None);
 }

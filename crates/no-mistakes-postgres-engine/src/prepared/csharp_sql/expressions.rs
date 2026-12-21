@@ -1,7 +1,10 @@
 use super::exprs::{executed_call, resolve_binding, unwrap_expr};
 use super::scope::remove_lambda_params;
-use super::types::{clean_ident, type_tail, Binding, Scope, ScopeEntry, UsingScope};
+use super::types::{
+    annotation_binding, clean_ident, type_tail, Binding, Scope, ScopeEntry, UsingScope,
+};
 use super::walk::Collector;
+use crate::EmbeddedSqlReceiverEvidence;
 use tree_sitter::Node;
 
 impl Collector<'_> {
@@ -31,6 +34,14 @@ impl Collector<'_> {
                 self.walk_expr(expr, usings, scope);
                 resolve_binding(expr, declared_type, self.state.source, usings, scope)
             });
+            let static_type =
+                declaration_static_type(declared_type, init, self.state.source, scope);
+            let binding = binding.or_else(|| {
+                let raw = static_type.as_deref()?;
+                Some(annotation_binding(raw, usings).unwrap_or_else(|| {
+                    Binding::Unproven(EmbeddedSqlReceiverEvidence::annotated_type(&type_tail(raw)))
+                }))
+            });
             scope.remove(name);
             if let Some(binding) = binding {
                 let stamp = self.next_stamp();
@@ -39,12 +50,7 @@ impl Collector<'_> {
                     ScopeEntry {
                         binding,
                         stamp,
-                        static_type: declaration_static_type(
-                            declared_type,
-                            init,
-                            self.state.source,
-                            scope,
-                        ),
+                        static_type,
                     },
                 );
             }

@@ -378,7 +378,20 @@ jobs:
           ' "$report" >/dev/null; then
             if jq -e 'any(.rules[]; .rule == "postgres-catalog-counts")' "$report" >/dev/null; then
               [[ -n "${SQL_BASELINE:-}" ]]
-              node_modules/.bin/no-mistakes --timeout 0 --lock-timeout 0 check --root . --format json --include-sql-verdicts > "$pinned" || { summarize "$pinned"; exit 1; }
+              # Use the installed launcher's resolver so we hash the executable behind the shim.
+              node -e '
+              const { dirname, join } = require("node:path");
+              const { readFileSync } = require("node:fs");
+              const { createHash } = require("node:crypto");
+              const cli = require("./node_modules/no-mistakes/package.json");
+              const { cliPath } = require("./node_modules/no-mistakes/scripts/native-package").resolveNativePackage();
+              const native = require(join(dirname(cliPath), "..", "package.json"));
+              console.log("Pinned packages:", cli.name + "@" + cli.version, native.name + "@" + native.version);
+              console.log("Pinned binary SHA256:", createHash("sha256").update(readFileSync(cliPath)).digest("hex"));
+              '
+              command=(node_modules/.bin/no-mistakes --timeout 0 --lock-timeout 0 check --root . --format json --include-sql-verdicts)
+              printf 'Pinned command: %s > %s\n' "${command[*]}" "$pinned"
+              "${command[@]}" > "$pinned" || { summarize "$pinned"; exit 1; }
               node ../tools/.github/scripts/consumer-catalog.mts "$report" "$pinned" "$SQL_BASELINE"
               notice="Catalog growth newly resolved by main; refresh the baseline after upgrading no-mistakes."
             else

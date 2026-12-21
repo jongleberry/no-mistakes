@@ -179,3 +179,34 @@ fn saved_pass_fail_and_stale_allow_fixtures_match_expected_outcomes() {
             .contains("stale postgres-column-requires-trigger allow entry: table:missing")
     }));
 }
+
+#[test]
+fn when_is_required_only_for_the_named_tables() {
+    let root = fixture_dir("conditional");
+    let findings = run_with_config(&root, &root.join(".no-mistakes.yml"));
+    assert_eq!(
+        findings
+            .iter()
+            .map(|f| f.target.as_deref().unwrap())
+            .collect::<Vec<_>>(),
+        [
+            "table:changed",
+            "table:late",
+            "table:malformed",
+            "table:removed",
+            "table:restricted",
+            "table:unconditional",
+            "table:unlisted",
+            "table:wrong_function",
+        ]
+    );
+}
+
+#[test]
+fn trailing_sql_is_a_configuration_error() {
+    let raw = std::fs::read_to_string(config_path("invalid-when")).unwrap();
+    let doc: RuleDoc = serde_yaml::from_str(&raw).unwrap();
+    let options: Options = serde_yaml::from_value(doc.rules[0].options.clone()).unwrap();
+    let error = compile_options(&options).err().unwrap();
+    assert!(error.to_string().contains("whenByTable.matched"));
+}

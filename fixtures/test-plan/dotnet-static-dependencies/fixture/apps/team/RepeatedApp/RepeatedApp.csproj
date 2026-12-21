@@ -1,0 +1,7 @@
+<Project>
+  <Import Project="remove-pkg.props" Condition="'$(Flag)' == '1'" />
+  <ItemGroup>
+    <PackageReference Include="Kept.Pkg" Version="1.0.0" />
+  </ItemGroup>
+  <Import Project="remove-pkg.props" />
+</Project>

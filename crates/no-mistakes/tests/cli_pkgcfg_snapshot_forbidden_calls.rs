@@ -414,6 +414,7 @@ fn forbidden_calls_callback_roots_json_matches_snapshot() {
         &[
             ("timers", fixture.clone(), fixture.join(".no-mistakes.yml")),
             ("second", fixture.clone(), fixture.join("second.yml")),
+            ("overlap", fixture.clone(), fixture.join("overlap.yml")),
         ],
     );
 }

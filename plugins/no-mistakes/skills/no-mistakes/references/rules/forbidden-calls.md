@@ -140,10 +140,13 @@ and the visit budget still uses the full occurrence count.
 `file` and `transitive` traversal. `targets` must be non-empty unless
 `unknownCalls: finding` is selected (including the default).
 
-Every selector is a one-key mapping. These are the accepted shapes:
+Most selectors use one key. A callback root requires two sibling keys,
+`callbackOf` and `files`. These are the accepted shapes:
 
 ```yaml
 roots:
+  - callbackOf: { global: setTimeout, argument: 0 }
+    files: web/**
   - file: src/entry.mts
   - module: src/startup.mts
   - function: { file: src/jobs.mts, symbol: runJob }

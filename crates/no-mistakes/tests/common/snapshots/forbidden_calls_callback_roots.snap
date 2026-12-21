@@ -2,6 +2,91 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "overlap": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "helpers.ts",
+          "import": "fetch",
+          "line": 1,
+          "message": "forbidden call (application #1): global `fetch`",
+          "rule": "forbidden-calls",
+          "sourceLine": "export function request() { fetch(\"/helper\"); }",
+          "target": "global `fetch`"
+        },
+        {
+          "file": "helpers.ts",
+          "import": "fetch",
+          "line": 2,
+          "message": "forbidden call (application #1): global `fetch`",
+          "rule": "forbidden-calls",
+          "sourceLine": "export function refresh() { fetch(\"/import\"); }",
+          "target": "global `fetch`"
+        },
+        {
+          "file": "replacement.ts",
+          "import": "setTimeout",
+          "line": 3,
+          "message": "forbidden call (application #1): unknown call",
+          "rule": "forbidden-calls",
+          "sourceLine": "setTimeout(cb, 100);",
+          "target": "unknown call"
+        },
+        {
+          "file": "web/start.ts",
+          "import": "fetch",
+          "line": 3,
+          "message": "forbidden call (application #1): global `fetch`",
+          "rule": "forbidden-calls",
+          "sourceLine": "window.setTimeout(function () { fetch(\"/window\"); }, 100);",
+          "target": "global `fetch`"
+        },
+        {
+          "file": "web/start.ts",
+          "import": "fetch",
+          "line": 4,
+          "message": "forbidden call (application #1): global `fetch`",
+          "rule": "forbidden-calls",
+          "sourceLine": "globalThis[\"setTimeout\"](() => fetch(\"/computed\"), 100);",
+          "target": "global `fetch`"
+        },
+        {
+          "file": "web/start.ts",
+          "import": "fetch",
+          "line": 6,
+          "message": "forbidden call (application #1): global `fetch`",
+          "rule": "forbidden-calls",
+          "sourceLine": "const local = () => fetch(\"/local\");",
+          "target": "global `fetch`"
+        },
+        {
+          "file": "web/start.ts",
+          "import": "setTimeout",
+          "line": 13,
+          "message": "forbidden call (application #1): unknown call",
+          "rule": "forbidden-calls",
+          "sourceLine": "function dynamic(callback) { setTimeout(callback, 100); }",
+          "target": "unknown call"
+        },
+        {
+          "file": "web/start.ts",
+          "import": "setTimeout",
+          "line": 5,
+          "message": "forbidden call (application #1): global `setTimeout`",
+          "rule": "forbidden-calls",
+          "sourceLine": "function tick() { setTimeout(tick, 100); }",
+          "target": "global `setTimeout`"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "second": {
     "exitCode": 1,
     "report": {

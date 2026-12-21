@@ -35,6 +35,9 @@ pub(super) fn expand<'a>(
         }
         Ok(nodes)
     })?;
+    // Overlapping selectors can select one occurrence more than once.
+    unknown.sort_unstable_by_key(|site| (&site.file, site.offset));
+    unknown.dedup_by_key(|site| (&site.file, site.offset));
     Ok((nodes, unknown))
 }
 
@@ -70,6 +73,15 @@ fn select_file<'a>(
         .iter()
         .map(|(scope, name, id)| ((*scope, name), *id))
         .collect();
+    // A callable declaration survives reassignment in the scope table.
+    // Only trust it until the first write to the binding itself.
+    let mut writes = FxHashMap::default();
+    for write in &facts.value_flow.identifier_writes {
+        if write.members.is_empty() {
+            let first = writes.entry((write.scope, &write.name)).or_insert(write.at);
+            *first = (*first).min(write.at);
+        }
+    }
     for site in sites {
         if site.invocation != InvocationKind::Call
             || !site.targets().any(|candidate| {
@@ -88,8 +100,17 @@ fn select_file<'a>(
         });
         let id = match arg {
             Some(ValueExpression::Callable(id)) => Some(*id),
-            Some(ValueExpression::Named { name, scope, .. }) => {
-                bindings.get(&(scope.unwrap_or(0), name)).copied()
+            Some(ValueExpression::Named {
+                name,
+                scope,
+                offset,
+                ..
+            }) => {
+                let key = (scope.unwrap_or(0), name);
+                bindings
+                    .get(&key)
+                    .copied()
+                    .filter(|_| writes.get(&key).is_none_or(|at| at > offset))
             }
             _ => None,
         };

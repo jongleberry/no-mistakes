@@ -7,8 +7,7 @@ fn counts() -> &'static Mutex<BTreeMap<PathBuf, usize>> {
     COUNTS.get_or_init(|| Mutex::new(BTreeMap::new()))
 }
 
-#[cfg(test)]
-pub(super) fn begin(root: &Path) {
+pub fn begin(root: &Path) {
     counts()
         .lock()
         .expect("inventory index count lock")
@@ -25,8 +24,7 @@ pub(super) fn record(root: &Path) {
     }
 }
 
-#[cfg(test)]
-pub(super) fn finish(root: &Path) -> usize {
+pub fn finish(root: &Path) -> usize {
     counts()
         .lock()
         .expect("inventory index count lock")

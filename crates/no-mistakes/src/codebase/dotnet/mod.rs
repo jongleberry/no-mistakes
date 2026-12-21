@@ -193,7 +193,7 @@ pub(crate) fn resolve_msbuild_path(base: &Path, raw: &str) -> PathBuf {
 }
 
 #[cfg(any(test, feature = "test-instrumentation"))]
-mod inventory_counter;
+pub mod inventory_counter;
 #[cfg(any(test, feature = "test-instrumentation"))]
 pub mod test_support;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]

@@ -13,7 +13,7 @@ pub fn aggregate_rule_application(
     message: Option<&str>,
 ) -> (AnalysisDiagnostics, bool) {
     let mut app = AnalysisDiagnostics::default();
-    let (mut jobs_lines, mut job_lines) = (BTreeMap::new(), BTreeMap::new());
+    let (mut workflow_lines, mut job_lines) = (BTreeMap::new(), BTreeMap::new());
     let mut actual_by_label = BTreeMap::<String, BTreeMap<WorkflowJob, usize>>::new();
     let mut matched_required = BTreeSet::new();
     let (mut unresolved_workflows, mut unresolved_jobs) = (BTreeSet::new(), BTreeSet::new());
@@ -24,7 +24,7 @@ pub fn aggregate_rule_application(
         }
         unresolved_jobs.extend(scan.unresolved_jobs);
         fixed_unresolved_labels.extend(scan.fixed_unresolved_labels);
-        jobs_lines.insert(scan.workflow.clone(), scan.jobs_line);
+        workflow_lines.insert(scan.workflow.clone(), scan.jobs_line);
         for (job, line) in scan.job_lines {
             job_lines.insert(
                 WorkflowJob {
@@ -52,13 +52,19 @@ pub fn aggregate_rule_application(
     let covered = excluded_workflows.is_empty()
         && unresolved_workflows.is_empty()
         && unresolved_jobs.is_empty();
-    check_missing_required(opts, &matched_required, &jobs_lines, &unresolved, &mut app);
+    check_missing_required(
+        opts,
+        &matched_required,
+        &workflow_lines,
+        &unresolved,
+        &mut app,
+    );
     check_exact_label_jobs(
         opts,
         &actual_by_label,
         &fixed_unresolved_labels,
         &job_lines,
-        &jobs_lines,
+        &workflow_lines,
         &unresolved,
         &mut app,
     );

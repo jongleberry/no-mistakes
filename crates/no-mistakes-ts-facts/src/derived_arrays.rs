@@ -111,9 +111,9 @@ fn array_values_in(
     for element in &array.elements {
         let before = ctx.shared.replace(false);
         let values = element_values(element, ctx, parent);
-        let shared = ctx.shared.get();
-        ctx.shared.set(before || shared);
-        shares.push(shared || values.is_err());
+        let shared_data = ctx.shared.get();
+        ctx.shared.set(before || shared_data);
+        shares.push(shared_data || values.is_err());
         out.extend(values?);
         if out.len() > MAX_MEMBERS {
             return Err("more than 4096 members".into());

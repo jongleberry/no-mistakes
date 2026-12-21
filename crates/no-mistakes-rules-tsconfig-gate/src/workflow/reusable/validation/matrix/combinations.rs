@@ -102,11 +102,11 @@ fn static_matrix_combinations_for_mapping(
             }
         }
         if !applied {
-            let included = include
+            let included_paths = include
                 .iter()
                 .map(|(name, value)| Some((name.as_str()?.to_string(), value.clone())))
                 .collect::<Option<BTreeMap<_, _>>>()?;
-            combinations.push(included);
+            combinations.push(included_paths);
         }
     }
     Some(MatrixCombinations::Static(combinations))

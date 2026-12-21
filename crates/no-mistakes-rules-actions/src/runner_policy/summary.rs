@@ -92,7 +92,7 @@ pub fn check_exact_label_jobs(
     actual_by_label: &BTreeMap<String, BTreeMap<WorkflowJob, usize>>,
     fixed_unresolved_labels: &BTreeMap<WorkflowJob, String>,
     job_lines: &BTreeMap<WorkflowJob, usize>,
-    jobs_lines: &BTreeMap<String, usize>,
+    workflow_lines: &BTreeMap<String, usize>,
     unresolved: &UnresolvedContext<'_>,
     app: &mut AnalysisDiagnostics,
 ) {
@@ -137,7 +137,7 @@ pub fn check_exact_label_jobs(
             let line = job_lines
                 .get(wj)
                 .copied()
-                .or_else(|| jobs_lines.get(&wj.workflow).copied())
+                .or_else(|| workflow_lines.get(&wj.workflow).copied())
                 .unwrap_or(1);
             app.findings.push(finding(
                 &wj.rel_path(),

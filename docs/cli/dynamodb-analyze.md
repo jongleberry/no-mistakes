@@ -1,6 +1,6 @@
 # `dynamodb analyze`
 
-Extract static AWS SDK DynamoDB access facts for Rust (`aws-sdk-dynamodb`), Go SDK v2 reads and
+Extract static AWS SDK DynamoDB access facts for Rust (`aws-sdk-dynamodb`), Go SDK v2, C# and Swift reads and
 TypeScript/JavaScript (`@aws-sdk/client-dynamodb`, `@aws-sdk/lib-dynamodb`)
 without contacting AWS or loading credentials.
 

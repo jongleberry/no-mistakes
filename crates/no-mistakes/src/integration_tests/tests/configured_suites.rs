@@ -195,18 +195,18 @@ fn analyze_files_covers_import_and_function_shapes() {
     let file = fixture_file("coverage", "src/source.test.ts");
     let missing = fixture_file("coverage", "src/does-not-exist.ts");
     let analyses = test_support::analyze_files(&[missing, file.clone()]).unwrap();
-    let analysis = analyses.get(&file).unwrap();
+    let file_result = analyses.get(&file).unwrap();
 
-    assert!(analysis.imports.contains_key("defaultCall"));
-    assert!(analysis.imports.contains_key("renamedCall"));
-    assert!(analysis.imports.contains_key("helperNamespace"));
-    assert!(analysis.functions.contains_key("declaredIntegration"));
-    assert!(analysis.functions.contains_key("arrowIntegration"));
-    assert!(analysis.functions.contains_key("functionIntegration"));
-    assert!(analysis.functions.contains_key("exportedDeclared"));
-    assert!(analysis.functions.contains_key("exportedArrow"));
-    assert!(analysis.functions.contains_key("exportedFunction"));
-    assert!(analysis
+    assert!(file_result.imports.contains_key("defaultCall"));
+    assert!(file_result.imports.contains_key("renamedCall"));
+    assert!(file_result.imports.contains_key("helperNamespace"));
+    assert!(file_result.functions.contains_key("declaredIntegration"));
+    assert!(file_result.functions.contains_key("arrowIntegration"));
+    assert!(file_result.functions.contains_key("functionIntegration"));
+    assert!(file_result.functions.contains_key("exportedDeclared"));
+    assert!(file_result.functions.contains_key("exportedArrow"));
+    assert!(file_result.functions.contains_key("exportedFunction"));
+    assert!(file_result
         .tests
         .iter()
         .any(|test| test.name.as_deref() == Some("uses declared function")));

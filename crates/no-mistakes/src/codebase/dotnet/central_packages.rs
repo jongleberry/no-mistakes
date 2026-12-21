@@ -85,10 +85,7 @@ fn msbuild_import_target(
             | super::msbuild_paths::GetPathResolution::Unresolvable => None,
         };
     }
-    if project.contains("$(") {
-        return None;
-    }
-    let target = super::resolve_msbuild_path(current_dir, project);
+    let target = super::msbuild_paths::resolve_msbuild_dir_expression(current_dir, None, project)?;
     (target != current && visible_files.contains(target.as_path())).then_some(target)
 }
 

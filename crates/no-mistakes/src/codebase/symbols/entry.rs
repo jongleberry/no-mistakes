@@ -50,7 +50,7 @@ fn resolve_export(
     resolver: &dyn crate::codebase::ts_resolver::ImportResolution,
     remapper: &crate::codebase::ts_source::FrozenPathRemapper,
 ) -> ResolvedExport {
-    let resolved = if let ExportKind::ReExport { source, .. } = &e.kind {
+    let target_path = if let ExportKind::ReExport { source, .. } = &e.kind {
         resolver
             .resolve(source, abs_path)
             .and_then(|abs| remapper.remap(&abs))
@@ -62,7 +62,7 @@ fn resolve_export(
         name: e.name,
         kind: e.kind,
         line: e.line,
-        resolved,
+        resolved: target_path,
     }
 }
 
@@ -73,7 +73,7 @@ fn resolve_named_import(
     resolver: &dyn crate::codebase::ts_resolver::ImportResolution,
     remapper: &crate::codebase::ts_source::FrozenPathRemapper,
 ) -> ResolvedImport {
-    let resolved = resolver
+    let target_path = resolver
         .resolve(&i.source, abs_path)
         .and_then(|abs| remapper.remap(&abs))
         .map(|abs| make_relative(&abs, root));
@@ -83,7 +83,7 @@ fn resolve_named_import(
         local: i.local,
         line: i.line,
         is_type_only: i.is_type_only,
-        resolved,
+        resolved: target_path,
     }
 }
 

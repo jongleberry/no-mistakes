@@ -315,7 +315,7 @@ fn readers_retry_an_odd_generation_and_a_changed_generation() {
     let published = sample_deadline(std::time::Instant::now() + std::time::Duration::from_secs(30));
 
     std::thread::scope(|scope| {
-        let publisher = scope.spawn(|| {
+        let publish_task = scope.spawn(|| {
             let mut guard = active_deadline()
                 .write()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
@@ -337,7 +337,7 @@ fn readers_retry_an_odd_generation_and_a_changed_generation() {
             reader.join().unwrap().map(|deadline| deadline.expires_at),
             Some(published.expires_at)
         );
-        publisher.join().unwrap();
+        publish_task.join().unwrap();
     });
 
     super::publish::pauses::PAUSE_BEFORE_SECOND.store(true, Ordering::Release);

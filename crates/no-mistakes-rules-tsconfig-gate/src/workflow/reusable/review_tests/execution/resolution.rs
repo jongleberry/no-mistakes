@@ -163,12 +163,12 @@ fn caller_resolved_root_matrices_enforce_the_job_limit_before_expansion() {
                 "on: push\njobs:\n  call:\n    uses: ./.github/workflows/callee.yml\n    with: {{matrix: '{matrix}'}}\n"
             ),
         );
-        let callee = document(
+        let reused_workflow = document(
             ".github/workflows/callee.yml",
             "on:\n  workflow_call:\n    inputs:\n      matrix: {type: string, required: true}\njobs:\n  typecheck:\n    strategy:\n      matrix: '${{ fromJSON(inputs.matrix) }}'\n    runs-on: ubuntu-latest\n    steps:\n      - run: tsc --noEmit -p matrix-limit/tsconfig.json\n",
         );
 
-        scanned_projects(vec![caller, callee], &["matrix-limit"])
+        scanned_projects(vec![caller, reused_workflow], &["matrix-limit"])
     };
 
     assert_eq!(
@@ -184,13 +184,13 @@ fn caller_resolved_zero_instance_matrices_skip_downstream_jobs() {
         ".github/workflows/caller.yml",
         "on: push\njobs:\n  call:\n    uses: ./.github/workflows/callee.yml\n    with: {matrix: '{\"target\":[\"linux\"],\"exclude\":[{\"target\":\"linux\"}]}'}\n",
     );
-    let callee = document(
+    let reused_workflow = document(
         ".github/workflows/callee.yml",
         "on:\n  workflow_call:\n    inputs:\n      matrix: {type: string, required: true}\njobs:\n  setup:\n    strategy:\n      matrix: '${{ fromJSON(inputs.matrix) }}'\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo skipped\n  blocked:\n    needs: setup\n    runs-on: ubuntu-latest\n    steps:\n      - run: tsc --noEmit -p blocked/tsconfig.json\n  continues:\n    needs: setup\n    if: always()\n    runs-on: ubuntu-latest\n    steps:\n      - run: tsc --noEmit -p continues/tsconfig.json\n",
     );
 
     assert_eq!(
-        scanned_projects(vec![caller, callee], &["blocked", "continues"]),
+        scanned_projects(vec![caller, reused_workflow], &["blocked", "continues"]),
         BTreeSet::from(["continues/tsconfig.json".to_string()])
     );
 }

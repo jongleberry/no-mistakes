@@ -3,13 +3,13 @@ impl CallableFileIndex {
         &self,
         caller: Option<&str>,
         caller_id: Option<crate::codebase::dependencies::extract::CallableId>,
-        callee: &str,
+        target_function: &str,
         invocation: InvocationKind,
     ) -> Option<ResolvedLocalCallee> {
         if invocation != InvocationKind::Call {
             return None;
         }
-        let (receiver, member) = callee.split_once('.')?;
+        let (receiver, member) = target_function.split_once('.')?;
         if !matches!(receiver, "this" | "super") {
             return None;
         }

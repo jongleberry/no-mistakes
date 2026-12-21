@@ -398,3 +398,46 @@ fn native_queue_check_json_snapshot() {
     let config = root.join(".no-mistakes.yml");
     crate::check_json_snapshot::assert_saved_fixture("native_queue", &[("native", root, config)]);
 }
+
+#[test]
+fn native_reads_check_json_snapshot() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/dynamodb-access-safety/fixture/native");
+    let config = root.join(".no-mistakes.yml");
+    crate::check_json_snapshot::assert_saved_fixture("native_reads", &[("native", root, config)]);
+}
+
+#[test]
+fn dynamodb_mixed_read_languages() {
+    use no_mistakes::dynamodb_api::{analyze, DynamodbAnalyzeOptions};
+    use no_mistakes_dynamodb_engine::facts::DynamoLanguage;
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/dynamodb-access-safety/fixture");
+    let report = analyze(&DynamodbAnalyzeOptions {
+        root: Some(root),
+        include: ["native/**", "ts-pass/**", "rust-pass/**"]
+            .map(String::from)
+            .to_vec(),
+        ..Default::default()
+    })
+    .unwrap();
+    for language in [
+        DynamoLanguage::CSharp,
+        DynamoLanguage::Swift,
+        DynamoLanguage::Rust,
+        DynamoLanguage::TypeScript,
+    ] {
+        assert!(report
+            .files
+            .iter()
+            .any(|f| f.language == language && !f.operations.is_empty()));
+    }
+    assert_eq!(
+        report
+            .files
+            .iter()
+            .filter(|f| f.parse_error.is_some())
+            .count(),
+        2
+    );
+}

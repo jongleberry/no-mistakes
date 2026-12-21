@@ -44,7 +44,9 @@ pub(crate) fn include_providers(
     scans: &mut std::collections::BTreeMap<PathBuf, Vec<Vec<String>>>,
 ) {
     for file in files.iter().filter(|p| {
-        super::is_dynamodb_source(p) && !p.extension().is_some_and(|e| e == "rs" || e == "go")
+        super::is_dynamodb_source(p)
+            && super::prepared::language(p)
+                == no_mistakes_dynamodb_engine::facts::DynamoLanguage::TypeScript
     }) {
         if scans
             .get(file)

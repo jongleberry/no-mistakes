@@ -119,10 +119,10 @@ fn language_symbols_call_sites_and_dead_exports_match_cli() {
         let mut sorted = names.clone();
         sorted.sort_unstable();
         assert_eq!(names, sorted, "{}", case.file);
-        let live = result_named(&dead, case.live);
+        let live_result = result_named(&dead, case.live);
         let dead_row = result_named(&dead, case.dead);
-        assert_eq!(live["referenced"], true, "{}", case.file);
-        assert_eq!(live["importerCount"], 1, "{}", case.file);
+        assert_eq!(live_result["referenced"], true, "{}", case.file);
+        assert_eq!(live_result["importerCount"], 1, "{}", case.file);
         assert_eq!(dead_row["referenced"], false, "{}", case.file);
         assert_eq!(dead_row["importerCount"], 0);
 

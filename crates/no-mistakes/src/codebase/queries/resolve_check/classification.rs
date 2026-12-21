@@ -57,7 +57,7 @@ fn classify_for_importer(
         resolver.classify_import(&imp.specifier, importing_file, workspace, visible, imp.kind);
     // A configured alias remains authoritative even when its spelling overlaps
     // a workspace package. Workspace targets use the graph's visible projection.
-    let resolved = classification
+    let target_path = classification
         .resolver_path()
         .or_else(|| {
             (!resolver.matches_alias(&imp.specifier))
@@ -65,7 +65,7 @@ fn classify_for_importer(
                 .flatten()
         })
         .filter(|path| imp.kind == ImportKind::Type || !is_declaration_file(path));
-    let status = if resolved.is_some() {
+    let status = if target_path.is_some() {
         Status::Resolved
     } else if imp.specifier.starts_with('.')
         || resolver.matches_alias(&imp.specifier)
@@ -80,7 +80,7 @@ fn classify_for_importer(
         specifier: imp.specifier.clone(),
         kind: kind_str(imp.kind),
         status,
-        resolved: resolved.map(|path| super::super::shared::rel_str(path, root)),
+        resolved: target_path.map(|path| super::super::shared::rel_str(path, root)),
         computed: false,
     }
 }

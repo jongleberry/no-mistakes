@@ -173,12 +173,12 @@ fn elixir_preserves_test_http_clients_and_comment_terminated_resources() {
         crate::codebase::ts_source::FileInventory::from_paths(&files),
     ));
     let facts = collect_elixir_facts(&root, &files, &[".".into()], &store);
-    let routes = &facts.files[&router].route_handlers;
-    assert_eq!(routes.len(), 14, "{routes:?}");
-    assert!(routes
+    let handlers = &facts.files[&router].route_handlers;
+    assert_eq!(handlers.len(), 14, "{handlers:?}");
+    assert!(handlers
         .iter()
         .any(|(path, handler)| { path == "/reports" && handler == "ReportController.index" }));
-    assert!(routes
+    assert!(handlers
         .iter()
         .any(|(path, handler)| { path == "/exports" && handler == "ExportController.index" }));
 

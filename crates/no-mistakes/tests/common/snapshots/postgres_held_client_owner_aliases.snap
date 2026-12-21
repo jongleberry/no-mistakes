@@ -1,0 +1,155 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "ignore": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/lib.rs",
+          "import": "acquire",
+          "line": 19,
+          "message": "Reuse the held SQLx connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "pool.acquire().await?;",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/lib.rs",
+          "import": "courier::send",
+          "line": 12,
+          "message": "Release the SQLx connection before awaiting external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "courier::send().await;",
+          "target": "external-call"
+        },
+        {
+          "file": "src/lib.rs",
+          "import": "courier::send",
+          "line": 18,
+          "message": "Release the SQLx connection before awaiting external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "courier::send().await;",
+          "target": "external-call"
+        },
+        {
+          "file": "src/lib.rs",
+          "import": "courier::send",
+          "line": 25,
+          "message": "Release the SQLx connection before awaiting external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "courier::send().await;",
+          "target": "external-call"
+        },
+        {
+          "file": "src/lib.rs",
+          "import": "courier::send",
+          "line": 6,
+          "message": "Release the SQLx connection before awaiting external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "courier::send().await;",
+          "target": "external-call"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-held-client-imported-calls"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "report": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/lib.rs",
+          "import": "acquire",
+          "line": 19,
+          "message": "Reuse the held SQLx connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "pool.acquire().await?;",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/lib.rs",
+          "import": "client",
+          "line": 24,
+          "message": "Could not determine whether reassignment releases the SQLx connection `client`. Pass a mutable reference to the helper and drop the owner explicitly",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "client = client.configure().await?;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/lib.rs",
+          "import": "client",
+          "line": 30,
+          "message": "Could not determine whether reassignment releases the SQLx connection `client`. Pass a mutable reference to the helper and drop the owner explicitly",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "client = (client).configure().await?;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/lib.rs",
+          "import": "courier::send",
+          "line": 12,
+          "message": "Release the SQLx connection before awaiting external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "courier::send().await;",
+          "target": "external-call"
+        },
+        {
+          "file": "src/lib.rs",
+          "import": "courier::send",
+          "line": 18,
+          "message": "Release the SQLx connection before awaiting external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "courier::send().await;",
+          "target": "external-call"
+        },
+        {
+          "file": "src/lib.rs",
+          "import": "courier::send",
+          "line": 25,
+          "message": "Release the SQLx connection before awaiting external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "courier::send().await;",
+          "target": "external-call"
+        },
+        {
+          "file": "src/lib.rs",
+          "import": "courier::send",
+          "line": 6,
+          "message": "Release the SQLx connection before awaiting external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "courier::send().await;",
+          "target": "external-call"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-held-client-imported-calls"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

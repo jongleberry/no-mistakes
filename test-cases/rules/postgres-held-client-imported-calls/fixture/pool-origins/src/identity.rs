@@ -23,3 +23,18 @@ async fn reconfigure(pool: &sqlx::PgPool) -> Result<(), sqlx::Error> {
     drop(client);
     Ok(())
 }
+
+async fn method(pool: &sqlx::PgPool, service: Service) {
+    let mut client = pool.acquire().await?;
+    client = (service.configure((client)).await?);
+    courier::send().await;
+    drop(client);
+    courier::send().await;
+}
+
+async fn released(pool: &sqlx::PgPool) {
+    let mut client = pool.acquire().await?;
+    client = (configure((client))).await?;
+    drop((client));
+    courier::send().await;
+}

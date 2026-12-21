@@ -57,6 +57,11 @@ pub(super) fn read_utf8_arc(path: &Path) -> io::Result<Arc<str>> {
 }
 
 impl SourceStore {
+    pub(super) fn increment(&self, metric: &'static str, amount: u64) {
+        if let Some(observer) = &self.observer {
+            observer.increment(metric, amount);
+        }
+    }
     pub(super) fn read_utf8_observed(&self, path: &Path) -> io::Result<Arc<str>> {
         match &self.observer {
             Some(observer) => observer.trace_source_read(|| read_utf8_arc(path)),

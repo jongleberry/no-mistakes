@@ -1,6 +1,13 @@
 use super::super::SwiftFileFacts;
-use super::collect;
 use tree_sitter::Parser;
+
+fn collect(source: &str, file: &mut SwiftFileFacts) {
+    let mut parser = Parser::new();
+    parser
+        .set_language(&tree_sitter_swift::LANGUAGE.into())
+        .unwrap();
+    super::collect(&parser.parse(source, None).unwrap(), source, file);
+}
 
 #[test]
 fn swift_routes_extract_grouped_closures_and_helpers() {

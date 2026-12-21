@@ -1,0 +1,103 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "named": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/api/client/view.ts",
+          "import": "load",
+          "line": 2,
+          "message": "forbidden call (application #1): module export `src/api/client/topics.ts#load`",
+          "rule": "forbidden-calls",
+          "sourceLine": "setTimeout(() => load(), 500);",
+          "target": "module export `src/api/client/topics.ts#load`"
+        },
+        {
+          "file": "src/view.ts",
+          "import": "fetchItems",
+          "line": 6,
+          "message": "forbidden call (application #1): module export `src/api/client/topics.ts#load`",
+          "rule": "forbidden-calls",
+          "sourceLine": "setTimeout(() => fetchItems(), 500);",
+          "target": "module export `src/api/client/topics.ts#load`"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "tree": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/api/client/view.ts",
+          "import": "load",
+          "line": 2,
+          "message": "forbidden call (application #1): module export `src/api/client/**#*`",
+          "rule": "forbidden-calls",
+          "sourceLine": "setTimeout(() => load(), 500);",
+          "target": "module export `src/api/client/**#*`"
+        },
+        {
+          "file": "src/view.ts",
+          "import": "absent",
+          "line": 10,
+          "message": "forbidden call (application #1): unknown call",
+          "rule": "forbidden-calls",
+          "sourceLine": "setTimeout(() => absent(), 500);",
+          "target": "unknown call"
+        },
+        {
+          "file": "src/view.ts",
+          "import": "details.refresh",
+          "line": 7,
+          "message": "forbidden call (application #1): module export `src/api/client/**#*`",
+          "rule": "forbidden-calls",
+          "sourceLine": "setTimeout(() => details.refresh(), 500);",
+          "target": "module export `src/api/client/**#*`"
+        },
+        {
+          "file": "src/view.ts",
+          "import": "fetchItems",
+          "line": 6,
+          "message": "forbidden call (application #1): module export `src/api/client/**#*`",
+          "rule": "forbidden-calls",
+          "sourceLine": "setTimeout(() => fetchItems(), 500);",
+          "target": "module export `src/api/client/**#*`"
+        },
+        {
+          "file": "src/view.ts",
+          "import": "missing",
+          "line": 9,
+          "message": "forbidden call (application #1): unknown call",
+          "rule": "forbidden-calls",
+          "sourceLine": "setTimeout(() => missing(), 500);",
+          "target": "unknown call"
+        },
+        {
+          "file": "src/view.ts",
+          "import": "read",
+          "line": 8,
+          "message": "forbidden call (application #1): module export `src/api/client/**#*`",
+          "rule": "forbidden-calls",
+          "sourceLine": "setTimeout(() => read(), 500);",
+          "target": "module export `src/api/client/**#*`"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

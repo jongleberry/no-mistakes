@@ -39,9 +39,13 @@ impl Items<'_> {
         phase: Phase,
     ) {
         for item in document.descendants().filter(Node::is_element) {
+            let scope = super::scope::classify_scope(item);
+            if scope == super::scope::Scope::Disabled {
+                continue;
+            }
             let name = item.tag_name().name();
             let item_uncertainty = uncertainty
-                | if super::scope::uncertain_scope(item) {
+                | if scope == super::scope::Scope::Uncertain {
                     super::CONDITIONAL
                 } else {
                     0

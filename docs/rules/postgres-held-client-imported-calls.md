@@ -330,8 +330,12 @@ can wait for a second connection while the first is still held.
 A different pool parameter alone gives no evidence of a shared pool.
 The rule recognizes qualified and explicitly imported SQLx pool types, including renamed imports. An awaited return expression runs while the connection is still held.
 File-level type aliases and same-file factories with explicit SQLx pool return types also establish pool identity. A type annotation on the checked-out connection preserves the hold.
-When an awaited acquisition uses a binding from an unresolved explicit import (including a re-export from another crate) or an opaque factory, the rule reports the acquisition as `unanalyzable`.
+A declared pool type survives reassignment. The replacement gets its own identity unless it aliases another pool. A new `let` binding shadows the declaration. A local named `open` can hide a bare call, but `self::open()` still uses the file-level return type.
+
+An awaited acquisition on an unresolved import, field, method result or constructor can hide a SQLx checkout. The rule reports that uncertainty as `unanalyzable` because another crate can re-export a pool under any name.
+A Tokio `Semaphore` or `Arc<Semaphore>` acquires a permit. The rule recognizes explicit imports, `Semaphore::new`, `Arc::new(Semaphore::new(1))` and clones of fields whose semaphore type is visible in the same file.
 Two factory results can refer to the same pool. A second checkout with uncertain pool identity is `unanalyzable`, as is assigning a helper result back to a connection owner passed by value.
+For example, `client = service.configure(client).await?` may return the same connection. External I/O still risks holding it until an explicit release, even if the assignment warning is advisory or ignored.
 Awaited calls to imported, re-exported, or path-qualified helpers that pass a
 held pool cannot be resolved from a single file and are reported as
 `unanalyzable` through the rule's configured `unanalyzable` policy rather than

@@ -11,6 +11,7 @@ mod duplication;
 mod json;
 pub use json::{JsonLoadError, JsonParseOutcome};
 mod go;
+mod msbuild;
 mod optional;
 mod ports;
 mod positional_yaml;
@@ -41,6 +42,7 @@ pub struct SourceStore {
     pub(crate) rust_scans:
         OnceLock<crate::codebase::rules::test_no_live_repository_scan::rust::RustScans>,
     rust_test_skips: OnceLock<rust_parses::TestSkipSlots>,
+    msbuild: OnceLock<msbuild::Slots>,
     ports: OnceLock<ports::Slots>,
     go: OnceLock<go::Slots>,
     queue: OnceLock<go::Slots>,
@@ -86,6 +88,7 @@ impl SourceStore {
             reads,
             rust_scans: OnceLock::new(),
             rust_test_skips: OnceLock::new(),
+            msbuild: OnceLock::new(),
             ports: OnceLock::new(),
             go: OnceLock::new(),
             queue: OnceLock::new(),
@@ -189,11 +192,6 @@ impl SourceStore {
             self.increment("source.cache_hits", 1);
         }
         result
-    }
-    fn increment(&self, metric: &'static str, amount: u64) {
-        if let Some(observer) = &self.observer {
-            observer.increment(metric, amount);
-        }
     }
 }
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

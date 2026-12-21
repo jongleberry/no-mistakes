@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <DirectoryBuildTargetsPath>$(MSBuildThisFileDirectory)../../shared/Custom.targets</DirectoryBuildTargetsPath>
+  </PropertyGroup>
+  <Import Project="Missing.props" Condition=" false " />
+  <PropertyGroup>
+    <DirectoryBuildTargetsPath Condition="FALSE" />
+  </PropertyGroup>
+  <PropertyGroup Condition="false">
+    <DirectoryBuildTargetsPath />
+    <ImportDirectoryBuildTargets>false</ImportDirectoryBuildTargets>
+  </PropertyGroup>
+  <ItemGroup Condition="false">
+    <Compile Remove="Program.cs" />
+  </ItemGroup>
+</Project>

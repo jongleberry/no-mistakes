@@ -435,7 +435,16 @@ a held pool are reported as `unanalyzable` through the rule's `unanalyzable`
 policy instead of being skipped silently. Nested control flow remains outside
 this projection.
 
-For an unresolved pool acquisition, annotate the pool binding or factory return with a concrete pool type. File-level type aliases are followed. Imported helpers that receive the held pool remain unanalyzable until their behavior can be resolved.
+For an unresolved field, method result or constructor, annotate the local
+binding or same-file factory return. Use the full external type for a non-pool,
+for example `let permits: &tokio::sync::Semaphore = &gates.permits;`.
+Explicit Tokio semaphore imports and `std::sync::Arc<Semaphore>` also work.
+A pool annotation survives reassignment until shadowed. Use `self::open()`
+to call a same-file factory when a local shadows its name.
+After `client = configure(client).await?`, drop the returned owner before
+external I/O. The external call still reports under `advise` and `ignore`.
+
+File-level type aliases are followed. Imported helpers that receive the held pool remain unanalyzable until their behavior can be resolved.
 Use `sqlx::PgPool`, `sqlx::postgres::PgPool` or an explicit file-level
 import of either type, including an alias. Release the owner with
 `drop(client)`, `mem::drop(client)` or `std::mem::drop(client)` before

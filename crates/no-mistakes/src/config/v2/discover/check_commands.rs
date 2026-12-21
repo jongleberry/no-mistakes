@@ -45,8 +45,61 @@ pub(super) fn validate(config: &NoMistakesConfig) -> Result<()> {
                 "checks.commands[{index}].always runs once for the whole project, so file selection is invalid; remove entrypoints"
             );
         }
+        if command.always && !command.task_inputs.is_empty() {
+            anyhow::bail!(
+                "checks.commands[{index}].always runs once for the whole project, so file selection is invalid; remove taskInputs"
+            );
+        }
+        validate_task_inputs(&command.task_inputs, &format!("checks.commands[{index}]"))?;
     }
     validate_supersedes(&config.checks.commands)
+}
+
+pub(super) fn validate_task_inputs(
+    task_inputs: &[super::super::schema::TaskInputRef],
+    base: &str,
+) -> Result<()> {
+    for (index, entry) in task_inputs.iter().enumerate() {
+        let prefix = format!("{base}.taskInputs[{index}]");
+        match (&entry.turbo, &entry.nx) {
+            (Some(turbo), None) => {
+                if turbo.task.trim().is_empty() {
+                    anyhow::bail!("{prefix}.turbo.task must not be blank");
+                }
+                for (field, value) in [
+                    ("config", turbo.config.as_deref()),
+                    ("package", turbo.package.as_deref()),
+                    ("projectRoot", turbo.project_root.as_deref()),
+                    ("packageConfig", turbo.package_config.as_deref()),
+                ] {
+                    if value.is_some_and(|text| text.trim().is_empty()) {
+                        anyhow::bail!("{prefix}.turbo.{field} must not be blank");
+                    }
+                }
+            }
+            (None, Some(nx)) => {
+                if nx.target.trim().is_empty() {
+                    anyhow::bail!("{prefix}.nx.target must not be blank");
+                }
+                for (field, value) in [
+                    ("config", nx.config.as_deref()),
+                    ("project", nx.project.as_deref()),
+                    ("projectRoot", nx.project_root.as_deref()),
+                ] {
+                    if value.is_some_and(|text| text.trim().is_empty()) {
+                        anyhow::bail!("{prefix}.nx.{field} must not be blank");
+                    }
+                }
+            }
+            (Some(_), Some(_)) => {
+                anyhow::bail!("{prefix} must specify either turbo or nx, not both");
+            }
+            (None, None) => {
+                anyhow::bail!("{prefix} must specify either turbo or nx");
+            }
+        }
+    }
+    Ok(())
 }
 
 fn validate_supersedes(commands: &[super::super::schema::CheckCommandDef]) -> Result<()> {

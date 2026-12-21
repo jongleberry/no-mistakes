@@ -151,15 +151,17 @@ impl<'ast> Visit<'ast> for Collector {
     }
 
     fn visit_macro(&mut self, invocation: &'ast Macro) {
-        let Some(executor) = self.resolve(&invocation.path, true) else {
-            return;
-        };
-        if let Some(sql) = macros::argument(&executor, invocation) {
+        if let Some((executor, sql)) = self
+            .resolve(&invocation.path, true)
+            .and_then(|name| macros::argument(&name, invocation).map(|sql| (name, sql)))
+        {
             self.record(
                 executor,
                 invocation,
                 sql.as_ref().and_then(|expr| literals::parse(expr, true)),
             );
+        } else {
+            macros::visit_inputs(self, invocation);
         }
     }
 }

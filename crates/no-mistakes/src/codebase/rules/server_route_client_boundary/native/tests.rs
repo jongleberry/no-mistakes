@@ -486,5 +486,4 @@ fn typed_client_parameters_in_route_folders() {
     assert_eq!(files, ["dotnet-api/Routes/Items.cs", "rust-api/src/routes/client.rs"]);
 }
 
-#[path = "receiver_tests.rs"]
 mod receivers;

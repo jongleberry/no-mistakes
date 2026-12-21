@@ -19,6 +19,17 @@ person to rediscover it.
 | #1024 | all eleven flows re-baselined; #986's price claim retracted | [The full re-baseline](#the-full-re-baseline), [the variance finding](#the-gate-cannot-resolve-the-difference-it-was-built-on) |
 | #1033 | gate resolution measured; `power.py` added | [METHODOLOGY.md](METHODOLOGY.md#how-large-an-effect-can-a-gate-here-actually-resolve-1025) |
 
+## 2026-12-21 — embedded owner and author cache cases (#7761)
+
+The workspace example shipped in #7917. The same review now contrasts a
+cached article with a draft that reads the avatar by ID and a card evicted
+by both avatar writers. A separate grader checks this distinction.
+
+The one-run pilot with and without the plugin cost $0.17. Both answers
+passed the content graders. The plugin arm answered without calling Skill,
+so the trigger check failed. No three-run measurement was made. The old
+scores describe the workspace-only prompt.
+
 ## 2026-12-20 — `code-hygiene-rules`: a cast clause fixed the exception case
 
 #7977: agents add lint and type-check suppressions to get past a check and

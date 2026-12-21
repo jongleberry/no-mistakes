@@ -105,8 +105,10 @@ impl FileResolveCtx<'_> {
         let Some(entries) = self.decls_by_fq.get(fq) else {
             return RepoDeclLookup::NotFound;
         };
-        let visible: Vec<&(PathBuf, String, usize)> =
-            entries.iter().filter(|(f, _, _)| self.is_visible(f)).collect();
+        let visible: Vec<&(PathBuf, String, usize)> = entries
+            .iter()
+            .filter(|(f, _, _)| self.is_visible(f))
+            .collect();
         if visible.is_empty() {
             return RepoDeclLookup::NotFound;
         }
@@ -116,9 +118,13 @@ impl FileResolveCtx<'_> {
             .filter(|(_, _, arity)| *arity == type_arity)
             .collect();
         match exact.as_slice() {
-            [(target_file, scope, _)] => RepoDeclLookup::Found(self.repo_target(target_file, scope)),
+            [(target_file, scope, _)] => {
+                RepoDeclLookup::Found(self.repo_target(target_file, scope))
+            }
             [] if type_arity == 0 => match visible.as_slice() {
-                [(target_file, scope, _)] => RepoDeclLookup::Found(self.repo_target(target_file, scope)),
+                [(target_file, scope, _)] => {
+                    RepoDeclLookup::Found(self.repo_target(target_file, scope))
+                }
                 _ => RepoDeclLookup::Ambiguous,
             },
             [] => RepoDeclLookup::NotFound,

@@ -1,4 +1,5 @@
 mod parse;
+mod parse_bindings;
 mod parse_helpers;
 mod parse_items;
 mod parse_receiver;

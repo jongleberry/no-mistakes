@@ -121,7 +121,9 @@ pub(super) fn record_property(
         locals.push(SwiftLocalBinding {
             block_id,
             name,
-            kind: SwiftLocalKind::Value { type_name: explicit_ty.or(init_ty) },
+            kind: SwiftLocalKind::Value {
+                type_name: explicit_ty.or(init_ty),
+            },
             declared_at: if is_member { 0 } else { node.start_byte() },
             is_member,
         });

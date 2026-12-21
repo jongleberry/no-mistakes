@@ -28,7 +28,9 @@ impl FileResolveCtx<'_> {
 
     fn resolve_bare(&self, inv: &SwiftInvocation, name: &str) -> TargetPair {
         let invs = &self.file.invocations;
-        if let Some(local) = lookup_local(invs, self.locals_index, inv.block_id, name, inv.start_byte) {
+        if let Some(local) =
+            lookup_local(invs, self.locals_index, inv.block_id, name, inv.start_byte)
+        {
             return match &local.kind {
                 SwiftLocalKind::LocalFn { canonical_scope } => repo_target(
                     &self.file.path,
@@ -91,17 +93,24 @@ impl FileResolveCtx<'_> {
             match chain {
                 [prop] => lookup_member_local(invs, self.locals_index, inv.block_id, prop)
                     .and_then(|b| match &b.kind {
-                        SwiftLocalKind::Value { type_name } => type_name
-                            .as_deref()
-                            .map(|t| expand_typealias(invs, self.typealiases_index, inv.block_id, t)),
+                        SwiftLocalKind::Value { type_name } => type_name.as_deref().map(|t| {
+                            expand_typealias(invs, self.typealiases_index, inv.block_id, t)
+                        }),
                         SwiftLocalKind::LocalFn { .. } => None,
                     }),
                 _ => None,
             }
         } else if let Some(ty) = constructed {
-            Some(expand_typealias(invs, self.typealiases_index, inv.block_id, ty))
+            Some(expand_typealias(
+                invs,
+                self.typealiases_index,
+                inv.block_id,
+                ty,
+            ))
         } else if let [ident] = chain {
-            if let Some(local) = lookup_local(invs, self.locals_index, inv.block_id, ident, inv.start_byte) {
+            if let Some(local) =
+                lookup_local(invs, self.locals_index, inv.block_id, ident, inv.start_byte)
+            {
                 match &local.kind {
                     SwiftLocalKind::Value { type_name } => type_name
                         .as_deref()
@@ -109,13 +118,23 @@ impl FileResolveCtx<'_> {
                     SwiftLocalKind::LocalFn { .. } => None,
                 }
             } else {
-                Some(expand_typealias(invs, self.typealiases_index, inv.block_id, ident))
+                Some(expand_typealias(
+                    invs,
+                    self.typealiases_index,
+                    inv.block_id,
+                    ident,
+                ))
             }
         } else if let Some(head) = chain.first() {
             if lookup_local(invs, self.locals_index, inv.block_id, head, inv.start_byte).is_some() {
                 None
             } else {
-                Some(expand_typealias(invs, self.typealiases_index, inv.block_id, &chain.join(".")))
+                Some(expand_typealias(
+                    invs,
+                    self.typealiases_index,
+                    inv.block_id,
+                    &chain.join("."),
+                ))
             }
         } else {
             None
@@ -138,58 +157,6 @@ impl FileResolveCtx<'_> {
             if let Some(found) = self.lookup_visible_type(&owner) {
                 return found;
             }
-        }
-        (ResolvedCallTarget::Unknown, None, kind)
-    }
-
-    fn resolve_qualified(&self, module: &str, symbol: &str, kind: InvocationKind) -> TargetPair {
-        if self.visible_targets.iter().any(|t| t == module) {
-            if let Some(candidates) = self
-                .decls_by_target
-                .get(&(Some(module.to_string()), symbol.to_string()))
-            {
-                if let [(target_file, scope)] = candidates.as_slice() {
-                    return repo_target(&self.file.path, target_file, Some(module), scope, kind);
-                }
-            }
-            if kind == InvocationKind::Construct {
-                if let Some(candidates) = self
-                    .decls_by_target
-                    .get(&(Some(module.to_string()), format!("{symbol}.init")))
-                {
-                    if let [(target_file, scope)] = candidates.as_slice() {
-                        return repo_target(&self.file.path, target_file, Some(module), scope, kind);
-                    }
-                }
-            }
-            if let Some(files) = self
-                .types_by_target
-                .get(&(Some(module.to_string()), symbol.to_string()))
-            {
-                if let [target_file] = files.as_slice() {
-                    return repo_target(
-                        &self.file.path,
-                        target_file,
-                        Some(module),
-                        symbol,
-                        InvocationKind::Construct,
-                    );
-                }
-            }
-        }
-        if self.file.imports.iter().any(|imp| imp == module)
-            || self.file.invocations.scoped_imports.iter().any(|si| si.module == module)
-        {
-            return (
-                ResolvedCallTarget::ModuleExport {
-                    specifier: module.to_string(),
-                    export_path: symbol.to_string(),
-                    repository_target: None,
-                    callable_id: None,
-                },
-                None,
-                kind,
-            );
         }
         (ResolvedCallTarget::Unknown, None, kind)
     }

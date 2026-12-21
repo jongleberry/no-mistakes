@@ -1,7 +1,5 @@
-use super::parse_helpers::{
-    clean_ident, qualified_type_name, record_parameters, record_using_directive,
-    record_variable_declaration,
-};
+use super::parse_bindings::{record_foreach, record_parameters, record_variable_declaration};
+use super::parse_helpers::{clean_ident, qualified_type_name, record_using_directive};
 use super::parse_receiver::csharp_node_scope;
 use super::types::{CSharpFileInvocations, CSharpLocalBinding, CSharpLocalKind};
 use crate::codebase::lang_frontends::native_syntax_gaps::collect_tree_syntax_gaps;
@@ -109,7 +107,7 @@ impl WalkCtx<'_> {
             "block" | "for_statement" | "foreach_statement" | "using_statement" => {
                 let prev = self.push_block();
                 if node.kind() == "foreach_statement" {
-                    self.record_foreach(node);
+                    record_foreach(node, self.source, self.block_id, &mut self.out.locals);
                 }
                 self.walk_children(node);
                 self.block_id = prev;
@@ -150,7 +148,9 @@ impl WalkCtx<'_> {
                 self.out.locals.push(CSharpLocalBinding {
                     block_id: self.block_id,
                     name,
-                    kind: CSharpLocalKind::Value { type_name: Some(ty) },
+                    kind: CSharpLocalKind::Value {
+                        type_name: Some(ty),
+                    },
                     declared_at: 0,
                     is_member: true,
                 });
@@ -177,23 +177,5 @@ impl WalkCtx<'_> {
             }
         }
         self.walk_children(node);
-    }
-
-    fn record_foreach(&mut self, node: Node<'_>) {
-        if let Some(n) = node.child_by_field_name("left") {
-            let ty = node
-                .child_by_field_name("type")
-                .and_then(|t| qualified_type_name(t, self.source));
-            let name = clean_ident(&self.source[n.byte_range()]);
-            if !name.is_empty() {
-                self.out.locals.push(CSharpLocalBinding {
-                    block_id: self.block_id,
-                    name,
-                    kind: CSharpLocalKind::Value { type_name: ty },
-                    declared_at: node.start_byte(),
-                    is_member: false,
-                });
-            }
-        }
     }
 }

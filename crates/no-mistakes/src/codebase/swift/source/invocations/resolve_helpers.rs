@@ -69,7 +69,10 @@ pub(super) fn visible_swift_targets(facts: &SwiftFactMap, file: &SwiftFileFacts)
 
 pub(super) fn lookup_local<'a>(
     file: &'a SwiftFileInvocations,
-    index: &crate::codebase::lang_frontends::native_syntax_gaps::ScopedBindingIndex<'a, SwiftLocalBinding>,
+    index: &crate::codebase::lang_frontends::native_syntax_gaps::ScopedBindingIndex<
+        'a,
+        SwiftLocalBinding,
+    >,
     start_block: usize,
     name: &str,
     offset: usize,
@@ -81,7 +84,10 @@ pub(super) fn lookup_local<'a>(
 
 pub(super) fn lookup_member_local<'a>(
     file: &'a SwiftFileInvocations,
-    index: &crate::codebase::lang_frontends::native_syntax_gaps::ScopedBindingIndex<'a, SwiftLocalBinding>,
+    index: &crate::codebase::lang_frontends::native_syntax_gaps::ScopedBindingIndex<
+        'a,
+        SwiftLocalBinding,
+    >,
     start_block: usize,
     name: &str,
 ) -> Option<&'a SwiftLocalBinding> {
@@ -90,7 +96,10 @@ pub(super) fn lookup_member_local<'a>(
 
 pub(super) fn expand_typealias<'a>(
     file: &'a SwiftFileInvocations,
-    index: &crate::codebase::lang_frontends::native_syntax_gaps::ScopedBindingIndex<'a, SwiftTypeAlias>,
+    index: &crate::codebase::lang_frontends::native_syntax_gaps::ScopedBindingIndex<
+        'a,
+        SwiftTypeAlias,
+    >,
     start_block: usize,
     raw: &str,
 ) -> String {
@@ -103,4 +112,74 @@ pub(super) fn expand_typealias<'a>(
         return rest.map_or_else(|| target.clone(), |tail| format!("{target}.{tail}"));
     }
     raw.to_string()
+}
+
+impl super::resolve::FileResolveCtx<'_> {
+    pub(super) fn resolve_qualified(
+        &self,
+        module: &str,
+        symbol: &str,
+        kind: InvocationKind,
+    ) -> TargetPair {
+        if self.visible_targets.iter().any(|t| t == module) {
+            if let Some(candidates) = self
+                .decls_by_target
+                .get(&(Some(module.to_string()), symbol.to_string()))
+            {
+                if let [(target_file, scope)] = candidates.as_slice() {
+                    return repo_target(&self.file.path, target_file, Some(module), scope, kind);
+                }
+            }
+            if kind == InvocationKind::Construct {
+                if let Some(candidates) = self
+                    .decls_by_target
+                    .get(&(Some(module.to_string()), format!("{symbol}.init")))
+                {
+                    if let [(target_file, scope)] = candidates.as_slice() {
+                        return repo_target(
+                            &self.file.path,
+                            target_file,
+                            Some(module),
+                            scope,
+                            kind,
+                        );
+                    }
+                }
+            }
+            if let Some(files) = self
+                .types_by_target
+                .get(&(Some(module.to_string()), symbol.to_string()))
+            {
+                if let [target_file] = files.as_slice() {
+                    return repo_target(
+                        &self.file.path,
+                        target_file,
+                        Some(module),
+                        symbol,
+                        InvocationKind::Construct,
+                    );
+                }
+            }
+        }
+        if self.file.imports.iter().any(|imp| imp == module)
+            || self
+                .file
+                .invocations
+                .scoped_imports
+                .iter()
+                .any(|si| si.module == module)
+        {
+            return (
+                ResolvedCallTarget::ModuleExport {
+                    specifier: module.to_string(),
+                    export_path: symbol.to_string(),
+                    repository_target: None,
+                    callable_id: None,
+                },
+                None,
+                kind,
+            );
+        }
+        (ResolvedCallTarget::Unknown, None, kind)
+    }
 }

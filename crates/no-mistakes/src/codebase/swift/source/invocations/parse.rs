@@ -69,7 +69,13 @@ impl WalkCtx<'_> {
             "property_declaration" => {
                 let is_member = self.caller_scope.is_none() && !self.types.is_empty();
                 self.walk_children(node);
-                record_property(node, self.source, self.block_id, is_member, &mut self.out.locals);
+                record_property(
+                    node,
+                    self.source,
+                    self.block_id,
+                    is_member,
+                    &mut self.out.locals,
+                );
             }
             "if_statement" => self.walk_if_statement(node),
             "guard_statement" => self.walk_guard_statement(node),
@@ -102,7 +108,10 @@ impl WalkCtx<'_> {
     }
 
     fn walk_type_decl(&mut self, node: Node<'_>) {
-        let Some(name) = node.child_by_field_name("name").and_then(|n| extract_type_name(n, self.source)) else {
+        let Some(name) = node
+            .child_by_field_name("name")
+            .and_then(|n| extract_type_name(n, self.source))
+        else {
             return;
         };
         self.types.push(name);
@@ -120,7 +129,9 @@ impl WalkCtx<'_> {
         let name = if is_init {
             "init".to_string()
         } else {
-            let Some(n) = node.child_by_field_name("name") else { return; };
+            let Some(n) = node.child_by_field_name("name") else {
+                return;
+            };
             clean_ident(&self.source[n.byte_range()])
         };
         if name.is_empty() {
@@ -131,13 +142,19 @@ impl WalkCtx<'_> {
             self.out.locals.push(SwiftLocalBinding {
                 block_id: self.block_id,
                 name: name.clone(),
-                kind: SwiftLocalKind::LocalFn { canonical_scope: scope.clone() },
+                kind: SwiftLocalKind::LocalFn {
+                    canonical_scope: scope.clone(),
+                },
                 declared_at: node.start_byte(),
                 is_member: false,
             });
         }
         self.out.decls.push(SwiftCallableDecl {
-            owner_type: self.caller_scope.is_none().then(|| self.current_type()).flatten(),
+            owner_type: self
+                .caller_scope
+                .is_none()
+                .then(|| self.current_type())
+                .flatten(),
             name,
             canonical_scope: scope.clone(),
             is_init,

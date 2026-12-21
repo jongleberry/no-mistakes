@@ -63,7 +63,14 @@ impl NativeFactsCache {
         toolchain_version: Option<&str>,
         sources: &Arc<SourceStore>,
     ) -> Arc<SwiftFactMap> {
-        self.swift_with_options(session, root, files, (packages, toolchain_version), sources, false)
+        self.swift_with_options(
+            session,
+            root,
+            files,
+            (packages, toolchain_version),
+            sources,
+            false,
+        )
     }
 
     pub(super) fn swift_with_options(
@@ -76,35 +83,33 @@ impl NativeFactsCache {
         include_invocations: bool,
     ) -> Arc<SwiftFactMap> {
         let (packages, toolchain_version) = config;
-        let key = (packages.to_vec(), toolchain_version.map(str::to_owned));
-        let cached = get_or_init(&self.swift, root, files, key.clone(), sources, || {
-            let facts = collect_swift_facts_with_options(
-                root,
-                files,
-                packages,
-                toolchain_version,
-                Some(sources),
-                include_invocations,
-            );
-            session.record_work(
-                "swift_frontends.file_extractions",
-                (facts.files.len() + facts.unread_files.len()) as u64,
-            );
-            Arc::new(facts)
-        });
-        if include_invocations && !cached.invocations_collected {
-            let upgraded = Arc::new(collect_swift_facts_with_options(
-                root, files, packages, toolchain_version, Some(sources), true,
-            ));
-            let cell = Arc::new(OnceLock::new());
-            let _ = cell.set(Arc::clone(&upgraded));
-            self.swift.insert(
-                NativeKey { root: root.to_path_buf(), config: key, files: Arc::clone(files), sources: Arc::clone(sources) },
-                cell,
-            );
-            return upgraded;
-        }
-        cached
+        let key = NativeKey {
+            root: root.to_path_buf(),
+            config: (packages.to_vec(), toolchain_version.map(str::to_owned)),
+            files: Arc::clone(files),
+            sources: Arc::clone(sources),
+        };
+        get_or_upgrade(
+            &self.swift,
+            key,
+            include_invocations,
+            |f| f.invocations_collected,
+            || {
+                let facts = collect_swift_facts_with_options(
+                    root,
+                    files,
+                    packages,
+                    toolchain_version,
+                    Some(sources),
+                    include_invocations,
+                );
+                session.record_work(
+                    "swift_frontends.file_extractions",
+                    (facts.files.len() + facts.unread_files.len()) as u64,
+                );
+                Arc::new(facts)
+            },
+        )
     }
 
     pub(super) fn dotnet(
@@ -127,46 +132,47 @@ impl NativeFactsCache {
         sources: &Arc<SourceStore>,
         include_invocations: bool,
     ) -> Arc<DotnetFactMap> {
-        let key = projects.to_vec();
-        let cached = get_or_init(&self.dotnet, root, files, key.clone(), sources, || {
-            let facts = collect_dotnet_facts_with_options(
-                root, files, projects, Some(sources), include_invocations,
-            );
-            session.record_work(
-                "dotnet_frontends.file_extractions",
-                (facts.files.len() + facts.unread_files.len()) as u64,
-            );
-            Arc::new(facts)
-        });
-        if include_invocations && !cached.invocations_collected {
-            let upgraded = Arc::new(collect_dotnet_facts_with_options(
-                root, files, projects, Some(sources), true,
-            ));
-            let cell = Arc::new(OnceLock::new());
-            let _ = cell.set(Arc::clone(&upgraded));
-            self.dotnet.insert(
-                NativeKey { root: root.to_path_buf(), config: key, files: Arc::clone(files), sources: Arc::clone(sources) },
-                cell,
-            );
-            return upgraded;
-        }
-        cached
+        let key = NativeKey {
+            root: root.to_path_buf(),
+            config: projects.to_vec(),
+            files: Arc::clone(files),
+            sources: Arc::clone(sources),
+        };
+        get_or_upgrade(
+            &self.dotnet,
+            key,
+            include_invocations,
+            |f| f.invocations_collected,
+            || {
+                let facts = collect_dotnet_facts_with_options(
+                    root,
+                    files,
+                    projects,
+                    Some(sources),
+                    include_invocations,
+                );
+                session.record_work(
+                    "dotnet_frontends.file_extractions",
+                    (facts.files.len() + facts.unread_files.len()) as u64,
+                );
+                Arc::new(facts)
+            },
+        )
     }
 }
 
-fn get_or_init<C: Eq + Hash, V>(
+fn get_or_upgrade<C: Eq + Hash + Clone, V>(
     cache: &CacheMap<C, V>,
-    root: &Path,
-    files: &Arc<Vec<PathBuf>>,
-    config: C,
-    sources: &Arc<SourceStore>,
-    build: impl FnOnce() -> Arc<V>,
+    key: NativeKey<C>,
+    require_invocations: bool,
+    has_invocations: impl Fn(&V) -> bool,
+    build: impl Fn() -> Arc<V>,
 ) -> Arc<V> {
-    let key = NativeKey {
-        root: root.to_path_buf(),
-        config,
-        files: Arc::clone(files),
-        sources: Arc::clone(sources),
+    let upgrade_key = NativeKey {
+        root: key.root.clone(),
+        config: key.config.clone(),
+        files: Arc::clone(&key.files),
+        sources: Arc::clone(&key.sources),
     };
     let cell = match cache.entry(key) {
         Entry::Occupied(entry) => Arc::clone(entry.get()),
@@ -176,5 +182,13 @@ fn get_or_init<C: Eq + Hash, V>(
             cell
         }
     };
-    Arc::clone(cell.get_or_init(build))
+    let cached = Arc::clone(cell.get_or_init(&build));
+    if require_invocations && !has_invocations(&cached) {
+        let upgraded = build();
+        let cell = Arc::new(OnceLock::new());
+        let _ = cell.set(Arc::clone(&upgraded));
+        cache.insert(upgrade_key, cell);
+        return upgraded;
+    }
+    cached
 }

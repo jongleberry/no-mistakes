@@ -23,7 +23,12 @@ impl WalkCtx<'_> {
                 collect_pattern_names(child, self.source, &mut pending_bindings);
             } else if !in_else && child.kind() == "statements" {
                 for name in pending_bindings.drain(..) {
-                    push_swift_local(name, self.block_id, child.start_byte(), &mut self.out.locals);
+                    push_swift_local(
+                        name,
+                        self.block_id,
+                        child.start_byte(),
+                        &mut self.out.locals,
+                    );
                 }
                 self.walk(child);
             } else {
@@ -129,7 +134,10 @@ fn collect_pattern_names(node: Node<'_>, source: &str, out: &mut Vec<String>) {
                 } else {
                     for child in named {
                         if cur.child_by_field_name("bound_identifier") != Some(child)
-                            && !matches!(child.kind(), "type_annotation" | "user_type" | "type_identifier")
+                            && !matches!(
+                                child.kind(),
+                                "type_annotation" | "user_type" | "type_identifier"
+                            )
                         {
                             stack.push(child);
                         }
@@ -142,7 +150,10 @@ fn collect_pattern_names(node: Node<'_>, source: &str, out: &mut Vec<String>) {
             "switch_pattern" | "value_binding_pattern" | "tuple_pattern" | "pattern_item" => {
                 let mut c = cur.walk();
                 for child in cur.named_children(&mut c) {
-                    if !matches!(child.kind(), "type_annotation" | "user_type" | "type_identifier") {
+                    if !matches!(
+                        child.kind(),
+                        "type_annotation" | "user_type" | "type_identifier"
+                    ) {
                         stack.push(child);
                     }
                 }

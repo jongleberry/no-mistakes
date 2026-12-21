@@ -121,7 +121,10 @@ impl RustCallIndex<'_> {
             .any(|(m, n)| m == mod_path && n == head)
             || parsed.types.iter().any(|(m, n)| m == mod_path && n == head)
             || parsed.decls.iter().any(|d| {
-                !d.is_local_fn && d.mod_path == mod_path && d.owner_type.is_none() && d.name == *head
+                !d.is_local_fn
+                    && d.mod_path == mod_path
+                    && d.owner_type.is_none()
+                    && d.name == *head
             });
         has_local.then(|| self.resolve_in_module(origin, file, mod_path, segments, depth))
     }

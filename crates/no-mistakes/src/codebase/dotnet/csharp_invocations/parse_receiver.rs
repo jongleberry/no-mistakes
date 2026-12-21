@@ -1,5 +1,67 @@
-use super::parse_helpers::{callable_ident_name, clean_ident, qualified_type_name};
+use super::parse_helpers::{
+    callable_ident_name, callable_type_arity, clean_ident, qualified_type_name,
+};
+use super::types::CSharpCallKind;
 use tree_sitter::Node;
+
+pub(super) fn extract_member_call(func: Node<'_>, source: &str) -> (CSharpCallKind, usize) {
+    let (Some(name_node), Some(expr)) = (
+        func.child_by_field_name("name"),
+        func.child_by_field_name("expression"),
+    ) else {
+        return (CSharpCallKind::Unknown, 0);
+    };
+    let Some(member) = callable_ident_name(name_node, source) else {
+        return (CSharpCallKind::Unknown, 0);
+    };
+    let (receiver_chain, receiver_created_type, is_this) = extract_receiver(expr, source);
+    (
+        CSharpCallKind::Member {
+            receiver_chain,
+            receiver_created_type,
+            is_this,
+            member,
+        },
+        callable_type_arity(name_node),
+    )
+}
+
+pub(super) fn extract_conditional_call(func: Node<'_>, source: &str) -> (CSharpCallKind, usize) {
+    let mut cursor = func.walk();
+    let res = func
+        .named_children(&mut cursor)
+        .find(|c| c.kind() == "member_binding_expression")
+        .map_or((CSharpCallKind::Unknown, 0), |b| {
+            extract_member_binding_call(func, b, source)
+        });
+    res
+}
+
+pub(super) fn extract_member_binding_call(
+    cond_access: Node<'_>,
+    binding: Node<'_>,
+    source: &str,
+) -> (CSharpCallKind, usize) {
+    let (Some(cond), Some(name_node)) = (
+        cond_access.child_by_field_name("condition"),
+        binding.child_by_field_name("name"),
+    ) else {
+        return (CSharpCallKind::Unknown, 0);
+    };
+    let Some(member) = callable_ident_name(name_node, source) else {
+        return (CSharpCallKind::Unknown, 0);
+    };
+    let (receiver_chain, receiver_created_type, is_this) = extract_receiver(cond, source);
+    (
+        CSharpCallKind::Member {
+            receiver_chain,
+            receiver_created_type,
+            is_this,
+            member,
+        },
+        callable_type_arity(name_node),
+    )
+}
 
 pub(super) fn extract_receiver(
     expr: Node<'_>,
@@ -23,10 +85,15 @@ pub(super) fn extract_receiver(
             let mut cur = expr;
             loop {
                 if cur.kind() == "member_access_expression" {
-                    if let Some(name) = cur.child_by_field_name("name").and_then(|n| callable_ident_name(n, source)) {
+                    if let Some(name) = cur
+                        .child_by_field_name("name")
+                        .and_then(|n| callable_ident_name(n, source))
+                    {
                         chain.push(name);
                     }
-                    let Some(next) = cur.child_by_field_name("expression") else { break; };
+                    let Some(next) = cur.child_by_field_name("expression") else {
+                        break;
+                    };
                     cur = next;
                 } else if cur.kind() == "conditional_access_expression" {
                     let mut c = cur.walk();
@@ -38,7 +105,9 @@ pub(super) fn extract_receiver(
                     {
                         chain.push(name);
                     }
-                    let Some(next) = cur.child_by_field_name("condition") else { break; };
+                    let Some(next) = cur.child_by_field_name("condition") else {
+                        break;
+                    };
                     cur = next;
                 } else {
                     break;

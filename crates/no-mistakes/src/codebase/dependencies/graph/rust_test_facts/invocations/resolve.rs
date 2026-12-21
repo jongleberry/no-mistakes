@@ -106,11 +106,9 @@ impl<'a> RustCallIndex<'a> {
         match &inv.kind {
             RustCallKind::Path { segments, absolute } => {
                 if !*absolute && segments.len() == 1 {
-                    if let Some(local) = self
-                        .locals_by_file
-                        .get(file)
-                        .and_then(|idx| lookup_local(parsed, idx, inv.block_id, &segments[0], inv.start_byte))
-                    {
+                    if let Some(local) = self.locals_by_file.get(file).and_then(|idx| {
+                        lookup_local(parsed, idx, inv.block_id, &segments[0], inv.start_byte)
+                    }) {
                         return match &local.kind {
                             RustLocalKind::LocalFn { canonical_scope } => (
                                 ResolvedCallTarget::RepositoryFunction {
@@ -143,11 +141,9 @@ impl<'a> RustCallIndex<'a> {
                     return self.resolve_path(file, &inv.mod_path, inv.block_id, &segs, false, 16);
                 }
                 let (type_ref, lookup_block) = if let Some(ident) = receiver_ident.as_deref() {
-                    let Some(binding) = self
-                        .locals_by_file
-                        .get(file)
-                        .and_then(|idx| lookup_local(parsed, idx, inv.block_id, ident, inv.start_byte))
-                    else {
+                    let Some(binding) = self.locals_by_file.get(file).and_then(|idx| {
+                        lookup_local(parsed, idx, inv.block_id, ident, inv.start_byte)
+                    }) else {
                         return (ResolvedCallTarget::Unknown, None);
                     };
                     match &binding.kind {

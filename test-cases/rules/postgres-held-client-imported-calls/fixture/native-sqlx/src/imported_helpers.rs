@@ -36,3 +36,21 @@ async fn imported_clean_cases(
     acquire_elsewhere(pool).await?;
     Ok(())
 }
+
+macro_rules! hidden_acquire {
+    ($pool:expr) => {
+        $pool.acquire().await?
+    };
+}
+
+async fn macro_helper(pool: &sqlx::PgPool) -> Result<(), sqlx::Error> {
+    let _conn = hidden_acquire!(pool);
+    Ok(())
+}
+
+async fn macro_helper_while_held(pool: &sqlx::PgPool) -> Result<(), sqlx::Error> {
+    let client = pool.acquire().await?;
+    macro_helper(pool).await?;
+    drop(client);
+    Ok(())
+}

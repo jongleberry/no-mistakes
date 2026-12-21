@@ -7,10 +7,14 @@ pub(super) enum LocalHelper {
     Safe,
 }
 
-struct HasAwait(bool);
+struct HasAwaitOrMacro(bool);
 
-impl<'ast> Visit<'ast> for HasAwait {
+impl<'ast> Visit<'ast> for HasAwaitOrMacro {
     fn visit_expr_await(&mut self, _: &'ast syn::ExprAwait) {
+        self.0 = true;
+    }
+
+    fn visit_macro(&mut self, _: &'ast syn::Macro) {
         self.0 = true;
     }
 }
@@ -19,7 +23,7 @@ pub(super) fn is_safe_local_helper(f: &ItemFn) -> bool {
     if f.sig.asyncness.is_none() {
         return false;
     }
-    let mut visitor = HasAwait(false);
+    let mut visitor = HasAwaitOrMacro(false);
     visitor.visit_block(&f.block);
     !visitor.0
 }

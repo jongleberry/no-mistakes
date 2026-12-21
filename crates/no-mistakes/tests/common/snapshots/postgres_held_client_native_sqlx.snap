@@ -66,6 +66,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/imported_helpers.rs",
+          "import": "macro_helper",
+          "line": 53,
+          "message": "Could not resolve imported helper `macro_helper` while holding a SQLx connection",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "macro_helper(pool).await?;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/imported_helpers.rs",
           "import": "renamed_helper",
           "line": 13,
           "message": "Could not resolve imported helper `renamed_helper` while holding a SQLx connection",

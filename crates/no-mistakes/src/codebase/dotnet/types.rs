@@ -51,6 +51,8 @@ pub(crate) struct DotnetProjectFacts {
     pub project_references: BTreeSet<PathBuf>,
     pub package_references: BTreeSet<String>,
     pub usings: BTreeSet<String>,
+    /// `<InternalsVisibleTo Include="…">` friend assemblies declared by the project.
+    pub internals_visible_to: BTreeSet<String>,
     pub import_directory_build_props: bool,
     pub import_directory_build_targets: bool,
     pub directory_build_props_path: DirectoryBuildPath,
@@ -83,6 +85,7 @@ pub(crate) struct DotnetFileFacts {
     pub http_calls: Vec<String>,
     pub http_call_facts: Vec<crate::codebase::lang_frontends::NativeHttpCallFact>,
     pub invocations: super::csharp_invocations::CSharpFileInvocations,
+    pub exports: super::csharp_exports::CSharpExportFacts,
 }
 
 #[derive(Debug, Clone, Default)]

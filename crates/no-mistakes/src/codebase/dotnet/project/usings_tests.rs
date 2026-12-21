@@ -83,14 +83,62 @@ fn evaluated_usings_and_import_flags_match_msbuild_semantics() {
     apply_import_flags(Some(&no_ancestor), project_dir, &mut facts);
     assert_eq!(facts.directory_build_props_path, DirectoryBuildPath::Auto);
 
+    let with_globals = serde_json::json!({
+        "PackageReference": [{ "Identity": "Ordinary.Pkg" }],
+        "GlobalPackageReference": [{ "Identity": "Global.Pkg" }]
+    });
+    let enabled_props = serde_json::json!({ "ManagePackageVersionsCentrally": "true" });
+    let disabled_props = serde_json::json!({ "ManagePackageVersionsCentrally": "false" });
+    let unset_props = serde_json::json!({ "ManagePackageVersionsCentrally": "" });
+    assert_eq!(
+        evaluated_package_references(Some(&enabled_props), Some(&with_globals)),
+        BTreeSet::from(["Global.Pkg".to_string(), "Ordinary.Pkg".to_string()])
+    );
+    assert_eq!(
+        evaluated_package_references(Some(&disabled_props), Some(&with_globals)),
+        BTreeSet::from(["Ordinary.Pkg".to_string()])
+    );
+    assert_eq!(
+        evaluated_package_references(Some(&unset_props), Some(&with_globals)),
+        BTreeSet::from(["Ordinary.Pkg".to_string()])
+    );
+    assert_eq!(
+        evaluated_package_references(None, Some(&with_globals)),
+        BTreeSet::from(["Ordinary.Pkg".to_string()])
+    );
+
     let cmd = super::super::msbuild_command(&project_dir.join("App.csproj"), "dotnet");
     assert!(cmd.get_args().any(|arg| {
         let s = arg.to_string_lossy();
-        s.contains("DirectoryBuildPropsPath")
+        s.contains("ManagePackageVersionsCentrally")
+            && s.contains("DirectoryBuildPropsPath")
             && s.contains("DirectoryBuildTargetsPath")
             && s.contains("_DirectoryBuildPropsBasePath")
             && s.contains("_DirectoryBuildPropsFile")
             && s.contains("_DirectoryBuildTargetsBasePath")
             && s.contains("_DirectoryBuildTargetsFile")
     }));
+}
+
+#[test]
+fn evaluated_friends_read_internals_visible_to_identities() {
+    let payload = serde_json::json!({
+        "Items": {
+            "InternalsVisibleTo": [
+                { "Identity": " Lib.Tests " },
+                { "identity": "Lib.Other" },
+                { "Identity": "" }
+            ]
+        }
+    });
+    let friends = evaluated_friends(payload.get("Items"));
+    assert_eq!(
+        friends,
+        BTreeSet::from(["Lib.Tests".to_owned(), "Lib.Other".to_owned()])
+    );
+    assert!(evaluated_friends(None).is_empty());
+    let cmd = super::super::msbuild_command(std::path::Path::new("/p/App.csproj"), "dotnet");
+    assert!(cmd
+        .get_args()
+        .any(|arg| arg.to_string_lossy().contains("InternalsVisibleTo")));
 }

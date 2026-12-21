@@ -13,6 +13,7 @@ impl DepGraph {
             rust_test_facts: Default::default(),
             dotnet_configured_projects: Vec::new(),
             dotnet_solution_errors: Vec::new(),
+            dotnet_project_diagnostics: Vec::new(),
             edges: EdgeIndex::from_edges_and_nodes(edges, nodes),
             callable_nodes_by_file: fx_map(),
             callable_export_resolutions: fx_map(),

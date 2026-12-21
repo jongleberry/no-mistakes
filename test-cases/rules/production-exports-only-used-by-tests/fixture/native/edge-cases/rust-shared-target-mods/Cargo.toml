@@ -1,0 +1,8 @@
+[package]
+name = "edge_shared"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "tool"
+path = "src/tool.rs"

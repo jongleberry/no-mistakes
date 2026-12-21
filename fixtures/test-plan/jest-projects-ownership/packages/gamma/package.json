@@ -1,0 +1,9 @@
+{
+  "name": "gamma-pkg",
+  "jest": {
+    "displayName": "gamma",
+    "roots": ["<rootDir>/tests"],
+    "setupFilesAfterEnv": ["<rootDir>/setup/gamma-setup.ts"],
+    "testPathIgnorePatterns": ["/skip/"]
+  }
+}

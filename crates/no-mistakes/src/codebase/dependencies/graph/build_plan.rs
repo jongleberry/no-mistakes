@@ -155,8 +155,7 @@ impl GraphBuildPlan {
                 || allowed.contains(&EdgeKind::WorkspaceTypeImport),
             package: allowed.contains(&EdgeKind::PackageDependency),
             tests: allowed.contains(&EdgeKind::TestOf)
-                || allowed.contains(&EdgeKind::VitestSetup(VitestSetupField::SetupFiles))
-                || allowed.contains(&EdgeKind::VitestSetup(VitestSetupField::GlobalSetup)),
+                || allowed.iter().any(|kind| matches!(kind, EdgeKind::VitestSetup(_))),
             markdown: allowed.contains(&EdgeKind::MarkdownLink),
             ci: allowed.contains(&EdgeKind::CiInvocation),
             workflow_topology: allowed.contains(&EdgeKind::WorkflowJob)

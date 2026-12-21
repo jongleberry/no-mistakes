@@ -12,6 +12,7 @@ fn project(name: &str, concurrent: bool) -> ConfigProject {
         directory_fallback: None,
         matcher_warnings: Vec::new(),
         vitest_setup: Vec::new(),
+        module_name_mapper: Vec::new(),
         vitest_concurrent: concurrent,
         declared_deadlines: Default::default(),
     }

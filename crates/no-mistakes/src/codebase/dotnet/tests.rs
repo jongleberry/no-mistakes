@@ -184,7 +184,8 @@ fn msbuild_json_parser_collects_global_package_references() {
     let json = r#"{
       "Properties": {
         "AssemblyName": "App",
-        "RootNamespace": "Company.App"
+        "RootNamespace": "Company.App",
+        "ManagePackageVersionsCentrally": "true"
       },
       "Items": {
         "PackageReference": [{ "Identity": "Safe.Http" }],
@@ -195,6 +196,40 @@ fn msbuild_json_parser_collects_global_package_references() {
     assert_eq!(
         facts.package_references,
         BTreeSet::from(["Legacy.Json".to_string(), "Safe.Http".to_string()])
+    );
+
+    let disabled = r#"{
+      "Properties": {
+        "AssemblyName": "App",
+        "RootNamespace": "Company.App",
+        "ManagePackageVersionsCentrally": "false"
+      },
+      "Items": {
+        "PackageReference": [{ "Identity": "Safe.Http" }],
+        "GlobalPackageReference": [{ "Identity": "Legacy.Json" }]
+      }
+    }"#;
+    let disabled_facts = parse_msbuild_json(&project_path, disabled).expect("json should parse");
+    assert_eq!(
+        disabled_facts.package_references,
+        BTreeSet::from(["Safe.Http".to_string()])
+    );
+
+    let unset = r#"{
+      "Properties": {
+        "AssemblyName": "App",
+        "RootNamespace": "Company.App",
+        "ManagePackageVersionsCentrally": ""
+      },
+      "Items": {
+        "PackageReference": [{ "Identity": "Safe.Http" }],
+        "GlobalPackageReference": [{ "Identity": "Legacy.Json" }]
+      }
+    }"#;
+    let unset_facts = parse_msbuild_json(&project_path, unset).expect("json should parse");
+    assert_eq!(
+        unset_facts.package_references,
+        BTreeSet::from(["Safe.Http".to_string()])
     );
 }
 

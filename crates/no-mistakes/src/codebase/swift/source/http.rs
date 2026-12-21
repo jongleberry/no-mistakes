@@ -17,7 +17,7 @@ pub(crate) fn extract_routes_from_tree(
     routes::extract(tree, source)
 }
 
-pub(super) fn collect_from_tree(tree: &tree_sitter::Tree, source: &str, file: &mut SwiftFileFacts) {
+pub(super) fn collect(tree: &tree_sitter::Tree, source: &str, file: &mut SwiftFileFacts) {
     file.routes = routes::extract(tree, source);
     let (client_facts, endpoints) = clients::extract(tree, source);
     file.http_call_facts = client_facts;

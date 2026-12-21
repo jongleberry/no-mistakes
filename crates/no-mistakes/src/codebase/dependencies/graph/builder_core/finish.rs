@@ -108,17 +108,25 @@
             .filter(|_| plan.dotnet)
             .map(|options| options.dotnet_solution_errors.clone())
             .unwrap_or_default();
+        let mut dotnet_project_diagnostics = if plan.dotnet {
+            dotnet_diagnostics
+        } else {
+            Vec::new()
+        };
         if plan.dotnet {
-            dotnet_solution_errors.extend(dotnet_diagnostics);
             dotnet_solution_errors
                 .sort_by(|left, right| (&left.path, &left.message).cmp(&(&right.path, &right.message)));
             dotnet_solution_errors.dedup();
+            dotnet_project_diagnostics
+                .sort_by(|left, right| (&left.path, &left.message).cmp(&(&right.path, &right.message)));
+            dotnet_project_diagnostics.dedup();
         }
         let mut graph = Self {
             root: root.to_path_buf(),
             rust_test_facts,
             dotnet_configured_projects,
             dotnet_solution_errors,
+            dotnet_project_diagnostics,
             edges: edge_index_from_maps(forward, reverse),
             callable_nodes_by_file,
             callable_export_resolutions,

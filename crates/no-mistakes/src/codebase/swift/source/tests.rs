@@ -73,3 +73,38 @@ fn parse_swift_file_handles_import_modifiers_scoped_backticks_nested_comments_an
     .expect("AppTests.swift should parse");
     assert_eq!(tests.imports, vec!["App".to_string()]);
 }
+
+#[test]
+fn export_facts_come_from_the_tree_the_frontend_already_parsed() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join(
+        "../../test-cases/rules/production-exports-only-used-by-tests/fixture/native/edge-cases/swift-r30063",
+    );
+    let helpers =
+        parse_swift_file_with_sources(&root.join("Sources/Lib/Helpers.swift"), None, None, false)
+            .unwrap();
+    let names: Vec<_> = helpers
+        .exports
+        .decls
+        .iter()
+        .map(|d| d.name.as_str())
+        .collect();
+    assert_eq!(&names[..3], ["helper", "shadowed", "encode"]);
+    assert_eq!(
+        helpers.exports.decls[2].params.as_ref().map(Vec::len),
+        Some(1)
+    );
+
+    let uses =
+        parse_swift_file_with_sources(&root.join("Sources/Lib/Use.swift"), None, None, false)
+            .unwrap();
+    assert!(uses.exports.calls.iter().any(|c| c.name == "encode"));
+    assert!(
+        !uses.exports.bare_refs.contains("helper"),
+        "a local binding is not a use"
+    );
+    assert!(
+        !uses.exports.bare_refs.contains("label"),
+        "an argument label is not a use"
+    );
+    assert!(uses.exports.unanalyzable.is_empty());
+}

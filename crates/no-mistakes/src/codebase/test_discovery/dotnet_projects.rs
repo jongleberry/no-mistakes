@@ -109,6 +109,7 @@ fn collect_projects(
             matcher_warnings: Vec::new(),
             vitest_concurrent: false,
             vitest_setup: Vec::new(),
+            module_name_mapper: Vec::new(),
         });
     }
     (projects, missing, facts)

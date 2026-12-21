@@ -38,11 +38,15 @@ fn yarn_table_validates_ndjson_records_and_edge_cases() {
         r#"{"type":"table","data":{"head":["license"],"body":[]}}"#,
         r#"{"type":"table","data":{"head":["name"],"body":[]}}"#,
         r#"{"type":"table","data":{"head":["name","license"],"body":[1]}}"#,
+        r#"{"type":"table","data":{"head":["name","license"],"body":[["","GPL-3.0-only"]]}}"#,
+        r#"{"type":"table","data":{"head":["name","license"],"body":[["   ","GPL-3.0-only"]]}}"#,
+        r#"{"type":"table","data":{"head":["name","license"],"body":[[123,"GPL-3.0-only"]]}}"#,
+        r#"{"type":"table","data":{"head":["name","license"],"body":[[]]}}"#,
     ] {
         assert!(yarn_table::parse(bad).is_err(), "{bad}");
     }
     let ok = yarn_table::parse(
-        "\n// comment\n{\"type\":\"table\",\"data\":{\"head\":[\"name\",\"license\"],\"body\":[[\"\",\"MIT\"],[\"bare-pkg\",\"ISC\"]]}}\n",
+        "\n// comment\n{\"type\":\"table\",\"data\":{\"head\":[\"name\",\"license\"],\"body\":[[\"bare-pkg\",\"ISC\"]]}}\n",
     )
     .unwrap();
     assert_eq!(ok.len(), 1);

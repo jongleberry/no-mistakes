@@ -265,6 +265,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "npm_unresolvable_link": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "package-lock.json",
+          "line": 1,
+          "message": "package-lock.json: npm lockfile has unresolvable link entry `node_modules/broken-link` (missing non-empty string `resolved` target)",
+          "rule": "package-json-registry-only",
+          "sourceLine": "{",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "package-json-registry-only"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "npm_unsupported_version": {
     "exitCode": 1,
     "report": {

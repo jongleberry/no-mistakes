@@ -88,6 +88,11 @@ fn dependency_license_policy_managers_check_json_snapshot() {
             (
                 "yarn_table_fail",
                 rules_path(RULE, "fixture", "yarn-table-fail"),
+                yarn.clone(),
+            ),
+            (
+                "yarn_table_missing_name",
+                rules_path(RULE, "fixture", "yarn-table-missing-name"),
                 yarn,
             ),
             (

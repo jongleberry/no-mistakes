@@ -103,14 +103,17 @@ fn parse_table(
                 format!("could not parse Yarn licenses NDJSON (row {row_idx} must be an array)."),
             ));
         };
-        let raw_name = row
+        let Some(raw_name) = row
             .get(name_col)
             .and_then(Value::as_str)
             .map(str::trim)
-            .unwrap_or("");
-        if raw_name.is_empty() {
-            continue;
-        }
+            .filter(|s| !s.is_empty())
+        else {
+            return Err((
+                line_no,
+                format!("could not parse Yarn licenses NDJSON (row {row_idx} has no package name)."),
+            ));
+        };
         let (name, versions) = match version_col {
             Some(vc) => {
                 let ver = row

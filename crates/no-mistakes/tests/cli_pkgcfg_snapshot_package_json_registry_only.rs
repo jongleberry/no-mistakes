@@ -197,6 +197,11 @@ fn package_json_registry_only_managers_json_matches_snapshot() {
             (
                 "npm_unsupported_version",
                 fixture("npm-unsupported-version"),
+                npm.clone(),
+            ),
+            (
+                "npm_unresolvable_link",
+                fixture("npm-unresolvable-link"),
                 npm,
             ),
             ("yarn_berry_pass", fixture("yarn-berry-pass"), yarn.clone()),

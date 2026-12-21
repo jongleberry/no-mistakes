@@ -41,7 +41,7 @@ where
             return Err(format!("has non-object package entry `{key}`"));
         };
         if obj.get("link").and_then(Value::as_bool) == Some(true) {
-            if let Some(target) = obj.get("resolved").and_then(Value::as_str) {
+            if let Some(target) = non_empty_str(obj, "resolved") {
                 linked_targets.insert(normalize_rel_path(target));
             }
         }
@@ -58,11 +58,18 @@ where
         if obj.get("inBundle").and_then(Value::as_bool) == Some(true) {
             continue;
         }
-        if let Some(finding) = classify_v2_entry(key, obj, &linked_targets, &is_workspace_dir) {
+        if let Some(finding) = classify_v2_entry(key, obj, &linked_targets, &is_workspace_dir)? {
             findings.push(finding);
         }
     }
     Ok(findings)
+}
+
+fn non_empty_str<'a>(obj: &'a Map<String, Value>, key: &str) -> Option<&'a str> {
+    obj.get(key)
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
 }
 
 fn classify_v2_entry(
@@ -70,52 +77,45 @@ fn classify_v2_entry(
     obj: &Map<String, Value>,
     linked_targets: &BTreeSet<String>,
     is_workspace_dir: &dyn Fn(&str) -> bool,
-) -> Option<NonRegistryResolution> {
+) -> Result<Option<NonRegistryResolution>, String> {
     let package = display_package_name(key, obj);
     if obj.get("link").and_then(Value::as_bool) == Some(true) {
-        let target = obj
-            .get("resolved")
-            .and_then(Value::as_str)
-            .map(normalize_rel_path)?;
-        return (!is_workspace_dir(&target)).then_some(NonRegistryResolution {
-            package,
-            reason: "directory",
-        });
+        let Some(resolved) = non_empty_str(obj, "resolved") else {
+            return Err(format!(
+                "has unresolvable link entry `{key}` (missing non-empty string `resolved` target)"
+            ));
+        };
+        let target = normalize_rel_path(resolved);
+        return Ok(
+            (!is_workspace_dir(&target)).then_some(NonRegistryResolution {
+                package,
+                reason: "directory",
+            }),
+        );
     }
     if !key.contains("node_modules/") {
         let norm_key = normalize_rel_path(key);
         if is_workspace_dir(&norm_key) || linked_targets.contains(&norm_key) {
-            return None;
+            return Ok(None);
         }
-        if let Some(resolved) = obj
-            .get("resolved")
-            .and_then(Value::as_str)
-            .filter(|s| !s.is_empty())
-        {
-            return classify_non_registry_specifier(resolved)
-                .map(|reason| NonRegistryResolution { package, reason });
+        if let Some(resolved) = non_empty_str(obj, "resolved") {
+            return Ok(classify_non_registry_specifier(resolved)
+                .map(|reason| NonRegistryResolution { package, reason }));
         }
-        return Some(NonRegistryResolution {
+        return Ok(Some(NonRegistryResolution {
             package,
             reason: "directory",
-        });
+        }));
     }
-    if let Some(resolved) = obj
-        .get("resolved")
-        .and_then(Value::as_str)
-        .filter(|s| !s.is_empty())
-    {
-        return classify_non_registry_specifier(resolved)
-            .map(|reason| NonRegistryResolution { package, reason });
+    if let Some(resolved) = non_empty_str(obj, "resolved") {
+        return Ok(classify_non_registry_specifier(resolved)
+            .map(|reason| NonRegistryResolution { package, reason }));
     }
-    let has_integrity = obj
-        .get("integrity")
-        .and_then(Value::as_str)
-        .is_some_and(|s| !s.is_empty());
-    (!has_integrity).then_some(NonRegistryResolution {
+    let has_integrity = non_empty_str(obj, "integrity").is_some();
+    Ok((!has_integrity).then_some(NonRegistryResolution {
         package,
         reason: "directory",
-    })
+    }))
 }
 
 fn extract_workspace_globs(packages: &Map<String, Value>) -> Option<Vec<String>> {

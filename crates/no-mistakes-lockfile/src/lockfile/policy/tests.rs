@@ -173,6 +173,13 @@ fn npm_registry_and_importer_adapters_parse_saved_fixtures() {
     let findings = check_npm_registry_resolutions(&fail, &[], |_| |_| false).unwrap();
     assert_eq!(findings.len(), 5, "{findings:?}");
 
+    let unresolvable = repo_file(
+        "test-cases/rules/package-json-registry-only/fixture/npm-unresolvable-link/package-lock.json",
+    );
+    let err = check_npm_registry_resolutions(&unresolvable, &[], |_| |_| false).unwrap_err();
+    assert!(err.contains("unresolvable link"), "{err}");
+    assert!(err.contains("node_modules/broken-link"), "{err}");
+
     let v1 = repo_file(
         "test-cases/rules/package-json-registry-only/fixture/npm-v1-fail/package-lock.json",
     );
@@ -290,6 +297,9 @@ fn policy_adapters_reject_malformed_shapes() {
         r#"{"lockfileVersion":1,"dependencies":{"a":{"dependencies":1}}}"#,
         r#"{"lockfileVersion":3}"#,
         r#"{"lockfileVersion":3,"packages":{"a":1}}"#,
+        r#"{"lockfileVersion":3,"packages":{"node_modules/a":{"link":true}}}"#,
+        r#"{"lockfileVersion":3,"packages":{"node_modules/a":{"link":true,"resolved":123}}}"#,
+        r#"{"lockfileVersion":3,"packages":{"node_modules/a":{"link":true,"resolved":"   "}}}"#,
     ] {
         assert!(
             check_npm_registry_resolutions(bad, &[], |_| |_| false).is_err(),

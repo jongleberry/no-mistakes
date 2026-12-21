@@ -399,6 +399,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "yarn_table_missing_name": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "licenses.ndjson",
+          "line": 2,
+          "message": "licenses.ndjson:2: could not parse Yarn licenses NDJSON (row 0 has no package name).",
+          "rule": "dependency-license-policy",
+          "sourceLine": "{\"type\":\"table\",\"data\":{\"head\":[\"name\",\"license\"],\"body\":[[\"\",\"GPL-3.0-only\"]]}}",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "dependency-license-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "yarn_table_pass": {
     "exitCode": 0,
     "report": {

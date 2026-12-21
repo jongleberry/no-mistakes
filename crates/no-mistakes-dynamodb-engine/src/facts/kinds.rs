@@ -8,6 +8,8 @@ pub enum DynamoLanguage {
     Rust,
     TypeScript,
     Go,
+    CSharp,
+    Swift,
 }
 
 /// Normalized AWS SDK DynamoDB operation kind.
@@ -122,4 +124,10 @@ pub enum DynamoBatchUnprocessedState {
     Discarded,
     RetriedFullBatch,
     Unknown,
+}
+
+impl DynamoLanguage {
+    pub fn is_native_sdk(self) -> bool {
+        matches!(self, Self::Go | Self::CSharp | Self::Swift)
+    }
 }

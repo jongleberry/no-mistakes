@@ -27,15 +27,6 @@ use manifest_files::{parse_package, parse_package_at_root};
 pub(crate) use resolved::{diff_resolved_pins, parse_resolved_pins, SwiftResolvedDiagnostic};
 use source::parse_swift_file_with_sources;
 
-#[cfg(test)]
-pub(crate) fn collect_swift_facts(
-    root: &Path,
-    all_files: &[PathBuf],
-    packages: &[String],
-) -> SwiftFactMap {
-    collect_swift_facts_with_sources(root, all_files, packages, None)
-}
-
 pub(crate) fn collect_swift_facts_with_sources(
     root: &Path,
     all_files: &[PathBuf],

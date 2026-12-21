@@ -1,6 +1,10 @@
 use super::*;
 use std::collections::BTreeMap;
 
+fn collect_swift_facts(root: &Path, all_files: &[PathBuf], packages: &[String]) -> SwiftFactMap {
+    collect_swift_facts_with_sources(root, all_files, packages, None)
+}
+
 #[test]
 fn collect_swift_facts_returns_empty_without_configured_packages() {
     let root = Path::new("/repo");

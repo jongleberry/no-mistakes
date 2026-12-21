@@ -1,3 +1,6 @@
+use super::{
+    collect_xcode_packages, is_xcode_manifest_path, pbxproj, resolve, test_plan, workspace,
+};
 use crate::codebase::swift::collect_swift_facts_with_xcode;
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::{discover_files_from_visible, VisiblePathSnapshot};
@@ -224,8 +227,27 @@ fn test_plan_emits_xcodebuild_targets_and_warnings() {
 
 #[test]
 fn parsers_handle_edge_cases_and_unsupported_schemes() {
-    use super::{pbxproj, resolve, test_plan, workspace};
     use crate::config::v2::schema::XcodeContainerConfig;
+    assert!(is_xcode_manifest_path(std::path::Path::new(
+        "ios/App.xcodeproj/project.pbxproj"
+    )));
+    assert!(is_xcode_manifest_path(std::path::Path::new(
+        "ios/App.xcworkspace/contents.xcworkspacedata"
+    )));
+    assert!(is_xcode_manifest_path(std::path::Path::new(
+        "ios/App.xctestplan"
+    )));
+    assert!(!is_xcode_manifest_path(std::path::Path::new(
+        "ios/App.swift"
+    )));
+    assert!(collect_xcode_packages(
+        std::path::Path::new("/repo"),
+        &[],
+        &crate::config::v2::schema::XcodeConfig::default(),
+        None,
+    )
+    .packages
+    .is_empty());
     let proj = PathBuf::from("/repo/ios/App.xcodeproj");
     let pbx = proj.join("project.pbxproj");
     let mut diags = Vec::new();

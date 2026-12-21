@@ -59,6 +59,7 @@ fn collect_bun_serve_routes(
     callee_object: &Expression,
     register_object: &str,
     source: &str,
+    const_strings: &HashMap<String, String>,
     results: &mut Vec<(String, u32)>,
 ) {
     use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
@@ -114,10 +115,40 @@ fn collect_bun_serve_routes(
             PropertyKey::TemplateLiteral(tpl) if tpl.expressions.is_empty() => {
                 Some(static_template_literal(tpl))
             }
+            PropertyKey::Identifier(id) => const_strings.get(id.name.as_str()).cloned(),
             _ => None,
         };
         if let Some(route) = route.filter(|r| r.starts_with('/')) {
             results.push((route, byte_offset_to_line(source, entry.span.start as usize)));
+        }
+    }
+}
+
+fn record_var_decl_const_strings(
+    var_decl: &oxc_ast::ast::VariableDeclaration,
+    const_strings: &mut HashMap<String, String>,
+) {
+    use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
+    for decl in &var_decl.declarations {
+        let BindingPattern::BindingIdentifier(id) = &decl.id else {
+            continue;
+        };
+        let value = (var_decl.kind == VariableDeclarationKind::Const)
+            .then_some(decl.init.as_ref())
+            .flatten()
+            .and_then(|init| match unwrap_ts_wrappers(init) {
+                Expression::StringLiteral(s) => {
+                    Some(no_mistakes_ts_facts::ast::js_literal(s).into_owned())
+                }
+                Expression::TemplateLiteral(tpl) if tpl.expressions.is_empty() => {
+                    Some(static_template_literal(tpl))
+                }
+                _ => None,
+            });
+        if let Some(value) = value {
+            const_strings.insert(id.name.as_str().to_string(), value);
+        } else {
+            const_strings.remove(id.name.as_str());
         }
     }
 }

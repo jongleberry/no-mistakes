@@ -57,6 +57,7 @@ fn check_with_config_tsconfig_and_files(
             application_scope(None, None, None),
         )?);
     }
+    super::shared::report_dotnet_solution_errors(root, &graph, plan, None)?;
     no_mistakes_rule_kernel::finding::sort_findings(&mut findings);
     Ok(findings)
 }

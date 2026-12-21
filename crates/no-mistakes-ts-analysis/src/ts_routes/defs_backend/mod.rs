@@ -5,6 +5,7 @@ use oxc_ast::ast::{
     TemplateLiteral, VariableDeclarationKind,
 };
 use oxc_span::SourceType;
+use std::collections::HashMap;
 use std::path::PathBuf;
 
 include!("types.rs");

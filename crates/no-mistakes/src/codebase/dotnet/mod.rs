@@ -5,7 +5,7 @@ mod csharp_attributes;
 mod csharp_declarations;
 mod csharp_http;
 mod csharp_member_refs;
-mod csharp_strip;
+mod csharp_namespaces;
 mod dependency_diff;
 mod dependency_fingerprint;
 mod project;
@@ -20,7 +20,11 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 pub(crate) use central_packages::central_package_imports;
-pub(crate) use config::configured_projects;
+pub use config::MALFORMED_SLNX_PREFIX;
+pub(crate) use config::{
+    configured_projects, configured_projects_with_diagnostics, is_dotnet_lockfile,
+    is_solution_path, parse_solution_projects_for_path,
+};
 use csharp::parse_csharp_file_with_sources;
 pub(crate) use dependency_diff::{
     dependency_only_central_packages_change, dependency_only_lockfile_change,
@@ -28,19 +32,10 @@ pub(crate) use dependency_diff::{
 };
 use project::parse_project;
 use project_index::project_index;
-pub(crate) use types::{DotnetConfigProject, DotnetFactMap, DotnetFileFacts, DotnetProjectFacts};
-
-pub(crate) fn is_dotnet_lockfile(path: &Path) -> bool {
-    let Some(name) = path.file_name().and_then(|name| name.to_str()) else {
-        return false;
-    };
-    if name == "packages.lock.json" {
-        return true;
-    }
-    name.strip_prefix("packages.")
-        .and_then(|suffix| suffix.strip_suffix(".lock.json"))
-        .is_some_and(|variant| !variant.is_empty())
-}
+pub(crate) use types::{
+    DotnetConfigProject, DotnetConfiguredProjects, DotnetFactMap, DotnetFileFacts,
+    DotnetProjectFacts, DotnetSolutionDiagnostic,
+};
 
 pub(crate) fn collect_dotnet_facts(
     root: &Path,
@@ -137,7 +132,7 @@ fn index_file(facts: &mut DotnetFactMap, file: DotnetFileFacts) {
             .or_default()
             .insert(file.path.clone());
     }
-    if let Some(namespace) = &file.namespace {
+    for namespace in &file.namespaces {
         facts
             .files_by_namespace
             .entry(namespace.clone())
@@ -172,7 +167,7 @@ fn insert_decl(
     map.entry(declaration.to_string())
         .or_default()
         .insert(file.path.clone());
-    if let Some(namespace) = &file.namespace {
+    for namespace in &file.namespaces {
         map.entry(format!("{namespace}.{declaration}"))
             .or_default()
             .insert(file.path.clone());

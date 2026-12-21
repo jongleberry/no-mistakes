@@ -56,6 +56,8 @@ mod cli_lockfile;
 mod cli_lockfile2;
 #[path = "cli_markdown_reachability_depth_three.rs"]
 mod cli_markdown_reachability_depth_three;
+#[path = "cli_native_graph_gaps.rs"]
+mod cli_native_graph_gaps;
 #[path = "cli_native_http_evidence.rs"]
 mod cli_native_http_evidence;
 #[path = "cli_proxy.rs"]
@@ -66,6 +68,8 @@ mod cli_queries;
 mod cli_react_usages;
 #[path = "cli_server.rs"]
 mod cli_server;
+#[path = "cli_server_bun.rs"]
+mod cli_server_bun;
 #[path = "cli_server_lang.rs"]
 mod cli_server_lang;
 #[path = "cli_skill.rs"]

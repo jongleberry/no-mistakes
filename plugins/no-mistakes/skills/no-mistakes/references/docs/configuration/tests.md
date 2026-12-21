@@ -279,8 +279,8 @@ behavior.
 
 `tests.dotnet.projects` lists explicit .NET project mappings used by
 `tests plan dotnet` for source-graph targeting. `tests.dotnet.solutions` can
-add the projects listed in a solution, but `no-mistakes` does not infer
-repository-wide `.csproj` or `.sln` scans.
+add the projects listed in a solution (`.sln` or `.slnx`), but `no-mistakes`
+does not infer repository-wide `.csproj`, `.sln`, or `.slnx` scans.
 
 Use `tests.dotnet.projects` when a project needs named include/exclude policies
 or a stable mapping from source changes to test projects. When native tests are

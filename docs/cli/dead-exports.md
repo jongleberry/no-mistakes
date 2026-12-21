@@ -4,4 +4,9 @@ An export with no known consumers may be a removal candidate. The result
 describes references visible within the analyzed repository. External consumers
 can still exist.
 
+For TypeScript and JavaScript, imports and re-exports count as references
+conservatively: a namespace import (`import * as ns`) or an `export *` barrel
+keeps every forwarded named export marked `referenced` even when a specific
+export is never read through it. A reference does not prove a read.
+
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/dead-exports.md)

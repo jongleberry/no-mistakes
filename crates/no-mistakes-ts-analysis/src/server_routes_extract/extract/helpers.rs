@@ -1,6 +1,29 @@
-use crate::server_routes_extract::model::Binding;
-use crate::server_routes_extract::model::Framework;
-use oxc_ast::ast::{Argument, BindingPattern, Expression, ObjectPropertyKind};
+use super::bun_state::BunServeState;
+use super::ServerRouteVisitor;
+use crate::server_routes_extract::model::{Binding, FileFacts, Framework};
+use oxc_ast::ast::{Argument, BindingPattern, Expression, ModuleExportName, ObjectPropertyKind};
+use std::collections::{HashMap, HashSet};
+use std::path::Path;
+
+impl<'a> ServerRouteVisitor<'a> {
+    pub(super) fn new(path: &'a Path, source: &'a str) -> Self {
+        Self {
+            path,
+            source,
+            facts: FileFacts::default(),
+            const_strings: HashMap::new(),
+            express_names: HashSet::new(),
+            fastify_names: HashSet::new(),
+            hono_names: HashSet::new(),
+            koa_router_names: HashSet::new(),
+            path_match_names: HashSet::new(),
+            api_server_names: HashSet::new(),
+            client_http_names: HashSet::new(),
+            named_handler_query_params: HashMap::new(),
+            bun: BunServeState::default(),
+        }
+    }
+}
 
 impl Binding {
     pub(super) fn new(framework: Framework, prefix: Option<String>) -> Self {
@@ -99,6 +122,16 @@ pub(super) fn default_export_name(
     match decl {
         oxc_ast::ast::ExportDefaultDeclarationKind::Identifier(id) => Some(id.name.to_string()),
         _ => None,
+    }
+}
+
+pub(super) fn module_export_name(name: &ModuleExportName<'_>) -> String {
+    match name {
+        ModuleExportName::IdentifierName(id) => id.name.to_string(),
+        ModuleExportName::IdentifierReference(id) => id.name.to_string(),
+        ModuleExportName::StringLiteral(value) => {
+            no_mistakes_ts_facts::ast::js_literal(value).into_owned()
+        }
     }
 }
 

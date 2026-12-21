@@ -1,0 +1,12 @@
+rules:
+  - name: use-prepare-cold-read
+    rule: forbidden-calls
+    scope: repository
+    options:
+      roots:
+        - glob: src/**/*.test.ts
+      traversal: file
+      unknownCalls: ignore
+      targets:
+        - exact: clock.freeze
+        - exact: cache.evict

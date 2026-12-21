@@ -405,3 +405,16 @@ fn forbidden_calls_bun_members_json_matches_snapshot() {
         )],
     );
 }
+
+#[test]
+fn forbidden_calls_cache_harness_json_matches_snapshot() {
+    let fixture = root("cache-harness");
+    assert_saved_fixture(
+        "forbidden_calls_cache_harness",
+        &[(
+            "configured",
+            fixture.clone(),
+            fixture.join(".no-mistakes.yml"),
+        )],
+    );
+}

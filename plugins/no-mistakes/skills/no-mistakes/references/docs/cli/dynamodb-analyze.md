@@ -5,6 +5,7 @@ key conditions, batch/transaction targets, pagination, and retries) from Rust
 and TypeScript/JavaScript sources without live AWS credentials.
 For Go, include `**/*.go` to inspect AWS SDK v2 Query, Scan and GetItem calls
 and simple paginator loops. Indirect clients yield unresolved lines.
+Include `**/*.cs` or `**/*.swift` for local Amazon.DynamoDBv2 or AWSDynamoDB reads.
 
 ```sh
 no-mistakes dynamodb analyze --root . --format json

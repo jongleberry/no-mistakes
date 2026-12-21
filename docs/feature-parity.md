@@ -197,7 +197,7 @@ callbacks or while scoped transaction handles are live. Rust, CLI `check`,
 async Node `check()`, and `analyzeProject()` check reports share the same
 call identity, transaction scope, and suppression.
 Configured inline callbacks also cover Rails Sidekiq and Active Job, Laravel
-dispatch, and direct Go kafka-go and Rust rdkafka submissions with literal
+dispatch, and direct Go kafka-go and Rust Kafka submissions with literal
 broker and topic identities. These checks leave queue graph extraction unchanged.
 
 TS/JS [`postgres-held-client-imported-calls`](rules/postgres-held-client-imported-calls.md)

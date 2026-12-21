@@ -1,4 +1,4 @@
-use super::TaskInputCache;
+use super::TaskInputView;
 use crate::codebase::ts_source::{FileInventory, SourceStore};
 use no_mistakes_rule_kernel::config::ci_checks::{NxTaskInputRef, TaskInputRef, TurboTaskInputRef};
 use std::path::PathBuf;
@@ -14,7 +14,7 @@ fn fixture_root(name: &str) -> PathBuf {
 fn turbo_task_input_cache_matches_global_local_and_package_extends() {
     let root = fixture_root("turbo-task-inputs");
     let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&[])));
-    let mut cache = TaskInputCache::new(&root, &sources);
+    let cache = TaskInputView::new(&root, &sources);
 
     let compiled = cache.compile(&[TaskInputRef {
         turbo: Some(TurboTaskInputRef {
@@ -40,7 +40,7 @@ fn turbo_task_input_cache_matches_global_local_and_package_extends() {
 fn turbo_task_input_cache_reports_missing_and_malformed_configs() {
     let root = fixture_root("turbo-task-inputs");
     let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&[])));
-    let mut cache = TaskInputCache::new(&root, &sources);
+    let cache = TaskInputView::new(&root, &sources);
 
     let compiled = cache.compile(&[
         TaskInputRef {
@@ -91,7 +91,7 @@ fn turbo_task_input_cache_reports_missing_and_malformed_configs() {
 fn nx_task_input_cache_matches_named_inputs_defaults_and_reports_unanalyzable() {
     let root = fixture_root("nx-task-inputs");
     let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&[])));
-    let mut cache = TaskInputCache::new(&root, &sources);
+    let cache = TaskInputView::new(&root, &sources);
 
     let beta = cache.compile(&[TaskInputRef {
         turbo: None,
@@ -140,4 +140,24 @@ fn nx_task_input_cache_matches_named_inputs_defaults_and_reports_unanalyzable() 
     ]);
     assert!(edge.matches("apps/alpha/assets/banner.txt"));
     assert!(edge.warnings().len() >= 5, "{:?}", edge.warnings());
+}
+
+#[test]
+fn independent_task_input_views_share_parses_only_within_the_request() {
+    for (fixture, file) in [
+        ("turbo-task-inputs", "turbo.json"),
+        ("nx-task-inputs", "nx.json"),
+    ] {
+        let root = fixture_root(fixture);
+        let load = |sources: &SourceStore| {
+            TaskInputView::new(&root, sources)
+                .load_json_object(file)
+                .unwrap()
+        };
+        let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&[])));
+        let first = load(&sources);
+        assert!(Arc::ptr_eq(&first, &load(&sources)));
+        let next = SourceStore::new(Arc::new(FileInventory::from_paths(&[])));
+        assert!(!Arc::ptr_eq(&first, &load(&next)));
+    }
 }

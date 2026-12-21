@@ -2,7 +2,7 @@ use super::patterns::{
     compile_pattern_list, join_project_root, normalize_project_root, normalize_rel_path,
     OrderedPattern,
 };
-use super::{unanalyzable_warning, TaskInputCache};
+use super::{unanalyzable_warning, TaskInputView};
 use crate::tests::Warning;
 use no_mistakes_rule_kernel::config::ci_checks::TurboTaskInputRef;
 use serde_json::{Map, Value};
@@ -10,7 +10,7 @@ use serde_json::{Map, Value};
 const DEFAULT_TURBO_CONFIG: &str = "turbo.json";
 
 pub(super) fn compile_turbo(
-    cache: &mut TaskInputCache<'_>,
+    cache: &TaskInputView<'_>,
     spec: &TurboTaskInputRef,
     warnings: &mut Vec<Warning>,
 ) -> Vec<Vec<OrderedPattern>> {

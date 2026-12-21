@@ -2,7 +2,7 @@ use super::nx_expand::expand_nx_list;
 use super::patterns::{
     compile_pattern_list, normalize_project_root, normalize_rel_path, OrderedPattern,
 };
-use super::{unanalyzable_warning, TaskInputCache};
+use super::{unanalyzable_warning, TaskInputView};
 use crate::tests::Warning;
 use no_mistakes_rule_kernel::config::ci_checks::NxTaskInputRef;
 use serde_json::Value;
@@ -12,7 +12,7 @@ use std::path::Path;
 const DEFAULT_NX_CONFIG: &str = "nx.json";
 
 pub(super) fn compile_nx(
-    cache: &mut TaskInputCache<'_>,
+    cache: &TaskInputView<'_>,
     spec: &NxTaskInputRef,
     warnings: &mut Vec<Warning>,
 ) -> Vec<Vec<OrderedPattern>> {
@@ -41,11 +41,11 @@ pub(super) fn compile_nx(
         None => None,
     };
 
-    let project_root = resolve_project_root(spec, project_file.as_deref(), project_json.as_ref());
+    let project_root = resolve_project_root(spec, project_file.as_deref(), project_json.as_deref());
     let (raw_inputs, owner_file) = match resolve_target_inputs(
         &nx_json,
         &nx_file,
-        project_json.as_ref(),
+        project_json.as_deref(),
         project_file.as_deref(),
         &spec.target,
         &named_inputs,

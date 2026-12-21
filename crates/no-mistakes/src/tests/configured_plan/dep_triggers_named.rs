@@ -4,7 +4,7 @@ use super::{
 };
 use crate::codebase::ts_source::SourceStore;
 use crate::tests::plan::relative_path;
-use crate::tests::task_inputs::TaskInputCache;
+use crate::tests::task_inputs::TaskInputView;
 use anyhow::Result;
 use no_mistakes::config::v2::schema::NamedFullSuiteTrigger;
 use std::collections::HashSet;
@@ -20,7 +20,7 @@ pub(super) fn apply_named_triggers<'a>(
     result: &mut DependencyTriggers,
 ) -> Result<Option<(String, PathBuf)>> {
     let mut legacy_match = None;
-    let mut task_cache: Option<TaskInputCache<'_>> = None;
+    let cache = TaskInputView::new(root, sources);
     for trigger in triggers {
         let compiled_patterns = if trigger.paths.is_empty() {
             Vec::new()
@@ -29,7 +29,6 @@ pub(super) fn apply_named_triggers<'a>(
         };
         let compiled_task_inputs = (!trigger.task_inputs.is_empty() && !changed_files.is_empty())
             .then(|| {
-                let cache = task_cache.get_or_insert_with(|| TaskInputCache::new(root, sources));
                 let compiled = cache.compile(&trigger.task_inputs);
                 result.warnings.extend(compiled.warnings().iter().cloned());
                 compiled

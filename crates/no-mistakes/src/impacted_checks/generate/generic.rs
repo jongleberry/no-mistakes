@@ -3,7 +3,7 @@ use super::entrypoints::EntrypointReachability;
 use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::schema::NoMistakesConfig;
 use crate::tests::prepared_plan::PreparedTestPlanRequest;
-use crate::tests::task_inputs::{CompiledTaskInputs, TaskInputCache};
+use crate::tests::task_inputs::{CompiledTaskInputs, TaskInputView};
 use crate::tests::Warning;
 use anyhow::Result;
 use globset::GlobSet;
@@ -28,7 +28,7 @@ pub(in crate::tests::impacted_checks) fn generic_checks(
                     .iter()
                     .any(|def| !def.task_inputs.is_empty()) =>
         {
-            let mut cache = TaskInputCache::new(root, sources);
+            let cache = TaskInputView::new(root, sources);
             config
                 .checks
                 .commands

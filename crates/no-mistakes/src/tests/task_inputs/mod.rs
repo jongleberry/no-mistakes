@@ -10,8 +10,8 @@ use crate::tests::Warning;
 use no_mistakes_rule_kernel::config::ci_checks::TaskInputRef;
 use patterns::{matches_ordered, normalize_rel_path, OrderedPattern};
 use serde_json::Value;
-use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
+use std::path::Path;
+use std::sync::Arc;
 
 pub(crate) const UNANALYZABLE_WARNING_TYPE: &str = "task-input-unanalyzable";
 
@@ -35,23 +35,18 @@ impl CompiledTaskInputs {
     }
 }
 
-/// Invocation-scoped cache of parsed Turbo/Nx JSONC config files backed by [`SourceStore`].
-pub(crate) struct TaskInputCache<'a> {
+/// Root-relative view of task configs shared through [`SourceStore`].
+pub(crate) struct TaskInputView<'a> {
     root: &'a Path,
     sources: &'a SourceStore,
-    parsed: BTreeMap<PathBuf, Result<Value, String>>,
 }
 
-impl<'a> TaskInputCache<'a> {
+impl<'a> TaskInputView<'a> {
     pub(crate) fn new(root: &'a Path, sources: &'a SourceStore) -> Self {
-        Self {
-            root,
-            sources,
-            parsed: BTreeMap::new(),
-        }
+        Self { root, sources }
     }
 
-    pub(crate) fn compile(&mut self, refs: &[TaskInputRef]) -> CompiledTaskInputs {
+    pub(crate) fn compile(&self, refs: &[TaskInputRef]) -> CompiledTaskInputs {
         let mut out = CompiledTaskInputs::default();
         for entry in refs {
             if let Some(spec) = &entry.turbo {
@@ -66,26 +61,12 @@ impl<'a> TaskInputCache<'a> {
         out
     }
 
-    pub(super) fn load_json_object(&mut self, rel_path: &str) -> Result<Value, Warning> {
+    pub(super) fn load_json_object(&self, rel_path: &str) -> Result<Arc<Value>, Warning> {
         let normalized = normalize_rel_path(rel_path);
         let abs_path = crate::config::resolve(self.root, Path::new(&normalized));
-        let entry = self.parsed.entry(abs_path.clone()).or_insert_with(|| {
-            let source = self
-                .sources
-                .read_source_path(&abs_path)
-                .map_err(|err| format!("failed to read `{normalized}`: {err}"))?;
-            let parsed = jsonc_parser::parse_to_serde_value(&source, &Default::default())
-                .map_err(|err| format!("failed to parse JSONC `{normalized}`: {err}"))?;
-            match parsed {
-                Some(Value::Object(map)) => Ok(Value::Object(map)),
-                Some(_) => Err(format!("expected JSON object at root of `{normalized}`")),
-                None => Err(format!("empty JSON document in `{normalized}`")),
-            }
-        });
-        match entry {
-            Ok(value) => Ok(value.clone()),
-            Err(message) => Err(unanalyzable_warning(&normalized, message.clone())),
-        }
+        self.sources
+            .task_config(&abs_path, &normalized)
+            .map_err(|message| unanalyzable_warning(&normalized, message))
     }
 }
 

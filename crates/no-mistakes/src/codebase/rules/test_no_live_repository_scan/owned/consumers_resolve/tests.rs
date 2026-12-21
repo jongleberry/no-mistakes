@@ -238,10 +238,10 @@ fn after_miss_and_apply_resolve_require_and_mixed_routes_by_load_kind() {
         kind: RouteKind::Require,
         detail: "@fixture/scanner".to_string(),
     });
-    let mut consumed = super::super::Consumed::default();
-    apply(&gate, &mut consumed, &consumer, &facts, &require_only);
-    assert!(consumed.contains(&cjs));
-    assert!(!consumed.contains(&esm));
+    let mut consumption = super::super::Consumed::default();
+    apply(&gate, &mut consumption, &consumer, &facts, &require_only);
+    assert!(consumption.contains(&cjs));
+    assert!(!consumption.contains(&esm));
 
     let mut mixed = PathProvenance::default();
     mixed.unsafe_modules.insert("@fixture/scanner".to_string());

@@ -10,14 +10,14 @@ fn unfiltered_and_wildcard_push_refs_are_known_branches_through_reusable_calls()
         ".github/workflows/wildcard.yml",
         "on:\n  push:\n    branches: ['**']\njobs:\n  tag:\n    if: github.ref == 'refs/tags/v1'\n    runs-on: ubuntu-latest\n    steps:\n      - run: tsc --noEmit -p wildcard-tag/tsconfig.json\n  branch:\n    if: github.ref == 'refs/heads/main'\n    runs-on: ubuntu-latest\n    steps:\n      - run: tsc --noEmit -p wildcard-branch/tsconfig.json\n",
     );
-    let callee = document(
+    let reused_workflow = document(
         ".github/workflows/callee.yml",
         "on: workflow_call\njobs:\n  tag:\n    if: github.ref == 'refs/tags/v1'\n    runs-on: ubuntu-latest\n    steps:\n      - run: tsc --noEmit -p callee-tag/tsconfig.json\n  branch:\n    if: github.ref == 'refs/heads/main'\n    runs-on: ubuntu-latest\n    steps:\n      - run: tsc --noEmit -p callee-branch/tsconfig.json\n",
     );
 
     assert_eq!(
         scanned_projects(
-            vec![caller, wildcard, callee],
+            vec![caller, wildcard, reused_workflow],
             &[
                 "direct-tag",
                 "direct-branch",

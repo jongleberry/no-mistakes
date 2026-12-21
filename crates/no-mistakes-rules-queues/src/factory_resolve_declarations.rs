@@ -97,13 +97,13 @@ pub(super) fn star_and_job_updates<R: ImportResolverFacade>(
     let mut updates = Vec::new();
     for (path, file) in facts {
         for specifier in &file.star_exports {
-            let Some(resolved) = resolver
+            let Some(target_path) = resolver
                 .resolve(specifier, path)
-                .and_then(|resolved| remapper.remap(&resolved))
+                .and_then(|target_path| remapper.remap(&target_path))
             else {
                 continue;
             };
-            let other = &facts[&resolved];
+            let other = &facts[&target_path];
             for (name, queue_name) in &other.queue_exports {
                 if file.queue_exports.contains_key(name) {
                     continue;

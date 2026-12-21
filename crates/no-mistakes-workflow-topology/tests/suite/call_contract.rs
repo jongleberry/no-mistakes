@@ -95,7 +95,7 @@ fn call_contract_diagnostics_cover_type_inherit_optional_and_output_duplicates()
     );
     let mut callee = workflow_node(callee_path, true);
     callee.workflow_call = Some(contract);
-    let caller = workflow_node(".github/workflows/ci.yml", false);
+    let entry_workflow = workflow_node(".github/workflows/ci.yml", false);
     let remote = workflow_node(".github/workflows/remote.yml", true);
     let uncallable = workflow_node(".github/workflows/plain.yml", false);
     let remote_path = remote.path.clone();
@@ -144,7 +144,7 @@ fn call_contract_diagnostics_cover_type_inherit_optional_and_output_duplicates()
     };
     let mut diagnostics = Vec::new();
     diagnose_workflow_call_contracts(
-        &[caller, callee, remote, uncallable],
+        &[entry_workflow, callee, remote, uncallable],
         std::slice::from_ref(&job),
         &[
             call,

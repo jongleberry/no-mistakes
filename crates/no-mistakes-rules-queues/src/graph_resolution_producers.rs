@@ -41,7 +41,7 @@ pub(crate) fn resolve_producers<R: ImportResolverFacade>(
             });
         }
         for (binding, check) in &file.job_id_sites {
-            let resolved = match binding {
+            let target_path = match binding {
                 JobIdQueue::Named(binding) => resolved_binding(
                     &local,
                     facts,
@@ -63,7 +63,7 @@ pub(crate) fn resolve_producers<R: ImportResolverFacade>(
                 )
                 .is_some_and(|name| definitions.contains_key(&name)),
             };
-            if resolved {
+            if target_path {
                 checks.push((path.clone(), check.clone()));
             }
         }
@@ -173,19 +173,19 @@ pub(crate) fn local_queues<R: ImportResolverFacade>(
         })
         .collect::<HashMap<_, _>>();
     for import in &facts.imports {
-        let Some(resolved) = resolver.resolve(&import.source, path) else {
+        let Some(target_path) = resolver.resolve(&import.source, path) else {
             continue;
         };
-        let Some(resolved) = remapper.remap(&resolved) else {
+        let Some(target_path) = remapper.remap(&target_path) else {
             continue;
         };
-        // `resolved` is a remapped fact path, and `queue_defs` is built from those keys.
-        let exports = &queue_defs[&resolved];
+        // `target_path` is a remapped fact path, and `queue_defs` is built from those keys.
+        let exports = &queue_defs[&target_path];
         if let Some(queue_name) = exports.get(&import.imported) {
             map.insert(
                 import.local.clone(),
                 QueueKey {
-                    queue_file: definitions.get(queue_name).cloned().unwrap_or(resolved),
+                    queue_file: definitions.get(queue_name).cloned().unwrap_or(target_path),
                     queue_name: queue_name.clone(),
                 },
             );

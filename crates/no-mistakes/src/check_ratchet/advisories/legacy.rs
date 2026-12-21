@@ -46,12 +46,12 @@ fn callback_identity(message: &str) -> Option<String> {
     let (route, location) = before.rsplit_once(" (")?;
     location.rsplit_once(':')?.1.parse::<u32>().ok()?;
     let (first, _) = route.split_once(" → ")?;
-    let caller = if first == callee {
+    let source_function = if first == callee {
         String::new()
     } else {
         format!("{first} → ")
     };
-    Some(format!("{summary}` via {caller}{callee} → {sink}"))
+    Some(format!("{summary}` via {source_function}{callee} → {sink}"))
 }
 
 pub(super) fn non_sql_fingerprint(

@@ -34,11 +34,11 @@ pub(super) fn analyze_files_with_seed(
             Ok(source) => source,
             Err(_) => continue,
         };
-        let analysis = ast::with_program(file, &source, |program, source| {
+        let file_result = ast::with_program(file, &source, |program, source| {
             analyze_program(file, program, source)
         })
         .with_context(|| format!("analyzing integration annotations in {}", file.display()))?;
-        analyses.insert(file.clone(), analysis);
+        analyses.insert(file.clone(), file_result);
     }
     Ok(analyses)
 }

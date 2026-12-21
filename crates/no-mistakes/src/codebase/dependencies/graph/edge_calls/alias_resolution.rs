@@ -23,27 +23,21 @@ impl CallableFileIndex {
 
     pub(super) fn resolve_class_binding_in_scope_chain(
         &self,
-        mut binding_scope: usize,
+        mut scope: usize,
         callee: &str,
         invocation: InvocationKind,
     ) -> Option<ResolvedLocalCallee> {
         loop {
-            if let Some(target) =
-                self.resolve_class_binding(Some(binding_scope), callee, invocation)
-            {
+            if let Some(target) = self.resolve_class_binding(Some(scope), callee, invocation) {
                 return Some(target);
             }
-            binding_scope = self
-                .lexical_scope_parents
-                .get(&binding_scope)
-                .copied()
-                .flatten()?;
+            scope = self.lexical_scope_parents.get(&scope).copied().flatten()?;
         }
     }
 
     pub(super) fn resolve_alias(
         &self,
-        caller: Option<&str>,
+        enclosing_function: Option<&str>,
         binding_scope: Option<usize>,
         callee: &str,
         offset: u32,
@@ -54,9 +48,8 @@ impl CallableFileIndex {
         let mut binding_scope = binding_scope?;
         let mut visited = fx_set();
         if callee.contains('.') {
-            // Dotted members hop until the chain ends: `calls.run` -> `invoke`
-            // -> `target`. Returning after the first alias would disagree with
-            // import reachability on the same facts.
+            // Follow dotted aliases to the end (calls.run -> invoke -> target)
+            // to match import reachability.
             let mut target = callee.to_string();
             let mut resolved_alias = false;
             loop {
@@ -173,7 +166,7 @@ impl CallableFileIndex {
                 if target.contains('.')
                     || self.imported.contains_key(target_binding)
                     || resolve_local_call_scope(
-                        caller,
+                        enclosing_function,
                         None,
                         &target,
                         &self.known_scopes,

@@ -1,0 +1,15 @@
+version: 2
+rules:
+  - name: locks
+    rule: postgres-lock-inventory
+    scope: repository
+    include: ['**/*.mts']
+    options:
+      importSpecifier: '@example/db'
+      executorFactoryNames: [beginTransaction]
+  - name: ordering
+    rule: postgres-lock-ordering
+    scope: repository
+    options:
+      importSpecifier: '@example/db'
+      executorFactoryNames: [beginTransaction]

@@ -109,22 +109,30 @@ impl ScopeCollector {
                     .iter()
                     .filter(owned)
                     .filter(|(_, _, writing)| *writing);
-                let Some((write, owner, _)) = writes.next() else {
+                let Some((write, write_owner, _)) = writes.next() else {
                     continue;
                 };
-                if writes.next().is_some() || owner != function || write.start < *declaration {
+                if writes.next().is_some() || write_owner != function || write.start < *declaration
+                {
                     continue;
                 }
                 let Some(range) = self.delayed.assignments.get(&write.start) else {
                     continue;
                 };
                 // The unique write precedes this range; nested closure reads stay unresolved.
-                for (span, _, _) in references.iter().filter(owned).filter(|(span, owner, _)| {
-                    owner == function && range.start <= span.start && span.end <= range.end
-                }) {
-                    if let Some(owner) = identity.owner {
+                for (span, _, _) in
+                    references
+                        .iter()
+                        .filter(owned)
+                        .filter(|(span, write_owner, _)| {
+                            write_owner == function
+                                && range.start <= span.start
+                                && span.end <= range.end
+                        })
+                {
+                    if let Some(write_owner) = identity.owner {
                         self.spans.push(super::PendingRelativeSpan {
-                            owners: vec![owner],
+                            owners: vec![write_owner],
                             name: name.clone(),
                             start: span.start,
                             end: span.end,

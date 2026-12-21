@@ -7,7 +7,7 @@ fn workflow_recovery_and_missing_sources() {
     let malformed = pinned_root.join("malformed/.github/workflows/malformed.yml");
     let many_comments = pinned_root.join("cases/many-comments/.github/workflows/ci.yml");
     let missing_wf = pinned_root.join("missing/.github/workflows/nope.yml");
-    let missing_df = pinned_root.join("missing/Dockerfile");
+    let missing_dockerfile = pinned_root.join("missing/Dockerfile");
     let sources = crate::rules::tests::TestActionsHost::new(&pinned_root, &Default::default());
     for (p, r) in [
         (&malformed, ".github/workflows/malformed.yml"),
@@ -26,7 +26,7 @@ fn workflow_recovery_and_missing_sources() {
     }
     let df_d = super::dockerfile::test_support::scan_dockerfile(
         &pinned_root,
-        &missing_df,
+        &missing_dockerfile,
         "Dockerfile",
         &sources,
         &opts,

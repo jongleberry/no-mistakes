@@ -108,12 +108,12 @@ fn classify_loop(
 fn visible_function<'a>(
     functions: &'a HashMap<String, Result<Vec<String>, ()>>,
     caller: &str,
-    callee: &str,
+    reused_workflow: &str,
 ) -> Option<&'a Result<Vec<String>, ()>> {
     if let Some((_, scope)) = caller.split_once("\0scope:") {
-        return functions.get(&format!("{callee}\0scope:{scope}"));
+        return functions.get(&format!("{reused_workflow}\0scope:{scope}"));
     }
-    functions.get(callee)
+    functions.get(reused_workflow)
 }
 
 fn shadowed(shadows: &[(String, Vec<String>)], function: &str, callee: &str) -> bool {

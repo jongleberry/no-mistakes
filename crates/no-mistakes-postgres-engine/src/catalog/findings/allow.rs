@@ -151,14 +151,14 @@ impl AllowList {
 }
 
 pub fn mark_used(used: &mut [bool], matches: impl Iterator<Item = bool>) -> bool {
-    let mut matched = false;
+    let mut found = false;
     for (used, entry_matches) in used.iter_mut().zip(matches) {
         if entry_matches {
             *used = true;
-            matched = true;
+            found = true;
         }
     }
-    matched
+    found
 }
 
 pub fn canonical_key(object: &str) -> String {

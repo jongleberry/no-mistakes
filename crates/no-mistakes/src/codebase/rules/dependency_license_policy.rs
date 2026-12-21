@@ -46,7 +46,14 @@ pub fn diagnostics_with_files_and_sources(
         let rel = relative_slash_path(&normalized_root, &path);
 
         let mut app = AnalysisDiagnostics::default();
-        if let Some(packages) = input::load_packages(&path, &rel, sources, unanalyzable, &mut app) {
+        if let Some(packages) = input::load_packages(
+            &path,
+            &rel,
+            opts.input_format,
+            sources,
+            unanalyzable,
+            &mut app,
+        ) {
             evaluate::evaluate_packages(&rel, &packages, &opts, &mut app);
         }
         if let Some(message) = &rule.message {

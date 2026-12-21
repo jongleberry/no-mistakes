@@ -9,6 +9,7 @@ fn dependency_license_policy_is_in_the_public_rule_inventory() {
     let body = read(&crate::docs_rule_pages::reference_path(&root, rule));
     for phrase in [
         "inputPath",
+        "inputFormat",
         "deniedLicenseIds",
         "deniedLicensePrefixes",
         "licenseAliases",

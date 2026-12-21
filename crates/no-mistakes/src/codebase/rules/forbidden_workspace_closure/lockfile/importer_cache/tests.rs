@@ -37,7 +37,9 @@ fn cache_constructs_once_for_concurrent_calls_and_isolates_paths() {
             let start = Arc::clone(&start);
             requests.push(scope.spawn(move || {
                 start.wait();
-                cache.get_or_compute(&path, || parse_importer_content(&content))
+                cache.get_or_compute(&path, JsLockfileFormat::Pnpm, || {
+                    parse_importer_content(&content)
+                })
             }));
         }
         for request in requests {
@@ -49,7 +51,9 @@ fn cache_constructs_once_for_concurrent_calls_and_isolates_paths() {
         1
     );
 
-    let second = cache.get_or_compute(&second_path, || parse_importer_content(&second_content));
+    let second = cache.get_or_compute(&second_path, JsLockfileFormat::Pnpm, || {
+        parse_importer_content(&second_content)
+    });
     assert!(second.is_ok());
     assert_eq!(
         observer.snapshot().work["forbidden_workspace_closure.lockfile_importer_constructions"],
@@ -62,10 +66,10 @@ fn cache_retains_malformed_and_read_error_results() {
     let (malformed_path, malformed_content) = malformed_lockfile();
     let observer = crate::diagnostics::InvocationObserver::new(true);
     let cache = LockfileImporterCache::with_observer(Some(observer.clone()));
-    let malformed = cache.get_or_compute(&malformed_path, || {
+    let malformed = cache.get_or_compute(&malformed_path, JsLockfileFormat::Pnpm, || {
         parse_importer_content(&malformed_content)
     });
-    let cached_malformed = cache.get_or_compute(&malformed_path, || {
+    let cached_malformed = cache.get_or_compute(&malformed_path, JsLockfileFormat::Pnpm, || {
         panic!("malformed result should already be cached")
     });
     assert!(matches!(
@@ -79,8 +83,10 @@ fn cache_retains_malformed_and_read_error_results() {
     );
 
     let missing_path = malformed_path.with_file_name("missing-lockfile.yaml");
-    let read_error = cache.get_or_compute(&missing_path, || Err("fixture read error".to_string()));
-    let cached_read_error = cache.get_or_compute(&missing_path, || {
+    let read_error = cache.get_or_compute(&missing_path, JsLockfileFormat::Pnpm, || {
+        Err("fixture read error".to_string())
+    });
+    let cached_read_error = cache.get_or_compute(&missing_path, JsLockfileFormat::Pnpm, || {
         panic!("read error should already be cached")
     });
     assert!(matches!(

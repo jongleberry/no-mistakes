@@ -39,7 +39,13 @@ lockfile, is reported instead of "no pnpm importers".
 `packages` and `forbidden` are the selected origins and blocked package names.
 `dependencyTypes` defaults to `dependencies` and `optionalDependencies`.
 `devDependencies` and `peerDependencies` count only when listed. Optional
-`lockfile` adds resolved lockfile edges.
+`lockfile` adds resolved lockfile edges from `pnpm-lock.yaml`,
+`package-lock.json` / `npm-shrinkwrap.json` (v2/v3), `yarn.lock` (Berry), or
+text `bun.lock`. Optional `lockfileFormat` (`pnpm`, `npm`, `yarn`, or `bun`)
+overrides basename detection and cannot be combined with `cargo` or used
+without `lockfile`. npm v1, Yarn Classic v1, binary `bun.lockb`, malformed
+files, and missing importers are reported on the `lockfile` option instead of
+silently skipped.
 
 Malformed `forbidden` globs fail configuration loading. The diagnostic
 identifies the invalid list item and its source location, and `check` exits

@@ -9,10 +9,21 @@ fn default_report_stale_exceptions() -> bool {
     true
 }
 
+#[derive(Deserialize, Default, Debug, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "kebab-case")]
+pub(crate) enum LicenseInputFormat {
+    #[default]
+    Pnpm,
+    NpmQuery,
+    YarnTable,
+    Cyclonedx,
+}
+
 #[derive(Deserialize)]
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct Options {
     pub(crate) input_path: String,
+    pub(crate) input_format: LicenseInputFormat,
     pub(crate) denied_license_ids: Vec<String>,
     pub(crate) denied_license_prefixes: Vec<String>,
     pub(crate) license_aliases: BTreeMap<String, String>,
@@ -28,6 +39,7 @@ impl Default for Options {
     fn default() -> Self {
         Self {
             input_path: String::new(),
+            input_format: LicenseInputFormat::Pnpm,
             denied_license_ids: Vec::new(),
             denied_license_prefixes: Vec::new(),
             license_aliases: BTreeMap::new(),
@@ -59,6 +71,7 @@ pub(super) struct CompiledException {
 
 pub(super) struct CompiledOptions {
     pub(super) input_path: String,
+    pub(super) input_format: LicenseInputFormat,
     pub(super) denied_license_ids: BTreeSet<String>,
     pub(super) denied_license_prefixes: Vec<String>,
     pub(super) license_aliases: BTreeMap<String, String>,
@@ -162,6 +175,7 @@ pub(super) fn compile(options: Options) -> Result<CompiledOptions> {
 
     Ok(CompiledOptions {
         input_path,
+        input_format: options.input_format,
         denied_license_ids,
         denied_license_prefixes,
         license_aliases,

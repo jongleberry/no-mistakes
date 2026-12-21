@@ -42,6 +42,14 @@ pub(in crate::codebase::rules) fn dependencies(rule: &RuleDef, root: &Path) -> a
 pub(in crate::codebase::rules) fn workspace_closure(rule: &RuleDef) -> anyhow::Result<()> {
     let options =
         rule.strict_rule_options::<super::super::forbidden_workspace_closure::options::Options>()?;
+    if options.lockfile_format.is_some() && (options.lockfile.is_none() || options.has_cargo())
+    {
+        return Err(invalid_option(
+            rule,
+            ConfigPath::default().key("options").key("lockfileFormat"),
+            format_args!("requires options.lockfile and cannot be used with options.cargo"),
+        ));
+    }
     validate_globs(
         rule,
         ConfigPath::default().key("options").key("forbidden"),

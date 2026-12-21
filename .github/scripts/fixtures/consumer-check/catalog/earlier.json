@@ -1,0 +1,1 @@
+{"react":[],"queues":[],"integration":[],"codebase":[],"warnings":[],"rules":[{"rule":"postgres-catalog-counts","target":"buds","message":"buds: count increased from 1 to 2; added objects: sprout.mts:3#1, sprout.mts:5#2"}]}

@@ -95,8 +95,17 @@ before invoking `no-mistakes check`.
 When the only findings are stale baseline entries that can be removed, the
 consumer leg passes and posts a notice in its job summary. The check log keeps
 the findings. This lets consumers refresh their baselines after upgrading,
-when their installed analyzer can reproduce the improvement. Baseline growth,
-new findings, incomplete checks and other failures still block the release.
+when their installed analyzer can reproduce the improvement.
+
+For Vouchington's service SQL counts, the job also checks the same checkout
+with the frozen install's CLI when catalog growth is the only remaining
+failure. The pinned check must pass. The job uses distinct call spans to
+explain the count increase because lines can move and newly resolved calls
+can renumber later statements. Each extra count needs a call that
+the installed CLI reports as unrecoverable and the candidate no longer
+reports as unresolved. The job posts a notice to refresh the baseline after
+upgrading. Shared growth, missing evidence, incomplete checks and other
+failures still block the release.
 
 A second job per consumer, `ESLint plugin`, checks `eslint-plugin-no-mistakes`
 from the same commit. Setup resolves any requested source ref once so the CLI

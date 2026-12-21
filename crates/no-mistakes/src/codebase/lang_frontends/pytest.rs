@@ -132,8 +132,8 @@ fn fixture_name(
     decorators: &BTreeSet<String>,
 ) -> Option<Result<String, ()>> {
     function.decorator_list.iter().find_map(|decorator| {
-        let (expr, rename) = match &decorator.expression {
-            Expr::Call(call) => (call.func.as_ref(), call.arguments.find_keyword("name")),
+        let (expr, arguments) = match &decorator.expression {
+            Expr::Call(call) => (call.func.as_ref(), Some(&call.arguments)),
             expr => (expr, None),
         };
         let key = match expr {
@@ -149,7 +149,14 @@ fn fixture_name(
         if !decorators.contains(&key) {
             return None;
         }
-        match rename.map(|kw| &kw.value) {
+        let Some(arguments) = arguments else {
+            return Some(Ok(function.name.to_string()));
+        };
+        // Unpacked options can rename the fixture and change which provider it shadows.
+        if arguments.keywords.iter().any(|kw| kw.arg.is_none()) {
+            return Some(Err(()));
+        }
+        match arguments.find_keyword("name").map(|kw| &kw.value) {
             Some(Expr::StringLiteral(s)) => Some(Ok(s.value.to_str().to_owned())),
             None => Some(Ok(function.name.to_string())),
             _ => Some(Err(())),

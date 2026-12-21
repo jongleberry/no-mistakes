@@ -281,6 +281,6 @@ fn test_no_live_repository_scan_dynamic_launches_check_json_snapshot() {
             .as_array()
             .unwrap()
             .len(),
-        14
+        19
     );
 }

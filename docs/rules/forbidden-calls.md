@@ -76,3 +76,10 @@ reachability; `forbidden-calls` protects the binding-aware invocation boundary
 inside those modules.
 
 Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/forbidden-calls.md).
+
+## Arrays with a spread
+
+An `arrayIncludes` condition can now report `call(["banned", ...rest])` even
+when the rule ignores unknown arguments. The fixed prefix proves the array
+contains `"banned"`. For `call(["allowed", ...rest])`, the spread leaves
+membership unknown, so the prefix alone cannot prove exclusion.

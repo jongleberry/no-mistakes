@@ -28,3 +28,11 @@ spawn("pnpm", ["exec", "widget-preview", ...args]);
 spawnSync("npm", ["install", tool]);
 Bun.spawn(["npx", "widget-render", tool]);
 exec("widget-preview && 'literal-tool'");
+
+declare const dir: string;
+declare const filter: string;
+spawn("pnpm", ["--dir", dir, "exec", "widget-audit", "check"]);
+spawn("pnpm", ["--filter", filter, "exec", tool]);
+spawn("npx", ["--package", filter, tool]);
+spawn("yarn", ["--cwd", dir, tool]);
+spawn("npm", ["--workspace", filter, "exec", tool]);

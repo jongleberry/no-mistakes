@@ -8,4 +8,5 @@ public class Client
 public static class Runner
 {
     public static void Run() {}
+    public static void Run<T>() {}
 }

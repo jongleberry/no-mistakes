@@ -66,6 +66,35 @@ fn csharp_native_invocations_preserve_identities_shadowing_and_syntax_gaps() {
     assert_eq!(non_calls.len(), 1);
     assert_eq!(non_calls[0].invocation, InvocationKind::Construct);
 
+    let generics = sites_in_caller(&graph, &service, "Demo.App.Service.GenericCalls");
+    assert_eq!(generics.len(), 5);
+    assert_eq!(generics[0].source_callee, "OwnGeneric<int>");
+    assert!(matches!(
+        &generics[0].target,
+        ResolvedCallTarget::RepositoryFunction { file, scope }
+            if file == &service && scope == "Demo.App.Service.OwnGeneric"
+    ));
+    assert_eq!(generics[1].source_callee, "Run<int>");
+    assert!(matches!(
+        &generics[1].target,
+        ResolvedCallTarget::ModuleExport { repository_target: Some((f, s)), .. }
+            if f == &safe && s == "Demo.Safe.Runner.Run"
+    ));
+    assert_eq!(generics[2].source_callee, "RiskyRunner.Run<string>");
+    assert!(matches!(
+        &generics[2].target,
+        ResolvedCallTarget::ModuleExport { repository_target: Some((f, s)), .. }
+            if f == &risky && s == "Demo.Risky.Runner.Run"
+    ));
+    assert_eq!(generics[3].invocation, InvocationKind::Construct);
+    assert_eq!(generics[4].source_callee, "client.Send<int>");
+    assert!(matches!(
+        &generics[4].target,
+        ResolvedCallTarget::ModuleExport { repository_target: Some((f, s)), .. }
+            if f == &safe && s == "Demo.Safe.Client.Send"
+    ));
+    assert!(!has_call_edge(&graph, &service, "Demo.App.Service.GenericCalls", &risky, "Demo.Risky.Client.Send"));
+
     let healthy = sites_in_caller(&graph, &gaps, "Demo.App.SyntaxGaps.HealthyAfterBroken");
     assert_eq!(healthy.len(), 1);
     assert!(matches!(

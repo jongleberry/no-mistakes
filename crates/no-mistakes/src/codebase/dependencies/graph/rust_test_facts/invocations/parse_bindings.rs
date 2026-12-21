@@ -1,5 +1,5 @@
 use super::parse_use::{clean_ident, extract_path_segments};
-use super::types::{RustLocalBinding, RustLocalKind};
+use super::types::{RustLocalBinding, RustLocalKind, RustTypeRef};
 use tree_sitter::Node;
 
 pub(super) fn record_let_binding(
@@ -10,10 +10,11 @@ pub(super) fn record_let_binding(
 ) {
     let explicit_ty = node
         .child_by_field_name("type")
-        .and_then(|ty| extract_type_path(ty, source));
+        .and_then(|ty| extract_type_path(ty, source))
+        .map(RustTypeRef::Path);
     let inferred_ty = explicit_ty.or_else(|| {
         node.child_by_field_name("value")
-            .and_then(|val| infer_expr_type_path(val, source))
+            .and_then(|val| infer_expr_type_ref(val, source))
     });
     if let Some(pattern) = node.child_by_field_name("pattern") {
         let names = collect_pattern_idents(pattern, source);
@@ -23,9 +24,9 @@ pub(super) fn record_let_binding(
                 block_id,
                 name,
                 kind: RustLocalKind::Value {
-                    type_path: single.then(|| inferred_ty.clone()).flatten(),
+                    type_ref: single.then(|| inferred_ty.clone()).flatten(),
                 },
-                declared_at: node.start_byte(),
+                declared_at: node.end_byte(),
             });
         }
     }
@@ -56,7 +57,7 @@ pub(super) fn record_fn_parameters(
                     block_id,
                     name,
                     kind: RustLocalKind::Value {
-                        type_path: single.then(|| ty.clone()).flatten(),
+                        type_ref: single.then(|| ty.clone()).flatten().map(RustTypeRef::Path),
                     },
                     declared_at: child.start_byte(),
                 });
@@ -87,7 +88,7 @@ pub(super) fn record_closure_parameters(
                 block_id,
                 name,
                 kind: RustLocalKind::Value {
-                    type_path: single.then(|| ty.clone()).flatten(),
+                    type_ref: single.then(|| ty.clone()).flatten().map(RustTypeRef::Path),
                 },
                 declared_at: child.start_byte(),
             });
@@ -108,33 +109,24 @@ pub(super) fn extract_type_path(node: Node<'_>, source: &str) -> Option<Vec<Stri
     }
 }
 
-pub(super) fn infer_expr_type_path(node: Node<'_>, source: &str) -> Option<Vec<String>> {
+pub(super) fn infer_expr_type_ref(node: Node<'_>, source: &str) -> Option<RustTypeRef> {
     match node.kind() {
         "struct_expression" => {
             let name = node.child_by_field_name("name")?;
             let (segs, _) = extract_path_segments(name, source);
-            (!segs.is_empty()).then_some(segs)
+            (!segs.is_empty()).then_some(RustTypeRef::Path(segs))
         }
         "call_expression" => {
             let func = node.child_by_field_name("function")?;
-            let (segs, _) = extract_path_segments(func, source);
-            // `Type::new(...)` or `mod::Type::default()` -> receiver type is prefix before assoc fn
-            if segs.len() >= 2 {
-                let last = segs.last()?.as_str();
-                let prev = segs[segs.len() - 2].as_str();
-                if matches!(
-                    last,
-                    "new" | "default" | "builder" | "with_config" | "connect"
-                ) && prev.starts_with(|c: char| c.is_ascii_uppercase())
-                {
-                    return Some(segs[..segs.len() - 1].to_vec());
-                }
+            if func.kind() == "field_expression" {
+                return None;
             }
-            None
+            let (segments, absolute) = extract_path_segments(func, source);
+            (!segments.is_empty()).then_some(RustTypeRef::CallReturn { segments, absolute })
         }
-        "parenthesized_expression" | "try_expression" | "await_expression" => node
+        "parenthesized_expression" => node
             .named_child(0)
-            .and_then(|child| infer_expr_type_path(child, source)),
+            .and_then(|child| infer_expr_type_ref(child, source)),
         _ => None,
     }
 }

@@ -82,6 +82,41 @@ fn native_call_plan_merges_traversal_widening() {
         ..Default::default()
     });
     assert_eq!(plan.native_call_traversal, Some(CallTraversal::Transitive));
+
+    // Enabled default (None -> Direct) merged with File must pick Direct in both orders.
+    let default_plan = GraphBuildPlan {
+        native_calls: true,
+        native_call_traversal: None,
+        ..Default::default()
+    };
+    let file_plan = GraphBuildPlan {
+        native_calls: true,
+        native_call_traversal: Some(CallTraversal::File),
+        ..Default::default()
+    };
+    let mut default_then_file = default_plan;
+    default_then_file.include(file_plan);
+    assert_eq!(default_then_file.native_call_traversal, Some(CallTraversal::Direct));
+
+    let mut file_then_default = file_plan;
+    file_then_default.include(default_plan);
+    assert_eq!(file_then_default.native_call_traversal, Some(CallTraversal::Direct));
+
+    // Disabled plans stay neutral even when merging with File.
+    let disabled = GraphBuildPlan::default();
+    let mut disabled_then_file = disabled;
+    disabled_then_file.include(file_plan);
+    assert_eq!(disabled_then_file.native_call_traversal, Some(CallTraversal::File));
+    let mut file_then_disabled = file_plan;
+    file_then_disabled.include(disabled);
+    assert_eq!(file_then_disabled.native_call_traversal, Some(CallTraversal::File));
+
+    // Saved-fixture verification: merged default+File keeps cross-file edges.
+    let root = fixture_dir("rust");
+    let lib = rel(&root, "crates/app/src/lib.rs");
+    let risky = rel(&root, "crates/app/src/risky_api.rs");
+    let merged_graph = build_native_graph(&root, default_then_file);
+    assert!(has_call_edge(&merged_graph, &lib, "same_name_and_aliases", &risky, "run"));
 }
 
 #[test]

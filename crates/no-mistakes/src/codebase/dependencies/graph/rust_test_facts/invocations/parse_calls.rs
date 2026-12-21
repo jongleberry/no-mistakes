@@ -1,5 +1,5 @@
 use super::parse::WalkCtx;
-use super::parse_bindings::infer_expr_type_path;
+use super::parse_bindings::infer_expr_type_ref;
 use super::parse_use::{clean_ident, extract_path_segments};
 use super::types::{RustCallKind, RustInvocation};
 use crate::codebase::lang_frontends::native_syntax_gaps::node_in_syntax_error;
@@ -19,12 +19,12 @@ impl WalkCtx<'_> {
                 return;
             }
             let recv = func.child_by_field_name("value");
-            let (receiver_ident, receiver_type_path, is_self) = match recv {
+            let (receiver_ident, receiver_type, is_self) = match recv {
                 Some(r) if r.kind() == "self" => (None, None, true),
                 Some(r) if r.kind() == "identifier" => {
                     (Some(clean_ident(&self.source[r.byte_range()])), None, false)
                 }
-                Some(r) => (None, infer_expr_type_path(r, self.source), false),
+                Some(r) => (None, infer_expr_type_ref(r, self.source), false),
                 None => (None, None, false),
             };
             let callee = self.source[func.byte_range()].trim().to_string();
@@ -33,7 +33,7 @@ impl WalkCtx<'_> {
                 callee,
                 RustCallKind::Method {
                     receiver_ident,
-                    receiver_type_path,
+                    receiver_type,
                     is_self,
                     method,
                 },

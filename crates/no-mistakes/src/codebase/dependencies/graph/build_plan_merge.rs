@@ -39,9 +39,12 @@ impl GraphBuildPlan {
         self.assertion_owners |= other.assertion_owners;
         self.builtin_receivers |= other.builtin_receivers;
         self.calls |= other.calls;
+        let left_traversal =
+            effective_native_traversal(self.native_calls, self.native_call_traversal);
+        let right_traversal =
+            effective_native_traversal(other.native_calls, other.native_call_traversal);
         self.native_calls |= other.native_calls;
-        self.native_call_traversal =
-            merge_native_traversal(self.native_call_traversal, other.native_call_traversal);
+        self.native_call_traversal = merge_native_traversal(left_traversal, right_traversal);
         self.mock_boundaries |= other.mock_boundaries;
         self.effect_selectors |= other.effect_selectors;
         self.call_module_lookup |= other.call_module_lookup;
@@ -51,6 +54,13 @@ impl GraphBuildPlan {
         self.held_client_facts |= other.held_client_facts;
         self.extends |= other.extends;
     }
+}
+
+fn effective_native_traversal(
+    enabled: bool,
+    traversal: Option<CallTraversal>,
+) -> Option<CallTraversal> {
+    enabled.then(|| traversal.unwrap_or(CallTraversal::Direct))
 }
 
 fn merge_native_traversal(

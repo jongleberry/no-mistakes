@@ -68,5 +68,16 @@ public class Service
         Action m = client.Send;
         Action r = RiskyRunner.Run;
     }
+
+    public void OwnGeneric<T>() {}
+
+    public void GenericCalls()
+    {
+        OwnGeneric<int>();
+        Run<int>();
+        RiskyRunner.Run<string>();
+        var client = new SafeClient();
+        client.Send<int>();
+    }
 }
 }

@@ -1,4 +1,4 @@
-use super::parse_helpers::{clean_ident, qualified_type_name};
+use super::parse_helpers::{callable_ident_name, clean_ident, qualified_type_name};
 use tree_sitter::Node;
 
 pub(super) fn extract_receiver(
@@ -7,7 +7,11 @@ pub(super) fn extract_receiver(
 ) -> (Vec<String>, Option<String>, bool) {
     match expr.kind() {
         "this" | "this_expression" => (Vec::new(), None, true),
-        "identifier" => (vec![clean_ident(&source[expr.byte_range()])], None, false),
+        "identifier" | "generic_name" => (
+            callable_ident_name(expr, source).into_iter().collect(),
+            None,
+            false,
+        ),
         "object_creation_expression" => {
             let ty = expr
                 .child_by_field_name("type")
@@ -18,16 +22,19 @@ pub(super) fn extract_receiver(
             let mut chain = Vec::new();
             let mut cur = expr;
             while cur.kind() == "member_access_expression" {
-                if let Some(n) = cur.child_by_field_name("name") {
-                    chain.push(clean_ident(&source[n.byte_range()]));
+                if let Some(name) = cur
+                    .child_by_field_name("name")
+                    .and_then(|n| callable_ident_name(n, source))
+                {
+                    chain.push(name);
                 }
                 let Some(next) = cur.child_by_field_name("expression") else {
                     break;
                 };
                 cur = next;
             }
-            if cur.kind() == "identifier" {
-                chain.push(clean_ident(&source[cur.byte_range()]));
+            if let Some(name) = callable_ident_name(cur, source) {
+                chain.push(name);
             } else if matches!(cur.kind(), "this" | "this_expression") {
                 chain.reverse();
                 return (chain, None, true);

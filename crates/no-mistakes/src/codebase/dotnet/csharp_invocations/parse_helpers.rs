@@ -5,6 +5,25 @@ pub(super) fn clean_ident(raw: &str) -> String {
     raw.trim().trim_start_matches('@').to_string()
 }
 
+pub(super) fn callable_ident_name(node: Node<'_>, source: &str) -> Option<String> {
+    match node.kind() {
+        "identifier" => {
+            let name = clean_ident(&source[node.byte_range()]);
+            (!name.is_empty()).then_some(name)
+        }
+        "generic_name" => {
+            let mut cursor = node.walk();
+            let found = node
+                .named_children(&mut cursor)
+                .find(|c| c.kind() == "identifier")
+                .map(|c| clean_ident(&source[c.byte_range()]))
+                .filter(|s| !s.is_empty());
+            found
+        }
+        _ => None,
+    }
+}
+
 pub(super) fn qualified_type_name(node: Node<'_>, source: &str) -> Option<String> {
     match node.kind() {
         "identifier" => {

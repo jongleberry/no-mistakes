@@ -76,6 +76,52 @@ fn rust_native_invocations_preserve_identities_shadowing_and_syntax_gaps() {
 
     assert!(sites_in_caller(&graph, &lib, "non_call_references").is_empty());
 
+    let let_init = sites_in_caller(&graph, &lib, "let_init_same_name");
+    assert_eq!(let_init.len(), 2);
+    assert!(matches!(
+        &let_init[0].target,
+        ResolvedCallTarget::ModuleExport { repository_target: Some((f, s)), .. }
+            if f == &risky && s == "run"
+    ));
+    assert!(has_call_edge(&graph, &lib, "let_init_same_name", &risky, "run"));
+    assert_eq!(let_init[1].target, ResolvedCallTarget::Unknown);
+    assert!(!has_call_edge(&graph, &lib, "let_init_same_name", &safe, "run"));
+
+    let builders = sites_in_caller(&graph, &lib, "builder_and_result_receivers");
+    assert!(builders.iter().any(|s| matches!(
+        &s.target,
+        ResolvedCallTarget::ModuleExport { repository_target: Some((f, sc)), .. }
+            if f == &safe && sc == "ClientBuilder::send"
+    )));
+    assert!(has_call_edge(
+        &graph,
+        &lib,
+        "builder_and_result_receivers",
+        &safe,
+        "ClientBuilder::send"
+    ));
+    assert!(!has_call_edge(
+        &graph,
+        &lib,
+        "builder_and_result_receivers",
+        &safe,
+        "Client::send"
+    ));
+    assert!(!has_call_edge(
+        &graph,
+        &lib,
+        "builder_and_result_receivers",
+        &risky,
+        "Client::send"
+    ));
+    for callee in ["unknown_builder.send", "wrapped.send", "unwrapped.send"] {
+        let site = builders
+            .iter()
+            .find(|s| s.source_callee == callee)
+            .expect("receiver call site");
+        assert_eq!(site.target, ResolvedCallTarget::Unknown);
+    }
+
     assert!(!graph.native_syntax_gaps(&gaps).is_empty());
     let healthy = sites_in_caller(&graph, &gaps, "healthy_after_broken");
     assert_eq!(healthy.len(), 1);

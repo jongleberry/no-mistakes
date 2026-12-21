@@ -89,29 +89,36 @@ impl RustCallIndex<'_> {
             }
             RustCallKind::Method {
                 receiver_ident,
-                receiver_type_path,
+                receiver_type,
                 is_self,
                 method,
             } => {
-                let type_segs = if *is_self {
-                    inv.impl_type
+                if *is_self {
+                    let Some(mut segs) = inv
+                        .impl_type
                         .as_deref()
-                        .map(|t| t.split("::").map(str::to_string).collect())
-                } else if let Some(ident) = receiver_ident.as_deref() {
-                    lookup_local(parsed, inv.block_id, ident, inv.start_byte).and_then(|b| match &b
-                        .kind
-                    {
-                        RustLocalKind::Value { type_path } => type_path.clone(),
-                        RustLocalKind::LocalFn { .. } => None,
-                    })
+                        .map(|t| t.split("::").map(str::to_string).collect::<Vec<_>>())
+                    else {
+                        return (ResolvedCallTarget::Unknown, None);
+                    };
+                    segs.push(method.clone());
+                    return self.resolve_path(file, &inv.mod_path, inv.block_id, &segs, false, 16);
+                }
+                let (type_ref, lookup_block) = if let Some(ident) = receiver_ident.as_deref() {
+                    let Some(binding) = lookup_local(parsed, inv.block_id, ident, inv.start_byte)
+                    else {
+                        return (ResolvedCallTarget::Unknown, None);
+                    };
+                    match &binding.kind {
+                        RustLocalKind::Value { type_ref: Some(tr) } => (tr, binding.block_id),
+                        _ => return (ResolvedCallTarget::Unknown, None),
+                    }
+                } else if let Some(tr) = receiver_type.as_ref() {
+                    (tr, inv.block_id)
                 } else {
-                    receiver_type_path.clone()
-                };
-                let Some(mut segs) = type_segs else {
                     return (ResolvedCallTarget::Unknown, None);
                 };
-                segs.push(method.clone());
-                self.resolve_path(file, &inv.mod_path, inv.block_id, &segs, false, 16)
+                self.resolve_method_on_type_ref(file, &inv.mod_path, lookup_block, type_ref, method)
             }
         }
     }

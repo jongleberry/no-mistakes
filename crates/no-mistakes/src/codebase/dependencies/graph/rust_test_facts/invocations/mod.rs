@@ -16,6 +16,7 @@ mod parse_scope;
 mod parse_use;
 mod resolve;
 mod resolve_helpers;
+mod resolve_methods;
 mod resolve_paths;
 mod types;
 

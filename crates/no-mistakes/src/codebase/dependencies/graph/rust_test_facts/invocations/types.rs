@@ -6,6 +6,7 @@ pub(crate) struct RustCallableDecl {
     pub owner_type: Option<String>,
     pub name: String,
     pub canonical_scope: String,
+    pub return_type: Option<Vec<String>>,
     pub block_id: usize,
     pub start_byte: usize,
 }
@@ -21,10 +22,21 @@ pub(crate) struct RustUseBinding {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum RustTypeRef {
+    /// Directly proven type path (type annotation, parameter type, or struct literal).
+    Path(Vec<String>),
+    /// Return type of a path call expression, resolved via the callee's declared return type.
+    CallReturn {
+        segments: Vec<String>,
+        absolute: bool,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum RustLocalKind {
     /// Local value binding (variable, parameter, closure parameter) with optional
-    /// proven receiver type path (e.g. `["SafeClient"]` or `["api", "Client"]`).
-    Value { type_path: Option<Vec<String>> },
+    /// proven receiver type provenance.
+    Value { type_ref: Option<RustTypeRef> },
     /// Nested local function declaration with canonical scope in this file.
     LocalFn { canonical_scope: String },
 }
@@ -45,7 +57,7 @@ pub(crate) enum RustCallKind {
     },
     Method {
         receiver_ident: Option<String>,
-        receiver_type_path: Option<Vec<String>>,
+        receiver_type: Option<RustTypeRef>,
         is_self: bool,
         method: String,
     },

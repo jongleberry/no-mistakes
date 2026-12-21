@@ -5,6 +5,10 @@ impl Client {
         Client
     }
 
+    pub fn builder() -> ExternalBuilder {
+        unimplemented!()
+    }
+
     pub fn send(&self) {}
 }
 

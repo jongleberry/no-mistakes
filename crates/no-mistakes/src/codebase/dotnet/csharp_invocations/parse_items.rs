@@ -1,5 +1,5 @@
 use super::parse::WalkCtx;
-use super::parse_helpers::{clean_ident, qualified_type_name, record_parameters};
+use super::parse_helpers::{callable_ident_name, clean_ident, qualified_type_name, record_parameters};
 use super::parse_receiver::extract_receiver;
 use super::types::{
     CSharpCallKind, CSharpCallableDecl, CSharpInvocation, CSharpLocalBinding, CSharpLocalKind,
@@ -71,14 +71,19 @@ impl WalkCtx<'_> {
         };
         let source_callee = self.source[func.byte_range()].trim().to_string();
         let kind = match func.kind() {
-            "identifier" => CSharpCallKind::Bare {
-                name: clean_ident(&source_callee),
-            },
+            "identifier" | "generic_name" => {
+                let Some(name) = callable_ident_name(func, self.source) else {
+                    return;
+                };
+                CSharpCallKind::Bare { name }
+            }
             "member_access_expression" => {
                 let Some(name_node) = func.child_by_field_name("name") else {
                     return;
                 };
-                let member = clean_ident(&self.source[name_node.byte_range()]);
+                let Some(member) = callable_ident_name(name_node, self.source) else {
+                    return;
+                };
                 let Some(expr) = func.child_by_field_name("expression") else {
                     return;
                 };

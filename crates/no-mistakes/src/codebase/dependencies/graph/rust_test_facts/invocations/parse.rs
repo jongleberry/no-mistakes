@@ -175,15 +175,15 @@ impl WalkCtx<'_> {
                 declared_at: node.start_byte(),
             });
         }
+        let return_type = node
+            .child_by_field_name("return_type")
+            .and_then(|t| extract_type_path(t, self.source));
         self.out.decls.push(RustCallableDecl {
             mod_path: self.mod_path.clone(),
-            owner_type: self
-                .caller_scope
-                .is_none()
-                .then(|| self.impl_type.clone())
-                .flatten(),
+            owner_type: self.caller_scope.is_none().then(|| self.impl_type.clone()).flatten(),
             name,
             canonical_scope: scope.clone(),
+            return_type,
             block_id: self.block_id,
             start_byte: node.start_byte(),
         });

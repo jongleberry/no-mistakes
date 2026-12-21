@@ -75,3 +75,22 @@ pub fn non_call_references() {
     let _alias_ref = risky_alias;
     let _method_ref = risky_api::Client::send;
 }
+
+pub fn let_init_same_name() {
+    let risky_alias = risky_alias();
+    let _ = risky_alias;
+    let safe_run: fn() = || {};
+    safe_run();
+}
+
+pub fn builder_and_result_receivers() -> Result<(), ()> {
+    let safe_builder = safe_api::Client::builder();
+    safe_builder.send();
+    let unknown_builder = risky_api::Client::builder();
+    unknown_builder.send();
+    let wrapped = safe_api::Client::try_new();
+    wrapped.send();
+    let unwrapped = safe_api::Client::try_new()?;
+    unwrapped.send();
+    Ok(())
+}

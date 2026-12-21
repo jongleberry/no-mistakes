@@ -45,3 +45,18 @@ fn argument_predicates_report_live_calls_and_keep_fixture_launches_allowed() {
     let report: Value = serde_json::from_slice(&allowed.stdout).unwrap();
     assert_eq!(report["rules"], serde_json::json!([]));
 }
+
+#[test]
+fn forbidden_calls_spread_prefix_check_json_snapshot() {
+    let root =
+        crate::check_json_snapshot::rules_path("forbidden-calls", "argument-predicates", "fixture");
+    let report = crate::check_json_snapshot::assert_saved_fixture_report(
+        "forbidden_calls_spread_prefix",
+        &[("configured", root.clone(), root.join("spread.yml"))],
+        &[],
+        &[],
+    );
+    let findings = report["configured"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0]["line"], 1);
+}

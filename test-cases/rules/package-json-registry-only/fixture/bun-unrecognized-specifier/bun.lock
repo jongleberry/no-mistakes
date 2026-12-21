@@ -1,0 +1,7 @@
+{
+  "lockfileVersion": 1,
+  "workspaces": { "": { "name": "@acme/bun-unrecognized" } },
+  "packages": {
+    "dep": ["garbage"],
+  },
+}

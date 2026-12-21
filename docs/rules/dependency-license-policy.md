@@ -2,10 +2,14 @@
 
 ## Why and when
 
-Evaluates a local `pnpm licenses list --json` report against denied SPDX
+Evaluates a local dependency license report (`pnpm licenses list --json`,
+`npm query ':not(:root)'`, `yarn licenses list --json`, or CycloneDX JSON from
+`npm sbom`, `@cyclonedx/yarn-plugin-cyclonedx`, or `syft`) against denied SPDX
 license IDs and prefixes, caller-supplied license aliases, and reasoned
-exceptions, with no network lookups. Enable it when repositories must enforce
-dependency license policies in CI without maintaining bespoke audit scripts.
+exceptions, with no network lookups. Lockfiles alone cannot establish license
+metadata, so select an explicit report format adapter via `inputFormat`. Enable
+it when repositories must enforce dependency license policies in CI without
+maintaining bespoke audit scripts.
 
 ## What it catches
 

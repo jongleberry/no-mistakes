@@ -1,0 +1,443 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "cyclonedx_fail": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "bom.json",
+          "line": 1,
+          "message": "bom.json:1: package `empty-licenses@1.0.0` has unknown or blank license `<empty>`; map it in `licenseAliases` or add a reasoned entry in `exceptions`.",
+          "rule": "dependency-license-policy",
+          "sourceLine": "{",
+          "target": "empty-licenses"
+        },
+        {
+          "file": "bom.json",
+          "line": 1,
+          "message": "bom.json:1: package `gpl-lib@1.0.0` uses denied license expression `GPL-3.0-only` (denied: GPL-3.0-only); replace the dependency or add a reasoned entry in `exceptions`.",
+          "rule": "dependency-license-policy",
+          "sourceLine": "{",
+          "target": "gpl-lib"
+        },
+        {
+          "file": "bom.json",
+          "line": 1,
+          "message": "bom.json:1: package `multi-and-denied@1.0.0` uses denied license expression `MIT AND GPL-2.0-only` (denied: GPL-2.0-only); replace the dependency or add a reasoned entry in `exceptions`.",
+          "rule": "dependency-license-policy",
+          "sourceLine": "{",
+          "target": "multi-and-denied"
+        },
+        {
+          "file": "bom.json",
+          "line": 1,
+          "message": "bom.json:1: package `no-licenses-field@1.0.0` has unknown or blank license `<empty>`; map it in `licenseAliases` or add a reasoned entry in `exceptions`.",
+          "rule": "dependency-license-policy",
+          "sourceLine": "{",
+          "target": "no-licenses-field"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "dependency-license-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "cyclonedx_lockfile_advise": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "bom.json",
+          "line": 1,
+          "message": "bom.json:1: could not parse CycloneDX JSON (missing or mismatched `bomFormat: \"CycloneDX\"`); lockfiles do not contain license metadata.",
+          "rule": "dependency-license-policy",
+          "sourceLine": "{ \"lockfileVersion\": 1, \"packages\": {} }",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "dependency-license-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "cyclonedx_mixed_unknown_fail": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "bom.json",
+          "line": 1,
+          "message": "bom.json:1: package `mixed-blank-name@1.1.0` has unknown or blank license `<empty>`; map it in `licenseAliases` or add a reasoned entry in `exceptions`.",
+          "rule": "dependency-license-policy",
+          "sourceLine": "{",
+          "target": "mixed-blank-name"
+        },
+        {
+          "file": "bom.json",
+          "line": 1,
+          "message": "bom.json:1: package `mixed-denied-and-empty@1.2.0` has unknown or blank license `<empty>`; map it in `licenseAliases` or add a reasoned entry in `exceptions`.",
+          "rule": "dependency-license-policy",
+          "sourceLine": "{",
+          "target": "mixed-denied-and-empty"
+        },
+        {
+          "file": "bom.json",
+          "line": 1,
+          "message": "bom.json:1: package `mixed-denied-and-empty@1.2.0` uses denied license expression `GPL-3.0-only` (denied: GPL-3.0-only); replace the dependency or add a reasoned entry in `exceptions`.",
+          "rule": "dependency-license-policy",
+          "sourceLine": "{",
+          "target": "mixed-denied-and-empty"
+        },
+        {
+          "file": "bom.json",
+          "line": 1,
+          "message": "bom.json:1: package `mixed-empty-obj@1.0.0` has unknown or blank license `<empty>`; map it in `licenseAliases` or add a reasoned entry in `exceptions`.",
+          "rule": "dependency-license-policy",
+          "sourceLine": "{",
+          "target": "mixed-empty-obj"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "dependency-license-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "cyclonedx_nested_fail": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "bom.json",
+          "line": 1,
+          "message": "bom.json:1: package `@acme/nested-gpl@1.2.0` uses denied license expression `GPL-3.0-only` (denied: GPL-3.0-only); replace the dependency or add a reasoned entry in `exceptions`.",
+          "rule": "dependency-license-policy",
+          "sourceLine": "{",
+          "target": "@acme/nested-gpl"
+        },
+        {
+          "file": "bom.json",
+          "line": 1,
+          "message": "bom.json:1: package `deep-missing-license@0.1.0` has unknown or blank license `<empty>`; map it in `licenseAliases` or add a reasoned entry in `exceptions`.",
+          "rule": "dependency-license-policy",
+          "sourceLine": "{",
+          "target": "deep-missing-license"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "dependency-license-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "cyclonedx_pass": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "npm_query_error_advise": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "licenses.json",
+          "line": 1,
+          "message": "licenses.json:1: could not parse npm query JSON (expected a JSON array); lockfiles do not contain license metadata — generate with `npm query ':not(:root)' > licenses.json`.",
+          "rule": "dependency-license-policy",
+          "sourceLine": "{ \"name\": \"@acme/lockfile\", \"lockfileVersion\": 3, \"packages\": {} }",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "dependency-license-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "npm_query_fail": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "licenses.json",
+          "line": 1,
+          "message": "licenses.json:1: package `blank-license@1.3.0` has unknown or blank license `<empty>`; map it in `licenseAliases` or add a reasoned entry in `exceptions`.",
+          "rule": "dependency-license-policy",
+          "sourceLine": "[",
+          "target": "blank-license"
+        },
+        {
+          "file": "licenses.json",
+          "line": 1,
+          "message": "licenses.json:1: package `gpl-dep@2.0.0` uses denied license expression `GPL-3.0-only` (denied: GPL-3.0-only); replace the dependency or add a reasoned entry in `exceptions`.",
+          "rule": "dependency-license-policy",
+          "sourceLine": "[",
+          "target": "gpl-dep"
+        },
+        {
+          "file": "licenses.json",
+          "line": 1,
+          "message": "licenses.json:1: package `legacy-gpl@1.4.0` uses denied license expression `GPL-2.0-only` (denied: GPL-2.0-only); replace the dependency or add a reasoned entry in `exceptions`.",
+          "rule": "dependency-license-policy",
+          "sourceLine": "[",
+          "target": "legacy-gpl"
+        },
+        {
+          "file": "licenses.json",
+          "line": 1,
+          "message": "licenses.json:1: package `missing-license@1.1.0` has unknown or blank license `<empty>`; map it in `licenseAliases` or add a reasoned entry in `exceptions`.",
+          "rule": "dependency-license-policy",
+          "sourceLine": "[",
+          "target": "missing-license"
+        },
+        {
+          "file": "licenses.json",
+          "line": 1,
+          "message": "licenses.json:1: package `null-license@1.2.0` has unknown or blank license `<empty>`; map it in `licenseAliases` or add a reasoned entry in `exceptions`.",
+          "rule": "dependency-license-policy",
+          "sourceLine": "[",
+          "target": "null-license"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "dependency-license-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "npm_query_mixed_unknown_fail": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "licenses.json",
+          "line": 1,
+          "message": "licenses.json:1: package `legacy-empty-list@1.1.0` has unknown or blank license `<empty>`; map it in `licenseAliases` or add a reasoned entry in `exceptions`.",
+          "rule": "dependency-license-policy",
+          "sourceLine": "[",
+          "target": "legacy-empty-list"
+        },
+        {
+          "file": "licenses.json",
+          "line": 1,
+          "message": "licenses.json:1: package `legacy-mixed-unknown@1.0.0` has unknown or blank license `<empty>`; map it in `licenseAliases` or add a reasoned entry in `exceptions`.",
+          "rule": "dependency-license-policy",
+          "sourceLine": "[",
+          "target": "legacy-mixed-unknown"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "dependency-license-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "npm_query_pass": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "yarn_table_error_advise": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "licenses.ndjson",
+          "line": 1,
+          "message": "licenses.ndjson:1: Yarn licenses report contains error: Command failed.",
+          "rule": "dependency-license-policy",
+          "sourceLine": "{\"type\":\"error\",\"data\":\"Command failed.\"}",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "dependency-license-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "yarn_table_fail": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "licenses.ndjson",
+          "line": 1,
+          "message": "licenses.ndjson:1: package `@acme/mystery@1.1.0` has unknown or blank license `Unknown`; map it in `licenseAliases` or add a reasoned entry in `exceptions`.",
+          "rule": "dependency-license-policy",
+          "sourceLine": "{\"type\":\"info\",\"data\":\"Listing licenses\"}",
+          "target": "@acme/mystery"
+        },
+        {
+          "file": "licenses.ndjson",
+          "line": 1,
+          "message": "licenses.ndjson:1: package `blank-dep@1.2.0` has unknown or blank license `<empty>`; map it in `licenseAliases` or add a reasoned entry in `exceptions`.",
+          "rule": "dependency-license-policy",
+          "sourceLine": "{\"type\":\"info\",\"data\":\"Listing licenses\"}",
+          "target": "blank-dep"
+        },
+        {
+          "file": "licenses.ndjson",
+          "line": 1,
+          "message": "licenses.ndjson:1: package `gpl-dep@2.0.0` uses denied license expression `GPL-3.0-only` (denied: GPL-3.0-only); replace the dependency or add a reasoned entry in `exceptions`.",
+          "rule": "dependency-license-policy",
+          "sourceLine": "{\"type\":\"info\",\"data\":\"Listing licenses\"}",
+          "target": "gpl-dep"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "dependency-license-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "yarn_table_missing_name": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "licenses.ndjson",
+          "line": 2,
+          "message": "licenses.ndjson:2: could not parse Yarn licenses NDJSON (row 0 has no package name).",
+          "rule": "dependency-license-policy",
+          "sourceLine": "{\"type\":\"table\",\"data\":{\"head\":[\"name\",\"license\"],\"body\":[[\"\",\"GPL-3.0-only\"]]}}",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "dependency-license-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "yarn_table_pass": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

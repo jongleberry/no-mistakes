@@ -122,6 +122,7 @@
   "DependencyBoundOptions",
   "DependencyFile",
   "DependencyLicenseException",
+  "DependencyLicenseInputFormat",
   "DependencyLicensePolicyOptions",
   "DependencyResult",
   "DiagnosticArguments",

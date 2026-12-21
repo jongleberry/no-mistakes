@@ -1,7 +1,7 @@
 use super::js_resolution::{classify_reference, split_package_specifier};
 use super::{ResolutionKind, ResolvedPackage};
 
-mod classic;
+pub(in crate::lockfile) mod classic;
 use classic::parse_classic_inner;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

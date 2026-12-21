@@ -151,7 +151,9 @@ pub(super) fn collect_var_decl_bindings(node: Node<'_>, source: &str, bindings: 
                 && init.is_some_and(|call| {
                     call.kind() == "invocation_expression"
                         && call.child_by_field_name("function").is_some_and(|f| {
+                            // CreateClient on an unrelated factory was already classified above.
                             matches!(f.kind(), "identifier" | "member_access_expression")
+                                && text(f.child_by_field_name("name"), source) != Some("CreateClient")
                         })
                 })
             {

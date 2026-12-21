@@ -6,10 +6,7 @@ mod bindings;
 #[path = "csharp_helpers.rs"]
 mod helpers;
 
-use bindings::{
-    collect_declared_bindings, classify_typed, collect_var_decl_bindings,
-    Bindings,
-};
+use bindings::{collect_declared_bindings, classify_typed, collect_var_decl_bindings, Bindings};
 use helpers::{
     collect_file_context, has_aspnet_controller_identity, is_http_route_attribute, is_router_expr,
     is_short_type, is_this_member, text, FileContext,
@@ -141,7 +138,9 @@ fn is_http_client_call(node: Node<'_>, source: &str, bindings: &Bindings, state:
         && func
             .child_by_field_name("expression")
             .is_some_and(|r| {
-                if unknown_client(r, source, bindings) {
+                if unknown_client(r, source, bindings)
+                    || text(Some(r), source).is_some_and(|n| bindings.visible.unresolved_calls.contains(n))
+                {
                     state.unresolved.get_or_insert_with(|| format!("unresolved C# HTTP client at line {}", r.start_position().row + 1));
                 }
                 is_http_client_receiver(r, source, bindings)
@@ -176,11 +175,23 @@ fn collect_minimal_route(node: Node<'_>, source: &str, bindings: &Bindings, stat
     };
     if is_router_expr(recv, source, bindings) {
         state.has_route = true;
-    } else if let Some(name) = text(Some(recv), source).filter(|n| bindings.visible.unresolved_calls.contains(*n)) {
+    } else if let Some(name) = text(Some(recv), source).filter(|n| {
+        bindings.visible.unresolved_calls.contains(*n) || has_router_ancestor(recv, source, bindings)
+    }) {
         state.unresolved.get_or_insert_with(|| {
             format!("unresolved C# route receiver '{name}' at line {}", recv.start_position().row + 1)
         });
     }
+}
+
+fn has_router_ancestor(node: Node<'_>, source: &str, bindings: &Bindings) -> bool {
+    let parent = match node.kind() {
+        "invocation_expression" => node.child_by_field_name("function"),
+        "member_access_expression" => node.child_by_field_name("expression"),
+        "parenthesized_expression" => node.named_child(0),
+        _ => None,
+    };
+    parent.is_some_and(|r| is_router_expr(r, source, bindings) || has_router_ancestor(r, source, bindings))
 }
 
 #[path = "csharp_lambda.rs"]

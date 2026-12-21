@@ -153,4 +153,12 @@ fn static_fallback_handles_wildcards_sdk_imports_and_unresolvable_paths() {
         .skipped_imports
         .iter()
         .any(|msg| msg.contains("$(UnknownDir)/deps.props") && msg.contains("MSBuild path")));
+    assert_eq!(
+        super::split_nonempty("A; B ; ").collect::<Vec<_>>(),
+        vec!["A", "B"]
+    );
+    assert_eq!(
+        super::resolve_ref_path(&root, &root, "$(MSBuildProjectDirectory)/Core/Core.csproj"),
+        Some(root.join("Core/Core.csproj"))
+    );
 }

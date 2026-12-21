@@ -519,6 +519,10 @@ machine:
   and commit and push early so a crash loses no work.
 - Delete throwaway target directories as soon as they are no longer needed.
 
+To limit cache growth at the cost of slower rebuilds for [three crates](.cargo/low-disk.toml),
+use `cargo --config .cargo/low-disk.toml <command>` from the repository root or add
+`include = ["low-disk.toml"]` at the top of `.cargo/config.toml` for this checkout.
+
 The pre-push hook compares the pushed branch with the destination's `main`.
 It runs Clippy on affected Cargo packages and their reverse dependencies
 using the same workspace graph as CI test selection. Any file inside a

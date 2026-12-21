@@ -1,0 +1,12 @@
+# Opt in with cargo --config .cargo/low-disk.toml <command> or add
+# include = ["low-disk.toml"] at the top of your local .cargo/config.toml.
+# These crates trade slower rebuilds for less cache growth. Existing files remain.
+
+[profile.dev.package.no-mistakes-postgres-sql]
+incremental = false
+
+[profile.dev.package.no-mistakes-postgres-engine]
+incremental = false
+
+[profile.dev.package.no-mistakes-ts-facts]
+incremental = false

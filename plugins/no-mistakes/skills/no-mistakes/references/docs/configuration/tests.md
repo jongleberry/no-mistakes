@@ -514,11 +514,22 @@ tests:
     packages:
       - clients/android
       - clients/core
+    toolchainVersion: "6.0"
     baseCommands:
       clients/android:
         - /opt/swift-6.3/usr/bin/swift
         - test
 ```
+
+`tests.swift.toolchainVersion` is an optional Swift toolchain version string
+(`MAJOR`, `MAJOR.MINOR`, or `MAJOR.MINOR.PATCH`, such as `"6"`, `"6.0"`, or
+`"5.10.1"`). When set, SwiftPM manifest discovery selects the same manifest
+SwiftPM loads, checking `Package@swift-M.m.p.swift`, `Package@swift-M.m.swift`,
+`Package@swift-M.swift`, and finally `Package.swift`. Invalid version strings
+fail configuration loading. When omitted, `Package.swift` is preferred when
+present, falling back to the highest-versioned `Package@swift-*.swift` for
+graph/test discovery, while `swift-no-unguarded-darwin-import` routes packages
+with version-specific manifests through `options.unanalyzable`.
 
 Use `tests.swift.projects` when a package needs named include/exclude policies.
 Project aliases affect discovery, while runnable Swift filters remain SwiftPM

@@ -2,7 +2,6 @@ use regex::Regex;
 use std::collections::HashSet;
 use std::sync::OnceLock;
 
-static IMPORT: OnceLock<Regex> = OnceLock::new();
 static DECLARATION: OnceLock<Regex> = OnceLock::new();
 static FUNCTION: OnceLock<Regex> = OnceLock::new();
 static PROPERTY: OnceLock<Regex> = OnceLock::new();
@@ -11,15 +10,6 @@ static MACRO_REF: OnceLock<Regex> = OnceLock::new();
 static CALL_REF: OnceLock<Regex> = OnceLock::new();
 static INTERPOLATION: OnceLock<Regex> = OnceLock::new();
 static REFERENCE_KEYWORDS: OnceLock<HashSet<&'static str>> = OnceLock::new();
-
-pub(super) fn swift_import_regex() -> &'static Regex {
-    IMPORT.get_or_init(|| {
-        Regex::new(
-            r"(?m)(?:^|;)\s*(?:(?:@[A-Za-z_][A-Za-z0-9_]*(?:\([^)]*\))?|\b(?:public|package|internal|private|fileprivate)\b)\s+)*import\s+(?:(?:typealias|struct|class|enum|protocol|let|var|func)\s+)?(`?[_\p{XID_Start}][_\p{XID_Continue}]*`?)(?:[\s.;]|$)",
-        )
-        .expect("valid import regex")
-    })
-}
 
 pub(super) fn swift_declaration_regex() -> &'static Regex {
     DECLARATION.get_or_init(|| {

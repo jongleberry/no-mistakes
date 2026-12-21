@@ -76,10 +76,11 @@ pub(super) fn merge_swift_routes(
     let dataset = prepared.session.dataset(&prepared.root);
     let all_files = dataset.paths_for(&prepared.root);
     let sources = dataset.sources_for(&prepared.root);
-    let collected = crate::codebase::swift::collect_swift_facts_with_sources(
+    let collected = crate::codebase::swift::collect_swift_facts_with_toolchain(
         &prepared.root,
         &all_files,
         &config.tests.swift.packages,
+        config.tests.swift.toolchain_version.as_deref(),
         Some(&sources),
     );
     let test_filter = prepared.session.test_file_filter(&prepared.root, config);

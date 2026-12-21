@@ -1,0 +1,9 @@
+version: 2
+tests:
+  swift:
+    packages:
+      - .
+    toolchainVersion: "5.10"
+rules:
+  - rule: swift-no-unguarded-darwin-import
+    scope: repository

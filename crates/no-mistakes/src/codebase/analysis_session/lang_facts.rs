@@ -105,11 +105,12 @@ impl AnalysisSession {
         root: &Path,
         files: &Arc<Vec<PathBuf>>,
         packages: &[String],
+        toolchain_version: Option<&str>,
         sources: &Arc<SourceStore>,
     ) -> Arc<crate::codebase::swift::SwiftFactMap> {
         self.lang_facts
             .native
-            .swift(self, root, files, packages, sources)
+            .swift(self, root, files, packages, toolchain_version, sources)
     }
 
     pub(crate) fn dotnet_facts(

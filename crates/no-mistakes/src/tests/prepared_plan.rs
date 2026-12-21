@@ -138,7 +138,8 @@ pub(crate) struct PreparedTestPlanRequest {
     seed_inventory: scope::SeedInventory,
     graph_plan: GraphBuildPlan,
     prepared_graph_config: PreparedGraphConfig,
-    pub(super) prepared_test_projects: Arc<no_mistakes::codebase::test_discovery::PreparedTestProjects>,
+    pub(super) prepared_test_projects:
+        Arc<no_mistakes::codebase::test_discovery::PreparedTestProjects>,
     test_filter: no_mistakes::codebase::test_filter::TestFileFilter,
     graph: OnceLock<std::result::Result<closure::PreparedGraph, String>>,
     discovered_tests: Mutex<HashMap<TestFramework, std::result::Result<DiscoveredTests, String>>>,

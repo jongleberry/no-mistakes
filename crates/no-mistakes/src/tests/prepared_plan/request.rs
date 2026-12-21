@@ -132,13 +132,13 @@ impl PreparedTestPlanRequest {
         deleted: impl IntoIterator<Item = PathBuf>,
     ) -> Result<BTreeMap<PathBuf, BTreeSet<PathBuf>>> {
         let prepared = self.prepared_graph()?;
-        let deleted: BTreeSet<_> = deleted
-            .into_iter()
-            .map(|path| normalize_path(&path))
-            .collect();
+        let deleted = deleted.into_iter().map(|p| normalize_path(&p)).collect();
         let resolver =
             ScopedImportResolver::from_visible(&self.tsconfig_catalog, &prepared.graph_files);
-        let mut importers: BTreeMap<PathBuf, BTreeSet<PathBuf>> = BTreeMap::new();
+        let mut importers = BTreeMap::new();
+        prepared
+            .graph
+            .deleted_jest_importers(&deleted, &mut importers);
         for (importer, imports) in prepared.graph.local_import_resolutions() {
             resolver.visit_candidates_before_targets(
                 importer,
@@ -155,7 +155,6 @@ impl PreparedTestPlanRequest {
                 },
             );
         }
-        prepared.graph.deleted_jest_importers(&deleted, &mut importers);
         Ok(importers)
     }
     pub(crate) fn graph_build_count(&self) -> usize {

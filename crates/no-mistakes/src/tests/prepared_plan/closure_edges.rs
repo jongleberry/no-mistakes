@@ -21,7 +21,9 @@ pub(super) fn frontier_facts_complete(frontier: &[PathBuf], facts: &dyn TsFactLo
     })
 }
 
-use crate::integration_tests::test_config::jest::mapper::{CompiledModuleNameMapping, apply_compiled_mapper, resolve_path_with_extensions};
+use crate::integration_tests::test_config::jest::mapper::{
+    apply_compiled_mapper, resolve_path_with_extensions, CompiledModuleNameMapping,
+};
 
 pub(super) struct ClosureScope<'a> {
     pub(super) jest: Vec<Vec<CompiledModuleNameMapping>>,
@@ -122,9 +124,13 @@ pub(super) fn extract_resolved_targets(
             return;
         }
         targets.extend(jest.iter().filter_map(|mapper| {
-            apply_compiled_mapper(mapper, &imp.specifier).into_iter().find_map(|mapped| {
-                resolve_path_with_extensions(Path::new(&mapped), |p| lookup.visible_path(p).is_some())
-            })
+            apply_compiled_mapper(mapper, &imp.specifier)
+                .into_iter()
+                .find_map(|mapped| {
+                    resolve_path_with_extensions(Path::new(&mapped), |p| {
+                        lookup.visible_path(p).is_some()
+                    })
+                })
         }));
         let classification =
             resolver.classify_import(&imp.specifier, path, workspace, lookup, imp.kind);

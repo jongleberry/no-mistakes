@@ -21,7 +21,9 @@ pub(in crate::integration_tests) fn record_unresolved_jest_config(path: &Path, l
 }
 pub(crate) fn take_jest_gaps() -> BTreeMap<PathBuf, u32> {
     REQUEST_CACHES.with(|caches| {
-        std::mem::take(&mut caches.borrow_mut().last_mut().expect("runner discovery owns a request cache").jest_gaps)
+        let mut caches = caches.borrow_mut();
+        let cache = caches.last_mut().expect("missing runner cache");
+        std::mem::take(&mut cache.jest_gaps)
     })
 }
 pub(in crate::integration_tests) use playwright_projects::record_unresolved_projects;

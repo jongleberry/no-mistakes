@@ -17,7 +17,8 @@ mod tests;
 mod tests_access;
 pub(in crate::integration_tests) use cache::{cached_sources, read_request_source, with_program};
 pub(in crate::integration_tests) use cache::{
-    record_plain_config, record_unresolved_jest_config, record_unresolved_projects, record_unresolved_vitest_projects,
+    record_plain_config, record_unresolved_jest_config, record_unresolved_projects,
+    record_unresolved_vitest_projects,
 };
 pub(crate) use cache::{
     take_jest_gaps, take_unresolved_projects, take_unresolved_vitest_projects, with_request_sources,

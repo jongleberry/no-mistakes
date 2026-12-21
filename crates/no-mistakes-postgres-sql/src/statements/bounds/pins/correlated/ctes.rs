@@ -41,15 +41,20 @@ impl Scan {
                     self.ctes.insert(name, columns);
                 } else {
                     // Identity is local to this borrowed AST traversal; it never affects output order.
-                    self.pending_ctes
-                        .insert(cte.query.as_ref() as *const Query as usize, (name, columns));
+                    self.pending_ctes.insert(
+                        std::ptr::from_ref::<Query>(cte.query.as_ref()) as usize,
+                        (name, columns),
+                    );
                 }
             }
         }
     }
 
     pub(super) fn complete_cte(&mut self, query: &Query) {
-        if let Some((name, columns)) = self.pending_ctes.remove(&(query as *const Query as usize)) {
+        if let Some((name, columns)) = self
+            .pending_ctes
+            .remove(&(std::ptr::from_ref::<Query>(query) as usize))
+        {
             self.ctes.insert(name, columns);
         }
     }

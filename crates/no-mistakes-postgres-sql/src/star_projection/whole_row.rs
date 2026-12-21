@@ -74,7 +74,7 @@ impl WholeRowUses {
         !self.all
             && !self
                 .natural_operands
-                .contains(&(factor as *const TableFactor))
+                .contains(&std::ptr::from_ref::<TableFactor>(factor))
             && name.is_none_or(|name| !self.names.contains(name) && !self.bare.contains(name))
     }
 
@@ -85,7 +85,7 @@ impl WholeRowUses {
             && !self.names.contains(name)
             && !self
                 .natural_operands
-                .contains(&(factor as *const TableFactor))
+                .contains(&std::ptr::from_ref::<TableFactor>(factor))
             && match factor {
                 TableFactor::Derived { alias, .. } | TableFactor::Table { alias, .. } => {
                     alias.as_ref().is_none_or(|a| a.columns.is_empty())
@@ -156,7 +156,7 @@ impl Visitor for WholeRowUses {
     fn pre_visit_expr(&mut self, expr: &Expr) -> ControlFlow<()> {
         match expr {
             Expr::Identifier(name) => {
-                if !self.field_roots.contains(&(expr as *const Expr)) {
+                if !self.field_roots.contains(&std::ptr::from_ref::<Expr>(expr)) {
                     if self.depth == 0 {
                         self.bare.insert(ident_key(name));
                     } else {

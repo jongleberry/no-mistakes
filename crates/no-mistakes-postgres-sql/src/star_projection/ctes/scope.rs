@@ -31,7 +31,7 @@ impl Scope {
             }
         }
         self.definitions
-            .get(&(query as *const Query))
+            .get(&std::ptr::from_ref::<Query>(query))
             .map(|definition| definition.id)
     }
 
@@ -44,7 +44,7 @@ impl Scope {
                 }
             }
         }
-        let definition = self.definitions.get(&(query as *const Query))?;
+        let definition = self.definitions.get(&std::ptr::from_ref::<Query>(query))?;
         // A nonrecursive CTE becomes visible only after visiting its definition.
         self.visible
             .entry(definition.name.clone())
@@ -84,6 +84,6 @@ impl Scope {
     }
 
     pub(super) fn definition(&self, query: &Query) -> &Definition {
-        &self.definitions[&(query as *const Query)]
+        &self.definitions[&std::ptr::from_ref::<Query>(query)]
     }
 }

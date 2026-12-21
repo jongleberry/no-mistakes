@@ -17,7 +17,7 @@ fn supplied_request_facts_are_reused_for_repeated_rule_consumers() {
         &[RULE_ID],
     )
     .unwrap();
-    let schema = facts.postgres_schema_file(&files[0]).unwrap() as *const _;
+    let schema = std::ptr::from_ref(facts.postgres_schema_file(&files[0]).unwrap());
     let _first =
         check_with_files_sources_and_facts(&root, &config, &files, &sources, &facts).unwrap();
     let _second =
@@ -26,7 +26,7 @@ fn supplied_request_facts_are_reused_for_repeated_rule_consumers() {
     assert_eq!(counts.get(&files[1]), Some(&1), "{counts:?}");
     assert_eq!(
         schema,
-        facts.postgres_schema_file(&files[0]).unwrap() as *const _
+        std::ptr::from_ref(facts.postgres_schema_file(&files[0]).unwrap())
     );
 }
 

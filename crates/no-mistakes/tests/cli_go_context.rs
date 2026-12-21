@@ -50,3 +50,27 @@ fn go_context_filters_imports_and_expands_only_workspace_members() {
     assert!(default.status.success());
     assert!(stdout(&default).trim().is_empty());
 }
+
+#[test]
+fn go_explicit_tags_match_each_platform_suffix_independently() {
+    let root = fixture("go-tags");
+    let output = run(&[
+        "dependents",
+        "app/ink/pen.go",
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "paths",
+    ]);
+    assert!(output.status.success());
+    assert_eq!(
+        stdout(&output).trim(),
+        "app/quill/attached.go
+app/quill/both_windows_arm64_test.go
+app/quill/cutoff.go
+app/quill/invalid_comment.go
+app/quill/reed_windows.go
+app/quill/stem_arm64.go"
+    );
+    assert!(!String::from_utf8_lossy(&output.stderr).contains("quill"));
+}

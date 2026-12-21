@@ -61,7 +61,7 @@ fn nested_only_invalidation_preserves_shared_scopes_and_warm_indexes_with_full_s
     }
     let old_snapshot = old.scopes[0].clone();
     let snapshot = new.scopes[0].clone();
-    let references = new.scopes[0].references() as *const _;
+    let references = std::ptr::from_ref(new.scopes[0].references());
     let selected = FxHashSet::from_iter([7]);
     assert!(new.scopes[0].contains_builders(&selected));
     let roots = [prefix(7), Value::Arguments(1)];
@@ -74,7 +74,7 @@ fn nested_only_invalidation_preserves_shared_scopes_and_warm_indexes_with_full_s
             "no direct write means no COW or cache invalidation"
         );
         assert_eq!(
-            new.scopes[0].cached_references().unwrap() as *const _,
+            std::ptr::from_ref(new.scopes[0].cached_references().unwrap()),
             references
         );
     }
@@ -117,14 +117,14 @@ fn nonmatching_direct_binding_keeps_the_coarse_guard_and_shared_indexes() {
     let scope = FxHashMap::from_iter([("direct".into(), prefix(99))]);
     let (mut old, mut new) = (evaluator(&files, scope.clone()), evaluator(&files, scope));
     let snapshot = new.scopes[0].clone();
-    let references = new.scopes[0].references() as *const _;
+    let references = std::ptr::from_ref(new.scopes[0].references());
     assert!(!new.scopes[0].contains_builders(&FxHashSet::from_iter([7])));
     legacy(&mut old, &[prefix(7)]);
     new.invalidate_opaque_builders(&[prefix(7)]);
     same_state(&old, &new);
     assert!(new.scopes[0].same_bindings(&snapshot));
     assert_eq!(
-        new.scopes[0].cached_references().unwrap() as *const _,
+        std::ptr::from_ref(new.scopes[0].cached_references().unwrap()),
         references
     );
 }

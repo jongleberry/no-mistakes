@@ -5,6 +5,11 @@ pub(super) fn is_root_dir_file(path: &Path) -> bool {
     matches!(
         path.file_stem().and_then(|s| s.to_str()),
         Some("mod" | "lib" | "main")
+    ) || matches!(
+        path.parent()
+            .and_then(|dir| dir.file_name())
+            .and_then(|name| name.to_str()),
+        Some("tests" | "examples" | "benches" | "bin")
     )
 }
 

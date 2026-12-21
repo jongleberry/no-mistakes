@@ -1,0 +1,4 @@
+fixtures/cargo-lint-policy/pointers/violations.rs:2:5: error: reference as raw pointer: help: try: `std::ptr::from_ref::<u32>(sample)`
+error: aborting due to 1 previous error
+violations 1
+idiomatic 0

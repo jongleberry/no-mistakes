@@ -2,6 +2,13 @@
 
 Requires selected exported components to be covered by Storybook stories.
 
+A function whose own returns are all literal `null` has no visual state to
+show. For example, a component that runs an effect and returns `null` needs
+no story. Returns inside callbacks belong to the callback. A component that
+returns `null` when hidden and `<aside />` otherwise still needs coverage.
+The rule keeps expressions it cannot prove are null, such as `return render()`.
+
+
 Counterexample: exporting `UserCard` without a reachable story importing it or a
 parent that renders it.
 

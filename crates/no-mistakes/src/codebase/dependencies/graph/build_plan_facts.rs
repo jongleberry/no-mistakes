@@ -4,6 +4,7 @@ fn allowed_requests_language_frontends(allowed: &HashSet<EdgeKind>) -> bool {
         EdgeKind::PythonReference,
         EdgeKind::GoImport,
         EdgeKind::GoReference,
+        EdgeKind::GoImplements,
         EdgeKind::RustUse,
         EdgeKind::RustMod,
         EdgeKind::RustPackage,

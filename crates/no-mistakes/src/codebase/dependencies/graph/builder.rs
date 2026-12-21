@@ -28,6 +28,7 @@ pub struct DepGraph {
     call_sites_by_file: FxHashMap<PathBuf, std::ops::Range<usize>>,
     vitest_setup_projects: Vec<VitestSetupProject>,
     effective_edges: OnceLock<EdgeIndex<NodeId, EdgeKind>>,
+    pub(crate) go_interface_gaps: Vec<(PathBuf, String)>,
     parse_errors: HashMap<PathBuf, String>,
     resource_edge_details: ResourceEdgeDetails,
     selector_import_sites: SelectorImportSites,

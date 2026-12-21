@@ -7,6 +7,8 @@ pub struct ComponentFacts {
     pub name: String,
     pub file: String,
     pub environment: Environment,
+    #[serde(skip)]
+    pub(crate) returns_only_null: bool,
     pub has_state: bool,
     pub has_props: bool,
     pub passes_props: bool,

@@ -77,6 +77,7 @@ pub(super) fn react_component(name: &str, file: &str, children: Vec<ComponentRef
         fetches: Vec::new(),
         dependencies: Vec::new(),
         children,
+        returns_only_null: false,
         inherited_from_children: None,
     }
 }

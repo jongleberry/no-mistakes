@@ -115,7 +115,7 @@ pub(super) fn npm_alias_target(specifier: &str) -> Option<String> {
         let slash = after_at.find('/')?;
         let after_slash = &after_at[slash + 1..];
         let name_end = slash + 1 + after_slash.find('@').unwrap_or(after_slash.len());
-        &rest[..name_end + 1]
+        &rest[..=name_end]
     } else {
         let end = rest.find('@').unwrap_or(rest.len());
         &rest[..end]

@@ -34,9 +34,11 @@ pub(super) fn scan(
     };
     let rust = embedded.rust.clone().unwrap_or_default();
     // Rust has no function scopes to inherit a reason across: only statement
-    // ends, so a reason covers the statement it precedes or trails.
+    // ranges, so a reason covers the whole (possibly wrapped) statement it
+    // precedes or trails.
     let syntax = LockReasonSyntax {
         semicolons: rust.semicolons,
+        statements: rust.statements,
         ..Default::default()
     };
     let input = TypeScriptFile {

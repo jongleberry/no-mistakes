@@ -1215,7 +1215,9 @@ initializers, and `CommandText` / `Connection` / `Transaction` assignments.
 
 A command must carry a proven Npgsql connection (or data source) and, when a
 transaction is attached, a proven `NpgsqlTransaction`. Computed or interpolated
-SQL on a proven command follows `unanalyzableSql`. Unproven connections,
+SQL and compound `CommandText` writes follow `unanalyzableSql`. With an Npgsql
+import, configured executors on unresolved factory results also follow
+`unanalyzableSql`, including calls through aliases. Unproven connections,
 unproven transactions, aliases of unknown origin, and shadowed local types
 abstain. C# files rejected by the parser appear under incomplete analysis
 alongside findings from the other files.

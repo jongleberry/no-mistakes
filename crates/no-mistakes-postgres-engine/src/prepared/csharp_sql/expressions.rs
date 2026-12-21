@@ -60,7 +60,10 @@ impl Collector<'_> {
                     return;
                 };
                 self.walk_expr(right, usings, scope);
-                self.apply_assignment(left, right, usings, scope);
+                let simple = node
+                    .child_by_field_name("operator")
+                    .is_some_and(|op| op.kind() == "=");
+                self.apply_assignment(left, right, simple, usings, scope);
             }
             "lambda_expression" | "anonymous_method_expression" => {
                 let mut lambda_scope = scope.clone();
@@ -85,6 +88,7 @@ impl Collector<'_> {
         &mut self,
         left: Node<'_>,
         right: Node<'_>,
+        simple: bool,
         usings: &UsingScope,
         scope: &mut Scope,
     ) {
@@ -92,7 +96,11 @@ impl Collector<'_> {
             "identifier" => {
                 let name =
                     clean_ident(self.state.source.get(left.byte_range()).unwrap_or_default());
-                let binding = resolve_binding(right, None, self.state.source, usings, scope);
+                let binding = if simple {
+                    resolve_binding(right, None, self.state.source, usings, scope)
+                } else {
+                    None
+                };
                 scope.remove(name);
                 if let Some(binding) = binding {
                     let stamp = self.next_stamp();
@@ -120,7 +128,18 @@ impl Collector<'_> {
                 let Some((Binding::Command(mut state), _)) = scope.get(recv_name).cloned() else {
                     return;
                 };
-                apply_command_property(&mut state, prop, right, self.state.source, usings, scope);
+                if simple {
+                    apply_command_property(
+                        &mut state,
+                        prop,
+                        right,
+                        self.state.source,
+                        usings,
+                        scope,
+                    );
+                } else if prop == "CommandText" {
+                    state.sql = None;
+                }
                 let stamp = self.next_stamp();
                 // Update aliases together while keeping branch snapshots independent.
                 for (binding, version) in scope.values_mut() {

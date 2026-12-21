@@ -182,3 +182,30 @@ fn unresolved_command_text() {
         assert!(call.sql_text.is_none());
     }
 }
+
+#[test]
+fn command_property_assignments() {
+    let calls = extract(include_str!(
+        "../../../../../test-cases/csharp-npgsql/Assignments.cs"
+    ))
+    .unwrap();
+    let sql: Vec<_> = calls.iter().map(|call| call.sql_text.as_deref()).collect();
+    assert_eq!(
+        sql,
+        [Some("SELECT 1 OFFSET 10"), Some("SELECT 1 OFFSET 10"), None]
+    );
+    assert_eq!(calls[2].kind, EmbeddedSqlKind::Dynamic);
+}
+
+#[test]
+fn imported_command_factories() {
+    let calls = extract(include_str!(
+        "../../../../../test-cases/csharp-npgsql/Factories.cs"
+    ))
+    .unwrap();
+    assert_eq!(calls.len(), 3);
+    for call in calls {
+        assert_eq!(call.kind, EmbeddedSqlKind::Dynamic);
+        assert!(call.sql_text.is_none());
+    }
+}

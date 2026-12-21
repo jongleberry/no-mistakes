@@ -116,6 +116,9 @@ fn mutation_target<'a>(node: Node<'_>, source: &'a str) -> Option<(&'a str, bool
         "member_access_expression" => {
             let member = left.child_by_field_name("name")?;
             let name = clean_ident(source.get(member.byte_range())?);
+            if !matches!(name, "CommandText" | "Connection" | "Transaction") {
+                return None;
+            }
             (
                 left.child_by_field_name("expression")?,
                 name == "CommandText",

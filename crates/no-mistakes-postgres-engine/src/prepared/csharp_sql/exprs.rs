@@ -39,7 +39,14 @@ pub(super) fn resolve_binding(
         "implicit_object_creation_expression" => {
             resolve_object_creation(node, declared_type?, source, usings, scope)
         }
-        "invocation_expression" => resolve_invocation_binding(node, source, usings, scope),
+        "invocation_expression" => {
+            resolve_invocation_binding(node, source, usings, scope).or_else(|| {
+                (usings.has_npgsql
+                    || !usings.namespace_aliases.is_empty()
+                    || !usings.type_aliases.is_empty())
+                .then_some(Binding::UnknownFactory)
+            })
+        }
         _ => None,
     }
 }
@@ -60,13 +67,12 @@ pub(super) fn executed_call(
         return None;
     }
     let receiver = function.child_by_field_name("expression")?;
-    let Binding::Command(state) = resolve_binding(receiver, None, source, usings, scope)? else {
-        return None;
+    let sql = match resolve_binding(receiver, None, source, usings, scope)? {
+        Binding::Command(state) if state.has_connection && state.transaction_valid => state.sql,
+        Binding::UnknownFactory => None,
+        _ => return None,
     };
-    if !state.has_connection || !state.transaction_valid {
-        return None;
-    }
-    let (sql_text, sql_source_positions, kind) = match state.sql {
+    let (sql_text, sql_source_positions, kind) = match sql {
         Some(sql) => (Some(sql.text), sql.positions, EmbeddedSqlKind::Inline),
         None => (None, Vec::new(), EmbeddedSqlKind::Dynamic),
     };

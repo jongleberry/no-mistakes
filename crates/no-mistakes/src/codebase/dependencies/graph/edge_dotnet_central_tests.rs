@@ -91,21 +91,6 @@ fn dotnet_directory_build_overrides_honor_explicit_paths_and_counter_fixtures() 
     assert!(root_props.contains("apps/DefaultProject/DefaultProject.csproj"));
     assert!(!root_props.contains("apps/CustomProps/CustomProps.csproj"));
     assert!(traverse_dotnet_dependents(&root, "shared/Unused.targets").is_empty());
-
-    let all_files = crate::codebase::ts_source::discover_files(&root, &[]);
-    let config = crate::config::v2::load_v2_config(&root, None).expect("valid fixture config");
-    let projects = crate::codebase::dotnet::configured_projects(&root, &config.tests.dotnet);
-    let facts = crate::codebase::dotnet::collect_dotnet_facts(&root, &all_files, &projects);
-    let mut warnings = Vec::new();
-    crate::tests::plan::dotnet_warnings::extend(&mut warnings, &root, &facts);
-    assert!(warnings.iter().any(|w| {
-        w.file == "apps/MissingOverride/MissingOverride.csproj"
-            && w.message.contains("DoesNotExist.targets")
-    }));
-    assert!(warnings.iter().any(|w| {
-        w.file == "apps/DynamicOverride/DynamicOverride.csproj"
-            && w.message.contains("DirectoryBuildTargetsPath")
-    }));
 }
 
 #[test]

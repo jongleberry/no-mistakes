@@ -213,3 +213,32 @@ fn static_parser_respects_props_ordering_missing_and_unresolved_overrides() {
         .iter()
         .any(|m| m.contains("DirectoryBuildPropsPath")));
 }
+
+#[test]
+fn static_fallback_warnings_report_missing_and_dynamic_directory_build_overrides() {
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/codebase-analysis/dotnet-directory-build-overrides/fixture"),
+    );
+    let all_files = crate::codebase::ts_source::discover_files(&root, &[]);
+    let mut static_facts = crate::codebase::dotnet::DotnetFactMap::default();
+    for rel in [
+        "apps/MissingOverride/MissingOverride.csproj",
+        "apps/DynamicOverride/DynamicOverride.csproj",
+    ] {
+        let project_path = root.join(rel);
+        let source = std::fs::read_to_string(&project_path).expect("saved fixture csproj");
+        let parsed = parse_project_static(&project_path, &source, &all_files);
+        static_facts.projects.insert(project_path, parsed);
+    }
+    let mut warnings = Vec::new();
+    crate::tests::plan::dotnet_warnings::extend(&mut warnings, &root, &static_facts);
+    assert!(warnings.iter().any(|w| {
+        w.file == "apps/MissingOverride/MissingOverride.csproj"
+            && w.message.contains("DoesNotExist.targets")
+    }));
+    assert!(warnings.iter().any(|w| {
+        w.file == "apps/DynamicOverride/DynamicOverride.csproj"
+            && w.message.contains("DirectoryBuildTargetsPath")
+    }));
+}

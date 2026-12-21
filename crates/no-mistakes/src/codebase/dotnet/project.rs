@@ -120,7 +120,7 @@ pub(in crate::codebase::dotnet) fn msbuild_command(project_path: &Path, program:
     command
         .args(["msbuild", "-nodeReuse:false"])
         .arg(project_path)
-        .arg("-getProperty:AssemblyName,RootNamespace,IsTestProject,TargetFramework,TargetFrameworks,DefineConstants,ImplicitUsings,ImportDirectoryBuildProps,ImportDirectoryBuildTargets,DirectoryBuildPropsPath,DirectoryBuildTargetsPath")
+        .arg("-getProperty:AssemblyName,RootNamespace,IsTestProject,TargetFramework,TargetFrameworks,DefineConstants,ImplicitUsings,ImportDirectoryBuildProps,ImportDirectoryBuildTargets,DirectoryBuildPropsPath,DirectoryBuildTargetsPath,_DirectoryBuildPropsBasePath,_DirectoryBuildPropsFile,_DirectoryBuildTargetsBasePath,_DirectoryBuildTargetsFile")
         .arg("-getItem:Compile,ProjectReference,PackageReference,GlobalPackageReference,Using")
         .env("MSBUILDDISABLENODEREUSE", "1")
         .current_dir(project_path.parent().unwrap_or(Path::new(".")));

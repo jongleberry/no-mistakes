@@ -61,9 +61,36 @@ fn evaluated_usings_and_import_flags_match_msbuild_semantics() {
     assert_eq!(facts.directory_build_props_path, DirectoryBuildPath::Auto);
     assert_eq!(facts.directory_build_targets_path, DirectoryBuildPath::Auto);
 
+    let late_props = serde_json::json!({
+        "DirectoryBuildPropsPath": "../../shared/Custom.props",
+        "_DirectoryBuildPropsBasePath": "/repo",
+        "_DirectoryBuildPropsFile": "Directory.Build.props"
+    });
+    apply_import_flags(Some(&late_props), project_dir, &mut facts);
+    assert_eq!(
+        facts.directory_build_props_path,
+        DirectoryBuildPath::Explicit(super::super::resolve_msbuild_path(
+            Path::new("/repo"),
+            "Directory.Build.props"
+        ))
+    );
+
+    let no_ancestor = serde_json::json!({
+        "DirectoryBuildPropsPath": "../../shared/Custom.props",
+        "_DirectoryBuildPropsBasePath": "",
+        "_DirectoryBuildPropsFile": "Directory.Build.props"
+    });
+    apply_import_flags(Some(&no_ancestor), project_dir, &mut facts);
+    assert_eq!(facts.directory_build_props_path, DirectoryBuildPath::Auto);
+
     let cmd = super::super::msbuild_command(&project_dir.join("App.csproj"), "dotnet");
     assert!(cmd.get_args().any(|arg| {
         let s = arg.to_string_lossy();
-        s.contains("DirectoryBuildPropsPath") && s.contains("DirectoryBuildTargetsPath")
+        s.contains("DirectoryBuildPropsPath")
+            && s.contains("DirectoryBuildTargetsPath")
+            && s.contains("_DirectoryBuildPropsBasePath")
+            && s.contains("_DirectoryBuildPropsFile")
+            && s.contains("_DirectoryBuildTargetsBasePath")
+            && s.contains("_DirectoryBuildTargetsFile")
     }));
 }

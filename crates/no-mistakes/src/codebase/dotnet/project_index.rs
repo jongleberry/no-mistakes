@@ -11,9 +11,11 @@ pub(crate) fn configured_source_files(
     if projects.is_empty() {
         return BTreeSet::new();
     }
+    let inventory_set = super::project::build_inventory_set(root, all_files);
     let mut parsed = BTreeMap::new();
     for project in projects {
-        if let (Some(project), _) = parse_project(root, all_files, project, sources) {
+        if let (Some(project), _) = parse_project(root, all_files, &inventory_set, project, sources)
+        {
             parsed.insert(project.project_path.clone(), project);
         }
     }

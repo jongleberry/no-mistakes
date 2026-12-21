@@ -1,11 +1,10 @@
-use super::scope::sdk_path;
-use super::{attribute, Items, Phase, Visit, IMPORT_VISIT_CAP, POSITIONAL};
+use super::{Items, Phase, Visit, IMPORT_VISIT_CAP, POSITIONAL};
 use crate::codebase::ts_source::SourceStore;
 use roxmltree::{Document, Node};
 use std::path::{Path, PathBuf};
 
 impl Items<'_> {
-    fn note_skipped_import(&mut self, path: &Path, reason: &str, phase: Phase) {
+    pub(super) fn note_skipped_import(&mut self, path: &Path, reason: &str, phase: Phase) {
         let relative = path.strip_prefix(self.directory).unwrap_or(path);
         let label = no_mistakes_invocation::RepoPath::slash_os_display(relative);
         let fresh = self
@@ -20,6 +19,8 @@ impl Items<'_> {
             if phase == Phase::Properties {
                 self.props = None;
                 self.targets = None;
+                self.packages = None;
+                self.manage_central_versions = None;
             }
         }
         if phase == Phase::Items {
@@ -30,6 +31,7 @@ impl Items<'_> {
     pub(super) fn walk(
         &mut self,
         document: &Document<'_>,
+        current: &Path,
         base: &Path,
         uncertainty: u8,
         phase: Phase,
@@ -43,7 +45,7 @@ impl Items<'_> {
                     0
                 };
             if name.eq_ignore_ascii_case("Import") {
-                self.import_item(item, base, item_uncertainty, phase);
+                self.resolve_import_target(item, current, base, item_uncertainty, phase);
             } else if phase == Phase::Properties
                 && !super::scope::inside_target(item)
                 && item.parent_element().is_some_and(|parent| {
@@ -56,19 +58,26 @@ impl Items<'_> {
                 self.setting_operations += 1;
                 self.setting(item, item_uncertainty != 0);
             } else if phase == Phase::Items
-                && name.eq_ignore_ascii_case("Compile")
                 && item.parent_element().is_some_and(|parent| {
                     parent.tag_name().name().eq_ignore_ascii_case("ItemGroup")
                 })
             {
-                self.compile_operations += 1;
-                self.compile(item, item_uncertainty);
+                if name.eq_ignore_ascii_case("Compile") {
+                    self.compile_operations += 1;
+                    self.compile(item, item_uncertainty);
+                } else if name.eq_ignore_ascii_case("PackageReference") {
+                    self.package_reference(item, item_uncertainty);
+                } else if name.eq_ignore_ascii_case("GlobalPackageReference") {
+                    self.global_package_reference(item, item_uncertainty);
+                } else if name.eq_ignore_ascii_case("ProjectReference") {
+                    self.project_reference(item, base, item_uncertainty);
+                }
             }
         }
     }
 
     pub(super) fn import(&mut self, path: PathBuf, uncertainty: u8, phase: Phase) {
-        if !self.inventory.contains(&path) {
+        if !self.inventory_set.contains(path.as_path()) {
             self.note_skipped_import(&path, "it is missing from the file inventory", phase);
             return;
         }
@@ -128,6 +137,7 @@ impl Items<'_> {
         if let Some(document) = document {
             self.walk(
                 &document,
+                &path,
                 path.parent().unwrap_or(self.directory),
                 uncertainty | if incomplete { super::RECOVERED } else { 0 },
                 phase,
@@ -149,6 +159,10 @@ impl Items<'_> {
             &mut self.props
         } else if name.eq_ignore_ascii_case("ImportDirectoryBuildTargets") {
             &mut self.targets
+        } else if name.eq_ignore_ascii_case("ImportDirectoryPackagesProps") {
+            &mut self.packages
+        } else if name.eq_ignore_ascii_case("ManagePackageVersionsCentrally") {
+            &mut self.manage_central_versions
         } else {
             return;
         };
@@ -156,28 +170,5 @@ impl Items<'_> {
             .text()
             .and_then(|text| text.trim().to_ascii_lowercase().parse().ok());
         *switch = value.filter(|_| !uncertain || *switch == value);
-    }
-
-    pub(super) fn import_item(
-        &mut self,
-        item: Node<'_, '_>,
-        base: &Path,
-        uncertainty: u8,
-        phase: Phase,
-    ) {
-        if let Some(value) = attribute(item, "Project") {
-            let sdk = attribute(item, "Sdk").map(|_| sdk_path(value));
-            if sdk.as_deref() == Some("sdk.props") {
-                self.sdk_props(uncertainty, phase);
-            } else if sdk.as_deref() == Some("sdk.targets") {
-                self.inherited("Directory.Build.targets", self.targets, uncertainty, phase);
-            } else {
-                self.import(
-                    super::super::resolve_msbuild_path(base, value),
-                    uncertainty,
-                    phase,
-                );
-            }
-        }
     }
 }

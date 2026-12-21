@@ -173,6 +173,26 @@ trailing banner
 }
 
 #[test]
+fn msbuild_json_parser_collects_global_package_references() {
+    let project_path = fixture().join("dotnet-clients/src/App/App.csproj");
+    let json = r#"{
+      "Properties": {
+        "AssemblyName": "App",
+        "RootNamespace": "Company.App"
+      },
+      "Items": {
+        "PackageReference": [{ "Identity": "Safe.Http" }],
+        "GlobalPackageReference": [{ "Identity": "Legacy.Json" }]
+      }
+    }"#;
+    let facts = parse_msbuild_json(&project_path, json).expect("json should parse");
+    assert_eq!(
+        facts.package_references,
+        BTreeSet::from(["Legacy.Json".to_string(), "Safe.Http".to_string()])
+    );
+}
+
+#[test]
 fn msbuild_json_parser_handles_missing_items_and_lowercase_identity() {
     let project_path = fixture().join("dotnet-clients/src/App/App.csproj");
     assert!(parse_msbuild_json(&project_path, "not json").is_none());
@@ -377,7 +397,9 @@ fn parse_project_falls_back_to_static_defaults_and_file_discovery() {
         test: false,
     };
 
-    let (facts, warnings) = parse_project(&root, std::slice::from_ref(&source_file), &config, None);
+    let all_files = vec![source_file.clone()];
+    let inventory_set = all_files.iter().map(PathBuf::as_path).collect();
+    let (facts, warnings) = parse_project(&root, &all_files, &inventory_set, &config, None);
     let facts = facts.expect("fixture project should parse");
 
     assert_eq!(facts.assembly_name, "Fallback");
@@ -406,7 +428,8 @@ fn parse_project_reads_configured_project_through_prepared_source_store() {
         crate::codebase::ts_source::FileInventory::from_paths(&[project_path]),
     ));
 
-    let (facts, _) = parse_project(&root, &[], &config, Some(&sources));
+    let inventory_set = crate::fx::FxHashSet::default();
+    let (facts, _) = parse_project(&root, &[], &inventory_set, &config, Some(&sources));
 
     assert!(facts.is_some());
     assert_eq!(sources.physical_read_count(), 1);

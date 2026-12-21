@@ -41,7 +41,12 @@ fn expand_known(value: &str, properties: &BTreeMap<String, String>) -> Option<St
         let start = cursor + relative;
         let rest = &current[start + 2..];
         let end = rest.find(')')?;
-        let name = rest[..end].trim().to_ascii_lowercase();
+        let raw_name = &rest[..end];
+        if raw_name.contains("$(") {
+            cursor = start + 2;
+            continue;
+        }
+        let name = raw_name.trim().to_ascii_lowercase();
         if name.is_empty() || name.contains('$') {
             return None;
         }
@@ -134,6 +139,23 @@ mod tests {
         assert_eq!(
             attribute_list(document.root_element(), "Include", &properties).as_deref(),
             Some("../linked/First.cs;../other/SecondTests.cs;$(GeneratedSources)")
+        );
+    }
+
+    #[test]
+    fn expands_nested_properties_inside_get_path_of_file_above() {
+        let document = element(
+            r#"<Import Project="$([MSBuild]::GetPathOfFileAbove('$(PropsFile)', '$(MSBuildThisFileDirectory)$(StartDir)'))" />"#,
+        );
+        let properties = BTreeMap::from([
+            ("propsfile".to_string(), "first.props".to_string()),
+            ("startdir".to_string(), "..".to_string()),
+        ]);
+        assert_eq!(
+            attribute_list(document.root_element(), "Project", &properties).as_deref(),
+            Some(
+                "$([MSBuild]::GetPathOfFileAbove('first.props', '$(MSBuildThisFileDirectory)..'))"
+            )
         );
     }
 }

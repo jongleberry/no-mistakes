@@ -1,0 +1,6 @@
+<Project>
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('shared-deps.props', '$(MSBuildThisFileDirectory)../../shared'))" />
+  <ItemGroup>
+    <PackageReference Include="From.BuildProps" Version="1.0.0" />
+  </ItemGroup>
+</Project>

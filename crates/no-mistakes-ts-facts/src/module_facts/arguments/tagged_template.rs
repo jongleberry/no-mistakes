@@ -67,7 +67,9 @@ fn command_value(
                 ArgumentValue::Scalar(Value::Bool(flag)) => {
                     out.push_str(if flag { "true" } else { "false" });
                 }
-                _ => out.push_str("$__expr"),
+                // NUL cannot occur in a process argument. Keep the word
+                // boundary without colliding with a literal shell variable.
+                _ => out.push('\0'),
             }
             out.push('\'');
             if let Some(delimiter) = quote {

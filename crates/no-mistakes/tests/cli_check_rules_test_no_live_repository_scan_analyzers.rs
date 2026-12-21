@@ -21,6 +21,7 @@ fn test_no_live_repository_scan_analyzer_commands_check_json_snapshot() {
         .as_array()
         .unwrap()
         .iter()
+        .filter(|finding| finding["target"] != "unanalyzable")
         .map(|finding| {
             assert_eq!(finding["rule"], RULE);
             assert_eq!(finding["target"], "analyzer subprocess");
@@ -264,4 +265,22 @@ fn test_no_live_repository_scan_bun_analyzers_check_json_snapshot() {
     assert!(!advisories
         .iter()
         .any(|a| a["sourceLine"] == "readdirSync(Bun.env.OWNED_DIR);"));
+}
+
+#[test]
+fn test_no_live_repository_scan_dynamic_launches_check_json_snapshot() {
+    let root = crate::check_json_snapshot::rules_path(RULE, "dynamic-launches", "");
+    let report = crate::check_json_snapshot::assert_saved_fixture_report(
+        "test_no_live_repository_scan_dynamic_launches",
+        &[("configured", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    assert_eq!(
+        report["configured"]["report"]["rules"]
+            .as_array()
+            .unwrap()
+            .len(),
+        19
+    );
 }

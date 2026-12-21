@@ -1,0 +1,27 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "configured": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "spread.mjs",
+          "import": "call",
+          "line": 1,
+          "message": "forbidden call (spread-policy, application #1): exact `call`",
+          "rule": "forbidden-calls",
+          "sourceLine": "call([\"banned\", ...rest]);",
+          "target": "exact `call`"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

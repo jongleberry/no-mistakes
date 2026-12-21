@@ -26,3 +26,28 @@ fn skipped_import_warning_names_the_import_and_reason() {
     assert!(warnings[0].message.contains("missing.props"));
     assert!(warnings[0].message.contains("file inventory"));
 }
+
+#[test]
+fn unresolved_package_and_project_references_emit_warnings() {
+    let mut facts = DotnetFactMap::default();
+    let project = Path::new("/repo/app/App.csproj").to_path_buf();
+    facts.projects.insert(
+        project.clone(),
+        DotnetProjectFacts {
+            project_path: project,
+            unresolved_package_references: BTreeSet::from(["$(DynamicPkg)".to_string()]),
+            unresolved_project_references: BTreeSet::from(["$(SharedProj)".to_string()]),
+            ..Default::default()
+        },
+    );
+    let mut warnings = Vec::new();
+    extend(&mut warnings, Path::new("/repo"), &facts);
+    assert_eq!(warnings.len(), 1);
+    assert_eq!(warnings[0].r#type, "dotnet-incomplete-project");
+    assert!(warnings[0]
+        .message
+        .contains("PackageReference Include `$(DynamicPkg)`"));
+    assert!(warnings[0]
+        .message
+        .contains("ProjectReference Include `$(SharedProj)`"));
+}

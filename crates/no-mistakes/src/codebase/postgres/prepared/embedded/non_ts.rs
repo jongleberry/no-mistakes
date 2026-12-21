@@ -19,12 +19,23 @@ pub(super) enum NonTsCalls {
 }
 
 impl NonTsCalls {
-    fn select(&self, profile: &EmbeddedSqlOptions) -> Vec<EmbeddedSqlCall> {
+    pub(super) fn select(&self, profile: &EmbeddedSqlOptions) -> Vec<EmbeddedSqlCall> {
         match self {
             Self::Python(calls) => python_sql::select_calls(calls, profile),
             Self::Embedded(calls) => calls
                 .iter()
-                .filter(|call| profile.executor_names.contains(&call.callee))
+                .filter(|call| {
+                    profile.executor_names.contains(&call.callee)
+                        && call
+                            .unproven_receiver_evidence
+                            .as_ref()
+                            .is_none_or(|evidence| {
+                                evidence.matches(
+                                    &profile.executor_factory_names,
+                                    &profile.executor_type_names,
+                                )
+                            })
+                })
                 .cloned()
                 .collect(),
         }

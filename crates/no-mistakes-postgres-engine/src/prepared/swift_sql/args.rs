@@ -1,7 +1,7 @@
 use super::super::literal_sql::LiteralSql;
 use super::exprs::{call_callee, call_suffix, unwrap_expr};
 use super::literals::extract_literal;
-use super::types::{clean_ident, Binding, ImportScope, Scope, SwiftPgType};
+use super::types::{annotation_binding, clean_ident, ImportScope, Scope, SwiftPgType};
 use tree_sitter::Node;
 
 pub(super) fn first_sql_argument(
@@ -107,13 +107,7 @@ pub(super) fn bind_parameters(
             .named_children(&mut param.walk())
             .find(|child| child.kind().contains("type"))
             .and_then(|node| source.get(node.byte_range()));
-        let binding = ty
-            .and_then(|raw| imports.resolve_type(raw))
-            .and_then(|kind| match kind {
-                SwiftPgType::Client => Some(Binding::Client),
-                SwiftPgType::Connection => Some(Binding::Connection),
-                SwiftPgType::Query => None,
-            });
+        let binding = ty.and_then(|raw| annotation_binding(raw, imports));
         scope.remove(name);
         if let Some(binding) = binding {
             scope.insert(name.to_owned(), (binding, next_stamp()));

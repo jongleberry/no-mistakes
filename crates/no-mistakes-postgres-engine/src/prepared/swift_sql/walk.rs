@@ -4,7 +4,7 @@ use super::exprs::resolve_binding;
 use super::scope::{
     collect_file_shadows, collect_mutations, extract_assignable_ident, retain_unchanged,
 };
-use super::types::{Binding, ImportScope, Scope};
+use super::types::{merge_annotation, Binding, ImportScope, Scope};
 use crate::EmbeddedSqlCall;
 use std::collections::BTreeSet;
 use tree_sitter::Node;
@@ -105,6 +105,15 @@ impl<'a> Collector<'a> {
         });
         let binding =
             value.and_then(|expr| resolve_binding(expr, self.state.source, imports, scope));
+        let declared_type = children
+            .iter()
+            .find(|child| child.kind() == "type_annotation")
+            .and_then(|ty| self.state.source.get(ty.byte_range()))
+            .map(|raw| raw.trim_start_matches(':').trim());
+        let binding = match declared_type {
+            Some(raw) => merge_annotation(binding, raw, imports),
+            None => binding,
+        };
         self.set_binding(name, binding, scope);
     }
 

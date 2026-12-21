@@ -1,7 +1,8 @@
 use super::commands::{apply_command_args, apply_command_initializer};
-use super::literals::{extract_literal, unwrap_parens};
-use super::types::{clean_ident, Binding, CommandState, NpgsqlType, Scope, UsingScope};
-use crate::{EmbeddedSqlCall, EmbeddedSqlKind};
+use super::invocations::resolve_invocation_binding;
+use super::literals::unwrap_parens;
+use super::types::{clean_ident, type_tail, Binding, CommandState, NpgsqlType, Scope, UsingScope};
+use crate::{EmbeddedSqlCall, EmbeddedSqlKind, EmbeddedSqlReceiverEvidence};
 use no_mistakes_ts_analysis::text::line_number;
 use tree_sitter::Node;
 
@@ -20,7 +21,7 @@ pub(super) fn unwrap_expr(mut node: Node<'_>) -> Node<'_> {
 
 pub(super) fn resolve_binding(
     node: Node<'_>,
-    declared_type: Option<NpgsqlType>,
+    declared_type: Option<&str>,
     source: &str,
     usings: &UsingScope,
     scope: &Scope,
@@ -33,13 +34,25 @@ pub(super) fn resolve_binding(
         }
         "object_creation_expression" => {
             let type_node = node.child_by_field_name("type")?;
-            let kind = usings.resolve_type(source.get(type_node.byte_range())?)?;
-            resolve_object_creation(node, kind, source, usings, scope)
+            let raw = source.get(type_node.byte_range())?;
+            match usings.resolve_type(raw) {
+                Some(kind) => resolve_object_creation(node, kind, source, usings, scope),
+                None => Some(Binding::Unproven(
+                    EmbeddedSqlReceiverEvidence::annotated_type(&type_tail(raw)),
+                )),
+            }
         }
         "implicit_object_creation_expression" => {
-            resolve_object_creation(node, declared_type?, source, usings, scope)
+            match declared_type.and_then(|raw| usings.resolve_type(raw)) {
+                Some(kind) => resolve_object_creation(node, kind, source, usings, scope),
+                None => declared_type.map(|raw| {
+                    Binding::Unproven(EmbeddedSqlReceiverEvidence::annotated_type(&type_tail(raw)))
+                }),
+            }
         }
-        "invocation_expression" => resolve_invocation_binding(node, source, usings, scope),
+        "invocation_expression" => {
+            resolve_invocation_binding(node, declared_type, source, usings, scope)
+        }
         _ => None,
     }
 }
@@ -68,11 +81,12 @@ pub(super) fn executed_call(
         return None;
     }
     let binding = receiver.and_then(|recv| resolve_binding(recv, None, source, usings, scope));
-    let sql = match binding {
+    let (sql, unproven_receiver_evidence) = match binding {
         Some(Binding::Command(state)) if state.has_connection && state.transaction_valid => {
-            state.sql
+            (state.sql, None)
         }
-        _ => None,
+        Some(Binding::Unproven(evidence)) => (None, Some(evidence)),
+        _ => (None, None),
     };
     let (sql_text, sql_source_positions, kind) = match sql {
         Some(sql) => (Some(sql.text), sql.positions, EmbeddedSqlKind::Inline),
@@ -85,6 +99,7 @@ pub(super) fn executed_call(
         kind,
         sql_text,
         sql_source_positions,
+        unproven_receiver_evidence,
         ..Default::default()
     })
 }
@@ -128,60 +143,4 @@ fn resolve_object_creation(
             Some(Binding::Command(state))
         }
     }
-}
-
-fn resolve_invocation_binding(
-    node: Node<'_>,
-    source: &str,
-    usings: &UsingScope,
-    scope: &Scope,
-) -> Option<Binding> {
-    let function = node.child_by_field_name("function")?;
-    if function.kind() != "member_access_expression" {
-        return None;
-    }
-    let method = clean_ident(source.get(function.child_by_field_name("name")?.byte_range())?);
-    let receiver = function.child_by_field_name("expression")?;
-    if method == "Create" {
-        let raw_recv = source.get(receiver.byte_range())?;
-        if matches!(usings.resolve_type(raw_recv), Some(NpgsqlType::DataSource))
-            && !scope.contains_key(clean_ident(raw_recv))
-        {
-            return Some(Binding::DataSource);
-        }
-    }
-    let recv_binding = resolve_binding(receiver, None, source, usings, scope)?;
-    match (recv_binding, method) {
-        (Binding::DataSource, "OpenConnection" | "OpenConnectionAsync") => {
-            Some(Binding::Connection)
-        }
-        (Binding::DataSource, "CreateCommand") => {
-            let sql = first_argument(node).and_then(|arg| extract_literal(arg, source));
-            Some(Binding::Command(CommandState {
-                creation: node.start_byte(),
-                sql,
-                has_connection: true,
-                transaction_valid: true,
-            }))
-        }
-        (Binding::Connection, "BeginTransaction" | "BeginTransactionAsync") => {
-            Some(Binding::Transaction)
-        }
-        (Binding::Connection, "CreateCommand") => Some(Binding::Command(CommandState {
-            creation: node.start_byte(),
-            sql: None,
-            has_connection: true,
-            transaction_valid: true,
-        })),
-        _ => None,
-    }
-}
-
-fn first_argument(call: Node<'_>) -> Option<Node<'_>> {
-    let args = call.child_by_field_name("arguments")?;
-    let mut cursor = args.walk();
-    let arg = args
-        .named_children(&mut cursor)
-        .find(|child| child.kind() == "argument")?;
-    arg.named_children(&mut arg.walk()).last()
 }

@@ -9,8 +9,7 @@ impl Collector<'_> {
     pub(super) fn walk_var_decl(&mut self, node: Node<'_>, usings: &UsingScope, scope: &mut Scope) {
         let declared_type = node
             .child_by_field_name("type")
-            .and_then(|ty| self.state.source.get(ty.byte_range()))
-            .and_then(|raw| usings.resolve_type(raw));
+            .and_then(|ty| self.state.source.get(ty.byte_range()));
         let mut cursor = node.walk();
         for declarator in node
             .named_children(&mut cursor)

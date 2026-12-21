@@ -5,6 +5,7 @@ use tree_sitter::Parser;
 mod commands;
 mod expressions;
 mod exprs;
+mod invocations;
 mod literals;
 mod scope;
 mod types;

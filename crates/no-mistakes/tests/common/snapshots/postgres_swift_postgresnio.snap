@@ -7,6 +7,46 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [
         {
+          "file": "Sources/FactoryEvidence.swift",
+          "line": 11,
+          "message": "Sources/FactoryEvidence.swift:11: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
+          "rule": "postgres-no-offset",
+          "sourceLine": "try await configured.query(\"SELECT 1\")",
+          "target": "offset"
+        },
+        {
+          "file": "Sources/FactoryEvidence.swift",
+          "line": 13,
+          "message": "Sources/FactoryEvidence.swift:13: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
+          "rule": "postgres-no-offset",
+          "sourceLine": "try await typed.simpleQuery(\"SELECT 2\")",
+          "target": "offset"
+        },
+        {
+          "file": "Sources/FactoryEvidence.swift",
+          "line": 15,
+          "message": "Sources/FactoryEvidence.swift:15: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
+          "rule": "postgres-no-offset",
+          "sourceLine": "try await direct.query(\"SELECT \\(seed)\")",
+          "target": "offset"
+        },
+        {
+          "file": "Sources/FactoryEvidence.swift",
+          "line": 17,
+          "message": "Sources/FactoryEvidence.swift:17: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
+          "rule": "postgres-no-offset",
+          "sourceLine": "try await fromProven.query(\"SELECT 3\")",
+          "target": "offset"
+        },
+        {
+          "file": "Sources/FactoryEvidence.swift",
+          "line": 22,
+          "message": "Sources/FactoryEvidence.swift:22: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
+          "rule": "postgres-no-offset",
+          "sourceLine": "try await conn.query(\"SELECT 4\")",
+          "target": "offset"
+        },
+        {
           "file": "Sources/Imported.swift",
           "line": 4,
           "message": "Sources/Imported.swift:4: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",

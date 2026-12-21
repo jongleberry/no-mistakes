@@ -41,9 +41,11 @@ pub struct EmbeddedSqlOptions {
     pub executor_names: Vec<String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub exclude_executor_names: Vec<String>,
-    /// Named imports whose call result bound to a local is an executor.
+    /// Named imports whose call result bound to a local is an executor. Non-TS
+    /// factories with these names retain otherwise unresolved receivers.
     pub executor_factory_names: Vec<String>,
-    /// Imported type names whose annotated parameters are executors.
+    /// Imported type names whose annotated parameters are executors. Non-TS
+    /// constructor and annotation types with these names retain otherwise unresolved receivers.
     pub executor_type_names: Vec<String>,
     #[doc(hidden)]
     #[serde(skip)]

@@ -120,11 +120,19 @@ fn unresolved_factory_receiver() {
         "../../../../../test-cases/swift-postgresnio/Factory.swift"
     ))
     .unwrap();
-    assert_eq!(calls.len(), 1);
-    for call in calls {
+    assert_eq!(calls.len(), 3);
+    for call in &calls {
         assert_eq!(call.kind, EmbeddedSqlKind::Dynamic);
         assert!(call.sql_text.is_none());
+        assert!(call
+            .unproven_receiver_evidence
+            .as_ref()
+            .is_some_and(|evidence| evidence.factory_names.contains("makeConnection")));
     }
+    assert!(calls[1]
+        .unproven_receiver_evidence
+        .as_ref()
+        .is_some_and(|evidence| evidence.factory_names.contains("prepare")));
 }
 
 #[test]
@@ -159,4 +167,38 @@ fn review_raw_escapes() {
     assert_eq!(positions[1].source_line, 6);
     assert_eq!(positions[2].source_line, 7);
     assert_eq!(positions[3].source_line, 8);
+}
+
+#[test]
+fn annotated_declarations_and_bare_factory_calls() {
+    let source = r#"
+import PostgresNIO
+
+func annotated(cfg: PostgresClientConfiguration, logger: Logger) async throws {
+    let client: PostgresClient = PostgresClient(configuration: cfg)
+    try await client.withConnection { conn in
+        _ = try await conn.query("SELECT 1 OFFSET 1", logger: logger)
+    }
+
+    let direct: PostgresConnection = connectDirect()
+    _ = try await direct.query("SELECT 2 OFFSET 2", logger: logger)
+
+    let mystery: MysteryConnection = makeConnection()
+    try await mystery.withConnection { conn in
+        _ = try await conn.query("SELECT 3 OFFSET 3", logger: logger)
+    }
+}
+"#;
+    let calls = extract(source).unwrap();
+    assert_eq!(calls.len(), 3);
+    assert_eq!(calls[0].kind, EmbeddedSqlKind::Inline);
+    assert_eq!(calls[0].sql_text.as_deref(), Some("SELECT 1 OFFSET 1"));
+    assert_eq!(calls[1].kind, EmbeddedSqlKind::Inline);
+    assert_eq!(calls[2].kind, EmbeddedSqlKind::Dynamic);
+    let evidence = calls[2]
+        .unproven_receiver_evidence
+        .as_ref()
+        .expect("mystery connection keeps receiver evidence");
+    assert!(evidence.factory_names.contains("makeConnection"));
+    assert!(evidence.type_names.contains("MysteryConnection"));
 }

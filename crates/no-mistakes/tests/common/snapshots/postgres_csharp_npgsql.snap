@@ -7,6 +7,70 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [
         {
+          "file": "src/FactoryEvidence.cs",
+          "line": 12,
+          "message": "src/FactoryEvidence.cs:12: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
+          "rule": "postgres-no-offset",
+          "sourceLine": "configured.ExecuteReader();",
+          "target": "offset"
+        },
+        {
+          "file": "src/FactoryEvidence.cs",
+          "line": 14,
+          "message": "src/FactoryEvidence.cs:14: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
+          "rule": "postgres-no-offset",
+          "sourceLine": "annotated.ExecuteScalar();",
+          "target": "offset"
+        },
+        {
+          "file": "src/FactoryEvidence.cs",
+          "line": 16,
+          "message": "src/FactoryEvidence.cs:16: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
+          "rule": "postgres-no-offset",
+          "sourceLine": "direct.ExecuteNonQueryAsync();",
+          "target": "offset"
+        },
+        {
+          "file": "src/FactoryEvidence.cs",
+          "line": 18,
+          "message": "src/FactoryEvidence.cs:18: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
+          "rule": "postgres-no-offset",
+          "sourceLine": "constructed.ExecuteNonQueryAsync();",
+          "target": "offset"
+        },
+        {
+          "file": "src/FactoryEvidence.cs",
+          "line": 20,
+          "message": "src/FactoryEvidence.cs:20: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
+          "rule": "postgres-no-offset",
+          "sourceLine": "lifecycle.ExecuteReader();",
+          "target": "offset"
+        },
+        {
+          "file": "src/FactoryEvidence.cs",
+          "line": 22,
+          "message": "src/FactoryEvidence.cs:22: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
+          "rule": "postgres-no-offset",
+          "sourceLine": "fromProven.ExecuteReader();",
+          "target": "offset"
+        },
+        {
+          "file": "src/FactoryEvidence.cs",
+          "line": 24,
+          "message": "src/FactoryEvidence.cs:24: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
+          "rule": "postgres-no-offset",
+          "sourceLine": "implicitConstructed.ExecuteNonQueryAsync();",
+          "target": "offset"
+        },
+        {
+          "file": "src/FactoryEvidence.cs",
+          "line": 30,
+          "message": "src/FactoryEvidence.cs:30: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
+          "rule": "postgres-no-offset",
+          "sourceLine": "lifecycleCommand.ExecuteReader();",
+          "target": "offset"
+        },
+        {
           "file": "src/Queries.cs",
           "line": 41,
           "message": "src/Queries.cs:41: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
@@ -52,14 +116,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "src/Queries.cs:61: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
           "rule": "postgres-no-offset",
           "sourceLine": "lostProofCmd.ExecuteReader();",
-          "target": "offset"
-        },
-        {
-          "file": "src/Shadowed.cs",
-          "line": 22,
-          "message": "src/Shadowed.cs:22: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
-          "rule": "postgres-no-offset",
-          "sourceLine": "cmd.ExecuteReader();",
           "target": "offset"
         }
       ],

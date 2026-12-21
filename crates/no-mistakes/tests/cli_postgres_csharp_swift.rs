@@ -44,10 +44,16 @@ fn postgres_csharp_npgsql_check_json_snapshot() {
         entry["consumer"] == "postgres-no-offset" && entry["file"] == "src/Invalid.cs"
     }));
     let advice = report["advisories"].as_array().unwrap();
-    assert_eq!(advice.len(), 7);
+    assert_eq!(advice.len(), 14);
     assert_eq!(advice[0]["rule"], "postgres-no-offset");
-    assert_eq!(advice[0]["file"], "src/Queries.cs");
-    assert_eq!(advice[0]["line"], 41);
+    assert_eq!(advice[0]["file"], "src/FactoryEvidence.cs");
+    assert_eq!(advice[0]["line"], 12);
+    let factory_lines = advice
+        .iter()
+        .filter(|entry| entry["file"] == "src/FactoryEvidence.cs")
+        .map(|entry| entry["line"].as_u64().unwrap())
+        .collect::<Vec<_>>();
+    assert_eq!(factory_lines, [12, 14, 16, 18, 20, 22, 24, 30]);
 }
 
 #[test]
@@ -93,8 +99,14 @@ fn postgres_swift_postgresnio_check_json_snapshot() {
         entry["consumer"] == "postgres-no-offset" && entry["file"] == "Sources/Invalid.swift"
     }));
     let advice = report["advisories"].as_array().unwrap();
-    assert_eq!(advice.len(), 7);
+    assert_eq!(advice.len(), 12);
     assert_eq!(advice[0]["rule"], "postgres-no-offset");
-    assert_eq!(advice[0]["file"], "Sources/Imported.swift");
-    assert_eq!(advice[0]["line"], 4);
+    assert_eq!(advice[0]["file"], "Sources/FactoryEvidence.swift");
+    assert_eq!(advice[0]["line"], 11);
+    let factory_lines = advice
+        .iter()
+        .filter(|entry| entry["file"] == "Sources/FactoryEvidence.swift")
+        .map(|entry| entry["line"].as_u64().unwrap())
+        .collect::<Vec<_>>();
+    assert_eq!(factory_lines, [11, 13, 15, 17, 22]);
 }

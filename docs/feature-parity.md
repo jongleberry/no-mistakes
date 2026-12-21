@@ -50,7 +50,11 @@ and [configured Swift PostgresNIO connection closures](../plugins/no-mistakes/sk
 through the CLI and async Node API. This covers SQL literals on proven
 PostgreSQL driver connections, cursors, commands, and scoped closures.
 C# and Swift retain configured calls with unproven receivers as unresolved SQL.
-An explicit null Npgsql transaction leaves a proven connection usable.
+A receiver produced only by an unrecognized constructor, factory, or method is
+kept when its evidence matches `executorFactoryNames` or `executorTypeNames`,
+or when a proven driver annotation establishes it; unrelated factory-produced
+receivers are not treated as PostgreSQL. An explicit null Npgsql transaction
+leaves a proven connection usable.
 
 The [check baseline](configuration/baseline-ratchet.md) tracks PostgreSQL
 analysis gaps from configured SQL files and TypeScript, JavaScript, Rust SQLx,

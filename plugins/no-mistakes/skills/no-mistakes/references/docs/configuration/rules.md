@@ -1217,8 +1217,21 @@ Literal analysis requires a proven Npgsql connection or data source. A transacti
 may be omitted, explicitly null, or a proven `NpgsqlTransaction`. Configured
 calls with unproven receivers, connections or transactions follow
 `unanalyzableSql`, as do computed SQL and compound `CommandText` writes.
-C# files rejected by the parser appear under incomplete analysis
-alongside findings from the other files.
+An executor receiver produced only by an unrecognized constructor, method, or
+factory is narrower: it is analyzed when a proven Npgsql type annotation
+establishes the receiver, when its factory or method name is listed in
+`executorFactoryNames`, or when its constructor or annotated type is listed in
+`executorTypeNames`. This keeps unrelated receivers such as a cache or
+search-index factory out of PostgreSQL reports while configured database
+factories remain explicit. Other unproven receivers without factory
+provenance, such as parameters, members, receiverless calls, and aliases of
+those receivers, still follow `unanalyzableSql`. So does an Npgsql lifecycle
+method (`OpenConnection`, `CreateCommand`, or `BeginTransaction`, including
+async spellings) on an otherwise unproven receiver; an unrecognized factory in
+that receiver's own provenance still needs configuration. A method chain
+beginning from a proven Npgsql receiver likewise remains unproven instead of
+being narrowed away. C# files rejected by the parser appear under incomplete
+analysis alongside findings from the other files.
 
 ### Swift PostgresNIO executors
 
@@ -1236,10 +1249,22 @@ Plain single-line and multiline string literals and `PostgresQuery(unsafeSQL:)`
 literals are analyzed at their SQL source lines. Interpolated or computed SQL and
 configured calls on unproven receivers follow `unanalyzableSql`. This includes
 connections from other modules, unknown closure parameters and shadowed names.
-Keep `include` and `executorNames` narrow because unrelated calls with matching
-names can also produce unresolved reports.
-Swift files rejected by the parser appear under incomplete
-analysis alongside findings from the other files.
+An executor receiver produced only by an unrecognized constructor, method, or
+factory is narrower: it is analyzed when a proven PostgresNIO type annotation
+establishes the receiver, when its constructor, factory, or method callee is
+listed in `executorFactoryNames`, or when its annotated type is listed in
+`executorTypeNames`. Thus `Cache().query(...)` and
+`makeSearchIndex().query(...)` are not PostgreSQL findings unless those names
+are configured, while a configured database factory or a `PostgresConnection`
+annotation remains visible. That evidence also propagates through
+`withConnection` and `withTransaction` closure receivers. Other unproven
+receivers without factory provenance, such as parameters, members,
+receiverless calls, and aliases of those receivers, still follow
+`unanalyzableSql`. Keep `include` and `executorNames` narrow because unrelated
+calls with matching names can otherwise produce unresolved reports. A method
+chain beginning from a proven PostgresNIO receiver likewise remains unproven
+instead of being narrowed away. Swift files rejected by the parser appear
+under incomplete analysis alongside findings from the other files.
 
 ### PostgreSQL executor selection
 

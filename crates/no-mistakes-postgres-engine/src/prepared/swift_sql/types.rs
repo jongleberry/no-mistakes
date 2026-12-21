@@ -1,13 +1,15 @@
+use crate::EmbeddedSqlReceiverEvidence;
 use std::collections::{BTreeMap, BTreeSet};
 use tree_sitter::Node;
 
 pub(super) type Scope = BTreeMap<String, (Binding, u32)>;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) enum Binding {
     Client,
     Connection,
     Transaction,
+    Unproven(EmbeddedSqlReceiverEvidence),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -74,6 +76,38 @@ pub(super) fn clean_ident(raw: &str) -> &str {
         .strip_prefix('`')
         .and_then(|s| s.strip_suffix('`'))
         .unwrap_or(trimmed)
+}
+
+pub(super) fn annotation_binding(raw: &str, imports: &ImportScope) -> Option<Binding> {
+    match imports.resolve_type(raw) {
+        Some(SwiftPgType::Client) => Some(Binding::Client),
+        Some(SwiftPgType::Connection) => Some(Binding::Connection),
+        Some(SwiftPgType::Query) | None => None,
+    }
+}
+
+pub(super) fn merge_annotation(
+    binding: Option<Binding>,
+    raw: &str,
+    imports: &ImportScope,
+) -> Option<Binding> {
+    if let Some(annotated) = annotation_binding(raw, imports) {
+        return Some(annotated);
+    }
+    match binding {
+        Some(Binding::Unproven(mut evidence)) => {
+            evidence.insert_type(&type_tail(raw));
+            Some(Binding::Unproven(evidence))
+        }
+        binding => binding,
+    }
+}
+
+fn type_tail(raw: &str) -> String {
+    let normalized = normalize_type(raw);
+    let base = normalized.split('<').next().unwrap_or_default();
+    let base = base.trim_end_matches(['?', '!']);
+    clean_ident(base.rsplit('.').next().unwrap_or_default()).to_owned()
 }
 
 fn normalize_type(raw: &str) -> String {

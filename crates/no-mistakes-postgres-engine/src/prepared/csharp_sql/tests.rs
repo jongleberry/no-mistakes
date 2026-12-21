@@ -210,11 +210,19 @@ fn imported_command_factories() {
         "../../../../../test-cases/csharp-npgsql/Factories.cs"
     ))
     .unwrap();
-    assert_eq!(calls.len(), 3);
-    for call in calls {
+    assert_eq!(calls.len(), 4);
+    for call in &calls {
         assert_eq!(call.kind, EmbeddedSqlKind::Dynamic);
         assert!(call.sql_text.is_none());
+        assert!(call
+            .unproven_receiver_evidence
+            .as_ref()
+            .is_some_and(|evidence| evidence.factory_names.contains("MakeCommand")));
     }
+    assert!(calls[3]
+        .unproven_receiver_evidence
+        .as_ref()
+        .is_some_and(|evidence| evidence.factory_names.contains("Configure")));
 }
 
 #[test]
@@ -247,4 +255,56 @@ fn review_lambda_mutation() {
     assert!(calls[..4]
         .iter()
         .all(|call| call.kind == EmbeddedSqlKind::Dynamic));
+}
+
+#[test]
+fn annotated_factory_bindings_and_creation_fallbacks() {
+    let source = r#"
+using Npgsql;
+
+class Annotated {
+    async Task Run(NpgsqlConnection conn, string cs) {
+        NpgsqlDataSource ds = MakeSource();
+        await using var opened = await ds.OpenConnectionAsync();
+        using var proven = new NpgsqlCommand("SELECT 1 OFFSET 1", opened);
+        proven.ExecuteReader();
+
+        NpgsqlCommand pipelined = conn.Pipeline();
+        pipelined.CommandText = "SELECT 2 OFFSET 2";
+        pipelined.ExecuteNonQuery();
+
+        DatabaseCommand implicitCreated = new();
+        implicitCreated.ExecuteScalar();
+
+        NpgsqlCommand cmd = unresolvedConn.CreateCommand();
+        cmd.CommandText = "SELECT 3 OFFSET 3";
+        cmd.ExecuteReader();
+
+        CustomConn custom = mysteryConn.OpenConnection();
+        custom.ExecuteNonQuery();
+
+        var chained = MakeFactory()();
+    }
+}
+"#;
+    let calls = extract(source).unwrap();
+    assert!(calls.len() >= 4);
+    assert_eq!(calls[0].kind, EmbeddedSqlKind::Inline);
+    assert_eq!(calls[0].sql_text.as_deref(), Some("SELECT 1 OFFSET 1"));
+    let implicit = calls
+        .iter()
+        .find(|call| call.callee == "ExecuteScalar")
+        .expect("implicitCreated executor call");
+    assert_eq!(implicit.kind, EmbeddedSqlKind::Dynamic);
+    assert!(implicit
+        .unproven_receiver_evidence
+        .as_ref()
+        .is_some_and(|evidence| evidence.type_names.contains("DatabaseCommand")));
+    let factory_cmd = calls
+        .iter()
+        .filter(|call| call.callee == "ExecuteReader")
+        .nth(1)
+        .expect("unresolvedConn.CreateCommand executor call");
+    assert_eq!(factory_cmd.kind, EmbeddedSqlKind::Dynamic);
+    assert_eq!(factory_cmd.sql_text, None);
 }

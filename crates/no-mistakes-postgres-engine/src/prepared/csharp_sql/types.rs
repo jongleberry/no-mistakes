@@ -1,4 +1,5 @@
 use super::super::literal_sql::LiteralSql;
+use crate::EmbeddedSqlReceiverEvidence;
 use std::collections::{BTreeMap, BTreeSet};
 use tree_sitter::Node;
 
@@ -9,7 +10,9 @@ pub(super) enum Binding {
     Connection,
     DataSource,
     Transaction,
+    UnknownPostgres,
     Command(CommandState),
+    Unproven(EmbeddedSqlReceiverEvidence),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -119,6 +122,44 @@ impl UsingScope {
 pub(super) fn clean_ident(raw: &str) -> &str {
     let trimmed = raw.trim();
     trimmed.strip_prefix('@').unwrap_or(trimmed)
+}
+
+pub(super) fn annotation_binding(raw: &str, usings: &UsingScope) -> Option<Binding> {
+    match usings.resolve_type(raw) {
+        Some(NpgsqlType::Connection) => Some(Binding::Connection),
+        Some(NpgsqlType::DataSource) => Some(Binding::DataSource),
+        Some(NpgsqlType::Transaction) => Some(Binding::Transaction),
+        Some(NpgsqlType::Command) => Some(Binding::UnknownPostgres),
+        None => None,
+    }
+}
+
+pub(super) fn merge_annotation(
+    binding: Option<Binding>,
+    raw: Option<&str>,
+    usings: &UsingScope,
+) -> Option<Binding> {
+    let Some(raw) = raw else {
+        return binding;
+    };
+    if let Some(annotated) = annotation_binding(raw, usings) {
+        return Some(annotated);
+    }
+    match binding {
+        Some(Binding::Unproven(mut evidence)) => {
+            evidence.insert_type(&type_tail(raw));
+            Some(Binding::Unproven(evidence))
+        }
+        binding => binding,
+    }
+}
+
+pub(super) fn type_tail(raw: &str) -> String {
+    let normalized = normalize_type(raw);
+    let base = normalized.split('<').next().unwrap_or_default();
+    let base = base.strip_prefix("global::").unwrap_or(base);
+    let base = base.trim_end_matches(['?', '[', ']']);
+    clean_ident(base.rsplit('.').next().unwrap_or_default()).to_owned()
 }
 
 fn normalize_type(raw: &str) -> String {

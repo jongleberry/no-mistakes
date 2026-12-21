@@ -1,7 +1,56 @@
 use super::{EmbeddedSqlSourcePosition, SqlByteOrigins};
+use std::collections::BTreeSet;
 mod variants;
 pub use variants::MAX_FROZEN_OBJECT_SQL_VARIANTS;
 pub use variants::{EmbeddedSqlVariant, MAX_EMBEDDED_SQL_VARIANTS};
+
+/// Factory and type names observed on an unproven receiver.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct EmbeddedSqlReceiverEvidence {
+    pub factory_names: BTreeSet<String>,
+    pub type_names: BTreeSet<String>,
+}
+
+impl EmbeddedSqlReceiverEvidence {
+    pub fn factory(name: &str) -> Self {
+        let mut evidence = Self::default();
+        evidence.insert_factory(name);
+        evidence
+    }
+
+    pub fn annotated_type(name: &str) -> Self {
+        let mut evidence = Self::default();
+        evidence.insert_type(name);
+        evidence
+    }
+
+    pub fn insert_factory(&mut self, name: &str) {
+        if !name.is_empty() {
+            self.factory_names.insert(name.to_owned());
+        }
+    }
+
+    pub fn insert_type(&mut self, name: &str) {
+        if !name.is_empty() {
+            self.type_names.insert(name.to_owned());
+        }
+    }
+
+    pub fn merge(&mut self, other: Self) {
+        self.factory_names.extend(other.factory_names);
+        self.type_names.extend(other.type_names);
+    }
+
+    pub fn matches(&self, factory_names: &[String], type_names: &[String]) -> bool {
+        self.factory_names
+            .iter()
+            .any(|name| factory_names.iter().any(|factory| factory == name))
+            || self
+                .type_names
+                .iter()
+                .any(|name| type_names.iter().any(|ty| ty == name))
+    }
+}
 
 /// One executor call site and its recovered SQL text. For `Dynamic` calls,
 /// `sql_text` keeps identifier placeholders or the prefix before an unresolved fragment.
@@ -15,6 +64,8 @@ pub struct EmbeddedSqlCall {
     pub identifier_members: Vec<String>,
     #[doc(hidden)]
     pub identifier_failure: Option<String>,
+    #[doc(hidden)]
+    pub unproven_receiver_evidence: Option<EmbeddedSqlReceiverEvidence>,
     pub lock_scope_analysis: bool,
     #[doc(hidden)]
     pub track_share_lock_writes: bool,

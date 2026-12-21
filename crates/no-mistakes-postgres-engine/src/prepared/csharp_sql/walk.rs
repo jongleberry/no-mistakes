@@ -1,6 +1,6 @@
 use super::super::literal_sql::CallCollector;
 use super::scope::{collect_file_shadows, invalidate_mutations, retain_unchanged};
-use super::types::{clean_ident, Binding, NpgsqlType, Scope, UsingScope};
+use super::types::{annotation_binding, clean_ident, Scope, UsingScope};
 use crate::EmbeddedSqlCall;
 use tree_sitter::Node;
 
@@ -82,13 +82,7 @@ impl<'a> Collector<'a> {
             let binding = param
                 .child_by_field_name("type")
                 .and_then(|ty| self.state.source.get(ty.byte_range()))
-                .and_then(|raw| usings.resolve_type(raw))
-                .and_then(|kind| match kind {
-                    NpgsqlType::Connection => Some(Binding::Connection),
-                    NpgsqlType::DataSource => Some(Binding::DataSource),
-                    NpgsqlType::Transaction => Some(Binding::Transaction),
-                    NpgsqlType::Command => None,
-                });
+                .and_then(|raw| annotation_binding(raw, usings));
             scope.remove(name);
             if let Some(binding) = binding {
                 let stamp = self.next_stamp();

@@ -95,6 +95,7 @@ fn child_prerequisites_resolve_parent_relative_child_refs() {
             file: "../shared/Button.tsx".to_string(),
             name: "Button".to_string(),
         }],
+        returns_only_null: false,
         inherited_from_children: None,
     };
     let sources = source_index(&shared);

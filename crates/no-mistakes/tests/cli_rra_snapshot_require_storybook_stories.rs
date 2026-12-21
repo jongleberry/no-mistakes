@@ -30,6 +30,12 @@ fn require_storybook_stories_json_matches_snapshot() {
                 fix("advisory-incomplete"),
                 cfg("advisory.yml"),
             ),
+            (
+                "null_default",
+                fix("null-default"),
+                cfg("default-exports-only.yml"),
+            ),
+            ("null_only", fix("null-only"), cfg("named-exports.yml")),
             ("covered", fix("covered"), cfg("named-exports.yml")),
             (
                 "covered_no_project_root",

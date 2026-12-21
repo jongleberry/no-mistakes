@@ -179,6 +179,7 @@ fn analyze_program_inner(
                 fetches: component_fetches,
                 dependencies: dep_strings.clone(),
                 children,
+                returns_only_null: hits.null_only.contains(&def.span),
                 inherited_from_children: None,
             });
         }

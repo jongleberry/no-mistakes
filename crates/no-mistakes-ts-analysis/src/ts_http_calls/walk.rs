@@ -6,7 +6,7 @@ use oxc_ast::ast::{
     Argument, CallExpression, ExportDefaultDeclaration, ExportDefaultDeclarationKind, Expression,
     ObjectExpression, Program,
 };
-use oxc_ast_visit::{Visit, walk};
+use oxc_ast_visit::{walk, Visit};
 
 const HTTP_VERBS: &[&str] = &["get", "post", "put", "patch", "delete", "head", "options"];
 

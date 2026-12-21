@@ -51,13 +51,13 @@ pub(super) fn register(
         };
         let owned =
             |binding: &&ModuleBinding| (binding.span.start, binding.span.end) == declaration;
-        let used = module.bindings.iter().find(owned).is_some_and(|binding| {
+        let referenced = module.bindings.iter().find(owned).is_some_and(|binding| {
             binding.runtime && uses(binding, &|span| effects.contains(&span))
         });
         let trusted = module.bindings.iter().any(|binding| {
             binding.imported && imports.contains(&binding.id) && uses(binding, &|span| span == tag)
         });
-        if used && trusted && resolves(syntax, module, &gaps, function, callee) {
+        if referenced && trusted && resolves(syntax, module, &gaps, function, callee) {
             roots.push((declaration, tag));
         }
     }

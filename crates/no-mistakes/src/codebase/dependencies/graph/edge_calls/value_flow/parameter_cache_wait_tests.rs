@@ -19,7 +19,7 @@ fn published_parameter_stops_wait_chain_before_waiter_resumes() {
     let CacheAccess::Compute(caller_lease) = cache.acquire(caller.clone()) else {
         panic!("caller parameter must be cold");
     };
-    let (owned, owner) = mpsc::channel();
+    let (owned, receiver) = mpsc::channel();
     let (release, released) = mpsc::channel();
     std::thread::scope(|scope| {
         let worker_cache = &cache;
@@ -31,12 +31,12 @@ fn published_parameter_stops_wait_chain_before_waiter_resumes() {
             released.recv().unwrap();
             drop(stage_lease);
         });
-        let waiter = owner.recv().unwrap();
+        let waiter = receiver.recv().unwrap();
         {
-            let mut state = cache.state.lock().unwrap();
+            let mut cache_guard = cache.state.lock().unwrap();
             // Model the waiter paused after registering its dependency, before resume.
-            state.waiting.insert(waiter, caller.clone());
-            assert!(waits_for(&state, waiter, publisher));
+            cache_guard.waiting.insert(waiter, caller.clone());
+            assert!(waits_for(&cache_guard, waiter, publisher));
         }
         caller_lease.publish(
             Arc::new(CachedParameter {
@@ -47,10 +47,10 @@ fn published_parameter_stops_wait_chain_before_waiter_resumes() {
             fx_set(),
         );
         let cycle = {
-            let state = cache.state.lock().unwrap();
-            assert!(matches!(state.entries.get(&caller), Some(Entry::Ready(_))));
-            assert!(state.waiting.contains_key(&waiter));
-            waits_for(&state, waiter, publisher)
+            let cache_guard = cache.state.lock().unwrap();
+            assert!(matches!(cache_guard.entries.get(&caller), Some(Entry::Ready(_))));
+            assert!(cache_guard.waiting.contains_key(&waiter));
+            waits_for(&cache_guard, waiter, publisher)
         };
         release.send(()).unwrap();
         worker.join().unwrap();

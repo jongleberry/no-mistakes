@@ -55,11 +55,11 @@ fn query_start(tokens: &[&TokenWithSpan]) -> Option<usize> {
         open |= keyword(pair[0], "OPEN");
         let for_query = keyword(pair[0], "FOR");
         let in_query = keyword(pair[0], "IN");
-        let is_query = keyword(pair[0], "IS");
-        let starts_query = (for_query || in_query || is_query)
+        let checks_is = keyword(pair[0], "IS");
+        let starts_query = (for_query || in_query || checks_is)
             && (keyword(pair[1], "SELECT")
                 || keyword(pair[1], "WITH")
-                || keyword(pair[1], "VALUES") && !is_query
+                || keyword(pair[1], "VALUES") && !checks_is
                 || in_query
                     && ["INSERT", "UPDATE", "DELETE"]
                         .iter()

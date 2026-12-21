@@ -35,13 +35,13 @@ impl CheckedScope {
             return false;
         };
         let matcher = glob.compile_matcher();
-        let mut matched = false;
+        let mut found = false;
         for file in inventory.iter().filter(|file| matcher.is_match(file)) {
             if !self.checked.contains(file) {
                 return false;
             }
-            matched = true;
+            found = true;
         }
-        matched
+        found
     }
 }

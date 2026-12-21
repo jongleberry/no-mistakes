@@ -42,7 +42,7 @@ fn central_package_imports_cover_unclosed_comments_msbuild_and_ancestors() {
         &visible_files,
         &ancestors,
     );
-    assert_eq!(imported, vec![sibling.clone(), shared]);
+    assert_eq!(imported, vec![sibling.clone(), shared.clone()]);
 
     let above = central_package_imports(
         &nested,
@@ -58,15 +58,37 @@ fn central_package_imports_cover_unclosed_comments_msbuild_and_ancestors() {
         &visible_files,
         &ancestors,
     );
-    assert_eq!(above_same_dir, vec![sibling]);
+    assert_eq!(above_same_dir, vec![sibling.clone()]);
 
-    assert!(central_package_imports(
+    let this_dir = central_package_imports(
         &nested,
         r#"<Import Project="$(MSBuildThisFileDirectory)Packages.props" /><Import Project="Packages.props" Sdk="Microsoft.NET.Sdk" />"#,
         &visible_files,
         &ancestors,
-    )
-    .is_empty());
+    );
+    assert_eq!(this_dir, vec![sibling]);
+
+    let this_dir_parent = central_package_imports(
+        &nested,
+        r#"<Import Project="$(msbuildthisfiledirectory)..\shared\versions.props" />"#,
+        &visible_files,
+        &ancestors,
+    );
+    assert_eq!(this_dir_parent, vec![shared]);
+
+    for ignored in [
+        r#"<Import Project="$(UnknownDir)Packages.props" />"#,
+        r#"<Import Project="$(MSBuildProjectDirectory)Packages.props" />"#,
+        r#"<Import Project="$(MSBuildThisFileDirectory)$(Dynamic).props" />"#,
+        r#"<Import Project="$(MSBuildThisFileDirectory)Directory.Packages.props" />"#,
+        r#"<Import Project="$(MSBuildThisFileDirectory)Missing.props" />"#,
+        r#"<Import Project="$(MSBuildThisFileDirectory)Packages.props" Sdk="Microsoft.NET.Sdk" />"#,
+    ] {
+        assert!(
+            central_package_imports(&nested, ignored, &visible_files, &ancestors).is_empty(),
+            "expected empty for {ignored}"
+        );
+    }
 
     let commented = central_package_imports(
         &nested,
@@ -127,6 +149,16 @@ fn dotnet_msbuild_imports_follow_non_ancestor_and_differently_named_chains() {
             "apps/WebApp/WebApp.csproj".to_string(),
         ])
     );
+    assert_eq!(
+        dependents_for("shared/this-dir.props"),
+        BTreeSet::from([
+            "apps/WebApp/Directory.Packages.props".to_string(),
+            "apps/WebApp/Program.cs".to_string(),
+            "apps/WebApp/WebApp.csproj".to_string(),
+            "shared/versions.props".to_string(),
+        ])
+    );
+    assert!(dependents_for("shared/unresolved-expr.props").is_empty());
     assert_eq!(
         dependents_for("shared/build.props"),
         BTreeSet::from([

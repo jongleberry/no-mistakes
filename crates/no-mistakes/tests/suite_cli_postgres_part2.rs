@@ -315,3 +315,55 @@ fn postgres_issue_8249_check_json_snapshot() {
         &["--include-sql-verdicts"],
     );
 }
+
+#[test]
+fn postgres_union_loop_check_json_snapshot() {
+    let rule = "postgres-lock-ordering";
+    let config = check_json_snapshot::rules_path(rule, "configs", "union-loop.yml");
+    check_json_snapshot::assert_saved_fixture_with_env_and_args(
+        "postgres_union_loop",
+        &[
+            (
+                "ordered",
+                check_json_snapshot::rules_path(rule, "fixture", "union-loop"),
+                config.clone(),
+            ),
+            (
+                "unsafe",
+                check_json_snapshot::rules_path(rule, "fixture", "union-unsafe"),
+                config,
+            ),
+        ],
+        &[],
+        &["--include-sql-verdicts"],
+    );
+}
+
+#[test]
+fn postgres_union_loop_preserves_row_pairs_and_order() {
+    use no_mistakes::codebase::postgres::{
+        extract_executed_postgres_sql, EmbeddedSqlOptions, ExecutedPostgresSource,
+    };
+
+    let file = check_json_snapshot::rules_path("postgres-lock-ordering", "fixture", "union-loop")
+        .join("probe.mts");
+    let sources = [ExecutedPostgresSource {
+        file_name: file.to_string_lossy().into_owned(),
+        source: std::fs::read_to_string(file).unwrap(),
+    }];
+    let statements = extract_executed_postgres_sql(
+        &sources,
+        &EmbeddedSqlOptions::configured("@example/db", &[]),
+    )
+    .unwrap();
+    assert_eq!(statements.len(), 1);
+    assert_eq!(statements[0].incomplete_reason, None);
+    assert_eq!(
+        statements[0].sql_text.as_deref(),
+        Some(concat!(
+            "WITH outcomes AS (SELECT r.id FROM tiles r JOIN tile_marks v ON v.rid = r.id ",
+            "UNION ALL SELECT r.id FROM rings r JOIN ring_marks v ON v.rid = r.id) ",
+            "SELECT * FROM outcomes"
+        ))
+    );
+}

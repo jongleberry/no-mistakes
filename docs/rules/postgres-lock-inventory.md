@@ -103,3 +103,10 @@ The first line is `{"version":2}`. Each following line holds one resolved
 site or unresolved allowance. The writer sorts both together by key and ends
 the file with a newline. Independent edits can merge without changing commas
 on neighboring records. Edits at the same insertion point can still conflict.
+
+## Rust SQLx
+
+Selected Rust SQLx files are reported as unanalyzed, by the standalone inventory
+and by `check` alike, until their lock sites, reason comments and helper order
+are proved. This keeps the two outputs in agreement and never counts a silent
+skip as a clean scan.

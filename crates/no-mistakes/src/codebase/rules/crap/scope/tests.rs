@@ -184,9 +184,9 @@ fn diff_scope_requires_a_worktree_and_commit_refs() {
     assert!(error.downcast_ref::<git2::Error>().is_some(), "{error:#}");
 
     let repo = Repository::open(root).unwrap();
-    let base = repo.head().unwrap().target().unwrap().to_string();
+    let base_commit = repo.head().unwrap().target().unwrap().to_string();
     repo.set_head("refs/heads/unborn").unwrap();
-    let error = changed_lines(root, &base, &paths).err().unwrap();
+    let error = changed_lines(root, &base_commit, &paths).err().unwrap();
     let git_error = error.downcast_ref::<git2::Error>().unwrap();
     assert_eq!(git_error.code(), git2::ErrorCode::UnbornBranch);
 }

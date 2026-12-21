@@ -44,9 +44,9 @@ fn multi_report_shares_resolver_keys_without_losing_known_dependencies() {
     };
     let plain = run();
     let observer = no_mistakes::diagnostics::InvocationObserver::new(true);
-    let observed = no_mistakes::diagnostics::with_observer(Some(observer.clone()), run);
-    assert_eq!(observed, plain);
-    let reports = report_results(&observed);
+    let run_result = no_mistakes::diagnostics::with_observer(Some(observer.clone()), run);
+    assert_eq!(run_result, plain);
+    let reports = report_results(&run_result);
     assert_eq!(reports.len(), 4);
     // Equality alone could preserve an empty/Unknown result after lost resolution.
     assert_eq!(

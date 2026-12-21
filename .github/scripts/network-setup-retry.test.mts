@@ -94,8 +94,19 @@ test("PR coverage shards verify their own producer's bundle before starting Post
     const upload = build.steps.find((step) => step.id === "upload");
     assert.ok(upload.uses.startsWith("actions/upload-artifact@"));
     assert.equal(upload.with.path, "target/coverage-bundle");
-    assert.equal(build.outputs["artifact-id"], "${{ steps.upload.outputs.artifact-id }}");
-    assert.equal(build.outputs["artifact-digest"], "${{ steps.upload.outputs.artifact-digest }}");
+    const retry = build.steps.find((step) => step.id === "upload-retry");
+    assert.equal(upload["continue-on-error"], true);
+    assert.equal(upload["timeout-minutes"] + retry["timeout-minutes"], 5);
+    assert.equal(retry.if, "${{ !cancelled() && steps.upload.outcome == 'failure' }}");
+    assert.equal(retry.uses, upload.uses);
+    assert.deepEqual(retry.with, { ...upload.with, overwrite: true });
+    assert.equal(retry["continue-on-error"], undefined);
+    for (const key of ["artifact-id", "artifact-digest"]) {
+      assert.equal(
+        build.outputs[key],
+        "${{ steps.upload-retry.outputs." + key + " || steps.upload.outputs." + key + " }}",
+      );
+    }
 
     const job = workflow.jobs[`rust-coverage-shards${suffix}`];
     assert.equal(job.if, "${{ github.event_name == 'pull_request' }}");

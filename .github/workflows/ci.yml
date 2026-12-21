@@ -2285,8 +2285,8 @@ jobs:
       CARGO_LLVM_COV_TARGET_DIR: ${{ github.workspace }}/target/coverage/target
     outputs:
       artifact-run-id: ${{ steps.build-artifact-source.outputs.run_id }}
-      artifact-id: ${{ steps.upload.outputs.artifact-id }}
-      artifact-digest: ${{ steps.upload.outputs.artifact-digest }}
+      artifact-id: ${{ steps.upload-retry.outputs.artifact-id || steps.upload.outputs.artifact-id }}
+      artifact-digest: ${{ steps.upload-retry.outputs.artifact-digest || steps.upload.outputs.artifact-digest }}
     steps:
       - name: Checkout
         timeout-minutes: 5
@@ -2483,9 +2483,22 @@ jobs:
       - name: Upload instrumented Rust tests
         id: upload
         if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
-        timeout-minutes: 5
+        continue-on-error: true
+        timeout-minutes: 2
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
+          name: rust-coverage-build${{ github.event_name == 'pull_request' && needs.changes.outputs.rust-coverage-core == 'true' && '-lib' || '' }}
+          path: target/coverage-bundle
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+      - name: Retry upload of instrumented Rust tests
+        id: upload-retry
+        if: ${{ !cancelled() && steps.upload.outcome == 'failure' }}
+        timeout-minutes: 3
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          overwrite: true
           name: rust-coverage-build${{ github.event_name == 'pull_request' && needs.changes.outputs.rust-coverage-core == 'true' && '-lib' || '' }}
           path: target/coverage-bundle
           if-no-files-found: error
@@ -2511,8 +2524,8 @@ jobs:
       CARGO_LLVM_COV_TARGET_DIR: ${{ github.workspace }}/target/coverage/target
     outputs:
       artifact-run-id: ${{ steps.build-artifact-source.outputs.run_id }}
-      artifact-id: ${{ steps.upload.outputs.artifact-id }}
-      artifact-digest: ${{ steps.upload.outputs.artifact-digest }}
+      artifact-id: ${{ steps.upload-retry.outputs.artifact-id || steps.upload.outputs.artifact-id }}
+      artifact-digest: ${{ steps.upload-retry.outputs.artifact-digest || steps.upload.outputs.artifact-digest }}
     steps:
       - name: Checkout
         timeout-minutes: 5
@@ -2574,9 +2587,22 @@ jobs:
       - name: Upload instrumented Rust tests
         id: upload
         if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
-        timeout-minutes: 5
+        continue-on-error: true
+        timeout-minutes: 2
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
+          name: rust-coverage-build-integration
+          path: target/coverage-bundle
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+      - name: Retry upload of instrumented Rust tests
+        id: upload-retry
+        if: ${{ !cancelled() && steps.upload.outcome == 'failure' }}
+        timeout-minutes: 3
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          overwrite: true
           name: rust-coverage-build-integration
           path: target/coverage-bundle
           if-no-files-found: error

@@ -1,9 +1,9 @@
 use super::super::facts::{owning_package, rust_module_from_path, LangFactMap};
-use crate::codebase::dependencies::graph::rust_test_facts::OrdinaryWorkspace;
+use crate::codebase::dependencies::graph::rust_test_facts::{
+    build_files, ExternalPaths, OrdinaryWorkspace,
+};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
-
-pub(super) type ExternalPath = (Vec<String>, bool);
 
 pub(super) struct FileLocation {
     pub(super) package: Option<String>,
@@ -62,7 +62,7 @@ pub(super) fn resolve_file_location(
 
 pub(super) fn apply_workspace_facts(
     workspace: &OrdinaryWorkspace,
-    external_by_file: &[(PathBuf, Vec<ExternalPath>)],
+    external_by_file: &[(PathBuf, ExternalPaths)],
     facts: &mut LangFactMap,
 ) {
     for pkg in workspace.packages.values() {
@@ -79,6 +79,7 @@ pub(super) fn apply_workspace_facts(
             }
         }
     }
+    let builds = build_files(workspace, external_by_file, &mut facts.unread_files);
     for (file_path, external_paths) in external_by_file {
         let Some(owner_dir) = workspace.owner_dir(file_path) else {
             continue;
@@ -86,14 +87,14 @@ pub(super) fn apply_workspace_facts(
         let Some(pkg) = workspace.packages.get(owner_dir) else {
             continue;
         };
-        let is_build = pkg.build_script.as_deref() == Some(file_path.as_path());
+        let is_build = builds.contains(file_path);
         let aliases = if is_build {
             &pkg.build_dep_aliases
         } else {
             &pkg.dep_aliases
         };
         let mut resolved = BTreeSet::new();
-        for (segments, is_import) in external_paths {
+        for (segments, is_import) in &external_paths.paths {
             let Some(head) = segments.first() else {
                 continue;
             };

@@ -13,7 +13,7 @@ mod ordinary_workspace;
 mod owners;
 mod resolution;
 mod syntax;
-pub(crate) use ordinary::{ordinary_links, RustProjection};
+pub(crate) use ordinary::{build_files, ordinary_links, ExternalPaths, RustProjection};
 pub(crate) use ordinary_workspace::{ordinary_workspace, OrdinaryWorkspace};
 mod test_modules;
 pub use manifests::workspace_deps::{RustManifestTarget, RustPackageMeta, WorkspaceDepGraph};

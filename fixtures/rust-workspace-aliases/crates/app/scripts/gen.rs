@@ -1,3 +1,5 @@
+mod helper;
+
 use gen_alias::emit_table;
 
 fn main() {

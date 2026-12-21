@@ -65,12 +65,18 @@ pub(crate) fn prepare(
     {
         sql::collect(root, files, sources, plan, &mut out);
     }
+    let non_ts_embedded = plan
+        .embedded_sql_rule_ids
+        .values()
+        .flatten()
+        .any(|scan| scan.non_ts_application.is_some());
     if !plan.postgres_held_scans.is_empty()
         || plan.postgres_dml
         || plan.postgres_fragments
         || plan.postgres_variants
         || plan.postgres_embedded_query_complexity
         || plan.baseline_ratchet
+        || non_ts_embedded
     {
         batches::collect(root, files, sources, plan, facts, demand, &mut out);
     }

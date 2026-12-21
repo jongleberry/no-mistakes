@@ -70,6 +70,23 @@ pub struct EmbeddedSqlCall {
     /// SQL line and column of each generated interpolation marker, before any user-authored
     /// identifier with the same spelling can be confused for it.
     pub recovered_placeholder_positions: Vec<(u32, u32)>,
+    /// Proven unbounded sources for generated identifier placeholders. Bound values
+    /// are deliberately absent: they are values, never identifier fragments.
+    #[doc(hidden)]
+    pub identifier_origins: Vec<EmbeddedSqlIdentifierOrigin>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EmbeddedSqlIdentifierOrigin {
+    pub placeholder: u32,
+    pub target: String,
+    pub kind: EmbeddedSqlIdentifierOriginKind,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EmbeddedSqlIdentifierOriginKind {
+    Parameter,
+    Environment,
 }
 
 impl EmbeddedSqlCall {

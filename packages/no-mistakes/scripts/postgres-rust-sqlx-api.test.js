@@ -40,6 +40,48 @@ test(
 );
 
 test(
+  "async check separates Rust SQLx identifier origins from bound values",
+  { skip: !compiled },
+  async () => {
+    const { check } = require("../index.js");
+    const fixture = join(
+      __dirname,
+      "../../../test-cases/rules/postgres-no-unbounded-sql-identifier/fixture/rust-sqlx",
+    );
+    const report = await check({ root: fixture });
+    assert.deepEqual(
+      report.rules
+        .map(({ rule, file, line, target }) => [rule, file, line, target])
+        .sort((left, right) => left[1].localeCompare(right[1]) || left[2] - right[2]),
+      [
+        ["postgres-no-unbounded-sql-identifier", "src/builder.rs", 8, "fixture_table"],
+        ["postgres-no-unbounded-sql-identifier", "src/queries.rs", 2, "fixture_table"],
+        [
+          "postgres-no-unbounded-sql-identifier",
+          "src/queries.rs",
+          9,
+          'std::env::var("FIXTURE_SCHEMA")',
+        ],
+        ["postgres-no-unbounded-sql-identifier", "src/queries.rs", 14, "caller_table"],
+      ],
+    );
+    assert.equal(
+      report.rules.some(({ line }) => line === 15 || line === 27 || line === 28),
+      false,
+    );
+    assert.ok(
+      report.incomplete.some(
+        ({ consumer, file }) =>
+          consumer === "postgres-no-unbounded-sql-identifier" && file.endsWith("src/invalid.rs"),
+      ),
+    );
+    const counter = await check({ root: join(fixture, "../rust-sqlx-counter") });
+    assert.deepEqual(counter.rules, []);
+    assert.deepEqual(counter.advisories, []);
+  },
+);
+
+test(
   "async check proves awaited Rust SQLx transactions and query annotations",
   { skip: !compiled },
   async () => {

@@ -28,8 +28,9 @@ mod statement_api_tests;
 mod tests;
 pub use byte_origins::SqlByteOrigins;
 pub use call::{
-    EmbeddedSqlCall, EmbeddedSqlKind, EmbeddedSqlVariant, ParamAppendOwner,
-    MAX_EMBEDDED_SQL_VARIANTS, MAX_FROZEN_OBJECT_SQL_VARIANTS,
+    EmbeddedSqlCall, EmbeddedSqlIdentifierOrigin, EmbeddedSqlIdentifierOriginKind, EmbeddedSqlKind,
+    EmbeddedSqlVariant, ParamAppendOwner, MAX_EMBEDDED_SQL_VARIANTS,
+    MAX_FROZEN_OBJECT_SQL_VARIANTS,
 };
 mod dml_kind;
 pub mod helpers;

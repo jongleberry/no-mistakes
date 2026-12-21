@@ -2,7 +2,7 @@ For Rust SQLx, configure `postgres-bounded-statements`, `postgres-explicit-colum
 `postgres-no-offset`, or `postgres-no-transformed-uuid-predicates` at max effort.
 Use a qualified SQLx path or explicit import for the configured function or macro.
 The same SQLx configuration enables `postgres-sql-statement-policy`,
-`postgres-required-predicates`, `postgres-sql-shape-policy`, `postgres-grouping-not-aggregation`, `postgres-no-duplicate-keyed-lookups`, `postgres-no-test-state-mutation`. `postgres-lock-written-rows-only` and
+`postgres-required-predicates`, `postgres-sql-shape-policy`, `postgres-grouping-not-aggregation`, `postgres-no-duplicate-keyed-lookups`, `postgres-no-test-state-mutation`, `postgres-conflict-ordering`, `postgres-idempotent-insert`, and `postgres-no-unbounded-sql-identifier`. `postgres-lock-written-rows-only` and
 `postgres-require-query-annotation` also prove awaited Rust SQLx transactions
 and leading comments. See the
 [Rust executor configuration](../docs/configuration/rules.md#rust-sqlx-executors).

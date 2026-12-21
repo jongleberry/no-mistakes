@@ -126,6 +126,10 @@ impl<'ast> Visit<'ast> for Flow<'_> {
         super::scope::replace(&mut self.scopes, &name.to_string(), handle);
     }
 
+    fn visit_expr_method_call(&mut self, call: &'ast syn::ExprMethodCall) {
+        super::builder::visit_method_call(self, call);
+    }
+
     fn visit_expr_call(&mut self, call: &'ast ExprCall) {
         if let Expr::Closure(closure) = super::place::peel_paren(&call.func) {
             if closure.asyncness.is_none() {

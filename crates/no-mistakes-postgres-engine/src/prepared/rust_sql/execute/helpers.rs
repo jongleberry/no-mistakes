@@ -1,5 +1,5 @@
 use super::origin::{self, built};
-use crate::prepared::rust_sql::{bindings::Bindings, function_name, resolve};
+use crate::prepared::rust_sql::{bindings::Bindings, function_name, macros, resolve};
 use std::collections::BTreeMap;
 use syn::{Block, Expr, FnArg, Item, ItemFn, Pat, Signature, Stmt};
 
@@ -7,6 +7,7 @@ use syn::{Block, Expr, FnArg, Item, ItemFn, Pat, Signature, Stmt};
 pub(super) struct Returned {
     pub start: u32,
     pub binds: Vec<Bind>,
+    pub text: Option<super::text::Text>,
 }
 
 #[derive(Clone)]
@@ -58,20 +59,41 @@ fn returned_query(
         _ => return None,
     };
     let built = built(expr)?;
-    let start = match &built.root {
-        origin::Root::Sql { start, path }
-            if resolve(bindings, locals, path, true).is_some_and(|name| known_sql(&name)) =>
-        {
-            *start
+    let params = parameters(signature);
+    let scopes = vec![params
+        .iter()
+        .map(|(index, name)| {
+            (
+                name.clone(),
+                super::scope::Handle::Input {
+                    id: *index as u32,
+                    index: *index,
+                    name: name.clone(),
+                },
+            )
+        })
+        .collect()];
+    let (start, text) = match &built.root {
+        origin::Root::Sql {
+            start,
+            path,
+            invocation,
+        } if resolve(bindings, locals, path, true).is_some_and(|name| known_sql(&name)) => {
+            let name = resolve(bindings, locals, path, true)?;
+            let sql = macros::argument(&name, invocation).and_then(|sql| sql)?;
+            let text = super::text::expression(&scopes, &sql);
+            (*start, Some(text))
         }
-        origin::Root::Call { start, path, .. }
+        origin::Root::Call { start, path, args }
             if resolve(bindings, locals, path, false).is_some_and(|name| known_sql(&name)) =>
         {
-            *start
+            let text = args
+                .first()
+                .map(|expr| super::text::expression(&scopes, expr));
+            (*start, text)
         }
         _ => return None,
     };
-    let params = parameters(signature);
     let mut invalidated = super::mutations::Names::default();
     let prelude_drop =
         !bindings.shadows("drop") && !Bindings::function(signature, block).shadows("drop");
@@ -87,13 +109,12 @@ fn returned_query(
         .map(|bind| match bind.and_then(path_ident) {
             Some(name) if !invalidated.contains(&name) => params
                 .iter()
-                .position(|parameter| parameter == &name)
-                .map(Bind::Param)
+                .find_map(|(index, parameter)| (parameter == &name).then_some(Bind::Param(*index)))
                 .unwrap_or(Bind::Fixed(None)),
             _ => Bind::Fixed(None),
         })
         .collect();
-    Some(Returned { start, binds })
+    Some(Returned { start, binds, text })
 }
 
 pub(super) fn known_sql(name: &str) -> bool {
@@ -104,12 +125,17 @@ pub(super) fn known_sql(name: &str) -> bool {
         )
 }
 
-fn parameters(signature: &Signature) -> Vec<String> {
+fn parameters(signature: &Signature) -> Vec<(usize, String)> {
+    let mut position = 0usize;
     signature
         .inputs
         .iter()
         .filter_map(|input| match input {
-            FnArg::Typed(pat) => pat_name(&pat.pat),
+            FnArg::Typed(pat) => {
+                let index = position;
+                position += 1;
+                pat_name(&pat.pat).map(|name| (index, name))
+            }
             FnArg::Receiver(_) => None,
         })
         .collect()

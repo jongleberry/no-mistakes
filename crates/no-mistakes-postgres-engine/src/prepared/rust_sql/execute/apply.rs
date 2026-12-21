@@ -53,11 +53,15 @@ pub(super) fn note_await(
         .first()
         .map(|arg| executor(scopes, arg))
         .unwrap_or(Exec::Unknown);
-    for start in found.starts {
+    for start in &found.starts {
         super::prove::record(
             calls,
-            start,
-            found.binds.clone(),
+            *start,
+            super::prove::Shape {
+                binds: found.binds.clone(),
+                text: found.texts.get(start),
+                generated: found.generated.get(start).copied(),
+            },
             waited,
             function,
             unconditional,
@@ -84,7 +88,9 @@ pub(super) fn executor(scopes: &[BTreeMap<String, Handle>], expr: &Expr) -> Exec
 pub(super) fn identity(scopes: &[BTreeMap<String, Handle>], expr: &Expr) -> Option<String> {
     if let Some(handle) = scope::place_handle(scopes, expr) {
         return match handle {
-            Handle::Value { id } | Handle::Transaction { id, .. } => Some(format!("binding:{id}")),
+            Handle::Value { id } | Handle::Input { id, .. } | Handle::Transaction { id, .. } => {
+                Some(format!("binding:{id}"))
+            }
             _ => None,
         };
     }

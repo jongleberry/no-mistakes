@@ -2,7 +2,7 @@ use crate::EmbeddedSqlCall;
 use std::collections::HashMap;
 
 pub(in crate::prepared::rust_sql) struct Executions<'a> {
-    calls: &'a mut [EmbeddedSqlCall],
+    calls: &'a mut Vec<EmbeddedSqlCall>,
     origins: HashMap<u32, usize>,
     transactions: HashMap<u32, Vec<usize>>,
     #[cfg(any(test, feature = "test-instrumentation"))]
@@ -10,7 +10,7 @@ pub(in crate::prepared::rust_sql) struct Executions<'a> {
 }
 
 impl<'a> Executions<'a> {
-    pub(super) fn new(calls: &'a mut [EmbeddedSqlCall]) -> Self {
+    pub(super) fn new(calls: &'a mut Vec<EmbeddedSqlCall>) -> Self {
         // Execution ranges can move to the await site. Keep the original offsets.
         let origins = calls
             .iter()
@@ -33,6 +33,26 @@ impl<'a> Executions<'a> {
         }
         let index = *self.origins.get(&start)?;
         Some((index, &mut self.calls[index]))
+    }
+
+    pub(super) fn lookup_or_insert(
+        &mut self,
+        start: u32,
+        make: impl FnOnce() -> EmbeddedSqlCall,
+    ) -> (usize, &mut EmbeddedSqlCall) {
+        #[cfg(any(test, feature = "test-instrumentation"))]
+        {
+            self.work += 1;
+        }
+        let index = if let Some(index) = self.origins.get(&start) {
+            *index
+        } else {
+            let index = self.calls.len();
+            self.calls.push(make());
+            self.origins.insert(start, index);
+            index
+        };
+        (index, &mut self.calls[index])
     }
 
     pub(super) fn track(&mut self, id: u32, index: usize) {

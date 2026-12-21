@@ -1533,7 +1533,7 @@ files. Excluded defaults suppress those warnings; exclusions that are not
 default names or are never imported from the configured module and called in
 scoped files produce unused-entry warnings. See [executor selection](configuration/rules.md#postgresql-executor-selection).
 
-Async `check()` also returns statement rule findings for
+Async `check()` also returns PostgreSQL rule findings for
 [configured Rust SQLx executors](configuration/rules.md#rust-sqlx-executors).
 It also recognizes [configured Python executors](configuration/rules.md#python-psycopg-executors).
 The same `RuleFinding` report identifies the source path and line.

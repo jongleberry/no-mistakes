@@ -58,10 +58,10 @@ pub use embedded::{
     executed_query_text, executor_bindings, extract_embedded_sql_from_program,
     extract_embedded_sql_from_source, is_database_call, sql_text,
     summarize_undeclared_executor_types, EmbeddedSqlCall, EmbeddedSqlFileFacts,
-    EmbeddedSqlFragment, EmbeddedSqlKind, EmbeddedSqlOptions, EmbeddedSqlSourcePosition,
-    EmbeddedSqlVariant, SqlByteOrigins, SqlIdentifierAssertion, TrustedSqlTag,
-    UndeclaredExecutorType, UndeclaredExecutorTypeSummary, MAX_EMBEDDED_SQL_VARIANTS,
-    MAX_FROZEN_OBJECT_SQL_VARIANTS,
+    EmbeddedSqlFragment, EmbeddedSqlIdentifierOrigin, EmbeddedSqlIdentifierOriginKind,
+    EmbeddedSqlKind, EmbeddedSqlOptions, EmbeddedSqlSourcePosition, EmbeddedSqlVariant,
+    SqlByteOrigins, SqlIdentifierAssertion, TrustedSqlTag, UndeclaredExecutorType,
+    UndeclaredExecutorTypeSummary, MAX_EMBEDDED_SQL_VARIANTS, MAX_FROZEN_OBJECT_SQL_VARIANTS,
 };
 pub use no_mistakes_postgres_sql::{
     parse_postgres_sql, CategoryCoverage, OpaqueSchemaStatement, PostgresParseError,

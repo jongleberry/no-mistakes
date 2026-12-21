@@ -1,4 +1,5 @@
 mod apply;
+mod builder;
 mod control;
 mod deferred;
 mod helpers;
@@ -13,6 +14,7 @@ mod scope;
 mod targets;
 #[cfg(test)]
 mod tests;
+mod text;
 mod visit;
 
 use crate::prepared::rust_sql::bindings::Bindings;
@@ -25,7 +27,7 @@ use syn::{Block, Expr, FnArg, Local, Signature};
 
 pub(super) fn attach<'a>(
     file: &syn::File,
-    calls: &'a mut [EmbeddedSqlCall],
+    calls: &'a mut Vec<EmbeddedSqlCall>,
 ) -> index::Executions<'a> {
     let mut flow = Flow {
         bindings: Bindings::collect(&file.items),
@@ -120,18 +122,29 @@ impl Flow<'_> {
     }
 
     fn bind_params(&mut self, signature: &Signature) {
+        let mut index = 0usize;
         for input in &signature.inputs {
             let FnArg::Typed(pat) = input else { continue };
+            let parameter = index;
+            index += 1;
             let Some(name) = scope::pat_ident(&pat.pat) else {
                 continue;
             };
-            let handle = scope::type_handle(
+            let id = origin::byte_start(&pat.pat);
+            let handle = match scope::type_handle(
                 &self.bindings,
                 &self.locals,
                 &pat.ty,
-                origin::byte_start(&pat.pat),
+                id,
                 pat.pat.span().start().line as u32,
-            );
+            ) {
+                Handle::Value { id } => Handle::Input {
+                    id,
+                    index: parameter,
+                    name: name.to_string(),
+                },
+                other => other,
+            };
             scope::insert(&mut self.scopes, &name.to_string(), handle);
         }
     }

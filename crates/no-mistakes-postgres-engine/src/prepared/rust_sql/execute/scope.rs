@@ -20,6 +20,13 @@ pub(super) enum Handle {
     },
     Closed,
     Query(super::prove::Query),
+    Builder(super::builder::Builder),
+    Text(super::text::Text),
+    Input {
+        id: u32,
+        index: usize,
+        name: String,
+    },
     Value {
         id: u32,
     },
@@ -135,12 +142,18 @@ pub(super) fn classify(
         }
         super::place::Place::Reborrow(inner) => classify(scopes, bindings, locals, helpers, inner),
         super::place::Place::Other => {
+            if let Some(builder) = super::builder::new(bindings, locals, scopes, peeled) {
+                return Handle::Builder(builder);
+            }
             if let Some(chain) = built(peeled) {
                 if let Some(handle) =
                     super::prove::origins(bindings, locals, scopes, helpers, &chain)
                 {
                     return Handle::Query(handle);
                 }
+            }
+            if let Some(text) = super::text::composition(scopes, peeled) {
+                return Handle::Text(text);
             }
             Handle::Value {
                 id: origin::byte_start(peeled),

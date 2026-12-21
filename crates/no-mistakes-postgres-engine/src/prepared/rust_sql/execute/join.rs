@@ -66,10 +66,15 @@ fn disagree(left: &Handle, right: &Handle) -> Handle {
             query.starts.sort_unstable();
             query.starts.dedup();
             query.binds = merge_binds(&a.binds, &b.binds);
+            query.texts = merge_texts(&a.texts, &b.texts);
+            query.generated.extend(b.generated.clone());
             return Handle::Query(query);
         }
         (Handle::Query(_), _) => return weaken(left),
         (_, Handle::Query(_)) => return weaken(right),
+        (Handle::Text(left), Handle::Text(right)) => {
+            return Handle::Text(super::text::merge(left, right));
+        }
         _ => {}
     }
     let mut ids = scope::transaction_ids(left);
@@ -91,4 +96,24 @@ fn merge_binds(left: &[Option<String>], right: &[Option<String>]) -> Vec<Option<
             _ => None,
         })
         .collect()
+}
+
+fn merge_texts(
+    left: &BTreeMap<u32, super::text::Text>,
+    right: &BTreeMap<u32, super::text::Text>,
+) -> BTreeMap<u32, super::text::Text> {
+    let mut merged = left.clone();
+    for (start, text) in right {
+        match merged.get(start) {
+            Some(existing) if existing == text => {}
+            Some(existing) => {
+                let merged_text = super::text::merge(existing, text);
+                merged.insert(*start, merged_text);
+            }
+            None => {
+                merged.insert(*start, text.clone());
+            }
+        }
+    }
+    merged
 }

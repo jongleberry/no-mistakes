@@ -78,6 +78,12 @@ fn scan(
             continue;
         }
         candidates += 1;
+        if call.file.extension().is_some_and(|extension| extension == "rs") {
+            let found = rust::findings(root, call);
+            sinks += found.len() as u64;
+            findings.extend(found);
+            continue;
+        }
         if let Some(Provenance::Reference { name, .. }) = detached.detached(call) {
             sinks += 1;
             findings.push(finding(
@@ -150,3 +156,5 @@ mod fragments;
 mod fragments_tests;
 
 mod partial;
+mod rust;
+pub(crate) use rust::record_input_failures;

@@ -108,6 +108,15 @@ fn evaluated_usings_and_import_flags_match_msbuild_semantics() {
     );
 
     let cmd = super::super::msbuild_command(&project_dir.join("App.csproj"), "dotnet");
+    for (name, value) in [
+        ("DOTNET_CLI_TELEMETRY_OPTOUT", "1"),
+        ("DOTNET_GENERATE_ASPNET_CERTIFICATE", "false"),
+        ("DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE", "true"),
+    ] {
+        assert!(cmd
+            .get_envs()
+            .any(|(key, setting)| key == name && setting == Some(value.as_ref())));
+    }
     assert!(cmd.get_args().any(|arg| {
         let s = arg.to_string_lossy();
         s.contains("ManagePackageVersionsCentrally")

@@ -17,7 +17,7 @@ mod sql;
 pub(crate) use explain_write_rollback::ExplainWriteRollbackFile;
 pub(crate) use fragments::PreparedSqlFragment;
 pub(crate) use no_mistakes_postgres_engine::prepared::{
-    fragments, python_sql, rust_sql, supports_non_ts_sql,
+    csharp_sql, fragments, python_sql, rust_sql, supports_non_ts_sql, swift_sql,
 };
 pub(crate) use no_mistakes_postgres_engine::prepared::{Entry, PreparationError};
 #[derive(Clone, Default)]
@@ -33,6 +33,7 @@ pub(crate) struct PreparedPostgresFacts {
     pub(crate) non_ts_embedded:
         BTreeMap<(PathBuf, EmbeddedSqlOptions), Arc<super::EmbeddedSqlFileFacts>>,
     pub(crate) ratchet_non_ts: BTreeSet<(PathBuf, EmbeddedSqlOptions)>,
+    pub(crate) ratchet_trees: BTreeMap<PathBuf, Arc<tree_sitter::Tree>>,
     pub(crate) ratchet_python_literals: BTreeMap<PathBuf, python_sql::LiteralTokens>,
     pub fragments: BTreeMap<(PathBuf, EmbeddedSqlOptions), Entry<Vec<PreparedSqlFragment>>>,
 }

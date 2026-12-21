@@ -9,7 +9,7 @@ mod demand;
 mod errors;
 mod non_ts;
 use errors::preparation_error;
-use non_ts::{prepare_file, NonTsCallCache, NonTsInput};
+use non_ts::{is_non_ts_extension, prepare_file, NonTsCallCache, NonTsInput};
 
 pub(super) fn collect(
     root: &Path,
@@ -28,7 +28,7 @@ pub(super) fn collect(
         let typescript = crate::codebase::dependencies::extract::is_indexable(path);
         let extension = path.extension().and_then(|extension| extension.to_str());
         let native_held_lang = extension.and_then(super::native_held::lang_for_extension);
-        if !typescript && !matches!(extension, Some("rs" | "py")) && native_held_lang.is_none() {
+        if !typescript && !is_non_ts_extension(extension) && native_held_lang.is_none() {
             continue;
         }
         let source = std::cell::LazyCell::new(|| sources.read_source_path(path));
@@ -49,7 +49,7 @@ pub(super) fn collect(
                 prepare_native_held(path, lang, source.as_deref(), out);
             }
         }
-        if !typescript && !matches!(extension, Some("rs" | "py")) {
+        if !typescript && !is_non_ts_extension(extension) {
             continue;
         }
         let non_ts_calls = NonTsCallCache::new();

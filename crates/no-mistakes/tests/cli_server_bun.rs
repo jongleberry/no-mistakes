@@ -35,7 +35,7 @@ fn server_routes_bun_serve_json_edges_and_http_static_paths() {
     let warnings = String::from_utf8_lossy(&output.stderr);
     assert_eq!(
         warnings.matches("Unanalyzable Bun.serve route key").count(),
-        2,
+        4,
         "{warnings}"
     );
     assert!(warnings.contains("src/server.ts:26:"), "{warnings}");
@@ -146,6 +146,50 @@ fn server_routes_bun_serve_json_edges_and_http_static_paths() {
             .as_array()
             .unwrap()
             .is_empty()
+    );
+    let shadowed_dep = run(&[
+        "dependents",
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "json",
+        "src/shadowed-key-server.ts",
+    ]);
+    assert!(shadowed_dep.status.success());
+    assert!(
+        serde_json::from_str::<serde_json::Value>(&stdout(&shadowed_dep)).unwrap()["files"]
+            .as_array()
+            .unwrap()
+            .is_empty()
+    );
+}
+
+#[test]
+fn bun_serve_reports_shadowed_destructured_and_rest_param_route_keys() {
+    let root = server_fixture("bun");
+    let output = run(&[
+        "server",
+        "--root",
+        root.to_str().unwrap(),
+        "--json",
+        "routes",
+        "src/shadowed-key-server.ts",
+    ]);
+    assert!(output.status.success());
+    assert_eq!(stdout(&output).trim(), "[]");
+    let warnings = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(
+        warnings.matches("Unanalyzable Bun.serve route key").count(),
+        2,
+        "{warnings}"
+    );
+    assert!(
+        warnings.contains("src/shadowed-key-server.ts:6:"),
+        "{warnings}"
+    );
+    assert!(
+        warnings.contains("src/shadowed-key-server.ts:14:"),
+        "{warnings}"
     );
 }
 

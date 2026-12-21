@@ -1,13 +1,25 @@
 //! Keep checkout identities separate from their movable local bindings.
 use std::collections::{BTreeMap, BTreeSet};
-use syn::{spanned::Spanned, Expr, FnArg, Item, ItemFn, Pat, Stmt, Type};
+use syn::{spanned::Spanned, Expr, Item, ItemFn, Pat, Stmt};
 
-#[derive(Clone)]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum SiteKind {
+    HeldPoolQuery,
+    External {
+        module: String,
+        passes_held_pool: bool,
+    },
+    UnresolvedHelper,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Site {
     pub line: usize,
     pub callee: String,
-    pub external: Option<String>,
+    pub kind: SiteKind,
 }
+
+use classify::{classify, is_safe_local_helper, LocalHelper};
 
 fn owned(expr: &Expr) -> Option<String> {
     let Expr::Path(p) = expr else { return None };
@@ -33,6 +45,7 @@ fn name(expr: &Expr) -> Option<String> {
     match expr {
         Expr::Path(p) => Some(p.path.get_ident()?.to_string()),
         Expr::Reference(r) => name(&r.expr),
+        Expr::MethodCall(m) if m.method == "clone" && m.args.is_empty() => name(&m.receiver),
         _ => None,
     }
 }
@@ -56,39 +69,17 @@ fn acquire(expr: &Expr) -> Option<String> {
 }
 
 mod imports;
-
-fn pools(f: &ItemFn, imports: &BTreeSet<String>) -> BTreeMap<String, usize> {
-    let mut result = BTreeMap::new();
-    for (i, arg) in f.sig.inputs.iter().enumerate() {
-        let FnArg::Typed(arg) = arg else { continue };
-        let Pat::Ident(id) = &*arg.pat else { continue };
-        let ty = match &*arg.ty {
-            Type::Reference(r) => &*r.elem,
-            ty => ty,
-        };
-        if let Type::Path(p) = ty {
-            let parts = p.path.segments.iter().map(|s| s.ident.to_string());
-            if parts.clone().eq(["sqlx", "PgPool"])
-                || parts.eq(["sqlx", "postgres", "PgPool"])
-                || p.path
-                    .get_ident()
-                    .is_some_and(|id| imports.contains(&id.to_string()))
-            {
-                result.insert(id.ident.to_string(), i);
-            }
-        }
-    }
-    result
-}
+use imports::pools;
 
 fn statement(stmt: &Stmt) -> Option<(Option<String>, &Expr)> {
     match stmt {
         Stmt::Expr(expr, _) => Some((None, expr)),
         Stmt::Local(local) => {
-            let Pat::Ident(id) = &local.pat else {
-                return None;
+            let binding = match &local.pat {
+                Pat::Ident(id) => Some(id.ident.to_string()),
+                _ => None,
             };
-            Some((Some(id.ident.to_string()), &local.init.as_ref()?.expr))
+            Some((binding, &local.init.as_ref()?.expr))
         }
         _ => None,
     }
@@ -111,7 +102,9 @@ pub(super) fn collect(file: &syn::File) -> Vec<Site> {
             .and_then(|(_, e)| acquire(e))
             .and_then(|p| params.get(&p))
         {
-            helpers.insert(f.sig.ident.to_string(), *index);
+            helpers.insert(f.sig.ident.to_string(), LocalHelper::Acquires(*index));
+        } else if is_safe_local_helper(f) {
+            helpers.insert(f.sig.ident.to_string(), LocalHelper::Safe);
         }
     }
     let mut sites = Vec::new();
@@ -176,7 +169,6 @@ pub(super) fn collect(file: &syn::File) -> Vec<Site> {
 }
 
 mod classify;
-use classify::classify;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;

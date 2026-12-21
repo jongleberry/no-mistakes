@@ -1,0 +1,123 @@
+use super::RULE_ID;
+use crate::codebase::check_facts::CheckFactMap;
+use crate::codebase::postgres::prepared::held::SiteKind;
+use crate::codebase::rules::analysis_policy::AnalysisDiagnostics;
+use crate::codebase::ts_source::relative_slash_path;
+use crate::config::v2::schema::{NoMistakesConfig, RuleDef};
+use anyhow::Result;
+use no_mistakes_postgres_rules::held_client::options::{CompiledOptions, Options};
+use no_mistakes_rule_kernel::finding::RuleFinding;
+use std::path::Path;
+
+fn finding(
+    file: String,
+    line: usize,
+    message: String,
+    import: Option<String>,
+    target: &str,
+) -> RuleFinding {
+    RuleFinding {
+        rule: RULE_ID.into(),
+        file,
+        line,
+        message,
+        import,
+        target: Some(target.into()),
+        causes: Vec::new(),
+        uncovered_lines: Vec::new(),
+    }
+}
+
+fn format_message(prefix: Option<&str>, body: &str) -> String {
+    prefix.map_or_else(|| body.into(), |m| format!("{m}: {body}"))
+}
+
+pub(super) fn collect(
+    root: &Path,
+    config: &NoMistakesConfig,
+    application: &RuleDef,
+    options: &Options,
+    compiled: &CompiledOptions,
+    facts: &CheckFactMap,
+    diagnostics: &mut AnalysisDiagnostics,
+) -> Result<()> {
+    let policy = config.effective_rule_analysis(application)?.unanalyzable;
+    let prefix = application.message.as_deref();
+    for path in
+        crate::codebase::rules::selected_rule_files(root, config, application, &facts.files)?
+    {
+        let Some(sites) = facts.postgres().held.get(&path) else {
+            continue;
+        };
+        let file = relative_slash_path(root, &path);
+        let sites = match sites {
+            Ok(sites) => sites,
+            Err(error) => {
+                diagnostics.unanalyzable(
+                    policy,
+                    finding(file, 1, error.clone(), None, "unanalyzable"),
+                );
+                continue;
+            }
+        };
+        for site in sites {
+            match &site.kind {
+                SiteKind::External { module, .. }
+                    if compiled.is_external_module(module)
+                        && !options.allow_modules.contains(module) =>
+                {
+                    let msg = format_message(
+                        prefix,
+                        "Release the SQLx connection before awaiting external I/O",
+                    );
+                    diagnostics.findings.push(finding(
+                        file.clone(),
+                        site.line,
+                        msg,
+                        Some(site.callee.clone()),
+                        "external-call",
+                    ));
+                }
+                SiteKind::External { module, .. } if compiled.is_external_module(module) => {}
+                SiteKind::External {
+                    passes_held_pool: true,
+                    ..
+                }
+                | SiteKind::UnresolvedHelper => {
+                    let body = format!(
+                        "Could not resolve imported helper `{}` while holding a SQLx connection",
+                        site.callee
+                    );
+                    diagnostics.unanalyzable(
+                        policy,
+                        finding(
+                            file.clone(),
+                            site.line,
+                            format_message(prefix, &body),
+                            Some(site.callee.clone()),
+                            "unanalyzable",
+                        ),
+                    );
+                }
+                SiteKind::External {
+                    passes_held_pool: false,
+                    ..
+                } => {}
+                SiteKind::HeldPoolQuery => {
+                    let msg = format_message(
+                        prefix,
+                        "Reuse the held SQLx connection to avoid waiting for a second connection from the same pool",
+                    );
+                    diagnostics.findings.push(finding(
+                        file.clone(),
+                        site.line,
+                        msg,
+                        Some(site.callee.clone()),
+                        "held-pool-query",
+                    ));
+                }
+            }
+        }
+    }
+    Ok(())
+}

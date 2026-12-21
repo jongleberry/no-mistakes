@@ -72,6 +72,22 @@ fn non_empty_str<'a>(obj: &'a Map<String, Value>, key: &str) -> Option<&'a str> 
         .filter(|s| !s.is_empty())
 }
 
+fn optional_non_empty_str<'a>(
+    obj: &'a Map<String, Value>,
+    field: &str,
+    entry_key: &str,
+) -> Result<Option<&'a str>, String> {
+    match obj.get(field) {
+        None => Ok(None),
+        Some(val) => val
+            .as_str()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(Some)
+            .ok_or_else(|| format!("has invalid `{field}` in package entry `{entry_key}`")),
+    }
+}
+
 fn classify_v2_entry(
     key: &str,
     obj: &Map<String, Value>,
@@ -93,26 +109,20 @@ fn classify_v2_entry(
             }),
         );
     }
-    if !key.contains("node_modules/") {
+    let resolved = optional_non_empty_str(obj, "resolved", key)?;
+    let in_node_modules = key.contains("node_modules/");
+    if !in_node_modules {
         let norm_key = normalize_rel_path(key);
         if is_workspace_dir(&norm_key) || linked_targets.contains(&norm_key) {
             return Ok(None);
         }
-        if let Some(resolved) = non_empty_str(obj, "resolved") {
-            return Ok(classify_non_registry_specifier(resolved)
-                .map(|reason| NonRegistryResolution { package, reason }));
-        }
-        return Ok(Some(NonRegistryResolution {
-            package,
-            reason: "directory",
-        }));
     }
-    if let Some(resolved) = non_empty_str(obj, "resolved") {
+    if let Some(resolved) = resolved {
         return Ok(classify_non_registry_specifier(resolved)
             .map(|reason| NonRegistryResolution { package, reason }));
     }
-    let has_integrity = non_empty_str(obj, "integrity").is_some();
-    Ok((!has_integrity).then_some(NonRegistryResolution {
+    let needs_finding = !in_node_modules || non_empty_str(obj, "integrity").is_none();
+    Ok(needs_finding.then_some(NonRegistryResolution {
         package,
         reason: "directory",
     }))
@@ -132,16 +142,11 @@ fn extract_workspace_globs(packages: &Map<String, Value>) -> Option<Vec<String>>
 }
 
 fn display_package_name(key: &str, obj: &Map<String, Value>) -> String {
-    let base = if let Some((_, after)) = key.rsplit_once("node_modules/") {
-        after
-    } else {
-        obj.get("name").and_then(Value::as_str).unwrap_or(key)
-    };
-    match obj
-        .get("version")
-        .and_then(Value::as_str)
-        .filter(|s| !s.is_empty())
-    {
+    let base = key
+        .rsplit_once("node_modules/")
+        .map(|(_, after)| after)
+        .unwrap_or_else(|| obj.get("name").and_then(Value::as_str).unwrap_or(key));
+    match non_empty_str(obj, "version") {
         Some(version) => format!("{base}@{version}"),
         None => base.to_owned(),
     }
@@ -168,8 +173,8 @@ fn walk_v1_deps(
             return Err(format!("has non-object dependency entry `{name}`"));
         };
         if obj.get("bundled").and_then(Value::as_bool) != Some(true) {
-            let version = obj.get("version").and_then(Value::as_str).unwrap_or("");
-            let resolved = obj.get("resolved").and_then(Value::as_str).unwrap_or("");
+            let version = optional_non_empty_str(obj, "version", name)?.unwrap_or("");
+            let resolved = optional_non_empty_str(obj, "resolved", name)?.unwrap_or("");
             let reason = classify_non_registry_specifier(version)
                 .or_else(|| classify_non_registry_specifier(resolved));
             if let Some(reason) = reason {

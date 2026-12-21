@@ -258,6 +258,13 @@ fn yarn_and_bun_adapters_parse_saved_fixtures_and_reject_invalid() {
         Some("@acme/secret")
     );
 
+    let yarn_malformed_deps =
+        repo_file("test-cases/rules/forbidden-workspace-closure/yarn-malformed-deps/yarn.lock");
+    assert!(matches!(
+        parse_yarn_importers(&yarn_malformed_deps),
+        Err(ImporterParseError::Malformed(msg)) if msg.contains("dependencies.@acme/secret")
+    ));
+
     let bun_pass =
         repo_file("test-cases/rules/package-json-registry-only/fixture/bun-pass/bun.lock");
     assert!(check_bun_registry_resolutions(&bun_pass)
@@ -294,12 +301,16 @@ fn policy_adapters_reject_malformed_shapes() {
         r#"{"lockfileVersion":9}"#,
         r#"{"lockfileVersion":1,"dependencies":"bad"}"#,
         r#"{"lockfileVersion":1,"dependencies":{"a":1}}"#,
+        r#"{"lockfileVersion":1,"dependencies":{"a":{"version":1}}}"#,
+        r#"{"lockfileVersion":1,"dependencies":{"a":{"version":"1.0.0","resolved":1}}}"#,
         r#"{"lockfileVersion":1,"dependencies":{"a":{"dependencies":1}}}"#,
         r#"{"lockfileVersion":3}"#,
         r#"{"lockfileVersion":3,"packages":{"a":1}}"#,
         r#"{"lockfileVersion":3,"packages":{"node_modules/a":{"link":true}}}"#,
         r#"{"lockfileVersion":3,"packages":{"node_modules/a":{"link":true,"resolved":123}}}"#,
         r#"{"lockfileVersion":3,"packages":{"node_modules/a":{"link":true,"resolved":"   "}}}"#,
+        r#"{"lockfileVersion":3,"packages":{"node_modules/a":{"resolved":123,"integrity":"sha512-x"}}}"#,
+        r#"{"lockfileVersion":3,"packages":{"node_modules/a":{"resolved":" ","integrity":"sha512-x"}}}"#,
     ] {
         assert!(
             check_npm_registry_resolutions(bad, &[], |_| |_| false).is_err(),
@@ -322,6 +333,8 @@ fn policy_adapters_reject_malformed_shapes() {
         r#"{"lockfileVersion":3,"packages":{"":{"dependencies":1}}}"#,
         r#"{"lockfileVersion":3,"packages":{"":{"dependencies":{"a":1}}}}"#,
         r#"{"lockfileVersion":3,"packages":{"node_modules/a":{}}}"#,
+        r#"{"lockfileVersion":3,"packages":{"":{},"node_modules/a":1}}"#,
+        r#"{"lockfileVersion":3,"packages":{"":{},"node_modules/a":{"link":true}}}"#,
     ] {
         assert!(parse_npm_importers(bad).is_err(), "{bad}");
     }
@@ -331,9 +344,30 @@ fn policy_adapters_reject_malformed_shapes() {
         "__metadata: {}\nfoo: 1",
         "foo: {}\n",
         "__metadata: {}\n1: {}\n",
+        "__metadata: {}\n'foo@npm:1.0.0':\n  resolution: 123\n",
     ] {
         assert!(check_yarn_registry_resolutions(bad).is_err(), "{bad}");
         assert!(parse_yarn_importers(bad).is_err(), "{bad}");
+    }
+    assert!(check_yarn_registry_resolutions(
+        "__metadata: {}\n'foo@npm:1.0.0':\n  resolution: ''\n"
+    )
+    .is_err());
+    for bad in [
+        "__metadata: {}\n'app@workspace:.':\n  resolution: 'app@workspace:.'\n  dependencies: 1\n",
+        "__metadata: {}\n'app@workspace:.':\n  resolution: 'app@workspace:.'\n  dependencies:\n    1: '1.0.0'\n",
+        "__metadata: {}\n'app@workspace:.':\n  resolution: 'app@workspace:.'\n  dependencies:\n    a: 1\n",
+        "__metadata: {}\n'app@workspace:.':\n  resolution: 'app@workspace:.'\n  peerDependencies: []\n",
+        "__metadata: {}\n'app@workspace:.':\n  resolution: 'app@workspace:.'\n  peerDependencies:\n    a: 1\n",
+        "__metadata: {}\n'app@workspace:.':\n  resolution: 'app@workspace:.'\n  dependenciesMeta: 1\n",
+        "__metadata: {}\n'app@workspace:.':\n  resolution: 'app@workspace:.'\n  dependenciesMeta:\n    1: {}\n",
+        "__metadata: {}\n'app@workspace:.':\n  resolution: 'app@workspace:.'\n  dependenciesMeta:\n    a: 1\n",
+        "__metadata: {}\n'app@workspace:.':\n  resolution: 'app@workspace:.'\n  dependenciesMeta:\n    a:\n      optional: 'yes'\n",
+    ] {
+        assert!(
+            matches!(parse_yarn_importers(bad), Err(ImporterParseError::Malformed(_))),
+            "{bad}"
+        );
     }
     assert!(parse_yarn_importers("- item").is_err());
     assert!(parse_yarn_importers("not: yarn: [").is_err());
@@ -359,7 +393,10 @@ fn policy_adapters_reject_malformed_shapes() {
     }
     for bad in [
         "{",
+        "[]",
         r#"{"workspaces":{},"packages":1}"#,
+        r#"{"workspaces":{"":{}},"packages":{"a":1}}"#,
+        r#"{"workspaces":{"":{}},"packages":{"a":[]}}"#,
         r#"{"workspaces":{"":1}}"#,
         r#"{"workspaces":{}}"#,
     ] {

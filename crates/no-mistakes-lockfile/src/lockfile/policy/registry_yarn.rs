@@ -35,10 +35,14 @@ fn check_berry(content: &str) -> Result<Vec<NonRegistryResolution>, String> {
         if !value.is_mapping() {
             return Err(format!("has non-mapping entry `{key_str}`"));
         }
-        let resolution = value
-            .get("resolution")
-            .and_then(serde_yaml::Value::as_str)
-            .filter(|s| !s.is_empty());
+        let resolution = match value.get("resolution") {
+            None => None,
+            Some(val) => Some(
+                val.as_str()
+                    .filter(|s| !s.is_empty())
+                    .ok_or_else(|| format!("has invalid `resolution` in entry `{key_str}`"))?,
+            ),
+        };
         let source = resolution.unwrap_or_else(|| key_str.split(", ").next().unwrap_or(key_str));
         let (package, reference) = match split_package_specifier(source) {
             Some((name, reference)) => (name.to_owned(), reference),

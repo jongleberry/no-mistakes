@@ -307,5 +307,25 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ],
       "warnings": []
     }
+  },
+  "yarn_malformed_deps": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "<repo>/test-cases/rules/forbidden-workspace-closure/configs/yarn-lock.yml",
+          "line": 8,
+          "message": "forbidden-workspace-closure: forbidden-workspace-closure: lockfile yarn.lock could not be parsed: `dependencies.@acme/secret` must be a string",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "lockfile: yarn.lock"
+        }
+      ],
+      "warnings": []
+    }
   }
 }

@@ -9,6 +9,11 @@ use serde_json::{Map, Value};
 pub fn parse_bun_importers(content: &str) -> Result<ImporterMap, ImporterParseError> {
     let root = parse_document(strip_bom(content))
         .map_err(|_| ImporterParseError::Malformed("could not be parsed as JSONC".to_owned()))?;
+    if !root.is_object() {
+        return Err(ImporterParseError::Malformed(
+            "Bun lockfile must be a JSON object".to_owned(),
+        ));
+    }
     let Some(workspaces_value) = root.get("workspaces") else {
         return Err(ImporterParseError::NoImporters(
             "has no `workspaces` importers".to_owned(),
@@ -21,9 +26,28 @@ pub fn parse_bun_importers(content: &str) -> Result<ImporterMap, ImporterParseEr
     };
     let packages = match root.get("packages") {
         None => None,
-        Some(value) => Some(value.as_object().ok_or_else(|| {
-            ImporterParseError::Malformed("`packages` must be an object".to_owned())
-        })?),
+        Some(value) => {
+            let map = value.as_object().ok_or_else(|| {
+                ImporterParseError::Malformed("`packages` must be an object".to_owned())
+            })?;
+            for (pkg_key, pkg_val) in map {
+                let Some(arr) = pkg_val.as_array() else {
+                    return Err(ImporterParseError::Malformed(format!(
+                        "package entry `{pkg_key}` must be an array"
+                    )));
+                };
+                if arr
+                    .first()
+                    .and_then(Value::as_str)
+                    .is_none_or(str::is_empty)
+                {
+                    return Err(ImporterParseError::Malformed(format!(
+                        "package entry `{pkg_key}` must start with a non-empty string specifier"
+                    )));
+                }
+            }
+            Some(map)
+        }
     };
     let mut importers = ImporterMap::new();
     for (ws_key, ws_value) in workspaces {

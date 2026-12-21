@@ -334,7 +334,8 @@ fn forbidden_workspace_closure_managers_json_matches_snapshot() {
                 root("yarn-classic-unsupported"),
                 yarn.clone(),
             ),
-            ("yarn_malformed", root("yarn-malformed"), yarn),
+            ("yarn_malformed", root("yarn-malformed"), yarn.clone()),
+            ("yarn_malformed_deps", root("yarn-malformed-deps"), yarn),
             (
                 "bun_transitive_fail",
                 root("bun-transitive-fail"),

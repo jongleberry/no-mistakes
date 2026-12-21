@@ -29,15 +29,24 @@ pub fn parse_npm_importers(content: &str) -> Result<ImporterMap, ImporterParseEr
     };
     let mut importers = ImporterMap::new();
     for (raw_key, value) in packages {
-        if raw_key.contains("node_modules/") || raw_key.starts_with("../") {
-            continue;
-        }
         let Some(obj) = value.as_object() else {
             return Err(ImporterParseError::Malformed(format!(
                 "package entry `{raw_key}` must be an object"
             )));
         };
         if obj.get("link").and_then(Value::as_bool) == Some(true) {
+            if obj
+                .get("resolved")
+                .and_then(Value::as_str)
+                .is_none_or(|s| s.trim().is_empty())
+            {
+                return Err(ImporterParseError::Malformed(format!(
+                    "link entry `{raw_key}` is missing non-empty string `resolved` target"
+                )));
+            }
+            continue;
+        }
+        if raw_key.contains("node_modules/") || raw_key.starts_with("../") {
             continue;
         }
         let path = normalize_rel_path(raw_key);

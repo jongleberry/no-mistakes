@@ -12,19 +12,27 @@ use anyhow::Result;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::{Path, PathBuf};
 
+mod callbacks;
 mod invocations;
 use invocations::allowed_invocations;
 
 pub(crate) fn graph_plan(config: &NoMistakesConfig) -> Option<GraphBuildPlan> {
-    let mock_boundaries = config.rule_applications(RULE_ID).iter().any(|application| {
-        application
-            .try_rule_options::<Options>()
-            .map_or(true, |options| {
-                matches!(options.traversal, Traversal::Transitive)
-            })
-    });
+    let mut mock_boundaries = false;
+    let mut call_module_lookup = false;
+    for application in config.rule_applications(RULE_ID) {
+        let Ok(options) = application.try_rule_options::<Options>() else {
+            mock_boundaries = true;
+            continue;
+        };
+        mock_boundaries |= matches!(options.traversal, Traversal::Transitive);
+        call_module_lookup |= options
+            .roots
+            .iter()
+            .any(|root| matches!(root, config::Root::Callback(_)));
+    }
     config.rule_configured(RULE_ID).then(|| GraphBuildPlan {
         calls: true,
+        call_module_lookup,
         imports: mock_boundaries,
         mock_boundaries,
         ..Default::default()
@@ -78,25 +86,14 @@ fn check_application(input: ApplicationCheck<'_>) -> Result<Vec<RuleFinding>> {
         index,
         options,
         graph,
-        vitest,
-        playwright,
-        graph_files,
+        vitest: _,
+        playwright: _,
+        graph_files: _,
         facts,
     } = input;
     config::validate(options)?;
     let target_roots = super::super::target_roots(root, config, application);
-    let roots = roots::expand(roots::ExpandRequest {
-        rule: RULE_ID,
-        allow_sourceless: false,
-        root,
-        roots: &options.roots,
-        exclude_roots: options.exclude_roots.as_ref(),
-        graph,
-        vitest,
-        playwright,
-        graph_files,
-        target_roots: &target_roots,
-    })?;
+    let (roots, unknown) = callbacks::expand(&input, &target_roots)?;
     if matches!(options.traversal, Traversal::Transitive) {
         super::super::graph_source_prerequisites::require_import_sources(
             RULE_ID, graph, &roots, None,
@@ -122,7 +119,7 @@ fn check_application(input: ApplicationCheck<'_>) -> Result<Vec<RuleFinding>> {
         .then_some(facts)
         .flatten();
     let mut path_matches: FxHashMap<&Path, bool> = FxHashMap::default();
-    let findings = candidate_sites(graph, &roots, options, &path_filter)
+    let mut findings = candidate_sites(graph, &roots, options, &path_filter)
         .into_iter()
         .filter(|site| invocations.contains(&site.invocation))
         .filter(|site| {
@@ -152,6 +149,13 @@ fn check_application(input: ApplicationCheck<'_>) -> Result<Vec<RuleFinding>> {
             .map(|finding| (site.offset, finding))
         })
         .collect::<Vec<_>>();
+    for site in unknown {
+        if path_filter.is_match(&site.file) {
+            let finding =
+                super::findings::render(root, application, &label, site, "unknown call".into());
+            findings.push((site.offset, finding));
+        }
+    }
     Ok(super::findings::finish(findings))
 }
 fn candidate_sites<'a>(

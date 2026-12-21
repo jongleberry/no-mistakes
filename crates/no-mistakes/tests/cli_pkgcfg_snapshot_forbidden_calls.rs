@@ -405,3 +405,15 @@ fn forbidden_calls_bun_members_json_matches_snapshot() {
         )],
     );
 }
+
+#[test]
+fn forbidden_calls_callback_roots_json_matches_snapshot() {
+    let fixture = root("callback-roots");
+    assert_saved_fixture(
+        "forbidden_calls_callback_roots",
+        &[
+            ("timers", fixture.clone(), fixture.join(".no-mistakes.yml")),
+            ("second", fixture.clone(), fixture.join("second.yml")),
+        ],
+    );
+}

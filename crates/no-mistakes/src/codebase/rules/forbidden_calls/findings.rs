@@ -25,8 +25,18 @@ pub(super) fn finding_for_site_with_arguments(
         arguments,
         opaque_external_member,
     )?;
+    Some(render(root, application, application_label, site, target))
+}
+
+pub(super) fn render(
+    root: &Path,
+    application: &RuleDef,
+    application_label: &str,
+    site: &ResolvedCallSite,
+    target: String,
+) -> RuleFinding {
     let message = application.message.as_deref().unwrap_or("forbidden call");
-    Some(RuleFinding {
+    RuleFinding {
         causes: Vec::new(),
         uncovered_lines: Vec::new(),
         rule: RULE_ID.to_string(),
@@ -35,7 +45,7 @@ pub(super) fn finding_for_site_with_arguments(
         message: format!("{message} ({application_label}): {target}"),
         import: Some(site.source_callee.clone()),
         target: Some(target),
-    })
+    }
 }
 fn target_label(
     root: &Path,

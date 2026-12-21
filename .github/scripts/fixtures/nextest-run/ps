@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+if [[ -n ${NEXTEST_SAMPLE_FIFO:-} ]]; then echo watchdog-fired > "$NEXTEST_SAMPLE_FIFO"; fi
+if [[ ${SAMPLE_TREE_MISSING:-} == yes ]]; then exit 0; fi
+echo "$NEXTEST_ROOT_PID 1 S wait sample"
+echo "42 $NEXTEST_ROOT_PID S wait worker"
+echo "43 42 S wait nested"
+echo "44 1 S wait unrelated"

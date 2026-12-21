@@ -54,7 +54,7 @@ impl Frontend {
 }
 
 pub(super) fn frontend(path: &Path) -> Option<Frontend> {
-    if path.file_name().and_then(|name| name.to_str()) == Some("Package.swift") {
+    if crate::codebase::swift::is_swift_manifest_file(path) {
         return None;
     }
     match path.extension().and_then(|ext| ext.to_str()) {

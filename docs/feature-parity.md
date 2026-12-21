@@ -2,6 +2,8 @@
 
 # Feature Parity
 
+Rust supports live Cargo selection in `tests why` and `testsWhy()`, including Cargo fallback paths.
+
 TS/JS graph queries and test planning follow direct literal
 [`import.meta.glob` loads](graph-edges.md) in Vite and Bun projects through
 the same graph in CLI and Node requests.
@@ -24,7 +26,7 @@ async Node `check()`, and `analyzeProject()` check reports.
 
 The PostgreSQL statement family also checks configured Rust SQLx functions
 and inline SQLx query macros through CLI `check` and async Node `check()`. Bounded statements, explicit columns,
-no offset, transformed UUID predicates, statement policies, and required predicates share the prepared PostgreSQL
+no offset, transformed UUID predicates, statement and shape policies, required predicates, grouping, duplicate keyed lookups, and test mutation share the prepared PostgreSQL
 statement facts used for SQL files and TypeScript and JavaScript executors.
 `postgres-lock-written-rows-only` and `postgres-require-query-annotation` also
 prove awaited Rust SQLx execution on a pool, a connection, or a borrowed
@@ -265,6 +267,7 @@ xUnit/NUnit/MSTest, Swift Testing/XCTest, and Go `testing.T`.
 
 Portable native test lint checks also run through CLI `check`, async Node
 `check()`, and `analyzeProject()`:
+
 - [`test-no-skips`](rules/test-no-skips.md) reports skip/ignore/disable
   directives in explicitly selected Rust, C#, Swift, and Go test files.
 - [`test-no-live-repository-scan`](rules/test-no-live-repository-scan.md) adds
@@ -526,8 +529,8 @@ references, extracts lowercase function/method/call references (plus Rust
 `delegate`/members), and supports `symbols --mode signature-impact`. `effects`
 explicitly rejects non-TS/JS entry files.
 Playwright, React, Next.js fetches, and applying every remaining rule family to every language it
-can (beyond the 8 shipped Rust SQLx and 4 shipped Python psycopg PostgreSQL rules, tracked in
-[#8135](https://github.com/jongleberry/no-mistakes/issues/8135)) are later work. Aside from the
+can (beyond the 12 shipped Rust SQLx and 4 shipped Python psycopg PostgreSQL rules, tracked in
+[#8229](https://github.com/jongleberry/no-mistakes/issues/8229)) are later work. Aside from the
 shipped `no-mistakes swift importers|test-targets` CLI (and its N-API / `analyzeProject` bindings),
 no additional per-language CLIs are planned: one `no-mistakes` invocation analyzes every
 configured language in one session with one graph. `dependents --relationship <lang>` and
@@ -544,7 +547,7 @@ per-language surface when those stacks are configured.
 | Swift                   | `swift-import`, `swift-ref`, `swift-package`   | `tests plan swift`, semantic `Package.swift` / `Package.resolved` impact | opt-in Vapor/Hummingbird routes (`projects.*.routes`); client `http` edges | declined: no documented language-specific producer or worker; Kafka static topics | shipped (v1 + HTTP + test lint)  |
 | .NET / C#               | `dotnet-using`, `dotnet-ref`, `dotnet-project` | `tests plan dotnet`, semantic project / central NuGet / lock impact      | ASP.NET minimal APIs (`MapGroup`, helpers) + `[Route]`/`[HttpGet]` AST + `HttpClient` AST | declined: no documented language-specific producer or worker; Kafka static topics | shipped (v1 + HTTP + test lint)  |
 | Python, Django, Celery  | `python-import`, `python-ref`                  | `tests plan python`                                                      | Django `path(`, Flask, FastAPI                                                          | Celery `.delay(` / `@shared_task`                                                 | shipped (v1 extractors + plan)   |
-| Go, Asynq               | `go-import`, `go-ref`                          | `tests plan go`                                                          | net/http (incl. Go 1.22 verbs), Chi `.Route`/`.Mount`, Gin, Echo, Fiber AST + `net/http` client AST | Asynq `NewTask` / `HandleFunc`; Kafka static topics                               | shipped (v1 + HTTP + test lint)  |
+| Go, Asynq               | `go-import`, `go-ref`, `go-implements`         | `tests plan go`                                                          | net/http (incl. Go 1.22 verbs), Chi `.Route`/`.Mount`, Gin, Echo, Fiber AST + `net/http` client AST | Asynq `NewTask` / `HandleFunc`; Kafka static topics                               | shipped (v1 + HTTP + test lint)  |
 | Kafka                   | n/a                                            | n/a                                                                      | n/a                                                                                     | static topic produce/consume                                                      | shipped (v1 extractors)          |
 | Rust                    | `rust-use`, `rust-mod`, `rust-package`          | `tests plan cargo`                                                       | Axum `.nest`/`.merge`, Actix `web::scope`, Rocket `.mount` AST + `reqwest` AST          | declined: no Rust job facts; Kafka static topics                                  | shipped (v1 + HTTP + test lint)  |
 | Ruby on Rails           | `ruby-require`, `ruby-ref`                     | `tests plan rails`                                                       | `routes.rb` `to:` / `resources`                                                         | Active Job `perform_later`, Sidekiq `perform_async`; Kafka static topics          | shipped (v1 extractors + plan)   |
@@ -629,7 +632,10 @@ rollback. Materialized views retain their physical relation identity.
 tRPC procedures are a TypeScript-only opt-in graph: configured
 `projects.*.trpc.routers` globs plus static `router({ user: { get: procedure.query() } })`
 and `trpc.user.get.query()` calls emit `trpc-call` / `trpc-procedure` edges
-through `src/router.ts#procedure:user.get` virtual nodes. Request
+through `src/router.ts#procedure:user.get` virtual nodes. Nested objects and
+`mergeRouters` retain the mounted path while named imports point to the module
+defining the procedure. Single-segment calls, subscriptions and query or mutation
+hooks require a client created by a recognized tRPC factory. Request
 `--relationship trpc`. Empty router lists disable the extractor; there is no
 hardcoded `src/trpc`. Unfiltered `dependencies` and `--relationship all` omit
 these edges. Do not reuse queue virtual nodes or `--relationship queue`.
@@ -716,7 +722,10 @@ configured TypeScript routes, while configured Python (`requests` / `httpx`), Go
 `HttpRequestMessage`) literals match configured non-TS routes via
 `--relationship http`. `server edges` merges TS, .NET, and configured
 language-frontend routes and reports their static client calls, including Swift
-`URLRequest` calls with a literal URL and method, as `client-call`
+`URLRequest` calls with a local URL (root-relative or loopback HTTP(S);
+external hosts are rejected) and a compatible HTTP verb matching a route
+(`HEAD` matches `GET` on frameworks that auto-serve it such as Vapor; wrong
+verbs and external URLs produce no `client-call` or `http` edge)
 (Swift `Endpoint` and Dart `Uri.parse` / `http.*` literals are not merged into
 `server edges`; query them with `dependents --relationship http`). Computed,
 concatenated, and interpolated URLs stay non-edges.
@@ -783,14 +792,23 @@ leading `/`) emit `route` edges from the registration file to the file that
 declares the handler method. Handler names are the bare method ident after an
 optional type qualifier (`UserHandlers.ListUsers` → `ListUsers`).
 
-Literal `MapGroup` prefixes compose across nested groups and registration
-helpers. For example, a helper registering `/orders` under `/api` and `/v1`
-produces `/api/v1/orders`. MVC controllers can supply multiple `[Route]`
-prefixes. A verb without a template inherits the route, while a template
-starting with `~/` overrides the controller prefix. Same-file registrations
-appear in `server routes` even when no cross-file handler edge is needed.
-Computed group prefixes and conventional `{controller}/{action}` routing
-do not establish a literal route.
+Literal `MapGroup` prefixes compose across nested groups and same-file
+registration helpers. For example, a helper in the same file registering
+`/orders` under `/api` and `/v1` produces `/api/v1/orders`; a helper defined in
+another file does not receive the caller's group prefix and retains only its own
+unprefixed literal route. MVC controllers can supply multiple `[Route]`
+prefixes. A verb without arguments (such as `[HttpGet]`) inherits the route,
+while a verb with a named-only argument and no template (such as
+`[HttpPost(Name = "create-order")]`) does not inherit it. A template starting
+with `~/` overrides the controller prefix. Same-file registrations with named
+identifier or member-access handlers appear in `server routes` even when no
+cross-file handler edge is needed; inline lambda handlers (such as
+`app.MapGet("/inline-lambda", () => "ok")`) are skipped. Direct computed group
+prefixes (such as `app.MapGroup(dynPrefix).MapGet(...)`) emit no route, whereas
+an unmounted same-file helper called with a computed group prefix (such as
+`FallbackHelper.RegisterFallback(app.MapGroup(dynPrefix))`) is not marked
+mounted and can still yield its bare unprefixed literal route. Conventional
+`{controller}/{action}` routing does not establish a literal route.
 
 Static `client.GetAsync("/users")`, `PostAsync`, `PutAsync`, `PatchAsync`,
 `DeleteAsync`, `GetFromJsonAsync`, `PostAsJsonAsync`, `PutAsJsonAsync`,
@@ -808,11 +826,17 @@ app.MapGet("/users", UserHandlers.ListUsers);
 public object GetOrders() => new object();
 ```
 
-Configure projects through `tests.dotnet.projects` the same way `tests plan
-dotnet` already does. Empty project lists disable the extractor; there is no
-hardcoded `Controllers/` glob. Queues are declined: no documented static
-language-specific producer or worker; Kafka static topics still match under
-configured `projects.*.queues` globs (see [Kafka](#kafka)).
+Configure projects through `tests.dotnet.projects` or `tests.dotnet.solutions`
+(classic `.sln` and XML `.slnx`) the same way `tests plan dotnet` already does.
+Empty project lists disable the extractor; there is no hardcoded `Controllers/`
+glob. The .NET graph also tracks multiple and nested namespaces per file,
+project-wide `global using` directives, `.csproj` `<Using>` items, standard SDK
+`<ImplicitUsings>`, NuGet `PackageReference` module nodes (for
+`forbidden-dependencies` `forbiddenModules`), SDK-style `Directory.Build.props` /
+`Directory.Build.targets` ancestor and `<Import>` edges, and
+`Microsoft.Testing.Platform` test projects. C# has no documented language-specific
+queue producer or worker. The shared [Kafka](#kafka) scanner matches static
+topics under configured `projects.*.queues` globs.
 ASP.NET route literals stay the HTTP surface. A method-name
 pattern would invent a framework these docs do not name. Shipped C# check rules
 include [`coverage-patch`](rules/coverage-patch.md),
@@ -898,11 +922,17 @@ Go support is the language frontend. Asynq is the queue extractor. Configured
 | Queues           | BullMQ job name     | Asynq `NewTask("mail:welcome", …)` / `HandleFunc("mail:welcome", …)`; Kafka static topics |
 | Lockfile         | npm-family          | `go.mod` require directives (`lockfile diff`; not `go.sum`)                               |
 
-Go plans run whole packages without a `-run` filter. A `go.work` entry
-alone does not add a module to the configured scope. Files behind build
-constraints such as `//go:build ignore` can still contribute imports.
-An implicit interface implementation alone creates no dependency between
-the concrete type and the interface.
+Go plans run whole packages without a `-run` filter. Workspace membership
+and build filtering are independent opt-ins. By default only listed modules
+participate and imports from all build variants contribute to the graph.
+
+Within configured modules, a change to a Go interface reaches concrete types
+that satisfy it even without an import. The graph checks direct methods on
+both value and pointer receivers across non-test files in the same package.
+It requires a nonempty interface of exported ASCII-initial methods with
+built-in scalar or `error` parameters and results. Embedded interfaces,
+promoted methods, variadic parameters, generic declarations and user-defined signature
+types are outside this projection.
 
 The transaction rule checks direct Go Asynq submissions inside configured
 inline transaction callbacks. A local `asynq.NewClient` and a direct
@@ -1035,13 +1065,14 @@ and `symbols --mode signature-impact` answer from `syn`-backed declarations and
 references (with syntax-masked fallback when a file fails to parse), covering
 lowercase `pub fn`, `pub const`, `pub static`, `pub use`, and `macro_rules!`
 while excluding string literals and doc comments. `Cargo.lock` diffs participate in
-`lockfile diff`. Eight PostgreSQL rules (`postgres-bounded-statements`,
+`lockfile diff`. Twelve PostgreSQL rules (`postgres-bounded-statements`,
 `postgres-explicit-columns`, `postgres-no-offset`,
 `postgres-no-transformed-uuid-predicates`, `postgres-lock-written-rows-only`,
 `postgres-sql-statement-policy`, `postgres-required-predicates`,
+`postgres-sql-shape-policy`, `postgres-grouping-not-aggregation`, `postgres-no-duplicate-keyed-lookups`, `postgres-no-test-state-mutation`,
 and `postgres-require-query-annotation`) are shipped for configured Rust SQLx
 executors; remaining PostgreSQL rules over Rust SQL
-([#8135](https://github.com/jongleberry/no-mistakes/issues/8135)) are later work.
+([#8229](https://github.com/jongleberry/no-mistakes/issues/8229)) are later work.
 There is no dedicated `no-mistakes rust` CLI.
 
 | Feature          | TS/JS reference     | Rust equivalent                                                                                                                                                                                                                                                                                                      |
@@ -1054,7 +1085,7 @@ There is no dedicated `no-mistakes rust` CLI.
 | HTTP clients     | `fetch` `http` edge | `reqwest::get` / `reqwest::Client::new().get` static literals; computed URLs are non-edges                                                                                                                                                                                                                           |
 | Queues           | BullMQ              | declined: no Rust job facts; Kafka static topics                                                                                                                                                                                                                                                                     |
 | Lockfile         | npm-family          | `Cargo.lock` name, version, and checksum (`lockfile diff`)                                                                                                                                                                                                                                                           |
-| Checks           | `unique-exports`    | `rust-*` filesystem rules, `coverage-patch`, `complexity`, `crap`, `duplication`, `test-correspondence`, `test-no-live-repository-scan`, `dynamodb-access-safety`, `query-reached-per-item`, and 8 Rust SQLx PostgreSQL rules                                                                                          |
+| Checks           | `unique-exports`    | `rust-*` filesystem rules, `coverage-patch`, `complexity`, `crap`, `duplication`, `test-correspondence`, `test-no-live-repository-scan`, `dynamodb-access-safety`, `query-reached-per-item`, and 12 Rust SQLx PostgreSQL rules                                                                                          |
 
 The Rust fact pass records no language-specific queue jobs. Rust files
 selected by a queue glob are still eligible for the shared Kafka scanner.
@@ -1465,7 +1496,7 @@ Keep using `rg` for holes the status table still marks `no` or later:
 Laravel resource routes with computed options or arguments, Phoenix resource
 routes with options or nested `resources ... do` blocks, Kafka calls outside the documented literal shapes, and rule
 families that apply only to TS/JS or `.sql` outside the shipped Rust SQLx and Python psycopg PostgreSQL rules
-([#8135](https://github.com/jongleberry/no-mistakes/issues/8135)).
+([#8229](https://github.com/jongleberry/no-mistakes/issues/8229)).
 
 See [Architecture](architecture.md) for the one-pass session rules,
 [Graph edges](graph-edges.md) for the current edge kinds, and
@@ -1789,7 +1820,7 @@ selects the full test suite.
 
 The [`lint-rule-enforcement`](rules/lint-rule-enforcement.md) check verifies
 error-level lint prerequisites for JavaScript and TypeScript. CLI and Node
-check reports share the same static Oxlint and ESLint configuration support.
+check reports share the same static Oxlint, flat and legacy ESLint, and Biome configuration support. Both report selected Biome and TypeScript suppression comments.
 
 [`test-correspondence`](rules/test-correspondence.md) checks test location and subject through CLI and asynchronous Node check reports. It supports Rust, TS/JS, Python, Go, Ruby, PHP, Java, Kotlin, Elixir, Dart, Swift, and C#.
 
@@ -1803,5 +1834,3 @@ loop whose only statement fetches the next page. Other loops and wrappers
 do not establish safety. Other native SDKs remain unsupported.
 
 The opt-in [`dynamodb-access-budgets`](rules/dynamodb-access-budgets.md) rule, [`dynamodb budgets`](cli/dynamodb-budgets.md), and async `dynamodbBudgets()` evaluate sanitized synthetic and runtime metrics against cost, amplification, capacity, and fault-resilience budgets without live AWS credentials.
-
-

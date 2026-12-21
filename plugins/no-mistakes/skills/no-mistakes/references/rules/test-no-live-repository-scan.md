@@ -1228,6 +1228,13 @@ These wrappers unwrap repeatedly, including one wrapper around another:
   or `dlx`. That `--cwd` directory is the scan root, the same way a shell
   `cd` is.
 
+A `spawn`, `spawnSync`, `Bun.spawn`, or `Bun.spawnSync` launch whose
+executable cannot be statically resolved does not pass silently, because a
+configured analyzer may be the command it launches. The diagnostic has target
+`unanalyzable` and follows `options.unanalyzable` (`report` by default,
+`advise`, or `ignore`). A literal executable that cannot be the configured
+analyzer stays quiet.
+
 A command that is not listed stays quiet, so `git ls-files` and
 `node fixtures/print-result.js` do not become findings unless config names
 them. `enumerators` still does not read subprocess arguments. A
@@ -1290,6 +1297,8 @@ rules:
 - `enumerators` adds enumerating imports to the built-in set. `export` is
   optional; omit it to match every export of `module`.
 - `unresolvedRoot` is `advise` (default) or `report`.
+- `unanalyzable` is `report` (default), `advise`, or `ignore` for analyzer
+  subprocesses whose executable cannot be statically resolved.
 - `runtimeAssets` lists shipped asset roots as `{ root, reason }`; see
   [Runtime assets](#runtime-assets). Default: none.
 - `analyzers` lists `{ command, args }` commands tests must not run against
@@ -1486,8 +1495,9 @@ records those builds.
 
 Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an analysis warning (requested effort low; effective effort max because this rule has no low implementation) and runs the rule at `max`.
 
-`options.unanalyzable` is accepted but not used; `unresolvedRoot` controls how
-unresolved roots are reported, and they are never omitted.
+`options.unanalyzable` controls analyzer subprocesses whose executable cannot
+be statically resolved. `unresolvedRoot` controls how unresolved roots are
+reported, and they are never omitted.
 
 ## Related rules
 

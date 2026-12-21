@@ -49,7 +49,7 @@ struct CallVisitor {
 impl<'a> Visit<'a> for CallVisitor {
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
         if let Some(path) = procedure_path_from_call(call) {
-            self.calls.push(TrpcCallFact { path });
+            self.calls.push(path);
         }
         walk::walk_call_expression(self, call);
     }
@@ -68,9 +68,11 @@ await client.user.get.mutation();
         calls,
         vec![
             TrpcCallFact {
+                receiver: None,
                 path: "user.create".into()
             },
             TrpcCallFact {
+                receiver: None,
                 path: "user.get".into()
             },
         ]
@@ -82,7 +84,7 @@ fn computed_members_and_shallow_calls_are_skipped() {
     const SRC: &str = r#"
 const ns = "user";
 trpc[ns].get.query();
-trpc.user.query();
+trpc.query();
 other.query();
 "#;
     assert!(extract_trpc_calls(SRC).is_empty());
@@ -100,7 +102,7 @@ await client.user.get.mutation();
     const SKIP: &str = r#"
 const ns = "user";
 trpc[ns].get.query();
-trpc.user.query();
+trpc.query();
 other.query();
 "#;
     for source in [CAPTURE, SKIP] {

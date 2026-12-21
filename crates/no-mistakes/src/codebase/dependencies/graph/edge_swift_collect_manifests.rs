@@ -8,44 +8,33 @@ fn collect_swift_manifest_edges(
     interner: &PathInterner,
 ) {
     for package in &facts.packages {
-        let manifest = package.package_root.join("Package.swift");
-        if !all_files.contains(&manifest) {
+        let manifests = crate::codebase::swift::visible_package_manifests(package, all_files);
+        if manifests.is_empty() {
             continue;
         }
-        for file in facts.files.values().filter(|file| {
-            swift_owning_package(facts, &file.path)
-                .is_some_and(|owner| owner.package_root == package.package_root)
-        }) {
-            if file.path != manifest {
-                edges.push((
-                    NodeId::file_in(interner, &file.path),
-                    NodeId::file_in(interner, &manifest),
-                    EdgeKind::SwiftPackageDependency,
-                ));
+        let pkg_files: Vec<&PathBuf> = facts
+            .files
+            .values()
+            .filter(|f| swift_owning_package(facts, &f.path).is_some_and(|o| o.package_root == package.package_root))
+            .map(|f| &f.path)
+            .collect();
+        let resolved = package.package_root.join("Package.resolved");
+        let has_resolved = all_files.contains(&resolved);
+        for manifest in &manifests {
+            for file in &pkg_files {
+                if *file != manifest {
+                    edges.push((NodeId::file_in(interner, file), NodeId::file_in(interner, manifest), EdgeKind::SwiftPackageDependency));
+                }
+            }
+            if has_resolved {
+                edges.push((NodeId::file_in(interner, manifest), NodeId::file_in(interner, &resolved), EdgeKind::SwiftPackageDependency));
             }
         }
-        let resolved = package.package_root.join("Package.resolved");
-        if all_files.contains(&resolved) {
-            edges.push((
-                NodeId::file_in(interner, &manifest),
-                NodeId::file_in(interner, &resolved),
-                EdgeKind::SwiftPackageDependency,
-            ));
-        }
         for local in &package.local_package_paths {
-            let dependency_manifest = crate::codebase::ts_resolver::normalize_path(
-                &package.package_root.join(local).join("Package.swift"),
-            );
-            if all_files.contains(&dependency_manifest) {
-                for file in facts.files.values().filter(|file| {
-                    swift_owning_package(facts, &file.path)
-                        .is_some_and(|owner| owner.package_root == package.package_root)
-                }) {
-                    edges.push((
-                        NodeId::file_in(interner, &file.path),
-                        NodeId::file_in(interner, &dependency_manifest),
-                        EdgeKind::SwiftPackageDependency,
-                    ));
+            let local_root = crate::codebase::ts_resolver::normalize_path(&package.package_root.join(local));
+            for dep in all_files.iter().filter(|p| p.parent() == Some(local_root.as_path()) && crate::codebase::swift::is_swift_manifest_file(p)) {
+                for file in &pkg_files {
+                    edges.push((NodeId::file_in(interner, file), NodeId::file_in(interner, dep), EdgeKind::SwiftPackageDependency));
                 }
             }
         }

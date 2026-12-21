@@ -315,12 +315,19 @@ stale entries as `unused-allow-entry`.
 ## Rust SQLx
 
 A second awaited acquisition through the same SQLx `PgPool` parameter
-can exhaust the pool even when a local helper performs the checkout.
+can exhaust the pool even when a local helper performs the checkout or the
+result is discarded with a wildcard binding (`let _ = pool.acquire().await?`).
+When no connection is held, `let _ = pool.acquire().await?` drops immediately
+and does not start a hold.
 Moving the first connection keeps it checked out. Dropping a reference
 leaves the connection held. An unconditional `drop(client)`, `mem::drop(client)` or `std::mem::drop(client)`
 on the owner ends the hold, while a conditional drop can leave it live.
 A different pool parameter alone gives no evidence of a shared pool.
 The rule recognizes qualified and explicitly imported SQLx pool types, including renamed imports. An awaited return expression runs while the connection is still held.
+Awaited calls to imported, re-exported, or path-qualified helpers that pass a
+held pool cannot be resolved from a single file and are reported as
+`unanalyzable` through the rule's configured `unanalyzable` policy rather than
+treated as clean.
 
 ## Drivers with explicit reservations
 

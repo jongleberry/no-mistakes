@@ -8,6 +8,8 @@ export type ForbiddenLintSuppressionDirective =
   | "oxlint-disable-next-line"
   | "@ts-ignore"
   | "@ts-expect-error"
+  | "@ts-nocheck"
+  | "biome-ignore"
   | "#pragma warning disable"
   | "SuppressMessage"
   | "swiftlint:disable"
@@ -32,7 +34,7 @@ export interface ForbiddenLintSuppressionsOptions {
 }
 
 /** Linter selected by the lint-rule-enforcement check. */
-export type LintRuleEnforcementLinter = "eslint" | "oxlint";
+export type LintRuleEnforcementLinter = "eslint" | "oxlint" | "eslint-legacy" | "biome";
 
 /** Options for the opt-in lint-rule-enforcement repository check. */
 export interface LintRuleEnforcementOptions {

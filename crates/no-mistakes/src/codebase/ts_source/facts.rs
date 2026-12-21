@@ -162,7 +162,7 @@ pub struct TsFileFacts {
     pub react_components: Arc<Vec<react_analysis::component::ComponentFacts>>,
     pub effect_calls: Vec<EffectCallFact>,
     pub rsc_environment: Option<RscEnvironmentFact>,
-    pub trpc_procedures: Vec<String>,
+    pub trpc_procedures: crate::codebase::ts_trpc::router::RouterModule,
     pub trpc_calls: Vec<crate::codebase::ts_trpc::TrpcCallFact>,
 }
 

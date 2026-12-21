@@ -47,3 +47,19 @@ fn unknown_callees_skip_argument_classification() {
     assert!(calls[0].variants[0].sql_text.contains("FROM orders"));
     assert!(calls[1].is_unanalyzable(), "{:#?}", calls[1]);
 }
+
+#[test]
+fn const_array_join_preserves_quoted_columns() {
+    let calls = extract_embedded_sql_from_source(
+        &fixture("const-array-join.ts"),
+        &read_fixture("const-array-join.ts"),
+        &EmbeddedSqlOptions::configured("@example/db", &[]),
+    )
+    .calls;
+    assert_eq!(calls.len(), 1);
+    assert_eq!(calls[0].variants.len(), 1);
+    assert_eq!(
+        calls[0].variants[0].sql_text,
+        r#"SELECT "a", "b" FROM items"#
+    );
+}

@@ -43,6 +43,10 @@ pub enum Directive {
     TsIgnore,
     #[serde(rename = "@ts-expect-error")]
     TsExpectError,
+    #[serde(rename = "@ts-nocheck")]
+    TsNoCheck,
+    #[serde(rename = "biome-ignore")]
+    BiomeIgnore,
     #[serde(rename = "#pragma warning disable")]
     PragmaWarningDisable,
     #[serde(rename = "SuppressMessage")]
@@ -65,6 +69,8 @@ impl Directive {
             Self::Oxlint => "oxlint-disable",
             Self::OxlintLine => "oxlint-disable-line",
             Self::OxlintNext => "oxlint-disable-next-line",
+            Self::TsNoCheck => "@ts-nocheck",
+            Self::BiomeIgnore => "biome-ignore",
             Self::TsIgnore => "@ts-ignore",
             Self::TsExpectError => "@ts-expect-error",
             Self::PragmaWarningDisable => "#pragma warning disable",
@@ -110,10 +116,29 @@ impl Options {
             |values| values.iter().any(|v| v.name() == directive),
         )
     }
-    pub(super) fn banned(&self, rule: &str) -> bool {
+    pub(super) fn banned(&self, directive: &str, rule: &str) -> bool {
         // A malformed comma item is not a blanket disable or a matching rule.
-        !rule.chars().any(char::is_whitespace)
-            && (self.rule_ids.iter().any(|v| v == rule)
-                || self.rule_prefixes.iter().any(|v| rule.starts_with(v)))
+        if rule.chars().any(char::is_whitespace) {
+            return false;
+        }
+        self.rule_ids.iter().any(|id| id == rule)
+            || self
+                .rule_prefixes
+                .iter()
+                .any(|prefix| rule.starts_with(prefix))
+            || (directive == "biome-ignore" && self.banned_biome_category(rule))
+    }
+
+    fn banned_biome_category(&self, category: &str) -> bool {
+        (category == "lint" && self.ban_blanket_disable)
+            || self
+                .rule_ids
+                .iter()
+                .chain(&self.rule_prefixes)
+                .any(|protected| {
+                    protected
+                        .strip_prefix(category)
+                        .is_some_and(|rest| rest.starts_with('/'))
+                })
     }
 }

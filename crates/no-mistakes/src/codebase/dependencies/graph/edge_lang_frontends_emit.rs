@@ -50,6 +50,11 @@ fn emit_lang_edges(
                 push_file_edges(edges, &file.path, &scoped, import_kind, interner);
             }
         }
+        if !file.resolved_imports.is_empty() {
+            let targets: std::collections::BTreeSet<_> =
+                file.resolved_imports.iter().cloned().collect();
+            push_file_edges(edges, &file.path, &targets, import_kind, interner);
+        }
         for reference in &file.references {
             if let Some(targets) = facts.declarations.get(reference) {
                 let scoped: std::collections::BTreeSet<_> = targets
@@ -112,8 +117,13 @@ fn emit_package_edges(
     edges: &mut Vec<Edge>,
     interner: &PathInterner,
 ) {
-    for files in facts.files_by_package.values() {
-        let Some(root) = package_root_file(files) else {
+    for (pkg, files) in &facts.files_by_package {
+        let Some(root) = facts
+            .package_roots
+            .get(pkg)
+            .map(PathBuf::as_path)
+            .or_else(|| package_root_file(files))
+        else {
             continue;
         };
         push_file_edges(edges, root, files, kind, interner);
@@ -130,7 +140,12 @@ fn emit_path_dep_package_edges(
         let Some(from_files) = facts.files_by_package.get(from_pkg) else {
             continue;
         };
-        let Some(from_root) = package_root_file(from_files) else {
+        let Some(from_root) = facts
+            .package_roots
+            .get(from_pkg)
+            .map(PathBuf::as_path)
+            .or_else(|| package_root_file(from_files))
+        else {
             continue;
         };
         let Some(to_files) = facts.files_by_package.get(to_pkg) else {

@@ -72,3 +72,7 @@ signal or a controlled test clock. Move replication-role and server-setting
 setup into suite provisioning rather than changing it from an individual test.
 
 Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-no-test-state-mutation.md).
+
+## Rust SQLx
+
+At max effort, configured Rust SQLx calls use the same prepared statement facts. Dynamic SQL cannot establish a violation.

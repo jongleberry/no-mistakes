@@ -26,6 +26,7 @@ fn component(name: &str, file: &str) -> ComponentFacts {
         fetches: Vec::new(),
         dependencies: Vec::new(),
         children: Vec::new(),
+        returns_only_null: false,
         inherited_from_children: None,
     }
 }

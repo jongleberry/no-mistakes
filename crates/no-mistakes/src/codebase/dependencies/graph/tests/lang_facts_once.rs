@@ -57,6 +57,7 @@ fn lang_facts_once_options(config: &crate::config::v2::NoMistakesConfig) -> Grap
     GraphConfigOptions {
         python_packages: tests.python.packages.clone(),
         python_correspondence_source_directories: Vec::new(),
+        go_build: tests.go.build.clone(),
         go_modules: tests.go.modules.clone(),
         rust_packages: tests.rust.packages.clone(),
         rails_apps: tests.rails.apps.clone(),

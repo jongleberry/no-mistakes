@@ -94,6 +94,7 @@ pub(crate) fn parse_test_framework(value: &str) -> AnyhowResult<no_mistakes::tes
 pub(crate) fn build_why_args(options: TestsWhyOptions) -> AnyhowResult<no_mistakes::tests::WhyArgs> {
     let test = options.test.context("test is required")?;
     Ok(no_mistakes::tests::WhyArgs {
+        framework: options.framework,
         root: options
             .root
             .map(PathBuf::from)

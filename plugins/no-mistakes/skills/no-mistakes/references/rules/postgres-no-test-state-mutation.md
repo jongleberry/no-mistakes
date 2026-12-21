@@ -353,3 +353,7 @@ helper scope for schema mutation, server settings, and `pg_sleep`.
 
 The rule reads SQL from executor calls in application source. Source text
 is decoded lossily, so a stray byte alone does not drop a file.
+
+## Rust SQLx
+
+For Rust at max effort, set `importSpecifier: sqlx`, list the SQLx functions in `executorNames`, and scope Rust paths with testGlobs and helperRoots.

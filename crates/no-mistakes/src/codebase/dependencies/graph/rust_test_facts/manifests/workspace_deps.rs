@@ -1,10 +1,11 @@
+use super::workspace_deps_resolve::WorkspaceResolution;
 use crate::codebase::dependencies::graph::rust_test_facts::default_features::ConditionalTargets;
 use crate::fx::{fx_map, FxHashMap, PathSet};
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
 
 #[path = "workspace_deps_parse.rs"]
-mod parse;
+pub(in super::super) mod parse;
 pub(in super::super) use parse::{binds_std, dep_entries};
 use parse::{detect_build_script, find_workspace_root, parse_ws_dep, resolve_dep_dirs};
 
@@ -45,35 +46,22 @@ impl WorkspaceDepGraph {
         files: &PathSet,
     ) -> Self {
         let mut graph = Self::default();
-        let mut patches = fx_map();
-        let mut workspace_deps: FxHashMap<PathBuf, FxHashMap<String, parse::WorkspaceDep>> =
-            fx_map();
-        let mut name_to_dir: FxHashMap<String, PathBuf> = fx_map();
+        let res = WorkspaceResolution::build(raw_manifests);
+        graph.workspace_manifests = res.ws_manifests.clone();
         for (dir, raw) in raw_manifests {
-            if raw.get("patch").is_some() {
-                patches.insert(dir.clone(), parse::local_patches(dir, raw));
-            }
             // Overrides can redirect version-only dependencies to local crates
             // without adding a path edge to the workspace graph.
             graph.dependency_overrides |=
                 raw.get("patch").is_some() || raw.get("replace").is_some();
             if let Some(ws) = raw.get("workspace") {
-                let manifest = crate::config::resolve(dir, Path::new("Cargo.toml"));
                 if parse::empty_virtual(raw, ws) {
-                    graph.empty_virtual_workspaces.insert(manifest.clone());
-                }
-                graph.workspace_manifests.insert(manifest);
-                if let Some(deps) = ws.get("dependencies").and_then(toml::Value::as_table) {
-                    let map = deps
-                        .iter()
-                        .map(|(k, v)| (k.clone(), parse_ws_dep(dir, v)))
-                        .collect();
-                    workspace_deps.insert(dir.clone(), map);
+                    graph
+                        .empty_virtual_workspaces
+                        .insert(crate::config::resolve(dir, Path::new("Cargo.toml")));
                 }
             }
             if let Some(pkg) = raw.get("package").and_then(toml::Value::as_table) {
                 if let Some(name) = pkg.get("name").and_then(toml::Value::as_str) {
-                    name_to_dir.insert(name.to_string(), dir.clone());
                     let library_name = raw
                         .get("lib")
                         .and_then(|l| l.get("name"))
@@ -112,9 +100,10 @@ impl WorkspaceDepGraph {
             if !graph.packages.contains_key(dir) {
                 continue;
             }
-            let ws_root = find_workspace_root(dir, raw, &graph.workspace_manifests);
+            let ws_root = find_workspace_root(dir, raw, &res.ws_manifests, &res.ws_excludes);
             let root = ws_root.as_ref().unwrap_or(dir);
-            let ws_map = workspace_deps.get(root);
+            let ws_map = res.ws_deps.get(root);
+            let ws_exc = res.ws_excludes.get(root).map(|set| (root.as_path(), set));
             if let Some(root) = &ws_root {
                 graph
                     .empty_virtual_workspaces
@@ -127,8 +116,9 @@ impl WorkspaceDepGraph {
                     alias_key,
                     spec,
                     ws_map,
-                    patches.get(root),
-                    &name_to_dir,
+                    res.patches.get(root),
+                    &res.name_to_dir,
+                    ws_exc,
                 );
                 // A single import edge cannot represent several possible versions.
                 // Keep every reverse edge and widen edits to any candidate.
@@ -190,7 +180,11 @@ pub(in super::super) fn member_paths(
         .into_iter()
         .filter_map(|(alias, spec)| {
             if spec.get("workspace").and_then(toml::Value::as_bool) == Some(true) {
-                let inherited = workspace.get("dependencies")?.get(alias)?;
+                let ws_key = spec
+                    .get("package")
+                    .and_then(toml::Value::as_str)
+                    .unwrap_or(alias);
+                let inherited = workspace.get("dependencies")?.get(ws_key)?;
                 parse_ws_dep(root, inherited).path
             } else {
                 parse_ws_dep(directory, spec).path

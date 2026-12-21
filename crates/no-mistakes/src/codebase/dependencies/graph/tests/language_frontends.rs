@@ -50,6 +50,7 @@ fn lang_files(root: &Path) -> Vec<PathBuf> {
 fn lang_options() -> GraphConfigOptions {
     GraphConfigOptions {
         python_packages: vec!["app".into()],
+        go_build: None,
         go_modules: vec![".".into(), "worker".into()],
         rust_packages: vec![".".into(), "src".into()],
         rails_apps: vec![".".into()],
@@ -123,6 +124,7 @@ fn language_frontend_edges_cover_configured_extractors() {
 
     let go_http = lang_fixture("go-http");
     let go_http_options = GraphConfigOptions {
+        go_build: None,
         go_modules: vec![".".into()],
         ..options.clone()
     };
@@ -444,4 +446,26 @@ fn language_frontend_edges_scope_routes_and_go_packages() {
                 .as_file()
                 .is_some_and(|path| path.ends_with("mail/user.go"))
     }));
+}
+
+#[test]
+fn go_interfaces_require_complete_method_sets_in_configured_packages() {
+    let root = lang_fixture("go-interfaces");
+    let options = GraphConfigOptions {
+        go_modules: vec!["app".into()],
+        ..Default::default()
+    };
+    let edges = collect_language_frontend_edges_for_test(&root, &lang_files(&root), Some(&options));
+    let actual: std::collections::BTreeSet<_> = edges
+        .iter()
+        .filter(|(_, _, kind)| *kind == EdgeKind::GoImplements)
+        .map(|(from, to, _)| {
+            assert_eq!(to.as_path().unwrap(), root.join("app/contract/read.go"));
+            from.as_path().unwrap().to_path_buf()
+        })
+        .collect();
+    assert_eq!(
+        actual,
+        [root.join("app/ink/mark.go"), root.join("app/ink/pen.go")].into()
+    );
 }

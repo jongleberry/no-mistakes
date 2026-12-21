@@ -24,30 +24,58 @@ impl CheckFactPlan {
         })
     }
 
+    pub(crate) fn has_native_boundary_path(&self, path: &Path) -> bool {
+        self.server_route_client_boundary
+            && !self.native_boundary_paths.is_empty()
+            && (self.native_boundary_paths.contains(path)
+                || self
+                    .native_boundary_paths
+                    .contains(&crate::codebase::ts_resolver::normalize_path(path)))
+    }
+
     pub(crate) fn collect_non_ts_lint_suppression_facts(
         &self,
         path: &Path,
         source: Arc<str>,
         stored_source: Option<Arc<str>>,
     ) -> CheckFileFacts {
-        let (payload, parse_error) =
-            crate::codebase::rules::forbidden_lint_suppressions::collect_non_ts_opaque(
-                path,
-                &source,
-                self.csharp_attribute_paths.contains(path),
-            );
+        let (lint_suppressions, lint_error) = if self.has_lint_suppression_path(path) {
+            let (payload, err) =
+                crate::codebase::rules::forbidden_lint_suppressions::collect_non_ts_opaque(
+                    path,
+                    &source,
+                    self.csharp_attribute_paths.contains(path),
+                );
+            (Some(payload), err)
+        } else {
+            (None, None)
+        };
+        let (server_route_client_boundary, boundary_error) = if self.has_native_boundary_path(path)
+        {
+            let (facts, err) =
+                crate::codebase::rules::server_route_client_boundary::native::extract_native(
+                    path, &source,
+                );
+            (Some(facts), err)
+        } else {
+            (
+                self.server_route_client_boundary.then(Default::default),
+                None,
+            )
+        };
         let ts_source = (self.graph.source || stored_source.is_some()).then_some(source);
         CheckFileFacts {
             ts: Arc::new(TsFileFacts {
-                parse_error: parse_error.clone(),
+                parse_error: lint_error.clone(),
                 source: ts_source,
                 ..TsFileFacts::default()
             }),
             source: stored_source,
-            lint_suppressions: Some(payload),
-            parse_error,
+            lint_suppressions,
+            parse_error: lint_error,
             parsed: true,
-            server_route_client_boundary: self.server_route_client_boundary.then(Default::default),
+            server_route_client_boundary,
+            server_route_client_boundary_error: boundary_error,
             ..CheckFileFacts::default()
         }
     }

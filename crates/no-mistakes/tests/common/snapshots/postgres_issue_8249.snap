@@ -1,0 +1,201 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "join": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "mutable.ts",
+          "line": 4,
+          "message": "mutable.ts:4: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT /\"sql_placeholder_1/\" FROM items\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return query(`SELECT \"${COLUMNS.join('\", \"')}\" FROM items`)",
+          "target": "statement:TRUNCATE"
+        },
+        {
+          "file": "mutated.ts",
+          "line": 5,
+          "message": "mutated.ts:5: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT /\"sql_placeholder_1/\" FROM items\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return query(`SELECT \"${COLUMNS.join('\", \"')}\" FROM items`)",
+          "target": "statement:TRUNCATE"
+        },
+        {
+          "file": "separator.ts",
+          "line": 4,
+          "message": "separator.ts:4: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT /\"sql_placeholder_1/\" FROM items\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return query(`SELECT \"${COLUMNS.join(separator)}\" FROM items`)",
+          "target": "statement:TRUNCATE"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
+      "sqlVerdicts": [
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "plain.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "Query"
+            ],
+            "importSpecifier": "./db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            114,
+            166
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "readonly.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "Query"
+            ],
+            "importSpecifier": "./db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            123,
+            175
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "mutable.ts",
+          "knownPrefix": "SELECT \"sql_placeholder_1\" FROM items",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "Query"
+            ],
+            "importSpecifier": "./db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            112,
+            164
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "mutated.ts",
+          "knownPrefix": "SELECT \"sql_placeholder_1\" FROM items",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "Query"
+            ],
+            "importSpecifier": "./db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            132,
+            184
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "separator.ts",
+          "knownPrefix": "SELECT \"sql_placeholder_1\" FROM items",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "Query"
+            ],
+            "importSpecifier": "./db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            133,
+            188
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

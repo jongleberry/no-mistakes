@@ -24,6 +24,10 @@ pub fn offender_message(
 ) -> String {
     let mut text = match bound.body.as_deref() {
         Some(body) => body_message(body, &offender.table),
+        None if offender.staged_key && bound.kind == SqlBoundKind::Update => format!(
+            "UPDATE matches {} by primary key against staged rows in pg_temp, but the staged key count is uncapped. Process all keys in bounded batches.",
+            offender.table
+        ),
         None if offender.complete_set_input => format!(
             "{} can read unbounded rows from {}; bound the input with a row cap or a primary or unique key",
             if bound.kind == SqlBoundKind::Delete {

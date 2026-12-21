@@ -44,6 +44,39 @@ pub(super) fn validate_shared_graph_plan(
 pub struct PreparedConfig<'a> {
     pub path: Option<&'a Path>,
     pub sources: Option<&'a crate::codebase::ts_source::SourceStore>,
+    pub session: Option<&'a crate::codebase::analysis_session::AnalysisSession>,
+}
+
+pub(super) fn report_dotnet_solution_errors(
+    root: &Path,
+    graph: &DepGraph,
+    plan: GraphBuildPlan,
+    session: Option<&crate::codebase::analysis_session::AnalysisSession>,
+) -> Result<()> {
+    if !plan.dotnet || graph.dotnet_solution_errors().is_empty() {
+        return Ok(());
+    }
+    for error in graph.dotnet_solution_errors() {
+        let rel = std::path::PathBuf::from(crate::codebase::ts_source::relative_slash_path(
+            root,
+            &error.path,
+        ));
+        if let Some(session) = session.filter(|s| s.partial_checks_enabled()) {
+            session.record_check_failure(crate::codebase::check_outcome::CheckFailure {
+                consumer: RULE_ID.to_string(),
+                file: Some(rel),
+                property: None,
+                message: error.message.clone(),
+            });
+        } else {
+            return Err(crate::codebase::check_outcome::CheckInputFailure::source(
+                rel,
+                error.message.clone(),
+            )
+            .into());
+        }
+    }
+    Ok(())
 }
 
 pub fn check_with_prepared_facts_and_graph(
@@ -81,6 +114,7 @@ pub fn check_with_prepared_facts_and_graph(
             application_scope(inferred_roots, Some(&file_universe), prepared.sources),
         )?);
     }
+    report_dotnet_solution_errors(root, graph, plan, prepared.session)?;
     no_mistakes_rule_kernel::finding::sort_findings(&mut findings);
     Ok(findings)
 }

@@ -89,10 +89,15 @@
                 )
             })
             .collect();
+        let dotnet_solution_errors = config_options
+            .filter(|_| plan.dotnet)
+            .map(|options| options.dotnet_solution_errors.clone())
+            .unwrap_or_default();
         let mut graph = Self {
             root: root.to_path_buf(),
             rust_test_facts,
             dotnet_configured_projects,
+            dotnet_solution_errors,
             edges: edge_index_from_maps(forward, reverse),
             callable_nodes_by_file,
             callable_export_resolutions,
@@ -107,6 +112,7 @@
             call_sites_by_file,
             vitest_setup_projects: Vec::new(),
             effective_edges: OnceLock::new(),
+            go_interface_gaps: fact_diagnostics.go_interface_gaps,
             parse_errors: fact_diagnostics.parse_errors,
             skipped_http_helpers: fact_diagnostics.skipped_http_helpers,
             resource_edge_details,

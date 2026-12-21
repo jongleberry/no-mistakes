@@ -33,6 +33,8 @@ pub(crate) fn check_with_files_sources_and_facts(
             if opts.schema_catalog_path.trim().is_empty() {
                 return Ok(PostgresFindings::default());
             }
+            let allow_rust =
+                config.effective_rule_analysis(rule)?.effort != crate::config::v2::Effort::Low;
             let files = super::selected_rule_files(root, config, rule, all_files)?;
             let sql_paths =
                 crate::codebase::postgres::postgres_sql_paths(root, &files, &opts.schema)?;
@@ -44,7 +46,12 @@ pub(crate) fn check_with_files_sources_and_facts(
                     opts.includes(
                         &rel,
                         sql.contains(path),
-                        crate::codebase::dependencies::extract::is_indexable(path),
+                        crate::codebase::dependencies::extract::is_indexable(path)
+                            || (allow_rust
+                                && crate::codebase::postgres::prepared::rust_sql::supports(
+                                    path,
+                                    &opts.embedded,
+                                )),
                     )
                 })
                 .collect::<Vec<_>>();

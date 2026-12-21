@@ -38,9 +38,11 @@ struct GraphConfigOptions {
     rewrites: Vec<crate::config::v2::schema::RewriteRule>,
     queue_project_factory_names: Vec<String>,
     dotnet_projects: Vec<crate::codebase::dotnet::DotnetConfigProject>,
+    dotnet_solution_errors: Vec<crate::codebase::dotnet::DotnetSolutionDiagnostic>,
     swift_packages: Vec<String>,
     python_packages: Vec<String>,
     python_correspondence_source_directories: Vec<(crate::fx::PathSet, Vec<String>)>,
+    go_build: Option<crate::config::v2::schema::GoBuild>,
     go_modules: Vec<String>,
     rust_packages: Vec<String>,
     rails_apps: Vec<String>,
@@ -104,6 +106,10 @@ fn graph_config_options_from_loaded_with_test_filter(
         rewrites.extend(app.rewrites);
     }
     let rewrites = dedup_rewrites(rewrites);
+    let dotnet = crate::codebase::dotnet::configured_projects_with_diagnostics(
+        root,
+        &v2_config.tests.dotnet,
+    );
     GraphConfigOptions {
         route: config.rule_options("route-consistency"),
         queue: config.rule_options("queue-dashboard-reachability"),
@@ -114,13 +120,12 @@ fn graph_config_options_from_loaded_with_test_filter(
         test_filter,
         rewrites,
         queue_project_factory_names: v2_config.queues.factories.queue_names(),
-        dotnet_projects: crate::codebase::dotnet::configured_projects(
-            root,
-            &v2_config.tests.dotnet,
-        ),
+        dotnet_projects: dotnet.projects,
+        dotnet_solution_errors: dotnet.solution_errors,
         swift_packages: v2_config.tests.swift.packages.clone(),
         python_packages: v2_config.tests.python.packages.clone(),
         python_correspondence_source_directories: crate::codebase::rules::test_correspondence::python_source_directories(root, v2_config, visible_paths),
+        go_build: v2_config.tests.go.build.clone(),
         go_modules: v2_config.tests.go.modules.clone(),
         rust_packages: v2_config.tests.rust.packages.clone(),
         rails_apps: v2_config.tests.rails.apps.clone(),

@@ -96,6 +96,30 @@ fn forbidden_dependencies_json_matches_snapshot() {
                 analysis_root("forbidden-dependencies-uncalled-closure"),
                 analysis_root("forbidden-dependencies-uncalled-closure").join(".no-mistakes.yml"),
             ),
+            (
+                "dotnet_nuget",
+                rules_path("forbidden-dependencies", "fixture", "dotnet-nuget"),
+                rules_path("forbidden-dependencies", "fixture", "dotnet-nuget")
+                    .join(".no-mistakes.yml"),
+            ),
+            (
+                "dotnet_nuget_passes",
+                rules_path("forbidden-dependencies", "fixture", "dotnet-nuget-passes"),
+                rules_path("forbidden-dependencies", "fixture", "dotnet-nuget-passes")
+                    .join(".no-mistakes.yml"),
+            ),
+            (
+                "dotnet_slnx_malformed",
+                rules_path("forbidden-dependencies", "fixture", "dotnet-slnx-malformed"),
+                rules_path("forbidden-dependencies", "fixture", "dotnet-slnx-malformed")
+                    .join(".no-mistakes.yml"),
+            ),
+            (
+                "dotnet_slnx_empty",
+                rules_path("forbidden-dependencies", "fixture", "dotnet-slnx-empty"),
+                rules_path("forbidden-dependencies", "fixture", "dotnet-slnx-empty")
+                    .join(".no-mistakes.yml"),
+            ),
         ],
     );
 }

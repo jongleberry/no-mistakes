@@ -5,6 +5,7 @@ use std::path::PathBuf;
 #[derive(Debug, Clone, Default)]
 pub(crate) struct SwiftPackageFacts {
     pub package_root: PathBuf,
+    pub manifest_paths: Vec<PathBuf>,
     pub local_package_paths: Vec<String>,
     pub local_package_bindings: BTreeMap<String, String>,
     pub products: BTreeMap<String, Vec<String>>,

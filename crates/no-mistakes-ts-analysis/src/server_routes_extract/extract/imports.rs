@@ -20,7 +20,7 @@ fn import_names(specifier: &ImportDeclarationSpecifier<'_>) -> (String, String) 
         }
         ImportDeclarationSpecifier::ImportSpecifier(spec) => (
             spec.local.name.to_string(),
-            super::module_export_name(&spec.imported),
+            super::helpers::module_export_name(&spec.imported),
         ),
     }
 }
@@ -32,12 +32,15 @@ impl ServerRouteVisitor<'_> {
         specifier: &ImportDeclarationSpecifier<'_>,
     ) {
         let (local, imported) = import_names(specifier);
+        let mut is_bun_binding = false;
         match source {
             "bun" if imported == "serve" => {
                 self.bun.bun_serve_names.insert(local.clone());
+                is_bun_binding = true;
             }
             "bun" if imported == "default" || imported == "*" => {
                 self.bun.bun_module_names.insert(local.clone());
+                is_bun_binding = true;
             }
             "express" if imported == "default" || imported == "Router" || imported == "*" => {
                 self.express_names.insert(local.clone());
@@ -64,7 +67,9 @@ impl ServerRouteVisitor<'_> {
         if is_client_http_module(source) {
             self.client_http_names.insert(local.clone());
         }
-        self.bun.note_binding(&local);
+        if !is_bun_binding {
+            self.bun.note_lexical_binding(&local);
+        }
         self.facts.imports.push(ImportBinding {
             local,
             imported,
@@ -99,9 +104,14 @@ impl ServerRouteVisitor<'_> {
         }
     }
 
-    pub(super) fn record_commonjs_pattern(&mut self, pattern: &BindingPattern<'_>, source: &str) {
+    pub(super) fn record_commonjs_pattern(
+        &mut self,
+        pattern: &BindingPattern<'_>,
+        source: &str,
+    ) -> std::collections::HashSet<String> {
+        let mut bun_bound = std::collections::HashSet::new();
         let BindingPattern::ObjectPattern(object) = pattern else {
-            return;
+            return bun_bound;
         };
         for prop in &object.properties {
             let Some(key) = no_mistakes_ts_facts::ast::property_key_name(&prop.key) else {
@@ -120,12 +130,14 @@ impl ServerRouteVisitor<'_> {
                 }
                 if source == "bun" && key.as_ref() == "serve" {
                     self.bun.bun_serve_names.insert(local.clone());
+                    bun_bound.insert(local.clone());
                 }
                 if is_client_http_module(source) {
                     self.client_http_names.insert(local);
                 }
             }
         }
+        bun_bound
     }
 
     pub(super) fn record_destructured_bindings(
@@ -161,7 +173,9 @@ impl ServerRouteVisitor<'_> {
         if is_client_http_module(source.as_ref()) {
             self.client_http_names.insert(local.to_string());
         }
-        self.bun.note_binding(local);
+        if source.as_ref() != "bun" {
+            self.bun.note_lexical_binding(local);
+        }
         self.facts.imports.push(ImportBinding {
             local: local.to_string(),
             imported: "default".to_string(),

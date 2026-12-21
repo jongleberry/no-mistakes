@@ -1,9 +1,13 @@
 mod manifest;
+mod manifest_files;
 mod resolved;
 pub(crate) mod scanner;
 mod source;
 mod target_membership;
 mod types;
+pub(crate) use manifest_files::{
+    is_swift_manifest_file, is_swift_manifest_name, visible_package_manifests,
+};
 use target_membership::target_index;
 pub(crate) use types::{SwiftFactMap, SwiftFileFacts, SwiftPackageFacts, SwiftTargetFacts};
 
@@ -22,6 +26,7 @@ use manifest::{
     parse_manifest_targets,
 };
 pub(crate) use resolved::{diff_resolved_pins, parse_resolved_pins, SwiftResolvedDiagnostic};
+pub(crate) use source::http::extract_routes_from_tree;
 use source::parse_swift_file_with_sources;
 
 pub(crate) fn collect_swift_facts(
@@ -58,7 +63,7 @@ pub(crate) fn collect_projected_swift_facts(
     let mut package_facts: Vec<SwiftPackageFacts> = packages
         .iter()
         .take_while(|_| check_timeout().is_ok())
-        .filter_map(|package| parse_package(root, package, sources))
+        .filter_map(|package| parse_package(root, package, all_files, sources))
         .collect();
     if package_facts.is_empty() {
         return SwiftFactMap::default();
@@ -68,7 +73,7 @@ pub(crate) fn collect_projected_swift_facts(
         .take_while(|_| check_timeout().is_ok())
         .filter(|path| {
             path.extension().and_then(|ext| ext.to_str()) == Some("swift")
-                && path.file_name().and_then(|name| name.to_str()) != Some("Package.swift")
+                && !is_swift_manifest_file(path)
                 && package_facts
                     .iter()
                     .any(|pkg| path.starts_with(&pkg.package_root))
@@ -122,10 +127,13 @@ pub(crate) fn collect_projected_swift_facts(
 fn parse_package(
     root: &Path,
     package: &str,
+    all_files: &[PathBuf],
     sources: Option<&SourceStore>,
 ) -> Option<SwiftPackageFacts> {
     let package_root = RepoPath::resolve_os_path(root, package.trim_end_matches(['/', '\\']));
-    let manifest = package_root.join("Package.swift");
+    let manifest_paths = manifest_files::discover_manifest_paths(&package_root, all_files);
+    let manifest = manifest_files::select_primary_manifest(&package_root, &manifest_paths)
+        .unwrap_or_else(|| package_root.join("Package.swift"));
     let source = SourceStore::read_optional(sources, &manifest)?;
     let norm = crate::codebase::ts_resolver::normalize_path;
     let targets = parse_manifest_targets(&source)
@@ -139,6 +147,7 @@ fn parse_package(
         .collect();
     Some(SwiftPackageFacts {
         package_root,
+        manifest_paths,
         local_package_paths: parse_local_package_paths(&source),
         local_package_bindings: parse_local_package_bindings(&source),
         products: parse_manifest_products(&source),

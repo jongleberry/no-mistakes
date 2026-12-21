@@ -165,6 +165,9 @@ pub(super) fn finalize(
     for failure in &failures {
         if failure.consumer == no_mistakes::codebase::rules::finite_set_consistency::RULE_ID
             || failure.message == no_mistakes::codebase::dependencies::extract::VALUE_FLOW_EXCLUDED
+            || failure
+                .message
+                .starts_with(no_mistakes::codebase::dotnet::MALFORMED_SLNX_PREFIX)
         {
             if let Some(file) = &failure.file {
                 results.warnings.push(format!(

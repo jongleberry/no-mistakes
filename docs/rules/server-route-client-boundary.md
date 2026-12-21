@@ -16,9 +16,15 @@ Files selected as client/helper code must not live beneath configured server
 route directories. The project configuration supplies the route scope.
 
 The rule checks `.ts`, `.mts`, `.tsx`, `.cts`, `.js`, `.mjs`, `.jsx`, and `.cjs`
-source files. Files outside this set, including Markdown, JSON, and MDX, do not
-establish route boundaries or client violations, even when another configured
-rule prepares import facts for those files.
+source files by default. When `tests.rust.packages`, `tests.dotnet.projects`, or
+`tests.swift.packages` are configured, `.rs`, `.cs`, and `.swift` files inside
+those configured scopes also participate: proven Axum/Actix/Rocket, ASP.NET Core,
+and Vapor/Hummingbird routes establish route folders, and proven `reqwest`,
+`HttpClient`/`HttpRequestMessage`, and `URLSession`/`AF.request` calls (including
+dynamic paths) inside any established route folder are reported across both
+same-language and cross-language pairs. Native files outside configured scopes
+and non-source files (Markdown, JSON, MDX) do not establish route boundaries or
+client violations.
 
 ## Valid example
 

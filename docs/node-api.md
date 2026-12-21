@@ -1,8 +1,12 @@
 # Node/N-API Guide
 
+The async `testsWhy()` binding mirrors `tests why` for live Cargo paths and saved plans.
+
 The Node package exposes the same Rust analysis as the CLI. Applications
 receive structured reports directly, without subprocess startup or output
 parsing. Async calls keep CPU-intensive analysis off the JavaScript event loop.
+
+Configured `lint-rule-enforcement` and `forbidden-lint-suppressions` share Biome, legacy ESLint and TypeScript findings across asynchronous `check()` and `analyzeProject()` check reports.
 
 `complexity()` returns per-function McCabe scores for JavaScript, TypeScript, Rust, C# and Swift. The CLI and async `check()` and `analyzeProject()` check reports use the same scores for `complexity` and coverage-based `crap` findings.
 
@@ -10,6 +14,11 @@ parsing. Async calls keep CPU-intensive analysis off the JavaScript event loop.
 With reason tracking enabled, optional `reasonCounts` summarizes declared
 categories. Site fields `reasonCategory` and `other` expose the category and
 upstream lock independently of the SQL lock type.
+
+For configured Go modules, `dependencies()` and `dependents()` report
+`go-implements` in `via` when a concrete type satisfies an interface.
+An unreadable or malformed Go file appears in `diagnostics` with kind
+`unanalyzable-go-source`. Results from other files remain available.
 
 A shared project analysis can answer several questions about the same source
 snapshot. For example, an editor can show the consumers of a changed file

@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import fs, { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test as nodeTest } from "node:test";
@@ -27,6 +27,47 @@ function baseEnv(root, overrides = {}) {
     COVERAGE_PACKAGES: "null",
     ...overrides,
   };
+}
+
+function createWatchdogSignal() {
+  const directory = mkdtempSync(path.join(tmpdir(), "nextest-watchdog-"));
+  const fifo = path.join(directory, "signal.fifo");
+  const created = spawnSync("mkfifo", [fifo]);
+  if (created.error) throw created.error;
+  if (created.status !== 0) throw new Error(`mkfifo exited ${created.status}: ${created.stderr}`);
+  const reader = fs.openSync(fifo, fs.constants.O_RDONLY | fs.constants.O_NONBLOCK);
+  return { directory, fifo, reader };
+}
+
+function closeWatchdogSignal(signal) {
+  writeFileSync(signal.fifo, "release\n");
+  fs.closeSync(signal.reader);
+  rmSync(signal.directory, { recursive: true, force: true });
+}
+
+function runNextestFixture(delay, overrides) {
+  return spawnSync(
+    process.execPath,
+    [
+      "--input-type=module",
+      "-e",
+      `import { runNextest } from "./rust-merge-queue-shards.mts";
+       process.exitCode = await runNextest(["nextest", "run"], process.env, ${delay});`,
+    ],
+    {
+      cwd: import.meta.dirname,
+      encoding: "utf8",
+      timeout: 5000,
+      env: { ...process.env, ...overrides },
+    },
+  );
+}
+
+function assertWatchdogCompleted(result) {
+  if (!result.error) return;
+  throw new Error("watchdog did not release the cargo fixture before the runner deadline", {
+    cause: result.error,
+  });
 }
 
 test("resolveSelection narrows selected packages and integration targets cleanly", () => {
@@ -403,4 +444,55 @@ test("listing timeout identifies active binaries without dumping arbitrary argum
   );
   assert.equal(listingStatus(extracting, null), "archive extraction; processes: unavailable");
   assert.equal(listingStatus("", ""), "startup; processes: unavailable");
+});
+
+test("run watchdog reports nested workers once and preserves streams and status", () => {
+  const signal = createWatchdogSignal();
+  const fixtureRoot = path.join(import.meta.dirname, "fixtures");
+  const stalled = [path.join(fixtureRoot, "nextest-run")];
+  const quick = [path.join(fixtureRoot, "nextest-run-quick"), ...stalled];
+  const cases = [
+    { delay: 50, fixtureDirectories: stalled, backtraces: 3, diagnostics: true, usesSignal: true },
+    {
+      delay: 60_000,
+      fixtureDirectories: quick,
+      backtraces: 0,
+      diagnostics: false,
+      usesSignal: false,
+    },
+  ];
+  try {
+    for (const { delay, fixtureDirectories, backtraces, diagnostics, usesSignal } of cases) {
+      const result = runNextestFixture(delay, {
+        PATH: [...fixtureDirectories, process.env.PATH].join(path.delimiter),
+        NEXTEST_SAMPLE_FIFO: usesSignal ? signal.fifo : "",
+      });
+      if (usesSignal) assertWatchdogCompleted(result);
+      assert.equal(result.status, 7, result.stderr);
+      assert.match(result.stderr, /sample stderr/);
+      assert.match(result.stdout, /sample stdout/);
+      assert.doesNotMatch(result.stdout, /unrelated/);
+      assert.equal(result.stdout.match(/sample backtrace/g)?.length ?? 0, backtraces);
+      assert.equal(result.stderr.includes("collecting process tree"), diagnostics);
+    }
+  } finally {
+    closeWatchdogSignal(signal);
+  }
+});
+
+test("failed diagnostics preserve the test failure", () => {
+  const signal = createWatchdogSignal();
+  try {
+    const result = runNextestFixture(50, {
+      PATH: `${import.meta.dirname}/fixtures/nextest-run:${process.env.PATH}`,
+      SAMPLE_TREE_MISSING: "yes",
+      NEXTEST_SAMPLE_FIFO: signal.fifo,
+    });
+    assertWatchdogCompleted(result);
+    assert.equal(result.status, 7, result.stderr);
+    assert.match(result.stderr, /nextest process tree unavailable/);
+    assert.match(result.stderr, /Incomplete nextest diagnostics/);
+  } finally {
+    closeWatchdogSignal(signal);
+  }
 });

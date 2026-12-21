@@ -2,6 +2,7 @@ pub struct DepGraph {
     root: PathBuf,
     pub(crate) rust_test_facts: rust_test_facts::RustTestFacts,
     pub(crate) dotnet_configured_projects: Vec<(PathBuf, bool)>,
+    dotnet_solution_errors: Vec<crate::codebase::dotnet::DotnetSolutionDiagnostic>,
     /// Base canonical graph built from source facts. Vitest setup edges stay
     /// compact until a graph traversal requests adjacency.
     edges: EdgeIndex<NodeId, EdgeKind>,
@@ -27,6 +28,7 @@ pub struct DepGraph {
     call_sites_by_file: FxHashMap<PathBuf, std::ops::Range<usize>>,
     vitest_setup_projects: Vec<VitestSetupProject>,
     effective_edges: OnceLock<EdgeIndex<NodeId, EdgeKind>>,
+    pub(crate) go_interface_gaps: Vec<(PathBuf, String)>,
     parse_errors: HashMap<PathBuf, String>,
     resource_edge_details: ResourceEdgeDetails,
     selector_import_sites: SelectorImportSites,

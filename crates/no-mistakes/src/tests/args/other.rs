@@ -1,5 +1,9 @@
 #[derive(Args, Debug, Clone)]
 pub struct WhyArgs {
+    /// Use the Cargo planner for a live explanation.
+    #[arg(long, value_parser = ["cargo"], requires = "changed", conflicts_with_all = ["plan", "tsconfig"])]
+    pub framework: Option<String>,
+
     /// Project root directory.
     #[arg(long, default_value = ".")]
     pub root: PathBuf,

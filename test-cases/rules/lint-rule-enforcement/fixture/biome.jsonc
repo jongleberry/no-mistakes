@@ -1,0 +1,7 @@
+{
+  // Require explicit error severity
+  "linter": {"rules": {"suspicious": {"noVar": "error"}}},
+  "overrides": [
+    {"includes": ["samples/off.js"], "linter": {"rules": {"suspicious": {"noVar": "off"}}}}
+  ]
+}

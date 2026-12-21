@@ -11,22 +11,8 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
-pub(crate) fn collect_go_facts(
-    root: &Path,
-    all_files: &[PathBuf],
-    modules: &[String],
-    sources: &SourceStore,
-) -> LangFactMap {
-    let roots = configured_roots(root, modules);
-    let files = exclude_nested_go_modules(files_under(all_files, &roots, "go"), &roots, all_files);
-    let manifests: HashMap<PathBuf, Option<String>> = roots
-        .iter()
-        .map(|module_root| (module_root.clone(), read_go_module(module_root, sources)))
-        .collect();
-    super::facts::collect_files_parallel(files, |path| {
-        parse_go_file(path, &roots, modules, &manifests, sources)
-    })
-}
+#[path = "go_build.rs"]
+pub(super) mod build;
 
 fn parse_go_file(
     path: &Path,
@@ -55,6 +41,10 @@ fn parse_go_file(
         .unwrap_or_default();
     let http_calls = super::http_evidence::call_paths_from_facts(&http_call_facts);
     Some(LangFileFacts {
+        go_types: parsed_go
+            .as_ref()
+            .and_then(|tree| super::go_interfaces::extract(tree, &source))
+            .map(Box::new),
         path: path.to_path_buf(),
         package,
         module,

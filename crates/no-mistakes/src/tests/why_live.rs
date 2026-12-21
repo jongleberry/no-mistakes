@@ -5,7 +5,10 @@ fn run_live_analysis(
 ) -> Result<BTreeMap<String, Vec<WhyStep>>> {
     // Generate plan live to find all connections and warn/fallback correctly
     let plan_args = PlanArgs {
-        framework: None,
+        framework: args
+            .framework
+            .as_ref()
+            .map(|_| crate::tests::TestFramework::Cargo),
         root: root.to_path_buf(),
         config: args.config.clone(),
         tsconfig: args.tsconfig.clone(),
@@ -35,26 +38,13 @@ fn run_live_analysis(
     };
 
     let plan = generate_plan(&plan_args)?;
-    let mut result = BTreeMap::new();
-
-    if let Some(selected) = plan.selected_tests.iter().find(|t| t.test_file == test_rel) {
-        for reason in &selected.reasons {
-            let mut steps = Vec::new();
-            for i in 0..reason.path.len() {
-                let node = reason.path[i].clone();
-                let via = if i < reason.via.len() {
-                    Some(reason.via[i].clone())
-                } else {
-                    None
-                };
-                let detail = reason.via_details.get(i).cloned().flatten();
-                steps.push(WhyStep { node, via, detail });
-            }
-            result.insert(reason.changed_file.clone(), steps);
-        }
+    if args.framework.is_some() && (!plan.warnings.is_empty() || !plan.incomplete.is_empty()) {
+        anyhow::bail!(
+            "Cargo explanation has planner diagnostics: {}",
+            serde_json::to_string(&(&plan.warnings, &plan.incomplete))?
+        );
     }
-
-    Ok(result)
+    Ok(steps_from_plan(&plan, test_rel, None))
 }
 
 fn relative_path_str(root: &Path, path: &Path) -> String {

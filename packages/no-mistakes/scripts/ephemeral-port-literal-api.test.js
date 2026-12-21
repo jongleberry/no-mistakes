@@ -48,8 +48,17 @@ test(
     );
     const invalid = await check({ root: root + "-invalid", config });
     assert.deepEqual(
-      invalid.rules.map(({ target }) => target),
-      Array(3).fill("unanalyzable"),
+      invalid.rules.map(({ file, line, target }) => [file, line, target]),
+      [
+        ["Recovered.cs", 4, undefined],
+        ["Recovered.swift", 1, undefined],
+        ["Truncated.cs", 1, "unanalyzable"],
+        ["Unknown.cs", 1, "unanalyzable"],
+        ["Unknown.swift", 1, "unanalyzable"],
+        ["Unknown.swift", 1, undefined],
+        ["recovered.rs", 1, undefined],
+        ["unknown.rs", 1, "unanalyzable"],
+      ],
     );
   },
 );

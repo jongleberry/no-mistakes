@@ -44,7 +44,7 @@ pub fn normalize(text: &str) -> String {
             // retain their original spelling.
             Token::Number(mut value, long) => {
                 if let Some(index) = value.find('E') {
-                    value.replace_range(index..index + 1, "e");
+                    value.replace_range(index..=index, "e");
                 }
                 Token::Number(value, long).to_string()
             }

@@ -1,77 +1,117 @@
 use super::{helpers::binding_names, ServerRouteVisitor};
 use oxc_ast::ast::{
-    ArrowFunctionExpression, BindingIdentifier, BindingPattern, CatchClause, FormalParameters,
-    Function, FunctionType,
+    ArrowFunctionExpression, BindingPattern, CatchClause, Class, ClassType, FormalParameters,
+    Function, FunctionType, VariableDeclaration, VariableDeclarationKind,
 };
 use oxc_ast_visit::walk;
 use std::collections::HashSet;
 
-#[derive(Clone, Copy)]
-pub(super) struct BunShadowSnapshot {
-    shadowed_bun: bool,
-    shadowed_global_this: bool,
+struct BunShadowScope {
+    is_function: bool,
+    names: HashSet<String>,
 }
 
-#[derive(Default)]
 pub(super) struct BunServeState {
     pub(super) bun_module_names: HashSet<String>,
     pub(super) bun_serve_names: HashSet<String>,
-    shadowed_bun: bool,
-    shadowed_global_this: bool,
+    scopes: Vec<BunShadowScope>,
+    in_var_decl: bool,
+}
+
+impl Default for BunServeState {
+    fn default() -> Self {
+        Self {
+            bun_module_names: HashSet::new(),
+            bun_serve_names: HashSet::new(),
+            scopes: vec![BunShadowScope {
+                is_function: true,
+                names: HashSet::new(),
+            }],
+            in_var_decl: false,
+        }
+    }
 }
 
 impl BunServeState {
-    pub(super) fn is_bun_shadowed(&self) -> bool {
-        self.shadowed_bun
+    pub(super) fn is_shadowed(&self, name: &str) -> bool {
+        self.scopes.iter().any(|scope| scope.names.contains(name))
     }
 
-    pub(super) fn is_global_this_shadowed(&self) -> bool {
-        self.shadowed_global_this
+    pub(super) fn push_scope(&mut self, is_function: bool) {
+        self.scopes.push(BunShadowScope {
+            is_function,
+            names: HashSet::new(),
+        });
     }
 
-    pub(super) fn enter_scope(&self) -> BunShadowSnapshot {
-        BunShadowSnapshot {
-            shadowed_bun: self.shadowed_bun,
-            shadowed_global_this: self.shadowed_global_this,
+    pub(super) fn pop_scope(&mut self) {
+        if self.scopes.len() > 1 {
+            self.scopes.pop();
         }
     }
 
-    pub(super) fn leave_scope(&mut self, snapshot: BunShadowSnapshot) {
-        self.shadowed_bun = snapshot.shadowed_bun;
-        self.shadowed_global_this = snapshot.shadowed_global_this;
+    pub(super) fn note_lexical_binding(&mut self, name: &str) {
+        if let Some(scope) = self.scopes.last_mut() {
+            scope.names.insert(name.to_string());
+        }
+    }
+
+    fn note_var_binding(&mut self, name: &str) {
+        if let Some(scope) = self.scopes.iter_mut().rev().find(|scope| scope.is_function) {
+            scope.names.insert(name.to_string());
+        }
     }
 
     pub(super) fn note_binding(&mut self, name: &str) {
-        if name == "Bun" {
-            self.shadowed_bun = true;
-        } else if name == "globalThis" {
-            self.shadowed_global_this = true;
+        if self.in_var_decl {
+            self.note_var_binding(name);
+        } else {
+            self.note_lexical_binding(name);
         }
     }
 
-    fn note_ident(&mut self, ident: Option<&BindingIdentifier<'_>>) {
-        if let Some(ident) = ident {
-            self.note_binding(ident.name.as_str());
-        }
-    }
-
-    pub(super) fn note_pattern(&mut self, pattern: &BindingPattern<'_>) {
+    pub(super) fn note_pattern_excluding(
+        &mut self,
+        pattern: &BindingPattern<'_>,
+        excluded: &HashSet<String>,
+    ) {
         for name in binding_names(pattern) {
-            self.note_binding(&name);
+            if !excluded.contains(&name) {
+                self.note_binding(&name);
+            }
+        }
+    }
+
+    fn note_lexical_pattern(&mut self, pattern: &BindingPattern<'_>) {
+        for name in binding_names(pattern) {
+            self.note_lexical_binding(&name);
         }
     }
 
     fn note_params(&mut self, params: &FormalParameters<'_>) {
         for param in &params.items {
-            self.note_pattern(&param.pattern);
+            self.note_lexical_pattern(&param.pattern);
         }
         if let Some(rest) = &params.rest {
-            self.note_pattern(&rest.rest.argument);
+            self.note_lexical_pattern(&rest.rest.argument);
         }
     }
 }
 
 impl<'a> ServerRouteVisitor<'a> {
+    pub(super) fn visit_bun_block<F: FnOnce(&mut Self)>(&mut self, walk_fn: F) {
+        self.bun.push_scope(false);
+        walk_fn(self);
+        self.bun.pop_scope();
+    }
+
+    pub(super) fn visit_bun_var_decl(&mut self, decl: &VariableDeclaration<'a>) {
+        let prev = self.bun.in_var_decl;
+        self.bun.in_var_decl = matches!(decl.kind, VariableDeclarationKind::Var);
+        walk::walk_variable_declaration(self, decl);
+        self.bun.in_var_decl = prev;
+    }
+
     pub(super) fn visit_bun_function(
         &mut self,
         func: &Function<'a>,
@@ -79,30 +119,50 @@ impl<'a> ServerRouteVisitor<'a> {
     ) {
         let is_decl = matches!(func.r#type, FunctionType::FunctionDeclaration);
         if is_decl {
-            self.bun.note_ident(func.id.as_ref());
+            if let Some(id) = &func.id {
+                self.bun.note_lexical_binding(id.name.as_str());
+            }
         }
-        let saved = self.bun.enter_scope();
+        self.bun.push_scope(true);
         if !is_decl {
-            self.bun.note_ident(func.id.as_ref());
+            if let Some(id) = &func.id {
+                self.bun.note_lexical_binding(id.name.as_str());
+            }
         }
         self.bun.note_params(&func.params);
         walk::walk_function(self, func, flags);
-        self.bun.leave_scope(saved);
+        self.bun.pop_scope();
     }
 
     pub(super) fn visit_bun_arrow(&mut self, arrow: &ArrowFunctionExpression<'a>) {
-        let saved = self.bun.enter_scope();
+        self.bun.push_scope(true);
         self.bun.note_params(&arrow.params);
         walk::walk_arrow_function_expression(self, arrow);
-        self.bun.leave_scope(saved);
+        self.bun.pop_scope();
     }
 
     pub(super) fn visit_bun_catch(&mut self, clause: &CatchClause<'a>) {
-        let saved = self.bun.enter_scope();
+        self.bun.push_scope(false);
         if let Some(param) = &clause.param {
-            self.bun.note_pattern(&param.pattern);
+            self.bun.note_lexical_pattern(&param.pattern);
         }
         walk::walk_catch_clause(self, clause);
-        self.bun.leave_scope(saved);
+        self.bun.pop_scope();
+    }
+
+    pub(super) fn visit_bun_class(&mut self, class: &Class<'a>) {
+        if matches!(class.r#type, ClassType::ClassDeclaration) {
+            if let Some(id) = &class.id {
+                self.bun.note_lexical_binding(id.name.as_str());
+            }
+            walk::walk_class(self, class);
+        } else {
+            self.visit_bun_block(|this| {
+                if let Some(id) = &class.id {
+                    this.bun.note_lexical_binding(id.name.as_str());
+                }
+                walk::walk_class(this, class);
+            });
+        }
     }
 }

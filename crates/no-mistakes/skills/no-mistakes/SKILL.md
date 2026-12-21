@@ -55,7 +55,7 @@ context, option propagation, and safe command execution.
 ## Output and scope contract
 
 - Use `--format json` for parsing when the command accepts it. `no-mistakes playwright`
-  has `--json` only. `no-mistakes tests why` accepts `--format json` and has no `--json`.
+  has `--json` only. For live Rust paths use `tests why <test> --framework cargo --changed <file>`. `no-mistakes tests why` accepts `--format json` and has no `--json`.
   `no-mistakes config resolve` and `no-mistakes ci topology-impact` always print JSON and have no
   format switch. CLI JSON is the authoritative structured result. Inspect
   warnings and fallback fields before assuming an empty or narrow plan is
@@ -118,6 +118,7 @@ almost every CLI command; see
 when the matching language/test configuration is present. `no-mistakes dependents --test`
 is a lower-level fallback; prefer the planner because it includes configured
 groups, limits, diffs, and deleted-file behavior.
+For Go workspace membership and target filtering, see [Go scope](references/docs/configuration/tests.md#go-build-and-workspace-scope).
 
 ## Reference routing
 
@@ -208,6 +209,7 @@ For TypeScript union and registry coverage, see [finite-set-consistency](referen
 Setup and low-effort behavior for each rule is in the matching file under `references/rules/`.
 Read it before configuring the rule.
 
+- [Lint configuration](references/rules/lint-rule-enforcement.md) and [suppression comments](references/rules/forbidden-lint-suppressions.md) for Biome, ESLint, Oxlint and TypeScript.
 - [`test-no-unmocked-dynamic-imports`](references/rules/test-no-unmocked-dynamic-imports.md)
 - [`playwright-unique-test-ids`](references/rules/playwright-unique-test-ids.md) (also `playwright-coverage`)
 - [`playwright-test-flow`](references/rules/playwright-test-flow.md)

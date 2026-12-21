@@ -62,6 +62,15 @@ fn collect_language_frontend_edges(
             interner,
             correspondence_facts,
         );
+        crate::codebase::lang_frontends::go_interfaces::matches(&facts.go, |source, target| {
+            if source != target {
+                edges.push((
+                    NodeId::file_in(interner, source),
+                    NodeId::file_in(interner, target),
+                    EdgeKind::GoImplements,
+                ));
+            }
+        });
         if !skip_rust {
             emit_lang_edges(
                 &facts.rust,
@@ -153,6 +162,7 @@ fn collect_language_frontend_edges(
 fn lang_config_from_options(options: &GraphConfigOptions) -> LangFrontendConfig {
     LangFrontendConfig {
         python_packages: options.python_packages.clone(),
+        go_build: options.go_build.clone(),
         go_modules: options.go_modules.clone(),
         rust_packages: options.rust_packages.clone(),
         rails_apps: options.rails_apps.clone(),

@@ -50,17 +50,24 @@ pub(super) fn populate(
     workspace_deps: WorkspaceDepGraph,
     packages: &FxHashMap<PathBuf, Package>,
     modules: &Modules<'_>,
-    inventory: (&Path, &[PathBuf]),
+    (root, files, plan_mode): (&Path, &[PathBuf], bool),
     edges: &mut Vec<Edge>,
     interner: &PathInterner,
 ) {
+    let parents = &mut facts.include_parents;
+    for (p, c) in modules.includes() {
+        parents.entry((*c).into()).or_default().push(p.file.into());
+    }
     facts.workspace_deps = workspace_deps;
+    if !plan_mode {
+        return;
+    }
     collect_test_module_targets(facts, packages, modules);
     record_file_flags(facts, modules);
     facts.computed_fixture_readers = fixtures::emit_special_rust_edges(
         &facts.harness_containers,
         modules,
-        inventory,
+        (root, files),
         edges,
         interner,
     );

@@ -1,0 +1,7 @@
+version: 2
+rules:
+  - rule: test-no-skips
+    scope: repository
+    include:
+      - src/tests/foo.rs
+      - src/tests/missing_sub.rs

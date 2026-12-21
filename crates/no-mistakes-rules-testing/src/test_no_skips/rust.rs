@@ -1,5 +1,6 @@
 use super::rust_aliases::{ModuleUseIndex, TestPathResolution};
 use super::rust_mod_files::{RustModuleFacts, RustModuleFactsLoader};
+use super::rust_mod_paths::RustModuleRootKind;
 use super::{make_finding, AllowKind};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::Path;
@@ -48,38 +49,43 @@ pub(super) fn scan(
 ) -> Result<Vec<(AllowKind, RuleFinding)>, String> {
     let facts =
         parse_file_facts(source).map_err(|err| format!("failed to parse Rust file: {err}"))?;
-    scan_facts(display, path, &facts, &mut |_| None)
+    scan_facts(
+        display,
+        path,
+        &facts,
+        RustModuleRootKind::Standalone,
+        &mut |_| None,
+    )
 }
 
 pub(super) fn scan_facts(
     display: &str,
     path: &Path,
     facts: &RustFileFacts,
+    root_kind: RustModuleRootKind,
     load_facts: RustModuleFactsLoader<'_>,
 ) -> Result<Vec<(AllowKind, RuleFinding)>, String> {
-    let index = ModuleUseIndex::build(path, &facts.module, load_facts)?;
+    let index = ModuleUseIndex::build(path, &facts.module, root_kind, load_facts)?;
     let mut out = Vec::new();
     for func in &facts.functions {
         let mut is_test = false;
-        let mut unresolved = None;
+        let mut incomplete = None;
         for segs in &func.attr_paths {
             match index.resolve_test_path(&func.mod_path, segs) {
                 TestPathResolution::Test => {
                     is_test = true;
                     break;
                 }
-                TestPathResolution::UnresolvedModule(module) if unresolved.is_none() => {
-                    unresolved = Some(module);
+                TestPathResolution::Incomplete(reason) if incomplete.is_none() => {
+                    incomplete = Some(reason);
                 }
                 _ => {}
             }
         }
         if is_test {
             emit_skip_findings(func, display, &mut out);
-        } else if let Some(module) = unresolved.filter(|_| !func.skips.is_empty()) {
-            return Err(format!(
-                "cannot resolve Rust test attribute through missing module `{module}`"
-            ));
+        } else if let Some(reason) = incomplete.filter(|_| !func.skips.is_empty()) {
+            return Err(reason.into_message());
         }
     }
     Ok(out)
@@ -114,18 +120,27 @@ fn extract_fn_facts(current_mod: &[String], func: &ItemFn) -> RustFnFacts {
                 kind: AllowKind::Ignore,
                 detail: RustSkipDetail::Ignore,
             });
-        } else if refs.as_slice() == ["cfg"] && is_always_false_cfg(attr) {
-            skips.push(RustSkipAttr {
-                line,
-                kind: AllowKind::Conditional,
-                detail: RustSkipDetail::CfgAlwaysFalse,
-            });
-        } else if refs.as_slice() == ["cfg_attr"] && cfg_attr_has_ignore(attr) {
-            skips.push(RustSkipAttr {
-                line,
-                kind: AllowKind::Conditional,
-                detail: RustSkipDetail::CfgAttrIgnore,
-            });
+            continue;
+        }
+        if refs.as_slice() == ["cfg"] {
+            if is_always_false_cfg(attr) {
+                skips.push(RustSkipAttr {
+                    line,
+                    kind: AllowKind::Conditional,
+                    detail: RustSkipDetail::CfgAlwaysFalse,
+                });
+            }
+            continue;
+        }
+        if refs.as_slice() == ["cfg_attr"] {
+            if cfg_attr_has_ignore(attr) {
+                skips.push(RustSkipAttr {
+                    line,
+                    kind: AllowKind::Conditional,
+                    detail: RustSkipDetail::CfgAttrIgnore,
+                });
+            }
+            continue;
         }
         attr_paths.push(segs);
     }
@@ -159,21 +174,18 @@ fn is_always_false_cfg(attr: &Attribute) -> bool {
     let Ok(list) = attr.meta.require_list() else {
         return false;
     };
-    let text: String = list
-        .tokens
-        .to_string()
-        .chars()
-        .filter(|c| !c.is_whitespace())
-        .collect();
-    matches!(text.as_str(), "any()" | "false")
+    let s = list.tokens.to_string();
+    matches!(
+        s.replace(char::is_whitespace, "").as_str(),
+        "any()" | "false"
+    )
 }
 
 fn cfg_attr_has_ignore(attr: &Attribute) -> bool {
     let Ok(list) = attr.meta.require_list() else {
         return false;
     };
-    let text = list.tokens.to_string();
-    text.split(',').skip(1).any(|part| {
+    list.tokens.to_string().split(',').skip(1).any(|part| {
         let trimmed = part.trim();
         trimmed == "ignore" || trimmed.starts_with("ignore ") || trimmed.starts_with("ignore=")
     })

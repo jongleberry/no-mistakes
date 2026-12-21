@@ -102,8 +102,11 @@ The current validation graph is organized as follows:
   Combined archives keep two shards (`rust-coverage-shards`), and
   the integration archive feeds four independent shards
   (`rust-coverage-shards-integration`).
+  Both producers allow two minutes for upload including finalization. On failure
+  a three-minute replacement upload overwrites any finalized copy and supplies
+  the new ID and digest. This keeps the five-minute bound and preserves debug data.
   Each PR shard downloads its producer’s artifact by ID and verifies its SHA-256
-  digest before extraction. A transfer below 512 KiB/s for 15 seconds triggers
+  digest before extraction. A first attempt lasting 120 seconds or below 512 KiB/s for 15 seconds triggers
   one fresh attempt within the shared 285-second budget. This uses the same
   downloader as the merge queue and keeps the two builds independent.
   When `rust-coverage-core` is `true` on
@@ -1620,7 +1623,7 @@ both groups sequentially (`--no-run`), trims test executables, and saves
 (`3` `lib` shards in `rust-tests-merge-group` and `5` `integration` shards in
 `rust-tests-merge-group-integration`) download their group's archive by the
 producer's artifact ID and verify its upload digest. Curl aborts a transfer
-that stays below 512 KiB/s for 15 seconds. One retry starts from byte zero
+that stays below 512 KiB/s for 15 seconds. The first attempt also stops at 120 seconds even above that rate. One retry starts from byte zero
 after a transient network or service failure, within the shared 285-second
 deadline for transfer, verification, and extraction. Each attempt logs its
 bytes and elapsed time. An exhausted transfer or a digest mismatch fails the

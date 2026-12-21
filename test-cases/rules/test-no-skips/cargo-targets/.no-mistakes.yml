@@ -1,0 +1,13 @@
+version: 2
+rules:
+  - rule: test-no-skips
+    scope: repository
+    include:
+      - src/tests/foo.rs
+      - src/tests/custom_target.rs
+      - src/examples/demo.rs
+      - src/benches/perf.rs
+      - src/other/bin/cli.rs
+      - tests/integration.rs
+      - src/bin/tool.rs
+      - crates/no-autotests/tests/not_a_target.rs

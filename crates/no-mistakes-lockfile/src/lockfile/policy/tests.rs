@@ -165,8 +165,7 @@ fn npm_registry_and_importer_adapters_parse_saved_fixtures() {
     let scoped_pass = repo_file(
         "test-cases/rules/package-json-registry-only/fixture/npm-scoped-registry-pass/package-lock.json",
     );
-    let scoped_findings =
-        check_npm_registry_resolutions(&scoped_pass, &[], |_| |_| false).unwrap();
+    let scoped_findings = check_npm_registry_resolutions(&scoped_pass, &[], |_| |_| false).unwrap();
     assert!(scoped_findings.is_empty(), "{scoped_findings:?}");
 
     let fail =

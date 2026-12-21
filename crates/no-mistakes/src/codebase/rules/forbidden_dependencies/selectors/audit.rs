@@ -19,6 +19,7 @@ impl Selectors<'_> {
         scope: (
             &[PathBuf],
             Option<&crate::codebase::rules::allow_audit::MissingFiles>,
+            bool,
         ),
     ) -> Vec<RuleFinding> {
         let (anchor, config, rule) = context;
@@ -26,13 +27,13 @@ impl Selectors<'_> {
         if policy == DisableDirectivePolicy::Ignore {
             return Vec::new();
         }
-        let (checked, missing) = scope;
+        let (checked, missing, has_dotnet_errors) = scope;
         let Some(sources) = sources else {
             return Vec::new();
         };
         if graph.parse_errors().next().is_some()
             || !graph.resource_diagnostics().is_empty()
-            || !graph.dotnet_solution_errors().is_empty()
+            || has_dotnet_errors
         {
             return Vec::new();
         }

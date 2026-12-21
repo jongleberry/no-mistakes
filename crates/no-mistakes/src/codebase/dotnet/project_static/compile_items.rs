@@ -1,5 +1,6 @@
 use super::compile_patterns;
 mod dependencies;
+mod import_condition;
 mod imports;
 mod membership;
 mod prefix;
@@ -39,7 +40,7 @@ enum Phase {
 #[derive(Clone, Copy)]
 struct Visit {
     uncertainty: u8,
-    compile_operations: usize,
+    item_operations: usize,
     setting_operations: usize,
     items_applied: bool,
 }
@@ -90,8 +91,12 @@ pub(super) fn apply<'a>(
         packages: Some(true),
         manage_central_versions: None,
         defaults_unproven: false,
-        compile_operations: 0,
+        item_operations: 0,
         setting_operations: 0,
+        package_references: BTreeSet::new(),
+        global_package_references: BTreeSet::new(),
+        unresolved_package_references: BTreeSet::new(),
+        unresolved_global_package_references: BTreeSet::new(),
     };
     let recovered;
     let project = match Document::parse(xml) {
@@ -144,6 +149,7 @@ pub(super) fn apply<'a>(
     }
     // An explicit SDK import never calls sdk_props, so defaults stay here.
     items.files.append(&mut items.defaults);
+    items.finalize_dependencies();
 }
 
 struct Items<'a> {
@@ -166,6 +172,10 @@ struct Items<'a> {
     packages: Option<bool>,
     manage_central_versions: Option<bool>,
     defaults_unproven: bool,
-    compile_operations: usize,
+    item_operations: usize,
     setting_operations: usize,
+    package_references: BTreeSet<String>,
+    global_package_references: BTreeSet<String>,
+    unresolved_package_references: BTreeSet<String>,
+    unresolved_global_package_references: BTreeSet<String>,
 }

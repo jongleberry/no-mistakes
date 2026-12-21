@@ -1,9 +1,112 @@
-use super::{Items, Phase, CONDITIONAL};
+use super::super::super::msbuild_paths::{
+    resolve_get_path_of_file_above, resolve_msbuild_dir_expression, GetPathResolution,
+};
+use super::scope::sdk_path;
+use super::{attribute, Items, Node, Path, PathBuf, Phase, ResolvedImport, CONDITIONAL};
 
 impl Items<'_> {
+    pub(super) fn resolve_import_target(
+        &mut self,
+        item: Node<'_, '_>,
+        current: &Path,
+        base: &Path,
+        uncertainty: u8,
+        phase: Phase,
+    ) {
+        let Some(value) = attribute(item, "Project") else {
+            return;
+        };
+        if let Some(sdk) = attribute(item, "Sdk") {
+            match sdk_path(value).as_str() {
+                "sdk.props" => self.sdk_props(uncertainty, phase),
+                "sdk.targets" => self.sdk_targets(uncertainty, phase),
+                _ => {
+                    let reason = format!(
+                        "SDK `{}` import contents cannot be inspected statically",
+                        sdk.trim()
+                    );
+                    self.note_skipped_import(Path::new(value), &reason, phase);
+                }
+            }
+            return;
+        }
+        let resolved = match phase {
+            Phase::Properties => {
+                let outcome = self.compute_import_target(item, current, base, value);
+                self.import_targets.push(outcome.clone());
+                outcome
+            }
+            Phase::Items => {
+                let index = self.import_target_at;
+                self.import_target_at += 1;
+                self.import_targets
+                    .get(index)
+                    .cloned()
+                    .unwrap_or(ResolvedImport::OptionalMissing)
+            }
+        };
+        match resolved {
+            ResolvedImport::File(target) => self.import(target, uncertainty, phase),
+            ResolvedImport::Skipped { path, reason } => {
+                self.note_skipped_import(&path, reason, phase);
+            }
+            ResolvedImport::OptionalMissing => {}
+        }
+    }
+
+    fn compute_import_target(
+        &self,
+        item: Node<'_, '_>,
+        current: &Path,
+        base: &Path,
+        value: &str,
+    ) -> ResolvedImport {
+        let expanded = super::properties::attribute_list(item, "Project", &self.properties)
+            .unwrap_or_else(|| value.to_string());
+        if let Some(resolved) =
+            resolve_get_path_of_file_above(current, &expanded, Some(self.directory), |path| {
+                self.inventory_set.contains(path)
+            })
+        {
+            return match resolved {
+                GetPathResolution::Found(target) => ResolvedImport::File(target),
+                GetPathResolution::NotFound
+                    if attribute(item, "Condition").is_some_and(|cond| {
+                        super::import_condition::condition_guards_missing_import(
+                            cond, value, &expanded,
+                        )
+                    }) =>
+                {
+                    ResolvedImport::OptionalMissing
+                }
+                GetPathResolution::NotFound => ResolvedImport::Skipped {
+                    path: PathBuf::from(expanded),
+                    reason: "no matching ancestor file was found in the file inventory",
+                },
+                GetPathResolution::Unresolvable => ResolvedImport::Skipped {
+                    path: PathBuf::from(expanded),
+                    reason: "its GetPathOfFileAbove expression could not be resolved statically",
+                },
+            };
+        }
+        match resolve_msbuild_dir_expression(base, Some(self.directory), &expanded) {
+            Some(target) => ResolvedImport::File(target),
+            None => ResolvedImport::Skipped {
+                path: PathBuf::from(expanded),
+                reason: "its MSBuild path expression could not be resolved statically",
+            },
+        }
+    }
     pub(super) fn sdk_props(&mut self, uncertainty: u8, phase: Phase) {
-        // SDK defaults are added after Directory.Build.props, before project items.
+        // SDK defaults are added after Directory.Build.props and
+        // Directory.Packages.props (NuGet.props), before project items.
         self.inherited("Directory.Build.props", self.props, uncertainty, phase);
+        self.inherited(
+            "Directory.Packages.props",
+            self.packages,
+            uncertainty,
+            phase,
+        );
         if phase != Phase::Items {
             return;
         }
@@ -18,20 +121,6 @@ impl Items<'_> {
 
     pub(super) fn sdk_targets(&mut self, uncertainty: u8, phase: Phase) {
         self.inherited("Directory.Build.targets", self.targets, uncertainty, phase);
-        self.inherited(
-            "Directory.Packages.props",
-            self.packages_enabled(),
-            uncertainty,
-            phase,
-        );
-    }
-
-    fn packages_enabled(&self) -> Option<bool> {
-        match (self.packages, self.manage_central_versions) {
-            (Some(false), _) | (_, Some(false)) => Some(false),
-            (Some(true), _) => Some(true),
-            (None, _) => None,
-        }
     }
 
     pub(super) fn inherited(

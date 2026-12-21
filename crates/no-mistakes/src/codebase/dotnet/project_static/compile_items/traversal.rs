@@ -63,13 +63,16 @@ impl Items<'_> {
                 })
             {
                 if name.eq_ignore_ascii_case("Compile") {
-                    self.compile_operations += 1;
+                    self.item_operations += 1;
                     self.compile(item, item_uncertainty);
                 } else if name.eq_ignore_ascii_case("PackageReference") {
+                    self.item_operations += 1;
                     self.package_reference(item, item_uncertainty);
                 } else if name.eq_ignore_ascii_case("GlobalPackageReference") {
+                    self.item_operations += 1;
                     self.global_package_reference(item, item_uncertainty);
                 } else if name.eq_ignore_ascii_case("ProjectReference") {
+                    self.item_operations += 1;
                     self.project_reference(item, base, item_uncertainty);
                 }
             }
@@ -98,7 +101,7 @@ impl Items<'_> {
                 if !upgrading {
                     return;
                 }
-                let unchanged = self.compile_operations == previous.compile_operations
+                let unchanged = self.item_operations == previous.item_operations
                     && self.setting_operations == previous.setting_operations;
                 uncertainty = if unchanged { uncertainty } else { POSITIONAL };
             }
@@ -113,7 +116,7 @@ impl Items<'_> {
             path.clone(),
             Visit {
                 uncertainty,
-                compile_operations: self.compile_operations,
+                item_operations: self.item_operations,
                 setting_operations: self.setting_operations,
                 items_applied,
             },
@@ -144,7 +147,7 @@ impl Items<'_> {
             );
         }
         if let Some(visit) = self.seen.get_mut(&path) {
-            visit.compile_operations = self.compile_operations;
+            visit.item_operations = self.item_operations;
             visit.setting_operations = self.setting_operations;
             if phase == Phase::Items {
                 visit.items_applied = true;

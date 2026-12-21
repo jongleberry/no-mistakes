@@ -175,6 +175,31 @@ fn forbidden_dependencies_dotnet_static_fallback_json_matches_snapshot() {
                 fixture("dotnet-nuget-explicit-sdk-import"),
                 fixture("dotnet-nuget-explicit-sdk-import").join(".no-mistakes.yml"),
             ),
+            (
+                "separate_global_remove",
+                fixture("dotnet-nuget-separate-global-remove"),
+                fixture("dotnet-nuget-separate-global-remove").join(".no-mistakes.yml"),
+            ),
+            (
+                "unrelated_broken_project",
+                fixture("dotnet-nuget-unrelated-broken-project"),
+                fixture("dotnet-nuget-unrelated-broken-project").join(".no-mistakes.yml"),
+            ),
+            (
+                "conditional_missing_import",
+                fixture("dotnet-nuget-conditional-missing-import"),
+                fixture("dotnet-nuget-conditional-missing-import").join(".no-mistakes.yml"),
+            ),
+            (
+                "guarded_missing_import",
+                fixture("dotnet-nuget-guarded-missing-import"),
+                fixture("dotnet-nuget-guarded-missing-import").join(".no-mistakes.yml"),
+            ),
+            (
+                "literal_getpath_filename",
+                fixture("dotnet-nuget-literal-getpath-filename"),
+                fixture("dotnet-nuget-literal-getpath-filename").join(".no-mistakes.yml"),
+            ),
         ],
         &[("PATH", "")],
     );

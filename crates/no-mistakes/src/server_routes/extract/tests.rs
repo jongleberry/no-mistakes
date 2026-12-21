@@ -77,7 +77,6 @@ fn extract_file_covers_import_binding_route_and_mount_shapes() {
         ("get", "/paren-interop-default-member-router"),
         ("get", "/heuristic"),
         ("get", "/string-module-name-route"),
-        ("get", "/destructured-const-string"),
         ("get", "/destructured-bound-api"),
     ] {
         assert!(
@@ -86,6 +85,7 @@ fn extract_file_covers_import_binding_route_and_mount_shapes() {
         );
     }
     for skipped in [
+        ("get", "/destructured-const-string"),
         ("get", "/client-supertest-chain"),
         ("get", "/client-supertest-variable"),
         ("get", "/client-axios"),

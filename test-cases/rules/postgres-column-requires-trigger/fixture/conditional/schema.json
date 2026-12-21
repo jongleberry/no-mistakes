@@ -1,0 +1,202 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "tables": {
+    "matched": {
+      "relationKind": "table",
+      "columns": {
+        "flag": {
+          "nullable": false,
+          "ordinalPosition": 1,
+          "dataType": "boolean"
+        },
+        "updated_at": {
+          "nullable": false,
+          "ordinalPosition": 2,
+          "dataType": "timestamp with time zone"
+        }
+      },
+      "triggers": {
+        "touch": {
+          "definition": "CREATE TRIGGER touch BEFORE UPDATE ON matched FOR EACH ROW WHEN ((OLD.\"flag\" is distinct from NEW.flag)) EXECUTE FUNCTION fn_touch_updated_at()"
+        }
+      }
+    },
+    "removed": {
+      "relationKind": "table",
+      "columns": {
+        "flag": {
+          "nullable": false,
+          "ordinalPosition": 1,
+          "dataType": "boolean"
+        },
+        "updated_at": {
+          "nullable": false,
+          "ordinalPosition": 2,
+          "dataType": "timestamp with time zone"
+        }
+      },
+      "triggers": {}
+    },
+    "changed": {
+      "relationKind": "table",
+      "columns": {
+        "flag": {
+          "nullable": false,
+          "ordinalPosition": 1,
+          "dataType": "boolean"
+        },
+        "updated_at": {
+          "nullable": false,
+          "ordinalPosition": 2,
+          "dataType": "timestamp with time zone"
+        }
+      },
+      "triggers": {
+        "touch": {
+          "definition": "CREATE TRIGGER touch BEFORE UPDATE ON changed FOR EACH ROW WHEN ((OLD.flag is not distinct from NEW.flag)) EXECUTE FUNCTION fn_touch_updated_at()"
+        }
+      }
+    },
+    "wrong_function": {
+      "relationKind": "table",
+      "columns": {
+        "flag": {
+          "nullable": false,
+          "ordinalPosition": 1,
+          "dataType": "boolean"
+        },
+        "updated_at": {
+          "nullable": false,
+          "ordinalPosition": 2,
+          "dataType": "timestamp with time zone"
+        }
+      },
+      "triggers": {
+        "touch": {
+          "definition": "CREATE TRIGGER touch BEFORE UPDATE ON wrong_function FOR EACH ROW WHEN ((OLD.flag is distinct from NEW.flag)) EXECUTE FUNCTION other()"
+        }
+      }
+    },
+    "late": {
+      "relationKind": "table",
+      "columns": {
+        "flag": {
+          "nullable": false,
+          "ordinalPosition": 1,
+          "dataType": "boolean"
+        },
+        "updated_at": {
+          "nullable": false,
+          "ordinalPosition": 2,
+          "dataType": "timestamp with time zone"
+        }
+      },
+      "triggers": {
+        "touch": {
+          "definition": "CREATE TRIGGER touch AFTER UPDATE ON late FOR EACH ROW WHEN ((OLD.flag is distinct from NEW.flag)) EXECUTE FUNCTION fn_touch_updated_at()"
+        }
+      }
+    },
+    "unconditional": {
+      "relationKind": "table",
+      "columns": {
+        "flag": {
+          "nullable": false,
+          "ordinalPosition": 1,
+          "dataType": "boolean"
+        },
+        "updated_at": {
+          "nullable": false,
+          "ordinalPosition": 2,
+          "dataType": "timestamp with time zone"
+        }
+      },
+      "triggers": {
+        "touch": {
+          "definition": "CREATE TRIGGER touch BEFORE UPDATE ON unconditional FOR EACH ROW EXECUTE FUNCTION fn_touch_updated_at()"
+        }
+      }
+    },
+    "unlisted": {
+      "relationKind": "table",
+      "columns": {
+        "flag": {
+          "nullable": false,
+          "ordinalPosition": 1,
+          "dataType": "boolean"
+        },
+        "updated_at": {
+          "nullable": false,
+          "ordinalPosition": 2,
+          "dataType": "timestamp with time zone"
+        }
+      },
+      "triggers": {
+        "touch": {
+          "definition": "CREATE TRIGGER touch BEFORE UPDATE ON unlisted FOR EACH ROW WHEN ((OLD.flag is distinct from NEW.flag)) EXECUTE FUNCTION fn_touch_updated_at()"
+        }
+      }
+    },
+    "malformed": {
+      "relationKind": "table",
+      "columns": {
+        "flag": {
+          "nullable": false,
+          "ordinalPosition": 1,
+          "dataType": "boolean"
+        },
+        "updated_at": {
+          "nullable": false,
+          "ordinalPosition": 2,
+          "dataType": "timestamp with time zone"
+        }
+      },
+      "triggers": {
+        "touch": {
+          "definition": "CREATE TRIGGER touch BEFORE UPDATE ON malformed FOR EACH ROW WHEN ((old.flag =)) EXECUTE FUNCTION fn_touch_updated_at()"
+        }
+      }
+    },
+    "restricted": {
+      "relationKind": "table",
+      "columns": {
+        "flag": {
+          "nullable": false,
+          "ordinalPosition": 1,
+          "dataType": "boolean"
+        },
+        "updated_at": {
+          "nullable": false,
+          "ordinalPosition": 2,
+          "dataType": "timestamp with time zone"
+        }
+      },
+      "triggers": {
+        "touch": {
+          "definition": "CREATE TRIGGER touch BEFORE UPDATE OF flag ON restricted FOR EACH ROW WHEN ((OLD.flag is distinct from NEW.flag)) EXECUTE FUNCTION fn_touch_updated_at()"
+        }
+      }
+    },
+    "ordinary": {
+      "relationKind": "table",
+      "columns": {
+        "flag": {
+          "nullable": false,
+          "ordinalPosition": 1,
+          "dataType": "boolean"
+        },
+        "updated_at": {
+          "nullable": false,
+          "ordinalPosition": 2,
+          "dataType": "timestamp with time zone"
+        }
+      },
+      "triggers": {
+        "touch": {
+          "definition": "CREATE TRIGGER touch BEFORE UPDATE ON ordinary FOR EACH ROW EXECUTE FUNCTION fn_touch_updated_at()"
+        }
+      }
+    }
+  }
+}

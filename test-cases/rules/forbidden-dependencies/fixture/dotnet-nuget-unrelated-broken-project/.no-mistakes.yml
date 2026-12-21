@@ -1,0 +1,23 @@
+version: 2
+tests:
+  dotnet:
+    projects:
+      clean:
+        project: src/CleanApp/CleanApp.csproj
+      broken:
+        project: src/BrokenApp/BrokenApp.csproj
+rules:
+  - rule: forbidden-dependencies
+    scope: repository
+    options:
+      roots:
+        - src/CleanApp/Service.cs
+      forbiddenModules:
+        - Legacy.Json
+      forbiddenFiles:
+        - src/CleanApp/Unused.cs
+      exceptions:
+        - roots:
+            - src/CleanApp/Service.cs
+          allowedFiles:
+            - src/CleanApp/Unused.cs

@@ -15,41 +15,47 @@ pub(super) fn apply_union_fallback(
     warnings: &mut Vec<Warning>,
     warnings_seen: &mut HashSet<WarningKey>,
 ) -> Result<Option<String>> {
-    if prepared.vitest_projects().is_none() {
-        return Ok(None);
-    }
     let root = &prepared.root;
-    for warning in
-        configured_plan::vitest_setup_fallback::warnings(root, prepared.vitest_projects())
-    {
-        if warnings_seen.insert(warning_key(&warning)) {
-            warnings.push(warning);
+    let mut reasons = Vec::new();
+    for framework in [TestFramework::Vitest, TestFramework::Jest] {
+        let Some(projects) = prepared.setup_projects(framework) else {
+            continue;
+        };
+        for warning in configured_plan::vitest_setup_fallback::warnings_for_framework(
+            framework,
+            root,
+            Some(projects),
+        ) {
+            if warnings_seen.insert(warning_key(&warning)) {
+                warnings.push(warning);
+            }
         }
+        let mut discovered = prepared.discover_tests(framework)?;
+        if !include_glob.is_empty() {
+            discovered
+                .tests
+                .retain(|test| include_glob.is_match(&relative_path(root, test)));
+        }
+        let used = selected_map
+            .values()
+            .map(|test| test.test_file.clone())
+            .collect::<HashSet<_>>();
+        let Some(fallback) = configured_plan::vitest_setup_fallback::selection_for_framework(
+            framework,
+            root,
+            (changed_files, deleted_files),
+            Some(projects),
+            &discovered,
+            &used,
+            usize::MAX,
+        ) else {
+            continue;
+        };
+        for test in fallback.picked {
+            merge_selected_by_test_file(root, selected_map, &test);
+        }
+        warnings.extend(fallback.diagnostics);
+        reasons.push(fallback.reason);
     }
-    let mut discovered = prepared.discover_tests(TestFramework::Vitest)?;
-    if !include_glob.is_empty() {
-        discovered
-            .tests
-            .retain(|test| include_glob.is_match(&relative_path(root, test)));
-    }
-    let used = selected_map
-        .values()
-        .map(|test| test.test_file.clone())
-        .collect::<HashSet<_>>();
-    let Some(fallback) = configured_plan::vitest_setup_fallback::selection(
-        root,
-        changed_files,
-        deleted_files,
-        prepared.vitest_projects(),
-        &discovered,
-        &used,
-        usize::MAX,
-    ) else {
-        return Ok(None);
-    };
-    for test in fallback.picked {
-        merge_selected_by_test_file(root, selected_map, &test);
-    }
-    warnings.extend(fallback.diagnostics);
-    Ok(Some(fallback.reason))
+    Ok((!reasons.is_empty()).then(|| reasons.join("; ")))
 }

@@ -20,6 +20,7 @@ fn project(scope: Option<&str>, setup: VitestSetupDependency) -> ConfigProject {
         matcher_warnings: Vec::new(),
         vitest_concurrent: false,
         vitest_setup: vec![setup],
+        module_name_mapper: Vec::new(),
     }
 }
 

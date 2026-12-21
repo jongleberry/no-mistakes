@@ -23,7 +23,7 @@ fn literal_roots_intersect_the_prepared_file_universe() {
                 } else {
                     crate::fx::PathSet::default()
                 };
-                let findings = check_rule_application(
+                let (findings, _) = check_rule_application(
                     &root,
                     &config,
                     &config.rules[0],

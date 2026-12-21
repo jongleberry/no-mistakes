@@ -1,0 +1,170 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "pool_origins": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/external.rs",
+          "import": "pool",
+          "line": 5,
+          "message": "Could not determine whether `pool` is a SQLx pool at acquire(). Annotate the binding with its concrete type",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "let client = pool.acquire().await?;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/factories.rs",
+          "import": "acquire",
+          "line": 40,
+          "message": "Reuse the held SQLx connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "alias.acquire().await?;",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/factories.rs",
+          "import": "courier::send",
+          "line": 14,
+          "message": "Release the SQLx connection before awaiting external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "courier::send().await;",
+          "target": "external-call"
+        },
+        {
+          "file": "src/factories.rs",
+          "import": "courier::send",
+          "line": 8,
+          "message": "Release the SQLx connection before awaiting external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "courier::send().await;",
+          "target": "external-call"
+        },
+        {
+          "file": "src/factories.rs",
+          "import": "pool",
+          "line": 19,
+          "message": "Could not determine whether `pool` is a SQLx pool at acquire(). Annotate the binding with its concrete type",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "let client = pool.acquire().await?;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/factories.rs",
+          "import": "pool",
+          "line": 46,
+          "message": "Could not determine whether `pool` is a SQLx pool at acquire(). Annotate the binding with its concrete type",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "let client = pool.acquire().await?;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/identity.rs",
+          "import": "acquire",
+          "line": 10,
+          "message": "Could not rule out a second checkout from the held SQLx pool. Release the connection before acquiring from another factory result",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "let next = b.acquire().await?;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/identity.rs",
+          "import": "client",
+          "line": 21,
+          "message": "Could not determine whether reassignment releases the SQLx connection `client`. Pass a mutable reference to the helper and drop the owner explicitly",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "client = configure(client).await?;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/lib.rs",
+          "import": "acquire",
+          "line": 66,
+          "message": "Reuse the held SQLx connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "second.acquire().await?;",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/lib.rs",
+          "import": "acquire",
+          "line": 7,
+          "message": "Reuse the held SQLx connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "pool.acquire().await?;",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/lib.rs",
+          "import": "copy",
+          "line": 71,
+          "message": "Could not determine whether `copy` is a SQLx pool at acquire(). Annotate the binding with its concrete type",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "let client = copy.acquire().await?;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/lib.rs",
+          "import": "courier::send",
+          "line": 22,
+          "message": "Release the SQLx connection before awaiting external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "courier::send().await;",
+          "target": "external-call"
+        },
+        {
+          "file": "src/lib.rs",
+          "import": "pool",
+          "line": 13,
+          "message": "Could not determine whether `pool` is a SQLx pool at acquire(). Annotate the binding with its concrete type",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "let client = pool.acquire().await?;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/lib.rs",
+          "import": "pool",
+          "line": 27,
+          "message": "Could not determine whether `pool` is a SQLx pool at acquire(). Annotate the binding with its concrete type",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "let client = pool.acquire().await?;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/lib.rs",
+          "import": "pool",
+          "line": 44,
+          "message": "Could not determine whether `pool` is a SQLx pool at acquire(). Annotate the binding with its concrete type",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "let client = pool.acquire().await?;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/lib.rs",
+          "import": "pool",
+          "line": 76,
+          "message": "Could not determine whether `pool` is a SQLx pool at acquire(). Annotate the binding with its concrete type",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "let client = pool.acquire().await?;",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-held-client-imported-calls"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

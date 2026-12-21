@@ -1,42 +1,41 @@
-use super::super::super::msbuild_paths::{
-    has_msbuild_expression, resolve_get_path_of_file_above, resolve_msbuild_dir_expression,
-    GetPathResolution,
-};
-use super::scope::sdk_path;
-use super::{attribute, Items, Node, Path, PathBuf, Phase, ResolvedImport};
+use super::super::super::msbuild_paths::{has_msbuild_expression, resolve_msbuild_dir_expression};
+use super::{Items, Node, Path, PathBuf};
 
 impl Items<'_> {
     pub(super) fn package_reference(&mut self, item: Node<'_, '_>, uncertainty: u8) {
-        if let Some(include) = super::properties::attribute_list(item, "Include", &self.properties)
-        {
-            for part in split_nonempty(&include) {
-                if has_msbuild_expression(part) {
-                    self.metadata
-                        .unresolved_package_references
-                        .insert(part.to_string());
-                } else {
-                    self.metadata.package_references.insert(part.to_string());
-                }
-            }
-        }
-        if uncertainty != 0 || !self.metadata.skipped_imports.is_empty() {
-            return;
-        }
-        if let Some(remove) = super::properties::attribute_list(item, "Remove", &self.properties) {
-            for part in split_nonempty(&remove) {
-                if has_msbuild_expression(part) || part.contains(['*', '?']) {
-                    continue;
-                }
-                self.metadata
-                    .package_references
-                    .retain(|pkg| !pkg.eq_ignore_ascii_case(part));
-            }
-        }
+        apply_package_item(
+            &mut self.package_references,
+            &mut self.unresolved_package_references,
+            &self.properties,
+            item,
+            uncertainty != 0 || !self.metadata.skipped_imports.is_empty(),
+        );
     }
 
     pub(super) fn global_package_reference(&mut self, item: Node<'_, '_>, uncertainty: u8) {
+        apply_package_item(
+            &mut self.global_package_references,
+            &mut self.unresolved_global_package_references,
+            &self.properties,
+            item,
+            uncertainty != 0 || !self.metadata.skipped_imports.is_empty(),
+        );
+    }
+
+    pub(super) fn finalize_dependencies(&mut self) {
+        self.metadata
+            .package_references
+            .append(&mut self.package_references);
+        self.metadata
+            .unresolved_package_references
+            .append(&mut self.unresolved_package_references);
         if self.manage_central_versions != Some(false) {
-            self.package_reference(item, uncertainty);
+            self.metadata
+                .package_references
+                .append(&mut self.global_package_references);
+            self.metadata
+                .unresolved_package_references
+                .append(&mut self.unresolved_global_package_references);
         }
     }
 
@@ -70,91 +69,33 @@ impl Items<'_> {
             }
         }
     }
+}
 
-    pub(super) fn resolve_import_target(
-        &mut self,
-        item: Node<'_, '_>,
-        current: &Path,
-        base: &Path,
-        uncertainty: u8,
-        phase: Phase,
-    ) {
-        let Some(value) = attribute(item, "Project") else {
-            return;
-        };
-        if let Some(sdk) = attribute(item, "Sdk") {
-            match sdk_path(value).as_str() {
-                "sdk.props" => self.sdk_props(uncertainty, phase),
-                "sdk.targets" => self.sdk_targets(uncertainty, phase),
-                _ => {
-                    let reason = format!(
-                        "SDK `{}` import contents cannot be inspected statically",
-                        sdk.trim()
-                    );
-                    self.note_skipped_import(Path::new(value), &reason, phase);
-                }
+fn apply_package_item(
+    packages: &mut std::collections::BTreeSet<String>,
+    unresolved: &mut std::collections::BTreeSet<String>,
+    properties: &std::collections::BTreeMap<String, String>,
+    item: Node<'_, '_>,
+    skip_remove: bool,
+) {
+    if let Some(include) = super::properties::attribute_list(item, "Include", properties) {
+        for part in split_nonempty(&include) {
+            if has_msbuild_expression(part) {
+                unresolved.insert(part.to_string());
+            } else {
+                packages.insert(part.to_string());
             }
-            return;
-        }
-        let resolved = match phase {
-            Phase::Properties => {
-                let outcome = self.compute_import_target(item, current, base, value);
-                self.import_targets.push(outcome.clone());
-                outcome
-            }
-            Phase::Items => {
-                let index = self.import_target_at;
-                self.import_target_at += 1;
-                self.import_targets
-                    .get(index)
-                    .cloned()
-                    .unwrap_or(ResolvedImport::OptionalMissing)
-            }
-        };
-        match resolved {
-            ResolvedImport::File(target) => self.import(target, uncertainty, phase),
-            ResolvedImport::Skipped { path, reason } => {
-                self.note_skipped_import(&path, reason, phase);
-            }
-            ResolvedImport::OptionalMissing => {}
         }
     }
-
-    fn compute_import_target(
-        &self,
-        item: Node<'_, '_>,
-        current: &Path,
-        base: &Path,
-        value: &str,
-    ) -> ResolvedImport {
-        let expanded = super::properties::attribute_list(item, "Project", &self.properties)
-            .unwrap_or_else(|| value.to_string());
-        if let Some(resolved) =
-            resolve_get_path_of_file_above(current, &expanded, Some(self.directory), |path| {
-                self.inventory_set.contains(path)
-            })
-        {
-            return match resolved {
-                GetPathResolution::Found(target) => ResolvedImport::File(target),
-                GetPathResolution::NotFound if attribute(item, "Condition").is_none() => {
-                    ResolvedImport::Skipped {
-                        path: PathBuf::from(expanded),
-                        reason: "no matching ancestor file was found in the file inventory",
-                    }
-                }
-                GetPathResolution::NotFound => ResolvedImport::OptionalMissing,
-                GetPathResolution::Unresolvable => ResolvedImport::Skipped {
-                    path: PathBuf::from(expanded),
-                    reason: "its GetPathOfFileAbove expression could not be resolved statically",
-                },
-            };
-        }
-        match resolve_msbuild_dir_expression(base, Some(self.directory), &expanded) {
-            Some(target) => ResolvedImport::File(target),
-            None => ResolvedImport::Skipped {
-                path: PathBuf::from(expanded),
-                reason: "its MSBuild path expression could not be resolved statically",
-            },
+    if skip_remove {
+        return;
+    }
+    if let Some(remove) = super::properties::attribute_list(item, "Remove", properties) {
+        for part in split_nonempty(&remove) {
+            if has_msbuild_expression(part) || part.contains(['*', '?']) {
+                continue;
+            }
+            packages.retain(|pkg| !pkg.eq_ignore_ascii_case(part));
         }
     }
 }

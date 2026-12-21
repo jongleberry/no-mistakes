@@ -1,3 +1,4 @@
+use crate::codebase::dependencies::graph::VitestSetupField as SetupField;
 include!("args_relationships_filter_lang.rs");
 
 /// Convert `--relationship` values into a `HashSet<EdgeKind>` filter.
@@ -51,12 +52,10 @@ fn non_workflow_relationship_edges(relationship: &RelationshipArg) -> &'static [
         RelationshipArg::Package => &[EdgeKind::PackageDependency],
         RelationshipArg::Test => &[
             EdgeKind::TestOf,
-            EdgeKind::VitestSetup(
-                crate::codebase::dependencies::graph::VitestSetupField::SetupFiles,
-            ),
-            EdgeKind::VitestSetup(
-                crate::codebase::dependencies::graph::VitestSetupField::GlobalSetup,
-            ),
+            EdgeKind::VitestSetup(SetupField::SetupFiles),
+            EdgeKind::VitestSetup(SetupField::GlobalSetup),
+            EdgeKind::VitestSetup(SetupField::SetupFilesAfterEnv),
+            EdgeKind::VitestSetup(SetupField::GlobalTeardown),
             EdgeKind::RouteTest,
             EdgeKind::Layout,
             EdgeKind::Selector,
@@ -104,8 +103,10 @@ fn standard_relationship_edges() -> std::collections::HashSet<EdgeKind> {
         EdgeKind::Require,
         EdgeKind::RequireResolve,
         EdgeKind::TestOf,
-        EdgeKind::VitestSetup(crate::codebase::dependencies::graph::VitestSetupField::SetupFiles),
-        EdgeKind::VitestSetup(crate::codebase::dependencies::graph::VitestSetupField::GlobalSetup),
+        EdgeKind::VitestSetup(SetupField::SetupFiles),
+        EdgeKind::VitestSetup(SetupField::GlobalSetup),
+        EdgeKind::VitestSetup(SetupField::SetupFilesAfterEnv),
+        EdgeKind::VitestSetup(SetupField::GlobalTeardown),
         EdgeKind::RouteRef,
         EdgeKind::QueueEnqueue,
         EdgeKind::QueueWorker,

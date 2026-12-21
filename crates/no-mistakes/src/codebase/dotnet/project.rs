@@ -43,9 +43,13 @@ pub(in crate::codebase::dotnet) fn parse_project(
             return (None, warnings);
         }
     };
-    let evaluated = evaluate_project_with_msbuild(&project_path, &config.name)
-        .map_err(|warning| warnings.push(warning))
-        .ok();
+    let evaluate = || evaluate_project_with_program(&project_path, &config.name, "dotnet");
+    let evaluated = match sources {
+        Some(store) => store.msbuild_project(&project_path, &config.name, evaluate),
+        None => evaluate(),
+    }
+    .map_err(|warning| warnings.push(warning))
+    .ok();
     let mut facts = evaluated.unwrap_or_else(|| {
         parse_with_sources(&project_path, &source, all_files, inventory_set, sources)
     });
@@ -91,13 +95,6 @@ pub(in crate::codebase::dotnet) fn finalize_project_facts(
         .retain(|path| path.starts_with(root) && visible_files.contains(&normalize_path(path)));
 }
 
-fn evaluate_project_with_msbuild(
-    project_path: &Path,
-    name: &str,
-) -> Result<DotnetProjectFacts, String> {
-    evaluate_project_with_program(project_path, name, "dotnet")
-}
-
 pub(in crate::codebase::dotnet) fn evaluate_project_with_program(
     project_path: &Path,
     name: &str,
@@ -120,9 +117,12 @@ pub(in crate::codebase::dotnet) fn msbuild_command(project_path: &Path, program:
     command
         .args(["msbuild", "-nodeReuse:false"])
         .arg(project_path)
-        .arg("-getProperty:AssemblyName,RootNamespace,IsTestProject,TargetFramework,TargetFrameworks,DefineConstants,ImplicitUsings,ImportDirectoryBuildProps,ImportDirectoryBuildTargets,DirectoryBuildPropsPath,DirectoryBuildTargetsPath,_DirectoryBuildPropsBasePath,_DirectoryBuildPropsFile,_DirectoryBuildTargetsBasePath,_DirectoryBuildTargetsFile")
-        .arg("-getItem:Compile,ProjectReference,PackageReference,GlobalPackageReference,Using")
+        .arg("-getProperty:AssemblyName,RootNamespace,IsTestProject,TargetFramework,TargetFrameworks,DefineConstants,ImplicitUsings,ImportDirectoryBuildProps,ImportDirectoryBuildTargets,ManagePackageVersionsCentrally,DirectoryBuildPropsPath,DirectoryBuildTargetsPath,_DirectoryBuildPropsBasePath,_DirectoryBuildPropsFile,_DirectoryBuildTargetsBasePath,_DirectoryBuildTargetsFile")
+        .arg("-getItem:Compile,ProjectReference,PackageReference,GlobalPackageReference,Using,InternalsVisibleTo")
         .env("MSBUILDDISABLENODEREUSE", "1")
+        .env("DOTNET_CLI_TELEMETRY_OPTOUT", "1")
+        .env("DOTNET_GENERATE_ASPNET_CERTIFICATE", "false")
+        .env("DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE", "true")
         .current_dir(project_path.parent().unwrap_or(Path::new(".")));
     command
 }
@@ -168,8 +168,9 @@ pub(in crate::codebase::dotnet) fn parse_msbuild_json(
     facts.defines = symbols::evaluated(properties);
     facts.compile_files = item_paths(items, "Compile", project_dir);
     facts.project_references = item_paths(items, "ProjectReference", project_dir);
-    facts.package_references = usings::evaluated_package_references(items);
+    facts.package_references = usings::evaluated_package_references(properties, items);
     facts.usings = usings::evaluated_usings(items);
+    facts.internals_visible_to = usings::evaluated_friends(items);
     usings::apply_import_flags(properties, project_dir, &mut facts);
     Some(facts)
 }

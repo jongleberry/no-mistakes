@@ -36,6 +36,11 @@ fn postgres_column_requires_trigger_check_json_snapshot() {
     let config = fail.join(".no-mistakes.yml");
     let mut cases = cases.to_vec();
     cases.extend([
+        (
+            "conditional",
+            fixture("conditional"),
+            fixture("conditional").join(".no-mistakes.yml"),
+        ),
         ("unsuppressed", fail, config.clone()),
         ("line_disable", fixture("line-disable"), config.clone()),
         ("file_disable", fixture("file-disable"), config),

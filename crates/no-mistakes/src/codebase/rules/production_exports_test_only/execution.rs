@@ -136,6 +136,17 @@ pub(crate) fn check_with_graph_and_session(
             for finding in compressed {
                 compressed_selectors.unanalyzable(policy, finding);
             }
+            let native_diagnostics = super::native::check(super::native::NativeCheckInput {
+                root: &root,
+                config,
+                application,
+                options: &options,
+                filter: &filter,
+                policy,
+                files,
+                session,
+            })?;
+            chunk.append(native_diagnostics);
             Ok(())
         })();
         if let Some(session) = session {

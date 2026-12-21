@@ -141,45 +141,48 @@ impl ServerRouteVisitor<'_> {
     ) {
         for route in std::mem::take(&mut self.facts.routes) {
             let key = route.binding.as_str();
-            let Some((_, prefix, uri)) = apps
-                .values()
-                .find(|(module, _, _)| modules.get(key) == Some(module))
-            else {
-                self.facts.routes.push(route);
-                continue;
-            };
-            let Some(prefix) = prefix else {
-                self.facts
-                    .diagnostics
-                    .push((route.line, "Cannot resolve NestJS global prefix".into()));
-                continue;
-            };
-            let versions = versions.get(&(key, route.line)).filter(|_| *uri);
-            let mut binding = self.facts.bindings[key].clone();
-            let mut paths = Vec::new();
-            for path in &binding.prefixes {
-                if let Some(versions) = versions {
-                    for v in versions {
-                        paths.push(join_paths_for_matching(
-                            &join_paths_for_matching(prefix, &format!("v{v}")),
-                            path,
-                        ));
-                    }
-                } else {
-                    paths.push(join_paths_for_matching(prefix, path));
+            let mut matched = false;
+            for (app, (module, prefix, uri)) in &apps {
+                if modules.get(key) != Some(module) {
+                    continue;
                 }
+                matched = true;
+                let Some(prefix) = prefix else {
+                    self.facts
+                        .diagnostics
+                        .push((route.line, "Cannot resolve NestJS global prefix".into()));
+                    continue;
+                };
+                let versions = versions.get(&(key, route.line)).filter(|_| *uri);
+                let mut binding = self.facts.bindings[key].clone();
+                let mut paths = Vec::new();
+                for path in &binding.prefixes {
+                    if let Some(versions) = versions {
+                        for v in versions {
+                            paths.push(join_paths_for_matching(
+                                &join_paths_for_matching(prefix, &format!("v{v}")),
+                                path,
+                            ));
+                        }
+                    } else {
+                        paths.push(join_paths_for_matching(prefix, path));
+                    }
+                }
+                if paths.is_empty() {
+                    self.facts
+                        .diagnostics
+                        .push((route.line, "Cannot resolve NestJS version".into()));
+                    continue;
+                }
+                binding.prefixes = paths;
+                let mut mounted = route.clone();
+                mounted.binding = format!("{key}:{}:{app}", route.line);
+                self.facts.bindings.insert(mounted.binding.clone(), binding);
+                self.facts.routes.push(mounted);
             }
-            if paths.is_empty() {
-                self.facts
-                    .diagnostics
-                    .push((route.line, "Cannot resolve NestJS version".into()));
-                continue;
+            if !matched {
+                self.facts.routes.push(route);
             }
-            binding.prefixes = paths;
-            let mut mounted = route;
-            mounted.binding = format!("{}:{}", mounted.binding, mounted.line);
-            self.facts.bindings.insert(mounted.binding.clone(), binding);
-            self.facts.routes.push(mounted);
         }
     }
 }

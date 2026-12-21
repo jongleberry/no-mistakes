@@ -7,14 +7,16 @@ use crate::codebase::check_facts::{
 use crate::codebase::rules::dynamodb_access_safety::{self as ddb, factories};
 use crate::codebase::rules::path_filter::retain_scoped;
 use crate::codebase::ts_resolver::normalize_path;
-use crate::codebase::ts_source::{discover_files_from_visible, relative_slash_path};
+use crate::codebase::ts_source::{discover_files_from_visible, relative_slash_path, SourceStore};
 use anyhow::{bail, Result};
-use no_mistakes_dynamodb_engine::budgets::evaluate_metrics_report;
 use no_mistakes_dynamodb_engine::budgets::model::{
     DynamoMetricsInput, DynamoScenarioBudget, DynamodbAccessBudgetsOptions, DynamodbBudgetsReport,
 };
-use no_mistakes_dynamodb_engine::budgets::sanitize::parse_sanitized_metrics;
+use no_mistakes_dynamodb_engine::budgets::{
+    evaluate_metrics_report, sanitize::parse_sanitized_metrics,
+};
 use no_mistakes_dynamodb_engine::facts::{DynamoFileFacts, DynamoLanguage};
+use no_mistakes_dynamodb_engine::ts::has_ts_dynamodb_hint;
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -48,15 +50,27 @@ pub struct DynamodbBudgetsApiOptions {
     pub default_budget: Option<DynamoScenarioBudget>,
 }
 
+type OpenedRoot = (PathBuf, Arc<AnalysisSession>, Arc<SourceStore>);
+
+fn open_root(raw: Option<&Path>) -> Result<OpenedRoot> {
+    let cwd = std::env::current_dir()?;
+    let root = normalize_path(&crate::cli::resolve_root(
+        raw.unwrap_or(Path::new(".")),
+        &cwd,
+    ));
+    let session = AnalysisSession::new(crate::diagnostics::current());
+    let _ = session.visible_paths(&root);
+    let sources = session
+        .existing_sources_for(&root)
+        .expect("discovered inventory owns sources");
+    Ok((root, session, sources))
+}
+
 /// Discover and extract normalized DynamoDB SDK operations once via prepared `CheckFactMap` and `AnalysisSession`.
 pub fn analyze(options: &DynamodbAnalyzeOptions) -> Result<DynamodbAnalyzeReport> {
     crate::invocation::check_timeout()?;
-    let cwd = std::env::current_dir()?;
-    let raw_root = options.root.as_deref().unwrap_or_else(|| Path::new("."));
-    let root = normalize_path(&crate::cli::resolve_root(raw_root, &cwd));
-    let session = AnalysisSession::new(crate::diagnostics::current());
-    let visible = session.visible_paths(&root);
-    let root_visible = visible.paths_for(&root);
+    let (root, session, sources) = open_root(options.root.as_deref())?;
+    let root_visible = session.visible_paths(&root).paths_for(&root);
     let mut files = discover_files_from_visible(&root, &[], &root_visible);
     files.retain(|path| ddb::is_dynamodb_source(path));
     let inventory = files.clone();
@@ -67,48 +81,42 @@ pub fn analyze(options: &DynamodbAnalyzeOptions) -> Result<DynamodbAnalyzeReport
         &options.exclude,
         &mut files,
     )?;
-    let sources = session
-        .existing_sources_for(&root)
-        .expect("discovered inventory owns sources");
     let wrappers = ddb::normalized_wrappers(&options.custom_wrappers);
     let mut ts_scans: BTreeMap<PathBuf, Vec<Vec<String>>> = BTreeMap::new();
-    let mut extracted = Vec::new();
-    let mut rust_files = Vec::new();
+    let (mut extracted, mut rust_files) = (Vec::new(), Vec::new());
     for path in files {
-        let rel = relative_slash_path(&root, &path);
-        let language = ddb::language(&path);
+        let (rel, language) = (relative_slash_path(&root, &path), ddb::language(&path));
         let source = match sources.read_source_path(&path) {
             Ok(src) => src,
-            Err(error) => {
-                extracted.push(DynamoFileFacts {
-                    file: rel,
-                    language,
-                    operations: Vec::new(),
-                    unresolved_send_lines: Vec::new(),
-                    parse_error: Some(format!("{error:#}")),
-                });
+            Err(err) => {
+                extracted.push(error_facts(rel, language, format!("{err:#}")));
                 continue;
             }
         };
-        if language.is_native_sdk() {
-            let facts = sources.native_dynamo(language, &path, &rel, &source);
-            if facts.has_evidence() {
-                extracted.push(facts);
+        match language {
+            lang if lang.is_native_sdk() => extracted.extend(
+                Some(sources.native_dynamo(lang, &path, &rel, &source))
+                    .filter(DynamoFileFacts::has_evidence),
+            ),
+            DynamoLanguage::Python => extracted.extend(
+                Some(sources.python_dynamo(&path, &rel, &source))
+                    .filter(DynamoFileFacts::has_evidence),
+            ),
+            DynamoLanguage::Rust => rust_files.push((rel, source)),
+            DynamoLanguage::TypeScript if has_ts_dynamodb_hint(&source, &wrappers) => {
+                ts_scans.insert(path, vec![wrappers.clone()]);
             }
-        } else if language == DynamoLanguage::Rust {
-            rust_files.push((rel, source));
-        } else if no_mistakes_dynamodb_engine::ts::has_ts_dynamodb_hint(&source, &wrappers) {
-            ts_scans.insert(path, vec![wrappers.clone()]);
+            _ => {}
         }
     }
-    let rust_extracted: Vec<DynamoFileFacts> = rust_files
-        .into_par_iter()
-        .map(|(rel, source)| {
-            no_mistakes_dynamodb_engine::rust::extract_rust_file_facts(&rel, &source, &wrappers)
-        })
-        .filter(|facts| facts.has_evidence())
-        .collect();
-    extracted.extend(rust_extracted);
+    extracted.par_extend(
+        rust_files
+            .into_par_iter()
+            .map(|(rel, src)| {
+                no_mistakes_dynamodb_engine::rust::extract_rust_file_facts(&rel, &src, &wrappers)
+            })
+            .filter(DynamoFileFacts::has_evidence),
+    );
     if !ts_scans.is_empty() {
         let ts_files: Vec<PathBuf> = ts_scans.keys().cloned().collect();
         factories::include_providers(&inventory, &sources, &wrappers, &mut ts_scans);
@@ -128,22 +136,13 @@ pub fn analyze(options: &DynamodbAnalyzeOptions) -> Result<DynamodbAnalyzeReport
         let resolver = factories::resolver(&inventory, Some(&session));
         for path in ts_files {
             let rel = relative_slash_path(&root, &path);
-            if let Some(error) = fact_map.ts.get(&path).and_then(|f| f.parse_error.as_ref()) {
-                extracted.push(DynamoFileFacts {
-                    file: rel,
-                    language: DynamoLanguage::TypeScript,
-                    operations: Vec::new(),
-                    unresolved_send_lines: Vec::new(),
-                    parse_error: Some(error.clone()),
-                });
+            if let Some(err) = fact_map.ts.get(&path).and_then(|f| f.parse_error.as_ref()) {
+                extracted.push(error_facts(rel, DynamoLanguage::TypeScript, err.clone()));
             } else if let Some(scan) = factories::project(&fact_map, &path, &wrappers, &resolver) {
-                if scan.has_evidence() {
-                    extracted.push(scan);
-                }
+                extracted.extend(Some(scan).filter(DynamoFileFacts::has_evidence));
             }
         }
     }
-
     extracted.sort_by(|a, b| a.file.cmp(&b.file));
     let operations_count = extracted.iter().map(|f| f.operations.len()).sum();
     crate::invocation::check_timeout()?;
@@ -153,34 +152,31 @@ pub fn analyze(options: &DynamodbAnalyzeOptions) -> Result<DynamodbAnalyzeReport
     })
 }
 
+fn error_facts(file: String, language: DynamoLanguage, error: String) -> DynamoFileFacts {
+    DynamoFileFacts {
+        file,
+        language,
+        operations: Vec::new(),
+        unresolved_send_lines: Vec::new(),
+        parse_error: Some(error),
+    }
+}
+
 /// Evaluate sanitized runtime/synthetic DynamoDB metrics against configured cost and contention budgets.
 pub fn budgets(options: &DynamodbBudgetsApiOptions) -> Result<DynamodbBudgetsReport> {
     crate::invocation::check_timeout()?;
-    let cwd = std::env::current_dir()?;
-    let raw_root = options.root.as_deref().unwrap_or_else(|| Path::new("."));
-    let root = normalize_path(&crate::cli::resolve_root(raw_root, &cwd));
-    let session = AnalysisSession::new(crate::diagnostics::current());
-    let _visible = session.visible_paths(&root);
-    let sources = session
-        .existing_sources_for(&root)
-        .expect("discovered inventory owns sources");
-
-    let mut eval_opts = if let Some(cfg_path) = &options.budget_config {
-        let resolved = crate::config::resolve(&root, cfg_path);
-        let raw = sources.read_source_path(&resolved)?;
-        serde_yaml::from_str::<DynamodbAccessBudgetsOptions>(&raw)?
-    } else {
-        DynamodbAccessBudgetsOptions::default()
+    let (root, _session, sources) = open_root(options.root.as_deref())?;
+    let mut eval_opts = match &options.budget_config {
+        Some(cfg) => {
+            serde_yaml::from_str(&sources.read_source_path(&crate::config::resolve(&root, cfg))?)?
+        }
+        None => DynamodbAccessBudgetsOptions::default(),
     };
     if !options.budgets.is_empty() {
         eval_opts.budgets = options.budgets.clone();
     }
-    if let Some(id) = options.default_budget.as_ref() {
-        eval_opts.default_budget = Some(id.clone());
-    }
-    if let Some(m) = options.metrics.as_ref() {
-        eval_opts.metrics = Some(m.clone());
-    }
+    eval_opts.default_budget = options.default_budget.clone().or(eval_opts.default_budget);
+    eval_opts.metrics = options.metrics.clone().or(eval_opts.metrics);
     let metric_paths = if options.metrics_paths.is_empty() {
         eval_opts.metrics_paths.iter().map(PathBuf::from).collect()
     } else {
@@ -192,9 +188,11 @@ pub fn budgets(options: &DynamodbBudgetsApiOptions) -> Result<DynamodbBudgetsRep
     let mut inputs = Vec::with_capacity(metric_paths.len());
     for p in metric_paths {
         let resolved = crate::config::resolve(&root, &p);
-        let rel = relative_slash_path(&root, &resolved);
         let raw = sources.read_source_path(&resolved)?;
-        inputs.push((rel, parse_sanitized_metrics(&resolved, &raw)?));
+        inputs.push((
+            relative_slash_path(&root, &resolved),
+            parse_sanitized_metrics(&resolved, &raw)?,
+        ));
     }
     evaluate_metrics_report(&inputs, &eval_opts)
 }

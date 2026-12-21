@@ -352,3 +352,33 @@ mod path_memo;
 mod terminal;
 
 mod mocked_owner;
+
+#[test]
+fn namespace_factory_callback_keeps_value_origin_without_callable_scope() {
+    use crate::codebase::dependencies::graph::{DepGraph, GraphBuildPlan, KnownCallTargetRef};
+    use crate::codebase::ts_resolver::{normalize_path, TsConfig};
+
+    let root = normalize_path(&PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/forbidden-calls/value-barrels/fixture"));
+    let graph = DepGraph::build_with_plan(
+        &root,
+        &TsConfig { dir: root.clone(), paths_dir: root.clone(), ..Default::default() },
+        GraphBuildPlan { calls: true, imports: true, call_module_lookup: true, assertion_owners: true, ..Default::default() },
+    ).unwrap();
+    let yaml = include_str!("../../../../../../test-cases/rules/forbidden-calls/value-barrels/fixture/.no-mistakes.yml");
+    let config: NoMistakesConfig = serde_yaml::from_str(yaml).unwrap();
+    let app = &config.rules[0];
+    let opts = app.try_rule_options::<Options>().unwrap();
+    for (side, expected) in [("selected", Some("module export `src/api/**#*`")), ("other", None)] {
+        let source = root.join(format!("src/{side}/view.ts"));
+        let site = graph.assertion_call_sites().iter()
+            .find(|site| site.file == source && site.source_callee == "callback")
+            .expect("native callback projected from the namespace member");
+        assert!(site.targets().any(|candidate| matches!(candidate.target,
+            KnownCallTargetRef::ModuleExport { repository_target: None, .. })), "{site:?}");
+        let finding = findings::finding_for_site_with_arguments(
+            &root, app, "barrels", &opts, site, None, Some(&graph),
+        );
+        assert_eq!(finding.and_then(|finding| finding.target).as_deref(), expected);
+    }
+}

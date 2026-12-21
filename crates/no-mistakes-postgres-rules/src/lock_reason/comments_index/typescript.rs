@@ -18,6 +18,8 @@ impl CommentIndex {
             .map(|&byte| index.position(byte as usize))
             .collect();
         index.declarations.clone_from(&syntax.declarations);
+        index.statements.clone_from(&syntax.statements);
+        index.block_opens.clone_from(&syntax.block_opens);
         index.call_ends = syntax
             .call_ends
             .iter()
@@ -97,7 +99,11 @@ impl CommentIndex {
         offset: u32,
     ) -> (&[CommentSpan], [Option<usize>; 2]) {
         let line = start.0;
-        let end = self.call_ends.get(&offset).copied().unwrap_or(start);
+        let statement = self.statement_at(offset);
+        let end =
+            self.call_ends.get(&offset).copied().unwrap_or_else(|| {
+                statement.map_or(start, |(_, end, _)| self.position(end as usize))
+            });
         let end_line = end.0;
         let before_call = self.semicolons.partition_point(|&pos| pos < start);
         let prev_semi = before_call
@@ -112,7 +118,9 @@ impl CommentIndex {
             .copied()
             .filter(|&(l, _)| l <= end_line);
         let after_prev = prev_semi.map_or((1, 1), |(l, c)| (l, c + 1));
+        let cut = statement.is_some_and(|(_, _, cut)| cut);
         let trailing_limit = match next_semi {
+            _ if cut => end,
             Some((l, c)) if self.last_code_col(l) > c => (l, c),
             Some((l, _)) => (l, usize::MAX),
             None => (end_line, usize::MAX),
@@ -125,7 +133,9 @@ impl CommentIndex {
         let declaration = self
             .declarations
             .get(&offset)
-            .map(|&byte| self.position(byte as usize))
+            .copied()
+            .or(statement.map(|(start, ..)| start))
+            .map(|byte| self.position(byte as usize))
             .filter(|&(row, col)| {
                 row < line
                     && self

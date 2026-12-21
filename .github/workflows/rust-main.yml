@@ -275,8 +275,7 @@ jobs:
         if: ${{ !cancelled() && steps.real-napi.outcome != 'skipped' }}
         timeout-minutes: 2
         shell: bash
-        # Hosted Windows wall time is noisy; retain warnings and all artifacts.
-        run: node .github/scripts/report-native-api-tests.mts target/native-api-tests.json target ${{ runner.os == 'Windows' && '--report-only' || '' }}
+        run: node .github/scripts/report-native-api-tests.mts target/native-api-tests.json target ${{ runner.os == 'Windows' && '--report-only' || '--native-cpu' }}
 
       - name: Upload real N-API test durations
         if: ${{ !cancelled() && hashFiles('target/native-api-tests.json') != '' }}
@@ -294,6 +293,7 @@ jobs:
             target/native-api-shard.json
             target/native-api-tests-durations.csv
             target/native-api-tests-summary.md
+            target/native-api-lock-events.jsonl
 
       - name: Check CLI on a saved fixture
         timeout-minutes: 5

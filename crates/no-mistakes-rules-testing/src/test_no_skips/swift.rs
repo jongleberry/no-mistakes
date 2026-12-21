@@ -29,10 +29,10 @@ fn walk(
     match node.kind() {
         "class_declaration" | "struct_declaration" => {
             scan_swift_testing_attrs(node, display, source, out);
-            let is_xctest = inherits_xctest(node, source);
+            let inherits_test_case = inherits_xctest(node, source);
             let mut cursor = node.walk();
             for child in node.named_children(&mut cursor) {
-                walk(child, display, source, is_xctest, out);
+                walk(child, display, source, inherits_test_case, out);
             }
             return;
         }

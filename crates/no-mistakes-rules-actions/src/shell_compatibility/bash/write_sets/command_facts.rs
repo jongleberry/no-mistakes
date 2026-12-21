@@ -30,7 +30,7 @@ pub(super) fn collect(
 ) -> (FxHashSet<String>, ScopedFunctions, ArithmeticValues) {
     let mut dependencies = ArithmeticValues::default();
     let mut scopes = Vec::new();
-    let mut scoped = ScopedFunctions::default();
+    let mut functions = ScopedFunctions::default();
     let mut parent = None;
     let mut names = FxHashSet::default();
     for (index, command) in commands.iter().enumerate() {
@@ -46,13 +46,13 @@ pub(super) fn collect(
             } => {
                 if let Some((name, _)) = function {
                     let visible = parent
-                        .and_then(|index| scoped.scopes.get_mut(&index))
+                        .and_then(|index| functions.scopes.get_mut(&index))
                         .map_or(&mut names, |scope| &mut scope.names);
                     visible.insert(name.to_owned());
                 }
                 scopes.push(parent);
                 if isolated || enters_function {
-                    scoped.scopes.insert(
+                    functions.scopes.insert(
                         index,
                         FunctionScope {
                             parent,
@@ -68,5 +68,5 @@ pub(super) fn collect(
             _ => {}
         }
     }
-    (names, scoped, dependencies)
+    (names, functions, dependencies)
 }

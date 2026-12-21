@@ -403,19 +403,19 @@ fn wait_forms_wait_scopes_and_shared_test_scope_preserve_v2_semantics() {
         ))
     );
 
-    let ws_root = fixture("wait-scopes-shared-root");
-    let mut ws_roles = load_v2_config(&ws_root, None)
+    let workspace_root = fixture("wait-scopes-shared-root");
+    let mut workspace_roles = load_v2_config(&workspace_root, None)
         .unwrap()
         .queue_factory_roles();
-    ws_roles
+    workspace_roles
         .merge(
-            &load_v2_config(&ws_root, Some(&ws_root.join("merge.yml")))
+            &load_v2_config(&workspace_root, Some(&workspace_root.join("merge.yml")))
                 .unwrap()
                 .queue_factory_roles(),
         )
         .unwrap();
     assert_eq!(
-        ws_roles.wait_scopes,
+        workspace_roles.wait_scopes,
         vec![
             ProjectWaitScopes {
                 root: "api".into(),
@@ -431,15 +431,18 @@ fn wait_forms_wait_scopes_and_shared_test_scope_preserve_v2_semantics() {
             },
         ]
     );
-    let unrestricted = load_v2_config(&ws_root, Some(&ws_root.join("unrestricted-first.yml")))
-        .unwrap()
-        .queue_factory_roles();
+    let unrestricted = load_v2_config(
+        &workspace_root,
+        Some(&workspace_root.join("unrestricted-first.yml")),
+    )
+    .unwrap()
+    .queue_factory_roles();
     let expected = vec![ProjectWaitScopes {
         root: "api".into(),
         scopes: vec![],
     }];
     assert_eq!(unrestricted.wait_scopes, expected);
-    let mut narrow = load_v2_config(&ws_root, None)
+    let mut narrow = load_v2_config(&workspace_root, None)
         .unwrap()
         .queue_factory_roles();
     narrow.merge(&unrestricted).unwrap();

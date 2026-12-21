@@ -79,7 +79,8 @@ pub fn record_call_site(
     call: &CallExpression<'_>,
     sites: &mut Vec<CallSiteFact>,
 ) {
-    let Some(callee) = no_mistakes_ts_facts::extract::simple_callee_name(&call.callee) else {
+    let Some(function_name) = no_mistakes_ts_facts::extract::simple_callee_name(&call.callee)
+    else {
         return;
     };
     let is_optional = call.optional
@@ -88,7 +89,7 @@ pub fn record_call_site(
             Expression::StaticMemberExpression(member) if member.optional
         );
     sites.push(CallSiteFact {
-        callee,
+        callee: function_name,
         offset: call.span.start,
         callee_reference_offset: callee_reference_offset(&call.callee),
         is_optional,

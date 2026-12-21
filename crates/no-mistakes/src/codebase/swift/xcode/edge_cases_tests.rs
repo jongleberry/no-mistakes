@@ -1,3 +1,4 @@
+use super::collect_xcode_packages;
 use super::tests::{fixture_root, plan_args};
 use crate::codebase::swift::collect_swift_facts_with_xcode;
 use crate::codebase::ts_source::{discover_files_from_visible, VisiblePathSnapshot};
@@ -36,10 +37,9 @@ fn applies_only_selected_test_plan_and_reports_ambiguous_unnamed_plans() {
     let snapshot = VisiblePathSnapshot::new(&root);
     let visible = snapshot.paths_for(&root);
     let all_files = discover_files_from_visible(&root, &[], &visible);
-    let ambiguous = collect_swift_facts_with_xcode(
+    let ambiguous = collect_xcode_packages(
         &root,
         &all_files,
-        &[],
         &XcodeConfig {
             projects: vec![XcodeContainerConfig {
                 path: "ios/App.xcodeproj".into(),
@@ -52,21 +52,20 @@ fn applies_only_selected_test_plan_and_reports_ambiguous_unnamed_plans() {
         None,
     );
     assert!(
-        ambiguous.xcode_diagnostics.iter().any(|diag| diag
+        ambiguous.diagnostics.iter().any(|diag| diag
             .message
             .contains("Multiple configured `.xctestplan` files")),
         "expected ambiguity diagnostic: {:?}",
-        ambiguous.xcode_diagnostics
+        ambiguous.diagnostics
     );
     let origin = ambiguous.packages[0].xcode.as_ref().expect("origin");
     assert!(!origin.has_test_plan);
     assert!(origin.disabled_test_targets.is_empty());
 
     // When exactly one configured plan references an unnamed container, apply it.
-    let single = collect_swift_facts_with_xcode(
+    let single = collect_xcode_packages(
         &root,
         &all_files,
-        &[],
         &XcodeConfig {
             projects: vec![XcodeContainerConfig {
                 path: "ios/App.xcodeproj".into(),
@@ -78,11 +77,7 @@ fn applies_only_selected_test_plan_and_reports_ambiguous_unnamed_plans() {
         },
         None,
     );
-    assert!(
-        single.xcode_diagnostics.is_empty(),
-        "{:?}",
-        single.xcode_diagnostics
-    );
+    assert!(single.diagnostics.is_empty(), "{:?}", single.diagnostics);
     let single_origin = single.packages[0].xcode.as_ref().expect("origin");
     assert_eq!(single_origin.test_plan.as_deref(), Some("Fast"));
     assert!(single_origin.disabled_test_targets.contains("SlowTests"));

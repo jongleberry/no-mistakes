@@ -549,7 +549,10 @@ mutations. Rule include/exclude filters do not remove full-graph evidence.
 See [check prerequisites](../docs/cli/check.md).
 
 For a source tree use `moduleExport: { module: "src/api/client/**", export: "*" }`.
-A root-relative directory also selects descendants. Use a full source path
-such as `src/api/client/topics.ts` for one file. The graph follows re-exports to
+Only a trailing
+`/**` or a file extension enables repository path matching. Use
+`src/api/client/topics.ts` for one file. Exact import spellings such as
+`./topics` still match. A bare `events` selects the package. Use `events/**`
+to select that repository directory. The graph follows re-exports to
 the defining file. A named export selects the imported name before any local
 alias. Missing relative imports follow `unknownCalls` for module targets.

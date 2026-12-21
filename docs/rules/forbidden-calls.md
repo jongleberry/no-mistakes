@@ -95,3 +95,9 @@ A module export target can protect a source directory and its submodules.
 For example, a timer callback calling a helper defined under `src/api/client`
 is flagged through an alias, a namespace import or a barrel. A sibling import
 of `./topics` in `src/local` that resolves to a local helper stays clean.
+
+Exact import spellings such as `./topics` still match. Repository paths
+require a trailing `/**` for a directory or a file extension for a single
+file. This keeps the `events` package separate from the `events/**` source
+tree. When a factory creates an exported value, the resolved module still
+identifies its source even without a known function declaration.

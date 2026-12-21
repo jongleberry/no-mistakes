@@ -443,3 +443,16 @@ fn forbidden_calls_resolved_modules_json_matches_snapshot() {
         ],
     );
 }
+
+#[test]
+fn forbidden_calls_module_selectors_json_matches_snapshot() {
+    let fixture = root("module-selectors");
+    assert_saved_fixture(
+        "forbidden_calls_module_selectors",
+        &[(
+            "selectors",
+            fixture.clone(),
+            fixture.join(".no-mistakes.yml"),
+        )],
+    );
+}

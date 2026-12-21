@@ -8,7 +8,10 @@ pub mod render;
 pub mod test_checks;
 pub mod types;
 
-pub use generic::{dedupe_checks, dedupe_warnings, generic_checks, merge_generic_checks};
+pub use generic::{
+    dedupe_checks, dedupe_warnings, generic_checks, generic_checks_with_task_inputs,
+    merge_generic_checks,
+};
 pub use glob::{build_globset, normalize_glob};
 pub use prepared::PreparedGenericChecks;
 pub use render::{render, shell_quote, RenderFormat};

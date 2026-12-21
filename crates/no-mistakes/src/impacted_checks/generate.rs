@@ -88,8 +88,10 @@ fn generate_impacted_checks_with_timing_and_cache(
         }
     }
 
-    let generic = timing.run_phase("generic-checks", || {
+    let (generic, generic_warnings) = timing.run_phase("generic-checks", || {
+        let sources = prepared.source_store();
         generic_checks(
+            Some((prepared.root(), &sources)),
             prepared.config(),
             &prepared.changed_files,
             &prepared.missing,
@@ -97,6 +99,7 @@ fn generate_impacted_checks_with_timing_and_cache(
             prepared.prepared_request(),
         )
     })?;
+    warnings.extend(generic_warnings);
     let graph_builds = prepared
         .prepared_request()
         .map_or(0, |request| usize::from(request.graph_is_initialized()));

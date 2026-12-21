@@ -29,10 +29,11 @@ pub(super) fn scan_with_sources(
     let catalog = prepared.postgres_ordering_catalog(&opts.schema_catalog_path)?;
     let mut findings = crate::codebase::rules::PostgresFindings::default();
     let mut dedup = crate::codebase::rules::VariantFindingDedup::for_root(root, sources);
-    for path in files
-        .iter()
-        .filter(|path| crate::codebase::dependencies::extract::is_indexable(path))
-    {
+    for path in files.iter().filter(|path| {
+        crate::codebase::dependencies::extract::is_indexable(path)
+            || (opts.allow_rust
+                && crate::codebase::postgres::prepared::rust_sql::supports(path, &opts.embedded))
+    }) {
         let file = prepared
             .embedded_sql(path, &opts.embedded)
             .with_context(|| {

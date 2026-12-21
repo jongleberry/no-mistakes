@@ -193,6 +193,7 @@ fn named_triggers_are_validated_for_every_test_plan_framework() {
         .push(NamedFullSuiteTrigger {
             name: "resources".to_string(),
             paths: vec!["[".to_string()],
+            task_inputs: Vec::new(),
             targets: Vec::new(),
             superseded_by_changes: false,
             include_changed_tests: None,
@@ -218,6 +219,7 @@ fn changed_test_policy_is_rejected_for_programmatic_legacy_named_trigger() {
         .push(NamedFullSuiteTrigger {
             name: "legacy".to_string(),
             paths: vec!["src/**".to_string()],
+            task_inputs: Vec::new(),
             targets: Vec::new(),
             superseded_by_changes: false,
             include_changed_tests: Some(false),

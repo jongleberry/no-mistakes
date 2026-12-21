@@ -40,10 +40,28 @@ impl<'a> PreparedGenericChecks<'a> {
         changed_files: &[String],
         missing: &BTreeSet<String>,
         skip_always: bool,
+        matches_entrypoint: impl FnMut(&str, &GlobSet) -> Result<bool>,
+    ) -> Result<Vec<CheckCommand>> {
+        self.match_files_with_task_inputs(
+            changed_files,
+            missing,
+            skip_always,
+            matches_entrypoint,
+            |_, _| Ok(false),
+        )
+    }
+
+    /// Match `changed_files` against the compiled generic checks and opt-in task inputs.
+    pub fn match_files_with_task_inputs(
+        &self,
+        changed_files: &[String],
+        missing: &BTreeSet<String>,
+        skip_always: bool,
         mut matches_entrypoint: impl FnMut(&str, &GlobSet) -> Result<bool>,
+        mut matches_task_input: impl FnMut(usize, &str) -> Result<bool>,
     ) -> Result<Vec<CheckCommand>> {
         let mut out = Vec::new();
-        for entry in &self.compiled {
+        for (index, entry) in self.compiled.iter().enumerate() {
             let def = entry.def;
             if skip_always && def.always {
                 continue;
@@ -57,14 +75,19 @@ impl<'a> PreparedGenericChecks<'a> {
                         continue;
                     }
                     let included = entry.include.as_ref().is_some_and(|set| set.is_match(file));
-                    let via_entrypoint = if included {
+                    let via_task_input = if included {
+                        false
+                    } else {
+                        matches_task_input(index, file)?
+                    };
+                    let via_entrypoint = if included || via_task_input {
                         false
                     } else if let Some(set) = entry.entrypoints.as_ref() {
                         matches_entrypoint(file, set)?
                     } else {
                         false
                     };
-                    if included || via_entrypoint {
+                    if included || via_task_input || via_entrypoint {
                         matched.push(file.clone());
                     }
                 }

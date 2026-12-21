@@ -298,3 +298,33 @@ fn postgres_rust_sqlx_consumers_check_json_snapshot() {
         .iter()
         .any(|item| { item["rule"] == "postgres-grouping-not-aggregation" && item["line"] == 3 }));
 }
+
+#[test]
+fn postgres_rust_sqlx_conflicts_check_json_snapshot() {
+    let root = rules_path("postgres-conflict-ordering", "fixture", "rust-sqlx");
+    let report = assert_saved_fixture_report(
+        "postgres_rust_sqlx_conflicts",
+        &[
+            ("conflicts", root.clone(), root.join(".no-mistakes.yml")),
+            ("isolated", root.clone(), root.join("conflict.yml")),
+            ("low", root.clone(), root.join("low.yml")),
+        ],
+        &[],
+        &[],
+    );
+    assert_eq!(report["low"]["report"]["rules"], serde_json::json!([]));
+    let result = &report["conflicts"]["report"];
+    let isolated = &report["isolated"]["report"]["rules"];
+    assert_eq!(isolated.as_array().unwrap().len(), 3);
+    assert_eq!(
+        isolated,
+        &serde_json::json!(result["rules"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|item| item["rule"] == "postgres-conflict-ordering")
+            .collect::<Vec<_>>())
+    );
+    assert_eq!(result["rules"].as_array().unwrap().len(), 6);
+    assert_eq!(result["incomplete"].as_array().unwrap().len(), 2);
+}

@@ -145,3 +145,25 @@ test("async check scopes prepared SQLx consumers", { skip: !compiled }, async ()
     ["postgres-sql-shape-policy", "tests/check.rs", 8],
   ]);
 });
+
+test("async check preserves SQLx conflict and trigger order", { skip: !compiled }, async () => {
+  const { check } = require("../index.js");
+  const report = await check({
+    root: join(__dirname, "../../../test-cases/rules/postgres-conflict-ordering/fixture/rust-sqlx"),
+  });
+  assert.deepEqual(report.incomplete.map(({ consumer }) => consumer).sort(), [
+    "postgres-conflict-ordering",
+    "postgres-idempotent-insert",
+  ]);
+  assert.deepEqual(
+    report.rules.map(({ rule, file, line }) => [rule, file, line]),
+    [
+      ["postgres-conflict-ordering", "src/input.rs", 8],
+      ["postgres-conflict-ordering", "src/input.rs", 10],
+      ["postgres-conflict-ordering", "src/input.rs", 12],
+      ["postgres-idempotent-insert", "src/input.rs", 7],
+      ["postgres-idempotent-insert", "src/input.rs", 8],
+      ["postgres-idempotent-insert", "src/input.rs", 16],
+    ],
+  );
+});

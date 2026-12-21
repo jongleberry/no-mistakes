@@ -73,7 +73,13 @@ fn validate_named_triggers(
         if trigger.targets.is_empty() && trigger.include_changed_tests.is_some() {
             anyhow::bail!("{base}.includeChangedTests requires non-empty targets");
         }
-        validate_paths(&trigger.paths, &base)?;
+        if trigger.paths.is_empty() && trigger.task_inputs.is_empty() {
+            anyhow::bail!("{base}.paths must not be empty");
+        }
+        if !trigger.paths.is_empty() {
+            validate_paths(&trigger.paths, &base)?;
+        }
+        super::check_commands::validate_task_inputs(&trigger.task_inputs, &base)?;
         validate_targets(&trigger.targets, &base)?;
     }
     Ok(())

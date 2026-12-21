@@ -1,0 +1,35 @@
+tests:
+  vitest:
+    configs: vitest.config.mts
+testPlan:
+  vitest:
+    fullSuiteTriggers:
+      - name: alpha-exclude-root-md-test
+        taskInputs:
+          - nx:
+              config: nx.json
+              project: apps/alpha/project.json
+              target: docs-exclude-root-md
+        targets:
+          - alpha
+    environments:
+      pre-push:
+        globalConfigFallback: false
+checks:
+  commands:
+    - name: alpha-exclude-root-md
+      command: ["pnpm", "nx", "run", "alpha:docs-exclude-root-md"]
+      fileArgs: none
+      taskInputs:
+        - nx:
+            config: nx.json
+            project: apps/alpha/project.json
+            target: docs-exclude-root-md
+    - name: alpha-only-root-md
+      command: ["pnpm", "nx", "run", "alpha:docs-only-root-md"]
+      fileArgs: none
+      taskInputs:
+        - nx:
+            config: nx.json
+            project: apps/alpha/project.json
+            target: docs-only-root-md

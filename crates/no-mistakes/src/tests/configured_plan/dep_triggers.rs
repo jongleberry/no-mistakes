@@ -27,6 +27,8 @@ pub(super) struct DependencyTriggers {
     /// Changed files that selected each runner-project name. A `BTree*` shape
     /// makes both selection and rendered reasons deterministic.
     pub(super) targeted: BTreeMap<PathBuf, BTreeSet<String>>,
+    /// Structured warnings emitted while evaluating opt-in task inputs.
+    pub(super) warnings: Vec<crate::tests::Warning>,
 }
 
 pub(super) fn dependency_triggers(
@@ -52,8 +54,10 @@ pub(super) fn dependency_triggers(
     )?;
     let mut result = DependencyTriggers::default();
     let mut legacy_match = None;
+    let sources = prepared.source_store();
     if let Some(named) = dep_triggers_named::apply_named_triggers(
         root,
+        sources,
         plan.full_suite_triggers.triggers.iter().filter(|trigger| {
             !trigger.superseded_by_changes
                 || !prepared

@@ -1,0 +1,11 @@
+{
+  "namedInputs": {
+    "cycleA": ["cycleB"],
+    "cycleB": ["cycleA"]
+  },
+  "targetDefaults": {
+    "edge": {
+      "inputs": ["cycleA", "^production", { "env": "CI" }, "{projectRoot}/assets/**"]
+    }
+  }
+}

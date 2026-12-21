@@ -137,7 +137,8 @@ fn checks_commands_entrypoints_match_transitive_dependencies_and_skip_noise() {
         file_args: CheckFileArgs::None,
         ..Default::default()
     }];
-    let without_request = generic_checks(
+    let (without_request, _) = generic_checks(
+        None,
         &config,
         &[
             "src/billing.mts".into(),

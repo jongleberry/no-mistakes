@@ -27,6 +27,15 @@ pub(crate) fn expand(input: ExpandRequest<'_>) -> Result<Vec<NodeId>> {
 /// Expanded call roots plus the source files the selectors named, including
 /// files that have no call site and so contribute no call node.
 pub(crate) fn expand_with_files(input: ExpandRequest<'_>) -> Result<(Vec<NodeId>, Vec<PathBuf>)> {
+    expand_with_callbacks(input, |_, _| bail!("callbackOf requires forbidden-calls"))
+}
+
+pub(crate) fn expand_with_callbacks(
+    input: ExpandRequest<'_>,
+    mut select: impl FnMut(&super::root::CallbackSelector, &[PathBuf]) -> Result<Vec<NodeId>>,
+) -> Result<(Vec<NodeId>, Vec<PathBuf>)> {
+    let mut nodes = Vec::new();
+    let mut selected_callbacks = false;
     let exclude_roots = input
         .exclude_roots
         .map(|patterns| patterns.values())
@@ -38,16 +47,20 @@ pub(crate) fn expand_with_files(input: ExpandRequest<'_>) -> Result<(Vec<NodeId>
         if let Some(call_root) =
             expand_selector(&input, selector, &exclude_roots, &mut skipped_unknown)?
         {
-            call_roots.push(call_root);
+            if let (Root::Callback(root), CallRoot::Files { files }) = (selector, &call_root) {
+                selected_callbacks = true;
+                nodes.extend(select(&root.callback_of, files)?);
+            } else {
+                call_roots.push(call_root);
+            }
         }
     }
-    if call_roots.is_empty() && skipped_unknown {
+    if call_roots.is_empty() && !selected_callbacks && skipped_unknown {
         return Ok((Vec::new(), Vec::new()));
     }
-    if call_roots.is_empty() {
+    if call_roots.is_empty() && !selected_callbacks {
         bail!("{}: excludeRoots excluded all configured roots", input.rule);
     }
-    let mut nodes = Vec::new();
     let mut files = Vec::new();
     for call_root in call_roots {
         match &call_root {
@@ -145,8 +158,9 @@ fn expand_selector(
                 exclude_roots,
             )
         }
-        Root::Glob(selector) => {
-            let patterns = selector.glob.values();
+        Root::Callback(super::root::CallbackRoot { files: glob, .. })
+        | Root::Glob(super::root::GlobRoot { glob }) => {
+            let patterns = glob.values();
             let mut files = super::super::matching_files(
                 input.root,
                 &patterns,

@@ -206,6 +206,8 @@ For TypeScript union and registry coverage, see [finite-set-consistency](referen
 
 ## Rule setup routing
 
+For timer policies, select the callback argument with [forbidden-calls](references/rules/forbidden-calls.md#options-and-roots).
+
 Setup and low-effort behavior for each rule is in the matching file under `references/rules/`.
 Read it before configuring the rule.
 

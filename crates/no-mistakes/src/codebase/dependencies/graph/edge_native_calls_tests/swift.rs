@@ -20,6 +20,10 @@ fn swift_native_invocations_preserve_identities_shadowing_and_syntax_gaps() {
     );
     assert!(graph.call_sites_in_file(&unconfigured).is_empty());
 
+    assert!(has_call_edge(&graph, &service, "LocalService.callMembers", &service, "LocalService.helper"));
+    assert!(has_call_edge(&graph, &service, "LocalService.callMembers", &safe, "Client.send"));
+    assert!(has_call_edge(&graph, &service, "LocalService.callMembers", &risky, "Client.send"));
+
     let same = sites_in_caller(&graph, &service, "sameNameAndAliases");
     assert_eq!(same.len(), 3);
     assert!(matches!(

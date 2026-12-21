@@ -2,6 +2,7 @@ namespace Demo.Safe;
 
 public class Client
 {
+    public Client() {}
     public void Send() {}
 }
 

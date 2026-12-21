@@ -1,8 +1,40 @@
+extern crate std as std_alias;
+
 pub mod risky_api;
 pub mod safe_api;
 pub mod syntax_gaps;
 
 use crate::risky_api::run as risky_alias;
+use crate::safe_api::{self as safe_mod, run as safe_run, *};
+
+pub struct LocalRunner;
+
+impl LocalRunner {
+    pub fn step(&self) {}
+
+    pub fn run_all(&self, c: &safe_api::Client) {
+        self.step();
+        c.send();
+        let literal = safe_api::Client {};
+        literal.send();
+        let _cb = |f: fn()| f();
+        safe_mod::run();
+        safe_run();
+    }
+}
+
+pub mod nested {
+    use crate::safe_api::{self, Client};
+
+    pub fn call_super() {
+        super::safe_api::run();
+        safe_api::run();
+        let c = Client::new();
+        c.send();
+        super::LocalRunner::step(&super::LocalRunner {});
+        std_alias::process::Command::new("echo");
+    }
+}
 
 pub fn same_name_and_aliases() {
     safe_api::run();

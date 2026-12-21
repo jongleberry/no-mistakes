@@ -20,6 +20,11 @@ fn csharp_native_invocations_preserve_identities_shadowing_and_syntax_gaps() {
     );
     assert!(graph.call_sites_in_file(&unconfigured).is_empty());
 
+    assert!(has_call_edge(&graph, &service, "Demo.App.Service.ScopedAndStaticCalls", &service, "Demo.App.Service.OwnHelper"));
+    assert!(has_call_edge(&graph, &service, "Demo.App.Service.ScopedAndStaticCalls", &safe, "Demo.Safe.Runner.Run"));
+    assert!(has_call_edge(&graph, &service, "Demo.App.Service.ScopedAndStaticCalls", &safe, "Demo.Safe.Client.Send"));
+    assert!(!has_call_edge(&graph, &service, "Demo.App.Service.ScopedAndStaticCalls", &risky, "Demo.Risky.Client.Send"));
+
     let same = sites_in_caller(&graph, &service, "Demo.App.Service.SameNameAndAliases");
     assert_eq!(same.len(), 3);
     assert!(matches!(

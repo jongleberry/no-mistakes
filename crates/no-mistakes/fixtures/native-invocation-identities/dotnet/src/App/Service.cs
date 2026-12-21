@@ -1,5 +1,7 @@
 using System;
 using System.Diagnostics;
+using Demo.Safe;
+using static Demo.Safe.Runner;
 using SafeClient = Demo.Safe.Client;
 using RiskyClient = Demo.Risky.Client;
 using RiskyRunner = Demo.Risky.Runner;
@@ -8,6 +10,26 @@ namespace Demo.App;
 
 public class Service
 {
+    private readonly Client _fieldClient = new Client();
+    public Client PropClient { get; } = new Client();
+
+    public void OwnHelper() {}
+
+    public void ScopedAndStaticCalls(Client[] items)
+    {
+        OwnHelper();
+        this.OwnHelper();
+        Run();
+        _fieldClient.Send();
+        PropClient.Send();
+        new Client().Send();
+        foreach (Client item in items)
+        {
+            item.Send();
+        }
+        Action<int> cb = x => OwnHelper();
+    }
+
     public void SameNameAndAliases()
     {
         Demo.Safe.Runner.Run();

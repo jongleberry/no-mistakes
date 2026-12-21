@@ -66,6 +66,12 @@ fn native_call_plan_merges_traversal_widening() {
     };
     plan.include(GraphBuildPlan {
         native_calls: true,
+        native_call_traversal: Some(CallTraversal::File),
+        ..Default::default()
+    });
+    assert_eq!(plan.native_call_traversal, Some(CallTraversal::File));
+    plan.include(GraphBuildPlan {
+        native_calls: true,
         native_call_traversal: Some(CallTraversal::Direct),
         ..Default::default()
     });

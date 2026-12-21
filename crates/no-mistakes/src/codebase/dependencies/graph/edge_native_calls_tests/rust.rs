@@ -99,6 +99,12 @@ fn rust_native_invocations_preserve_identities_shadowing_and_syntax_gaps() {
         )
         .is_empty());
 
+    assert!(has_call_edge(&graph, &lib, "LocalRunner::run_all", &lib, "LocalRunner::step"));
+    assert!(has_call_edge(&graph, &lib, "LocalRunner::run_all", &safe, "Client::send"));
+    assert!(has_call_edge(&graph, &lib, "LocalRunner::run_all", &safe, "run"));
+    assert!(has_call_edge(&graph, &lib, "nested::call_super", &safe, "run"));
+    assert!(has_call_edge(&graph, &lib, "nested::call_super", &lib, "LocalRunner::step"));
+
     let file_only = build_native_graph(
         &root,
         GraphBuildPlan {

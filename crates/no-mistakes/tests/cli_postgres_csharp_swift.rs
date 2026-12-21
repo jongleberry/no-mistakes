@@ -24,6 +24,7 @@ fn postgres_csharp_npgsql_check_json_snapshot() {
         .collect::<Vec<_>>();
     findings.sort_unstable_by_key(|(_, file, line)| (*file, *line));
     let mut expected = vec![
+        ("postgres-no-offset", "src/NullTransaction.cs", 5),
         ("postgres-explicit-columns", "src/Queries.cs", 13),
         ("postgres-bounded-statements", "src/Queries.cs", 16),
         ("postgres-no-offset", "src/Queries.cs", 19),
@@ -43,7 +44,7 @@ fn postgres_csharp_npgsql_check_json_snapshot() {
         entry["consumer"] == "postgres-no-offset" && entry["file"] == "src/Invalid.cs"
     }));
     let advice = report["advisories"].as_array().unwrap();
-    assert_eq!(advice.len(), 1);
+    assert_eq!(advice.len(), 7);
     assert_eq!(advice[0]["rule"], "postgres-no-offset");
     assert_eq!(advice[0]["file"], "src/Queries.cs");
     assert_eq!(advice[0]["line"], 41);
@@ -92,8 +93,8 @@ fn postgres_swift_postgresnio_check_json_snapshot() {
         entry["consumer"] == "postgres-no-offset" && entry["file"] == "Sources/Invalid.swift"
     }));
     let advice = report["advisories"].as_array().unwrap();
-    assert_eq!(advice.len(), 1);
+    assert_eq!(advice.len(), 7);
     assert_eq!(advice[0]["rule"], "postgres-no-offset");
-    assert_eq!(advice[0]["file"], "Sources/Queries.swift");
-    assert_eq!(advice[0]["line"], 19);
+    assert_eq!(advice[0]["file"], "Sources/Imported.swift");
+    assert_eq!(advice[0]["line"], 4);
 }

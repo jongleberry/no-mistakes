@@ -1213,13 +1213,11 @@ including `CreateCommand`, `BeginTransaction` / `BeginTransactionAsync`,
 `OpenConnection` / `OpenConnectionAsync`, constructor arguments, object
 initializers, and `CommandText` / `Connection` / `Transaction` assignments.
 
-A command must carry a proven Npgsql connection (or data source) and, when a
-transaction is attached, a proven `NpgsqlTransaction`. Computed or interpolated
-SQL and compound `CommandText` writes follow `unanalyzableSql`. With an Npgsql
-import, configured executors on unresolved factory results also follow
-`unanalyzableSql`, including calls through aliases. Unproven connections,
-unproven transactions, aliases of unknown origin, and shadowed local types
-abstain. C# files rejected by the parser appear under incomplete analysis
+Literal analysis requires a proven Npgsql connection or data source. A transaction
+may be omitted, explicitly null, or a proven `NpgsqlTransaction`. Configured
+calls with unproven receivers, connections or transactions follow
+`unanalyzableSql`, as do computed SQL and compound `CommandText` writes.
+C# files rejected by the parser appear under incomplete analysis
 alongside findings from the other files.
 
 ### Swift PostgresNIO executors
@@ -1235,10 +1233,12 @@ bindings and connection/transaction closures (`withConnection`, `withTransaction
 including shorthand `$0`).
 
 Plain single-line and multiline string literals and `PostgresQuery(unsafeSQL:)`
-literals are analyzed at their SQL source lines. Interpolated or computed SQL on
-a proven connection follows `unanalyzableSql`. Closures on unknown receivers,
-aliases of unknown origin, shadowed bindings or types, and unconfigured executor
-methods abstain. Swift files rejected by the parser appear under incomplete
+literals are analyzed at their SQL source lines. Interpolated or computed SQL and
+configured calls on unproven receivers follow `unanalyzableSql`. This includes
+connections from other modules, unknown closure parameters and shadowed names.
+Keep `include` and `executorNames` narrow because unrelated calls with matching
+names can also produce unresolved reports.
+Swift files rejected by the parser appear under incomplete
 analysis alongside findings from the other files.
 
 ### PostgreSQL executor selection

@@ -78,8 +78,7 @@ pub(super) fn resolve_binding(
             {
                 return Some(Binding::Client);
             }
-            (imports.has_postgres_nio || !imports.imported_symbols.is_empty())
-                .then_some(Binding::UnknownFactory)
+            None
         }
         _ => None,
     }
@@ -110,16 +109,21 @@ pub(super) fn executed_call(
     scope: &Scope,
 ) -> Option<EmbeddedSqlCall> {
     let callee = call_callee(call)?;
-    let (target, method) = split_navigation(callee, source)?;
+    let (target, method) = match split_navigation(callee, source) {
+        Some((target, method)) => (Some(target), method),
+        None if callee.kind() == "simple_identifier" => {
+            (None, clean_ident(source.get(callee.byte_range())?))
+        }
+        None => return None,
+    };
     if !super::is_executor(method) {
         return None;
     }
-    let literal = match resolve_binding(target, source, imports, scope)? {
-        Binding::Connection | Binding::Transaction => {
+    let literal = match target.and_then(|recv| resolve_binding(recv, source, imports, scope)) {
+        Some(Binding::Connection | Binding::Transaction) => {
             first_sql_argument(call, source, imports, scope)
         }
-        Binding::UnknownFactory => None,
-        Binding::Client => return None,
+        _ => None,
     };
     let (sql_text, sql_source_positions, kind) = match literal {
         Some(sql) => (Some(sql.text), sql.positions, EmbeddedSqlKind::Inline),

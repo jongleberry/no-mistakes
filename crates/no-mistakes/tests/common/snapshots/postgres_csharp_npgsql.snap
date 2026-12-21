@@ -13,6 +13,54 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-offset",
           "sourceLine": "interpolatedCmd.ExecuteReader();",
           "target": "offset"
+        },
+        {
+          "file": "src/Queries.cs",
+          "line": 47,
+          "message": "src/Queries.cs:47: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
+          "rule": "postgres-no-offset",
+          "sourceLine": "badTxCmd.ExecuteReader();",
+          "target": "offset"
+        },
+        {
+          "file": "src/Queries.cs",
+          "line": 50,
+          "message": "src/Queries.cs:50: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
+          "rule": "postgres-no-offset",
+          "sourceLine": "badConnCmd.ExecuteReader();",
+          "target": "offset"
+        },
+        {
+          "file": "src/Queries.cs",
+          "line": 53,
+          "message": "src/Queries.cs:53: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
+          "rule": "postgres-no-offset",
+          "sourceLine": "noConnCmd.ExecuteReader();",
+          "target": "offset"
+        },
+        {
+          "file": "src/Queries.cs",
+          "line": 56,
+          "message": "src/Queries.cs:56: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
+          "rule": "postgres-no-offset",
+          "sourceLine": "alias.ExecuteReader();",
+          "target": "offset"
+        },
+        {
+          "file": "src/Queries.cs",
+          "line": 61,
+          "message": "src/Queries.cs:61: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
+          "rule": "postgres-no-offset",
+          "sourceLine": "lostProofCmd.ExecuteReader();",
+          "target": "offset"
+        },
+        {
+          "file": "src/Shadowed.cs",
+          "line": 22,
+          "message": "src/Shadowed.cs:22: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
+          "rule": "postgres-no-offset",
+          "sourceLine": "cmd.ExecuteReader();",
+          "target": "offset"
         }
       ],
       "codebase": [],
@@ -42,6 +90,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": "src/NullTransaction.cs",
+          "line": 5,
+          "message": "src/NullTransaction.cs:5: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "using var cmd = new NpgsqlCommand(\"SELECT id FROM accounts LIMIT 1 OFFSET 1\", conn, transaction: null);",
+          "target": "offset"
+        },
         {
           "file": "src/Queries.cs",
           "line": 13,

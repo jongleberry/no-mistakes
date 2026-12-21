@@ -2,7 +2,7 @@ use super::extract;
 use crate::EmbeddedSqlKind;
 
 #[test]
-fn extracts_proven_postgresnio_closures_and_abstains_on_unproven() {
+fn extracts_proven_postgresnio_closures_and_reports_unproven() {
     let source = r#"
 import PostgresNIO
 
@@ -31,7 +31,8 @@ func run(client: PostgresClient, unknown: OtherClient, id: Int) async throws {
 }
 "#;
     let calls = extract(source).unwrap();
-    assert_eq!(calls.len(), 5);
+    assert_eq!(calls.len(), 6);
+    assert_eq!(calls[5].kind, EmbeddedSqlKind::Dynamic);
     assert_eq!(calls[0].callee, "query");
     assert_eq!(calls[0].kind, EmbeddedSqlKind::Inline);
     assert_eq!(
@@ -93,7 +94,8 @@ extension Helper {
 }
 "##;
     let calls = extract(source).unwrap();
-    assert_eq!(calls.len(), 4);
+    assert_eq!(calls.len(), 5);
+    assert_eq!(calls[4].kind, EmbeddedSqlKind::Dynamic);
     assert_eq!(
         calls[0].sql_text.as_deref(),
         Some("SELECT \"id\" FROM accounts OFFSET 1")
@@ -123,4 +125,18 @@ fn unresolved_factory_receiver() {
         assert_eq!(call.kind, EmbeddedSqlKind::Dynamic);
         assert!(call.sql_text.is_none());
     }
+}
+
+#[test]
+fn retains_unproven_executors() {
+    let calls = extract(include_str!(
+        "../../../../../test-cases/swift-postgresnio/Unresolved.swift"
+    ))
+    .unwrap();
+    let lines: Vec<_> = calls
+        .iter()
+        .filter(|call| call.kind == EmbeddedSqlKind::Dynamic)
+        .map(|call| call.line)
+        .collect();
+    assert_eq!(lines, [4, 5, 6, 7, 9, 13, 14, 15, 16, 16, 18]);
 }

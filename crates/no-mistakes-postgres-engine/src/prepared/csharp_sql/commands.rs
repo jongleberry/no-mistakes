@@ -38,12 +38,7 @@ pub(super) fn apply_command_args(
                     Some(Binding::Connection)
                 );
             }
-            Some(2) => {
-                state.transaction_valid = matches!(
-                    resolve_binding(expr, None, source, usings, scope),
-                    Some(Binding::Transaction)
-                );
-            }
+            Some(2) => apply_command_property(state, "Transaction", expr, source, usings, scope),
             _ => {}
         }
     }
@@ -89,10 +84,11 @@ pub(super) fn apply_command_property(
             );
         }
         "Transaction" => {
-            state.transaction_valid = matches!(
-                resolve_binding(right, None, source, usings, scope),
-                Some(Binding::Transaction)
-            );
+            state.transaction_valid = super::exprs::unwrap_expr(right).kind() == "null_literal"
+                || matches!(
+                    resolve_binding(right, None, source, usings, scope),
+                    Some(Binding::Transaction)
+                );
         }
         _ => {}
     }

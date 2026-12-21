@@ -59,6 +59,7 @@ impl Collector<'_> {
                 let Some(right) = node.child_by_field_name("right") else {
                     return;
                 };
+                self.walk_expr(left, usings, scope);
                 self.walk_expr(right, usings, scope);
                 let simple = node
                     .child_by_field_name("operator")

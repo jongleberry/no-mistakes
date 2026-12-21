@@ -39,14 +39,7 @@ pub(super) fn resolve_binding(
         "implicit_object_creation_expression" => {
             resolve_object_creation(node, declared_type?, source, usings, scope)
         }
-        "invocation_expression" => {
-            resolve_invocation_binding(node, source, usings, scope).or_else(|| {
-                (usings.has_npgsql
-                    || !usings.namespace_aliases.is_empty()
-                    || !usings.type_aliases.is_empty())
-                .then_some(Binding::UnknownFactory)
-            })
-        }
+        "invocation_expression" => resolve_invocation_binding(node, source, usings, scope),
         _ => None,
     }
 }
@@ -58,19 +51,28 @@ pub(super) fn executed_call(
     scope: &Scope,
 ) -> Option<EmbeddedSqlCall> {
     let function = node.child_by_field_name("function")?;
-    if function.kind() != "member_access_expression" {
-        return None;
-    }
-    let method_node = function.child_by_field_name("name")?;
+    let (method_node, receiver) = match function.kind() {
+        "member_access_expression" => (
+            function.child_by_field_name("name")?,
+            function.child_by_field_name("expression"),
+        ),
+        "conditional_access_expression" => {
+            let member = function.named_children(&mut function.walk()).last()?;
+            (member.child_by_field_name("name")?, None)
+        }
+        "identifier" => (function, None),
+        _ => return None,
+    };
     let method = clean_ident(source.get(method_node.byte_range())?);
     if !super::is_executor(method) {
         return None;
     }
-    let receiver = function.child_by_field_name("expression")?;
-    let sql = match resolve_binding(receiver, None, source, usings, scope)? {
-        Binding::Command(state) if state.has_connection && state.transaction_valid => state.sql,
-        Binding::UnknownFactory => None,
-        _ => return None,
+    let binding = receiver.and_then(|recv| resolve_binding(recv, None, source, usings, scope));
+    let sql = match binding {
+        Some(Binding::Command(state)) if state.has_connection && state.transaction_valid => {
+            state.sql
+        }
+        _ => None,
     };
     let (sql_text, sql_source_positions, kind) = match sql {
         Some(sql) => (Some(sql.text), sql.positions, EmbeddedSqlKind::Inline),

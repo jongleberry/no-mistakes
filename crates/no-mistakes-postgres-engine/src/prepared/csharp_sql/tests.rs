@@ -2,7 +2,7 @@ use super::extract;
 use crate::EmbeddedSqlKind;
 
 #[test]
-fn extracts_proven_npgsql_commands_and_transactions_and_abstains_on_unproven() {
+fn extracts_proven_npgsql_commands_and_transactions_and_reports_unproven() {
     let source = r#"
 using Npgsql;
 
@@ -40,7 +40,10 @@ OFFSET 20");
 }
 "#;
     let calls = extract(source).unwrap();
-    assert_eq!(calls.len(), 4);
+    assert_eq!(calls.len(), 7);
+    assert!(calls[4..]
+        .iter()
+        .all(|c| c.kind == EmbeddedSqlKind::Dynamic));
     assert_eq!(calls[0].callee, "ExecuteReaderAsync");
     assert_eq!(calls[0].kind, EmbeddedSqlKind::Inline);
     assert_eq!(
@@ -126,7 +129,10 @@ class Advanced {
 }
 "#;
     let calls = extract(source).unwrap();
-    assert_eq!(calls.len(), 6);
+    assert_eq!(calls.len(), 9);
+    assert!(calls[4..7]
+        .iter()
+        .all(|c| c.kind == EmbeddedSqlKind::Dynamic));
     assert_eq!(
         calls[0].sql_text.as_deref(),
         Some("SELECT \"id\"\nFROM accounts OFFSET 1")
@@ -143,9 +149,9 @@ class Advanced {
         calls[3].sql_text.as_deref(),
         Some("SELECT id FROM accounts OFFSET 4")
     );
-    assert_eq!(calls[4].callee, "ExecuteReader");
+    assert_eq!(calls[7].callee, "ExecuteReader");
     assert_eq!(
-        calls[5].sql_text.as_deref(),
+        calls[8].sql_text.as_deref(),
         Some("SELECT id FROM accounts OFFSET 9")
     );
 }
@@ -175,7 +181,8 @@ fn unresolved_command_text() {
         "../../../../../test-cases/csharp-npgsql/Branch.cs"
     ))
     .unwrap();
-    assert_eq!(calls.len(), 3);
+    assert_eq!(calls.len(), 4);
+    assert_eq!(calls[3].kind, EmbeddedSqlKind::Dynamic);
     assert_eq!(calls[2].sql_text.as_deref(), Some("SELECT 5"));
     for call in &calls[..2] {
         assert_eq!(call.kind, EmbeddedSqlKind::Dynamic);
@@ -208,4 +215,23 @@ fn imported_command_factories() {
         assert_eq!(call.kind, EmbeddedSqlKind::Dynamic);
         assert!(call.sql_text.is_none());
     }
+}
+
+#[test]
+fn retains_unproven_executors() {
+    let calls = extract(include_str!(
+        "../../../../../test-cases/csharp-npgsql/Unresolved.cs"
+    ))
+    .unwrap();
+    let lines: Vec<_> = calls
+        .iter()
+        .filter(|call| call.kind == EmbeddedSqlKind::Dynamic)
+        .map(|call| call.line)
+        .collect();
+    assert_eq!(lines, [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 17, 20]);
+    let sql: Vec<_> = calls
+        .iter()
+        .filter_map(|call| call.sql_text.as_deref())
+        .collect();
+    assert_eq!(sql, ["SELECT 4", "SELECT 4", "SELECT 5"]);
 }

@@ -81,9 +81,7 @@ impl<'a> Collector<'a> {
         });
         let mut cursor = node.walk();
         for child in node.named_children(&mut cursor) {
-            if child.kind() == "function_body" {
-                self.walk_children(child, imports, &mut fn_scope);
-            }
+            self.walk_node(child, imports, &mut fn_scope);
         }
     }
 
@@ -97,6 +95,7 @@ impl<'a> Collector<'a> {
     fn walk_property_decl(&mut self, node: Node<'_>, imports: &ImportScope, scope: &mut Scope) {
         let mut cursor = node.walk();
         let children: Vec<_> = node.named_children(&mut cursor).collect();
+        self.walk_children(node, imports, scope);
         let name = super::scope::pattern_ident(&children, self.state.source);
         let value = children.last().copied().filter(|last| {
             !matches!(
@@ -104,10 +103,8 @@ impl<'a> Collector<'a> {
                 "pattern" | "type_annotation" | "value_binding_pattern" | "modifiers"
             )
         });
-        let binding = value.and_then(|expr| {
-            self.walk_node(expr, imports, scope);
-            resolve_binding(expr, self.state.source, imports, scope)
-        });
+        let binding =
+            value.and_then(|expr| resolve_binding(expr, self.state.source, imports, scope));
         self.set_binding(name, binding, scope);
     }
 
@@ -115,6 +112,9 @@ impl<'a> Collector<'a> {
         let target = node
             .child_by_field_name("target")
             .or_else(|| node.named_child(0));
+        if let Some(target) = target {
+            self.walk_node(target, imports, scope);
+        }
         let value = node
             .child_by_field_name("result")
             .or_else(|| node.named_child(1));

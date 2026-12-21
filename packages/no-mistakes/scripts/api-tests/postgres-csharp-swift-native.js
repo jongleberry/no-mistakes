@@ -25,6 +25,7 @@ test(
         .map(({ rule, file, line }) => [rule, file, line])
         .sort((a, b) => a[1].localeCompare(b[1]) || a[2] - b[2]),
       [
+        ["postgres-no-offset", "src/NullTransaction.cs", 5],
         ["postgres-explicit-columns", "src/Queries.cs", 13],
         ["postgres-bounded-statements", "src/Queries.cs", 16],
         ["postgres-no-offset", "src/Queries.cs", 19],
@@ -42,7 +43,15 @@ test(
     );
     assert.deepEqual(
       report.advisories.map(({ rule, file, line }) => [rule, file, line]),
-      [["postgres-no-offset", "src/Queries.cs", 41]],
+      [
+        ["postgres-no-offset", "src/Queries.cs", 41],
+        ["postgres-no-offset", "src/Queries.cs", 47],
+        ["postgres-no-offset", "src/Queries.cs", 50],
+        ["postgres-no-offset", "src/Queries.cs", 53],
+        ["postgres-no-offset", "src/Queries.cs", 56],
+        ["postgres-no-offset", "src/Queries.cs", 61],
+        ["postgres-no-offset", "src/Shadowed.cs", 22],
+      ],
     );
   },
 );
@@ -77,7 +86,15 @@ test(
     );
     assert.deepEqual(
       report.advisories.map(({ rule, file, line }) => [rule, file, line]),
-      [["postgres-no-offset", "Sources/Queries.swift", 19]],
+      [
+        ["postgres-no-offset", "Sources/Imported.swift", 4],
+        ["postgres-no-offset", "Sources/Queries.swift", 19],
+        ["postgres-no-offset", "Sources/Queries.swift", 39],
+        ["postgres-no-offset", "Sources/Queries.swift", 44],
+        ["postgres-no-offset", "Sources/Queries.swift", 48],
+        ["postgres-no-offset", "Sources/Queries.swift", 53],
+        ["postgres-no-offset", "Sources/Shadowed.swift", 13],
+      ],
     );
   },
 );

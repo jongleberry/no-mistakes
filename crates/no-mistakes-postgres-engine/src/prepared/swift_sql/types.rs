@@ -8,7 +8,6 @@ pub(super) enum Binding {
     Client,
     Connection,
     Transaction,
-    UnknownFactory,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

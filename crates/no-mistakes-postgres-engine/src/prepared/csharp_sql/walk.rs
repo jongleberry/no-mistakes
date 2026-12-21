@@ -98,6 +98,11 @@ impl<'a> Collector<'a> {
     }
 
     fn walk_function_body(&mut self, node: Node<'_>, usings: &mut UsingScope, scope: &mut Scope) {
+        for child in node.named_children(&mut node.walk()) {
+            if child.kind() == "constructor_initializer" {
+                self.walk_expr(child, usings, scope);
+            }
+        }
         if let Some(body) = node.child_by_field_name("body") {
             self.walk_stmt(body, usings, scope);
         } else if let Some(expr) = node.child_by_field_name("expression") {

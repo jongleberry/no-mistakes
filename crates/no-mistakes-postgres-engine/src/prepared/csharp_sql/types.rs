@@ -10,7 +10,6 @@ pub(super) enum Binding {
     DataSource,
     Transaction,
     Command(CommandState),
-    UnknownFactory,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

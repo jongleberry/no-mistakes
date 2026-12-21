@@ -49,6 +49,8 @@ The same four PostgreSQL statement rules also check
 and [configured Swift PostgresNIO connection closures](../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/rules.md#swift-postgresnio-executors)
 through the CLI and async Node API. This covers SQL literals on proven
 PostgreSQL driver connections, cursors, commands, and scoped closures.
+C# and Swift retain configured calls with unproven receivers as unresolved SQL.
+An explicit null Npgsql transaction leaves a proven connection usable.
 
 The [check baseline](configuration/baseline-ratchet.md) tracks PostgreSQL
 analysis gaps from configured SQL files and TypeScript, JavaScript, Rust SQLx,

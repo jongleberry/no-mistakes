@@ -71,6 +71,6 @@ fn recover_downloader(
         for word in &mut prefix {
             word.line = original_line;
         }
-        command.words.splice(at..at + 1, prefix);
+        command.words.splice(at..=at, prefix);
     }
 }

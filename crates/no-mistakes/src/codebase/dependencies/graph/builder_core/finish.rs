@@ -89,10 +89,15 @@
                 )
             })
             .collect();
+        let dotnet_solution_errors = config_options
+            .filter(|_| plan.dotnet)
+            .map(|options| options.dotnet_solution_errors.clone())
+            .unwrap_or_default();
         let mut graph = Self {
             root: root.to_path_buf(),
             rust_test_facts,
             dotnet_configured_projects,
+            dotnet_solution_errors,
             edges: edge_index_from_maps(forward, reverse),
             callable_nodes_by_file,
             callable_export_resolutions,

@@ -75,6 +75,7 @@ pub(crate) fn from_typed_maps(root: PathBuf, forward: EdgeMap, reverse: EdgeMap)
         root_mock_boundaries: fx_map(),
         rust_test_facts: Default::default(),
         dotnet_configured_projects: Vec::new(),
+        dotnet_solution_errors: Vec::new(),
     }
 }
 impl DepGraph {

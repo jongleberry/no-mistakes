@@ -47,6 +47,7 @@ fn swift_shorthand_product_dependency_resolves_imports_without_symbol_references
                     ..Default::default()
                 },
             )]),
+            ..Default::default()
         },
         crate::codebase::swift::SwiftPackageFacts {
             package_root: p("Client/Core"),

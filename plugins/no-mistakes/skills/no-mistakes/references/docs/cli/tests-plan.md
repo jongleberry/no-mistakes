@@ -631,7 +631,8 @@ Unset packages still render `swift test`. The array is not a shell command:
 later argv elements and do not execute the runner.
 
 Keep these paths scoped to the native workspaces you want analyzed; no
-repository-wide `.csproj`, `.sln`, or `Package.swift` scan runs by default.
+repository-wide `.csproj`, `.sln`, `.slnx`, `Package.swift`, or
+`Package@swift-*.swift` scan runs by default.
 
 `--format commands` prints the exact runner commands for selected execution
 targets, sorted by that rendered string. A `baseCommands` override can therefore
@@ -729,7 +730,7 @@ aligned `via_details` array; its `{ "type": "vitest-setup", "field":
 "setupFiles" | "globalSetup" }` entry names the setup field responsible for
 that edge. `tests why` and `tests graph` expose the same structured `detail`.
 
-`dotnet` plans require configured `.csproj` or `.sln` paths. They select
+`dotnet` plans require configured `.csproj`, `.sln`, or `.slnx` paths. They select
 changed C# test files directly and select dependent C# tests through namespace
 imports, type references, and `.csproj` `ProjectReference` edges. When native
 tests are discoverable but the source/project change cannot be traced, the plan

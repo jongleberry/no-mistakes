@@ -342,4 +342,102 @@ fn native_http_evidence_edges_obey_verbs_conflicts_and_split_relationships() {
             .all(|p| p != "Packages/App/Sources/Client/ApiClient.swift"),
         "route relationship must stay split from http calls: {route_files:?}"
     );
+    // Dedicated Swift wrong-verb and external-host controls produce no client-call or http edges.
+    for excluded in [
+        "Packages/App/Sources/Client/WrongVerbClient.swift",
+        "Packages/App/Sources/Client/ExternalHostClient.swift",
+    ] {
+        assert!(
+            !has_call(excluded, "/api/v1/orders"),
+            "excluded Swift client must not emit client-call: {excluded}: {edges:?}"
+        );
+    }
+    let http_deps_out = run(&[
+        "dependents",
+        "Packages/App/Sources/Server/Routes.swift",
+        "--root",
+        root_str,
+        "--relationship",
+        "http",
+        "--format",
+        "json",
+    ]);
+    assert!(
+        http_deps_out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&http_deps_out.stderr)
+    );
+    let http_deps: Value = serde_json::from_str(&stdout(&http_deps_out)).unwrap();
+    let http_files: Vec<String> = http_deps["files"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|f| f["path"].as_str().map(normalize))
+        .collect();
+    assert!(
+        http_files
+            .iter()
+            .any(|p| p == "Packages/App/Sources/Client/ApiClient.swift"),
+        "{http_files:?}"
+    );
+    for excluded in [
+        "Packages/App/Sources/Client/WrongVerbClient.swift",
+        "Packages/App/Sources/Client/ExternalHostClient.swift",
+    ] {
+        assert!(
+            http_files.iter().all(|p| p != excluded),
+            "excluded Swift client must not be an HTTP dependent: {excluded}: {http_files:?}"
+        );
+    }
+}
+
+#[test]
+fn native_http_boundaries_verify_aspnet_limits() {
+    let root = no_mistakes::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/codebase-analysis/native-http-boundaries"),
+    );
+    let out = run(&[
+        "server",
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "json",
+        "routes",
+    ]);
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let routes: Vec<Value> = serde_json::from_str(&stdout(&out)).unwrap();
+    let has_route = |file: &str, method: &str, path: &str| {
+        routes.iter().any(|r| {
+            r["file"].as_str().is_some_and(|f| normalize(f) == file)
+                && r["method"] == method
+                && r["route"] == path
+        })
+    };
+    for (file, method, path) in [
+        ("Api/Program.cs", "GET", "/named-handler"),
+        ("Api/Program.cs", "GET", "/helper-fallback"),
+        ("Api/Program.cs", "GET", "/api/v1/same-file"),
+        ("Api/CrossFileHelper.cs", "GET", "/cross-file"),
+        ("Api/OrdersController.cs", "GET", "/api/orders"),
+    ] {
+        assert!(
+            has_route(file, method, path),
+            "missing {file} {method} {path}: {routes:?}"
+        );
+    }
+    for path in ["/direct-dynamic", "/inline-lambda", "/api/v1/cross-file"] {
+        assert!(
+            routes.iter().all(|r| r["route"] != path),
+            "unexpected route {path}: {routes:?}"
+        );
+    }
+    assert!(
+        !has_route("Api/OrdersController.cs", "POST", "/api/orders"),
+        "named-only verb arg must not inherit [Route]: {routes:?}"
+    );
 }

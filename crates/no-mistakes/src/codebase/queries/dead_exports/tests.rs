@@ -221,3 +221,40 @@ fn partial_dead_export_verdict_is_qualified_in_human_output() {
     assert_eq!(String::from_utf8(paths).unwrap(), "removed\n");
     crate::codebase::queries::render::tests::assert_report_writers_surface_io_errors(&[&report]);
 }
+
+#[test]
+fn namespace_import_marks_unread_named_export_referenced() {
+    let root = named_fixture("queries-reexport");
+    let ns_report = compute(&DeadExportsArgs {
+        file: PathBuf::from("ns-unread.ts"),
+        names: Vec::new(),
+        root: Some(root.clone()),
+        tsconfig: None,
+        format: None,
+        json: false,
+    })
+    .unwrap();
+    assert!(!ns_report.any_dead);
+    for name in ["readFn", "unreadFn"] {
+        let row = ns_report.results.iter().find(|r| r.name == name).unwrap();
+        assert!(
+            row.referenced,
+            "{name} should stay conservatively referenced"
+        );
+        assert_eq!(row.importer_count, 1);
+    }
+
+    let dead_report = compute(&DeadExportsArgs {
+        file: PathBuf::from("ns-unread-dead.ts"),
+        names: Vec::new(),
+        root: Some(root),
+        tsconfig: None,
+        format: None,
+        json: false,
+    })
+    .unwrap();
+    assert!(dead_report.any_dead);
+    assert_eq!(dead_report.exit_code(), ExitCode::FAILURE);
+    assert_eq!(dead_report.results[0].name, "unusedFn");
+    assert!(!dead_report.results[0].referenced);
+}

@@ -1,0 +1,10 @@
+version: 2
+projects:
+  csharp-api:
+    routes:
+      - Api/**/*.cs
+tests:
+  dotnet:
+    projects:
+      api:
+        project: Api/Api.csproj

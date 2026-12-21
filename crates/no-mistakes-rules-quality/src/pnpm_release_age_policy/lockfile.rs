@@ -3,7 +3,7 @@ pub(super) fn package_name_from_lock_key(key: &str) -> Option<&str> {
     if let Some(rest) = normalized.strip_prefix('@') {
         let slash = rest.find('/')?;
         let version_at = rest[slash + 1..].find('@')?;
-        Some(&normalized[..slash + 1 + version_at + 1])
+        Some(&normalized[..=(slash + 1 + version_at)])
     } else {
         let version_at = normalized.find('@')?;
         Some(&normalized[..version_at])

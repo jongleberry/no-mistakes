@@ -21,11 +21,7 @@ pub(super) fn collect(source: &str, file: &mut SwiftFileFacts) {
     file.routes = routes::extract(&tree, source);
     let (client_facts, endpoints) = clients::extract(&tree, source);
     file.http_call_facts = client_facts;
-    if !endpoints.is_empty() {
-        file.endpoint_paths = endpoints;
-    } else {
-        file.endpoint_paths.clear();
-    }
+    file.endpoint_paths = endpoints;
 }
 
 pub(super) fn labeled_args<'a>(node: Node<'a>, source: &str) -> Vec<(Option<String>, Node<'a>)> {

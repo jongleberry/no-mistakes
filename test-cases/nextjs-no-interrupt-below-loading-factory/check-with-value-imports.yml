@@ -1,0 +1,14 @@
+projects:
+  web:
+    type: nextjs
+    root: web
+tests:
+  vitest:
+    configs: web/vitest.config.ts
+rules:
+  - rule: nextjs-no-interrupt-below-loading
+    projects: [web]
+    options:
+      interruptHelpers: [requireSession]
+  - rule: test-no-live-repository-scan
+    scope: repository

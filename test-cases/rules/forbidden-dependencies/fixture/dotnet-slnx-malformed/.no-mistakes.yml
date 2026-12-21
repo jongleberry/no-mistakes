@@ -1,0 +1,13 @@
+version: 2
+tests:
+  dotnet:
+    solutions:
+      - Workspace.slnx
+rules:
+  - rule: forbidden-dependencies
+    scope: repository
+    options:
+      roots:
+        - src/App/Service.cs
+      forbiddenModules:
+        - Legacy.Json

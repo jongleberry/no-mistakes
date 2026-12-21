@@ -1,0 +1,38 @@
+rules:
+  - rule: dynamodb-access-safety
+    scope: repository
+    options:
+      languages: [python]
+      warnings: report
+      maxBatchWriteItems: 2
+      maxTransactItems: 2
+      tenantKey:
+        attribute: tenantId
+        requiredPrefix: "TENANT#"
+        tables: [orders]
+      ttl:
+        attribute: expiresAt
+        tables: [sessions]
+      schema:
+        tables:
+          orders:
+            partitionKey: pk
+            sortKey: sk
+            gsis:
+              byStatus:
+                partitionKey: status
+  - rule: queue-no-enqueue-in-transaction
+    scope: repository
+    options:
+      beginTransactions:
+        - module: example.db
+          export: atomic
+      publishers:
+        - module: celery
+          export: delay
+        - module: celery
+          export: apply_async
+        - module: celery
+          export: send_task
+        - module: example.tasks
+          export: notify_order

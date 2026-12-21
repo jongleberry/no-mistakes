@@ -1,0 +1,4 @@
+[
+  { "slowFirst": false, "attempts": 1 },
+  { "slowFirst": true, "attempts": 2 }
+]

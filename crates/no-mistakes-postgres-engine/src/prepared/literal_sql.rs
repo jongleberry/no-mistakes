@@ -1,5 +1,32 @@
 use crate::embedded::EmbeddedSqlSourcePosition;
+use crate::EmbeddedSqlCall;
 
+pub(super) struct CallCollector<'a> {
+    pub(super) source: &'a str,
+    pub(super) calls: Vec<EmbeddedSqlCall>,
+    stamp: u32,
+}
+
+impl<'a> CallCollector<'a> {
+    pub(super) fn new(source: &'a str) -> Self {
+        Self {
+            source,
+            calls: Vec::new(),
+            stamp: 0,
+        }
+    }
+
+    pub(super) fn next_stamp(&mut self) -> u32 {
+        self.stamp = self.stamp.wrapping_add(1);
+        self.stamp
+    }
+
+    pub(super) fn into_calls(self) -> Vec<EmbeddedSqlCall> {
+        self.calls
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) struct LiteralSql {
     pub text: String,
     pub positions: Vec<EmbeddedSqlSourcePosition>,
@@ -34,4 +61,27 @@ impl LiteralSql {
         }
         self.text.push_str(text);
     }
+}
+
+pub(super) fn unescape_c_style(inner: &str) -> Option<String> {
+    let mut out = String::with_capacity(inner.len());
+    let mut chars = inner.chars();
+    while let Some(ch) = chars.next() {
+        if ch != '\\' {
+            out.push(ch);
+            continue;
+        }
+        let escaped = match chars.next()? {
+            '\\' => '\\',
+            '"' => '"',
+            '\'' => '\'',
+            'n' => '\n',
+            'r' => '\r',
+            't' => '\t',
+            '0' => '\0',
+            _ => return None,
+        };
+        out.push(escaped);
+    }
+    Some(out)
 }

@@ -64,6 +64,11 @@ consumer in the workflow. An empty or malformed
 variable, or a repository that is not public, fails the workflow instead of
 passing with fewer consumers.
 
+Each consumer log shows up to ten entries per diagnostic category, with
+long entries truncated at 500 characters. The job uploads the complete JSON
+report and any pinned comparison report as a `consumer-check-reports-*`
+artifact for seven days, including on failure.
+
 It builds the CLI once with the `consumer-check` Cargo profile, which the
 build job defines through `CARGO_PROFILE_CONSUMER_CHECK_*` environment
 variables: release settings with thin LTO and 16 code generation units. The unoptimized `dev`

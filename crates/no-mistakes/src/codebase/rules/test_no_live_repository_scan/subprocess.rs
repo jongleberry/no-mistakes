@@ -65,19 +65,14 @@ impl<'a> Gate<'a> {
         let finding = |message: String, target: &str| {
             findings::build(self.root, self.application, site, message, target)
         };
-        if matches!(
-            launcher,
-            command::Launcher::BunSpawn | command::Launcher::Node("spawn" | "spawnSync")
-        ) && !arguments.values.is_empty()
-            && invocations
-                .first()
-                .is_none_or(|call| matches!(call.executable, command::Token::Unknown))
+        if !arguments.values.is_empty()
+            && ((matches!(launcher, command::Launcher::BunSpawn) && invocations.is_empty())
+                || invocations.iter().any(command::unresolved))
         {
             diagnostics.unanalyzable(policy, finding(
                 format!("Cannot determine which command `{}` launches, so a configured repository analyzer may run. Pass a literal executable or a local const command array.", site.source_callee),
                 "unanalyzable",
             ));
-            return;
         }
         for invocation in invocations {
             let Some(label) = command::matched(&invocation, &self.options.analyzers) else {

@@ -69,7 +69,7 @@ pub(super) fn scan_dir(executable: &Token, argv: &[Token]) -> Option<String> {
 fn verb(argv: &[Token], verbs: &[&str]) -> Option<Vec<Token>> {
     let (name, rest) = argv.split_first()?;
     let Token::Known(name) = name else {
-        return None;
+        return Some(argv.to_vec());
     };
     verbs
         .contains(&name.as_str())
@@ -88,6 +88,13 @@ fn skip_flags(argv: &[Token]) -> Option<(&[Token], Option<String>)> {
         } else if let Some(value) = flag_dir(token) {
             dir = Some(value);
             rest = &rest[1..];
+        } else if matches!(rest.get(1), Some(Token::Unknown))
+            && (DIR_FLAGS.contains(&token.as_str())
+                || VALUE_FLAGS.contains(&token.as_str())
+                || (token.starts_with("--") && !included_value(token)))
+        {
+            // Leave the unknown value first so the inner launch stays unresolved.
+            return Some((&rest[1..], dir));
         } else if DIR_FLAGS.contains(&token.as_str()) {
             let Some(Token::Known(value)) = rest.get(1) else {
                 return None;
@@ -135,8 +142,8 @@ fn skip_npx(argv: &[Token]) -> Option<&[Token]> {
         if NPX_FLAGS.contains(&token.as_str()) || token.starts_with("--package=") {
             rest = &rest[1..];
         } else if NPX_VALUES.contains(&token.as_str()) {
-            if !matches!(rest.get(1), Some(Token::Known(_))) {
-                return None;
+            if matches!(rest.get(1)?, Token::Unknown) {
+                return Some(&rest[1..]);
             }
             rest = &rest[2..];
         } else {
@@ -149,7 +156,7 @@ fn skip_npx(argv: &[Token]) -> Option<&[Token]> {
 fn yarn(argv: &[Token]) -> (Vec<Token>, Option<String>) {
     let (rest, dir) = skip_cwd(argv);
     let line = match rest.first() {
-        Some(Token::Known(token)) if token == "dlx" || token == "run" => {
+        Some(Token::Known(token)) if matches!(token.as_str(), "dlx" | "run" | "exec") => {
             skip_separator(&rest[1..]).to_vec()
         }
         _ => rest.to_vec(),
@@ -166,7 +173,7 @@ fn skip_cwd(argv: &[Token]) -> (&[Token], Option<String>) {
         };
         if token == "--cwd" {
             let Some(Token::Known(value)) = rest.get(1) else {
-                return (rest, dir);
+                return (&rest[1..], dir);
             };
             dir = Some(value.clone());
             rest = &rest[2..];

@@ -177,7 +177,7 @@ fn direct_owner_warnings(
     warnings.extend(vitest_setup_fallback::framework_warnings(
         framework,
         &prepared.root,
-        prepared.vitest_projects(),
+        prepared.setup_projects(framework),
     ));
     if let Some(facts) = prepared
         .dotnet_facts()

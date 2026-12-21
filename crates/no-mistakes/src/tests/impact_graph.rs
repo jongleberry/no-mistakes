@@ -21,8 +21,11 @@ pub(crate) struct ImpactGraph {
     pub(crate) graph: DepGraph,
     pub(crate) test_filter: TestFileFilter,
     pub(crate) vitest_projects: Vec<no_mistakes::integration_tests::types::ConfigProject>,
+    pub(crate) jest_projects: Vec<no_mistakes::integration_tests::types::ConfigProject>,
+    pub(crate) jest_gaps: std::collections::BTreeMap<PathBuf, u32>,
     pub(crate) unresolved_vitest_projects: Vec<(PathBuf, u32)>,
     pub(crate) vitest_discovered: DiscoveredTests,
+    pub(crate) jest_discovered: DiscoveredTests,
     pub(crate) visible_files: crate::fx::PathSet,
 }
 
@@ -274,6 +277,10 @@ fn build_test_impact_graph_for_request(
         .prepared_projects(TestRunner::Vitest)
         .unwrap_or_default()
         .to_vec();
+    let jest_projects = projects
+        .prepared_projects(TestRunner::Jest)
+        .unwrap_or_default()
+        .to_vec();
     // Vitest setup fallback is optional only when its prepared config failed
     // or was unavailable. Valid Vitest projects still surface discovery
     // errors, such as invalid include/exclude patterns.
@@ -282,6 +289,18 @@ fn build_test_impact_graph_for_request(
             root,
             config,
             TestRunner::Vitest,
+            &projects,
+            &visible_paths,
+            &tsconfig,
+        )?
+    } else {
+        DiscoveredTests::default()
+    };
+    let jest_discovered = if projects.prepared_projects(TestRunner::Jest).is_some() {
+        no_mistakes::codebase::test_discovery::discover_tests_from_prepared_projects(
+            root,
+            config,
+            TestRunner::Jest,
             &projects,
             &visible_paths,
             &tsconfig,
@@ -397,8 +416,11 @@ fn build_test_impact_graph_for_request(
             graph: graph.with_vitest_setup_projects(projects.vitest_setup_projects()),
             test_filter,
             vitest_projects,
-            unresolved_vitest_projects: projects.unresolved_vitest_projects.clone(),
+            jest_projects,
+            jest_gaps: projects.jest_gaps,
+            unresolved_vitest_projects: projects.unresolved_vitest_projects,
             vitest_discovered,
+            jest_discovered,
             visible_files: visible_paths.iter().cloned().collect(),
         },
         facts,

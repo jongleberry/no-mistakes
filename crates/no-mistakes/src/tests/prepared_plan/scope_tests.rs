@@ -377,6 +377,7 @@ fn advance_frontier_covers_missing_facts_computed_imports_assets_and_vitest_call
         &[missing.clone(), entry.clone()],
         |path| (path == &entry).then_some(&facts),
         &super::super::closure_edges::ClosureScope {
+            jest: Vec::new(),
             resolver: &resolver,
             workspace: prepared.prepared_graph_config.workspace(),
             lookup: &discovery_lookup,

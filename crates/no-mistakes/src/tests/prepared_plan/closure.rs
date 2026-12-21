@@ -102,6 +102,20 @@ fn build_scoped_graph(
         .cloned()
         .collect();
     let scope = ClosureScope {
+        // Admit mapped candidates to the shared fact pass. Only the owning
+        // project emits edges in the lazy setup traversal.
+        jest: request
+            .setup_projects(crate::tests::TestFramework::Jest)
+            .unwrap_or_default()
+            .iter()
+            .filter(|project| !project.module_name_mapper.is_empty())
+            .map(|project| {
+                crate::integration_tests::test_config::jest::mapper::compile_mapper(
+                    &project.module_name_mapper,
+                )
+            })
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(|error| error.to_string())?,
         resolver: &resolver,
         workspace: request.prepared_graph_config.workspace(),
         lookup: &discovery_lookup,

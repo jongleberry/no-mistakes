@@ -69,6 +69,7 @@ fn collect_for(request: &PreparedTestPlanRequest) -> ClosureOutcome {
         fact_plan,
         &fact_context,
         &ClosureScope {
+            jest: Vec::new(),
             resolver: &resolver,
             workspace: request.prepared_graph_config.workspace(),
             lookup: &discovery_lookup,

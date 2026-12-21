@@ -4,7 +4,8 @@ pub use deadline_evidence::*;
 pub(crate) use crate::codebase::testing_analysis::integration::{
     CallTarget, ConfigProject, DeadlineDeclaration, DeadlineInheritance, DeadlineUnknownReason,
     DeadlineValue, DeclaredDeadlines, FileAnalysis, Framework, FunctionInfo, FunctionKey,
-    ImportBinding, ImportedName, TestCase, VitestSetupDependency, VitestSetupField,
+    ImportBinding, ImportedName, ModuleNameMapping, TestCase, VitestSetupDependency,
+    VitestSetupField,
 };
 
 use serde::Serialize;

@@ -3,7 +3,16 @@ use super::{
     VitestSetupDependency, Warning,
 };
 
+#[cfg(test)]
 pub(crate) fn warnings(root: &Path, projects: Option<&[ConfigProject]>) -> Vec<Warning> {
+    warnings_for_framework(TestFramework::Vitest, root, projects)
+}
+
+pub(crate) fn warnings_for_framework(
+    framework: TestFramework,
+    root: &Path,
+    projects: Option<&[ConfigProject]>,
+) -> Vec<Warning> {
     let mut warnings = projects
         .unwrap_or_default()
         .iter()
@@ -12,7 +21,7 @@ pub(crate) fn warnings(root: &Path, projects: Option<&[ConfigProject]>) -> Vec<W
                 .vitest_setup
                 .iter()
                 .filter(|setup| is_unsafe(setup))
-                .map(|setup| warning(root, project, setup))
+                .map(|setup| warning(framework, root, project, setup))
         })
         .collect::<Vec<_>>();
     warnings.sort_by(|left, right| {
@@ -29,53 +38,72 @@ pub(in crate::tests::configured_plan) fn framework_warnings(
     root: &Path,
     projects: Option<&[ConfigProject]>,
 ) -> Vec<Warning> {
-    if framework == TestFramework::Vitest {
-        warnings(root, projects)
+    if matches!(framework, TestFramework::Vitest | TestFramework::Jest) {
+        warnings_for_framework(framework, root, projects)
     } else {
         Vec::new()
     }
 }
 
-fn warning(root: &Path, project: &ConfigProject, setup: &VitestSetupDependency) -> Warning {
+fn warning(
+    framework: TestFramework,
+    root: &Path,
+    project: &ConfigProject,
+    setup: &VitestSetupDependency,
+) -> Warning {
     let config = config_path(root, project, setup);
     let declaration = relative_path(root, &setup.declaration_path);
     let project = project_name(project);
+    let (prefix, label) = if framework == TestFramework::Jest {
+        ("jest", "Jest")
+    } else {
+        ("vitest", "Vitest")
+    };
     let (r#type, message) = if let Some(specifier) = &setup.unresolved_config_extends {
         (
-            "vitest-config-extends-unresolved",
+            format!("{prefix}-config-extends-unresolved"),
             format!(
-                "Vitest config `extends` for project `{project}` in `{declaration}` at line {} could not resolve `{specifier}`.",
+                "{label} config `extends` for project `{project}` in `{declaration}` at line {} could not resolve `{specifier}`.",
                 setup.declaration_line,
             ),
         )
     } else if let Some(specifier) = &setup.specifier {
         (
-            "vitest-setup-unresolved",
+            format!("{prefix}-setup-unresolved"),
             format!(
-                "Vitest `{}` for project `{project}` in `{declaration}` at line {} could not resolve `{specifier}`.",
+                "{label} `{}` for project `{project}` in `{declaration}` at line {} could not resolve `{specifier}`.",
                 setup.field.as_str(),
                 setup.declaration_line,
             ),
         )
     } else {
         (
-            "vitest-setup-dynamic",
+            format!("{prefix}-setup-dynamic"),
             format!(
-                "Vitest `{}` for project `{project}` in `{declaration}` at line {} is dynamic.",
+                "{label} `{}` for project `{project}` in `{declaration}` at line {} is dynamic.",
                 setup.field.as_str(),
                 setup.declaration_line,
             ),
         )
     };
     Warning {
-        r#type: r#type.to_string(),
+        r#type,
         message,
         file: config,
         line: Some(setup.declaration_line),
     }
 }
 
-pub(super) fn fallback_warning(root: &Path, setup: &VitestSetupDependency) -> Warning {
+pub(super) fn fallback_warning(
+    framework: TestFramework,
+    root: &Path,
+    setup: &VitestSetupDependency,
+) -> Warning {
+    let label = if framework == TestFramework::Jest {
+        "Jest"
+    } else {
+        "Vitest"
+    };
     let (field, expression, rewrite) = if let Some(extends) = &setup.unresolved_config_extends {
         (
             "extends",
@@ -97,7 +125,7 @@ pub(super) fn fallback_warning(root: &Path, setup: &VitestSetupDependency) -> Wa
         relative_path(root, &setup.declaration_path),
         setup.declaration_line,
         format!(
-            "Vitest `{field}` expression `{}` could not be resolved statically. {rewrite}",
+            "{label} `{field}` expression `{}` could not be resolved statically. {rewrite}",
             expression.escape_debug()
         ),
     )

@@ -135,12 +135,14 @@ pub enum EdgeKind {
     TrpcProcedure,
 }
 
-/// The Vitest configuration field that declared a setup dependency.
+/// The Vitest or Jest configuration field that declared a setup dependency.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum VitestSetupField {
     SetupFiles,
     GlobalSetup,
+    SetupFilesAfterEnv,
+    GlobalTeardown,
 }
 
 include!("types_vitest_setup_field.rs");

@@ -1,0 +1,12 @@
+version: 2
+rules:
+  - rule: test-no-skips
+    scope: repository
+    include:
+      - src/lib.rs
+      - src/branches.rs
+      - src/billing.rs
+      - src/globs.rs
+      - src/glob_missing_counter.rs
+      - src/glob_depth_counter.rs
+      - src/glob_external_counter.rs

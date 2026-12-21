@@ -15,11 +15,13 @@ mod resolution;
 mod syntax;
 pub(crate) use ordinary::{ordinary_links, target_files, ExternalPaths, RustProjection};
 pub(crate) use ordinary_workspace::{ordinary_workspace, OrdinaryWorkspace};
+mod target_roots;
 mod test_modules;
 pub use manifests::workspace_deps::{RustManifestTarget, RustPackageMeta, WorkspaceDepGraph};
 use manifests::Package;
 use modules::Modules;
 use resolution::Resolver;
+pub(crate) use target_roots::{cargo_target_roots, CargoTargetRoots};
 pub use test_modules::RustTestModuleTarget;
 
 #[derive(Default)]
@@ -65,13 +67,10 @@ impl RustTestFacts {
         self.test_helpers.contains(path)
     }
     pub(crate) fn inline(&self, path: &Path) -> &[InlineTest] {
-        self.inline.get(path).map(Vec::as_slice).unwrap_or_default()
+        self.inline.get(path).map_or(&[], Vec::as_slice)
     }
     pub(crate) fn include_parents(&self, path: &Path) -> &[PathBuf] {
-        self.include_parents
-            .get(path)
-            .map(Vec::as_slice)
-            .unwrap_or_default()
+        self.include_parents.get(path).map_or(&[], Vec::as_slice)
     }
 }
 

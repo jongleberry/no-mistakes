@@ -222,7 +222,7 @@ jobs:
     name: Consumer (${{ matrix.repo }})
     needs: [setup, build]
     runs-on: ubuntu-latest
-    # Allow 38 minutes for Vouchington steps plus service startup and cleanup.
+    # Allow 41 minutes for Vouchington steps plus service startup and cleanup.
     timeout-minutes: 45
     strategy:
       fail-fast: false
@@ -323,14 +323,30 @@ jobs:
         run: |
           set -euo pipefail
           cd consumer
-          report=$(mktemp)
-          pinned=$(mktemp)
-          trap 'rm -f "$report" "$pinned"' EXIT
+          mkdir -p ../reports
+          report=../reports/check.json
+          pinned=../reports/pinned.json
+          # Diagnostics must never decide the gate. Bound both rows and row width.
+          summarize() {
+            echo "Consumer diagnostics ($1)"
+            jq -rs '
+              def section($name):
+                select(length > 0) |
+                "\($name) (\(length))",
+                (.[:10][] | tojson | gsub("#"; "\\u0023") |
+                  "  " + (if length > 500 then .[:500] + "…" else . end)),
+                (if length > 10 then "  \(length - 10) more" else empty end);
+              if length != 1 then error("expected one report") else .[0] end |
+              (("rules", "warnings", "incomplete", "codebase", "react", "queues", "integration") as $key |
+                .[$key] | section($key)),
+              (("new", "growth", "stale") as $key | .baselineRatchet[$key] | section("baselineRatchet." + $key))
+            ' "$1" || echo "Could not summarize $1. See the report artifact."
+          }
           status=0
           extra=""
           if [[ -n "${SQL_BASELINE:-}" ]]; then extra=--include-sql-verdicts; fi
           "$RUNNER_TEMP/cli/no-mistakes" --timeout 0 --lock-timeout 0 check --root . --format json ${extra:+"$extra"} > "$report" || status=$?
-          cat "$report"
+          summarize "$report"
           if [[ $status != 1 ]]; then exit "$status"; fi
 
           # Mirror check.rs has_failures. Warnings can be fatal and JSON does
@@ -362,7 +378,7 @@ jobs:
           ' "$report" >/dev/null; then
             if jq -e 'any(.rules[]; .rule == "postgres-catalog-counts")' "$report" >/dev/null; then
               [[ -n "${SQL_BASELINE:-}" ]]
-              node_modules/.bin/no-mistakes --timeout 0 --lock-timeout 0 check --root . --format json --include-sql-verdicts > "$pinned" || { cat "$pinned"; exit 1; }
+              node_modules/.bin/no-mistakes --timeout 0 --lock-timeout 0 check --root . --format json --include-sql-verdicts > "$pinned" || { summarize "$pinned"; exit 1; }
               node ../tools/.github/scripts/consumer-catalog.mts "$report" "$pinned" "$SQL_BASELINE"
               notice="Catalog growth newly resolved by main; refresh the baseline after upgrading no-mistakes."
             else
@@ -373,6 +389,17 @@ jobs:
           else
             exit 1
           fi
+
+      - name: Upload consumer check reports
+        if: ${{ always() }}
+        timeout-minutes: 3
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: consumer-check-reports-${{ strategy.job-index }}-${{ github.run_attempt }}
+          path: reports/*.json
+          compression-level: 1
+          retention-days: 7
+          if-no-files-found: warn
 
   plugin:
     name: ESLint plugin (${{ matrix.repo }})

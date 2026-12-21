@@ -59,6 +59,8 @@ mod cli_postgres_snapshot_require_query_annotation_destructured;
 #[path = "cli_postgres_snapshot_lock_written_rows_patterns.rs"]
 mod cli_postgres_snapshot_lock_written_rows_patterns;
 
+#[path = "cli_postgres_csharp_swift.rs"]
+mod cli_postgres_csharp_swift;
 #[path = "cli_postgres_lock_inventory.rs"]
 mod cli_postgres_lock_inventory;
 #[path = "cli_postgres_lock_inventory_lifecycle.rs"]

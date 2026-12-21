@@ -1,0 +1,6 @@
+#!/bin/sh
+# Leave a descendant holding both output pipes after the SDK launcher exits.
+case "$1" in
+    msbuild) /bin/sleep 45 & ;;
+    *) exit 2 ;;
+esac

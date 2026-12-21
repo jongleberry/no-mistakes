@@ -11,6 +11,13 @@ point to that inventory for lock sites in its configured scope, including
 baselined entries. Structured output keeps every finding and advisory as a
 separate entry.
 
+For configured .NET projects, a stalled SDK can otherwise consume the whole
+check deadline. MSBuild evaluation gets up to five seconds or half the remaining
+command time, whichever is shorter. A timeout triggers static project analysis
+for that project and any evaluations still to start in this request. The report
+names affected projects in `warnings`. Static analysis can retain extra candidates
+when it cannot resolve conditional imports or compile items.
+
 When a finding comes from a rule that a bundled rules skill covers, the report
 names that skill once per skill, so an agent that did not load it can read the
 guidance behind the rule. Rules no skill clearly covers name none.

@@ -304,3 +304,25 @@ fn millisecond_invocation_budget_stops_blocked_config_loading() {
         stderr(&output)
     );
 }
+
+#[cfg(unix)]
+#[test]
+fn stalled_msbuild_keeps_the_static_finding_and_warns_before_the_deadline() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let project = root.join("test-cases/rules/forbidden-dependencies/fixture/dotnet-nuget");
+    let output = Command::new(bin())
+        .env("PATH", root.join("fixtures/invocation/msbuild-stall"))
+        .env("CARGO_BIN_EXE_no-mistakes", bin())
+        .args(["check", "--root"])
+        .arg(project)
+        .args(["--timeout", "4", "--jobs", "1", "--format", "json"])
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(1), "{}", stderr(&output));
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(report["rules"][0]["target"], "Legacy.Json");
+    assert_eq!(
+        report["warnings"],
+        serde_json::json!(["dotnet msbuild timed out for `app`; using static project analysis"])
+    );
+}

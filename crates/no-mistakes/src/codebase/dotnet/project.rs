@@ -9,7 +9,10 @@ use super::{
     DotnetProjectFacts,
 };
 use crate::codebase::ts_source::SourceStore;
-use std::process::Command;
+mod evaluate;
+pub(in crate::codebase::dotnet) use evaluate::evaluate_project_with_program;
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+pub(in crate::codebase::dotnet) use evaluate::msbuild_command;
 
 pub(super) fn build_inventory_set<'a>(
     root: &Path,
@@ -43,7 +46,7 @@ pub(in crate::codebase::dotnet) fn parse_project(
             return (None, warnings);
         }
     };
-    let evaluate = || evaluate_project_with_program(&project_path, &config.name, "dotnet");
+    let evaluate = || evaluate_project_with_program(&project_path, &config.name, "dotnet", sources);
     let evaluated = match sources {
         Some(store) => store.msbuild_project(&project_path, &config.name, evaluate),
         None => evaluate(),
@@ -93,38 +96,6 @@ pub(in crate::codebase::dotnet) fn finalize_project_facts(
     facts
         .compile_files
         .retain(|path| path.starts_with(root) && visible_files.contains(&normalize_path(path)));
-}
-
-pub(in crate::codebase::dotnet) fn evaluate_project_with_program(
-    project_path: &Path,
-    name: &str,
-    program: &str,
-) -> Result<DotnetProjectFacts, String> {
-    let mut command = msbuild_command(project_path, program);
-    let output = crate::invocation::command_output(&mut command)
-        .map_err(|error| format!("dotnet msbuild failed to start for `{name}`: {error}"))?;
-    parse_msbuild_output(
-        project_path,
-        name,
-        output.status.success(),
-        &output.stdout,
-        &output.stderr,
-    )
-}
-
-pub(in crate::codebase::dotnet) fn msbuild_command(project_path: &Path, program: &str) -> Command {
-    let mut command = Command::new(program);
-    command
-        .args(["msbuild", "-nodeReuse:false"])
-        .arg(project_path)
-        .arg("-getProperty:AssemblyName,RootNamespace,IsTestProject,TargetFramework,TargetFrameworks,DefineConstants,ImplicitUsings,ImportDirectoryBuildProps,ImportDirectoryBuildTargets,ManagePackageVersionsCentrally,DirectoryBuildPropsPath,DirectoryBuildTargetsPath,_DirectoryBuildPropsBasePath,_DirectoryBuildPropsFile,_DirectoryBuildTargetsBasePath,_DirectoryBuildTargetsFile")
-        .arg("-getItem:Compile,ProjectReference,PackageReference,GlobalPackageReference,Using,InternalsVisibleTo")
-        .env("MSBUILDDISABLENODEREUSE", "1")
-        .env("DOTNET_CLI_TELEMETRY_OPTOUT", "1")
-        .env("DOTNET_GENERATE_ASPNET_CERTIFICATE", "false")
-        .env("DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE", "true")
-        .current_dir(project_path.parent().unwrap_or(Path::new(".")));
-    command
 }
 
 pub(in crate::codebase::dotnet) fn parse_msbuild_output(

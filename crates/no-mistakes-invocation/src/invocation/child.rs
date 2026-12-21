@@ -2,7 +2,7 @@ use super::deadline::remaining_timeout;
 use std::io::Read;
 use std::process::{Command, Output, Stdio};
 use std::sync::mpsc::{self, Receiver};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use wait_timeout::ChildExt;
 
 #[path = "child/process_tree.rs"]
@@ -14,19 +14,34 @@ pub(super) use process_tree::configure_process_group;
 pub(super) use process_tree::ParentSignalForwardingGuard;
 pub(super) use process_tree::ProcessTree;
 
+#[path = "child/reader.rs"]
+mod reader;
 #[path = "child/stream.rs"]
 pub(super) mod stream;
+use reader::receive_or_terminate;
+pub(super) use reader::receive_reader;
 
 const CLEANUP_TIMEOUT: Duration = Duration::from_millis(100);
 type PipeReader = Receiver<std::io::Result<Vec<u8>>>;
 
 /// Run a child process without allowing it to outlive the active invocation deadline.
 pub fn command_output(command: &mut Command) -> std::io::Result<Output> {
-    let remaining = remaining_timeout()?;
-    let Some(remaining) = remaining else {
+    let Some(remaining) = remaining_timeout()? else {
         return command.output();
     };
 
+    bounded_output(command, remaining)
+}
+
+/// Reserve at least half the remaining invocation for a static fallback.
+/// The same budget covers spawning, waiting and draining inherited pipes.
+pub fn probe_output(command: &mut Command, maximum: Duration) -> std::io::Result<Output> {
+    let limit = remaining_timeout()?.map_or(maximum, |left| maximum.min(left / 2));
+    bounded_output(command, limit)
+}
+
+fn bounded_output(command: &mut Command, limit: Duration) -> std::io::Result<Output> {
+    let started = super::clock::now();
     command
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
@@ -49,7 +64,7 @@ pub fn command_output(command: &mut Command) -> std::io::Result<Output> {
     let stdout_reader = spawn_reader(stdout);
     let stderr_reader = spawn_reader(stderr);
 
-    let status = match child.wait_timeout(remaining) {
+    let status = match child.wait_timeout(limit.saturating_sub(started.elapsed())) {
         Ok(Some(status)) => status,
         Ok(None) => {
             return cleanup_wait_error(
@@ -72,6 +87,7 @@ pub fn command_output(command: &mut Command) -> std::io::Result<Output> {
         [&stdout_reader, &stderr_reader],
         &mut child,
         &process_tree,
+        (started, limit),
     )
 }
 
@@ -80,9 +96,10 @@ fn collect_output(
     [stdout_reader, stderr_reader]: [&PipeReader; 2],
     child: &mut std::process::Child,
     process_tree: &ProcessTree,
+    budget: (Instant, Duration),
 ) -> std::io::Result<Output> {
-    let stdout = receive_or_terminate(stdout_reader, child, process_tree)?;
-    let stderr = receive_or_terminate(stderr_reader, child, process_tree)?;
+    let stdout = receive_or_terminate(stdout_reader, child, process_tree, budget)?;
+    let stderr = receive_or_terminate(stderr_reader, child, process_tree, budget)?;
     Ok(Output {
         status,
         stdout,
@@ -138,43 +155,6 @@ pub(super) fn spawn_reader<R: Read + Send + 'static>(pipe: R) -> PipeReader {
         let _ = sender.send(read_pipe(pipe));
     });
     receiver
-}
-
-pub(super) fn receive_reader(reader: &PipeReader) -> std::io::Result<Vec<u8>> {
-    match remaining_timeout()? {
-        Some(remaining) => match reader.recv_timeout(remaining) {
-            Ok(result) => result,
-            Err(mpsc::RecvTimeoutError::Timeout) => Err(std::io::Error::new(
-                std::io::ErrorKind::TimedOut,
-                "no-mistakes command deadline elapsed while reading child output",
-            )),
-            Err(mpsc::RecvTimeoutError::Disconnected) => Err(std::io::Error::new(
-                std::io::ErrorKind::BrokenPipe,
-                "child output reader stopped before returning output",
-            )),
-        },
-        None => match reader.recv() {
-            Ok(result) => result,
-            Err(_) => Err(std::io::Error::new(
-                std::io::ErrorKind::BrokenPipe,
-                "child output reader stopped before returning output",
-            )),
-        },
-    }
-}
-
-fn receive_or_terminate(
-    reader: &PipeReader,
-    child: &mut std::process::Child,
-    process_tree: &ProcessTree,
-) -> std::io::Result<Vec<u8>> {
-    match receive_reader(reader) {
-        Ok(bytes) => Ok(bytes),
-        Err(error) => {
-            let _ = process_tree.terminate(child);
-            Err(error)
-        }
-    }
 }
 
 pub(super) fn read_pipe<R: Read>(mut pipe: R) -> std::io::Result<Vec<u8>> {

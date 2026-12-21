@@ -108,7 +108,12 @@ fn evaluated_usings_and_import_flags_match_msbuild_semantics() {
     );
 
     let cmd = super::super::msbuild_command(&project_dir.join("App.csproj"), "dotnet");
+    for flag in ["-nodeReuse:false", "-maxCpuCount:1", "-noLogo"] {
+        assert!(cmd.get_args().any(|arg| arg == flag));
+    }
     for (name, value) in [
+        ("DOTNET_CLI_USE_MSBUILD_SERVER", "0"),
+        ("DOTNET_NOLOGO", "1"),
         ("DOTNET_CLI_TELEMETRY_OPTOUT", "1"),
         ("DOTNET_GENERATE_ASPNET_CERTIFICATE", "false"),
         ("DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE", "true"),

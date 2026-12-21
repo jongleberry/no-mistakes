@@ -43,6 +43,9 @@ pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> 
         mut warnings,
         analysis_warning_count,
     } = warnings::collect(root, facts, config, react_warning, &mut completed);
+    let timeouts = sources.msbuild_timeout_warnings();
+    let analysis_warning_count = analysis_warning_count + timeouts.len();
+    warnings.extend(timeouts);
     let CompletedDomainChecks {
         mut react,
         mut queues,

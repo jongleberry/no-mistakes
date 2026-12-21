@@ -89,7 +89,9 @@ export function startLoopbackRedirectListener() {
 
 Native checks match Rust `TcpListener::bind` and `UdpSocket::bind` with a
 host/zero tuple or ordinary string ending in `:0`, C# `new TcpListener`
-with literal port zero, and Swift `.bind(host: ..., port: 0)`. These matches
+with literal port zero, and Swift `.bind(host: ..., port: 0)`. Integer ports
+include base-prefixed zero,
+digit separators and Rust’s `0u16`. These matches
 use syntax only. Type aliases, computed values and indirect calls are outside
 their scope. Syntax errors elsewhere in the file leave complete calls checkable.
 If parser recovery leaves a possible bind incomplete, the rule reports

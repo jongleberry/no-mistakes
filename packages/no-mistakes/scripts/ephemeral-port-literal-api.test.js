@@ -41,9 +41,13 @@ test(
       report.rules.map(({ file, line }) => [file, line]),
       [
         ["Socket.cs", 1],
+        ["Socket.cs", 7],
         ["Socket.swift", 1],
+        ["Socket.swift", 8],
         ["socket.rs", 2],
         ["socket.rs", 3],
+        ["socket.rs", 14],
+        ["socket.rs", 15],
       ],
     );
     const invalid = await check({ root: root + "-invalid", config });

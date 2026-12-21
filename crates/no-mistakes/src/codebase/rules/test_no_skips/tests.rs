@@ -34,7 +34,10 @@ fn shared_module_is_parsed_once_across_selected_files() {
     let findings =
         check_prepared(&root, &config, &files, &sources, None, false).expect("check should pass");
     let finding_files: Vec<&str> = findings.iter().map(|f| f.file.as_str()).collect();
-    assert_eq!(finding_files, vec!["tests_a.rs", "tests_b.rs", "tests_c.rs"]);
+    assert_eq!(
+        finding_files,
+        vec!["tests_a.rs", "tests_b.rs", "tests_c.rs"]
+    );
     assert_eq!(
         sources.rust_parse_count(),
         4,
@@ -80,6 +83,38 @@ fn normalized_path_cycle_does_not_recurse_infinitely() {
 }
 
 #[test]
+fn same_module_file_in_separate_branches_is_parsed_once() {
+    let root = fixture_root("rust-modules");
+    let config = load_v2_config(&root, None).expect("load fixture config");
+    let files = load_fixture_files(&root, &["src/branches.rs", "src/shared_harness.rs"]);
+    let observer = InvocationObserver::new(true);
+    let sources = SourceStore::new_observed(
+        Arc::new(FileInventory::from_paths(&files)),
+        Some(Arc::clone(&observer)),
+    );
+
+    let findings =
+        check_prepared(&root, &config, &files, &sources, None, false).expect("check should pass");
+    let messages: Vec<&str> = findings.iter().map(|f| f.message.as_str()).collect();
+    assert_eq!(findings.len(), 2, "{findings:#?}");
+    assert!(messages
+        .iter()
+        .any(|msg| msg.contains("ignored_first_branch")));
+    assert!(messages
+        .iter()
+        .any(|msg| msg.contains("ignored_second_branch")));
+    assert!(messages
+        .iter()
+        .all(|msg| !msg.contains("non_test_second_branch")));
+    assert_eq!(
+        sources.rust_parse_count(),
+        2,
+        "expected src/branches.rs and src/shared_harness.rs parsed once each"
+    );
+    assert_eq!(observer.snapshot().work.get("rust.syn_parses"), Some(&2));
+}
+
+#[test]
 fn scan_source_handles_single_rust_file() {
     let root = fixture_root("shared-module-cache");
     let path = root.join("shared_shim.rs");
@@ -87,4 +122,81 @@ fn scan_source_handles_single_rust_file() {
     let findings = scan_source("shared_shim.rs", &path, &source, &Options::default())
         .expect("single-file scan should succeed on Rust module without skips");
     assert!(findings.is_empty(), "{findings:#?}");
+}
+
+#[test]
+fn external_glob_fails_strict_check() {
+    let root = fixture_root("rust-modules");
+    let config = load_v2_config(&root, Some(Path::new("partial.yml"))).expect("load config");
+    let files = load_fixture_files(&root, &["src/glob_external.rs"]);
+    let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&files)));
+    let err = check_prepared(&root, &config, &files, &sources, None, false)
+        .expect_err("strict mode should report unrecognized external glob");
+    assert!(err.to_string().contains("external_unknown::*"), "{err}");
+}
+
+#[test]
+fn cargo_submodule_does_not_fall_back_to_parent_dir_decoy() {
+    let root = fixture_root("cargo-targets");
+    let config = load_v2_config(&root, Some(Path::new("partial.yml"))).expect("load config");
+    let files = load_fixture_files(
+        &root,
+        &[
+            "Cargo.toml",
+            "src/tests/missing_sub.rs",
+            "src/tests/inner/only_in_parent.rs",
+        ],
+    );
+    let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&files)));
+    let err = check_prepared(&root, &config, &files, &sources, None, false)
+        .expect_err("submodule missing its child must fail instead of reading parent decoy");
+    assert!(err.to_string().contains("inner::harness"), "{err}");
+}
+
+#[test]
+fn cargo_target_roots_classifies_auto_targets_relative_to_root() {
+    use crate::codebase::dependencies::graph::rust_test_facts::cargo_target_roots;
+    use no_mistakes_rules_testing::test_no_skips::RustModuleRootKind;
+
+    let root = fixture_root("cargo-targets");
+    let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&[])));
+    let targets = cargo_target_roots(&root, &[], &sources);
+
+    for rel in [
+        "build.rs",
+        "src/lib.rs",
+        "src/main.rs",
+        "src/bin/tool.rs",
+        "src/bin/tool/main.rs",
+        "tests/integration.rs",
+        "tests/integration/main.rs",
+        "examples/demo.rs",
+        "examples/demo/main.rs",
+        "benches/perf.rs",
+        "benches/perf/main.rs",
+        "src/tests/mod.rs",
+    ] {
+        assert_eq!(
+            targets.classify(&root.join(rel)),
+            RustModuleRootKind::TargetRoot,
+            "{rel}"
+        );
+    }
+    for rel in [
+        "src/tests/foo.rs",
+        "src/examples/demo.rs",
+        "src/benches/perf.rs",
+        "src/other/bin/cli.rs",
+        "tests/nested/helper.rs",
+    ] {
+        assert_eq!(
+            targets.classify(&root.join(rel)),
+            RustModuleRootKind::Standalone,
+            "{rel}"
+        );
+    }
+    assert_eq!(
+        targets.classify(Path::new("/outside/tests/foo.rs")),
+        RustModuleRootKind::Standalone
+    );
 }

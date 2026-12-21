@@ -59,6 +59,9 @@ serde_json = { version = "1", features = ["raw_value"] }
 serde_path_to_error = "0.1"
 sqlparser = { version = "0.64", features = ["visitor", "serde"] }
 syn = { version = "3", default-features = false, features = ["parsing", "printing", "full", "visit"] }
+tree-sitter = "=0.27.3"
+tree-sitter-c-sharp = "=0.24.0"
+tree-sitter-swift = "=0.7.4"
 
 [dev-dependencies]
 insta = "1.49.0"

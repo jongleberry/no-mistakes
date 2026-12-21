@@ -45,6 +45,7 @@ fn dropped_owner(expr: &Expr) -> Option<String> {
 fn name(expr: &Expr) -> Option<String> {
     match expr {
         Expr::Path(p) => Some(p.path.get_ident()?.to_string()),
+        Expr::Paren(p) => name(&p.expr),
         Expr::Reference(r) => name(&r.expr),
         Expr::MethodCall(m) if m.method == "clone" && m.args.is_empty() => name(&m.receiver),
         _ => None,

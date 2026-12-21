@@ -323,6 +323,8 @@ and does not start a hold.
 Moving the first connection keeps it checked out. Dropping a reference
 leaves the connection held. An unconditional `drop(client)`, `mem::drop(client)` or `std::mem::drop(client)`
 on the owner ends the hold, while a conditional drop can leave it live.
+A clone shares the original pool. For example, `(pool).clone().acquire().await?`
+can wait for a second connection while the first is still held.
 A different pool parameter alone gives no evidence of a shared pool.
 The rule recognizes qualified and explicitly imported SQLx pool types, including renamed imports. An awaited return expression runs while the connection is still held.
 File-level type aliases and same-file factories with explicit SQLx pool return types also establish pool identity. A type annotation on the checked-out connection preserves the hold.

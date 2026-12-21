@@ -1,7 +1,7 @@
 //! Swift expression and call lowering for held-client analysis.
 use super::super::model::{push_binding_fallback, CallIr, StmtIr};
 use super::stmts::extract_stmts;
-use super::{find_child, find_descendant, SwiftCtx};
+use super::{call_arg_nodes, find_child, find_descendant, SwiftCtx};
 use tree_sitter::Node;
 
 pub(super) fn extract_expr(
@@ -130,26 +130,6 @@ pub(super) fn extract_expr(
     push_binding_fallback(target, ty.is_some_and(|t| ctx.is_pool_type(t)), out);
 }
 
-fn call_arg_nodes(call: Node<'_>) -> Vec<Node<'_>> {
-    let Some(suffix) =
-        find_child(call, "call_suffix").or_else(|| find_child(call, "constructor_suffix"))
-    else {
-        return Vec::new();
-    };
-    let Some(args) = find_child(suffix, "value_arguments") else {
-        return Vec::new();
-    };
-    let mut cur = args.walk();
-    args.named_children(&mut cur)
-        .filter(|c| c.kind() == "value_argument")
-        .filter_map(|arg| {
-            let mut acur = arg.walk();
-            arg.child_by_field_name("value")
-                .or_else(|| arg.named_children(&mut acur).last())
-        })
-        .collect()
-}
-
 fn lower_arg_effects(call: Node<'_>, ctx: &mut SwiftCtx<'_>, out: &mut Vec<StmtIr>) {
     for val in call_arg_nodes(call) {
         if val.kind() != "simple_identifier" {
@@ -185,8 +165,12 @@ fn extract_lambda(lam: Node<'_>, ctx: &mut SwiftCtx<'_>) -> (Option<String>, Vec
 }
 
 fn nav_parts(node: Node<'_>, ctx: &SwiftCtx<'_>) -> Option<(String, String)> {
-    let target = node.child_by_field_name("target").or_else(|| node.named_child(0))?;
-    let suffix = node.child_by_field_name("suffix").or_else(|| node.named_child(1))?;
+    let target = node
+        .child_by_field_name("target")
+        .or_else(|| node.named_child(0))?;
+    let suffix = node
+        .child_by_field_name("suffix")
+        .or_else(|| node.named_child(1))?;
     let recv = (target.kind() == "simple_identifier").then(|| ctx.text(target).to_owned())?;
     let method = find_descendant(suffix, "simple_identifier").map(|n| ctx.text(n).to_owned())?;
     Some((recv, method))

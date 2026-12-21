@@ -1,6 +1,7 @@
 //! C# statement lowering for held-client analysis.
 use super::super::model::StmtIr;
 use super::exprs::{extract_acquire_decl, extract_expr};
+use super::helpers::extract_var_decl;
 use super::{find_child, CsCtx};
 use tree_sitter::Node;
 
@@ -160,9 +161,18 @@ fn extract_try(node: Node<'_>, ctx: &mut CsCtx<'_>, out: &mut Vec<StmtIr>) {
         .map(|b| extract_block(b, ctx))
         .unwrap_or_default();
     if handlers.is_empty() && finally_body.is_empty() {
-        out.push(StmtIr::Block { body, runs_defers: false, propagates_return: true });
+        out.push(StmtIr::Block {
+            body,
+            runs_defers: false,
+            propagates_return: true,
+        });
     } else {
-        out.push(StmtIr::Try { body, handlers, else_body: Vec::new(), finally_body });
+        out.push(StmtIr::Try {
+            body,
+            handlers,
+            else_body: Vec::new(),
+            finally_body,
+        });
     }
 }
 
@@ -173,26 +183,4 @@ fn extract_stmt_or_block(node: Node<'_>, ctx: &mut CsCtx<'_>) -> Vec<StmtIr> {
     let mut out = Vec::new();
     extract_stmt(node, ctx, &mut out);
     out
-}
-
-fn extract_var_decl(decl: Node<'_>, scoped: bool, ctx: &mut CsCtx<'_>, out: &mut Vec<StmtIr>) {
-    let ty = decl.child_by_field_name("type").map(|t| ctx.text(t).to_owned());
-    let mut cur = decl.walk();
-    for child in decl.named_children(&mut cur) {
-        if child.kind() != "variable_declarator" {
-            continue;
-        }
-        let Some(name) = child.child_by_field_name("name").map(|n| ctx.text(n).to_owned()) else {
-            continue;
-        };
-        if let Some(t) = ty.as_ref().filter(|t| t.as_str() != "var") {
-            ctx.var_types.insert(name.clone(), t.clone());
-        }
-        let init = find_child(child, "equals_value_clause")
-            .and_then(|e| e.named_child(0))
-            .or_else(|| child.named_child(1));
-        if let Some(init) = init {
-            extract_expr(init, Some(name), scoped, ty.as_deref(), ctx, out);
-        }
-    }
 }

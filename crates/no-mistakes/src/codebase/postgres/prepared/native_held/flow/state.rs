@@ -64,7 +64,11 @@ impl State {
         PoolTarget::Pools(BTreeSet::from([id]))
     }
 
-    pub(super) fn alloc_checkout(&mut self, pool: PoolTarget, requires_pool_release: bool) -> usize {
+    pub(super) fn alloc_checkout(
+        &mut self,
+        pool: PoolTarget,
+        requires_pool_release: bool,
+    ) -> usize {
         let id = self.next_checkout;
         self.next_checkout += 1;
         self.held.insert(

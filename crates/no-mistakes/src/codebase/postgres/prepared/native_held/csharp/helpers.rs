@@ -1,6 +1,40 @@
 //! Helper utilities for C# AST unwrapping and call inspection.
-use super::CsCtx;
+use super::super::model::StmtIr;
+use super::exprs::extract_expr;
+use super::{find_child, CsCtx};
 use tree_sitter::Node;
+
+pub(super) fn extract_var_decl(
+    decl: Node<'_>,
+    scoped: bool,
+    ctx: &mut CsCtx<'_>,
+    out: &mut Vec<StmtIr>,
+) {
+    let ty = decl
+        .child_by_field_name("type")
+        .map(|t| ctx.text(t).to_owned());
+    let mut cur = decl.walk();
+    for child in decl.named_children(&mut cur) {
+        if child.kind() != "variable_declarator" {
+            continue;
+        }
+        let Some(name) = child
+            .child_by_field_name("name")
+            .map(|n| ctx.text(n).to_owned())
+        else {
+            continue;
+        };
+        if let Some(t) = ty.as_ref().filter(|t| t.as_str() != "var") {
+            ctx.var_types.insert(name.clone(), t.clone());
+        }
+        let init = find_child(child, "equals_value_clause")
+            .and_then(|e| e.named_child(0))
+            .or_else(|| child.named_child(1));
+        if let Some(init) = init {
+            extract_expr(init, Some(name), scoped, ty.as_deref(), ctx, out);
+        }
+    }
+}
 
 pub(super) fn unwrap_await<'a>(mut node: Node<'a>, ctx: &CsCtx<'_>) -> Node<'a> {
     loop {

@@ -146,3 +146,23 @@ pub(super) fn find_descendant<'a>(node: Node<'a>, kind: &str) -> Option<Node<'a>
     }
     None
 }
+
+pub(super) fn call_arg_nodes(call: Node<'_>) -> Vec<Node<'_>> {
+    let Some(suffix) =
+        find_child(call, "call_suffix").or_else(|| find_child(call, "constructor_suffix"))
+    else {
+        return Vec::new();
+    };
+    let Some(args) = find_child(suffix, "value_arguments") else {
+        return Vec::new();
+    };
+    let mut cur = args.walk();
+    args.named_children(&mut cur)
+        .filter(|c| c.kind() == "value_argument")
+        .filter_map(|arg| {
+            let mut acur = arg.walk();
+            arg.child_by_field_name("value")
+                .or_else(|| arg.named_children(&mut acur).last())
+        })
+        .collect()
+}

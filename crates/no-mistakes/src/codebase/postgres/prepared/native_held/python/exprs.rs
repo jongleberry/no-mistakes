@@ -103,15 +103,12 @@ pub(super) fn extract_expr(
             });
             return;
         } else if method == "putconn" || (method == "release" && awaited) {
-            let handle = arg_names
-                .first()
-                .and_then(Option::as_deref)
-                .or_else(|| {
-                    kw_args
-                        .iter()
-                        .find(|(k, _)| matches!(k.as_str(), "conn" | "connection"))
-                        .and_then(|(_, v)| v.as_deref())
-                });
+            let handle = arg_names.first().and_then(Option::as_deref).or_else(|| {
+                kw_args
+                    .iter()
+                    .find(|(k, _)| matches!(k.as_str(), "conn" | "connection"))
+                    .and_then(|(_, v)| v.as_deref())
+            });
             if let Some(handle) = handle {
                 out.push(StmtIr::Release {
                     handle: handle.to_owned(),

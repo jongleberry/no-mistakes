@@ -40,19 +40,17 @@ pub(super) fn extract_assign(
     }
     extract_expr_effects(expr, ctx, out);
     if let Some(binding) = target {
-        let stmt = if ty.is_some_and(|t| ctx.is_pool_type(t)) {
+        out.push(if ty.is_some_and(|t| ctx.is_pool_type(t)) {
             StmtIr::OpaquePool { binding }
         } else {
             StmtIr::Clobber { binding }
-        };
-        out.push(stmt);
+        });
     }
 }
 
 pub(super) fn extract_expr_effects(expr: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec<StmtIr>) {
     if expr.kind() == "call_expression" {
-        extract_call_expr(expr, None, ctx, out);
-        return;
+        return extract_call_expr(expr, None, ctx, out);
     }
     if expr.kind() == "func_literal" {
         return;
@@ -118,8 +116,13 @@ pub(super) fn extract_call_expr(
         }
         if matches!(
             method.as_str(),
-            "Query" | "QueryRow" | "Exec" | "SendBatch"
-                | "ExecContext" | "QueryContext" | "QueryRowContext"
+            "Query"
+                | "QueryRow"
+                | "Exec"
+                | "SendBatch"
+                | "ExecContext"
+                | "QueryContext"
+                | "QueryRowContext"
         ) {
             out.push(StmtIr::PoolQuery {
                 line,

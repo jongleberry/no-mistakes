@@ -82,13 +82,24 @@ impl GroupWalker<'_> {
             }),
             "BUILT_PRODUCTS_DIR" | "SDKROOT" | "DEVELOPER_DIR" => None,
             other => {
-                if str_field(obj, "isa") == Some("PBXFileReference") && rel_path.ends_with(".swift")
-                {
+                let isa = str_field(obj, "isa").unwrap_or_default();
+                let kind = match isa {
+                    "PBXFileReference" if rel_path.ends_with(".swift") => {
+                        Some("Swift file reference")
+                    }
+                    "PBXGroup" | "PBXVariantGroup" => Some("group"),
+                    "PBXFileSystemSynchronizedRootGroup" => Some("synchronized root group"),
+                    _ => None,
+                };
+                if let Some(kind) = kind {
+                    let label = if !rel_path.is_empty() {
+                        rel_path
+                    } else {
+                        str_field(obj, "name").unwrap_or_default()
+                    };
                     self.diagnostics.push(SwiftXcodeDiagnostic {
                         path: self.pbxproj_path.to_path_buf(),
-                        message: format!(
-                            "Unsupported `sourceTree` `{other}` for Swift file reference `{rel_path}`"
-                        ),
+                        message: format!("Unsupported `sourceTree` `{other}` for {kind} `{label}`"),
                     });
                 }
                 None

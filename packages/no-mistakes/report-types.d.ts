@@ -113,9 +113,13 @@ export interface SwiftImporterRow {
   depth: number;
 }
 
+/** One SwiftPM or Xcode test target that transitively covers the queried Swift file. */
 export interface SwiftTestTargetRow {
+  /** Test target name. */
   target: string;
+  /** SwiftPM package directory or Xcode `.xcodeproj`/`.xcworkspace` path, relative to repo root. */
   package: string;
+  /** Command that runs this target (`swift test` for SwiftPM, `xcodebuild test` for Xcode, or `tests.swift.baseCommands`). */
   command: string;
 }
 

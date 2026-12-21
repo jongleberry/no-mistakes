@@ -24,6 +24,7 @@ pub(crate) struct SwiftTargetFacts {
     pub roots: Vec<PathBuf>,
     pub sources: Option<Vec<PathBuf>>,
     pub exclude: Vec<PathBuf>,
+    pub root_excludes: BTreeMap<PathBuf, Vec<PathBuf>>,
     pub members: Vec<PathBuf>,
 }
 

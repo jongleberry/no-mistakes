@@ -2,7 +2,7 @@
 //!
 //! Re-exposes the already-integrated Swift graph facts as two queries:
 //! `importers` (reverse `SwiftImport`/`SwiftReference` traversal) and
-//! `test-targets` (reverse traversal restricted to files in SwiftPM test targets).
+//! `test-targets` (reverse traversal restricted to SwiftPM or Xcode test targets).
 
 use anyhow::Result;
 use serde::Serialize;
@@ -25,7 +25,8 @@ pub struct SwiftReport {
     root: PathBuf,
     graph: DepGraph,
     targets: HashMap<PathBuf, TargetInfo>,
-    /// Cloned `tests.swift.baseCommands`. Missing packages stay `swift test`.
+    /// Cloned `tests.swift.baseCommands`. Omitted SwiftPM packages use `swift test`
+    /// and omitted Xcode containers use `xcodebuild test`.
     base_commands: BTreeMap<String, Vec<String>>,
 }
 
@@ -38,14 +39,14 @@ pub struct ImporterRow {
     pub depth: usize,
 }
 
-/// One SwiftPM test target that transitively covers the queried file.
+/// One SwiftPM or Xcode test target that transitively covers the queried file.
 #[derive(Debug, Clone, Serialize, PartialEq, Eq, PartialOrd, Ord)]
 pub struct TestTargetRow {
     pub target: String,
-    /// The SwiftPM package directory, relative to the repo root.
+    /// SwiftPM package directory or Xcode `.xcodeproj`/`.xcworkspace` path, relative to repo root.
     pub package: String,
-    /// Command that runs just this target. A declared package uses
-    /// `tests.swift.baseCommands`; otherwise this is `swift test`.
+    /// Command that runs this target (`swift test` for SwiftPM, `xcodebuild test` for Xcode,
+    /// or the declared `tests.swift.baseCommands` argv).
     pub command: String,
 }
 
@@ -130,7 +131,7 @@ impl SwiftReport {
         rows
     }
 
-    /// SwiftPM test targets that transitively cover the given file.
+    /// SwiftPM and Xcode test targets that transitively cover the given file.
     pub fn test_targets(&self, file: &str) -> Vec<TestTargetRow> {
         let path = normalize_path(&self.root.join(file));
         let allowed: HashSet<EdgeKind> = [

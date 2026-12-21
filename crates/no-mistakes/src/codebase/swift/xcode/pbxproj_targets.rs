@@ -26,7 +26,7 @@ pub(super) fn build_target(
     let product_type = str_field(target_obj, "productType").unwrap_or_default();
     let is_test = TEST_PRODUCT_TYPES.contains(&product_type);
     let members = collect_source_members(ctx, target_obj);
-    let (roots, exclude) = collect_sync_roots(ctx, name, target_obj);
+    let (roots, root_excludes) = collect_sync_roots(ctx, name, target_obj);
     let (dependencies, local_dependencies, product_packages) =
         collect_dependencies(ctx, name, target_obj, cross_project_deps);
     SwiftTargetFacts {
@@ -38,7 +38,8 @@ pub(super) fn build_target(
         guessed_root: false,
         roots,
         sources: None,
-        exclude,
+        exclude: Vec::new(),
+        root_excludes,
         members,
     }
 }
@@ -76,9 +77,9 @@ fn collect_sync_roots(
     ctx: &TargetBuildContext<'_>,
     name: &str,
     target_obj: &Dictionary,
-) -> (Vec<PathBuf>, Vec<PathBuf>) {
+) -> (Vec<PathBuf>, BTreeMap<PathBuf, Vec<PathBuf>>) {
     let mut roots = Vec::new();
-    let mut exclude = Vec::new();
+    let mut root_excludes: BTreeMap<PathBuf, Vec<PathBuf>> = BTreeMap::new();
     for sync_id in str_array_field(target_obj, "fileSystemSynchronizedGroups") {
         let Some(root_dir) = ctx.sync_roots.get(sync_id) else {
             continue;
@@ -98,13 +99,14 @@ fn collect_sync_roots(
                 .and_then(|tid| dict_entry(ctx.objects, tid))
                 .and_then(|t| str_field(t, "name"));
             if exc_target == Some(name) {
+                let entry = root_excludes.entry(root_dir.clone()).or_default();
                 for rel in str_array_field(exc, "membershipExceptions") {
-                    exclude.push(PathBuf::from(rel));
+                    entry.push(PathBuf::from(rel));
                 }
             }
         }
     }
-    (roots, exclude)
+    (roots, root_excludes)
 }
 
 fn collect_dependencies(

@@ -1,4 +1,4 @@
-//! Shell command for one SwiftPM test target.
+//! Shell commands for SwiftPM and Xcode test targets.
 
 use crate::impacted_checks::shell_quote;
 

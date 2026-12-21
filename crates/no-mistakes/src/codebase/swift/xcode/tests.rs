@@ -284,8 +284,10 @@ fn parsers_handle_edge_cases_and_unsupported_schemes() {
         vec![PathBuf::from("/repo/ios/Sync")]
     );
     assert_eq!(
-        parsed.targets["App"].exclude,
-        vec![PathBuf::from("Skip.swift")]
+        parsed.targets["App"]
+            .root_excludes
+            .get(&PathBuf::from("/repo/ios/Sync")),
+        Some(&vec![PathBuf::from("Skip.swift")])
     );
     assert_eq!(parsed.cross_project_deps.len(), 1);
     assert!(diags.iter().any(|d| d.message.contains("CUSTOM_VAR")));

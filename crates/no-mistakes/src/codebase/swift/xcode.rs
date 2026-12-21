@@ -12,7 +12,7 @@ use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::schema::XcodeConfig;
 use no_mistakes_invocation::RepoPath;
 use resolve::{
-    apply_test_plans, normalize_test_plan_name, relative_path_between, resolve_container,
+    apply_test_plans, attach_cross_project_deps, normalize_test_plan_name, resolve_container,
     resolve_scheme,
 };
 use std::collections::{BTreeMap, BTreeSet};
@@ -132,7 +132,7 @@ pub(crate) fn collect_xcode_packages(
         }
         let mut manifest_paths = vec![parsed.pbxproj_path];
         manifest_paths.extend(meta.extra_manifests);
-        let mut origin = SwiftXcodeOrigin {
+        let origin = SwiftXcodeOrigin {
             container_path: meta.container_path,
             is_workspace: meta.is_workspace,
             project_path: parsed.project_path.clone(),
@@ -140,9 +140,6 @@ pub(crate) fn collect_xcode_packages(
             test_plan: meta.test_plan.as_deref().map(normalize_test_plan_name),
             ..Default::default()
         };
-        apply_test_plans(&mut origin, &mut manifest_paths, &test_plans);
-        manifest_paths.sort();
-        manifest_paths.dedup();
         packages.push(SwiftPackageFacts {
             package_root: parsed.project_root,
             manifest_paths,
@@ -154,20 +151,20 @@ pub(crate) fn collect_xcode_packages(
         });
     }
 
-    for (idx, src_target, dep_proj, dep_target) in cross_deps {
-        if let Some(&dep_idx) = seen_projects.get(&dep_proj) {
-            let dep_root = packages[dep_idx].package_root.clone();
-            let rel = relative_path_between(&packages[idx].package_root, &dep_root);
-            let identity = format!("xcode-proj-{dep_idx}");
-            packages[idx]
-                .local_package_bindings
-                .insert(rel, identity.clone());
-            if let Some(target) = packages[idx].targets.get_mut(&src_target) {
-                target.dependencies.push(dep_target.clone());
-                target.product_packages.insert(dep_target, identity);
-            }
+    for package in &mut packages {
+        if let Some(origin) = package.xcode.as_mut() {
+            apply_test_plans(
+                origin,
+                &mut package.manifest_paths,
+                &test_plans,
+                &mut diagnostics,
+            );
         }
+        package.manifest_paths.sort();
+        package.manifest_paths.dedup();
     }
+
+    attach_cross_project_deps(&mut packages, &seen_projects, cross_deps);
 
     diagnostics.sort();
     diagnostics.dedup();
@@ -190,3 +187,5 @@ struct XcodeContainerMeta {
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod tests_edge_cases;

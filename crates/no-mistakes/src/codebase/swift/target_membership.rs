@@ -8,7 +8,12 @@ impl SwiftTargetFacts {
             .filter_map(|root| {
                 let relative = file.strip_prefix(root).ok()?;
                 let matches = |path: &PathBuf| relative.starts_with(path);
-                if self.exclude.iter().any(matches) {
+                if self.exclude.iter().any(matches)
+                    || self
+                        .root_excludes
+                        .get(root)
+                        .is_some_and(|paths| paths.iter().any(matches))
+                {
                     return None;
                 }
                 let depth = root.components().count();
@@ -45,6 +50,18 @@ pub(super) fn target_index(
     }
     for file in swift_files.iter().take_while(|_| check_timeout().is_ok()) {
         if index.contains_key(file) {
+            for target in packages
+                .iter_mut()
+                .flat_map(|package| package.targets.values_mut())
+                .filter(|target| !target.guessed_root && target.membership(file).is_some())
+            {
+                if !target.members.contains(file) {
+                    target.members.push(file.clone());
+                }
+                if let Some((_, is_test)) = index.get_mut(file) {
+                    *is_test |= target.is_test;
+                }
+            }
             continue;
         }
         let mut owners = Vec::new();

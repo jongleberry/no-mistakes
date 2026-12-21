@@ -32,3 +32,29 @@ fn only_the_redirected_executor_loses_transaction_identity() {
         find("/* changed */").bound_parameters
     );
 }
+
+#[test]
+fn macro_inputs() {
+    let root = rule_fixture_root("postgres-conflict-ordering").join("macro-inputs");
+    let read = |name: &str| calls(&std::fs::read_to_string(root.join(name)).unwrap()).unwrap();
+    let expressions = read("expressions.rs");
+    assert_eq!(expressions.len(), 4);
+    assert!(expressions[0]
+        .sql_text
+        .as_deref()
+        .unwrap()
+        .contains("ON CONFLICT"));
+    for (call, sql) in expressions[1..]
+        .iter()
+        .zip(["SELECT 2", "SELECT 3", "SELECT 4"])
+    {
+        assert_eq!(call.sql_text.as_deref(), Some(sql));
+    }
+    let opaque = read("opaque.rs");
+    assert_eq!(opaque.len(), 2);
+    for (call, line) in opaque.iter().zip([3, 4]) {
+        assert_eq!(call.line, line);
+        assert_eq!(call.callee, "query");
+        assert!(call.sql_text.is_none());
+    }
+}

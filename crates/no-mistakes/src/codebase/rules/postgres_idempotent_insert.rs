@@ -80,6 +80,7 @@ fn check_with_files_sources_and_optional_facts(
                 let view = facts.for_sql_application(index, rule.name.as_deref());
                 scan::prepared(
                     root,
+                    config.requested_rule_analysis(rule)?.effort != crate::config::v2::Effort::Low,
                     &compiled,
                     &files,
                     sources,

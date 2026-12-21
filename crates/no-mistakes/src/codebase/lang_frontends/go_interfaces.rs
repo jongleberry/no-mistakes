@@ -1,7 +1,9 @@
 #[path = "go_interface_matches.rs"]
 mod matching;
 pub(crate) use matching::matches;
-use std::collections::BTreeSet;
+#[path = "go_aliases.rs"]
+mod aliases;
+pub(crate) use aliases::normalize;
 
 use tree_sitter::{Node, Tree};
 
@@ -10,9 +12,9 @@ pub(crate) struct Types {
     package: String,
     concrete: Vec<String>,
     pub(crate) unsupported_interfaces: Vec<String>,
-    interfaces: Vec<Vec<Method>>,
+    interfaces: Vec<(String, Vec<Method>)>,
     methods: Vec<(String, Method)>,
-    shadowed: BTreeSet<String>,
+    bindings: Vec<(String, Option<String>)>,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd)]
@@ -61,7 +63,7 @@ fn primitive(name: &str) -> bool {
 fn types(node: Node<'_>, source: &str) -> Option<Vec<String>> {
     if node.kind() == "type_identifier" {
         let name = text(node, source);
-        return primitive(name).then(|| vec![name.to_owned()]);
+        return Some(vec![name.to_owned()]);
     }
     if node.kind() != "parameter_list" {
         return None;
@@ -73,7 +75,7 @@ fn types(node: Node<'_>, source: &str) -> Option<Vec<String>> {
         }
         let ty = param.child_by_field_name("type")?;
         let name = text(ty, source);
-        if !primitive(name) {
+        if ty.kind() != "type_identifier" {
             return None;
         }
         let count = param
@@ -126,28 +128,33 @@ pub(crate) fn extract(tree: &Tree, source: &str) -> Option<Types> {
             "type_declaration" => {
                 for spec in children(node) {
                     let name = text(spec.child_by_field_name("name")?, source);
-                    if primitive(name) {
-                        facts.shadowed.insert(name.into());
+                    let ty = spec.child_by_field_name("type")?;
+                    let generic = spec.child_by_field_name("type_parameters").is_some();
+                    let alias = spec.kind() == "type_alias";
+                    if alias || primitive(name) {
+                        let target = (alias && !generic && ty.kind() == "type_identifier")
+                            .then(|| text(ty, source).to_owned());
+                        facts.bindings.push((name.into(), target));
                     }
-                    if spec.kind() != "type_spec"
-                        || spec.child_by_field_name("type_parameters").is_some()
-                    {
+                    if generic || alias {
                         continue;
                     }
-                    let ty = spec.child_by_field_name("type")?;
                     match ty.kind() {
                         "interface_type" => {
                             let methods = children(ty)
                                 .into_iter()
                                 .map(|n| method(n, source))
                                 .collect::<Option<Vec<_>>>();
+                            let detail = format!(
+                                "could not analyze requirements of Go interface {name} at line {}",
+                                spec.start_position().row + 1
+                            );
                             match methods {
-                                Some(set) if !set.is_empty() => facts.interfaces.push(set),
+                                Some(set) if !set.is_empty() => {
+                                    facts.interfaces.push((detail, set));
+                                }
                                 Some(_) => {}
-                                None => facts.unsupported_interfaces.push(format!(
-                                    "could not analyze requirements of Go interface {name} at line {}",
-                                    spec.start_position().row + 1
-                                )),
+                                None => facts.unsupported_interfaces.push(detail),
                             }
                         }
                         "struct_type" | "type_identifier" | "slice_type" | "array_type"

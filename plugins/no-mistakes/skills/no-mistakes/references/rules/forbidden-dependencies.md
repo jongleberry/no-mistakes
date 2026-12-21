@@ -50,9 +50,13 @@ File globs match paths relative to the invocation root, using `/` separators.
 They support `*`, `**`, `?`, character classes such as `[ab]`, and brace
 alternatives such as `{ts,tsx,mts}`. Matching is case-sensitive; `*` can span
 path separators, as in the existing `forbiddenFiles` matcher. Prefer `**` when
-expressing recursive directory policies explicitly. Patterns do not resolve
-import specifiers: the shared resolver resolves imports first, and the rule
-matches their canonical graph file paths.
+expressing recursive directory policies explicitly. NuGet `PackageReference`
+module nodes reached via `dotnet-project` match `forbiddenModules`
+case-insensitively to follow NuGet package identity (reporting the original
+`PackageReference` spelling in `target` and `Reproduce:` commands). Other
+module ecosystems and `forbiddenFiles` remain case-sensitive. Patterns do not
+resolve import specifiers: the shared resolver resolves imports first, and the
+rule matches their canonical graph file paths.
 
 Root patterns expand only over the request's discovered graph files; they do
 not walk the filesystem or widen the configured project/include scope. Literal

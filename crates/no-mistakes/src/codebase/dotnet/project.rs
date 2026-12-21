@@ -120,7 +120,7 @@ pub(in crate::codebase::dotnet) fn msbuild_command(project_path: &Path, program:
     command
         .args(["msbuild", "-nodeReuse:false"])
         .arg(project_path)
-        .arg("-getProperty:AssemblyName,RootNamespace,IsTestProject,TargetFramework,TargetFrameworks,DefineConstants,ImplicitUsings,ImportDirectoryBuildProps,ImportDirectoryBuildTargets")
+        .arg("-getProperty:AssemblyName,RootNamespace,IsTestProject,TargetFramework,TargetFrameworks,DefineConstants,ImplicitUsings,ImportDirectoryBuildProps,ImportDirectoryBuildTargets,DirectoryBuildPropsPath,DirectoryBuildTargetsPath,_DirectoryBuildPropsBasePath,_DirectoryBuildPropsFile,_DirectoryBuildTargetsBasePath,_DirectoryBuildTargetsFile")
         .arg("-getItem:Compile,ProjectReference,PackageReference,GlobalPackageReference,Using")
         .env("MSBUILDDISABLENODEREUSE", "1")
         .current_dir(project_path.parent().unwrap_or(Path::new(".")));
@@ -170,7 +170,7 @@ pub(in crate::codebase::dotnet) fn parse_msbuild_json(
     facts.project_references = item_paths(items, "ProjectReference", project_dir);
     facts.package_references = usings::evaluated_package_references(items);
     facts.usings = usings::evaluated_usings(items);
-    usings::apply_import_flags(properties, &mut facts);
+    usings::apply_import_flags(properties, project_dir, &mut facts);
     Some(facts)
 }
 

@@ -61,6 +61,7 @@ pub(super) fn generate_configured_plan_with_prepared(
         }) {
             let mut plan = fallback_plan(root, &all_tests, request);
             plan.warnings.extend(vitest_setup_warnings);
+            plan.warnings.extend(dependency_triggers.warnings);
             attach_targets(&mut plan, root, fallback_tests);
             plan.warnings.extend(prepared.tsconfig_warnings());
             return Ok(Ok(plan));
@@ -119,6 +120,7 @@ pub(super) fn generate_configured_plan_with_prepared(
             push_resource_diagnostics(graph, root, changed, &mut warnings, &mut warnings_seen);
         }
         warnings.extend(vitest_setup_warnings);
+        warnings.extend(dependency_triggers.warnings);
         let warnings_seen: HashSet<WarningKey> = warnings.iter().map(warning_key).collect();
         let native_traceable_used = HashSet::new();
         let native_dependency_candidates = native_dependency_candidates(

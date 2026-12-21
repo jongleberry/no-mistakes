@@ -312,6 +312,8 @@ The rule is disabled by default in both presets.
   check }`) work, a local binding that shadows the import does not count, and
   any helper not listed stays untrusted. The rule never opens the helper file.
   Example: `["error", { "expectSources": ["../helpers/test.mts"] }]`.
+- Enabling the rule already reports `expect(result.id).toBe(result.id)` under
+  `same-value` for a Vitest import. No `expectSources` entry is needed.
 - `same-value` also reports `expect(row[key]).toBe(row[key])` when `key` is a
   `const` bound to a value (not `let`, a bare `declare`, or reassigned), and
   identical comparisons such as `expect(count > 0).toBe(count > 0)`. Calls,

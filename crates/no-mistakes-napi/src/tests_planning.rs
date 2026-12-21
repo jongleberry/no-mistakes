@@ -8,6 +8,7 @@ include!("tests_planning/changes_report.rs");
 include!("tests_planning/direct_test_owner.rs");
 include!("tests_planning/direct_import_limit.rs");
 include!("tests_planning/target_scoped_triggers.rs");
+include!("tests_planning/task_inputs.rs");
 include!("tests_planning/unresolved_config.rs");
 include!("tests_planning/plan_scope.rs");
 include!("tests_planning/vitest_barrel.rs");

@@ -168,6 +168,7 @@ fn named_trigger_coverage_uses_targets_or_the_trigger_name() {
         .push(NamedFullSuiteTrigger {
             name: "postgres-resources".to_string(),
             paths: vec!["src/**".to_string(), "!./src/generated/**".to_string()],
+            task_inputs: Vec::new(),
             targets: vec!["backend".to_string()],
             superseded_by_changes: false,
             include_changed_tests: None,
@@ -180,6 +181,7 @@ fn named_trigger_coverage_uses_targets_or_the_trigger_name() {
         .push(NamedFullSuiteTrigger {
             name: "root-config".to_string(),
             paths: vec!["package.json".to_string()],
+            task_inputs: Vec::new(),
             targets: Vec::new(),
             superseded_by_changes: false,
             include_changed_tests: None,

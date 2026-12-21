@@ -1,0 +1,7 @@
+{
+  "tasks": {
+    "lint": {
+      "inputs": ["$TURBO_UNKNOWN_TOKEN$", "src/**"]
+    }
+  }
+}

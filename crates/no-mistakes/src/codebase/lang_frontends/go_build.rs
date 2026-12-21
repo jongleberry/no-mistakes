@@ -50,6 +50,7 @@ pub(crate) fn collect(
     let mut facts = super::super::facts::collect_files_parallel(files, |path| {
         parse_go_file(path, &roots, modules, &manifests, sources)
     });
+    super::super::go_interfaces::normalize(&mut facts);
     if !failures.is_empty() {
         let files: Vec<_> = failures
             .iter()

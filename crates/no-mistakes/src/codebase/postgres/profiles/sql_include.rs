@@ -170,7 +170,7 @@ pub(in crate::codebase::postgres) fn has_query_input(
     if !profile.selects_executors() && options.trusted_sql_tags.is_empty() {
         return Ok(false);
     }
-    let non_ts = config.effective_rule_analysis(rule)?.effort != crate::config::v2::Effort::Low
+    let non_ts = super::non_ts_effort(config, rule)?
         && (super::scans::supports_non_ts(id)
             || no_mistakes_postgres_engine::profiles::admits_sqlx_rule(id, &profile));
     Ok(selected.iter().any(|path| {

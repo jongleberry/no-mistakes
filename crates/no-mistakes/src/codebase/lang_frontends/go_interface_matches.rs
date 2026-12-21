@@ -1,5 +1,5 @@
 use super::super::facts::LangFactMap;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::path::Path;
 
 // A file depends on the contract if T or *T satisfies it. The method set of
@@ -8,7 +8,6 @@ pub(crate) fn matches(facts: &LangFactMap, mut emit: impl FnMut(&Path, &Path)) {
     let mut declarations = BTreeMap::new();
     let mut methods = BTreeMap::<_, BTreeMap<_, _>>::new();
     let mut contracts = BTreeMap::<_, Vec<_>>::new();
-    let mut shadowed = BTreeSet::new();
     for file in facts.files.values() {
         let Some(types) = &file.go_types else {
             continue;
@@ -22,7 +21,6 @@ pub(crate) fn matches(facts: &LangFactMap, mut emit: impl FnMut(&Path, &Path)) {
             continue;
         }
         let package = (file.path.parent(), &types.package);
-        shadowed.extend(types.shadowed.iter().map(|name| (package, name)));
         for name in &types.concrete {
             declarations.insert((package, name), &file.path);
         }
@@ -32,11 +30,11 @@ pub(crate) fn matches(facts: &LangFactMap, mut emit: impl FnMut(&Path, &Path)) {
                 .or_default()
                 .insert(sig, &file.path);
         }
-        for set in &types.interfaces {
+        for (_, set) in &types.interfaces {
             contracts
                 .entry(&set[0])
                 .or_default()
-                .push((set, &file.path, package));
+                .push((set, &file.path));
         }
     }
     for (key, set) in methods {
@@ -47,13 +45,8 @@ pub(crate) fn matches(facts: &LangFactMap, mut emit: impl FnMut(&Path, &Path)) {
             let Some(candidates) = contracts.get(sig) else {
                 continue;
             };
-            for (required, target, package) in candidates {
-                if required.iter().all(|m| {
-                    set.contains_key(m)
-                        && !m.parameters.iter().chain(&m.results).any(|ty| {
-                            shadowed.contains(&(key.0, ty)) || shadowed.contains(&(*package, ty))
-                        })
-                }) {
+            for (required, target) in candidates {
+                if required.iter().all(|m| set.contains_key(m)) {
                     emit(owner, target);
                     for m in *required {
                         emit(set[m], target);

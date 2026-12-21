@@ -23,6 +23,7 @@ testPlan:
         NamedFullSuiteTrigger {
             name: "postgres-resources".to_string(),
             paths: vec!["db/**/*.sql".to_string()],
+            task_inputs: Vec::new(),
             targets: vec!["backend".to_string()],
             superseded_by_changes: false,
             include_changed_tests: Some(true),

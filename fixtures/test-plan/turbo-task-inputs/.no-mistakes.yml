@@ -1,0 +1,39 @@
+tests:
+  vitest:
+    configs: vitest.config.mts
+testPlan:
+  vitest:
+    fullSuiteTriggers:
+      - name: alpha-turbo-test
+        taskInputs:
+          - turbo:
+              config: turbo.json
+              task: test
+              package: alpha
+              projectRoot: apps/alpha
+        targets:
+          - alpha
+      - name: beta-turbo-test
+        taskInputs:
+          - turbo:
+              config: turbo.json
+              task: test
+              package: beta
+              projectRoot: apps/beta
+        targets:
+          - beta
+    environments:
+      pre-push:
+        globalConfigFallback: false
+checks:
+  commands:
+    - name: alpha-lint
+      command: ["pnpm", "--filter", "alpha", "lint"]
+      fileArgs: none
+      taskInputs:
+        - turbo:
+            config: turbo.json
+            task: lint
+            package: alpha
+            projectRoot: apps/alpha
+            packageConfig: apps/alpha/turbo.json

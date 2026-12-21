@@ -115,6 +115,12 @@ function allowed(context, node, rule) {
   return origin?.source === rule.source && origin.name === rule.imported;
 }
 
+function readKey(context, node) {
+  const property = unwrap(node.property ?? node.key);
+  if (node.computed && property.type === "TemplateLiteral") return staticValue(property);
+  return key(context, node);
+}
+
 function writeOnly(node) {
   let target = node;
   while (
@@ -145,13 +151,16 @@ module.exports = policy(
     const exceptions = (options.allowCalls ?? []).filter((rule) => inFile(context, rule.file));
     return {
       MemberExpression(node) {
-        const name = key(context, node);
+        const name = readKey(context, node);
         if (!options.members.includes(name) || writeOnly(node)) return;
         if (!exceptions.some((rule) => rule.member === name && allowed(context, node, rule)))
           report(node);
       },
       Property(node) {
-        if (node.parent.type === "ObjectPattern" && options.members.includes(key(context, node)))
+        if (
+          node.parent.type === "ObjectPattern" &&
+          options.members.includes(readKey(context, node))
+        )
           report(node);
       },
     };

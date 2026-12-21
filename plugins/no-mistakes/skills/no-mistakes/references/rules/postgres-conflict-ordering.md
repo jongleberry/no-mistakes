@@ -1,5 +1,7 @@
 # `postgres-conflict-ordering`
 
+For Rust at max effort, set `importSpecifier: sqlx`, list SQLx functions in `executorNames`, and select Rust paths with `include` and `exclude`.
+
 Numeric constants in parameterized SQL tags remain value binds, including
 inside `LIMIT` and table-valued function arguments such as `generate_series`.
 They do not make a reconstructed statement opaque. Conflict checks and

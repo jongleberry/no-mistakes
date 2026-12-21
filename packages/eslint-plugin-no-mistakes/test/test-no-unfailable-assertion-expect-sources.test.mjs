@@ -36,6 +36,7 @@ it("trusts only configured expect sources and detects stable indexed reads", asy
     ["invalid.test.ts", undefined, []],
     ["invalid.test.ts", options, [6, 7, 8]],
     ["valid.test.ts", options, []],
+    ["repeated.test.ts", undefined, [2, 3]],
     ["indexed.test.ts", undefined, [15, 16, 17, 18, 19]],
   ].map(([name, config, lines]) => {
     expect(run(name, config), `${name} ${JSON.stringify(config)}`).toEqual(lines);
@@ -44,15 +45,29 @@ it("trusts only configured expect sources and detects stable indexed reads", asy
   await expect(snapshotDocument(rows)).toMatchFileSnapshot(`snapshots/${rule}-expect-sources.snap`);
 });
 
-it("reports the same trusted-source findings through Oxlint", () => {
+it("reports the same trusted-source and repeated read findings through Oxlint", () => {
   const result = spawnSync(
     process.execPath,
-    [oxlintBin, "--format", "json", "--no-ignore", "invalid.test.ts", "valid.test.ts"],
+    [
+      oxlintBin,
+      "--format",
+      "json",
+      "--no-ignore",
+      "invalid.test.ts",
+      "valid.test.ts",
+      "repeated.test.ts",
+    ],
     { cwd: dir, encoding: "utf8", timeout: 15_000 },
   );
   expect(result.error, result.stderr).toBeUndefined();
   const lines = oxlintFindings(JSON.parse(result.stdout).diagnostics).map(
     ({ file, line }) => `${file.split("/").pop()}:${line}`,
   );
-  expect(lines).toEqual(["invalid.test.ts:6", "invalid.test.ts:7", "invalid.test.ts:8"]);
+  expect(lines).toEqual([
+    "invalid.test.ts:6",
+    "invalid.test.ts:7",
+    "invalid.test.ts:8",
+    "repeated.test.ts:2",
+    "repeated.test.ts:3",
+  ]);
 });

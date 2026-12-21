@@ -253,6 +253,36 @@ testPlan:
         includeChangedTests: true
 ```
 
+Named triggers can also specify opt-in `taskInputs` (with or without `paths`)
+to map Turborepo (`turbo.json`) or Nx (`nx.json`, `project.json`) task inputs
+to explicit runner `targets`:
+
+```yaml
+testPlan:
+  vitest:
+    fullSuiteTriggers:
+      - name: web-turbo-test
+        taskInputs:
+          - turbo:
+              config: turbo.json
+              task: test
+              package: web
+              projectRoot: apps/web
+        targets: [web]
+      - name: api-nx-test
+        taskInputs:
+          - nx:
+              config: nx.json
+              project: apps/api/project.json
+              target: test
+        targets: [api]
+```
+
+When `taskInputs` is omitted, no Turbo or Nx files are read. Missing or
+malformed config files, missing tasks/targets, cyclic `namedInputs`, and
+unsupported input entries emit `task-input-unanalyzable` warnings in the plan
+report instead of being skipped silently.
+
 ## Project-keyed triggers (deprecated)
 
 `fullSuiteTriggers.projects` accepts legacy broad triggers and target-scoped

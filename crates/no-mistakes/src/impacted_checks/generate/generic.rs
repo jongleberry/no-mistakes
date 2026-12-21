@@ -1,27 +1,66 @@
 use super::super::CheckCommand;
 use super::entrypoints::EntrypointReachability;
+use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::schema::NoMistakesConfig;
 use crate::tests::prepared_plan::PreparedTestPlanRequest;
+use crate::tests::task_inputs::{CompiledTaskInputs, TaskInputView};
 use crate::tests::Warning;
 use anyhow::Result;
 use globset::GlobSet;
 use std::collections::BTreeSet;
+use std::path::Path;
 
 pub(in crate::tests::impacted_checks) fn generic_checks(
+    task_input_context: Option<(&Path, &SourceStore)>,
     config: &NoMistakesConfig,
     changed_files: &[String],
     missing: &BTreeSet<String>,
     skip_always: bool,
     request: Option<&PreparedTestPlanRequest>,
-) -> Result<Vec<CheckCommand>> {
+) -> Result<(Vec<CheckCommand>, Vec<Warning>)> {
+    let mut warnings = Vec::new();
+    let compiled_task_inputs: Vec<Option<CompiledTaskInputs>> = match task_input_context {
+        Some((root, sources))
+            if !changed_files.is_empty()
+                && config
+                    .checks
+                    .commands
+                    .iter()
+                    .any(|def| !def.task_inputs.is_empty()) =>
+        {
+            let cache = TaskInputView::new(root, sources);
+            config
+                .checks
+                .commands
+                .iter()
+                .map(|def| {
+                    if def.task_inputs.is_empty() || (skip_always && def.always) {
+                        return None;
+                    }
+                    let compiled = cache.compile(&def.task_inputs);
+                    warnings.extend(compiled.warnings().iter().cloned());
+                    Some(compiled)
+                })
+                .collect()
+        }
+        _ => Vec::new(),
+    };
+
     let mut reachability = EntrypointReachability::new(request, missing);
-    no_mistakes_impacted_checks::generic_checks(
+    let checks = no_mistakes_impacted_checks::generic_checks_with_task_inputs(
         &config.checks.commands,
         changed_files,
         missing,
         skip_always,
         |file, set| reachability.matches_entrypoint(file, set),
-    )
+        |index, file| {
+            Ok(compiled_task_inputs
+                .get(index)
+                .and_then(Option::as_ref)
+                .is_some_and(|compiled| compiled.matches(file)))
+        },
+    )?;
+    Ok((checks, warnings))
 }
 
 pub(in crate::tests::impacted_checks) fn merge_generic_checks(

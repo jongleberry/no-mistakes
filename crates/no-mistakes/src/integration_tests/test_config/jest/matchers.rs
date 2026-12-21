@@ -22,7 +22,7 @@ impl JestPatterns {
                     line: 1,
                     property: property.into(),
                     expression: pattern.into(),
-                })
+                });
             })
             .ok()
     }

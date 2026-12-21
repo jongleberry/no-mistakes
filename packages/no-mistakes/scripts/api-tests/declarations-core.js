@@ -201,12 +201,3 @@ test("query annotation configuration exposes the unknown SQL policy", () => {
     /export \* from "\.\/postgres-query-annotation-types";/,
   );
 });
-
-test("setup edge details preserve Jest declaration names", () => {
-  const declarations = readFileSync(join(packageRoot, "test-impact-types.d.ts"), "utf8");
-  assert.ok(
-    declarations.includes(
-      'field: "setupFiles" | "setupFilesAfterEnv" | "globalSetup" | "globalTeardown";',
-    ),
-  );
-});

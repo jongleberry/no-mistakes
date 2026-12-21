@@ -1410,3 +1410,12 @@ test("dynamodb-access-safety and analyzeDynamodb export named declarations", () 
     assert.ok(budgetsTypes.includes(`${field}: string | null;`));
   }
 });
+
+test("setup edge details preserve Jest declaration names", () => {
+  const declarations = readFileSync(join(packageRoot, "test-impact-types.d.ts"), "utf8");
+  assert.ok(
+    declarations.includes(
+      'field: "setupFiles" | "setupFilesAfterEnv" | "globalSetup" | "globalTeardown";',
+    ),
+  );
+});

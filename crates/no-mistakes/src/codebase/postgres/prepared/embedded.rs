@@ -9,7 +9,7 @@ mod demand;
 mod errors;
 mod non_ts;
 use errors::preparation_error;
-use non_ts::{prepare_file, NonTsCallCache, NonTsInput};
+use non_ts::{is_non_ts_extension, prepare_file, NonTsCallCache, NonTsInput};
 
 pub(super) fn collect(
     root: &Path,
@@ -27,7 +27,7 @@ pub(super) fn collect(
     for path in files {
         let typescript = crate::codebase::dependencies::extract::is_indexable(path);
         let extension = path.extension().and_then(|extension| extension.to_str());
-        if !typescript && !matches!(extension, Some("rs" | "py")) {
+        if !typescript && !is_non_ts_extension(extension) {
             continue;
         }
         let source = std::cell::LazyCell::new(|| sources.read_source_path(path));

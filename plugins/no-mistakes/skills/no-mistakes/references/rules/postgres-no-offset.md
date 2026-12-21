@@ -32,7 +32,9 @@ files retain their existing checks. See the
 
 Applies to PostgreSQL files, configured TypeScript and JavaScript executors,
 [configured Rust SQLx functions](../docs/configuration/rules.md#rust-sqlx-executors),
-and [configured Python executors](../docs/configuration/rules.md#python-psycopg-executors).
+[configured Python executors](../docs/configuration/rules.md#python-psycopg-executors),
+[configured C# Npgsql executors](../docs/configuration/rules.md#c-npgsql-executors),
+and [configured Swift PostgresNIO executors](../docs/configuration/rules.md#swift-postgresnio-executors).
 
 Scalar holes in parameterized tags remain value binds in every expression
 position, including imported constants in `SELECT` and `CASE`. They retain

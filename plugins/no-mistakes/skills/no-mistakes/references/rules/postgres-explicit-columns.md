@@ -8,7 +8,9 @@ inputs follow `unanalyzable`.
 
 Applies to PostgreSQL files, configured TypeScript and JavaScript executors,
 [configured Rust SQLx functions](../docs/configuration/rules.md#rust-sqlx-executors),
-and [configured Python executors](../docs/configuration/rules.md#python-psycopg-executors).
+[configured Python executors](../docs/configuration/rules.md#python-psycopg-executors),
+[configured C# Npgsql executors](../docs/configuration/rules.md#c-npgsql-executors),
+and [configured Swift PostgresNIO executors](../docs/configuration/rules.md#swift-postgresnio-executors).
 
 `executorNames` replaces the default `[query, read, write]` list; it does not
 extend it. Use `extraExecutorNames: [readPool, writePool]` to keep the defaults

@@ -1,5 +1,6 @@
 use super::rust_aliases::{ModuleUseIndex, TestPathResolution};
 use super::rust_mod_files::{RustModuleFacts, RustModuleFactsLoader};
+use super::rust_mod_paths::RustModuleRootKind;
 use super::{make_finding, AllowKind};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::Path;
@@ -48,16 +49,23 @@ pub(super) fn scan(
 ) -> Result<Vec<(AllowKind, RuleFinding)>, String> {
     let facts =
         parse_file_facts(source).map_err(|err| format!("failed to parse Rust file: {err}"))?;
-    scan_facts(display, path, &facts, &mut |_| None)
+    scan_facts(
+        display,
+        path,
+        &facts,
+        RustModuleRootKind::Standalone,
+        &mut |_| None,
+    )
 }
 
 pub(super) fn scan_facts(
     display: &str,
     path: &Path,
     facts: &RustFileFacts,
+    root_kind: RustModuleRootKind,
     load_facts: RustModuleFactsLoader<'_>,
 ) -> Result<Vec<(AllowKind, RuleFinding)>, String> {
-    let index = ModuleUseIndex::build(path, &facts.module, load_facts)?;
+    let index = ModuleUseIndex::build(path, &facts.module, root_kind, load_facts)?;
     let mut out = Vec::new();
     for func in &facts.functions {
         let mut is_test = false;
@@ -166,21 +174,18 @@ fn is_always_false_cfg(attr: &Attribute) -> bool {
     let Ok(list) = attr.meta.require_list() else {
         return false;
     };
-    let text: String = list
-        .tokens
-        .to_string()
-        .chars()
-        .filter(|c| !c.is_whitespace())
-        .collect();
-    matches!(text.as_str(), "any()" | "false")
+    let s = list.tokens.to_string();
+    matches!(
+        s.replace(char::is_whitespace, "").as_str(),
+        "any()" | "false"
+    )
 }
 
 fn cfg_attr_has_ignore(attr: &Attribute) -> bool {
     let Ok(list) = attr.meta.require_list() else {
         return false;
     };
-    let text = list.tokens.to_string();
-    text.split(',').skip(1).any(|part| {
+    list.tokens.to_string().split(',').skip(1).any(|part| {
         let trimmed = part.trim();
         trimmed == "ignore" || trimmed.starts_with("ignore ") || trimmed.starts_with("ignore=")
     })

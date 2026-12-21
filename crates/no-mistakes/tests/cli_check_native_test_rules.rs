@@ -81,3 +81,15 @@ fn test_no_skips_module_paths_check_json_snapshot() {
         &[("default", root.clone(), root.join(".no-mistakes.yml"))],
     );
 }
+
+#[test]
+fn test_no_skips_cargo_targets_check_json_snapshot() {
+    let root = rules_path("test-no-skips", "cargo-targets", "");
+    assert_saved_fixture(
+        "test_no_skips_cargo_targets",
+        &[
+            ("default", root.clone(), root.join(".no-mistakes.yml")),
+            ("partial", root.clone(), root.join("partial.yml")),
+        ],
+    );
+}

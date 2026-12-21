@@ -96,11 +96,30 @@ async fn counter_named_shadows_glob() {}
 #[ignore]
 async fn counter_glob_cycle_terminates() {}
 
-use external_unknown::*;
+mod aliased_tokio_glob {
+    use tokio as tk;
+    pub use tk::*;
+}
 
-#[external_attr]
+#[aliased_tokio_glob::test]
 #[ignore]
-fn counter_external_unknown_glob() {}
+async fn ignored_aliased_tokio_glob() {}
+
+#[aliased_tokio_glob::main]
+#[ignore]
+async fn counter_aliased_tokio_glob_main() {}
+
+mod inner_super_glob {
+    pub use tokio::test as super_t;
+
+    pub mod nested {
+        use super::*;
+
+        #[super_t]
+        #[ignore]
+        async fn ignored_super_glob() {}
+    }
+}
 
 mod shared_alias_modules {
     pub mod first {
@@ -133,4 +152,22 @@ mod binding_cycle {
     #[a]
     #[ignore]
     fn counter_binding_cycle_terminates() {}
+}
+
+mod via_glob_mod_source {
+    pub mod sub {
+        pub use tokio::test as nested_glob_t;
+    }
+}
+
+mod via_glob_mod {
+    pub use super::via_glob_mod_source::*;
+}
+
+mod via_glob_mod_caller {
+    use super::via_glob_mod::sub::*;
+
+    #[nested_glob_t]
+    #[ignore]
+    async fn ignored_via_glob_imported_submodule() {}
 }

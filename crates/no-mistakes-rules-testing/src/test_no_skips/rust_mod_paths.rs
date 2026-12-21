@@ -1,23 +1,18 @@
 use super::rust_mod_files::ExternalModDecl;
 use std::path::{Path, PathBuf};
 
-pub(super) fn is_root_dir_file(path: &Path) -> bool {
-    matches!(
-        path.file_stem().and_then(|s| s.to_str()),
-        Some("mod" | "lib" | "main")
-    ) || matches!(
-        path.parent()
-            .and_then(|dir| dir.file_name())
-            .and_then(|name| name.to_str()),
-        Some("tests" | "examples" | "benches" | "bin")
-    )
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RustModuleRootKind {
+    TargetRoot,
+    Submodule,
+    Standalone,
 }
 
 pub(super) fn candidate_paths(
     current_file: &Path,
     inline_mod_trail: &[String],
     module: &ExternalModDecl,
-    is_root_file: bool,
+    allow_root_fallback: bool,
     is_dir_root_file: bool,
 ) -> Vec<(PathBuf, bool)> {
     let Some(dir) = current_file.parent() else {
@@ -30,7 +25,7 @@ pub(super) fn candidate_paths(
             stem,
             inline_mod_trail,
             explicit,
-            is_root_file,
+            allow_root_fallback,
             is_dir_root_file,
         );
     }
@@ -39,7 +34,7 @@ pub(super) fn candidate_paths(
         stem,
         inline_mod_trail,
         &module.ident,
-        is_root_file,
+        allow_root_fallback,
         is_dir_root_file,
     )
 }
@@ -49,7 +44,7 @@ fn explicit_candidates(
     stem: Option<&str>,
     inline_mod_trail: &[String],
     explicit: &str,
-    is_root_file: bool,
+    allow_root_fallback: bool,
     is_dir_root_file: bool,
 ) -> Vec<(PathBuf, bool)> {
     if inline_mod_trail.is_empty() || is_dir_root_file {
@@ -65,7 +60,7 @@ fn explicit_candidates(
             true,
         ));
     }
-    if is_root_file {
+    if allow_root_fallback {
         candidates.push((
             push_trail(dir.to_path_buf(), inline_mod_trail).join(explicit),
             true,
@@ -79,7 +74,7 @@ fn implicit_candidates(
     stem: Option<&str>,
     inline_mod_trail: &[String],
     name: &str,
-    is_root_file: bool,
+    allow_root_fallback: bool,
     is_dir_root_file: bool,
 ) -> Vec<(PathBuf, bool)> {
     let mut bases = Vec::new();
@@ -88,7 +83,7 @@ fn implicit_candidates(
             bases.push(push_trail(dir.join(stem), inline_mod_trail));
         }
     }
-    if is_dir_root_file || is_root_file {
+    if is_dir_root_file || allow_root_fallback {
         bases.push(push_trail(dir.to_path_buf(), inline_mod_trail));
     }
     let mut candidates = Vec::new();

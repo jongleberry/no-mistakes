@@ -52,6 +52,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "ignore"
         },
         {
+          "file": "src/glob_external_counter.rs",
+          "line": 12,
+          "message": "Rust test `real_test_with_external_glob` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "src/glob_external_counter.rs",
+          "line": 16,
+          "message": "Rust test `real_tokio_test_with_external_glob` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
           "file": "src/glob_missing_counter.rs",
           "line": 11,
           "message": "Rust test `real_test_with_missing_glob` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
@@ -61,8 +77,32 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/globs.rs",
-          "line": 121,
+          "line": 105,
+          "message": "Rust test `ignored_aliased_tokio_glob` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "src/globs.rs",
+          "line": 119,
+          "message": "Rust test `ignored_super_glob` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "src/globs.rs",
+          "line": 140,
           "message": "Rust test `ignored_second_glob_shared_alias` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "src/globs.rs",
+          "line": 171,
+          "message": "Rust test `ignored_via_glob_imported_submodule` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
           "rule": "test-no-skips",
           "sourceLine": "#[ignore]",
           "target": "ignore"
@@ -156,6 +196,21 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "consumer": "test-no-skips",
+          "file": "src/glob_external.rs",
+          "message": "cannot resolve Rust test attribute through external glob `external_unknown::*`. Repair this file so test-no-skips can check it."
+        },
+        {
+          "consumer": "test-no-skips",
+          "file": "src/glob_external_forwarded.rs",
+          "message": "cannot resolve Rust test attribute through external glob `external_unknown::sub::*`. Repair this file so test-no-skips can check it."
+        },
+        {
+          "consumer": "test-no-skips",
+          "file": "src/glob_external_reexport.rs",
+          "message": "cannot resolve Rust test attribute through external glob `external_unknown::prelude::*`. Repair this file so test-no-skips can check it."
+        },
+        {
+          "consumer": "test-no-skips",
           "file": "src/glob_missing.rs",
           "message": "cannot resolve Rust test attribute through missing module `missing_glob_target`. Repair this file so test-no-skips can check it."
         },
@@ -195,8 +250,32 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/globs.rs",
-          "line": 121,
+          "line": 105,
+          "message": "Rust test `ignored_aliased_tokio_glob` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "src/globs.rs",
+          "line": 119,
+          "message": "Rust test `ignored_super_glob` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "src/globs.rs",
+          "line": 140,
           "message": "Rust test `ignored_second_glob_shared_alias` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "src/globs.rs",
+          "line": 171,
+          "message": "Rust test `ignored_via_glob_imported_submodule` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
           "rule": "test-no-skips",
           "sourceLine": "#[ignore]",
           "target": "ignore"

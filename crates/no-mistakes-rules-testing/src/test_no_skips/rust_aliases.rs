@@ -2,7 +2,7 @@ use super::rust_mod_files::{
     load_external_module, normalize_module_path, LoadContext, ModuleScope, RustModuleFacts,
     RustModuleFactsLoader,
 };
-use super::rust_mod_paths::is_root_dir_file;
+use super::rust_mod_paths::RustModuleRootKind;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
@@ -10,6 +10,7 @@ use std::path::{Path, PathBuf};
 pub(super) enum IncompleteResolution {
     UnresolvedModule(String),
     GlobDepthLimit(usize),
+    ExternalGlob(String),
 }
 
 impl IncompleteResolution {
@@ -21,6 +22,9 @@ impl IncompleteResolution {
             Self::GlobDepthLimit(limit) => format!(
                 "cannot resolve Rust test attribute: glob re-export chain exceeds depth limit ({limit})"
             ),
+            Self::ExternalGlob(target) => {
+                format!("cannot resolve Rust test attribute through external glob `{target}::*`")
+            }
         }
     }
 }
@@ -42,6 +46,7 @@ impl ModuleUseIndex {
     pub(super) fn build(
         root_file: &Path,
         root_facts: &RustModuleFacts,
+        root_kind: RustModuleRootKind,
         load_facts: RustModuleFactsLoader<'_>,
     ) -> Result<Self, String> {
         let normalized_root = normalize_module_path(root_file);
@@ -50,8 +55,8 @@ impl ModuleUseIndex {
         let ctx = LoadContext {
             current_file: &normalized_root,
             inline_mod_trail: &[],
-            is_root_file: true,
-            is_dir_root_file: is_root_dir_file(&normalized_root),
+            allow_root_fallback: root_kind == RustModuleRootKind::Standalone,
+            is_dir_root_file: root_kind == RustModuleRootKind::TargetRoot,
         };
         index.collect_module(Vec::new(), &ctx, root_facts, load_facts, &mut active_files)?;
         Ok(index)
@@ -84,7 +89,7 @@ impl ModuleUseIndex {
                 let child_ctx = LoadContext {
                     current_file: &loaded.path,
                     inline_mod_trail: &[],
-                    is_root_file: false,
+                    allow_root_fallback: false,
                     is_dir_root_file: loaded.is_dir_root,
                 };
                 active_files.insert(loaded.path.clone());
@@ -116,5 +121,41 @@ pub(super) fn known_test(segs: &[String]) -> bool {
             | ["actix_rt", "test"]
             | ["rstest"]
             | ["rstest", "rstest"]
+    )
+}
+
+pub(super) fn known_external_glob_prefix(prefix: &[String]) -> bool {
+    let refs: Vec<&str> = prefix.iter().map(String::as_str).collect();
+    matches!(
+        refs.as_slice(),
+        ["core", "prelude", "v1"] | ["tokio"] | ["async_std"] | ["actix_rt"] | ["rstest"]
+    )
+}
+
+pub(super) fn is_builtin_non_test_attr(segs: &[String]) -> bool {
+    matches!(
+        segs,
+        [single]
+            if matches!(
+                single.as_str(),
+                "doc"
+                    | "allow"
+                    | "warn"
+                    | "deny"
+                    | "forbid"
+                    | "expect"
+                    | "inline"
+                    | "cold"
+                    | "must_use"
+                    | "deprecated"
+                    | "track_caller"
+                    | "should_panic"
+                    | "no_mangle"
+                    | "export_name"
+                    | "link_name"
+                    | "link_section"
+                    | "target_feature"
+                    | "automatically_derived"
+            )
     )
 }

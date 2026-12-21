@@ -123,3 +123,80 @@ fn scan_source_handles_single_rust_file() {
         .expect("single-file scan should succeed on Rust module without skips");
     assert!(findings.is_empty(), "{findings:#?}");
 }
+
+#[test]
+fn external_glob_fails_strict_check() {
+    let root = fixture_root("rust-modules");
+    let config = load_v2_config(&root, Some(Path::new("partial.yml"))).expect("load config");
+    let files = load_fixture_files(&root, &["src/glob_external.rs"]);
+    let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&files)));
+    let err = check_prepared(&root, &config, &files, &sources, None, false)
+        .expect_err("strict mode should report unrecognized external glob");
+    assert!(err.to_string().contains("external_unknown::*"), "{err}");
+}
+
+#[test]
+fn cargo_submodule_does_not_fall_back_to_parent_dir_decoy() {
+    let root = fixture_root("cargo-targets");
+    let config = load_v2_config(&root, Some(Path::new("partial.yml"))).expect("load config");
+    let files = load_fixture_files(
+        &root,
+        &[
+            "Cargo.toml",
+            "src/tests/missing_sub.rs",
+            "src/tests/inner/only_in_parent.rs",
+        ],
+    );
+    let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&files)));
+    let err = check_prepared(&root, &config, &files, &sources, None, false)
+        .expect_err("submodule missing its child must fail instead of reading parent decoy");
+    assert!(err.to_string().contains("inner::harness"), "{err}");
+}
+
+#[test]
+fn cargo_target_roots_classifies_auto_targets_relative_to_root() {
+    use crate::codebase::dependencies::graph::rust_test_facts::cargo_target_roots;
+    use no_mistakes_rules_testing::test_no_skips::RustModuleRootKind;
+
+    let root = fixture_root("cargo-targets");
+    let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&[])));
+    let targets = cargo_target_roots(&root, &[], &sources);
+
+    for rel in [
+        "build.rs",
+        "src/lib.rs",
+        "src/main.rs",
+        "src/bin/tool.rs",
+        "src/bin/tool/main.rs",
+        "tests/integration.rs",
+        "tests/integration/main.rs",
+        "examples/demo.rs",
+        "examples/demo/main.rs",
+        "benches/perf.rs",
+        "benches/perf/main.rs",
+        "src/tests/mod.rs",
+    ] {
+        assert_eq!(
+            targets.classify(&root.join(rel)),
+            RustModuleRootKind::TargetRoot,
+            "{rel}"
+        );
+    }
+    for rel in [
+        "src/tests/foo.rs",
+        "src/examples/demo.rs",
+        "src/benches/perf.rs",
+        "src/other/bin/cli.rs",
+        "tests/nested/helper.rs",
+    ] {
+        assert_eq!(
+            targets.classify(&root.join(rel)),
+            RustModuleRootKind::Standalone,
+            "{rel}"
+        );
+    }
+    assert_eq!(
+        targets.classify(Path::new("/outside/tests/foo.rs")),
+        RustModuleRootKind::Standalone
+    );
+}

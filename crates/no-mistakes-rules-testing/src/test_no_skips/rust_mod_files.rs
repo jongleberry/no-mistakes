@@ -114,7 +114,7 @@ pub(super) fn normalize_module_path(path: &Path) -> PathBuf {
 pub(super) struct LoadContext<'a> {
     pub(super) current_file: &'a Path,
     pub(super) inline_mod_trail: &'a [String],
-    pub(super) is_root_file: bool,
+    pub(super) allow_root_fallback: bool,
     pub(super) is_dir_root_file: bool,
 }
 
@@ -128,7 +128,7 @@ pub(super) fn load_external_module(
         ctx.current_file,
         ctx.inline_mod_trail,
         module,
-        ctx.is_root_file,
+        ctx.allow_root_fallback,
         ctx.is_dir_root_file,
     );
     for (raw_candidate, is_dir_root) in candidates {

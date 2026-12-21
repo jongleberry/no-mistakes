@@ -1,12 +1,14 @@
-use super::rust_aliases::{known_test, IncompleteResolution, ModuleUseIndex, TestPathResolution};
+use super::rust_aliases::{
+    is_builtin_non_test_attr, known_test, IncompleteResolution, ModuleUseIndex, TestPathResolution,
+};
 use std::collections::HashSet;
 
 const MAX_GLOB_DEPTH: usize = 32;
 
 #[derive(Default)]
-struct ResolveSeen {
-    bindings: HashSet<(Vec<String>, String, usize)>,
-    active_globs: HashSet<(Vec<String>, usize)>,
+pub(super) struct ResolveSeen {
+    pub(super) bindings: HashSet<(Vec<String>, String, usize)>,
+    pub(super) active_globs: HashSet<(Vec<String>, usize)>,
 }
 
 struct BindingOutcome {
@@ -30,7 +32,7 @@ impl ModuleUseIndex {
         )
     }
 
-    fn resolve_test(
+    pub(super) fn resolve_test(
         &self,
         current_mod: &[String],
         segs: &[String],
@@ -79,6 +81,10 @@ impl ModuleUseIndex {
         }
         let mut incomplete = outcome.incomplete;
         if !outcome.shadowed {
+            if !require_exported && is_builtin_non_test_attr(segs) {
+                return incomplete
+                    .map_or(TestPathResolution::NotTest, TestPathResolution::Incomplete);
+            }
             match self.resolve_globs(current_mod, segs, require_exported, caller_mod, seen) {
                 TestPathResolution::Test => return TestPathResolution::Test,
                 TestPathResolution::Incomplete(reason) if incomplete.is_none() => {
@@ -169,16 +175,14 @@ impl ModuleUseIndex {
                 continue;
             }
             seen.active_globs.insert(key.clone());
-            let mut expanded = prefix.clone();
-            expanded.extend_from_slice(segs);
-            let res = self.resolve_test(current_mod, &expanded, false, caller_mod, seen);
+            let res = self.eval_glob_targets(current_mod, prefix, segs, caller_mod, seen);
             seen.active_globs.remove(&key);
             match res {
                 TestPathResolution::Test => return TestPathResolution::Test,
-                TestPathResolution::Incomplete(reason) if incomplete.is_none() => {
-                    incomplete = Some(reason);
+                TestPathResolution::Incomplete(reason) => {
+                    incomplete.get_or_insert(reason);
                 }
-                _ => {}
+                TestPathResolution::NotTest => {}
             }
         }
         incomplete.map_or(TestPathResolution::NotTest, TestPathResolution::Incomplete)

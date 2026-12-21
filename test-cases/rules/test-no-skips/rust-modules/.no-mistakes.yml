@@ -9,3 +9,4 @@ rules:
       - src/globs.rs
       - src/glob_missing_counter.rs
       - src/glob_depth_counter.rs
+      - src/glob_external_counter.rs

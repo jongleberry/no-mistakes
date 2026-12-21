@@ -1,0 +1,13 @@
+{
+  "name": "alpha",
+  "root": "apps/alpha",
+  "namedInputs": {
+    "alphaAssets": ["{projectRoot}/assets/**"]
+  },
+  "targets": {
+    "test": {
+      "inputs": ["production", "alphaAssets"]
+    },
+    "lint": {}
+  }
+}

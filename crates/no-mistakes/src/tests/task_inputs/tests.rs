@@ -1,0 +1,143 @@
+use super::TaskInputCache;
+use crate::codebase::ts_source::{FileInventory, SourceStore};
+use no_mistakes_rule_kernel::config::ci_checks::{NxTaskInputRef, TaskInputRef, TurboTaskInputRef};
+use std::path::PathBuf;
+use std::sync::Arc;
+
+fn fixture_root(name: &str) -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan")
+        .join(name)
+}
+
+#[test]
+fn turbo_task_input_cache_matches_global_local_and_package_extends() {
+    let root = fixture_root("turbo-task-inputs");
+    let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&[])));
+    let mut cache = TaskInputCache::new(&root, &sources);
+
+    let compiled = cache.compile(&[TaskInputRef {
+        turbo: Some(TurboTaskInputRef {
+            config: Some("turbo.json".to_string()),
+            task: "lint".to_string(),
+            package: Some("alpha".to_string()),
+            project_root: Some("apps/alpha".to_string()),
+            package_config: Some("apps/alpha/turbo.json".to_string()),
+        }),
+        nx: None,
+    }]);
+    assert!(compiled.warnings().is_empty(), "{:?}", compiled.warnings());
+    assert!(compiled.matches("shared/global.env"));
+    assert!(!compiled.matches("shared/ignored.env"));
+    assert!(compiled.matches("shared/lint-policy.json"));
+    assert!(compiled.matches("apps/alpha/extra-config.json"));
+    assert!(compiled.matches("apps/alpha/assets/schema.txt"));
+    assert!(!compiled.matches("apps/alpha/docs/guide.md"));
+    assert!(!compiled.matches("unrelated/readme.txt"));
+}
+
+#[test]
+fn turbo_task_input_cache_reports_missing_and_malformed_configs() {
+    let root = fixture_root("turbo-task-inputs");
+    let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&[])));
+    let mut cache = TaskInputCache::new(&root, &sources);
+
+    let compiled = cache.compile(&[
+        TaskInputRef {
+            turbo: Some(TurboTaskInputRef {
+                config: Some("does-not-exist.json".to_string()),
+                task: "lint".to_string(),
+                package: None,
+                project_root: None,
+                package_config: None,
+            }),
+            nx: None,
+        },
+        TaskInputRef {
+            turbo: Some(TurboTaskInputRef {
+                config: Some("turbo-bad.json".to_string()),
+                task: "lint".to_string(),
+                package: None,
+                project_root: None,
+                package_config: None,
+            }),
+            nx: None,
+        },
+        TaskInputRef {
+            turbo: Some(TurboTaskInputRef {
+                config: Some("turbo-unknown-token.json".to_string()),
+                task: "lint".to_string(),
+                package: None,
+                project_root: Some("apps/alpha".to_string()),
+                package_config: None,
+            }),
+            nx: None,
+        },
+        TaskInputRef {
+            turbo: Some(TurboTaskInputRef {
+                config: Some("turbo.json".to_string()),
+                task: "missing-task".to_string(),
+                package: Some("alpha".to_string()),
+                project_root: Some("apps/alpha".to_string()),
+                package_config: Some("does-not-exist.json".to_string()),
+            }),
+            nx: None,
+        },
+    ]);
+    assert!(compiled.warnings().len() >= 4, "{:?}", compiled.warnings());
+}
+
+#[test]
+fn nx_task_input_cache_matches_named_inputs_defaults_and_reports_unanalyzable() {
+    let root = fixture_root("nx-task-inputs");
+    let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&[])));
+    let mut cache = TaskInputCache::new(&root, &sources);
+
+    let beta = cache.compile(&[TaskInputRef {
+        turbo: None,
+        nx: Some(NxTaskInputRef {
+            config: Some("nx.json".to_string()),
+            project: Some("apps/beta/project.json".to_string()),
+            target: "test".to_string(),
+            project_root: None,
+        }),
+    }]);
+    assert!(beta.warnings().is_empty(), "{:?}", beta.warnings());
+    assert!(beta.matches("shared/global-nx.json"));
+    assert!(beta.matches("shared/test-defaults.json"));
+    assert!(beta.matches("apps/beta/config.txt"));
+    assert!(!beta.matches("apps/beta/README.md"));
+    assert!(!beta.matches("unrelated/other.txt"));
+
+    let edge = cache.compile(&[
+        TaskInputRef {
+            turbo: None,
+            nx: Some(NxTaskInputRef {
+                config: Some("nx-edge.json".to_string()),
+                project: Some("apps/alpha/project.json".to_string()),
+                target: "edge".to_string(),
+                project_root: None,
+            }),
+        },
+        TaskInputRef {
+            turbo: None,
+            nx: Some(NxTaskInputRef {
+                config: Some("nx.json".to_string()),
+                project: Some("apps/beta/project.json".to_string()),
+                target: "missing".to_string(),
+                project_root: None,
+            }),
+        },
+        TaskInputRef {
+            turbo: None,
+            nx: Some(NxTaskInputRef {
+                config: Some("missing-nx.json".to_string()),
+                project: None,
+                target: "test".to_string(),
+                project_root: None,
+            }),
+        },
+    ]);
+    assert!(edge.matches("apps/alpha/assets/banner.txt"));
+    assert!(edge.warnings().len() >= 5, "{:?}", edge.warnings());
+}

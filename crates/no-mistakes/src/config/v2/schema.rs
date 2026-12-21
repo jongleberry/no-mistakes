@@ -30,7 +30,8 @@ mod tests_config;
 pub use effects::{EffectKindConfig, EffectReturnedMemberConfig, EffectTargetConfig};
 pub use infra_config::{InfraConfig, TerraformConfig, TerraformTestConvention};
 pub use no_mistakes_rule_kernel::config::ci_checks::{
-    CheckCommandDef, CheckFileArgs, ChecksConfig, CiConfig,
+    CheckCommandDef, CheckFileArgs, ChecksConfig, CiConfig, NxTaskInputRef, TaskInputRef,
+    TurboTaskInputRef,
 };
 pub use no_mistakes_rule_kernel::config::queues::{
     EnqueueFactory, EnqueuePropertySelector, EnqueueSelector, JobRetentionKey, JobSchedulerFactory,

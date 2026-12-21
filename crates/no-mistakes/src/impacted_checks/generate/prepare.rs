@@ -27,6 +27,24 @@ impl PreparedImpactedChecks {
         }
     }
 
+    pub(super) fn root(&self) -> &Path {
+        match &self.request {
+            PreparedRequest::GenericOnly(inputs) => &inputs.root,
+            PreparedRequest::Prepared(prepared) => &prepared.root,
+        }
+    }
+
+    pub(super) fn source_store(&self) -> std::sync::Arc<crate::codebase::ts_source::SourceStore> {
+        match &self.request {
+            PreparedRequest::GenericOnly(inputs) => {
+                inputs.visible_paths.source_store_for(&inputs.root)
+            }
+            PreparedRequest::Prepared(prepared) => {
+                prepared.visible_paths.source_store_for(&prepared.root)
+            }
+        }
+    }
+
     pub(super) fn prepared_request(&self) -> Option<&PreparedTestPlanRequest> {
         match &self.request {
             PreparedRequest::GenericOnly(_) => None,

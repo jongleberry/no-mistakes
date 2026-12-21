@@ -1,6 +1,7 @@
 use super::{
     TestPlanDependencies, TestPlanIgnoredChangedTestsFramework, TestPlanProjectDependency,
 };
+use no_mistakes_rule_kernel::config::ci_checks::TaskInputRef;
 use serde::de::{self, value::MapAccessDeserializer, value::SeqAccessDeserializer};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -14,7 +15,10 @@ use std::collections::BTreeMap;
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct NamedFullSuiteTrigger {
     pub name: String,
+    #[serde(default)]
     pub paths: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub task_inputs: Vec<TaskInputRef>,
     #[serde(default)]
     pub targets: Vec<String>,
     /// Applies only when `targets` makes this a structured trigger.
@@ -75,9 +79,9 @@ fn validate_named(triggers: &[NamedFullSuiteTrigger]) -> Result<(), String> {
         if name.is_empty() {
             return Err(format!("fullSuiteTriggers[{index}].name must not be blank"));
         }
-        if trigger.paths.is_empty() {
+        if trigger.paths.is_empty() && trigger.task_inputs.is_empty() {
             return Err(format!(
-                "fullSuiteTriggers[{index}] `{name}` paths must not be empty"
+                "fullSuiteTriggers[{index}] `{name}` must specify at least one of paths or taskInputs"
             ));
         }
         if trigger.targets.is_empty() && trigger.include_changed_tests.is_some() {

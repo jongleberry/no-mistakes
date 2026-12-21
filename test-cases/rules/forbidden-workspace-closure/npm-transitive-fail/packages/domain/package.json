@@ -1,0 +1,1 @@
+{ "name": "@acme/domain", "version": "1.0.0", "dependencies": { "secret-alias": "npm:@acme/secret@^1.0.0" } }

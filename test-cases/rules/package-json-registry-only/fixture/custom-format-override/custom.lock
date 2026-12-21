@@ -1,0 +1,6 @@
+{
+  "lockfileVersion": 1,
+  "packages": {
+    "tar-dep": ["tar-dep@https://example.com/tar-dep.tgz", {}],
+  },
+}

@@ -1,0 +1,15 @@
+{
+  "lockfileVersion": 1,
+  "workspaces": {
+    "": {
+      "name": "@acme/bun-fail",
+    },
+  },
+  "packages": {
+    "git-dep": ["git-dep@github:acme/git-dep#abcdef", {}],
+    "tar-dep": ["tar-dep@https://example.com/tar-dep.tgz", {}],
+    "dir-dep": ["dir-dep@file:vendor/dir-dep", {}],
+    "link-dep": ["link-dep@link:vendor/link-dep", {}],
+    "portal-dep": ["portal-dep@portal:vendor/portal-dep", {}],
+  },
+}

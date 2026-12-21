@@ -15,7 +15,17 @@ mod lockfile;
 #[serde(default, rename_all = "camelCase")]
 pub(crate) struct Options {
     pub(crate) lockfile: Option<PathBuf>,
+    pub(crate) lockfile_format: Option<crate::codebase::lockfile::policy::JsLockfileFormat>,
     pub(crate) scopes: Vec<PathBuf>,
+}
+
+impl Options {
+    pub(crate) fn validate(&self) -> Result<()> {
+        if self.lockfile_format.is_some() && self.lockfile.is_none() {
+            anyhow::bail!("{RULE_ID}: options.lockfileFormat requires options.lockfile");
+        }
+        Ok(())
+    }
 }
 
 pub fn check(root: &Path, config: &NoMistakesConfig) -> Result<Vec<RuleFinding>> {

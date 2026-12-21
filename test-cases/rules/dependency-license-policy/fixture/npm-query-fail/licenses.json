@@ -1,0 +1,8 @@
+[
+  { "name": "safe-mit", "version": "1.0.0", "license": "MIT" },
+  { "name": "gpl-dep", "version": "2.0.0", "license": "GPL-3.0-only" },
+  { "name": "missing-license", "version": "1.1.0" },
+  { "name": "null-license", "version": "1.2.0", "license": null },
+  { "name": "blank-license", "version": "1.3.0", "license": "   " },
+  { "name": "legacy-gpl", "version": "1.4.0", "license": { "type": "GPL-2.0-only" } }
+]

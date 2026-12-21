@@ -1,0 +1,6 @@
+# yarn lockfile v1
+
+dep@^1.0.0:
+  version "1.0.0"
+  resolved "garbage"
+  integrity sha512-registry

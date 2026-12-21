@@ -9,9 +9,13 @@ export interface DependencyLicenseException {
   reason: string;
 }
 
+export type DependencyLicenseInputFormat = "pnpm" | "npm-query" | "yarn-table" | "cyclonedx";
+
 export interface DependencyLicensePolicyOptions {
-  /** Path to the local `pnpm licenses list --json` output file. */
+  /** Path to the local dependency license report file. */
   inputPath: string;
+  /** Report format adapter for `inputPath`, defaulting to `"pnpm"`. */
+  inputFormat?: DependencyLicenseInputFormat;
   /** Exact license IDs to deny (for example `UNLICENSED`, `Unknown`, or `""`). */
   deniedLicenseIds?: string[];
   /** SPDX license ID prefixes to deny (for example `GPL`, `AGPL`, `LGPL`, `MPL`). */

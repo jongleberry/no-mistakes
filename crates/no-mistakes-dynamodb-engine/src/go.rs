@@ -121,7 +121,7 @@ fn apply(
     match key {
         "TableName" => op.table = string(),
         "RequestItems" | "TransactItems" | "Key" | "Item" => {
-            batch::apply(op, key, value, source, aws)
+            batch::apply(op, key, value, source, aws);
         }
         "IndexName" => {
             op.index_name_specified = true;

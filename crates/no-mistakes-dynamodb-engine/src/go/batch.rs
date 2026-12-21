@@ -90,7 +90,7 @@ pub(super) fn apply(
 ) {
     match key {
         "RequestItems" => {
-            op.batch_size = size(op, v, s).map(StaticValue::Known).unwrap_or_default()
+            op.batch_size = size(op, v, s).map(StaticValue::Known).unwrap_or_default();
         }
         "TransactItems" => {
             if let Some(items) = body(v) {

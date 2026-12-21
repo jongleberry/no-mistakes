@@ -10,16 +10,10 @@ pub(super) fn swift_manifest_fallback_tests(
     discovered: &DiscoveredTests,
 ) -> Vec<PathBuf> {
     let rel = slash_path(&relative_path(root, trigger_file));
-    if !rel.ends_with("Package.swift") {
-        return Vec::new();
-    }
-    let package = if rel == "Package.swift" {
-        ""
-    } else {
-        let Some(package) = rel.strip_suffix("/Package.swift") else {
-            return Vec::new();
-        };
-        package
+    let package = match rel.rsplit_once('/') {
+        Some((dir, name)) if no_mistakes::codebase::swift::is_swift_manifest_name(name) => dir,
+        None if no_mistakes::codebase::swift::is_swift_manifest_name(&rel) => "",
+        _ => return Vec::new(),
     };
     tests_with_strict_target_configs(all_tests, discovered, [package.to_string()])
 }
@@ -43,7 +37,7 @@ pub(super) fn dotnet_fallback_tests(
             visible_paths,
         );
     }
-    if rel.ends_with(".sln") {
+    if no_mistakes::codebase::dotnet::is_solution_path(&rel) {
         return dotnet::solution_fallback_tests(root, trigger_file, all_tests, discovered);
     }
     dotnet::ScopedTests::default()

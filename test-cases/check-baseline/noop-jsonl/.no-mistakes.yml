@@ -1,0 +1,7 @@
+baselineRatchet: .sites.jsonl
+rules:
+  - rule: no-empty-or-comments-only-files
+    scope: repository
+    severity: advisory
+    options:
+      extensions: ['.ts']

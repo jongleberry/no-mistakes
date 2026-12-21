@@ -1,0 +1,163 @@
+use super::{
+    configured_roots, exclude_nested_go_modules, files_under, parse_go_file, read_go_module,
+    HashMap, LangFactMap, Path, PathBuf, SourceStore,
+};
+use crate::config::v2::schema::GoBuild;
+use no_mistakes_invocation::RepoPath;
+
+pub(crate) fn collect_go_facts(
+    root: &Path,
+    all_files: &[PathBuf],
+    modules: &[String],
+    sources: &SourceStore,
+) -> LangFactMap {
+    collect(root, all_files, modules, sources, None)
+}
+
+pub(crate) fn collect(
+    root: &Path,
+    all_files: &[PathBuf],
+    modules: &[String],
+    sources: &SourceStore,
+    build: Option<&GoBuild>,
+) -> LangFactMap {
+    let roots = configured_roots(root, modules);
+    let files = exclude_nested_go_modules(files_under(all_files, &roots, "go"), &roots, all_files);
+    let manifests: HashMap<PathBuf, Option<String>> = roots
+        .iter()
+        .map(|module_root| (module_root.clone(), read_go_module(module_root, sources)))
+        .collect();
+    let mut failures = Vec::new();
+    let mut files = files;
+    if let Some(build) = build {
+        files.retain(|path| {
+            if !filename_matches(path, build) {
+                return false;
+            }
+            match sources
+                .read_path(path)
+                .ok()
+                .and_then(|text| matches_header(&text, build))
+            {
+                Some(active) => active,
+                None => {
+                    failures.push(path.clone());
+                    false
+                }
+            }
+        });
+    }
+    let mut facts = super::super::facts::collect_files_parallel(files, |path| {
+        parse_go_file(path, &roots, modules, &manifests, sources)
+    });
+    if !failures.is_empty() {
+        let files: Vec<_> = failures
+            .iter()
+            .map(|p| RepoPath::relative_os_display(root, p))
+            .collect();
+        eprintln!(
+            "{}",
+            serde_json::json!({
+                "level": "warning", "kind": "go_build_constraints",
+                "message": "Cannot read source or evaluate Go build constraints",
+                "unanalyzable": files
+            })
+        );
+    }
+    facts.scanned_files += failures.len();
+    facts.unread_files.extend(failures);
+    facts
+}
+
+const UNIX: &str =
+    "aix android darwin dragonfly freebsd hurd illumos ios linux netbsd openbsd solaris";
+const OTHER: &str = "js nacl plan9 wasip1 windows zos";
+const ARCH: &str = "386 amd64 amd64p32 arm armbe arm64 arm64be loong64 mips mipsle mips64 mips64le mips64p32 mips64p32le ppc ppc64 ppc64le riscv riscv64 s390 s390x sparc sparc64 wasm";
+
+fn has(list: &str, tag: &str) -> bool {
+    list.split_whitespace().any(|item| item == tag)
+}
+
+fn platform(build: &GoBuild, tag: &str) -> bool {
+    tag == build.goos
+        || matches!(
+            (build.goos.as_str(), tag),
+            ("android", "linux") | ("ios", "darwin") | ("illumos", "solaris")
+        )
+}
+
+fn filename_matches(path: &Path, build: &GoBuild) -> bool {
+    let name = RepoPath::slash_os_display(Path::new(path.file_name().unwrap_or_default()));
+    if name.starts_with(['.', '_']) {
+        return false;
+    }
+    let stem = name.split('.').next().unwrap_or_default();
+    let Some((_, suffix)) = stem.split_once('_') else {
+        return true;
+    };
+    let mut parts = suffix.strip_suffix("_test").unwrap_or(suffix).rsplit('_');
+    let mut last = parts.next().unwrap_or_default();
+    if has(ARCH, last) {
+        if last != build.goarch {
+            return false;
+        }
+        last = parts.next().unwrap_or_default();
+    }
+    !(has(UNIX, last) || has(OTHER, last)) || platform(build, last)
+}
+
+fn enabled(b: &GoBuild, tag: &str) -> bool {
+    platform(b, tag)
+        || tag == b.goarch
+        || (tag == "unix" && has(UNIX, &b.goos))
+        || b.tags.iter().any(|s| s == tag)
+}
+
+peg::parser! {
+ grammar constraints(b: &GoBuild) for str {
+    rule ws() = [' '|'\t'|'\r']*
+    rule space() = [' '|'\t']+
+    rule tag() -> bool = t:$([c if c.is_alphanumeric() || c=='_' || c=='.']+) {enabled(b,t)}
+    rule atom(depth: usize) -> bool = ("" {? if depth < 64 {Ok(())} else {Err("constraint nesting limit")} }) "(" ws() v:expr(depth+1) ws() ")" {v} / tag()
+    rule term(depth: usize) -> bool = "!" ws() v:atom(depth) {!v} / atom(depth)
+    rule and(depth: usize) -> bool = v:term(depth) ++ (ws() "&&" ws()) {v.into_iter().all(|x|x)}
+    rule expr(depth: usize) -> bool = v:and(depth) ++ (ws() "||" ws()) {v.into_iter().any(|x|x)}
+    rule legacy_tag() -> bool = "!" v:tag() {!v} / tag()
+    rule group() -> bool = v:legacy_tag() ++ "," {v.into_iter().all(|x|x)}
+    rule legacy() -> bool = v:group() ++ space() {v.into_iter().any(|x|x)}
+    rule modern() = "//go:build" ![^' '|'\t'|'\r'|'\n']
+    rule old() = "//" ws() "+build" ![^' '|'\t'|'\r'|'\n']
+    rule block() = "/*" (!"*/" [_])* "*/"
+    rule comment() = "//" [^'\n']*
+    rule line() -> Option<(bool,bool)> =
+        modern() space() v:expr(0) ws() {Some((true,v))}
+        / old() space() v:legacy() ws() {Some((false,v))}
+        / !modern() !old() comment() {None}
+        / {None}
+    // A block ends the legacy prefix. Modern directives still count on fresh lines.
+    rule after_block() -> Option<(bool,bool)> =
+        (block() ws())+ comment()? {None}
+        / old() [^'\n']* {None}
+        / line()
+    #[no_eof]
+    pub rule header() -> Vec<Option<(bool,bool)>> =
+        "\u{feff}"? prefix:(ws() l:line() "\n" {l})*
+        ws() !modern() !old() rest:(ws() l:after_block() "\n" {l})* ws() !modern()
+        {prefix.into_iter().chain(rest).collect()}
+ }
+}
+
+fn matches_header(text: &str, build: &GoBuild) -> Option<bool> {
+    let mut modern = None;
+    let mut legacy = true;
+    for (current, value) in constraints::header(text, build).ok()?.into_iter().flatten() {
+        if current {
+            if modern.replace(value).is_some() {
+                return None;
+            }
+        } else {
+            legacy &= value;
+        }
+    }
+    Some(modern.unwrap_or(legacy))
+}

@@ -46,7 +46,8 @@ impl ServerRouteVisitor<'_> {
     fn is_bun_serve_call(&self, call: &CallExpression<'_>) -> bool {
         let callee = unwrap_ts_wrappers(&call.callee);
         if let Expression::Identifier(id) = callee {
-            return self.bun.bun_serve_names.contains(id.name.as_str());
+            return self.bun.bun_serve_names.contains(id.name.as_str())
+                && !self.bun.is_shadowed(id.name.as_str());
         }
         let Some(member) = callee.as_member_expression() else {
             return false;
@@ -60,11 +61,11 @@ impl ServerRouteVisitor<'_> {
         }
         match object {
             Expression::Identifier(id) if self.bun.bun_module_names.contains(id.name.as_str()) => {
-                true
+                !self.bun.is_shadowed(id.name.as_str())
             }
-            Expression::Identifier(id) if id.name == "Bun" => !self.bun.is_bun_shadowed(),
+            Expression::Identifier(id) if id.name == "Bun" => !self.bun.is_shadowed("Bun"),
             _ => {
-                !self.bun.is_global_this_shadowed()
+                !self.bun.is_shadowed("globalThis")
                     && object.as_member_expression().is_some_and(|inner| {
                         no_mistakes_ts_facts::ast::member_property_name(inner).as_deref()
                             == Some("Bun")
@@ -82,14 +83,18 @@ impl ServerRouteVisitor<'_> {
             let ObjectPropertyKind::ObjectProperty(entry) = prop else {
                 continue;
             };
+            let value = unwrap_ts_wrappers(&entry.value);
+            if matches!(value, Expression::BooleanLiteral(b) if !b.value) {
+                continue;
+            }
             let Some(raw_path) = self.bun_route_key(&entry.key) else {
+                self.facts.diagnostics.push((
+                    line_number(self.source, entry.span.start),
+                    "Unanalyzable Bun.serve route key. Use a string literal or a const string so the route can be indexed.".to_owned(),
+                ));
                 continue;
             };
             if !raw_path.starts_with('/') {
-                continue;
-            }
-            let value = unwrap_ts_wrappers(&entry.value);
-            if matches!(value, Expression::BooleanLiteral(b) if !b.value) {
                 continue;
             }
             if let Expression::ObjectExpression(methods_obj) = value {

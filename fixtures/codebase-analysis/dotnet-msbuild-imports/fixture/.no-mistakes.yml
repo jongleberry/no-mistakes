@@ -1,0 +1,7 @@
+tests:
+  dotnet:
+    projects:
+      web-app:
+        project: apps/WebApp/WebApp.csproj
+      unrelated:
+        project: apps/Unrelated/Unrelated.csproj

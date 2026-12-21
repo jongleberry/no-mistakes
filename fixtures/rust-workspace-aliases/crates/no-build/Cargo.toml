@@ -1,0 +1,8 @@
+[package]
+name = "no-build"
+version = "0.1.0"
+edition.workspace = true
+build = false
+
+[build-dependencies]
+gen_alias = { package = "codegen-pkg", workspace = true }

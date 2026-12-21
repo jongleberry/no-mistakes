@@ -47,7 +47,7 @@ pub(super) fn module_binding_is_external(
             prop,
             &mut FxHashSet::default(),
         ),
-        ArgExpr::Call(offset) => call_is_external_package(file, matcher, *offset),
+        ArgExpr::Call(offset) => call_is_external_package(project, file_id, matcher, *offset),
         _ => false,
     }
 }
@@ -76,4 +76,21 @@ pub(super) fn export_is_external(
         && file.star_reexports.iter().any(|&star| {
             export_is_external(project, matcher, star, export_name, &mut visited.clone())
         })
+}
+
+pub(super) fn returns_bun_redis(project: &ProjectProjection, target: &super::CallTarget) -> bool {
+    use crate::held_client::model::ReturnExpr;
+
+    let super::CallTarget::RepoCallable { callee, .. } = target else {
+        return false;
+    };
+    let file = project.file(callee.file);
+    let Some(returns) = file.callable_returns.get(&callee.callable_id) else {
+        return false;
+    };
+    !file.generator_callables.contains(&callee.callable_id)
+        && !returns.is_empty()
+        && returns.iter().all(
+            |ret| matches!(ret, ReturnExpr::Expr(expr) if super::is_global_bun_redis(file, expr)),
+        )
 }

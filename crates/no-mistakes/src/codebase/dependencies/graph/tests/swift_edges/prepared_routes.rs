@@ -35,6 +35,7 @@ fn swift_package_edges_skip_targets_without_files() {
                     ..Default::default()
                 },
             )]),
+            ..Default::default()
         });
     let mut edges = Vec::new();
     collect_swift_package_edges(

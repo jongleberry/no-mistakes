@@ -47,8 +47,8 @@ impl<'ast> Visitor<'ast> for BindingVisitor<'_, '_> {
         let binding = names::resolve(&item.context_expr, self.names);
         match binding {
             Some(names::Binding::Transaction) => {}
-            Some(names::Binding::Cursor) if matches!(item.context_expr, Expr::Call(_)) => {}
-            Some(names::Binding::Connection | names::Binding::Cursor) => {
+            Some(names::Binding::Cursor(_)) if matches!(item.context_expr, Expr::Call(_)) => {}
+            Some(names::Binding::Connection(_) | names::Binding::Cursor(_)) => {
                 names::retain_factories(incoming);
             }
             _ => {
@@ -84,16 +84,14 @@ impl<'ast> Visitor<'ast> for BindingVisitor<'_, '_> {
 impl BindingVisitor<'_, '_> {
     fn finish(&mut self, statement: &Stmt) {
         match statement {
-            Stmt::Import(import) => names::import(self.names, &import.names, false, false),
+            Stmt::Import(import) => names::import(self.names, &import.names, false, None),
             Stmt::ImportFrom(import) => names::import(
                 self.names,
                 &import.names,
                 true,
-                import.level == 0
-                    && import
-                        .module
-                        .as_ref()
-                        .is_some_and(|module| module.as_str() == "psycopg"),
+                (import.level == 0)
+                    .then(|| import.module.as_deref().and_then(names::module_driver))
+                    .flatten(),
             ),
             Stmt::Assign(assign) => {
                 let binding = names::resolve(&assign.value, self.names);

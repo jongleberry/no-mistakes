@@ -620,27 +620,63 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "broken.cs",
+          "file": "Recovered.cs",
+          "line": 4,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "var listener = new TcpListener(address, 0);"
+        },
+        {
+          "file": "Recovered.swift",
+          "line": 1,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "let server = bootstrap.bind(host: \"localhost\", port: 0)"
+        },
+        {
+          "file": "Truncated.cs",
           "line": 1,
           "message": "cannot check socket binds completely; fix invalid source syntax",
           "rule": "no-raw-ephemeral-port",
-          "sourceLine": "func broken( {",
+          "sourceLine": "var listener = new TcpListener(address, 0",
           "target": "unanalyzable"
         },
         {
-          "file": "broken.rs",
+          "file": "Unknown.cs",
           "line": 1,
           "message": "cannot check socket binds completely; fix invalid source syntax",
           "rule": "no-raw-ephemeral-port",
-          "sourceLine": "func broken( {",
+          "sourceLine": "var listener = new /* local */ TcpListener(address, ???);",
           "target": "unanalyzable"
         },
         {
-          "file": "broken.swift",
+          "file": "Unknown.swift",
           "line": 1,
           "message": "cannot check socket binds completely; fix invalid source syntax",
           "rule": "no-raw-ephemeral-port",
-          "sourceLine": "func broken( {",
+          "sourceLine": "let server = bootstrap.bind(host: \"localhost\", port: 0",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Unknown.swift",
+          "line": 1,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "let server = bootstrap.bind(host: \"localhost\", port: 0"
+        },
+        {
+          "file": "recovered.rs",
+          "line": 1,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "fn run() { let broken = ; UdpSocket::bind(\"localhost:0\"); }"
+        },
+        {
+          "file": "unknown.rs",
+          "line": 1,
+          "message": "cannot check socket binds completely; fix invalid source syntax",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "fn run() { TcpListener::bind((\"localhost\", ???)); }",
           "target": "unanalyzable"
         }
       ],
@@ -648,6 +684,45 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "next_line_disable": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "options_updates_fail": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/server.ts",
+          "line": 6,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "Bun.serve(options);"
+        },
+        {
+          "file": "src/server.ts",
+          "line": 9,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "server.listen(listenOptions);"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "options_updates_pass": {
     "exitCode": 0,
     "report": {
       "advisories": [],

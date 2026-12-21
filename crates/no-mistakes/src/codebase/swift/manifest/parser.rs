@@ -4,7 +4,7 @@ use super::super::scanner::{
 
 pub(super) struct TargetCall<'a> {
     pub(super) is_test: bool,
-    pub(super) default_source_root: &'static str,
+    pub(super) default_source_root: Option<&'static str>,
     pub(super) body: &'a str,
 }
 
@@ -15,15 +15,29 @@ pub(super) fn target_calls(source: &str) -> Vec<TargetCall<'_>> {
         let rest = &source[index..];
         let (is_test, default_source_root, requires_capability, open_index) =
             if rest.starts_with(".testTarget(") {
-                (true, "Tests", false, index + ".testTarget".len())
+                (true, Some("Tests"), false, index + ".testTarget".len())
             } else if rest.starts_with(".executableTarget(") {
-                (false, "Sources", false, index + ".executableTarget".len())
+                (
+                    false,
+                    Some("Sources"),
+                    false,
+                    index + ".executableTarget".len(),
+                )
             } else if rest.starts_with(".macro(") {
-                (false, "Sources", false, index + ".macro".len())
+                (false, Some("Sources"), false, index + ".macro".len())
+            } else if rest.starts_with(".systemLibrary(") {
+                (
+                    false,
+                    Some("Sources"),
+                    false,
+                    index + ".systemLibrary".len(),
+                )
+            } else if rest.starts_with(".binaryTarget(") {
+                (false, None, false, index + ".binaryTarget".len())
             } else if rest.starts_with(".plugin(") {
-                (false, "Plugins", true, index + ".plugin".len())
+                (false, Some("Plugins"), true, index + ".plugin".len())
             } else if rest.starts_with(".target(") {
-                (false, "Sources", false, index + ".target".len())
+                (false, Some("Sources"), false, index + ".target".len())
             } else {
                 continue;
             };

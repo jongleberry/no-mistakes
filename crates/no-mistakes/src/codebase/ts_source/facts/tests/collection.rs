@@ -228,7 +228,9 @@ fn trpc_facts_follow_router_globs_and_call_plan() {
     );
     assert!(enabled[&router]
         .trpc_procedures
+        .roots
         .iter()
+        .flat_map(|shape| &shape.procedures)
         .any(|procedure| procedure == "user.get"));
     assert!(enabled[&client]
         .trpc_calls
@@ -243,7 +245,7 @@ fn trpc_facts_follow_router_globs_and_call_plan() {
         },
         &TsFactContext::new(&root),
     );
-    assert!(skipped_router[&router].trpc_procedures.is_empty());
+    assert!(skipped_router[&router].trpc_procedures.roots.is_empty());
 
     let skipped_calls = collect_ts_facts_with_context(
         std::slice::from_ref(&client),
@@ -280,9 +282,7 @@ fn call_owners_track_immediate_named_functions_including_computed_calls() {
         .expect("nearest-named caller preserved for nested arrow callback");
     assert!(
         file_facts.call_owners.iter().any(|owner| {
-            owner.call_offset == arrow_call.offset
-                && owner.caller == "lockFactory"
-                && !owner.direct
+            owner.call_offset == arrow_call.offset && owner.caller == "lockFactory" && !owner.direct
         }),
         "nested arrow callback must keep caller with direct=false"
     );

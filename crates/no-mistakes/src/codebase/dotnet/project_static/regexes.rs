@@ -22,6 +22,13 @@ const XML_TAGS: &[&str] = &[
     "IsTestProject",
     "EnableDefaultItems",
     "EnableDefaultCompileItems",
+    "ImplicitUsings",
+    "EnableMSTestRunner",
+    "EnableNUnitRunner",
+    "UseMicrosoftTestingPlatformRunner",
+    "TestingPlatformDotnetTestSupport",
+    "ImportDirectoryBuildProps",
+    "ImportDirectoryBuildTargets",
 ];
 
 const STATIC_ITEM_PAIRS: &[(&str, &str)] = &[
@@ -48,8 +55,8 @@ pub(super) fn xml_tag_last(source: &str, tag: &str) -> Option<String> {
 }
 
 fn xml_tag_regex(tag: &str) -> &'static Regex {
-    static TAGS: OnceLock<[Regex; 5]> = OnceLock::new();
-    let tags: &'static [Regex; 5] = TAGS.get_or_init(|| {
+    static TAGS: OnceLock<[Regex; 12]> = OnceLock::new();
+    let tags: &'static [Regex; 12] = TAGS.get_or_init(|| {
         std::array::from_fn(|index| {
             let tag = XML_TAGS[index];
             Regex::new(&format!(r"(?is)<{tag}>\s*([^<]+?)\s*</{tag}>"))

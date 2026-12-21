@@ -1,0 +1,5 @@
+fixtures/cargo-lint-policy/ranges/violations.rs:2:13: error: an inclusive range would be more readable: help: use: `..=last`
+fixtures/cargo-lint-policy/ranges/violations.rs:2:33: error: an exclusive range would be more readable: help: use: `..end`
+error: aborting due to 2 previous errors
+violations 1
+idiomatic 0

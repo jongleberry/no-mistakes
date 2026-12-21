@@ -34,9 +34,14 @@ impl CompiledOptions {
         })
     }
 
-    fn includes(&self, root: &Path, path: &Path) -> bool {
+    fn includes(&self, root: &Path, path: &Path, allow_rust: bool) -> bool {
         let rel = relative_slash_path(root, path);
-        crate::codebase::dependencies::extract::is_indexable(path)
+        (crate::codebase::dependencies::extract::is_indexable(path)
+            || (allow_rust
+                && crate::codebase::postgres::prepared::rust_sql::supports(
+                    path,
+                    &self.policy.embedded,
+                )))
             && (self.tests.is_match(&rel) || self.helpers.is_match(&rel))
     }
 }
@@ -81,10 +86,12 @@ pub(crate) fn check_with_files_sources_and_facts(
     for (index, rule) in config.rule_applications(RULE_ID).into_iter().enumerate() {
         let options: Options = rule.try_rule_options()?;
         let compiled = CompiledOptions::new(&options)?;
+        let allow_rust =
+            config.effective_rule_analysis(rule)?.effort != crate::config::v2::Effort::Low;
         let files = super::selected_rule_files(root, config, rule, all_files)?;
         let files: Vec<_> = files
             .into_iter()
-            .filter(|path| compiled.includes(root, path))
+            .filter(|path| compiled.includes(root, path, allow_rust))
             .collect();
         let mut view = facts.for_sql_application_with_advice(index, rule.name.as_deref());
         if config.effective_rule_analysis(rule)?.effort == crate::config::v2::Effort::Low {

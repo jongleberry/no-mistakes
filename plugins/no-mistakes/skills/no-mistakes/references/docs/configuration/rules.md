@@ -408,6 +408,10 @@ Use rule scope and path filters to select the type re-export statements or JSX c
 
 [`react-no-nested-buttons-and-links`](../../rules/react-no-nested-buttons-and-links.md) checks native control nesting in selected JSX and TSX files. Use common scope and path filters. Its `options.unanalyzable` inherits repository `unanalyzable` when set and otherwise defaults to `advise`.
 
+Use the opt-in [`swift-max-lines-per-file`](../../rules/swift-max-lines-per-file.md)
+rule to cap Swift source and test files by code lines (`srcMax`, `testMax`,
+`roots`, `excludes`, `allow`, `testRoots`).
+
 Use the opt-in [`swift-no-unguarded-darwin-import`](../../rules/swift-no-unguarded-darwin-import.md)
 rule on portable SwiftPM test targets. It defaults to `Darwin` and skips
 non-test targets and Xcode/XcodeGen app projects without `Package.swift`. A
@@ -1097,8 +1101,8 @@ name and a required `reason`.
 
 Rust SQLx is supported by `postgres-bounded-statements`, `postgres-explicit-columns`,
 `postgres-no-offset`, and `postgres-no-transformed-uuid-predicates`.
-The same SQLx configuration enables `postgres-sql-statement-policy` and
-`postgres-required-predicates`.
+The same SQLx configuration enables `postgres-sql-statement-policy`,
+`postgres-required-predicates`, `postgres-sql-shape-policy`, `postgres-grouping-not-aggregation`, `postgres-no-duplicate-keyed-lookups`, `postgres-no-test-state-mutation`.
 
 For Rust 2018 and later, configure `importSpecifier: sqlx`, the executor names
 to check, and an `include` matching the Rust sources. For example, use
@@ -1157,33 +1161,42 @@ to PostgreSQL calls when the application also uses SQLx with another backend.
 
 <!-- cspell:ignore psycopg -->
 
-Configure `importSpecifier: psycopg`, `executorNames: [execute]`, and an
-`include` matching the Python sources. Use `effort: max` for the statement
-checks with a low-effort mode. The Python frontend follows explicit Psycopg 3
-imports, direct `connect` calls, simple and annotated assignments, and connection,
-cursor, or transaction context managers in the same straight-line scope. A
-transaction block retains unchanged bindings on exit. Unrelated augmented
-assignments and deletions preserve receiver proof. An assertion preserves
-unchanged bindings while its expressions are visited. The analyzer visits calls
-inside expressions, including comprehensions and Python 3.12 f-string
-interpolations. It visits statement headers, including conditions, iterables,
-context expressions, exception types, match guards, decorators, defaults, and
-annotations. Import the driver inside each function or method to analyze its
-body. Calls on arbitrary parameters, module-global imports used from a
-function, and receivers reassigned to an unknown value have no executor proof.
+Configure `importSpecifier: psycopg` with `executorNames: [execute]`, or
+`importSpecifier: psycopg2` with `executorNames` containing `execute` and/or
+`executemany`, plus an `include` matching the Python sources. Use
+`effort: max` for the statement checks with a low-effort mode. The Python
+frontend follows explicit Psycopg 3 (`psycopg`) and Psycopg 2 (`psycopg2`)
+imports, direct `connect` calls, simple and annotated assignments, and
+connection or cursor context managers in the same straight-line scope. For
+`psycopg`, both connections and cursors execute SQL (`execute`) and a
+`connection.transaction()` block retains unchanged bindings on exit. For
+`psycopg2`, only proven cursors execute SQL (`execute` and `executemany`);
+direct calls on `psycopg2` connections or `connection.transaction()` are not
+treated as executors. Unrelated augmented assignments and deletions preserve
+receiver proof. An assertion preserves unchanged bindings while its expressions
+are visited. The analyzer visits calls inside expressions, including
+comprehensions and Python 3.12 f-string interpolations. It visits statement
+headers, including conditions, iterables, context expressions, exception types,
+match guards, decorators, defaults, and annotations. Import the driver inside
+each function or method to analyze its body. Calls on arbitrary parameters,
+module-global imports used from a function, shadowed driver or cursor bindings,
+and receivers reassigned to an unknown value have no executor proof.
 
 The analyzer visits function and class definitions inside `if`, `try`, `with`,
 `for`, `while`, and `match` bodies. It starts with a fresh scope in a branching
 body and derives proof from imports and assignments inside it.
 
-Pass a literal SQL string as the only argument or as `query=`. Adjacent
+For `execute`, pass a literal SQL string as the only argument or as `query=`.
+For `psycopg2` `executemany`, pass a literal SQL string without `%` bind
+markers together with `vars_list` as `(query, vars_list)`,
+`(query, vars_list=...)`, or `(query=..., vars_list=...)`. Adjacent
 string literals and triple-quoted plain strings retain physical line reporting.
-Dynamic SQL, multiline escape
-sequences without a direct source map, and calls with Psycopg bind arguments
-follow the rule's `unanalyzableSql` policy. The frontend does not translate
-Psycopg bind markers or infer driver types across function boundaries. Python
-files rejected by the parser appear under incomplete analysis alongside findings
-from the other files.
+Dynamic SQL, multiline escape sequences without a direct source map, `execute`
+calls with Psycopg bind arguments, and `executemany` calls with `%` bind
+markers or starred arguments follow the rule's `unanalyzableSql` policy. The
+frontend does not translate Psycopg bind markers or infer driver types across
+function boundaries. Python files rejected by the parser appear under
+incomplete analysis alongside findings from the other files.
 
 ### PostgreSQL executor selection
 

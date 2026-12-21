@@ -6,6 +6,7 @@ pub(crate) struct LangFileFacts {
     pub package: Option<String>,
     pub module: Option<String>,
     pub imports: Vec<String>,
+    pub resolved_imports: Vec<PathBuf>,
     pub path_modules: Vec<String>,
     pub declarations: Vec<String>,
     pub declaration_lines: Vec<u32>,
@@ -45,6 +46,7 @@ pub(crate) struct LangFactMap {
     pub declarations: HashMap<String, BTreeSet<PathBuf>>,
     pub files_by_module: HashMap<String, BTreeSet<PathBuf>>,
     pub files_by_package: HashMap<String, BTreeSet<PathBuf>>,
+    pub package_roots: BTreeMap<String, PathBuf>,
     pub package_path_deps: BTreeSet<(String, String)>,
     /// Files handed to the per-file extractor, including reads that yielded no facts.
     pub scanned_files: usize,
@@ -171,16 +173,14 @@ fn module_from_path_inner(package_root: &Path, path: &Path, rust: bool) -> Optio
             *last = stem.to_string();
         }
     }
-    if parts.last().is_some_and(|part| part == "__init__") {
+    if parts
+        .last()
+        .is_some_and(|p| p == "__init__" || (rust && p == "mod"))
+    {
         parts.pop();
     }
-    if rust && parts.last().is_some_and(|part| part == "mod") {
-        parts.pop();
-    }
-    if rust && parts.len() == 1 && matches!(parts[0].as_str(), "lib" | "main") {
-        return None;
-    }
-    if parts.is_empty() {
+    if parts.is_empty() || (rust && parts.len() == 1 && matches!(parts[0].as_str(), "lib" | "main"))
+    {
         return None;
     }
     Some(parts.join("."))

@@ -3,6 +3,7 @@
 Explain the dependency path from a changed file to a selected or skipped test.
 
 ```sh
+no-mistakes tests why tests/probe.rs --framework cargo --changed src/lib.rs --format json
 no-mistakes tests why tests/users.test.mts --plan plan.json
 no-mistakes tests why tests/users.test.mts --changed src/api.mts --format json
 ```
@@ -13,7 +14,11 @@ a test was missing.
 Key options: `--root`, `--config`, `--tsconfig`, `--changed`, `--plan`, and
 `--format text|json` (default `text`).
 
-Node API: `testsWhy(options)`.
+For live Cargo plans, use `--framework cargo` with `--changed` and omit
+`--plan` and `--tsconfig`. In Node, call
+`await testsWhy({ framework: "cargo", changed: "src/lib.rs", test: "tests/probe.rs" })`.
+Omit `framework` with saved `plan` or `planJson`. Cargo fallback steps expose
+`fallback_reason` (Node `fallbackReason`) when the plan supplies a reason.
 
 For a resource edge, JSON steps include optional `detail` provenance with the
 consumer file and sorted literal call sites. This is the same data preserved in

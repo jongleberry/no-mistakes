@@ -13,9 +13,11 @@ fn empty_options() -> GraphConfigOptions {
         rewrites: Vec::new(),
         queue_project_factory_names: Vec::new(),
         dotnet_projects: Vec::new(),
+        dotnet_solution_errors: Vec::new(),
         swift_packages: Vec::new(),
         python_packages: Vec::new(),
         python_correspondence_source_directories: Vec::new(),
+        go_build: None,
         go_modules: Vec::new(),
         rust_packages: Vec::new(),
         rails_apps: Vec::new(),
@@ -325,6 +327,16 @@ fn dotnet_central_package_import_edges_follow_configured_project_closure() {
     );
     let unrelated = NodeId::file(unrelated);
     assert!(edges.iter().all(|(from, _, _)| from != &unrelated));
+
+    let mut empty_edges = Vec::new();
+    collect_dotnet_central_import_edges(
+        &crate::codebase::dotnet::DotnetFactMap::default(),
+        &files,
+        None,
+        &mut empty_edges,
+        &crate::codebase::analysis_session::PathInterner::new(),
+    );
+    assert!(empty_edges.is_empty());
 }
 
 #[test]
@@ -424,7 +436,7 @@ fn dotnet_symbols_stay_inside_source_project_and_project_references() {
     let mut facts = crate::codebase::dotnet::DotnetFactMap::default();
     facts.files.insert(source.clone(), crate::codebase::dotnet::DotnetFileFacts { path: source.clone(), project: Some(app_project.clone()), usings: vec!["App.Services".to_string()], references: vec!["Service".to_string()], ..Default::default() });
     for (path, project) in [(&declared, app_project.clone()), (&unrelated, unrelated_project.clone())] {
-        facts.files.insert(path.clone(), crate::codebase::dotnet::DotnetFileFacts { path: path.clone(), project: Some(project), namespace: Some("App.Services".to_string()), declarations: vec!["Service".to_string()], ..Default::default() });
+        facts.files.insert(path.clone(), crate::codebase::dotnet::DotnetFileFacts { path: path.clone(), project: Some(project), namespaces: vec!["App.Services".to_string()], declarations: vec!["Service".to_string()], ..Default::default() });
     }
     facts.files_by_namespace.insert("App.Services".to_string(), [declared.clone(), unrelated.clone()].into_iter().collect());
     facts.declarations.insert("Service".to_string(), [declared.clone(), unrelated.clone()].into_iter().collect());

@@ -5,6 +5,12 @@ use std::path::Path;
 
 pub(crate) struct RustProjection(pub(super) syntax::Parsed);
 
+pub(crate) struct OrdinaryRustLinks {
+    pub(crate) imports: Vec<String>,
+    pub(crate) mods: Vec<String>,
+    pub(crate) external_paths: Vec<(Vec<String>, bool)>,
+}
+
 pub(crate) fn ordinary_links(
     sources: &crate::codebase::ts_source::SourceStore,
     file: &syn::File,
@@ -12,44 +18,57 @@ pub(crate) fn ordinary_links(
     source: &Path,
     package: Option<&Path>,
     module_name: impl Fn(&Path) -> Option<String>,
-) -> (Vec<String>, Vec<String>) {
+) -> OrdinaryRustLinks {
     let parsed = syntax::project(file);
     let mut imports = BTreeSet::new();
+    let mut external_paths = BTreeSet::new();
     for path in parsed
         .paths
         .iter()
         .chain(parsed.inline.iter().flat_map(|i| &i.paths))
     {
-        if path.absolute || path.segments.is_empty() {
+        if path.segments.is_empty() {
             continue;
         }
-        let mut parts: Vec<_> = module
-            .into_iter()
-            .flat_map(|m| m.split('.'))
-            .chain(path.scope.iter().map(String::as_str))
-            .collect();
-        let mut rest = path.segments.as_slice();
-        match rest[0].as_str() {
-            "crate" => {
-                parts.clear();
-                rest = &rest[1..];
-            }
-            "self" => rest = &rest[1..],
-            "super" => {
-                while rest.first().is_some_and(|s| s == "super") {
-                    parts.pop();
+        if !path.absolute && matches!(path.segments[0].as_str(), "crate" | "self" | "super") {
+            let mut parts: Vec<_> = module
+                .into_iter()
+                .flat_map(|m| m.split('.'))
+                .chain(path.scope.iter().map(String::as_str))
+                .collect();
+            let mut rest = path.segments.as_slice();
+            match rest[0].as_str() {
+                "crate" => {
+                    parts.clear();
                     rest = &rest[1..];
                 }
+                "self" => rest = &rest[1..],
+                "super" => {
+                    while rest.first().is_some_and(|s| s == "super") {
+                        parts.pop();
+                        rest = &rest[1..];
+                    }
+                }
+                _ => unreachable!(),
             }
-            _ => continue,
+            parts.extend(rest.iter().map(String::as_str));
+            if path.import != Some(true) {
+                parts.pop();
+            }
+            while !parts.is_empty() {
+                imports.insert(parts.join("."));
+                parts.pop();
+            }
+            continue;
         }
-        parts.extend(rest.iter().map(String::as_str));
-        if path.import != Some(true) {
-            parts.pop();
+        let (expanded, is_abs) = expand_external_binding(path, &parsed.bindings);
+        if expanded.is_empty()
+            || (!is_abs && matches!(expanded[0].as_str(), "crate" | "self" | "super"))
+        {
+            continue;
         }
-        while !parts.is_empty() {
-            imports.insert(parts.join("."));
-            parts.pop();
+        if expanded.len() >= 2 || path.import == Some(true) || is_abs {
+            external_paths.insert((expanded, path.import == Some(true)));
         }
     }
     let parent = source.parent().unwrap_or(source);
@@ -78,5 +97,42 @@ pub(crate) fn ordinary_links(
         }
     }
     sources.save_rust_projection(source, Some(RustProjection(parsed)));
-    (imports.into_iter().collect(), mods.into_iter().collect())
+    OrdinaryRustLinks {
+        imports: imports.into_iter().collect(),
+        mods: mods.into_iter().collect(),
+        external_paths: external_paths.into_iter().collect(),
+    }
+}
+
+fn expand_external_binding(
+    path: &syntax::ScopedPath,
+    bindings: &[syntax::Binding],
+) -> (Vec<String>, bool) {
+    let mut segments = path.segments.clone();
+    let mut is_abs = path.absolute;
+    if is_abs {
+        return (segments, true);
+    }
+    for _ in 0..4 {
+        let Some(head) = segments.first() else {
+            break;
+        };
+        if matches!(head.as_str(), "crate" | "self" | "super") {
+            break;
+        }
+        let Some(binding) = bindings.iter().find(|b| {
+            b.name == *head
+                && b.path.block.is_none()
+                && (b.path.scope.is_empty() || b.path.scope == path.scope)
+                && !b.path.segments.is_empty()
+                && b.path.segments.first().map(String::as_str) != Some(head.as_str())
+        }) else {
+            break;
+        };
+        let mut next = binding.path.segments.clone();
+        next.extend_from_slice(&segments[1..]);
+        segments = next;
+        is_abs |= binding.path.absolute;
+    }
+    (segments, is_abs)
 }

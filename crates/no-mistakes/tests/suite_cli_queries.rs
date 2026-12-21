@@ -56,6 +56,8 @@ mod cli_lockfile;
 mod cli_lockfile2;
 #[path = "cli_markdown_reachability_depth_three.rs"]
 mod cli_markdown_reachability_depth_three;
+#[path = "cli_native_graph_gaps.rs"]
+mod cli_native_graph_gaps;
 #[path = "cli_native_http_evidence.rs"]
 mod cli_native_http_evidence;
 #[path = "cli_proxy.rs"]
@@ -64,8 +66,12 @@ mod cli_proxy;
 mod cli_queries;
 #[path = "cli_react_usages.rs"]
 mod cli_react_usages;
+#[path = "cli_rust_workspace_aliases.rs"]
+mod cli_rust_workspace_aliases;
 #[path = "cli_server.rs"]
 mod cli_server;
+#[path = "cli_server_bun.rs"]
+mod cli_server_bun;
 #[path = "cli_server_lang.rs"]
 mod cli_server_lang;
 #[path = "cli_skill.rs"]
@@ -101,3 +107,6 @@ include!("suite_cli_test_plans.rs");
 #[cfg(target_os = "linux")]
 #[path = "cli_lock_fallback.rs"]
 mod cli_lock_fallback;
+
+#[path = "cli_go_context.rs"]
+mod cli_go_context;

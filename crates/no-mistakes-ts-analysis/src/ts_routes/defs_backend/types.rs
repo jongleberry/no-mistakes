@@ -20,12 +20,46 @@ pub fn extract_backend_routes_from_program(
     register_object: &str,
 ) -> Vec<(String, u32)> {
     let mut results = Vec::new();
+    let mut const_strings = HashMap::new();
 
     for stmt in &program.body {
-        collect_from_statement(stmt, source, register_object, true, &mut results);
+        collect_from_statement(
+            stmt,
+            source,
+            register_object,
+            true,
+            &mut const_strings,
+            &mut results,
+        );
     }
 
     results
+}
+
+fn collect_from_function_body(
+    func: &oxc_ast::ast::Function,
+    source: &str,
+    register_object: &str,
+    register_object_in_scope: bool,
+    const_strings: &HashMap<String, String>,
+    results: &mut Vec<(String, u32)>,
+) {
+    let Some(body) = &func.body else {
+        return;
+    };
+    let in_scope = register_object_in_scope
+        && !function_name_shadows_name(func, register_object)
+        && !params_shadow_name(&func.params, register_object)
+        && !statements_shadow_name(&body.statements, register_object);
+    let mut fn_consts = const_strings.clone();
+    for param in &func.params.items {
+        if let BindingPattern::BindingIdentifier(id) = &param.pattern {
+            fn_consts.remove(id.name.as_str());
+        }
+    }
+    for s in &body.statements {
+        collect_from_statement(s, source, register_object, in_scope, &mut fn_consts, results);
+    }
 }
 
 /// Scan all `.mts`/`.ts` files under `dir` for backend route definitions using

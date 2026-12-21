@@ -206,13 +206,32 @@ fn extracts_bun_serve_static_routes_and_skips_dynamic_or_shadowed() {
     let source = route_fixture_source("backend-bun-serve.ts");
     let routes = extract_backend_routes(&source, "Bun");
     let patterns: Vec<&str> = routes.iter().map(|(pattern, _)| pattern.as_str()).collect();
-    for expected in ["/api/health", "/api/orders", "/api/ready", "/api/global"] {
+    for expected in [
+        "/api/health",
+        "/api/orders",
+        "/api/ready",
+        "/api/const-key",
+        "/api/exported-key",
+        "/api/block-const",
+        "/api/global",
+    ] {
         assert!(
             patterns.contains(&expected),
             "missing {expected} in {patterns:?}"
         );
     }
-    for skipped in ["/api/disabled", "/api/shadowed", "/api/"] {
+    assert_eq!(
+        patterns.iter().filter(|&&p| p == "/api/const-key").count(),
+        1,
+        "shadowed CONST_PATH param should not emit a second route: {patterns:?}"
+    );
+    for skipped in [
+        "/api/disabled",
+        "/api/shadowed",
+        "/api/mutable-key",
+        "api/no-slash",
+        "/api/",
+    ] {
         assert!(
             !patterns.contains(&skipped),
             "unexpected {skipped} in {patterns:?}"

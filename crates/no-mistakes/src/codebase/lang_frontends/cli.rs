@@ -7,6 +7,7 @@ use std::path::Path;
 pub(crate) fn lang_config_from_v2(config: &NoMistakesConfig) -> LangFrontendConfig {
     LangFrontendConfig {
         python_packages: config.tests.python.packages.clone(),
+        go_build: config.tests.go.build.clone(),
         go_modules: config.tests.go.modules.clone(),
         rust_packages: config.tests.rust.packages.clone(),
         rails_apps: config.tests.rails.apps.clone(),

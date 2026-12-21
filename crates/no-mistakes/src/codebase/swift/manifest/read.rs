@@ -10,14 +10,20 @@ pub(crate) fn parse_manifest_targets(source: &str) -> Vec<SwiftTargetFacts> {
             let deps = dependencies_body(call.body)
                 .map(manifest_dependencies)
                 .unwrap_or_default();
-            let path = literal_path(call.body);
-            let guessed_root = path.is_none() && find_label_colon(call.body, "path").is_some();
-            let root = path.map(std::path::PathBuf::from).unwrap_or_else(|| {
-                no_mistakes_invocation::RepoPath::resolve_os_path(
-                    std::path::Path::new(call.default_source_root),
-                    &name,
-                )
-            });
+            let (roots, guessed_root) = match call.default_source_root {
+                None => (Vec::new(), false),
+                Some(default_root) => {
+                    let path = literal_path(call.body);
+                    let guessed = path.is_none() && find_label_colon(call.body, "path").is_some();
+                    let root = path.map(std::path::PathBuf::from).unwrap_or_else(|| {
+                        no_mistakes_invocation::RepoPath::resolve_os_path(
+                            std::path::Path::new(default_root),
+                            &name,
+                        )
+                    });
+                    (vec![root], guessed)
+                }
+            };
             Some(SwiftTargetFacts {
                 name,
                 is_test: call.is_test,
@@ -25,7 +31,7 @@ pub(crate) fn parse_manifest_targets(source: &str) -> Vec<SwiftTargetFacts> {
                 local_dependencies: deps.local,
                 product_packages: deps.products,
                 guessed_root,
-                roots: vec![root],
+                roots,
                 sources: source_paths(call.body, "sources"),
                 exclude: source_paths(call.body, "exclude").unwrap_or_default(),
                 members: Vec::new(),

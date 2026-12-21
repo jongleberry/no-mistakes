@@ -22,8 +22,10 @@ local variables holding an options object or port `0` (including object
 spreads) are followed within the same file for both `Bun.serve` and `.listen`.
 Python tuple binds accept literal integer zero with unary `+` or `-`, including
 base-prefixed zero spellings. Dynamic member names and externally supplied or
-mutated variable ports are not inferred. An assignment such as
-`export const port = 0` is not a bind.
+mutated variable ports are not inferred. Property assignments, compound
+assignments, and update expressions such as `options.port = 3000`,
+`options.port += 1`, and `options.port++` are treated as mutations of the
+options object. An assignment such as `export const port = 0` is not a bind.
 
 ## Options and defaults
 
@@ -53,7 +55,9 @@ Native checks match Rust `TcpListener::bind` and `UdpSocket::bind` with a
 host/zero tuple or ordinary string ending in `:0`, C# `new TcpListener`
 with literal port zero, and Swift `.bind(host: ..., port: 0)`. These matches
 use syntax only. Type aliases, computed values and indirect calls are outside
-their scope. Invalid native syntax follows the rule's `unanalyzable` policy.
+their scope. Syntax errors elsewhere in the file leave complete calls checkable.
+If parser recovery leaves a possible bind incomplete, the rule reports
+`unanalyzable` alongside any definite findings.
 For example, `TcpListener::bind(("localhost", 0))` is reported while
 `TcpListener::bind(("localhost", allocated_port))` passes.
 

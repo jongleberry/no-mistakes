@@ -119,7 +119,7 @@ pub(super) fn record_pattern_bindings(
     }
 }
 
-fn collect_pattern_names(node: Node<'_>, source: &str, out: &mut Vec<String>) {
+pub(super) fn collect_pattern_names(node: Node<'_>, source: &str, out: &mut Vec<String>) {
     let mut stack = vec![node];
     while let Some(cur) = stack.pop() {
         match cur.kind() {
@@ -163,7 +163,7 @@ fn collect_pattern_names(node: Node<'_>, source: &str, out: &mut Vec<String>) {
     }
 }
 
-fn push_swift_local(
+pub(super) fn push_swift_local(
     name: String,
     block_id: usize,
     declared_at: usize,

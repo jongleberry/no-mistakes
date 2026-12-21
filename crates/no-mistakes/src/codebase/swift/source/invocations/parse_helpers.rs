@@ -1,3 +1,4 @@
+use super::parse_scopes::{push_param, record_lambda_params};
 use super::types::{SwiftLocalBinding, SwiftLocalKind, SwiftScopedImport, SwiftTypeAlias};
 use tree_sitter::Node;
 
@@ -166,19 +167,23 @@ pub(super) fn record_parameters(
                     });
                 }
             }
-        } else if child.kind() == "lambda_function_type" || child.kind() == "lambda_parameter" {
+        } else if matches!(
+            child.kind(),
+            "lambda_function_type" | "lambda_function_type_parameters" | "lambda_parameter"
+        ) {
+            record_lambda_params(child, source, block_id, locals);
+        } else if child.kind() == "capture_list" {
             let mut inner = child.walk();
-            for p in child.named_children(&mut inner) {
-                if p.kind() == "simple_identifier" || p.kind() == "lambda_parameter" {
-                    let name = clean_ident(&source[p.byte_range()]);
-                    if !name.is_empty() && name != "_" {
-                        locals.push(SwiftLocalBinding {
+            for item in child.named_children(&mut inner) {
+                if item.kind() == "capture_list_item" {
+                    if let Some(n) = item.child_by_field_name("name") {
+                        push_param(
+                            clean_ident(&source[n.byte_range()]),
+                            None,
+                            item.start_byte(),
                             block_id,
-                            name,
-                            kind: SwiftLocalKind::Value { type_name: None },
-                            declared_at: p.start_byte(),
-                            is_member: false,
-                        });
+                            locals,
+                        );
                     }
                 }
             }

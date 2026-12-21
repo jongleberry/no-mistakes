@@ -12,6 +12,7 @@ use std::path::{Path, PathBuf};
 mod parse;
 mod parse_bindings;
 mod parse_calls;
+mod parse_macros;
 mod parse_scope;
 mod parse_use;
 mod resolve;

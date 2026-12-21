@@ -2,6 +2,7 @@ mod parse;
 mod parse_helpers;
 mod parse_nav;
 mod parse_patterns;
+mod parse_scopes;
 mod resolve;
 mod resolve_ctx;
 mod resolve_helpers;

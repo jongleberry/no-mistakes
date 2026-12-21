@@ -78,7 +78,7 @@ impl WalkCtx<'_> {
                 self.block_id,
                 &mut self.out.uses,
             ),
-            "struct_item" | "enum_item" | "trait_item" | "type_item" => {
+            "struct_item" | "enum_item" | "type_item" => {
                 if let Some(name) = node
                     .child_by_field_name("name")
                     .map(|n| clean_ident(&self.source[n.byte_range()]))
@@ -87,6 +87,18 @@ impl WalkCtx<'_> {
                     self.out.types.push((self.mod_path.clone(), name));
                 }
                 self.walk_children(node);
+            }
+            "trait_item" => {
+                let name = node
+                    .child_by_field_name("name")
+                    .map(|n| clean_ident(&self.source[n.byte_range()]))
+                    .filter(|s| !s.is_empty());
+                if let Some(ref ty) = name {
+                    self.out.types.push((self.mod_path.clone(), ty.clone()));
+                }
+                let prev = std::mem::replace(&mut self.impl_type, name);
+                self.walk_children(node);
+                self.impl_type = prev;
             }
             "mod_item" => self.walk_mod_item(node),
             "impl_item" => {
@@ -116,6 +128,9 @@ impl WalkCtx<'_> {
             "let_declaration" => {
                 if let Some(val) = node.child_by_field_name("value") {
                     self.walk(val);
+                }
+                if let Some(alternative) = node.child_by_field_name("alternative") {
+                    self.walk(alternative);
                 }
                 record_let_binding(node, self.source, self.block_id, &mut self.out.locals);
             }
@@ -168,6 +183,7 @@ impl WalkCtx<'_> {
                 self.record_call_expression(node);
                 self.walk_children(node);
             }
+            "macro_invocation" => self.walk_macro_invocation(node),
             _ => self.walk_children(node),
         }
     }

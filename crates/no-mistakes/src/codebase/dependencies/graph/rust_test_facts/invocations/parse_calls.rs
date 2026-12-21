@@ -54,7 +54,7 @@ impl WalkCtx<'_> {
         self.push_inv(node, callee, kind);
     }
 
-    fn push_inv(&mut self, node: Node<'_>, source_callee: String, kind: RustCallKind) {
+    pub(super) fn push_inv(&mut self, node: Node<'_>, source_callee: String, kind: RustCallKind) {
         self.out.invocations.push(RustInvocation {
             start_byte: node.start_byte(),
             end_byte: node.end_byte(),

@@ -1,7 +1,10 @@
 use super::parse_bindings::{record_foreach, record_parameters, record_variable_declaration};
-use super::parse_helpers::{clean_ident, qualified_type_name, record_using_directive};
+use super::parse_helpers::{qualified_type_name, record_using_directive};
+use super::parse_patterns::{
+    disambiguate_overloads, record_designation, record_linq_ident, record_pattern_or_decl,
+};
 use super::parse_receiver::csharp_node_scope;
-use super::types::{CSharpFileInvocations, CSharpLocalBinding, CSharpLocalKind};
+use super::types::CSharpFileInvocations;
 use crate::codebase::lang_frontends::native_syntax_gaps::collect_tree_syntax_gaps;
 use tree_sitter::{Node, Tree};
 
@@ -20,7 +23,7 @@ pub(crate) fn extract_csharp_invocations(tree: &Tree, source: &str) -> CSharpFil
         out: &mut out,
     };
     ctx.walk(tree.root_node());
-    super::parse_items::disambiguate_overloads(&mut out);
+    disambiguate_overloads(&mut out);
     out
 }
 
@@ -104,7 +107,15 @@ impl WalkCtx<'_> {
                 self.walk_children(node);
                 record_variable_declaration(node, self.source, self.block_id, &mut self.out.locals);
             }
-            "block" | "for_statement" | "foreach_statement" | "using_statement" => {
+            "block"
+            | "for_statement"
+            | "foreach_statement"
+            | "using_statement"
+            | "fixed_statement"
+            | "catch_clause"
+            | "switch_expression_arm"
+            | "switch_section"
+            | "query_expression" => {
                 let prev = self.push_block();
                 if node.kind() == "foreach_statement" {
                     record_foreach(node, self.source, self.block_id, &mut self.out.locals);
@@ -112,11 +123,53 @@ impl WalkCtx<'_> {
                 self.walk_children(node);
                 self.block_id = prev;
             }
-            "lambda_expression" => {
+            "if_statement" => {
+                let prev = self.push_block();
+                if let Some(cond) = node.child_by_field_name("condition") {
+                    self.walk(cond);
+                }
+                if let Some(cons) = node.child_by_field_name("consequence") {
+                    self.walk(cons);
+                }
+                self.block_id = prev;
+                if let Some(alt) = node.child_by_field_name("alternative") {
+                    self.walk(alt);
+                }
+            }
+            "lambda_expression" | "anonymous_method_expression" => {
                 let prev = self.push_block();
                 record_parameters(node, self.source, self.block_id, &mut self.out.locals);
                 self.walk_children(node);
                 self.block_id = prev;
+            }
+            "catch_declaration"
+            | "declaration_expression"
+            | "declaration_pattern"
+            | "recursive_pattern"
+            | "var_pattern"
+            | "list_pattern" => {
+                record_pattern_or_decl(node, self.source, self.block_id, &mut self.out.locals);
+                self.walk_children(node);
+            }
+            "parenthesized_variable_designation" | "tuple_pattern" => {
+                record_designation(
+                    node,
+                    self.source,
+                    self.block_id,
+                    node.start_byte(),
+                    None,
+                    &mut self.out.locals,
+                );
+            }
+            "from_clause" | "let_clause" | "join_clause" | "join_into_clause" => {
+                self.walk_children(node);
+                record_linq_ident(
+                    node,
+                    self.source,
+                    self.block_id,
+                    node.end_byte(),
+                    &mut self.out.locals,
+                );
             }
             "invocation_expression" => {
                 self.record_invocation(node);
@@ -135,47 +188,5 @@ impl WalkCtx<'_> {
         for child in node.named_children(&mut cursor) {
             self.walk(child);
         }
-    }
-
-    fn walk_property(&mut self, node: Node<'_>) {
-        if let (Some(ty), Some(n)) = (
-            node.child_by_field_name("type")
-                .and_then(|n| qualified_type_name(n, self.source)),
-            node.child_by_field_name("name"),
-        ) {
-            let name = clean_ident(&self.source[n.byte_range()]);
-            if !name.is_empty() {
-                self.out.locals.push(CSharpLocalBinding {
-                    block_id: self.block_id,
-                    name,
-                    kind: CSharpLocalKind::Value {
-                        type_name: Some(ty),
-                    },
-                    declared_at: 0,
-                    is_member: true,
-                });
-            }
-        }
-        self.walk_children(node);
-    }
-
-    fn walk_field(&mut self, node: Node<'_>) {
-        let mut cursor = node.walk();
-        for child in node.named_children(&mut cursor) {
-            if child.kind() == "variable_declaration" {
-                let start = self.out.locals.len();
-                record_variable_declaration(
-                    child,
-                    self.source,
-                    self.block_id,
-                    &mut self.out.locals,
-                );
-                for added in &mut self.out.locals[start..] {
-                    added.declared_at = 0;
-                    added.is_member = true;
-                }
-            }
-        }
-        self.walk_children(node);
     }
 }

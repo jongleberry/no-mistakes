@@ -157,12 +157,16 @@ fn csharp_conditional_access_local_chains_overloads_and_namespace_usings() {
     assert_eq!(overloaded.len(), 2);
     assert_eq!(overloaded[0].target, ResolvedCallTarget::Unknown);
     assert_eq!(overloaded[1].target, ResolvedCallTarget::Unknown);
-    assert!(has_call_edge(&graph, &review, "Demo.App.OverloadedApi.Run(int)", &safe, "Demo.Safe.Runner.Run"));
-    assert!(!has_call_edge(&graph, &review, "Demo.App.OverloadedApi.Run(int)", &risky, "Demo.Risky.Runner.Run"));
-    assert!(has_call_edge(&graph, &review, "Demo.App.OverloadedApi.Run(string)", &risky, "Demo.Risky.Runner.Run"));
-    assert!(!has_call_edge(&graph, &review, "Demo.App.OverloadedApi.Run(string)", &safe, "Demo.Safe.Runner.Run"));
-    assert!(has_call_edge(&graph, &review, "Demo.App.OverloadedApi..ctor(int)", &safe, "Demo.Safe.Runner.Run"));
-    assert!(has_call_edge(&graph, &review, "Demo.App.OverloadedApi..ctor(string)", &risky, "Demo.Risky.Runner.Run"));
+    assert!(has_call_edge(&graph, &review, "Demo.App.OverloadedApi.Run(int)", &review, "Demo.App.OverloadedApi.Run(int).Local"));
+    assert!(has_call_edge(&graph, &review, "Demo.App.OverloadedApi.Run(int).Local", &review, "Demo.App.OverloadedApi.Run(int).Local.Inner"));
+    assert!(has_call_edge(&graph, &review, "Demo.App.OverloadedApi.Run(int).Local.Inner", &safe, "Demo.Safe.Runner.Run"));
+    assert!(!has_call_edge(&graph, &review, "Demo.App.OverloadedApi.Run(int).Local", &risky, "Demo.Risky.Runner.Run"));
+    assert!(has_call_edge(&graph, &review, "Demo.App.OverloadedApi.Run(string)", &review, "Demo.App.OverloadedApi.Run(string).Local"));
+    assert!(has_call_edge(&graph, &review, "Demo.App.OverloadedApi.Run(string).Local", &risky, "Demo.Risky.Runner.Run"));
+    assert!(has_call_edge(&graph, &review, "Demo.App.OverloadedApi..ctor(int)", &review, "Demo.App.OverloadedApi..ctor(int).InitLocal"));
+    assert!(has_call_edge(&graph, &review, "Demo.App.OverloadedApi..ctor(int).InitLocal", &safe, "Demo.Safe.Runner.Run"));
+    assert!(has_call_edge(&graph, &review, "Demo.App.OverloadedApi..ctor(string)", &review, "Demo.App.OverloadedApi..ctor(string).InitLocal"));
+    assert!(has_call_edge(&graph, &review, "Demo.App.OverloadedApi..ctor(string).InitLocal", &risky, "Demo.Risky.Runner.Run"));
 
     assert!(has_call_edge(&graph, &ns_usings, "Demo.NsA.CallerA.Call", &safe, "Demo.Safe.Runner.Run"));
     assert!(!has_call_edge(&graph, &ns_usings, "Demo.NsA.CallerA.Call", &risky, "Demo.Risky.Runner.Run"));

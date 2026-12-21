@@ -79,8 +79,10 @@ impl WalkCtx<'_> {
             }
             "if_statement" => self.walk_if_statement(node),
             "guard_statement" => self.walk_guard_statement(node),
+            "while_statement" => self.walk_while_statement(node),
             "for_statement" => self.walk_for_statement(node),
             "switch_entry" => self.walk_switch_entry(node),
+            "catch_block" => self.walk_catch_block(node),
             "function_body" | "statements" | "do_statement" => {
                 let prev = self.push_block();
                 self.walk_children(node);

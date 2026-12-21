@@ -1,4 +1,5 @@
 use super::parse_helpers::{clean_ident, qualified_type_name};
+use super::parse_patterns::record_designation;
 use super::types::{CSharpLocalBinding, CSharpLocalKind};
 use tree_sitter::Node;
 
@@ -16,25 +17,29 @@ pub(super) fn record_variable_declaration(
         if child.kind() != "variable_declarator" {
             continue;
         }
-        let Some(name_node) = child.child_by_field_name("name") else {
-            continue;
-        };
-        let name = clean_ident(&source[name_node.byte_range()]);
-        if name.is_empty() {
-            continue;
-        }
         let inferred = explicit_ty
             .clone()
             .or_else(|| initializer_created_type(child, source));
-        locals.push(CSharpLocalBinding {
-            block_id,
-            name,
-            kind: CSharpLocalKind::Value {
-                type_name: inferred,
-            },
-            declared_at: child.start_byte(),
-            is_member: false,
-        });
+        if let Some(name_node) = child.child_by_field_name("name") {
+            record_designation(
+                name_node,
+                source,
+                block_id,
+                child.start_byte(),
+                inferred,
+                locals,
+            );
+        } else {
+            let mut inner = child.walk();
+            for sub in child.named_children(&mut inner) {
+                if matches!(
+                    sub.kind(),
+                    "tuple_pattern" | "parenthesized_variable_designation"
+                ) {
+                    record_designation(sub, source, block_id, child.start_byte(), None, locals);
+                }
+            }
+        }
     }
 }
 
@@ -89,9 +94,11 @@ pub(super) fn record_parameters(
                     });
                 }
             }
-        } else if child.kind() == "identifier" && node.kind() == "lambda_expression" {
+        } else if matches!(child.kind(), "identifier" | "implicit_parameter")
+            && node.kind() == "lambda_expression"
+        {
             let name = clean_ident(&source[child.byte_range()]);
-            if !name.is_empty() {
+            if !name.is_empty() && name != "_" {
                 locals.push(CSharpLocalBinding {
                     block_id,
                     name,
@@ -114,15 +121,6 @@ pub(super) fn record_foreach(
         let ty = node
             .child_by_field_name("type")
             .and_then(|t| qualified_type_name(t, source));
-        let name = clean_ident(&source[n.byte_range()]);
-        if !name.is_empty() {
-            locals.push(CSharpLocalBinding {
-                block_id,
-                name,
-                kind: CSharpLocalKind::Value { type_name: ty },
-                declared_at: node.start_byte(),
-                is_member: false,
-            });
-        }
+        record_designation(n, source, block_id, node.start_byte(), ty, locals);
     }
 }

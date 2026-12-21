@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 mod csharp;
 mod demand;
 mod rust;
+mod shadowing;
 mod swift;
 
 pub(super) fn rel(root: &Path, path: &str) -> PathBuf {

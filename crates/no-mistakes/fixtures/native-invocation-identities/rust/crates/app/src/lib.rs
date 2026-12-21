@@ -3,6 +3,7 @@ extern crate std as std_alias;
 pub mod review_findings;
 pub mod risky_api;
 pub mod safe_api;
+pub mod shadowing_table;
 pub mod syntax_gaps;
 
 use crate::risky_api::run as risky_alias;

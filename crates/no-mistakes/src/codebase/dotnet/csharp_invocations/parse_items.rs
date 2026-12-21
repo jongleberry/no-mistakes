@@ -1,5 +1,5 @@
 use super::parse::WalkCtx;
-use super::parse_bindings::record_parameters;
+use super::parse_bindings::{record_parameters, record_variable_declaration};
 use super::parse_helpers::{
     callable_ident_name, callable_type_arity, clean_ident, parameter_signature, qualified_type_name,
 };
@@ -7,60 +7,54 @@ use super::parse_receiver::{
     extract_conditional_call, extract_member_binding_call, extract_member_call,
 };
 use super::types::{
-    CSharpCallKind, CSharpCallableDecl, CSharpFileInvocations, CSharpInvocation,
-    CSharpLocalBinding, CSharpLocalKind,
+    CSharpCallKind, CSharpCallableDecl, CSharpInvocation, CSharpLocalBinding, CSharpLocalKind,
 };
 use crate::codebase::dependencies::extract::InvocationKind;
 use crate::codebase::lang_frontends::native_syntax_gaps::node_in_syntax_error;
-use crate::fx::{fx_map, FxHashMap};
 use tree_sitter::Node;
 
-pub(super) fn disambiguate_overloads(out: &mut CSharpFileInvocations) {
-    let mut total: FxHashMap<String, usize> = fx_map();
-    let mut by_arity: FxHashMap<(String, usize), usize> = fx_map();
-    for decl in &out.decls {
-        *total.entry(decl.base_scope.clone()).or_insert(0) += 1;
-        *by_arity
-            .entry((decl.base_scope.clone(), decl.type_arity))
-            .or_insert(0) += 1;
-    }
-    let mut seen: FxHashMap<String, usize> = fx_map();
-    for decl in &mut out.decls {
-        if total.get(&decl.base_scope).copied().unwrap_or(0) <= 1 {
-            continue;
-        }
-        let arity_count = by_arity
-            .get(&(decl.base_scope.clone(), decl.type_arity))
-            .copied()
-            .unwrap_or(0);
-        let type_suffix = if decl.type_arity > 0 {
-            format!("<{}>", decl.type_arity)
-        } else {
-            String::new()
-        };
-        let candidate = if arity_count > 1 {
-            format!("{}{}({})", decl.base_scope, type_suffix, decl.param_sig)
-        } else {
-            format!("{}{}", decl.base_scope, type_suffix)
-        };
-        let occ = seen.entry(candidate.clone()).or_insert(0);
-        *occ += 1;
-        decl.canonical_scope = if *occ == 1 {
-            candidate
-        } else {
-            format!("{candidate}#{occ}")
-        };
-    }
-    for inv in &mut out.invocations {
-        if let Some(idx) = inv.caller_decl_idx {
-            if let Some(decl) = out.decls.get(idx) {
-                inv.caller_scope = Some(decl.canonical_scope.clone());
+impl WalkCtx<'_> {
+    pub(super) fn walk_property(&mut self, node: Node<'_>) {
+        if let (Some(ty), Some(n)) = (
+            node.child_by_field_name("type")
+                .and_then(|n| qualified_type_name(n, self.source)),
+            node.child_by_field_name("name"),
+        ) {
+            let name = clean_ident(&self.source[n.byte_range()]);
+            if !name.is_empty() {
+                self.out.locals.push(CSharpLocalBinding {
+                    block_id: self.block_id,
+                    name,
+                    kind: CSharpLocalKind::Value {
+                        type_name: Some(ty),
+                    },
+                    declared_at: 0,
+                    is_member: true,
+                });
             }
         }
+        self.walk_children(node);
     }
-}
 
-impl WalkCtx<'_> {
+    pub(super) fn walk_field(&mut self, node: Node<'_>) {
+        let mut cursor = node.walk();
+        for child in node.named_children(&mut cursor) {
+            if child.kind() == "variable_declaration" {
+                let start = self.out.locals.len();
+                record_variable_declaration(
+                    child,
+                    self.source,
+                    self.block_id,
+                    &mut self.out.locals,
+                );
+                for added in &mut self.out.locals[start..] {
+                    added.declared_at = 0;
+                    added.is_member = true;
+                }
+            }
+        }
+        self.walk_children(node);
+    }
     pub(super) fn walk_type_decl(&mut self, node: Node<'_>) {
         let Some(name_node) = node.child_by_field_name("name") else {
             return;
@@ -90,7 +84,9 @@ impl WalkCtx<'_> {
         }
         let is_ctor = node.kind() == "constructor_declaration";
         let scope = self.canonical_scope(if is_ctor { ".ctor" } else { &name });
+        let decl_idx = self.out.decls.len();
         if node.kind() == "local_function_statement" {
+            let local_idx = self.out.locals.len();
             self.out.locals.push(CSharpLocalBinding {
                 block_id: self.block_id,
                 name: name.clone(),
@@ -100,8 +96,8 @@ impl WalkCtx<'_> {
                 declared_at: node.start_byte(),
                 is_member: false,
             });
+            self.out.local_fn_bindings.push((local_idx, decl_idx));
         }
-        let decl_idx = self.out.decls.len();
         self.out.decls.push(CSharpCallableDecl {
             namespace: self.current_namespace(),
             owner_type: self
@@ -115,6 +111,7 @@ impl WalkCtx<'_> {
             type_arity: callable_type_arity(node),
             param_sig: parameter_signature(node, self.source),
             is_ctor,
+            parent_decl_idx: self.caller_decl_idx,
         });
         let (prev_caller, prev_idx, prev_block) = (
             self.caller_scope.replace(scope),

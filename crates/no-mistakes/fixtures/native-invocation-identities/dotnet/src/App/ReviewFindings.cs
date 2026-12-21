@@ -5,10 +5,30 @@ namespace Demo.App
 {
     public class OverloadedApi
     {
-        public OverloadedApi(int x) { Demo.Safe.Runner.Run(); }
-        public OverloadedApi(string s) { Demo.Risky.Runner.Run(); }
-        public static void Run(int x) { Demo.Safe.Runner.Run(); }
-        public static void Run(string s) { Demo.Risky.Runner.Run(); }
+        public OverloadedApi(int x)
+        {
+            void InitLocal() { Demo.Safe.Runner.Run(); }
+            InitLocal();
+        }
+        public OverloadedApi(string s)
+        {
+            void InitLocal() { Demo.Risky.Runner.Run(); }
+            InitLocal();
+        }
+        public static void Run(int x)
+        {
+            void Local()
+            {
+                void Inner() { Demo.Safe.Runner.Run(); }
+                Inner();
+            }
+            Local();
+        }
+        public static void Run(string s)
+        {
+            void Local() { Demo.Risky.Runner.Run(); }
+            Local();
+        }
     }
 
     public class Holder

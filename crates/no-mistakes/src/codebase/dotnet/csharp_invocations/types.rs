@@ -14,6 +14,7 @@ pub(crate) struct CSharpCallableDecl {
     pub type_arity: usize,
     pub param_sig: String,
     pub is_ctor: bool,
+    pub parent_decl_idx: Option<usize>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -81,6 +82,7 @@ pub(crate) struct CSharpFileInvocations {
     pub namespace_usings: Vec<CSharpNamespaceUsing>,
     pub block_parents: Vec<Option<usize>>,
     pub locals: Vec<CSharpLocalBinding>,
+    pub local_fn_bindings: Vec<(usize, usize)>,
     pub invocations: Vec<CSharpInvocation>,
     pub syntax_gaps: Vec<NativeSyntaxGap>,
 }

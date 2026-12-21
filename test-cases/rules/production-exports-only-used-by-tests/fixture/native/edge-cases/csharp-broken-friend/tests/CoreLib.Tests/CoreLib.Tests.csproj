@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <AssemblyName>CoreLib.Tests</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/CoreLib/CoreLib.csproj" />
+    <ProjectReference Include="../../src/NoFriendLib/NoFriendLib.csproj" />
+  </ItemGroup>
+</Project>

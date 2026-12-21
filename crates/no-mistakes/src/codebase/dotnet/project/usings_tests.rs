@@ -119,3 +119,26 @@ fn evaluated_usings_and_import_flags_match_msbuild_semantics() {
             && s.contains("_DirectoryBuildTargetsFile")
     }));
 }
+
+#[test]
+fn evaluated_friends_read_internals_visible_to_identities() {
+    let payload = serde_json::json!({
+        "Items": {
+            "InternalsVisibleTo": [
+                { "Identity": " Lib.Tests " },
+                { "identity": "Lib.Other" },
+                { "Identity": "" }
+            ]
+        }
+    });
+    let friends = evaluated_friends(payload.get("Items"));
+    assert_eq!(
+        friends,
+        BTreeSet::from(["Lib.Tests".to_owned(), "Lib.Other".to_owned()])
+    );
+    assert!(evaluated_friends(None).is_empty());
+    let cmd = super::super::msbuild_command(std::path::Path::new("/p/App.csproj"), "dotnet");
+    assert!(cmd
+        .get_args()
+        .any(|arg| arg.to_string_lossy().contains("InternalsVisibleTo")));
+}

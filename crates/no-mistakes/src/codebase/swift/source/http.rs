@@ -1,6 +1,6 @@
 use super::super::SwiftFileFacts;
 use crate::codebase::lang_frontends::normalize_http_method;
-use tree_sitter::{Node, Parser};
+use tree_sitter::Node;
 
 mod clients;
 mod clients_calls;
@@ -17,16 +17,9 @@ pub(crate) fn extract_routes_from_tree(
     routes::extract(tree, source)
 }
 
-pub(super) fn collect(source: &str, file: &mut SwiftFileFacts) {
-    let mut parser = Parser::new();
-    parser
-        .set_language(&tree_sitter_swift::LANGUAGE.into())
-        .expect("compatible Swift grammar");
-    let Some(tree) = parser.parse(source, None) else {
-        return;
-    };
-    file.routes = routes::extract(&tree, source);
-    let (client_facts, endpoints) = clients::extract(&tree, source);
+pub(super) fn collect(tree: &tree_sitter::Tree, source: &str, file: &mut SwiftFileFacts) {
+    file.routes = routes::extract(tree, source);
+    let (client_facts, endpoints) = clients::extract(tree, source);
     file.http_call_facts = client_facts;
     file.endpoint_paths = endpoints;
 }

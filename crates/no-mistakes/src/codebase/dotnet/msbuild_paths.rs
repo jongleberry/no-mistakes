@@ -194,3 +194,14 @@ fn strip_prefix_ignore_ascii_case<'a>(input: &'a str, prefix: &str) -> Option<&'
     head.eq_ignore_ascii_case(prefix)
         .then_some(&input[prefix.len()..])
 }
+
+pub(crate) fn resolve_msbuild_path(base: &Path, raw: &str) -> PathBuf {
+    let slash = no_mistakes_invocation::RepoPath::slash_portable_display(Path::new(raw));
+    let slash_path = Path::new(&slash);
+    if slash_path.is_absolute() {
+        return super::normalize_path(slash_path);
+    }
+    super::normalize_path(&no_mistakes_invocation::RepoPath::resolve_os_path(
+        base, &slash,
+    ))
+}

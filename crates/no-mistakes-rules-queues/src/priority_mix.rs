@@ -30,7 +30,7 @@ pub(super) fn mixed_priority_findings(
             continue;
         };
         let definition = if facts.contains_key(&producer.site.file) {
-            flow_queues.get(queue.queue_name.as_str())
+            flow_queues.get(queue.queue_name.as_str()).copied()
         } else {
             None
         };

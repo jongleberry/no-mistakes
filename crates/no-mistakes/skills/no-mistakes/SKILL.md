@@ -128,7 +128,7 @@ For Go workspace membership and target filtering, see [Go scope](references/docs
   [check rules](references/rules/README.md) and
   [ESLint rules](references/docs/eslint-rules/README.md) for options, fixes and suppression.
   For local policies see [member reads](references/docs/eslint-rules/restricted-member-reads.md), [factory ownership](references/docs/eslint-rules/restricted-factory-usage.md) and [serial functions](references/docs/eslint-rules/no-eager-promise-fanout.md).
-  For pagination helpers with an external fetch, restrict the file override to those helpers and set `no-mistakes/pagination-no-exact-limit-has-next` to `["error", {"names":["anotherBatch"],"bounds":["capacity"],"checkUnverifiedLengths":true}]`. Omit the flag to require local evidence. Numeric literals still require fetch evidence.
+  For pagination helpers with an external fetch, restrict the file override to those helpers and set `no-mistakes/pagination-no-exact-limit-has-next` to `["error", {"names":["anotherBatch"],"bounds":["capacity"],"checkUnverifiedLengths":true}]`. Omit the flag to require local evidence. With `checkUnverifiedLengths`, enable `literalFetchSizes` for positive integer comparisons such as `rows.length === 100`. Include `"getEffectiveLimit()"` in `bounds` to match direct calls such as `getEffectiveLimit(options) == rows.length` when the fetch is external. Arguments can vary. Keep batch readers that intentionally allow an empty read outside this override.
 - [why.md](references/why.md): mistakes this graph exists to prevent.
 - [lifecycle.md](references/lifecycle.md): before-edit, after-edit, and
   handoff recipes.

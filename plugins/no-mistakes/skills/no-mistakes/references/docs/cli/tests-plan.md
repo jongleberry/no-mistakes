@@ -664,6 +664,12 @@ projects. Jest regexes support lookaround. If a pattern cannot compile, the
 planner skips that pattern and reports `jest-invalid-pattern` with its option
 and config file. Check these warnings for incomplete selection. Setup edges
 and warnings retain the declaring Jest option.
+Named projects use `--runTestsByPath` after `--selectProjects` to separate
+file arguments from project names. A simple factory may return a literal
+configuration object. Local matcher array spreads are expanded. Unresolved
+projects, factories and matcher spreads produce `test-config-fallback` warnings
+and honor `--unresolved-config error`. Setup fallback uses the project root
+even when `roots` restricts test discovery to a subdirectory.
 Empty `configs: []` disables Jest discovery; there is no default-on
 `jest.config.*` scan. Jest plans do not copy Vitest `setupFiles` / `globalSetup`
 edges.

@@ -7,6 +7,7 @@ module.exports = {
     {
       displayName: "dynamic-owner",
       rootDir: "packages/dynamic",
+      roots: ["<rootDir>/src"],
       setupFilesAfterEnv: [resolveSetup()],
     },
     {

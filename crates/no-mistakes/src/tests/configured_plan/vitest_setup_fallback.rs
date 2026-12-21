@@ -104,7 +104,7 @@ fn select_with_budget(
             let unsafe_setup = is_unsafe(setup);
             let (triggers, resolved_config, deleted_resolved) = if unsafe_setup {
                 (
-                    trigger_paths(root, project, setup, changed_files, deleted_files),
+                    trigger_paths(framework, root, project, setup, changed_files, deleted_files),
                     false,
                     false,
                 )

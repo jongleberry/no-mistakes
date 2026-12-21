@@ -63,6 +63,9 @@ pub(super) fn target_for_with_base(
         };
         runner_args.push(flag.to_string());
         runner_args.push(project.to_string());
+        if runner == TestRunner::Jest {
+            runner_args.push("--runTestsByPath".into());
+        }
     }
     runner_args.push(test_file_arg(runner, test_file));
 

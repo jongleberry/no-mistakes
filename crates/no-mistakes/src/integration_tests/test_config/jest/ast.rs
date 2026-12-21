@@ -1,7 +1,6 @@
 use super::super::{deadlines, shared};
 use super::ast_extract::{
     extract_module_name_mapper, extract_setup_list, extract_single_setup, extract_string_array,
-    extract_test_regex,
 };
 use super::{JestProjectEntry, JestRawOptions};
 use crate::codebase::ts_source::{line_number, unwrap_ts_wrappers};
@@ -12,6 +11,8 @@ use oxc_span::GetSpan;
 use std::collections::{BTreeMap, BTreeSet};
 
 mod display;
+mod factory;
+mod patterns;
 mod spreads;
 use display::extract_display_name;
 use spreads::Scope;
@@ -24,7 +25,10 @@ pub(super) fn parse_program_options(
 ) -> Result<JestRawOptions> {
     let scope = Scope::new(program, path, resolver, &BTreeSet::new());
     let bindings = shared::top_level_object_bindings(program);
-    let Some(root_object) = shared::default_export_object(program, &bindings) else {
+    let Some(root_object) = shared::default_export_object(program, &bindings)
+        .or_else(|| factory::returned_object(program, &bindings))
+    else {
+        crate::integration_tests::runner_config::record_unresolved_jest_config(path, 1);
         return Ok(JestRawOptions::default());
     };
     parse_object_options(root_object, &bindings, source, &scope)
@@ -107,17 +111,8 @@ fn apply_property(
         "displayName" => options.display_name = extract_display_name(value, bindings, source),
         "rootDir" => options.root_dir = shared::optional_string(value, source),
         "roots" => options.roots = Some(extract_string_array(value, bindings, source, "roots")?),
-        "testMatch" => {
-            options.test_match = Some(extract_string_array(value, bindings, source, "testMatch")?);
-        }
-        "testRegex" => options.test_regex = Some(extract_test_regex(value, bindings, source)?),
-        "testPathIgnorePatterns" => {
-            options.test_path_ignore_patterns = Some(extract_string_array(
-                value,
-                bindings,
-                source,
-                "testPathIgnorePatterns",
-            )?);
+        "testMatch" | "testRegex" | "testPathIgnorePatterns" => {
+            patterns::apply(key, value, bindings, source, path, options);
         }
         "setupFiles" | "setupFilesAfterEnv" => {
             options.setup_files.extend(extract_setup_list(

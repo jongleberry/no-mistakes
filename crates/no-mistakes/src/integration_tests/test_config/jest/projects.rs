@@ -90,7 +90,7 @@ pub(super) fn resolve_project_entries(
                 }
             }
             JestProjectEntry::Dynamic { line } => {
-                crate::integration_tests::runner_config::record_unresolved_vitest_projects(
+                crate::integration_tests::runner_config::record_unresolved_jest_config(
                     input.path, *line,
                 );
             }
@@ -140,11 +140,7 @@ fn resolve_glob_project_configs(
     let mut matched_dirs = BTreeSet::new();
     let mut out = Vec::new();
     for file in visible {
-        if file
-            .file_name()
-            .and_then(|name| name.to_str())
-            .is_some_and(|name| JEST_CONFIG_CANDIDATES.contains(&name))
-            && matcher.is_match(relative_slash_path(root, file))
+        if matcher.is_match(relative_slash_path(root, file))
             && has_project_config(file)
         {
             out.push(file.clone());

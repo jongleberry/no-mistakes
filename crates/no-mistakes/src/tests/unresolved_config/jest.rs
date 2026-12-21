@@ -4,6 +4,14 @@ use std::path::Path;
 
 pub(super) fn apply(args: &PlanArgs, prepared: &PreparedTestPlanRequest, plan: &mut TestPlan) {
     if matches!(args.framework, None | Some(TestFramework::Jest)) {
+        super::push_runner_warnings(
+            &prepared.root,
+            prepared.prepared_test_projects.jest_gaps.iter().map(|(path, line)| {
+                (path.as_path(), *line, "Cannot resolve all Jest projects or matchers. Use static configuration objects and literal arrays.".to_string())
+            }),
+            "Jest configuration could not be resolved statically",
+            plan,
+        );
         append(
             &prepared.root,
             prepared

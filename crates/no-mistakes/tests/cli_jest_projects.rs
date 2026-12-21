@@ -57,6 +57,7 @@ fn jest_setup_edit_selects_only_owning_project_and_excludes_ignored_tests() {
             "jest.config.js",
             "--selectProjects",
             "alpha",
+            "--runTestsByPath",
             "packages/alpha/src/alpha.test.ts"
         ]
     );
@@ -287,4 +288,67 @@ fn jest_lookaround_preserves_valid_matches_and_setup_edge_fields() {
     insta::with_settings!({prepend_module_to_snapshot => false, omit_expression => true}, {
         insta::assert_snapshot!("jest_lookaround", serde_json::to_string_pretty(&report).unwrap());
     });
+}
+
+#[test]
+fn jest_custom_factory_glob_keeps_scoped_and_deleted_mapper_dependencies() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/jest-review-cases");
+    let diff = root.join("deleted.diff");
+    for (option, input) in [
+        ("--changed-file", "shared/leaf.js"),
+        ("--diff", diff.to_str().unwrap()),
+    ] {
+        let plan = run_cli(&[
+            "tests", "plan", "jest", "--root", root.to_str().unwrap(), option, input, "--json",
+        ]);
+        assert_eq!(
+            selected_files(&plan),
+            ["app/order.contract.js", "app/order.integration.js"],
+            "{plan:#}"
+        );
+        assert_eq!(plan["warnings"], serde_json::json!([]));
+        let grouped = &plan["execution_targets"][0];
+        assert_eq!(grouped["runner_args"].as_array().unwrap().last().unwrap(), "--runTestsByPath");
+        assert_eq!(grouped["test_files"].as_array().unwrap().len(), 2);
+    }
+}
+
+#[test]
+fn jest_dynamic_projects_warn_or_fail_under_strict_policy() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/jest-review-cases");
+    let args = [
+        "tests", "plan", "jest", "--root", root.to_str().unwrap(), "--config", "dynamic.yml",
+        "--changed-file", "shared/leaf.js", "--json",
+    ];
+    let plan = run_cli(&args);
+    assert_eq!(plan["fallback_triggered"], true);
+    assert!(plan["warnings"].as_array().unwrap().iter().any(|warning| {
+        warning["type"] == "test-config-fallback"
+            && warning["message"].as_str().unwrap().contains("Jest")
+    }), "{plan:#}");
+    let strict = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(args)
+        .args(["--unresolved-config", "error"])
+        .output()
+        .unwrap();
+    assert!(!strict.status.success());
+    assert!(String::from_utf8_lossy(&strict.stderr).contains("Jest"));
+}
+
+#[test]
+fn jest_unresolved_spreads_keep_literal_siblings_and_opaque_factories_warn() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/jest-review-cases");
+    let plan = run_cli(&[
+        "tests", "plan", "jest", "--root", root.to_str().unwrap(), "--config", "partial.yml",
+        "--changed-file", "app/order.contract.js", "--json",
+    ]);
+    assert_eq!(selected_files(&plan), ["app/order.contract.js"]);
+    let files = plan["warnings"].as_array().unwrap().iter()
+        .filter(|warning| warning["type"] == "test-config-fallback")
+        .map(|warning| warning["file"].as_str().unwrap())
+        .collect::<Vec<_>>();
+    assert_eq!(files, ["opaque.config.js", "partial.config.js"]);
 }

@@ -7,7 +7,7 @@ impl DepGraph {
         self
     }
 
-    fn materialize_vitest_setup_edges(&self) -> Vec<CanonicalEdge<NodeId, EdgeKind>> {
+    fn materialize_vitest_setup_edges(&self, previous: Option<&std::collections::BTreeSet<PathBuf>>) -> Vec<CanonicalEdge<NodeId, EdgeKind>> {
         let mut edges = Vec::new();
         let mut known_files = crate::fx::PathSet::default();
         let mut tests = self
@@ -24,6 +24,9 @@ impl DepGraph {
             .collect::<std::collections::BTreeSet<_>>();
         for path in self.import_targets.keys() {
             known_files.insert(path.clone());
+        }
+        if let Some(previous) = previous {
+            known_files.extend(previous.iter().cloned());
         }
         tests.extend(
             self.vitest_setup_projects

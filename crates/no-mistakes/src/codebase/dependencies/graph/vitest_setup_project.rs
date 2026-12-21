@@ -11,3 +11,34 @@ pub(crate) struct VitestSetupProject {
     pub(crate) setups: Vec<(PathBuf, VitestSetupField)>,
     pub(crate) module_name_mapper: Vec<crate::integration_tests::types::ModuleNameMapping>,
 }
+
+impl DepGraph {
+    /// Reuse the owning project's mapped traversal with deleted candidates
+    /// visible, so a surviving lower-priority replacement cannot mask deletion.
+    pub(crate) fn deleted_jest_importers(
+        &self,
+        deleted: &std::collections::BTreeSet<PathBuf>,
+        importers: &mut std::collections::BTreeMap<PathBuf, std::collections::BTreeSet<PathBuf>>,
+    ) {
+        if deleted.is_empty()
+            || !self
+                .vitest_setup_projects
+                .iter()
+                .any(|p| !p.module_name_mapper.is_empty())
+        {
+            return;
+        }
+        for edge in self.materialize_vitest_setup_edges(Some(deleted)) {
+            if let (EdgeKind::Import, NodeId::File(test), NodeId::File(target)) =
+                (edge.kind, edge.from, edge.to)
+            {
+                if deleted.contains::<Path>(&target) {
+                    importers
+                        .entry(target.to_path_buf())
+                        .or_default()
+                        .insert(test.to_path_buf());
+                }
+            }
+        }
+    }
+}

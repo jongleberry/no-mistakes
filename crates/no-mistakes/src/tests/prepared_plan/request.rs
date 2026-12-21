@@ -155,6 +155,7 @@ impl PreparedTestPlanRequest {
                 },
             );
         }
+        prepared.graph.deleted_jest_importers(&deleted, &mut importers);
         Ok(importers)
     }
     pub(crate) fn graph_build_count(&self) -> usize {

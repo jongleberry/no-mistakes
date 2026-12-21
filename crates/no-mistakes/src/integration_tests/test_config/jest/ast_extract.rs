@@ -29,31 +29,7 @@ pub(super) fn extract_string_array(
     Ok(values)
 }
 
-pub(super) fn extract_test_regex(
-    value: &Expression<'_>,
-    bindings: &BTreeMap<String, &Expression<'_>>,
-    source: &str,
-) -> Result<Vec<String>> {
-    if let Some(pattern) = extract_regex_pattern(value, source) {
-        return Ok(vec![pattern]);
-    }
-    let Expression::ArrayExpression(array) = value else {
-        anyhow::bail!("expected string, RegExp, or array for Jest `testRegex`");
-    };
-    let mut patterns = Vec::new();
-    for element in &array.elements {
-        let expr = element
-            .as_expression()
-            .ok_or_else(|| anyhow::anyhow!("unsupported element in Jest `testRegex`"))?;
-        let resolved = unwrap_ts_wrappers(shared::expression_value(expr, bindings));
-        let pattern = extract_regex_pattern(resolved, source)
-            .ok_or_else(|| anyhow::anyhow!("expected string or RegExp in Jest `testRegex`"))?;
-        patterns.push(pattern);
-    }
-    Ok(patterns)
-}
-
-fn extract_regex_pattern(value: &Expression<'_>, source: &str) -> Option<String> {
+pub(super) fn extract_regex_pattern(value: &Expression<'_>, source: &str) -> Option<String> {
     shared::optional_string(value, source).or_else(|| match value {
         Expression::RegExpLiteral(regex) => Some(regex.regex.pattern.text.to_string()),
         _ => None,

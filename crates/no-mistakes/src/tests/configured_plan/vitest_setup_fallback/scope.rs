@@ -45,6 +45,7 @@ pub(super) fn is_unsafe(setup: &VitestSetupDependency) -> bool {
 }
 
 pub(super) fn trigger_paths(
+    framework: crate::tests::TestFramework,
     root: &Path,
     project: &ConfigProject,
     setup: &VitestSetupDependency,
@@ -53,11 +54,11 @@ pub(super) fn trigger_paths(
 ) -> Vec<PathBuf> {
     let config = config_absolute_path(root, project, setup);
     let declaration = normalize(&setup.declaration_path);
-    // A configured runner scope remains authoritative. Explicit policies
-    // deliberately clear it, so those retain the parsed setup root instead.
+    // Jest roots constrain test discovery but setup modules resolve from rootDir.
     let scope = project
         .scope
         .as_deref()
+        .filter(|_| framework != crate::tests::TestFramework::Jest)
         .map(|scope| normalize(&crate::config::resolve(root, Path::new(scope))))
         .unwrap_or_else(|| normalize(&setup.resolution_base));
     let mut triggered = BTreeSet::new();

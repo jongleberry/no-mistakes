@@ -28,7 +28,7 @@ pub(super) fn compile_pattern_list(
             continue;
         }
         match GlobBuilder::new(&normalized)
-            .literal_separator(false)
+            .literal_separator(true)
             .build()
         {
             Ok(glob) => compiled.push(OrderedPattern {

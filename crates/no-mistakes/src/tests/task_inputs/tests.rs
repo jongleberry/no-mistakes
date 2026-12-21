@@ -143,6 +143,86 @@ fn nx_task_input_cache_matches_named_inputs_defaults_and_reports_unanalyzable() 
 }
 
 #[test]
+fn single_star_task_globs_stay_within_one_path_segment_for_turbo_and_nx() {
+    let turbo_root = fixture_root("turbo-task-inputs");
+    let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&[])));
+    let turbo_view = TaskInputView::new(&turbo_root, &sources);
+
+    let turbo_exclude = turbo_view.compile(&[TaskInputRef {
+        turbo: Some(TurboTaskInputRef {
+            config: Some("turbo.json".to_string()),
+            task: "docs-exclude-root-md".to_string(),
+            package: Some("alpha".to_string()),
+            project_root: Some("apps/alpha".to_string()),
+            package_config: None,
+        }),
+        nx: None,
+    }]);
+    assert!(
+        turbo_exclude.warnings().is_empty(),
+        "{:?}",
+        turbo_exclude.warnings()
+    );
+    assert!(!turbo_exclude.matches("apps/alpha/README.md"));
+    assert!(turbo_exclude.matches("apps/alpha/docs/guide.md"));
+
+    let turbo_include = turbo_view.compile(&[TaskInputRef {
+        turbo: Some(TurboTaskInputRef {
+            config: Some("turbo.json".to_string()),
+            task: "docs-only-root-md".to_string(),
+            package: Some("alpha".to_string()),
+            project_root: Some("apps/alpha".to_string()),
+            package_config: None,
+        }),
+        nx: None,
+    }]);
+    assert!(
+        turbo_include.warnings().is_empty(),
+        "{:?}",
+        turbo_include.warnings()
+    );
+    assert!(turbo_include.matches("apps/alpha/README.md"));
+    assert!(!turbo_include.matches("apps/alpha/docs/guide.md"));
+
+    let nx_root = fixture_root("nx-task-inputs");
+    let nx_view = TaskInputView::new(&nx_root, &sources);
+
+    let nx_exclude = nx_view.compile(&[TaskInputRef {
+        turbo: None,
+        nx: Some(NxTaskInputRef {
+            config: Some("nx.json".to_string()),
+            project: Some("apps/alpha/project.json".to_string()),
+            target: "docs-exclude-root-md".to_string(),
+            project_root: None,
+        }),
+    }]);
+    assert!(
+        nx_exclude.warnings().is_empty(),
+        "{:?}",
+        nx_exclude.warnings()
+    );
+    assert!(!nx_exclude.matches("apps/alpha/README.md"));
+    assert!(nx_exclude.matches("apps/alpha/docs/page.md"));
+
+    let nx_include = nx_view.compile(&[TaskInputRef {
+        turbo: None,
+        nx: Some(NxTaskInputRef {
+            config: Some("nx.json".to_string()),
+            project: Some("apps/alpha/project.json".to_string()),
+            target: "docs-only-root-md".to_string(),
+            project_root: None,
+        }),
+    }]);
+    assert!(
+        nx_include.warnings().is_empty(),
+        "{:?}",
+        nx_include.warnings()
+    );
+    assert!(nx_include.matches("apps/alpha/README.md"));
+    assert!(!nx_include.matches("apps/alpha/docs/page.md"));
+}
+
+#[test]
 fn independent_task_input_views_share_parses_only_within_the_request() {
     for (fixture, file) in [
         ("turbo-task-inputs", "turbo.json"),

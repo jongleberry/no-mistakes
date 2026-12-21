@@ -276,3 +276,48 @@ fn nx_task_inputs_report_unanalyzable_targets_cycles_and_unsupported_entries() {
         "expected unsupported env object warning, got: {warnings:?}"
     );
 }
+
+#[test]
+fn single_star_task_globs_match_only_one_path_segment_in_cli_plans_and_checks() {
+    let turbo_root = fixture_root("turbo-task-inputs");
+    let turbo_cfg = Some("configs/single-star.yml");
+    assert_eq!(
+        check_names(&impacted(&turbo_root, turbo_cfg, "apps/alpha/README.md")),
+        vec!["alpha-only-root-md"]
+    );
+    assert!(
+        selected_tests(&plan_vitest(&turbo_root, turbo_cfg, "apps/alpha/README.md")).is_empty()
+    );
+    assert_eq!(
+        check_names(&impacted(
+            &turbo_root,
+            turbo_cfg,
+            "apps/alpha/docs/guide.md"
+        )),
+        vec!["alpha-exclude-root-md", "vitest"]
+    );
+    assert_eq!(
+        selected_tests(&plan_vitest(
+            &turbo_root,
+            turbo_cfg,
+            "apps/alpha/docs/guide.md"
+        )),
+        vec!["apps/alpha/src/alpha.test.ts"]
+    );
+
+    let nx_root = fixture_root("nx-task-inputs");
+    let nx_cfg = Some("configs/single-star.yml");
+    assert_eq!(
+        check_names(&impacted(&nx_root, nx_cfg, "apps/alpha/README.md")),
+        vec!["alpha-only-root-md"]
+    );
+    assert!(selected_tests(&plan_vitest(&nx_root, nx_cfg, "apps/alpha/README.md")).is_empty());
+    assert_eq!(
+        check_names(&impacted(&nx_root, nx_cfg, "apps/alpha/docs/page.md")),
+        vec!["alpha-exclude-root-md", "vitest"]
+    );
+    assert_eq!(
+        selected_tests(&plan_vitest(&nx_root, nx_cfg, "apps/alpha/docs/page.md")),
+        vec!["apps/alpha/src/alpha.test.ts"]
+    );
+}

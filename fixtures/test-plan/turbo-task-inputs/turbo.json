@@ -25,6 +25,17 @@
         "$TURBO_ROOT$/shared/lint-policy.json",
         "!docs/**"
       ]
+    },
+    "docs-exclude-root-md": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!*.md"
+      ]
+    },
+    "docs-only-root-md": {
+      "inputs": [
+        "*.md"
+      ]
     }
   }
 }

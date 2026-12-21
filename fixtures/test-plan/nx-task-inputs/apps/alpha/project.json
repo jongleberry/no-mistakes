@@ -8,6 +8,12 @@
     "test": {
       "inputs": ["production", "alphaAssets"]
     },
-    "lint": {}
+    "lint": {},
+    "docs-exclude-root-md": {
+      "inputs": ["default", "!{projectRoot}/*.md"]
+    },
+    "docs-only-root-md": {
+      "inputs": ["{projectRoot}/*.md"]
+    }
   }
 }

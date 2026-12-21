@@ -207,6 +207,8 @@
   "ForbiddenCallArgumentConditions",
   "ForbiddenCallArgumentLiteral",
   "ForbiddenCallArgumentPredicate",
+  "ForbiddenCallCallbackRoot",
+  "ForbiddenCallCallbackSelector",
   "ForbiddenCallUnknownArguments",
   "ForbiddenDependenciesOptions",
   "ForbiddenDependencyException",

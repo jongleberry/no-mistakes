@@ -167,6 +167,7 @@ type CallExecution = FxHashMap<PathBuf, FileCallExecution>;
 
 #[derive(Default)]
 struct FileCallExecution {
+    modules: FxHashMap<String, PathBuf>,
     defaults: FxHashMap<(u32, InvocationKind), DefaultExecution>,
     skipped_bindings: FxHashSet<(u32, InvocationKind, String)>,
     replaced_callers: FxHashSet<CallableId>,

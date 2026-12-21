@@ -106,8 +106,15 @@ fn shell_dot_root_and_parent_follow_the_base_directory() {
 
 #[test]
 fn later_simple_commands_and_quote_free_expansions() {
-    assert_quiet(&shell("cd fixtures/$DIR && widget-audit check", None));
-    assert_quiet(&shell("cd fixtures/`item` && widget-audit check", None));
+    for command in [
+        "cd fixtures/$DIR && widget-audit check",
+        "cd fixtures/`item` && widget-audit check",
+    ] {
+        let result = shell(command, None);
+        assert!(result.advisories.is_empty());
+        assert_eq!(result.findings.len(), 1);
+        assert_eq!(result.findings[0].target.as_deref(), Some("unanalyzable"));
+    }
     assert!(live(&shell("true && widget-audit check", None)).contains("set `cwd`"));
     assert!(live(&shell("true&&widget-audit check", None)).contains("set `cwd`"));
     assert!(live(&shell("\"widget-audit\" check", None)).contains("set `cwd`"));

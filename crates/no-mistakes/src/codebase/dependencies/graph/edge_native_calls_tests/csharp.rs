@@ -1,0 +1,82 @@
+use super::super::{GraphBuildPlan, ResolvedCallTarget};
+use super::{build_native_graph, fixture_dir, has_call_edge, rel, sites_in_caller};
+use crate::codebase::dependencies::extract::InvocationKind;
+
+#[test]
+fn csharp_native_invocations_preserve_identities_shadowing_and_syntax_gaps() {
+    let root = fixture_dir("dotnet");
+    let service = rel(&root, "src/App/Service.cs");
+    let safe = rel(&root, "src/App/SafeApi.cs");
+    let risky = rel(&root, "src/App/RiskyApi.cs");
+    let gaps = rel(&root, "src/App/SyntaxGaps.cs");
+    let unconfigured = rel(&root, "src/Unconfigured/Ignored.cs");
+
+    let graph = build_native_graph(
+        &root,
+        GraphBuildPlan {
+            native_calls: true,
+            ..Default::default()
+        },
+    );
+    assert!(graph.call_sites_in_file(&unconfigured).is_empty());
+
+    let same = sites_in_caller(&graph, &service, "Demo.App.Service.SameNameAndAliases");
+    assert_eq!(same.len(), 3);
+    assert!(matches!(
+        &same[0].target,
+        ResolvedCallTarget::ModuleExport { repository_target: Some((f, s)), .. }
+            if f == &safe && s == "Demo.Safe.Runner.Run"
+    ));
+    assert!(matches!(
+        &same[1].target,
+        ResolvedCallTarget::ModuleExport { repository_target: Some((f, s)), .. }
+            if f == &risky && s == "Demo.Risky.Runner.Run"
+    ));
+    assert!(matches!(
+        &same[2].target,
+        ResolvedCallTarget::ModuleExport { specifier, export_path, repository_target: None, .. }
+            if specifier == "System.Diagnostics" && export_path == "Process.Start"
+    ));
+
+    let rep = sites_in_caller(&graph, &service, "Demo.App.Service.RepeatedCalls");
+    assert_eq!(rep.len(), 2);
+    assert_eq!(rep[0].line, rep[1].line);
+    assert!(rep[0].offset < rep[1].offset);
+
+    assert!(has_call_edge(&graph, &service, "Demo.App.Service.ReceiverSafe", &safe, "Demo.Safe.Client.Send"));
+    assert!(!has_call_edge(&graph, &service, "Demo.App.Service.ReceiverSafe", &risky, "Demo.Risky.Client.Send"));
+    assert!(has_call_edge(&graph, &service, "Demo.App.Service.ReceiverRisky", &risky, "Demo.Risky.Client.Send"));
+    assert!(!has_call_edge(&graph, &service, "Demo.App.Service.ReceiverRisky", &safe, "Demo.Safe.Client.Send"));
+
+    let shadowed = sites_in_caller(&graph, &service, "Demo.App.Service.ShadowedCall");
+    assert_eq!(shadowed.len(), 2);
+    assert_eq!(shadowed[0].target, ResolvedCallTarget::Unknown);
+    assert!(matches!(
+        &shadowed[1].target,
+        ResolvedCallTarget::RepositoryFunction { file, scope }
+            if file == &service && scope == "Demo.App.Service.ShadowedCall.LocalHelper"
+    ));
+
+    let non_calls = sites_in_caller(&graph, &service, "Demo.App.Service.NonCallReferences");
+    assert_eq!(non_calls.len(), 1);
+    assert_eq!(non_calls[0].invocation, InvocationKind::Construct);
+
+    let healthy = sites_in_caller(&graph, &gaps, "Demo.App.SyntaxGaps.HealthyAfterBroken");
+    assert_eq!(healthy.len(), 1);
+    assert!(matches!(
+        &healthy[0].target,
+        ResolvedCallTarget::ModuleExport { repository_target: Some((f, s)), .. }
+            if f == &risky && s == "Demo.Risky.Runner.Run"
+    ));
+    assert!(graph
+        .relevant_native_syntax_gaps(
+            &gaps,
+            Some("Demo.App.SyntaxGaps.HealthyAfterBroken"),
+            healthy[0].offset as usize,
+        )
+        .is_empty());
+    assert!(!has_call_edge(&graph, &gaps, "Demo.App.SyntaxGaps.BrokenRelevant", &risky, "Demo.Risky.Runner.Run"));
+    assert!(!graph
+        .relevant_native_syntax_gaps(&gaps, Some("Demo.App.SyntaxGaps.BrokenRelevant"), 0)
+        .is_empty());
+}

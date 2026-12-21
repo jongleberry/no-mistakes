@@ -146,5 +146,5 @@ impl DepGraph {
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-#[path = "edge_native_calls_tests.rs"]
+#[path = "edge_native_calls_tests/mod.rs"]
 mod edge_native_calls_tests;

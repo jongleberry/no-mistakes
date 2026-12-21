@@ -1,0 +1,10 @@
+version: 2
+rules:
+  - rule: dependency-license-policy
+    scope: repository
+    options:
+      inputPath: licenses.ndjson
+      inputFormat: yarn-table
+      deniedLicensePrefixes:
+        - GPL
+      unanalyzable: advise

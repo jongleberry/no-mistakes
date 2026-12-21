@@ -2,10 +2,13 @@
 
 ## Why and when
 
-Evaluates a local `pnpm licenses list --json` report against denied SPDX
-license IDs and prefixes, caller-supplied license aliases, and reasoned
-exceptions, with no network lookups. Enable it when repositories must enforce
-dependency license policies in CI without maintaining bespoke audit scripts.
+Evaluates a local dependency license report (`pnpm licenses list --json` by
+default, or `npm-query`, `yarn-table`, or `cyclonedx` via `inputFormat`)
+against denied SPDX license IDs and prefixes, caller-supplied license aliases,
+and reasoned exceptions, with no network lookups. Lockfiles alone cannot
+establish license metadata, so select a report format adapter rather than a
+lockfile. Enable it when repositories must enforce dependency license policies
+in CI without maintaining bespoke audit scripts.
 
 ## Configuration
 
@@ -48,7 +51,8 @@ rules:
 
 | Option | Type | Meaning |
 | --- | --- | --- |
-| `inputPath` | `string` (required) | Path to the local `pnpm licenses list --json` output file (resolved relative to `--root` when not absolute) read through `SourceStore` with no network lookups. |
+| `inputPath` | `string` (required) | Path to the local dependency license report file (resolved relative to `--root` when not absolute) read through `SourceStore` with no network lookups. |
+| `inputFormat` | `"pnpm" \| "npm-query" \| "yarn-table" \| "cyclonedx"` (default `"pnpm"`) | Format adapter for `inputPath`: `pnpm` parses `pnpm licenses list --json`; `npm-query` parses `npm query ':not(:root)'`; `yarn-table` parses `yarn licenses list --json` NDJSON; `cyclonedx` parses CycloneDX JSON (`bomFormat: "CycloneDX"`). |
 | `deniedLicenseIds` | `string[]` (default `[]`) | Exact license IDs to deny (case-insensitive), such as `UNLICENSED`, `Unknown`, or `""` (empty string). |
 | `deniedLicensePrefixes` | `string[]` (default `[]`) | Non-blank SPDX license ID prefixes to deny (case-insensitive), such as `GPL`, `AGPL`, `LGPL`, `EPL`, `CDDL`, `SSPL`, `BUSL`, or `MPL`. |
 | `licenseAliases` | `Record<string, string>` (default `{}`) | Maps non-SPDX license strings to valid SPDX expressions/IDs (or a configured `deniedLicenseIds` entry) before evaluation. |
@@ -156,8 +160,11 @@ or contains malformed JSON (including `pnpm` error JSON objects).
 - Remove stale entries from `exceptions` once the excepted package is upgraded
   or removed.
 - Generate the input file in CI before running `no-mistakes check`:
-  `pnpm licenses list --recursive --json > licenses.json` (use `--recursive`
-  to cover all workspace projects).
+  - `pnpm` (default): `pnpm licenses list --recursive --json > licenses.json`
+  - `npm-query`: `npm query ':not(:root)' > licenses.json`
+  - `yarn-table`: `yarn licenses list --json --no-progress > licenses.ndjson`
+  - `cyclonedx`: `npm sbom --sbom-format cyclonedx > bom.json` (or
+    `@cyclonedx/yarn-plugin-cyclonedx` / `syft . -o cyclonedx-json=bom.json` for Bun)
 
 ## Suppression
 

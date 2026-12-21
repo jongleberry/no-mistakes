@@ -105,7 +105,7 @@ and `--skip group:<name>` selectors (see [`check`](../docs/cli/check.md#selectin
 | [`csp-allowed-origins`](csp-allowed-origins.md)                               | Flag static third-party browser origins missing from declared CSP directives.   |
 | [`declared-payload-compatibility`](declared-payload-compatibility.md) | Check explicitly declared producer/consumer JSON payload schemas. |
 | [`dependabot-cooldown-policy`](dependabot-cooldown-policy.md)                   | Require a minimum cooldown on Dependabot update entries.                       |
-| [`dependency-license-policy`](dependency-license-policy.md)                     | Evaluate local `pnpm licenses list --json` output against denied SPDX licenses, aliases, and reasoned exceptions. |
+| [`dependency-license-policy`](dependency-license-policy.md)                     | Evaluate local license reports (`pnpm`, `npm-query`, `yarn-table`, or `cyclonedx`) against denied SPDX licenses, aliases, and reasoned exceptions. |
 | [`docker-build-secrets`](docker-build-secrets.md)                               | Report secrets reaching Docker image layers through build args or `ARG`/`ENV`. |
 | [`doc-consistency`](doc-consistency.md)                                       | Require files, headings, substrings, banned text, and per-path regex bans.      |
 | [`dynamodb-access-budgets`](dynamodb-access-budgets.md)                       | Evaluate sanitized DynamoDB metrics against cost and contention budgets.       |

@@ -1,0 +1,21 @@
+__metadata:
+  version: 8
+
+"@acme/app@workspace:.":
+  version: 0.0.0-use.local
+  resolution: "@acme/app@workspace:."
+  languageName: unknown
+  linkType: soft
+
+"left-pad@npm:^1.3.0":
+  version: 1.3.0
+  resolution: "left-pad@npm:1.3.0"
+  checksum: abcdef
+  languageName: node
+  linkType: hard
+
+"virt-pkg@virtual:hash#npm:^1.0.0":
+  version: 1.0.0
+  resolution: "virt-pkg@virtual:hash#npm:1.0.0"
+  languageName: node
+  linkType: hard

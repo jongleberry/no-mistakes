@@ -1,0 +1,29 @@
+__metadata:
+  version: 8
+
+"@acme/yarn-clean@workspace:.":
+  version: 0.0.0-use.local
+  resolution: "@acme/yarn-clean@workspace:."
+  languageName: unknown
+  linkType: soft
+
+"@acme/app@workspace:packages/app":
+  version: 0.0.0-use.local
+  resolution: "@acme/app@workspace:packages/app"
+  dependencies:
+    "@acme/ui": "workspace:*"
+    "@acme/secret": "1.0.0"
+  languageName: unknown
+  linkType: soft
+
+"@acme/ui@workspace:packages/ui":
+  version: 0.0.0-use.local
+  resolution: "@acme/ui@workspace:packages/ui"
+  languageName: unknown
+  linkType: soft
+
+"@acme/secret@npm:1.0.0":
+  version: 1.0.0
+  resolution: "@acme/secret@npm:1.0.0"
+  languageName: node
+  linkType: hard

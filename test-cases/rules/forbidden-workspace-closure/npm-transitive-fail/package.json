@@ -1,0 +1,1 @@
+{ "name": "@acme/npm-workspace", "private": true, "workspaces": ["packages/*"] }

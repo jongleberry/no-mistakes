@@ -1,0 +1,10 @@
+version: 2
+rules:
+  - rule: dependency-license-policy
+    scope: repository
+    options:
+      inputPath: licenses.json
+      inputFormat: npm-query
+      deniedLicensePrefixes:
+        - GPL
+      unanalyzable: advise

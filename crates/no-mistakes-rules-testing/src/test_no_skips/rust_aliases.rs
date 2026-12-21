@@ -77,6 +77,7 @@ impl ModuleUseIndex {
                     load_facts,
                     visited,
                 )?;
+                visited.remove(&file_path);
             } else {
                 self.unresolved_modules.insert(child);
             }
@@ -130,22 +131,25 @@ impl ModuleUseIndex {
         }
         let mut unresolved = None;
         let mut shadowed = false;
-        if let Some(alternatives) = self
-            .modules
-            .get(current_mod)
-            .and_then(|bindings| bindings.get(head))
-        {
+        if let Some((binding, alternatives)) = self.modules.get(current_mod).and_then(|bindings| {
+            bindings
+                .get_key_value(head)
+                .or_else(|| bindings.get_key_value("*"))
+        }) {
             for (index, (target, exported)) in alternatives.iter().enumerate() {
                 // A local identity import changes nothing. Across a module boundary,
                 // expanding a visible re-export turns the lookup into a local one.
-                if !require_exported && target.as_slice() == std::slice::from_ref(head) {
+                if binding != "*"
+                    && !require_exported
+                    && target.as_slice() == std::slice::from_ref(head)
+                {
                     continue;
                 }
                 if !require_exported || *exported || caller_mod.starts_with(current_mod) {
-                    shadowed = true;
-                    if seen_bindings.insert((current_mod.to_vec(), head.clone(), index)) {
+                    shadowed |= binding != "*";
+                    if seen_bindings.insert((current_mod.to_vec(), binding.clone(), index)) {
                         let mut expanded = target.clone();
-                        expanded.extend_from_slice(tail);
+                        expanded.extend_from_slice(if binding == "*" { segs } else { tail });
                         match self.resolve_test(
                             current_mod,
                             &expanded,

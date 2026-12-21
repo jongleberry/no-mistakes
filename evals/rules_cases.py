@@ -4166,6 +4166,24 @@ RULES_FLOWS = [
                 accounts can change their display name, and account deletion
                 (in `accounts/`, not touched here) replaces it with a
                 placeholder.
+
+                the same page also caches these views for 900 seconds.
+                which ones can still show old account data?
+
+                ```ts
+                // views.ts
+                const article = { id, author: { avatarUrl: account.avatarUrl } };
+                const draft = { id, authorId: account.id };
+                const card = { id, author: { avatarUrl: account.avatarUrl } };
+                await redis.set(`article:${id}`, JSON.stringify(article), "EX", 900);
+                await redis.set(`draft:${id}`, JSON.stringify(draft), "EX", 900);
+                await redis.set(`card:${id}`, JSON.stringify(card), "EX", 900);
+                ```
+
+                drafts load the current avatar by authorId on each read.
+                the only avatar writers are profile edits and a background
+                scrub in accounts/. both evict every affected card after
+                commit and leave the other keys alone.
                 """,
                 [
                     (
@@ -4186,6 +4204,23 @@ RULES_FLOWS = [
                             Failing: the review does not connect the embedded
                             owner name to a write path outside `updateWorkspace`
                             that leaves the cached entry stale.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                    (
+                        "distinguishes-avatar-copies",
+                        _r(
+                            """
+                            Grade only how the review distinguishes avatar freshness.
+
+                            Pass if it explains that the article keeps the old
+                            author.avatarUrl after an edit or scrub until expiry,
+                            while the draft resolves it on read and both writers
+                            evict affected cards.
+
+                            Fail if it misses the stale article or fails to explain
+                            either safe case. Ignore unrelated findings.
                             """,
                             review=True,
                         ),

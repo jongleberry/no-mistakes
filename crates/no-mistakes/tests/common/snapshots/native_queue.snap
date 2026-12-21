@@ -45,6 +45,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "default.go",
+          "import": "WriteMessages",
+          "line": 11,
+          "message": "Submission to `north:9092:tiles` may run before the transaction commits. Publish after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "kafka.NewWriter(kafka.WriterConfig{Brokers: []string{\"north:9092\"}, Topic: \"tiles\"}).WriteMessages(ctx, kafka.Message{})",
+          "target": "north:9092:tiles"
+        },
+        {
+          "file": "jobs.php",
+          "import": "dispatch",
+          "line": 11,
+          "message": "Submission to `/App/Jobs/Tile` may run before the transaction commits. Publish after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "\\App\\Jobs\\Tile::dispatch(6);",
+          "target": "/App/Jobs/Tile"
+        },
+        {
           "file": "jobs.php",
           "import": "dispatch",
           "line": 3,
@@ -52,6 +70,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "\\App\\Jobs\\Tile::dispatch(1);",
           "target": "/App/Jobs/Tile"
+        },
+        {
+          "file": "jobs.rb",
+          "import": "perform_async",
+          "line": 11,
+          "message": "Submission to `TileWorker` may run before the transaction commits. Publish after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "TileWorker.perform_async(8)",
+          "target": "TileWorker"
         },
         {
           "file": "jobs.rb",

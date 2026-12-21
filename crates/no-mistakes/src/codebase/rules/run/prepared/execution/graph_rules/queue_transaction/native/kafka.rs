@@ -47,6 +47,8 @@ pub(super) fn go(root: Node<'_>, s: &str, t: &Targets<'_>) -> Vec<Hit> {
     let Some(&(sdk, _)) = packages.iter().find(|(_, p)| *p == GO.0) else {
         return hits;
     };
+    // The package declaration differs from the last import path component.
+    let sdk = if sdk == "kafka-go" { "kafka" } else { sdk };
     for function in functions(root) {
         if !stable(function, s, sdk, None) {
             continue;
@@ -64,7 +66,7 @@ pub(super) fn go(root: Node<'_>, s: &str, t: &Targets<'_>) -> Vec<Hit> {
             let Some(cb) = arg(call, index).filter(|n| n.kind() == "func_literal") else {
                 continue;
             };
-            if !stable(function, s, receiver, None) {
+            if !package_visible(function, call, s, receiver) {
                 continue;
             }
             for send in executable(cb, true) {
@@ -148,4 +150,28 @@ pub(super) fn rust(root: Node<'_>, s: &str, t: &Targets<'_>) -> Vec<Hit> {
         }
     }
     hits
+}
+
+// A parameter inside the transaction callback cannot shadow its enclosing call.
+// Reject earlier non-selector bindings only where their scope contains the call.
+fn package_visible(function: Node<'_>, call: Node<'_>, s: &str, name: &str) -> bool {
+    let mut stack = vec![function];
+    while let Some(node) = stack.pop() {
+        if node.start_byte() >= call.start_byte()
+            || (matches!(node.kind(), "block" | "func_literal")
+                && node.end_byte() <= call.start_byte())
+        {
+            continue;
+        }
+        if node.kind() == "identifier"
+            && text(node, s) == name
+            && !node
+                .parent()
+                .is_some_and(|p| p.kind() == "selector_expression")
+        {
+            return false;
+        }
+        stack.extend(children(node));
+    }
+    true
 }

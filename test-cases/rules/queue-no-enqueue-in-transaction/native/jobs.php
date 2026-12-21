@@ -7,3 +7,6 @@
 });
 \App\Jobs\Tile::dispatch(5);
 \Illuminate\Support\Facades\DB::transaction($callback);
+\Illuminate\Support\Facades\DB::transaction(attempts: 2, callback: function () {
+    \App\Jobs\Tile::dispatch(6);
+});

@@ -16,7 +16,10 @@ test(
         assert.deepEqual(report.rules.map((finding) => finding.import).sort(), [
           "WriteMessages",
           "WriteMessages",
+          "WriteMessages",
           "dispatch",
+          "dispatch",
+          "perform_async",
           "perform_async",
           "perform_later",
           "send_result",

@@ -19,18 +19,28 @@ fn api<'s>(node: Node<'_>, source: &'s str) -> Option<(&'s str, &'s str)> {
     ))
 }
 
-fn callback(node: Node<'_>, index: usize) -> Option<Node<'_>> {
+fn callback<'a>(node: Node<'a>, index: usize, source: &str) -> Option<Node<'a>> {
     if node.kind() == "call" {
         // Ruby passes the block separately, after positional arguments.
-        let count = node
-            .child_by_field_name("arguments")
-            .map_or(0, |a| children(a).count());
+        let count = node.child_by_field_name("arguments").map_or(0, |a| {
+            children(a)
+                .filter(|n| !matches!(n.kind(), "pair" | "hash_splat_argument"))
+                .count()
+        });
         return (count == index)
             .then(|| node.child_by_field_name("block"))??
             .child_by_field_name("body");
     }
-    let argument = arg(node, index)?;
-    let closure = children(argument).next()?;
+    // Laravel permits callback: and attempts: in either order.
+    let args = node.child_by_field_name("arguments")?;
+    let named = children(args).find(|a| {
+        index == 0
+            && a.child_by_field_name("name")
+                .is_some_and(|n| text(n, source) == "callback")
+    });
+    let argument =
+        named.or_else(|| arg(node, index).filter(|a| a.child_by_field_name("name").is_none()))?;
+    let closure = children(argument).last()?;
     matches!(closure.kind(), "anonymous_function" | "arrow_function")
         .then(|| closure.child_by_field_name("body"))?
 }
@@ -41,7 +51,7 @@ pub(super) fn check(root: Node<'_>, source: &str, t: &Targets<'_>) -> Vec<Hit> {
     for call in walk(root, &[]) {
         let Some(body) = api(call, source)
             .and_then(|key| t.transactions.get(&key))
-            .and_then(|index| callback(call, *index))
+            .and_then(|index| callback(call, *index, source))
         else {
             continue;
         };

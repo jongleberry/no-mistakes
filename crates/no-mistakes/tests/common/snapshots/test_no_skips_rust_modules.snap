@@ -1,0 +1,343 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "default": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/billing.rs",
+          "line": 15,
+          "message": "Rust test `ignored_inline_path_in_non_root` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "src/branches.rs",
+          "line": 12,
+          "message": "Rust test `ignored_second_branch` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "src/branches.rs",
+          "line": 8,
+          "message": "Rust test `ignored_first_branch` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "src/glob_depth_counter.rs",
+          "line": 13,
+          "message": "Rust test `real_test_with_deep_glob_in_scope` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "src/glob_depth_counter.rs",
+          "line": 6,
+          "message": "Rust test `ignored_at_exact_glob_depth_limit` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "src/glob_external_counter.rs",
+          "line": 12,
+          "message": "Rust test `real_test_with_external_glob` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "src/glob_external_counter.rs",
+          "line": 16,
+          "message": "Rust test `real_tokio_test_with_external_glob` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "src/glob_missing_counter.rs",
+          "line": 11,
+          "message": "Rust test `real_test_with_missing_glob` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "src/globs.rs",
+          "line": 105,
+          "message": "Rust test `ignored_aliased_tokio_glob` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "src/globs.rs",
+          "line": 119,
+          "message": "Rust test `ignored_super_glob` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "src/globs.rs",
+          "line": 140,
+          "message": "Rust test `ignored_second_glob_shared_alias` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "src/globs.rs",
+          "line": 171,
+          "message": "Rust test `ignored_via_glob_imported_submodule` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "src/globs.rs",
+          "line": 48,
+          "message": "Rust test `ignored_local_glob_reexport` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "src/globs.rs",
+          "line": 55,
+          "message": "Rust test `ignored_imported_glob_reexport` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "src/globs.rs",
+          "line": 60,
+          "message": "Rust test `ignored_tokio_glob_reexport` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "src/globs.rs",
+          "line": 64,
+          "message": "Rust test `ignored_rstest_glob_reexport` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "src/globs.rs",
+          "line": 68,
+          "message": "Rust test `ignored_external_file_glob_reexport` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "src/globs.rs",
+          "line": 72,
+          "message": "Rust test `ignored_cfg_second_glob_branch` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "src/lib.rs",
+          "line": 10,
+          "message": "Rust test `ignored_root_inline_path` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "src/lib.rs",
+          "line": 15,
+          "message": "Rust test `ignored_via_non_root_mod_inline_path` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-skips"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "partial": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "test-no-skips",
+          "file": "src/glob_depth.rs",
+          "message": "cannot resolve Rust test attribute: glob re-export chain exceeds depth limit (32). Repair this file so test-no-skips can check it."
+        },
+        {
+          "consumer": "test-no-skips",
+          "file": "src/glob_external.rs",
+          "message": "cannot resolve Rust test attribute through external glob `external_unknown::*`. Repair this file so test-no-skips can check it."
+        },
+        {
+          "consumer": "test-no-skips",
+          "file": "src/glob_external_forwarded.rs",
+          "message": "cannot resolve Rust test attribute through external glob `external_unknown::sub::*`. Repair this file so test-no-skips can check it."
+        },
+        {
+          "consumer": "test-no-skips",
+          "file": "src/glob_external_reexport.rs",
+          "message": "cannot resolve Rust test attribute through external glob `external_unknown::prelude::*`. Repair this file so test-no-skips can check it."
+        },
+        {
+          "consumer": "test-no-skips",
+          "file": "src/glob_missing.rs",
+          "message": "cannot resolve Rust test attribute through missing module `missing_glob_target`. Repair this file so test-no-skips can check it."
+        },
+        {
+          "consumer": "test-no-skips",
+          "file": "src/missing_inline_path.rs",
+          "message": "cannot resolve Rust test attribute through missing module `billing::missing_inner::decoy`. Repair this file so test-no-skips can check it."
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/billing.rs",
+          "line": 15,
+          "message": "Rust test `ignored_inline_path_in_non_root` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "src/branches.rs",
+          "line": 12,
+          "message": "Rust test `ignored_second_branch` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "src/branches.rs",
+          "line": 8,
+          "message": "Rust test `ignored_first_branch` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "src/globs.rs",
+          "line": 105,
+          "message": "Rust test `ignored_aliased_tokio_glob` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "src/globs.rs",
+          "line": 119,
+          "message": "Rust test `ignored_super_glob` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "src/globs.rs",
+          "line": 140,
+          "message": "Rust test `ignored_second_glob_shared_alias` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "src/globs.rs",
+          "line": 171,
+          "message": "Rust test `ignored_via_glob_imported_submodule` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "src/globs.rs",
+          "line": 48,
+          "message": "Rust test `ignored_local_glob_reexport` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "src/globs.rs",
+          "line": 55,
+          "message": "Rust test `ignored_imported_glob_reexport` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "src/globs.rs",
+          "line": 60,
+          "message": "Rust test `ignored_tokio_glob_reexport` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "src/globs.rs",
+          "line": 64,
+          "message": "Rust test `ignored_rstest_glob_reexport` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "src/globs.rs",
+          "line": 68,
+          "message": "Rust test `ignored_external_file_glob_reexport` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "src/globs.rs",
+          "line": 72,
+          "message": "Rust test `ignored_cfg_second_glob_branch` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-skips"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

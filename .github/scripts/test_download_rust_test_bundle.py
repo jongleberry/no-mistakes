@@ -71,6 +71,18 @@ class RustTestBundleDownloadTests(unittest.TestCase):
         bundle.download_archive(self.url(respond), "", self.archive,
                                 bundle.Deadline(time.monotonic()))
 
+    def test_attempt_budget(self):
+        # Keep the speed detector outside the test window, like a slow moving stream.
+        self.enterContext(patch.object(bundle, "STALL_SECONDS", 10))
+        self.enterContext(patch.object(bundle, "FIRST_ATTEMPT_SECONDS", 1, create=True))
+        cases = json.loads(FIXTURE.with_name("rust-attempt-budget.json").read_text())
+        for case in cases:
+            self.attempts.clear()
+            self.fetch(lambda handler, attempt: self.respond(
+                handler, stall=case["slowFirst"] and attempt == 1))
+            self.assertEqual(len(self.attempts), case["attempts"])
+            self.assertEqual(self.archive.read_bytes(), ARCHIVE)
+
     def test_partial_stall_restarts_and_completes(self):
         self.fetch(lambda handler, attempt: self.respond(handler, stall=(attempt == 1)))
 

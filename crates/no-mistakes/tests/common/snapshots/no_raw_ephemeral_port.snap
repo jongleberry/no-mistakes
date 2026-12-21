@@ -610,6 +610,43 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "native_cutoff": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Cut.cs",
+          "line": 1,
+          "message": "cannot check socket binds completely; fix invalid source syntax",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "var socket = new TcpListener",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Cut.swift",
+          "line": 1,
+          "message": "cannot check socket binds completely; fix invalid source syntax",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "func start() { let server = bootstrap.bind",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "cut.rs",
+          "line": 1,
+          "message": "cannot check socket binds completely; fix invalid source syntax",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "fn start() { let socket = TcpListener::bind",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "native_invalid": {
     "exitCode": 1,
     "report": {

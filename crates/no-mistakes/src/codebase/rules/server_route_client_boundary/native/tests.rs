@@ -1,3 +1,13 @@
+macro_rules! fixture {
+    ($file:literal) => {
+        include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../test-cases/rules/server-route-client-boundary/native-shadow/",
+            $file
+        ))
+    };
+}
+
 use super::extract_native;
 use std::path::Path;
 
@@ -312,14 +322,8 @@ fn imported_factory_route_reports_unresolved_receiver() {
 #[test]
 fn explicit_client_members_survive_parameter_shadowing() {
     for (path, source, expected) in [
-        ("Service.cs", include_str!(concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../../test-cases/rules/server-route-client-boundary/native-shadow/Service.cs"
-        )), vec![8, 9, 10]),
-        ("Service.swift", include_str!(concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../../test-cases/rules/server-route-client-boundary/native-shadow/Service.swift"
-        )), vec![7]),
+        ("Service.cs", fixture!("Service.cs"), vec![8, 9, 10]),
+        ("Service.swift", fixture!("Service.swift"), vec![7]),
     ] {
         let (facts, error) = extract_native(Path::new(path), source);
         assert_eq!(error, None, "{path}");
@@ -329,10 +333,7 @@ fn explicit_client_members_survive_parameter_shadowing() {
 
 #[test]
 fn qualified_factory_route_reports_unresolved_receiver() {
-    let source = include_str!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../test-cases/rules/server-route-client-boundary/native-shadow/Factory.cs"
-    ));
+    let source = fixture!("Factory.cs");
     let (facts, error) = extract_native(Path::new("Factory.cs"), source);
     assert!(!facts.has_server_route_shape);
     assert_eq!(error.as_deref(), Some("unresolved C# route receiver 'app' at line 2"));
@@ -341,18 +342,9 @@ fn qualified_factory_route_reports_unresolved_receiver() {
 #[test]
 fn explicit_route_members_survive_parameter_shadowing() {
     for (path, source) in [
-        ("Router.cs", include_str!(concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../../test-cases/rules/server-route-client-boundary/native-shadow/Router.cs"
-        ))),
-        ("Builder.cs", include_str!(concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../../test-cases/rules/server-route-client-boundary/native-shadow/Builder.cs"
-        ))),
-        ("Router.swift", include_str!(concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../../test-cases/rules/server-route-client-boundary/native-shadow/Router.swift"
-        ))),
+        ("Router.cs", fixture!("Router.cs")),
+        ("Builder.cs", fixture!("Builder.cs")),
+        ("Router.swift", fixture!("Router.swift")),
     ] {
         let (facts, error) = extract_native(Path::new(path), source);
         assert_eq!(error, None, "{path}");
@@ -362,10 +354,7 @@ fn explicit_route_members_survive_parameter_shadowing() {
 
 #[test]
 fn swift_branch_and_global_sessions() {
-    let source = include_str!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../test-cases/rules/server-route-client-boundary/native-shadow/Branches.swift"
-    ));
+    let source = fixture!("Branches.swift");
     let (facts, error) = extract_native(Path::new("Branches.swift"), source);
     assert!(error.is_none());
     assert!(!facts.has_server_route_shape);
@@ -374,10 +363,7 @@ fn swift_branch_and_global_sessions() {
 
 #[test]
 fn csharp_endpoint_and_static_clients() {
-    let source = include_str!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../test-cases/rules/server-route-client-boundary/native-shadow/Endpoints.cs"
-    ));
+    let source = fixture!("Endpoints.cs");
     let (facts, error) = extract_native(Path::new("Endpoints.cs"), source);
     assert!(error.is_none());
     assert!(facts.has_server_route_shape);
@@ -386,10 +372,7 @@ fn csharp_endpoint_and_static_clients() {
 
 #[test]
 fn csharp_unknown_factory_client() {
-    let source = include_str!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../test-cases/rules/server-route-client-boundary/native-shadow/Unknown.cs"
-    ));
+    let source = fixture!("Unknown.cs");
     let (facts, error) = extract_native(Path::new("Unknown.cs"), source);
     assert!(error.is_some_and(|e| e.contains("unresolved C# HTTP client")));
     assert!(!facts.has_server_route_shape);
@@ -398,10 +381,7 @@ fn csharp_unknown_factory_client() {
 
 #[test]
 fn csharp_parenthesized_endpoint_callback() {
-    let source = include_str!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../test-cases/rules/server-route-client-boundary/native-shadow/Callback.cs"
-    ));
+    let source = fixture!("Callback.cs");
     let (facts, error) = extract_native(Path::new("Callback.cs"), source);
     assert!(error.is_none());
     assert!(facts.has_server_route_shape);
@@ -409,10 +389,7 @@ fn csharp_parenthesized_endpoint_callback() {
 
 #[test]
 fn application_builder_endpoint_callback() {
-    let source = include_str!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../test-cases/rules/server-route-client-boundary/native-shadow/Startup.cs"
-    ));
+    let source = fixture!("Startup.cs");
     let (facts, error) = extract_native(Path::new("Startup.cs"), source);
     assert!(error.is_none());
     assert!(facts.has_server_route_shape);
@@ -433,15 +410,6 @@ fn global_mvc_import_only_enables_routes_in_its_project() {
 
 #[test]
 fn native_route_receivers_require_evidence() {
-    macro_rules! fixture {
-        ($file:literal) => {
-            include_str!(concat!(
-                env!("CARGO_MANIFEST_DIR"),
-                "/../../test-cases/rules/server-route-client-boundary/native-shadow/",
-                $file
-            ))
-        };
-    }
     for (file, source, expected) in [
         ("Assigned.cs", fixture!("Assigned.cs"), true),
         ("Inline.cs", fixture!("Inline.cs"), true),
@@ -486,4 +454,35 @@ fn typed_client_parameters_in_route_folders() {
     assert_eq!(files, ["dotnet-api/Routes/Items.cs", "rust-api/src/routes/client.rs"]);
 }
 
-mod receivers;
+
+#[test]
+fn external_receivers_and_project_imports() {
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/rules/server-route-client-boundary/receivers"),
+    );
+    let config = crate::config::v2::load_v2_config(&root, Some(&root.join("default.yml"))).unwrap();
+    let findings = super::super::check(&root, &config).unwrap();
+    let mut files: Vec<_> = findings.iter().map(|f| f.file.as_str()).collect();
+    files.sort_unstable();
+    assert_eq!(files, [
+        "Api/Chained.cs", "Api/Inherited.cs", "Api/Nested.cs", "Api/Partial.cs",
+        "Api/Property.cs", "Api/Router.cs", "Project/Controller.cs", "Props/Controller.cs",
+        "Swift/Sources/Api/Choice.swift", "Swift/Sources/Api/Closure.swift",
+        "Swift/Sources/Api/Fallback.swift", "Swift/Sources/Api/Init.swift",
+        "Swift/Sources/Api/Unknown.swift",
+    ]);
+    for name in ["Choice", "Closure", "Fallback", "Init", "Unknown"] {
+        let file = root.join(format!("Swift/Sources/Api/{name}.swift"));
+        let source = std::fs::read_to_string(&file).unwrap();
+        let (facts, error) = extract_native(&file, &source);
+        assert!(facts.has_server_route_shape, "{name}: {error:?}");
+        if name == "Unknown" {
+            assert!(facts.client_call_lines.is_empty());
+            assert_eq!(error.as_deref(), Some("unresolved Swift HTTP client at line 7"));
+        } else {
+            assert_eq!(error, None, "{name}");
+            assert_eq!(facts.client_call_lines, [7], "{name}");
+        }
+    }
+}

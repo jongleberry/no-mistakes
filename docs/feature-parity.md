@@ -195,7 +195,11 @@ TS/JS [`queue-no-enqueue-in-transaction`](rules/queue-no-enqueue-in-transaction.
 reports direct calls to configured queue publishers in inline transaction
 callbacks or while scoped transaction handles are live. Rust, CLI `check`,
 async Node `check()`, and `analyzeProject()` check reports share the same
-call identity, transaction scope, and suppression.
+call identity, transaction scope, and suppression. Python `boto3` DynamoDB
+operations (`languages: ["python"]`) and Celery transaction enqueue checks
+(`beginTransactions` with `celery` `delay`/`apply_async`/`send_task`) share
+one request-scoped Python AST parse across CLI `check`, async Node `check()`,
+and `analyzeDynamodb()`.
 Configured inline callbacks also cover Rails Sidekiq and Active Job, Laravel
 dispatch, and direct Go kafka-go and Rust Kafka submissions with literal
 broker and topic identities. These checks leave queue graph extraction unchanged.

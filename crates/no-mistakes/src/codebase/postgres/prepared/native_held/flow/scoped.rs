@@ -27,7 +27,7 @@ pub(super) fn eval_scoped_acquire(
         return finish_scope(out, *propagates_return, st);
     };
     record_pool_conflict(lang, *line, callee, &target, st, sites);
-    let id = st.alloc_checkout(target, false);
+    let id = st.alloc_checkout(target, false, false);
     let prev = binding.as_ref().and_then(|n| st.handles.remove(n));
     if let Some(name) = binding {
         st.handles.insert(name.clone(), HandleTarget::Exact(id));

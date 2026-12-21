@@ -44,11 +44,25 @@ fn eval_block(
     sites: &mut Vec<Site>,
     runs_defers: bool,
 ) -> FlowOut {
+    eval_block_with_throw(lang, stmts, st, sites, runs_defers, None)
+}
+
+fn eval_block_with_throw(
+    lang: NativeLang,
+    stmts: &[StmtIr],
+    st: &mut State,
+    sites: &mut Vec<Site>,
+    runs_defers: bool,
+    mut may_throw: Option<&mut State>,
+) -> FlowOut {
     let mut scoped_checkouts = Vec::new();
     let saved_deferred = runs_defers.then(|| std::mem::take(&mut st.deferred));
     let mut out = FlowOut::normal();
     for stmt in stmts {
         let step = eval_stmt(lang, stmt, st, sites, &mut scoped_checkouts);
+        if let Some(acc) = may_throw.as_deref_mut() {
+            *acc = State::join(acc.clone(), st.clone());
+        }
         out.merge_returns(step.returns);
         if !step.fell_through {
             out.fell_through = false;
@@ -73,7 +87,7 @@ fn cleanup_scope(
     if let Some(prev) = saved_deferred {
         let local_defers = std::mem::replace(&mut st.deferred, prev.clone());
         for (handle, pool) in local_defers.into_iter().rev() {
-            st.release(&handle, pool.as_deref());
+            st.release(&handle, pool.as_deref(), true);
         }
     }
 }
@@ -118,11 +132,12 @@ fn eval_stmt(
             binding,
             scoped_to_block,
             requires_pool_release,
+            requires_await_release,
         } => {
             if let Some(target) = st.pools.get(pool).cloned() {
                 record_pool_conflict(lang, *line, callee, &target, st, sites);
+                let id = st.alloc_checkout(target, *requires_pool_release, *requires_await_release);
                 if let Some(name) = binding {
-                    let id = st.alloc_checkout(target, *requires_pool_release);
                     st.clear_binding(name);
                     st.handles.insert(name.clone(), HandleTarget::Exact(id));
                     if *scoped_to_block {
@@ -136,7 +151,11 @@ fn eval_stmt(
                 record_pool_conflict(lang, *line, callee, &target, st, sites);
             }
         }
-        StmtIr::Release { handle, pool } => st.release(handle, pool.as_deref()),
+        StmtIr::Release {
+            handle,
+            pool,
+            awaited,
+        } => st.release(handle, pool.as_deref(), *awaited),
         StmtIr::DeferRelease { handle, pool } => {
             st.deferred.push((handle.clone(), pool.clone()));
         }

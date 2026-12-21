@@ -1,4 +1,4 @@
-from psycopg_pool import ConnectionPool
+from psycopg_pool import ConnectionPool, AsyncConnectionPool
 import asyncio
 import asyncpg
 import courier
@@ -77,4 +77,20 @@ def call_pos_only(pool: ConnectionPool):
 async def call_kw_only(pool: asyncpg.Pool):
     async with pool.acquire() as conn:
         await helper_kw_only(pool=pool)
+
+
+def throw_between_acquire_and_release(pool: ConnectionPool):
+    try:
+        conn = pool.getconn()
+        conn.execute("select 1")
+        pool.putconn(conn)
+    except Exception:
+        courier.send()
+
+
+async def unawaited_async_putconn(pool: AsyncConnectionPool):
+    conn = await pool.getconn()
+    pool.putconn(conn)
+    await courier.send()
+    await pool.putconn(conn)
 

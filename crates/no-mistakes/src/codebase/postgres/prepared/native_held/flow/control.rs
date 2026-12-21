@@ -1,7 +1,7 @@
 //! Control-flow evaluation (branches, loops, try/catch/finally) for native held-client flow.
 use super::super::model::{NativeLang, Site, StmtIr};
-use super::eval_block;
 use super::state::State;
+use super::{eval_block, eval_block_with_throw};
 
 #[derive(Default)]
 pub(super) struct FlowOut {
@@ -84,8 +84,16 @@ pub(super) fn eval_try(
     };
     let try_entry = st.clone();
     let mut body_st = try_entry.clone();
-    let body_out = eval_block(lang, body, &mut body_st, sites, false);
-    let mut catch_entry = State::join(try_entry, body_st.clone());
+    let mut catch_entry = try_entry;
+    let body_out = eval_block_with_throw(
+        lang,
+        body,
+        &mut body_st,
+        sites,
+        false,
+        Some(&mut catch_entry),
+    );
+    catch_entry = State::join(catch_entry, body_st.clone());
     if let Some(ret) = &body_out.returns {
         catch_entry = State::join(catch_entry, ret.clone());
     }

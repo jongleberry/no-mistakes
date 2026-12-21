@@ -86,6 +86,7 @@ pub(crate) enum StmtIr {
         binding: Option<String>,
         scoped_to_block: bool,
         requires_pool_release: bool,
+        requires_await_release: bool,
     },
     PoolQuery {
         line: usize,
@@ -95,6 +96,7 @@ pub(crate) enum StmtIr {
     Release {
         handle: String,
         pool: Option<String>,
+        awaited: bool,
     },
     DeferRelease {
         handle: String,

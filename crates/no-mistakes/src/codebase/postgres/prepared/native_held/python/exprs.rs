@@ -100,6 +100,7 @@ pub(super) fn extract_expr(
                 binding: target,
                 scoped_to_block: false,
                 requires_pool_release: method == "getconn",
+                requires_await_release: method == "getconn" && awaited,
             });
             return;
         } else if method == "putconn" || (method == "release" && awaited) {
@@ -113,6 +114,7 @@ pub(super) fn extract_expr(
                 out.push(StmtIr::Release {
                     handle: handle.to_owned(),
                     pool: Some(recv),
+                    awaited,
                 });
             }
             return;
@@ -121,6 +123,7 @@ pub(super) fn extract_expr(
                 out.push(StmtIr::Release {
                     handle: recv,
                     pool: None,
+                    awaited: true,
                 });
             }
             return;

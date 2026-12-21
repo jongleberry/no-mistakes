@@ -23,7 +23,7 @@ fn extract_stmt(node: Node<'_>, ctx: &mut SwiftCtx<'_>, out: &mut Vec<StmtIr>) {
         "assignment" => extract_assignment(node, ctx, out),
         "defer_statement" => {
             for s in extract_stmts(node, ctx) {
-                if let StmtIr::Release { handle, pool } = s {
+                if let StmtIr::Release { handle, pool, .. } = s {
                     out.push(StmtIr::DeferRelease { handle, pool });
                 }
             }

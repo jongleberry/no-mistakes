@@ -98,6 +98,7 @@ fn extract_invocation(
                 binding: target,
                 scoped_to_block: scoped,
                 requires_pool_release: false,
+                requires_await_release: false,
             });
             return;
         }
@@ -117,6 +118,7 @@ fn extract_invocation(
             out.push(StmtIr::Release {
                 handle: recv,
                 pool: None,
+                awaited: true,
             });
             return;
         }

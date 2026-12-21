@@ -67,10 +67,10 @@ pub(super) fn extract_call_expr(
     ctx: &GoCtx<'_>,
     out: &mut Vec<StmtIr>,
 ) {
-    if expr.kind() != "call_expression" {
-        return;
-    }
-    let Some(func) = expr.child_by_field_name("function") else {
+    let Some(func) = (expr.kind() == "call_expression")
+        .then(|| expr.child_by_field_name("function"))
+        .flatten()
+    else {
         return;
     };
     if func.kind() == "func_literal" {
@@ -111,6 +111,7 @@ pub(super) fn extract_call_expr(
                 binding: target,
                 scoped_to_block: false,
                 requires_pool_release: false,
+                requires_await_release: false,
             });
             return;
         }
@@ -138,6 +139,7 @@ pub(super) fn extract_call_expr(
             out.push(StmtIr::Release {
                 handle: recv,
                 pool: None,
+                awaited: true,
             });
             return;
         }
@@ -170,11 +172,9 @@ fn lower_arg_effects(call: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec<StmtIr>) {
         return;
     };
     let mut cur = args.walk();
-    for arg in args.named_children(&mut cur) {
-        if arg.kind() != "identifier" {
-            extract_expr_effects(arg, ctx, out);
-        }
-    }
+    args.named_children(&mut cur)
+        .filter(|arg| arg.kind() != "identifier")
+        .for_each(|arg| extract_expr_effects(arg, ctx, out));
 }
 
 pub(super) fn selector_call(call: Node<'_>, ctx: &GoCtx<'_>) -> Option<(String, String)> {

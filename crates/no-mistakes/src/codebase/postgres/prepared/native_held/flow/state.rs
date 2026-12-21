@@ -11,6 +11,7 @@ pub(super) enum PoolTarget {
 pub(super) struct HeldCheckout {
     pub(super) pool: PoolTarget,
     pub(super) requires_pool_release: bool,
+    pub(super) requires_await_release: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -68,6 +69,7 @@ impl State {
         &mut self,
         pool: PoolTarget,
         requires_pool_release: bool,
+        requires_await_release: bool,
     ) -> usize {
         let id = self.next_checkout;
         self.next_checkout += 1;
@@ -76,6 +78,7 @@ impl State {
             HeldCheckout {
                 pool,
                 requires_pool_release,
+                requires_await_release,
             },
         );
         id
@@ -100,14 +103,16 @@ impl State {
         }
     }
 
-    pub(super) fn release(&mut self, handle: &str, pool: Option<&str>) {
+    pub(super) fn release(&mut self, handle: &str, pool: Option<&str>, awaited: bool) {
         let Some(HandleTarget::Exact(checkout_id)) = self.handles.get(handle).copied() else {
             return;
         };
         let Some(held) = self.held.get(&checkout_id) else {
             return;
         };
-        if pool.is_none() && held.requires_pool_release {
+        if (pool.is_none() && held.requires_pool_release)
+            || (!awaited && held.requires_await_release)
+        {
             return;
         }
         if let Some(pool_name) = pool {
@@ -139,6 +144,7 @@ impl State {
                 .and_modify(|cur| {
                     cur.pool = join_pool(&cur.pool, &target.pool);
                     cur.requires_pool_release |= target.requires_pool_release;
+                    cur.requires_await_release |= target.requires_await_release;
                 })
                 .or_insert(target);
         }

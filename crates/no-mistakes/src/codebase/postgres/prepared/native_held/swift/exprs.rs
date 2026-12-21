@@ -44,7 +44,7 @@ pub(super) fn extract_expr(
         if let Some(lam) = closure {
             let (_, body) = extract_lambda(lam, ctx);
             for s in body {
-                if let StmtIr::Release { handle, pool } = s {
+                if let StmtIr::Release { handle, pool, .. } = s {
                     out.push(StmtIr::DeferRelease { handle, pool });
                 }
             }
@@ -78,6 +78,7 @@ pub(super) fn extract_expr(
                     binding: target,
                     scoped_to_block: false,
                     requires_pool_release: false,
+                    requires_await_release: false,
                 });
                 return;
             }
@@ -94,6 +95,7 @@ pub(super) fn extract_expr(
                 out.push(StmtIr::Release {
                     handle: recv,
                     pool: None,
+                    awaited: true,
                 });
                 return;
             }

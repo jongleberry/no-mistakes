@@ -77,3 +77,8 @@ func databaseSqlCases(ctx context.Context, db *sql.DB) {
 	}()
 	courier.Send(ctx)
 }
+
+func discardedCheckout(ctx context.Context, pool *pgxpool.Pool) {
+	_, _ = pool.Acquire(ctx)
+	pool.Exec(ctx, "select 1")
+}

@@ -168,3 +168,16 @@ fn npgsql_slots_and_aliases() {
         .collect();
     assert_eq!(sql, ["SELECT 1 OFFSET 1", "SELECT 3"]);
 }
+
+#[test]
+fn unresolved_command_text() {
+    let calls = extract(include_str!(
+        "../../../../../test-cases/csharp-npgsql/Branch.cs"
+    ))
+    .unwrap();
+    assert_eq!(calls.len(), 2);
+    for call in calls {
+        assert_eq!(call.kind, EmbeddedSqlKind::Dynamic);
+        assert!(call.sql_text.is_none());
+    }
+}

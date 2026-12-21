@@ -78,7 +78,8 @@ pub(super) fn resolve_binding(
             {
                 return Some(Binding::Client);
             }
-            None
+            (imports.has_postgres_nio || !imports.imported_symbols.is_empty())
+                .then_some(Binding::UnknownFactory)
         }
         _ => None,
     }
@@ -113,13 +114,13 @@ pub(super) fn executed_call(
     if !super::is_executor(method) {
         return None;
     }
-    if !matches!(
-        resolve_binding(target, source, imports, scope),
-        Some(Binding::Connection | Binding::Transaction)
-    ) {
-        return None;
-    }
-    let literal = first_sql_argument(call, source, imports, scope);
+    let literal = match resolve_binding(target, source, imports, scope)? {
+        Binding::Connection | Binding::Transaction => {
+            first_sql_argument(call, source, imports, scope)
+        }
+        Binding::UnknownFactory => None,
+        Binding::Client => return None,
+    };
     let (sql_text, sql_source_positions, kind) = match literal {
         Some(sql) => (Some(sql.text), sql.positions, EmbeddedSqlKind::Inline),
         None => (None, Vec::new(), EmbeddedSqlKind::Dynamic),

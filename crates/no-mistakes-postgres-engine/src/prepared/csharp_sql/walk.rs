@@ -1,8 +1,7 @@
 use super::super::literal_sql::CallCollector;
-use super::scope::{collect_file_shadows, collect_mutations, retain_unchanged};
+use super::scope::{collect_file_shadows, invalidate_mutations, retain_unchanged};
 use super::types::{clean_ident, Binding, NpgsqlType, Scope, UsingScope};
 use crate::EmbeddedSqlCall;
-use std::collections::BTreeSet;
 use tree_sitter::Node;
 
 pub(super) struct Collector<'a> {
@@ -155,11 +154,7 @@ impl<'a> Collector<'a> {
     }
 
     fn walk_try_or_switch(&mut self, node: Node<'_>, usings: &mut UsingScope, scope: &mut Scope) {
-        let mut mutated = BTreeSet::new();
-        collect_mutations(node, self.state.source, &mut mutated);
-        for name in &mutated {
-            scope.remove(name);
-        }
+        invalidate_mutations(node, self.state.source, scope);
         let mut cursor = node.walk();
         for child in node.named_children(&mut cursor) {
             let mut branch = scope.clone();
@@ -178,20 +173,13 @@ impl<'a> Collector<'a> {
         if let Some(alternative) = node.child_by_field_name("alternative") {
             let mut alt_scope = scope.clone();
             self.walk_stmt(alternative, usings, &mut alt_scope);
-            scope.retain(|name, proof| {
-                consequence_scope.get(name) == Some(proof) && alt_scope.get(name) == Some(proof)
-            });
-        } else {
-            retain_unchanged(scope, &consequence_scope);
+            retain_unchanged(scope, &alt_scope);
         }
+        retain_unchanged(scope, &consequence_scope);
     }
 
     fn walk_loop(&mut self, node: Node<'_>, usings: &mut UsingScope, scope: &mut Scope) {
-        let mut mutated = BTreeSet::new();
-        collect_mutations(node, self.state.source, &mut mutated);
-        for name in &mutated {
-            scope.remove(name);
-        }
+        invalidate_mutations(node, self.state.source, scope);
         let mut inner = scope.clone();
         let mut cursor = node.walk();
         for child in node.named_children(&mut cursor) {

@@ -111,3 +111,16 @@ fn reports_swift_syntax_errors() {
     let err = extract("import PostgresNIO\nfunc broken( {").unwrap_err();
     assert!(err.contains("Swift syntax"));
 }
+
+#[test]
+fn unresolved_factory_receiver() {
+    let calls = extract(include_str!(
+        "../../../../../test-cases/swift-postgresnio/Factory.swift"
+    ))
+    .unwrap();
+    assert_eq!(calls.len(), 1);
+    for call in calls {
+        assert_eq!(call.kind, EmbeddedSqlKind::Dynamic);
+        assert!(call.sql_text.is_none());
+    }
+}

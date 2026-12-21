@@ -1,0 +1,7 @@
+import PostgresNIO
+import DatabaseFactory
+
+func run() async throws {
+    let conn = try await makeConnection()
+    _ = try await conn.query("SELECT 1", logger: logger)
+}

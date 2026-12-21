@@ -27,6 +27,18 @@ fn test_no_skips_native_check_json_snapshot() {
 }
 
 #[test]
+fn test_no_skips_rust_modules_check_json_snapshot() {
+    let root = rules_path("test-no-skips", "rust-modules", "");
+    assert_saved_fixture(
+        "test_no_skips_rust_modules",
+        &[
+            ("default", root.clone(), root.join(".no-mistakes.yml")),
+            ("partial", root.clone(), root.join("partial.yml")),
+        ],
+    );
+}
+
+#[test]
 fn test_no_duplicate_bodies_native_check_json_snapshot() {
     let root = rules_path("test-no-duplicate-bodies", "native", "");
     assert_saved_fixture(
@@ -67,5 +79,17 @@ fn test_no_skips_module_paths_check_json_snapshot() {
     assert_saved_fixture(
         "test_no_skips_module_paths",
         &[("default", root.clone(), root.join(".no-mistakes.yml"))],
+    );
+}
+
+#[test]
+fn test_no_skips_cargo_targets_check_json_snapshot() {
+    let root = rules_path("test-no-skips", "cargo-targets", "");
+    assert_saved_fixture(
+        "test_no_skips_cargo_targets",
+        &[
+            ("default", root.clone(), root.join(".no-mistakes.yml")),
+            ("partial", root.clone(), root.join("partial.yml")),
+        ],
     );
 }

@@ -28,6 +28,7 @@ pub(super) fn collect(
             match options.classify_file(root, path, &sql)? {
                 LockScanTarget::Sql => Some(native(options, path, &rel, sources, facts)),
                 LockScanTarget::TypeScript => Some(typescript(options, path, &rel, sources, facts)),
+                LockScanTarget::UnadmittedRust => None,
             }
         })
         .collect::<Result<Vec<_>>>()?;

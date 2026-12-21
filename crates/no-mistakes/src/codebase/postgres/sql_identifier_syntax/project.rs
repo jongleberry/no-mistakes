@@ -31,15 +31,18 @@ fn collect_prepared(
                     .map_or(&[][..], Vec::as_slice),
             );
             let types = declared_types.get(profile).map_or(&[][..], Vec::as_slice);
-            let (typed, unsupported, runtime, transports) =
+            let (typed_entries, unsupported, runtime, transports) =
                 typed::collect(program, module, profile, &selection, types);
             if !profile.executor_type_names.is_empty() && source.contains("let") {
-                let scoped = scopes.entry(profile.clone()).or_insert_with(|| {
+                let profile_scope = scopes.entry(profile.clone()).or_insert_with(|| {
                     super::super::embedded::scoped_bindings::collect(program, profile)
                 });
                 for binding in &module.bindings {
                     for reference in &binding.references {
-                        if scoped.executors.delayed_reference(reference.span.start) {
+                        if profile_scope
+                            .executors
+                            .delayed_reference(reference.span.start)
+                        {
                             selection
                                 .delayed_receivers
                                 .insert((reference.span.start, reference.span.end));
@@ -48,7 +51,7 @@ fn collect_prepared(
                     }
                 }
             }
-            selection.typed = typed;
+            selection.typed = typed_entries;
             selection.runtime = runtime;
             selection.transports = transports;
             selection.unsupported.extend(unsupported);

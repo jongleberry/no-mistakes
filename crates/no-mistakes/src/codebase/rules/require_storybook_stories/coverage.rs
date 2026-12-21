@@ -34,27 +34,27 @@ pub(super) fn reachable_story_files(
             continue;
         };
         for import in &storybook.used_runtime_imports {
-            let Some(resolved) = resolver
+            let Some(target_path) = resolver
                 .resolve(&import.source, &file)
                 .map(|p| normalize_path(&p))
             else {
                 continue;
             };
-            if resolved.starts_with(project_root) && is_story_file(project_root, stories, &resolved)
+            if target_path.starts_with(project_root) && is_story_file(project_root, stories, &target_path)
             {
-                queue.push_back(resolved);
+                queue.push_back(target_path);
             }
         }
         for import in &storybook.side_effect_imports {
-            let Some(resolved) = resolver
+            let Some(target_path) = resolver
                 .resolve(&import.source, &file)
                 .map(|p| normalize_path(&p))
             else {
                 continue;
             };
-            if resolved.starts_with(project_root) && is_story_file(project_root, stories, &resolved)
+            if target_path.starts_with(project_root) && is_story_file(project_root, stories, &target_path)
             {
-                queue.push_back(resolved);
+                queue.push_back(target_path);
             }
         }
     }
@@ -106,7 +106,7 @@ pub(super) fn directly_covered_components(
             if import.namespace {
                 continue;
             }
-            let Some(resolved) = resolver
+            let Some(target_path) = resolver
                 .resolve(&import.source, file)
                 .map(|p| normalize_path(&p))
             else {
@@ -115,7 +115,7 @@ pub(super) fn directly_covered_components(
             if let Some(key) = resolve_component_key(
                 project_root,
                 shared,
-                &resolved,
+                &target_path,
                 &import.imported,
                 component_keys,
                 resolver,

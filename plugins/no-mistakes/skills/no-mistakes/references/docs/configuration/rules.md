@@ -1198,6 +1198,49 @@ frontend does not translate Psycopg bind markers or infer driver types across
 function boundaries. Python files rejected by the parser appear under
 incomplete analysis alongside findings from the other files.
 
+### C# Npgsql executors
+
+<!-- cspell:ignore npgsql -->
+
+Configure `importSpecifier: Npgsql`, `executorNames` selecting any of
+`ExecuteReader`, `ExecuteReaderAsync`, `ExecuteNonQuery`, `ExecuteNonQueryAsync`,
+`ExecuteScalar`, or `ExecuteScalarAsync`, and an `include` matching the C#
+sources. Use `effort: max` for statement checks with a low-effort mode. The C#
+frontend follows `using Npgsql;` (and namespace/type aliases or qualified
+`Npgsql.*` names) to prove `NpgsqlConnection`, `NpgsqlDataSource`,
+`NpgsqlTransaction`, and `NpgsqlCommand` bindings in straight-line scope,
+including `CreateCommand`, `BeginTransaction` / `BeginTransactionAsync`,
+`OpenConnection` / `OpenConnectionAsync`, constructor arguments, object
+initializers, and `CommandText` / `Connection` / `Transaction` assignments.
+
+Literal analysis requires a proven Npgsql connection or data source. A transaction
+may be omitted, explicitly null, or a proven `NpgsqlTransaction`. Configured
+calls with unproven receivers, connections or transactions follow
+`unanalyzableSql`, as do computed SQL and compound `CommandText` writes.
+C# files rejected by the parser appear under incomplete analysis
+alongside findings from the other files.
+
+### Swift PostgresNIO executors
+
+<!-- cspell:ignore postgresnio -->
+
+Configure `importSpecifier: PostgresNIO`, `executorNames` selecting any of
+`query`, `simpleQuery`, or `execute`, and an `include` matching the Swift
+sources. Use `effort: max` for statement checks with a low-effort mode. The
+Swift frontend follows `import PostgresNIO` (or explicit `PostgresNIO.*`
+imports and qualified types) to prove `PostgresClient` and `PostgresConnection`
+bindings and connection/transaction closures (`withConnection`, `withTransaction`,
+including shorthand `$0`).
+
+Plain single-line and multiline string literals and `PostgresQuery(unsafeSQL:)`
+literals are analyzed at their SQL source lines. Interpolated or computed SQL and
+configured calls on unproven receivers follow `unanalyzableSql`. This includes
+connections from other modules, unknown closure parameters and shadowed names.
+Keep `include` and `executorNames` narrow because unrelated calls with matching
+names can also produce unresolved reports.
+Swift files rejected by the parser appear under incomplete
+analysis alongside findings from the other files.
+
 ### PostgreSQL executor selection
 
 For every PostgreSQL rule accepting `executorNames`, that option **replaces**

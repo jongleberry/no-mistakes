@@ -70,6 +70,7 @@ The [Node API reference](../plugins/no-mistakes/skills/no-mistakes/references/do
 contains the CLI mapping, runtime exports, call examples and report fields.
 
 The DynamoDB report from `analyzeDynamodb` (CLI `dynamodb analyze`) lists unverified sends in each file’s optional `unresolvedSendLines` array. These lines do not contribute to `operationsCount`.
+C# and Swift reads use the `csharp` and `swift` language tags. A malformed file carries its own `parseError` alongside results from valid files.
 Go SDK v2 reads use the same operation fields and carry `language: "go"`. A paginator constructor alone adds no operation.
 
 Configured `entrypoint-effect-barrier` runs through asynchronous `check()`

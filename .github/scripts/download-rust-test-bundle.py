@@ -12,6 +12,7 @@ from native_runtime_archive import DownloadError, extract, partial_bytes, verify
 
 # Leave time for verification and failure diagnostics within the five-minute step.
 OVERALL_SECONDS = 285
+FIRST_ATTEMPT_SECONDS = 120
 ATTEMPTS = 2
 STALL_SECONDS = 15
 MIN_BYTES_PER_SECOND = 512 * 1024
@@ -32,12 +33,14 @@ class Deadline:
 
 def transfer_attempt(url, config, archive, deadline, attempt):
     archive.unlink(missing_ok=True)
+    # Curl exit 28 takes the transient retry path before the shared deadline.
+    limit = ["--max-time", str(FIRST_ATTEMPT_SECONDS)] if attempt == 1 else []
     timeout = deadline.remaining()
     started = time.monotonic()
     try:
         subprocess.run(
             ["curl", "--disable", "--config", "-", "--fail", "--location",
-             "--silent", "--show-error", "--connect-timeout", "10", "--no-buffer",
+             "--silent", "--show-error", "--connect-timeout", "10", "--no-buffer", *limit,
              "--speed-limit", str(MIN_BYTES_PER_SECOND), "--speed-time", str(STALL_SECONDS),
              "--write-out", "%{http_code}", "--output", str(archive), url],
             input=config, stdout=subprocess.PIPE, text=True, check=True, timeout=timeout,

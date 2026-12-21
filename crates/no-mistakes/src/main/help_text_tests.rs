@@ -5,8 +5,8 @@ fn help_text(args: &[&str]) -> String {
     let command = Cli::command()
         .color(clap::ColorChoice::Never)
         .term_width(200);
-    let argv = std::iter::once("no-mistakes").chain(args.iter().copied());
-    match command.try_get_matches_from(argv) {
+    let command_args = std::iter::once("no-mistakes").chain(args.iter().copied());
+    match command.try_get_matches_from(command_args) {
         Err(error) => error.to_string(),
         Ok(_) => panic!("expected --help to render for {args:?}"),
     }

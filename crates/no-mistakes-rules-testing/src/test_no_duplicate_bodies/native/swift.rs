@@ -28,10 +28,10 @@ fn walk(
     match node.kind() {
         "class_declaration" | "struct_declaration" => {
             let class_suite = Some(node.start_byte() as u32);
-            let is_xctest = inherits_xctest(node, source);
+            let inherits_test_case = inherits_xctest(node, source);
             let mut cursor = node.walk();
             for child in node.named_children(&mut cursor) {
-                walk(child, source, class_suite, is_xctest, out);
+                walk(child, source, class_suite, inherits_test_case, out);
             }
         }
         "function_declaration" => {

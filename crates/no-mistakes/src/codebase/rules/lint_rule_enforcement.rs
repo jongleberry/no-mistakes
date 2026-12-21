@@ -143,7 +143,7 @@ pub(crate) fn check_prepared(
                 let options = &options;
                 let dependencies = &dependencies;
                 options.required_rules.iter().filter_map(move |id| {
-                    let (line, detail) = match lint {
+                    let (lint_line, detail) = match lint {
                         Ok(config) => unproven(config, &file, id, &path, facts)?,
                         Err(_) => (1, "the selected lint configuration could not be proven statically"),
                     };
@@ -151,7 +151,7 @@ pub(crate) fn check_prepared(
                     Some(RuleFinding {
                         rule: RULE_ID.into(),
                         file: file.clone(),
-                        line,
+                        line: lint_line,
                         message: format!("Required lint rule `{id}` is unproven: {detail}. Enable it at error for this file in {config_file} and remove any suppression."),
                         import: Some(config_file),
                         target: Some(id.clone()),

@@ -66,7 +66,7 @@ pub(in crate::schema_state::extract::auxiliary) fn dependencies(
         }
         let data_type = match node {
             Expr::Cast { data_type, .. } => data_type,
-            Expr::TypedString(typed) => &typed.data_type,
+            Expr::TypedString(typed_literal) => &typed_literal.data_type,
             _ => return ControlFlow::Continue(()),
         };
         let mut element = data_type;

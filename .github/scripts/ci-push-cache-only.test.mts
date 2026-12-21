@@ -149,6 +149,7 @@ const ALLOWED_STEPS = {
     "Save verified workspace artifacts",
     "Save instrumented library test executable",
     "Upload instrumented Rust tests",
+    "Retry upload of instrumented Rust tests",
     "Diagnose Rust disk usage after failure",
   ],
   "rust-tests-merge-group-build": [

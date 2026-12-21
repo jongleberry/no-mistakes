@@ -310,7 +310,7 @@ fn call_contract_diagnostics_cover_input_secret_and_output_mismatches() {
     );
     let mut callee = workflow_node(callee_path, true);
     callee.workflow_call = Some(contract);
-    let caller = workflow_node(".github/workflows/ci.yml", false);
+    let entry_workflow = workflow_node(".github/workflows/ci.yml", false);
     let call = WorkflowTopologyEdge::Calls(WorkflowCallEdge {
         from: ".github/workflows/ci.yml#build".into(),
         target: "./callee.yml".into(),
@@ -350,7 +350,7 @@ fn call_contract_diagnostics_cover_input_secret_and_output_mismatches() {
     };
     let mut diagnostics = Vec::new();
     diagnose_workflow_call_contracts(
-        &[caller, callee],
+        &[entry_workflow, callee],
         std::slice::from_ref(&job),
         std::slice::from_ref(&call),
         &[ParsedWorkflowOutputReference {

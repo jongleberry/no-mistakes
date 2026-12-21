@@ -28,8 +28,8 @@ fn load_state(name: &str, rels: &[&str]) -> SchemaState {
             ((*rel).to_string(), facts)
         })
         .collect();
-    let refs: Vec<(&str, &_)> = loaded.iter().map(|(p, f)| (p.as_str(), f)).collect();
-    SchemaState::from_named_files(&refs)
+    let references: Vec<(&str, &_)> = loaded.iter().map(|(p, f)| (p.as_str(), f)).collect();
+    SchemaState::from_named_files(&references)
 }
 
 #[test]

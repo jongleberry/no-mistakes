@@ -49,33 +49,33 @@ fn binding_declared_in_scope_chain(
 fn resolve_local_call_scope<'a>(
     caller: Option<&str>,
     _binding_scope: Option<usize>,
-    callee: &str,
+    target_function: &str,
     known: &'a FxHashSet<String>,
     class_scopes: &FxHashSet<String>,
 ) -> Option<&'a str> {
-    let binding = callee
+    let binding = target_function
         .split_once('.')
-        .map_or(callee, |(binding, _)| binding);
-    if callee.contains('.') && known.contains(binding) && !class_scopes.contains(binding) {
+        .map_or(target_function, |(binding, _)| binding);
+    if target_function.contains('.') && known.contains(binding) && !class_scopes.contains(binding) {
         return None;
     }
     let mut scope = caller;
     while let Some(current) = scope {
-        let candidate = format!("{current}/{callee}");
+        let candidate = format!("{current}/{target_function}");
         if known.contains(candidate.as_str()) {
             return known.get(candidate.as_str()).map(String::as_str);
         }
-        let member = callee.replace('.', "/");
+        let member = target_function.replace('.', "/");
         let candidate = format!("{current}/{member}");
         if known.contains(candidate.as_str()) {
             return known.get(candidate.as_str()).map(String::as_str);
         }
         scope = current.rsplit_once('/').map(|(parent, _)| parent);
     }
-    known.get(callee).map(String::as_str)
+    known.get(target_function).map(String::as_str)
         .or_else(|| {
         known
-            .get(callee.replace('.', "/").as_str())
+            .get(target_function.replace('.', "/").as_str())
             .map(String::as_str)
         })
 }

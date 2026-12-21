@@ -24,6 +24,23 @@
           }
         ]
       }
+    },
+    {
+      "files": [
+        "eslint-snippets/fixture/pagination-no-exact-limit-has-next/helper-invalid.mjs",
+        "eslint-snippets/fixture/pagination-no-exact-limit-has-next/helper-valid.mjs"
+      ],
+      "rules": {
+        "no-mistakes/pagination-no-exact-limit-has-next": [
+          "error",
+          {
+            "names": ["hasMore", "hasNextPage"],
+            "bounds": ["limit", "getEffectiveLimit()"],
+            "literalFetchSizes": true,
+            "checkUnverifiedLengths": true
+          }
+        ]
+      }
     }
   ]
 }

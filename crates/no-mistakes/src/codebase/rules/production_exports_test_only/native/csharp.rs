@@ -3,12 +3,13 @@ mod resolve_helpers;
 
 use super::{append_native_report, native_uncertain, NativeContext};
 use crate::codebase::dotnet::{
-    collect_dotnet_facts_with_sources, configured_projects, DotnetConfigProject,
+    collect_dotnet_facts_with_sources, configured_projects, DotnetConfigProject, DotnetFactMap,
 };
 use crate::codebase::ts_source::relative_slash_path;
 use anyhow::Result;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use std::collections::{BTreeMap, BTreeSet};
+use std::path::{Path, PathBuf};
 
 pub(super) fn check(ctx: &NativeContext<'_>) -> Result<AnalysisDiagnostics> {
     let mut diagnostics = AnalysisDiagnostics::default();
@@ -36,6 +37,18 @@ pub(super) fn check(ctx: &NativeContext<'_>) -> Result<AnalysisDiagnostics> {
             );
             broken_projects.insert(proj_path.clone());
         }
+        if !proj.skipped_imports.is_empty() {
+            diagnostics.unanalyzable(
+                ctx.policy,
+                native_uncertain(
+                    ctx,
+                    proj_path,
+                    1,
+                    "skipped MSBuild <Import> in .csproj prevents static proof of C# build membership",
+                ),
+            );
+            broken_projects.insert(proj_path.clone());
+        }
     }
 
     let mut parsed_files = BTreeMap::new();
@@ -49,6 +62,25 @@ pub(super) fn check(ctx: &NativeContext<'_>) -> Result<AnalysisDiagnostics> {
             .get(file)
             .and_then(|f| Some((f.project.clone()?, &f.exports)))
         {
+            if facts
+                .projects
+                .get(&owner)
+                .is_some_and(|p| p.uncertain_removed_files.contains(file))
+            {
+                diagnostics.unanalyzable(
+                    ctx.policy,
+                    native_uncertain(
+                        ctx,
+                        file,
+                        1,
+                        "conditional <Compile Remove> in .csproj prevents static proof of C# build membership",
+                    ),
+                );
+                if !test {
+                    broken_projects.insert(owner);
+                }
+                continue;
+            }
             for (line, reason) in &facts_file.unanalyzable {
                 diagnostics.unanalyzable(ctx.policy, native_uncertain(ctx, file, *line, reason));
                 if !test {
@@ -71,15 +103,28 @@ pub(super) fn check(ctx: &NativeContext<'_>) -> Result<AnalysisDiagnostics> {
                 );
             }
         } else if test || (ctx.options.production(file) && ctx.filter.is_match(file)) {
-            diagnostics.unanalyzable(
-                ctx.policy,
-                native_uncertain(
-                    ctx,
-                    file,
-                    1,
-                    "missing .csproj manifest; cannot establish C# project boundary",
-                ),
-            );
+            let owners = containing_projects(&facts, file);
+            if owners.is_empty() {
+                diagnostics.unanalyzable(
+                    ctx.policy,
+                    native_uncertain(
+                        ctx,
+                        file,
+                        1,
+                        "missing .csproj manifest; cannot establish C# project boundary",
+                    ),
+                );
+            } else if owners.iter().any(|p| broken_projects.contains(*p)) {
+                diagnostics.unanalyzable(
+                    ctx.policy,
+                    native_uncertain(
+                        ctx,
+                        file,
+                        1,
+                        "cannot verify C# build exclusion; owning .csproj could not be statically evaluated",
+                    ),
+                );
+            }
         }
     }
     if parsed_files.is_empty() {
@@ -89,6 +134,26 @@ pub(super) fn check(ctx: &NativeContext<'_>) -> Result<AnalysisDiagnostics> {
     let report = resolve::analyze(ctx, &facts, &parsed_files, &broken_projects);
     append_native_report(ctx, &mut diagnostics, report.unanalyzable, report.findings);
     Ok(diagnostics)
+}
+
+fn containing_projects<'a>(facts: &'a DotnetFactMap, file: &Path) -> Vec<&'a PathBuf> {
+    let deepest = facts
+        .projects
+        .values()
+        .filter(|proj| file.starts_with(&proj.project_dir))
+        .map(|proj| proj.project_dir.components().count())
+        .max();
+    let Some(depth) = deepest else {
+        return Vec::new();
+    };
+    facts
+        .projects
+        .iter()
+        .filter(|(_, proj)| {
+            file.starts_with(&proj.project_dir) && proj.project_dir.components().count() == depth
+        })
+        .map(|(path, _)| path)
+        .collect()
 }
 
 fn discover_projects(ctx: &NativeContext<'_>) -> Vec<DotnetConfigProject> {

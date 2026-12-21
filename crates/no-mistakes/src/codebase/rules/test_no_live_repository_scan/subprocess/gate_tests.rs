@@ -1,14 +1,14 @@
-use no_mistakes_rules_testing::test_no_live_repository_scan::config::{AnalyzerCommand, Options};
 use super::Gate;
 use crate::codebase::dependencies::extract::InvocationKind;
 use crate::codebase::dependencies::graph::{ResolvedCallSite, ResolvedCallTarget, TsFactLookup};
-use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use crate::codebase::ts_source::facts::TsFileFacts;
 use crate::codebase::ts_source::module_facts::arguments::{
     ArgumentValue, ArgumentValues, PathOrigin, PathProvenance,
 };
 use crate::codebase::ts_source::module_facts::TypeScriptModuleFacts;
 use crate::config::v2::schema::RuleDef;
+use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
+use no_mistakes_rules_testing::test_no_live_repository_scan::config::{AnalyzerCommand, Options};
 use std::path::Path;
 use std::sync::Arc;
 
@@ -196,5 +196,7 @@ fn a_shell_cd_replaces_the_cwd_option() {
         "cd fixtures/$DIR && widget-audit check",
         PathOrigin::unknown(),
     );
-    assert!(expanded.findings.is_empty() && expanded.advisories.is_empty());
+    assert!(expanded.advisories.is_empty());
+    assert_eq!(expanded.findings.len(), 1);
+    assert_eq!(expanded.findings[0].target.as_deref(), Some("unanalyzable"));
 }

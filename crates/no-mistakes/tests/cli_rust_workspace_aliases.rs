@@ -12,12 +12,16 @@ fn fixture(name: &str) -> PathBuf {
 }
 
 fn run_json(args: &[&str]) -> Value {
+    run_json_with_status(args, 0)
+}
+
+fn run_json_with_status(args: &[&str], expected: i32) -> Value {
     let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
         .args(args)
         .output()
         .expect("no-mistakes should run");
     assert!(
-        output.status.success(),
+        output.status.code() == Some(expected),
         "stderr:\n{}\nstdout:\n{}",
         String::from_utf8_lossy(&output.stderr),
         String::from_utf8_lossy(&output.stdout),
@@ -217,5 +221,79 @@ fn rust_workspace_aliases_agree_across_dependents_and_tests_impact() {
             selected_tests(&impact).is_empty(),
             "outside-scope {outside} must select no tests: {impact:#}"
         );
+    }
+}
+
+#[test]
+fn build_aliases_follow_declarations_only() {
+    let root = fixture("rust-workspace-aliases");
+    for file in [
+        "crates/app/scripts/helper.rs",
+        "crates/app/scripts/helper/nested.rs",
+    ] {
+        let edges = query_deps(&root, "dependencies", file, "1");
+        assert!(
+            edges.contains(&("crates/codegen/src/lib.rs".into(), "rust-use".into())),
+            "{edges:?}"
+        );
+        assert!(
+            !edges
+                .iter()
+                .any(|(path, _)| path.starts_with("crates/core/")),
+            "{edges:?}"
+        );
+    }
+    let sibling = query_deps(
+        &root,
+        "dependencies",
+        "crates/app/scripts/unrelated.rs",
+        "1",
+    );
+    assert!(
+        sibling
+            .iter()
+            .any(|(path, _)| path.starts_with("crates/core/")),
+        "{sibling:?}"
+    );
+    assert!(
+        !sibling
+            .iter()
+            .any(|(path, _)| path.starts_with("crates/codegen/")),
+        "{sibling:?}"
+    );
+}
+
+#[test]
+fn broken_build_module_reports_partial_analysis() {
+    let root = fixture("rust-build-module-failure");
+    let report = run_json_with_status(
+        &[
+            "dead-exports",
+            "--root",
+            root.to_str().unwrap(),
+            "--format",
+            "json",
+            "seed/src/lib.rs",
+        ],
+        1,
+    );
+    assert_eq!(report["partial"], true);
+    assert_eq!(report["incompleteFiles"][0]["file"], "seed/broken.rs");
+}
+
+#[test]
+fn shared_module_keeps_both_target_aliases() {
+    let root = fixture("rust-workspace-aliases");
+    for file in [
+        "crates/app/scripts/shared.rs",
+        "crates/app/scripts/bin_shared.rs",
+    ] {
+        let edges = query_deps(&root, "dependencies", file, "1");
+        for path in ["crates/core/src/entry.rs", "crates/codegen/src/lib.rs"] {
+            assert!(
+                edges.contains(&(path.into(), "rust-use".into())),
+                "{file}: {edges:?}"
+            );
+        }
     }
 }

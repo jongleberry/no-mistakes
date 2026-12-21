@@ -498,7 +498,11 @@ same canonical target matching as target-only applications.
 Literal expressions and direct immutable scalar aliases are supported. Arrays
 and options objects require closed ownership: mutation, export/re-export, escape,
 captured carriers, uses inside loops, unsupported destructuring, dynamic expressions,
-and spreads produce unknown facts.
+and spreads produce unknown facts. In an array literal the fixed prefix before
+the first spread stays known. With `unknownArguments: ignore`, a predicate
+`{ position: 0, arrayIncludes: banned }` now reports `call(["banned", ...rest])`.
+The check stops at the first spread, so `call([...rest, "banned"])` remains
+unknown. An unmatched prefix cannot establish `arrayExcludes`.
 `const` and `as const` do not freeze mutable contents. Missing arguments/properties
 and known incompatible shapes do not match. Unknown values never count as proof
 of array exclusion. `unknownArguments: finding` (the default) reports otherwise

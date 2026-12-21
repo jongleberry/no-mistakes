@@ -15,3 +15,13 @@ export interface ForbiddenCallArgumentConditions {
   /** Between one and sixteen conjunctive predicates. */
   all: ForbiddenCallArgumentPredicate[];
 }
+
+/** Zero-based argument of an unshadowed global call. */
+export interface ForbiddenCallCallbackSelector {
+  global: string;
+  argument: number;
+}
+export interface ForbiddenCallCallbackRoot {
+  callbackOf: ForbiddenCallCallbackSelector;
+  files: string | string[];
+}

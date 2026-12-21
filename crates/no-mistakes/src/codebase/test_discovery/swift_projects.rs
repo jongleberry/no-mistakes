@@ -51,10 +51,24 @@ fn from_packages(
     packages: &[crate::codebase::swift::SwiftPackageFacts],
 ) -> Vec<ConfigProject> {
     let mut projects = Vec::new();
-    for package in &config.tests.swift.packages {
-        let package_slash = crate::config::v2::schema::SwiftConfig::normalize_package_key(package);
+    let mut package_keys: Vec<String> = config
+        .tests
+        .swift
+        .packages
+        .iter()
+        .map(|package| crate::config::v2::schema::SwiftConfig::normalize_package_key(package))
+        .collect();
+    for pkg in packages.iter().filter(|pkg| pkg.xcode.is_none()) {
+        let rel = crate::config::v2::schema::SwiftConfig::normalize_package_key(
+            &relative_slash_path(root, &pkg.package_root),
+        );
+        if !package_keys.contains(&rel) {
+            package_keys.push(rel);
+        }
+    }
+    for package_slash in &package_keys {
         let package_root = crate::codebase::ts_resolver::normalize_path(
-            &no_mistakes_invocation::RepoPath::resolve_os_path(root, &package_slash),
+            &no_mistakes_invocation::RepoPath::resolve_os_path(root, package_slash),
         );
         let package_projects = packages
             .iter()

@@ -443,3 +443,14 @@ fn python_coverage_check_json_snapshot() {
         &[("python-coverage", root, config)],
     );
 }
+
+#[test]
+fn python_review_fixes_check_json_snapshot() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/dynamodb-access-safety/fixture/python-review-fixes");
+    let config = root.join(".no-mistakes.yml");
+    crate::check_json_snapshot::assert_saved_fixture(
+        "python_review_fixes",
+        &[("python-review-fixes", root, config)],
+    );
+}

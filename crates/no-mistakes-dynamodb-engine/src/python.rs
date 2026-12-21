@@ -2,6 +2,7 @@ mod assigns;
 mod batch;
 pub mod bindings;
 mod blocks;
+mod conditions;
 mod exprs;
 mod operations;
 mod paginator;

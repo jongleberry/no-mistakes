@@ -183,6 +183,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "app.py",
+          "line": 66,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "for p in pager.paginate(TableName=\"orders\"):",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "app.py",
           "line": 69,
           "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
           "rule": "dynamodb-access-safety",
@@ -204,6 +212,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "dynamodb-access-safety",
           "sourceLine": "for p in pager.paginate(TableName=\"orders\"):",
           "target": "scan"
+        },
+        {
+          "file": "app.py",
+          "line": 74,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "for p in pager.paginate(TableName=\"orders\"):",
+          "target": "unbounded-paginator"
         },
         {
           "file": "app.py",

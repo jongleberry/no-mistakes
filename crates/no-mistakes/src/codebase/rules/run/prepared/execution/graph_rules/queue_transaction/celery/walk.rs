@@ -149,18 +149,17 @@ impl Walker<'_, '_> {
     }
 
     fn visit_with(&mut self, node: &ruff_python_ast::StmtWith, scope: &mut Scope, in_tx: bool) {
-        let mut inner = scope.clone();
         let mut enters_tx = in_tx;
         for item in &node.items {
             if in_tx {
-                self.expr(&item.context_expr, &inner);
+                self.expr(&item.context_expr, scope);
             }
-            enters_tx |= b::is_tx_boundary(&item.context_expr, &inner, self.targets);
+            enters_tx |= b::is_tx_boundary(&item.context_expr, scope, self.targets);
             if let Some(var) = &item.optional_vars {
-                hide_target(var, &mut inner);
+                hide_target(var, scope);
             }
         }
-        self.stmts(&node.body, &mut inner, enters_tx);
+        self.stmts(&node.body, scope, enters_tx);
     }
 
     fn visit_if(&mut self, node: &ruff_python_ast::StmtIf, scope: &mut Scope, in_tx: bool) {

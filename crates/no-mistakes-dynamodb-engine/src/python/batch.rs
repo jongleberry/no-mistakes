@@ -73,17 +73,19 @@ pub(super) fn extract_transact_items(
     expr: &Expr,
     source: &str,
 ) -> (StaticValue<usize>, Vec<DynamoTransactionTarget>) {
-    let Expr::List(list) = expr else {
-        return (StaticValue::Unknown, Vec::new());
+    let elements = match expr {
+        Expr::List(list) => &list.elts,
+        Expr::Tuple(tuple) => &tuple.elts,
+        _ => return (StaticValue::Unknown, Vec::new()),
     };
-    let has_starred = list.elts.iter().any(|e| matches!(e, Expr::Starred(_)));
+    let has_starred = elements.iter().any(|e| matches!(e, Expr::Starred(_)));
     let size = if has_starred {
         StaticValue::Unknown
     } else {
-        StaticValue::Known(list.elts.len())
+        StaticValue::Known(elements.len())
     };
     let mut targets = Vec::new();
-    for elt in &list.elts {
+    for elt in elements {
         if let Some(target) = extract_transact_target(elt, source) {
             targets.push(target);
         }

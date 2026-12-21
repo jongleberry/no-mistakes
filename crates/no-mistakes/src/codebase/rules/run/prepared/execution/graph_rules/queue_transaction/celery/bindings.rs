@@ -13,25 +13,42 @@ pub(super) enum Binding {
     SharedTask,
     CeleryApp,
     Task(String),
-    PubModule(String),
-    TxModule(String),
+    Module(String),
     TxBoundary,
+}
+
+fn is_target_module_prefix(orig: &str, targets: &Targets<'_>) -> bool {
+    let matches_mod = |m: &str| {
+        m == orig
+            || m.strip_prefix(orig)
+                .is_some_and(|rest| rest.starts_with('.'))
+    };
+    targets.begins.iter().any(|&(m, _)| matches_mod(m))
+        || targets.publishers.iter().any(|&(m, _)| matches_mod(m))
 }
 
 pub(super) fn apply_import(import: &StmtImport, scope: &mut Scope, targets: &Targets<'_>) {
     for alias in &import.names {
         let orig = alias.name.as_str();
-        let local = alias.asname.as_ref().map_or_else(
-            || orig.split('.').next().unwrap_or(orig),
-            |name| name.as_str(),
-        );
-        scope.remove(local);
+        if let Some(asname) = &alias.asname {
+            let local = asname.as_str();
+            scope.remove(local);
+            if orig == "celery" {
+                scope.insert(local.to_owned(), Binding::CeleryModule);
+            } else if is_target_module_prefix(orig, targets) {
+                scope.insert(local.to_owned(), Binding::Module(orig.to_owned()));
+            }
+            continue;
+        }
+        let local = orig.split('.').next().unwrap_or(orig);
         if orig == "celery" {
             scope.insert(local.to_owned(), Binding::CeleryModule);
-        } else if targets.begins.iter().any(|&(m, _)| m == orig) {
-            scope.insert(local.to_owned(), Binding::TxModule(orig.to_owned()));
-        } else if targets.publishers.iter().any(|&(m, _)| m == orig) {
-            scope.insert(local.to_owned(), Binding::PubModule(orig.to_owned()));
+        } else if is_target_module_prefix(orig, targets) {
+            scope.insert(local.to_owned(), Binding::Module(local.to_owned()));
+        } else if !orig.contains('.')
+            || scope.get(local) != Some(&Binding::Module(local.to_owned()))
+        {
+            scope.remove(local);
         }
     }
 }
@@ -57,13 +74,7 @@ pub(super) fn apply_import_from(import: &StmtImportFrom, scope: &mut Scope, targ
             }
             (Some(m), e) => {
                 let full = format!("{m}.{e}");
-                if targets.begins.iter().any(|&(bm, _)| bm == full) {
-                    Some(Binding::TxModule(full))
-                } else if targets.publishers.iter().any(|&(pm, _)| pm == full) {
-                    Some(Binding::PubModule(full))
-                } else {
-                    None
-                }
+                is_target_module_prefix(&full, targets).then_some(Binding::Module(full))
             }
             _ => None,
         };
@@ -76,6 +87,10 @@ pub(super) fn apply_import_from(import: &StmtImportFrom, scope: &mut Scope, targ
 pub(super) fn resolve_expr(expr: &Expr, scope: &Scope) -> Option<Binding> {
     match expr {
         Expr::Name(name) => scope.get(name.id.as_str()).cloned(),
+        Expr::Attribute(attr) => match resolve_expr(&attr.value, scope)? {
+            Binding::Module(prefix) => Some(Binding::Module(format!("{prefix}.{}", attr.attr))),
+            _ => None,
+        },
         Expr::Call(call) => match call.func.as_ref() {
             Expr::Name(name) if scope.get(name.id.as_str()) == Some(&Binding::CeleryCls) => {
                 Some(Binding::CeleryApp)
@@ -98,10 +113,16 @@ pub(super) fn is_tx_boundary(expr: &Expr, scope: &Scope, targets: &Targets<'_>) 
         other => other,
     };
     match target {
-        Expr::Name(name) => scope.get(name.id.as_str()) == Some(&Binding::TxBoundary),
+        Expr::Name(name) => match scope.get(name.id.as_str()) {
+            Some(Binding::TxBoundary) => true,
+            Some(Binding::Module(path)) => path
+                .rsplit_once('.')
+                .is_some_and(|pair| targets.begins.contains(&pair)),
+            _ => false,
+        },
         Expr::Attribute(attr) => matches!(
             resolve_expr(&attr.value, scope),
-            Some(Binding::TxModule(m)) if targets.begins.contains(&(m.as_str(), attr.attr.as_str()))
+            Some(Binding::Module(m)) if targets.begins.contains(&(m.as_str(), attr.attr.as_str()))
         ),
         _ => false,
     }
@@ -111,10 +132,13 @@ pub(super) fn task_target(expr: &Expr, scope: &Scope, targets: &Targets<'_>) -> 
     match expr {
         Expr::Name(name) => match scope.get(name.id.as_str())? {
             Binding::Task(task) => Some(task.clone()),
+            Binding::Module(path) => path
+                .rsplit_once('.')
+                .and_then(|(m, e)| targets.publishers.contains(&(m, e)).then(|| e.to_owned())),
             _ => None,
         },
         Expr::Attribute(attr) => match resolve_expr(&attr.value, scope)? {
-            Binding::PubModule(module) => targets
+            Binding::Module(module) => targets
                 .publishers
                 .contains(&(module.as_str(), attr.attr.as_str()))
                 .then(|| attr.attr.to_string()),

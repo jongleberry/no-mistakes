@@ -1,0 +1,306 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "python-review-fixes": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "celery_dotted_tx.py",
+          "import": "delay",
+          "line": 17,
+          "message": "Celery task `send_mail` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "send_mail.delay()",
+          "target": "send_mail"
+        },
+        {
+          "file": "celery_dotted_tx.py",
+          "import": "delay",
+          "line": 19,
+          "message": "Celery task `send_mail` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "send_mail.delay()",
+          "target": "send_mail"
+        },
+        {
+          "file": "celery_dotted_tx.py",
+          "import": "delay",
+          "line": 21,
+          "message": "Celery task `notify_order` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "example.tasks.notify_order.delay()",
+          "target": "notify_order"
+        },
+        {
+          "file": "celery_dotted_tx.py",
+          "import": "delay",
+          "line": 24,
+          "message": "Celery task `send_mail` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "send_mail.delay()",
+          "target": "send_mail"
+        },
+        {
+          "file": "celery_dotted_tx.py",
+          "import": "delay",
+          "line": 27,
+          "message": "Celery task `notify_order` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "alias_task.delay()",
+          "target": "notify_order"
+        },
+        {
+          "file": "celery_dotted_tx.py",
+          "import": "delay",
+          "line": 32,
+          "message": "Celery task `send_mail` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "send_mail.delay()",
+          "target": "send_mail"
+        },
+        {
+          "file": "celery_dotted_tx.py",
+          "import": "delay",
+          "line": 37,
+          "message": "Celery task `send_mail` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "send_mail.delay()",
+          "target": "send_mail"
+        },
+        {
+          "file": "celery_with_scope.py",
+          "import": "delay",
+          "line": 14,
+          "message": "Celery task `send_mail` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "pending.delay()",
+          "target": "send_mail"
+        },
+        {
+          "file": "filter_attr.py",
+          "line": 14,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "table.query(",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filter_attr.py",
+          "line": 18,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "table.query(",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filter_attr.py",
+          "line": 23,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "table.query(",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filter_attr.py",
+          "line": 27,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "table.query(",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filter_attr.py",
+          "line": 31,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "table.query(",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filter_attr.py",
+          "line": 35,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "table.query(",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filter_attr.py",
+          "line": 39,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "table.query(",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filter_attr.py",
+          "line": 43,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "client.query(",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filter_attr.py",
+          "line": 48,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "for page in pager.paginate(",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filter_attr.py",
+          "line": 48,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "for page in pager.paginate(",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "paginator_bounds.py",
+          "line": 11,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "for page in pager.paginate(TableName=\"orders\", KeyConditionExpression=\"pk = :pk\"):",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "paginator_bounds.py",
+          "line": 15,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "for page in pager.paginate(TableName=\"orders\", KeyConditionExpression=\"pk = :pk\"):",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "paginator_bounds.py",
+          "line": 21,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "for page in pager.paginate(TableName=\"orders\", KeyConditionExpression=\"pk = :pk\"):",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "paginator_bounds.py",
+          "line": 27,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "for page in pager.paginate(TableName=\"orders\", KeyConditionExpression=\"pk = :pk\"):",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "paginator_bounds.py",
+          "line": 34,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "for page in pager.paginate(TableName=\"orders\", KeyConditionExpression=\"pk = :pk\"):",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "paginator_bounds.py",
+          "line": 38,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "for idx, page in enumerate(pager.paginate(TableName=\"orders\", KeyConditionExpression=\"pk = :pk\")):",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "paginator_bounds.py",
+          "line": 41,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "for page in pager.paginate(TableName=\"orders\", KeyConditionExpression=\"pk = :pk\"):",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "paginator_bounds.py",
+          "line": 46,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "for page in pager.paginate(TableName=\"orders\", KeyConditionExpression=\"pk = :pk\"):",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "paginator_bounds.py",
+          "line": 7,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "for page in pager.paginate(TableName=\"orders\", KeyConditionExpression=\"pk = :pk\"):",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "qualified_session.py",
+          "line": 7,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "boto3.session.Session().resource(\"dynamodb\").Table(\"orders\").scan()",
+          "target": "scan"
+        },
+        {
+          "file": "qualified_session.py",
+          "line": 8,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "bs.Session().client(\"dynamodb\").scan(TableName=\"orders\")",
+          "target": "scan"
+        },
+        {
+          "file": "qualified_session.py",
+          "line": 9,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "session.Session().resource(\"dynamodb\").Table(\"orders\").scan()",
+          "target": "scan"
+        },
+        {
+          "file": "transact_tuple.py",
+          "line": 13,
+          "message": "TransactItems request contains 3 items, exceeding the DynamoDB limit of 2.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "client.transact_get_items(",
+          "target": "oversized-batch"
+        },
+        {
+          "file": "transact_tuple.py",
+          "line": 24,
+          "message": "Duplicate target on table `orders` within one DynamoDB transaction (first seen on line 23).",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "{\"Delete\": {\"TableName\": \"orders\", \"Key\": {\"pk\": {\"S\": \"dup\"}, \"sk\": {\"S\": \"9\"}}}},",
+          "target": "duplicate-transaction-target"
+        },
+        {
+          "file": "transact_tuple.py",
+          "line": 6,
+          "message": "TransactItems request contains 3 items, exceeding the DynamoDB limit of 2.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "client.transact_write_items(",
+          "target": "oversized-batch"
+        },
+        {
+          "file": "transact_tuple.py",
+          "line": 9,
+          "message": "Duplicate target on table `orders` within one DynamoDB transaction (first seen on line 8).",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "{\"Delete\": {\"TableName\": \"orders\", \"Key\": {\"pk\": {\"S\": \"same\"}, \"sk\": {\"S\": \"1\"}}}},",
+          "target": "duplicate-transaction-target"
+        }
+      ],
+      "skills": [
+        {
+          "name": "queue-rules",
+          "rules": [
+            "queue-no-enqueue-in-transaction"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

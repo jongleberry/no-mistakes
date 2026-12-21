@@ -83,8 +83,11 @@ impl Walker<'_> {
     }
 
     pub(super) fn visit_for(&mut self, node: &StmtFor, scope: &mut Scope) {
-        if let Some((kind, call)) = paginator::paginate_call(&node.iter, scope) {
-            self.record_paginate(call, kind, scope, !paginator::has_early_exit(&node.body));
+        if let Some((kind, call, enum_index)) =
+            paginator::paginate_loop_iter(&node.iter, &node.target, scope)
+        {
+            let bounded = paginator::is_bounded_loop(&node.body, enum_index.as_deref(), scope);
+            self.record_paginate(call, kind, scope, !bounded);
         } else {
             self.expr(&node.iter, scope);
         }

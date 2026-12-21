@@ -4,11 +4,9 @@ use super::*;
 use std::collections::BTreeSet;
 
 mod central_packages;
-#[path = "project_tests.rs"]
-mod project_tests;
 mod project_static_tests;
 
-fn fixture() -> PathBuf {
+pub(super) fn fixture() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/codebase-analysis/dotnet-test-plan/fixture")
 }

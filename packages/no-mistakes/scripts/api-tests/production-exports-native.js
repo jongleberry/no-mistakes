@@ -17,7 +17,13 @@ const CASES = [
   },
   {
     name: "swift",
-    expected: ["AliasedTestOnly", "TestOnlyToken", "internalTestHelper", "sameFileHelper"],
+    expected: [
+      "AliasedTestOnly",
+      "TestOnlyAlias",
+      "TestOnlyToken",
+      "internalTestHelper",
+      "sameFileHelper",
+    ],
   },
 ];
 

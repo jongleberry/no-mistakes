@@ -44,6 +44,7 @@ pub struct SourceStore {
     ports: OnceLock<ports::Slots>,
     go: OnceLock<go::Slots>,
     python: OnceLock<python::Slots>,
+    queue: OnceLock<go::Slots>,
     native_dynamo: OnceLock<go::DynamoSlots>,
     rust_complexity: OnceLock<rust_complexity::Slots>,
     duplication_tokens: OnceLock<duplication::Slots>,
@@ -88,6 +89,7 @@ impl SourceStore {
             ports: OnceLock::new(),
             go: OnceLock::new(),
             python: OnceLock::new(),
+            queue: OnceLock::new(),
             native_dynamo: OnceLock::new(),
             rust_complexity: OnceLock::new(),
             duplication_tokens: OnceLock::new(),
@@ -155,15 +157,11 @@ impl SourceStore {
     #[doc(hidden)]
     pub fn read_path(&self, path: &Path) -> SourceReadOutcome {
         if let Some(id) = self.inventory.id_for_normalized_path(path) {
-            return self
-                .read(id)
-                .expect("inventory IDs always resolve to their source slot");
+            return self.read(id).expect("inventory IDs resolve");
         }
         let path = resolve_path_preserving_symlinks(path);
         if let Some(id) = self.inventory.id_for_normalized_path(&path) {
-            return self
-                .read(id)
-                .expect("inventory IDs always resolve to their source slot");
+            return self.read(id).expect("inventory IDs resolve");
         }
         let cell = once_lock_slot(&self.supplemental_reads, path.clone());
         self.increment("source.requests", 1);

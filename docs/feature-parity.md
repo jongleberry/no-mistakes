@@ -200,6 +200,9 @@ operations (`languages: ["python"]`) and Celery transaction enqueue checks
 (`beginTransactions` with `celery` `delay`/`apply_async`/`send_task`) share
 one request-scoped Python AST parse across CLI `check`, async Node `check()`,
 and `analyzeDynamodb()`.
+Configured inline callbacks also cover Rails Sidekiq and Active Job, Laravel
+dispatch, and direct Go kafka-go and Rust Kafka submissions with literal
+broker and topic identities. These checks leave queue graph extraction unchanged.
 
 TS/JS [`postgres-held-client-imported-calls`](rules/postgres-held-client-imported-calls.md)
 reports a direct pool query or checkout, an awaited external call, and a

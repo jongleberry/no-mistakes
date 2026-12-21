@@ -1,3 +1,4 @@
+use crate::check_json_snapshot::assert_saved_fixture;
 use std::path::PathBuf;
 
 #[test]
@@ -340,7 +341,7 @@ fn go_native_check_json_snapshot() {
         .unwrap();
     assert_eq!(report.operations_count, 6);
     assert_eq!(report.files, [expected]);
-    crate::check_json_snapshot::assert_saved_fixture("go_native", &[("go-native", root, config)]);
+    assert_saved_fixture("go_native", &[("go-native", root, config)]);
 }
 
 #[test]
@@ -361,7 +362,7 @@ fn go_scopes_check_json_snapshot() {
     assert_eq!(loop_lines, [18, 22, 53, 69, 95, 105, 115]);
     let init = facts.operations.iter().find(|op| op.line == 131).unwrap();
     assert_eq!(init.table.known().map(String::as_str), Some("orders"));
-    crate::check_json_snapshot::assert_saved_fixture("go_scopes", &[("go-scopes", root, config)]);
+    assert_saved_fixture("go_scopes", &[("go-scopes", root, config)]);
 }
 
 #[test]
@@ -369,7 +370,7 @@ fn asynq_input_check_json_snapshot() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/rules/queue-no-enqueue-in-transaction/go-input");
     let config = root.join(".no-mistakes.yml");
-    crate::check_json_snapshot::assert_saved_fixture("asynq_input", &[("go", root, config)]);
+    assert_saved_fixture("asynq_input", &[("go", root, config)]);
 }
 
 #[test]
@@ -377,7 +378,7 @@ fn go_indirect_check_json_snapshot() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/rules/dynamodb-access-safety/fixture/go-indirect");
     let config = root.join(".no-mistakes.yml");
-    crate::check_json_snapshot::assert_saved_fixture("go_indirect", &[("go", root, config)]);
+    assert_saved_fixture("go_indirect", &[("go", root, config)]);
 }
 
 #[test]
@@ -385,10 +386,7 @@ fn go_aliases_paginators_check_json_snapshot() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/rules/dynamodb-access-safety/fixture/go-aliases-paginators");
     let config = root.join(".no-mistakes.yml");
-    crate::check_json_snapshot::assert_saved_fixture(
-        "go_aliases_paginators",
-        &[("go", root, config)],
-    );
+    assert_saved_fixture("go_aliases_paginators", &[("go", root, config)]);
 }
 
 #[test]
@@ -408,10 +406,7 @@ fn python_native_check_json_snapshot() {
         .unwrap();
     assert_eq!(report.operations_count, expected.operations.len());
     assert_eq!(report.files, [expected]);
-    crate::check_json_snapshot::assert_saved_fixture(
-        "python_native",
-        &[("python-native", root, config)],
-    );
+    assert_saved_fixture("python_native", &[("python-native", root, config)]);
 }
 
 #[test]
@@ -419,10 +414,7 @@ fn python_broken_check_json_snapshot() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/rules/dynamodb-access-safety/fixture/python-broken");
     let config = root.join(".no-mistakes.yml");
-    crate::check_json_snapshot::assert_saved_fixture(
-        "python_broken",
-        &[("python-broken", root, config)],
-    );
+    assert_saved_fixture("python_broken", &[("python-broken", root, config)]);
 }
 
 #[test]
@@ -430,7 +422,7 @@ fn celery_input_check_json_snapshot() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/rules/queue-no-enqueue-in-transaction/python-input");
     let config = root.join(".no-mistakes.yml");
-    crate::check_json_snapshot::assert_saved_fixture("celery_input", &[("python", root, config)]);
+    assert_saved_fixture("celery_input", &[("python", root, config)]);
 }
 
 #[test]
@@ -438,10 +430,7 @@ fn python_coverage_check_json_snapshot() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/rules/dynamodb-access-safety/fixture/python-coverage");
     let config = root.join(".no-mistakes.yml");
-    crate::check_json_snapshot::assert_saved_fixture(
-        "python_coverage",
-        &[("python-coverage", root, config)],
-    );
+    assert_saved_fixture("python_coverage", &[("python-coverage", root, config)]);
 }
 
 #[test]
@@ -449,10 +438,18 @@ fn python_review_fixes_check_json_snapshot() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/rules/dynamodb-access-safety/fixture/python-review-fixes");
     let config = root.join(".no-mistakes.yml");
-    crate::check_json_snapshot::assert_saved_fixture(
+    assert_saved_fixture(
         "python_review_fixes",
         &[("python-review-fixes", root, config)],
     );
+}
+
+#[test]
+fn native_queue_check_json_snapshot() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/queue-no-enqueue-in-transaction/native");
+    let config = root.join(".no-mistakes.yml");
+    assert_saved_fixture("native_queue", &[("native", root, config)]);
 }
 
 #[test]
@@ -460,7 +457,7 @@ fn native_reads_check_json_snapshot() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/rules/dynamodb-access-safety/fixture/native");
     let config = root.join(".no-mistakes.yml");
-    crate::check_json_snapshot::assert_saved_fixture("native_reads", &[("native", root, config)]);
+    assert_saved_fixture("native_reads", &[("native", root, config)]);
 }
 
 #[test]

@@ -366,3 +366,32 @@ factory-built apps, or relative task imports inside a transaction also follow
 the rule's `unanalyzable` policy; receivers traced to local unrelated objects
 stay clean. Signatures
 (`.s(...)`), deferred lambdas, and post-commit enqueues stay clean.
+
+## Native callbacks
+
+Limit each application with `include`. Configure only publishers that can
+submit before commit. Framework settings can defer work automatically.
+
+- Rails uses the exact constant path as `module` and method as `export`.
+  For `ActiveRecord::Base.transaction do ... end`, use `ActiveRecord::Base`,
+  `transaction`, and `callbackArgument: 0` (the number of positional arguments
+  before the block). Publishers use the worker or job constant and
+  `perform_async` or `perform_later`.
+- Laravel uses the exact class spelling at the call site, including any
+  leading backslash. Pair the transaction facade and method with the
+  zero-based anonymous function argument. Configure the job class and
+  `dispatch`. Only standalone dispatch statements count.
+- Go uses the imported transaction path and function as for Asynq. Configure
+  `github.com/segmentio/kafka-go` and `WriteMessages`. Use an inline
+  `kafka.NewWriter(kafka.WriterConfig{Brokers: []string{"east:9092"}, Topic: "tiles"})`
+  receiver with one literal broker and at least one message.
+- Rust uses the transaction path prefix and final function name, for example
+  `crate::db` and `within`, with a zero-based closure argument. Configure
+  `rdkafka` and `send_result`. The direct chain starts with
+  `::rdkafka::ClientConfig::new().set("bootstrap.servers", "east:9092")`,
+  then `.create::<::rdkafka::producer::FutureProducer>().unwrap()` and
+  `.send_result(::rdkafka::producer::FutureRecord::to("tiles").key("a").payload("b"))`.
+
+These adapters cover callbacks only. Kafka targets use `broker:topic`.
+Aliases of producers, wrapper summaries and dynamic topics are outside scope.
+>>>>>>> origin/main

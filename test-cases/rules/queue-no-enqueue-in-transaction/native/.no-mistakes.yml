@@ -1,0 +1,16 @@
+rules:
+  - rule: queue-no-enqueue-in-transaction
+    scope: repository
+    options:
+      unanalyzable: advise
+      transactions:
+        - { module: "ActiveRecord::Base", export: transaction, callbackArgument: 0 }
+        - { module: '\Illuminate\Support\Facades\DB', export: transaction, callbackArgument: 0 }
+        - { module: example.org/db, export: Within, callbackArgument: 0 }
+        - { module: "crate::db", export: within, callbackArgument: 0 }
+      publishers:
+        - { module: TileWorker, export: perform_async }
+        - { module: TileJob, export: perform_later }
+        - { module: '\App\Jobs\Tile', export: dispatch }
+        - { module: github.com/segmentio/kafka-go, export: WriteMessages }
+        - { module: rdkafka, export: send_result }

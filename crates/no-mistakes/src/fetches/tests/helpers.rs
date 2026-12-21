@@ -46,7 +46,7 @@ pub(crate) struct RunArgsEnvGuard {
 impl Drop for RunArgsEnvGuard {
     fn drop(&mut self) {
         const ENV_VAR: &str = "FETCHES_TEST_ARGS";
-        match self.previous.clone() {
+        match self.previous.take() {
             Some(previous) => std::env::set_var(ENV_VAR, previous),
             None => std::env::remove_var(ENV_VAR),
         }
@@ -55,14 +55,8 @@ impl Drop for RunArgsEnvGuard {
 
 impl RunArgsEnvGuard {
     pub(crate) fn release(mut self) -> std::sync::MutexGuard<'static, ()> {
-        const ENV_VAR: &str = "FETCHES_TEST_ARGS";
-        match self.previous.take() {
-            Some(previous) => std::env::set_var(ENV_VAR, previous),
-            None => std::env::remove_var(ENV_VAR),
-        }
-        let guard = self._guard.take().unwrap();
-        std::mem::forget(self);
-        guard
+        // Drop restores the environment while the returned guard still holds the lock.
+        self._guard.take().unwrap()
     }
 }
 

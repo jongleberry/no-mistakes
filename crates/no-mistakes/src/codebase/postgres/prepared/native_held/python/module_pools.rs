@@ -48,23 +48,38 @@ impl ModulePools {
         }
     }
 
-    fn seed_opaque(&mut self, name: &str) {
+    fn seed_opaque(&mut self, name: &str, visiting: &mut BTreeSet<String>) {
         if self.known.contains(name) {
             return;
         }
-        if let Some(src) = self.aliases.get(name).cloned() {
-            self.seed_opaque(&src);
-            self.init.push(StmtIr::Copy {
+        if !visiting.insert(name.to_owned()) {
+            self.init.push(StmtIr::UncertainPool {
                 binding: name.to_owned(),
-                source: src,
             });
             self.known.insert(name.to_owned());
+            return;
+        }
+        if let Some(src) = self.aliases.get(name).cloned() {
+            if visiting.contains(&src) {
+                self.init.push(StmtIr::UncertainPool {
+                    binding: name.to_owned(),
+                });
+            } else {
+                self.seed_opaque(&src, visiting);
+                self.init.push(StmtIr::Copy {
+                    binding: name.to_owned(),
+                    source: src,
+                });
+            }
+            self.known.insert(name.to_owned());
+            visiting.remove(name);
             return;
         }
         self.init.push(StmtIr::OpaquePool {
             binding: name.to_owned(),
         });
         self.known.insert(name.to_owned());
+        visiting.remove(name);
     }
 }
 
@@ -86,7 +101,14 @@ pub(super) fn collect_module_init(suite: &[Stmt], funcs: &[FuncIr], ctx: &PyCtx)
             Stmt::AnnAssign(a) => {
                 if let Some(target) = ident_name(&a.target) {
                     let is_pool = ctx.is_pool_annotation(&a.annotation);
-                    pools.record_binding(target, a.value.as_deref(), is_pool, ctx);
+                    if is_pool {
+                        pools.record_binding(target, a.value.as_deref(), true, ctx);
+                    } else {
+                        pools.init.push(StmtIr::NonPool {
+                            binding: target.clone(),
+                        });
+                        pools.known.insert(target);
+                    }
                 }
             }
             _ => {}
@@ -101,7 +123,8 @@ pub(super) fn collect_module_init(suite: &[Stmt], funcs: &[FuncIr], ctx: &PyCtx)
         if !pools.known.contains(name)
             && (pools.candidates.contains(name) || is_module_attr(name, ctx))
         {
-            pools.seed_opaque(name);
+            let mut visiting = BTreeSet::new();
+            pools.seed_opaque(name, &mut visiting);
         }
     }
     pools.init

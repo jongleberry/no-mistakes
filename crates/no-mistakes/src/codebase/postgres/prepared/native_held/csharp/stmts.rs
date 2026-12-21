@@ -1,5 +1,6 @@
 //! C# statement lowering for held-client analysis.
 use super::super::model::StmtIr;
+use super::control::{extract_do, extract_lock, extract_switch, extract_try};
 use super::exprs::{extract_acquire_decl, extract_expr};
 use super::helpers::extract_var_decl;
 use super::{find_child, CsCtx};
@@ -14,7 +15,7 @@ pub(super) fn extract_block(block: Node<'_>, ctx: &mut CsCtx<'_>) -> Vec<StmtIr>
     out
 }
 
-fn extract_stmt(node: Node<'_>, ctx: &mut CsCtx<'_>, out: &mut Vec<StmtIr>) {
+pub(super) fn extract_stmt(node: Node<'_>, ctx: &mut CsCtx<'_>, out: &mut Vec<StmtIr>) {
     match node.kind() {
         "local_declaration_statement" => {
             let trimmed = ctx.text(node).trim_start();
@@ -94,6 +95,23 @@ fn extract_stmt(node: Node<'_>, ctx: &mut CsCtx<'_>, out: &mut Vec<StmtIr>) {
                 out.push(StmtIr::Loop { body: loop_body });
             }
         }
+        "switch_statement" => extract_switch(node, ctx, out),
+        "do_statement" => extract_do(node, ctx, out),
+        "lock_statement" => extract_lock(node, ctx, out),
+        "labeled_statement" => {
+            if let Some(inner) = node.named_child(1) {
+                extract_stmt(inner, ctx, out);
+            }
+        }
+        "checked_statement" | "unchecked_statement" | "unsafe_statement" | "fixed_statement" => {
+            if let Some(body) = find_child(node, "block") {
+                out.push(StmtIr::Block {
+                    body: extract_block(body, ctx),
+                    runs_defers: false,
+                    propagates_return: true,
+                });
+            }
+        }
         "try_statement" => extract_try(node, ctx, out),
         "block" => out.push(StmtIr::Block {
             body: extract_block(node, ctx),
@@ -139,44 +157,7 @@ fn extract_for(node: Node<'_>, ctx: &mut CsCtx<'_>, out: &mut Vec<StmtIr>) {
     });
 }
 
-fn extract_try(node: Node<'_>, ctx: &mut CsCtx<'_>, out: &mut Vec<StmtIr>) {
-    let body = node
-        .child_by_field_name("body")
-        .map(|b| extract_block(b, ctx))
-        .unwrap_or_default();
-    let mut handlers = Vec::new();
-    let mut cur = node.walk();
-    for child in node.named_children(&mut cur) {
-        if child.kind() == "catch_clause" {
-            if let Some(block) = child
-                .child_by_field_name("body")
-                .or_else(|| find_child(child, "block"))
-            {
-                handlers.push(extract_block(block, ctx));
-            }
-        }
-    }
-    let finally_body = find_child(node, "finally_clause")
-        .and_then(|f| find_child(f, "block"))
-        .map(|b| extract_block(b, ctx))
-        .unwrap_or_default();
-    if handlers.is_empty() && finally_body.is_empty() {
-        out.push(StmtIr::Block {
-            body,
-            runs_defers: false,
-            propagates_return: true,
-        });
-    } else {
-        out.push(StmtIr::Try {
-            body,
-            handlers,
-            else_body: Vec::new(),
-            finally_body,
-        });
-    }
-}
-
-fn extract_stmt_or_block(node: Node<'_>, ctx: &mut CsCtx<'_>) -> Vec<StmtIr> {
+pub(super) fn extract_stmt_or_block(node: Node<'_>, ctx: &mut CsCtx<'_>) -> Vec<StmtIr> {
     if node.kind() == "block" {
         return extract_block(node, ctx);
     }

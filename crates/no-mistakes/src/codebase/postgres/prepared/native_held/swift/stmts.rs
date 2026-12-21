@@ -1,5 +1,6 @@
 //! Swift statement lowering for held-client analysis.
-use super::super::model::StmtIr;
+use super::super::model::{push_binding_fallback, StmtIr};
+use super::control::{binding_kind, extract_guard, extract_repeat_while, extract_switch};
 use super::exprs::extract_expr;
 use super::{find_child, find_descendant, SwiftCtx};
 use tree_sitter::Node;
@@ -29,6 +30,9 @@ fn extract_stmt(node: Node<'_>, ctx: &mut SwiftCtx<'_>, out: &mut Vec<StmtIr>) {
             }
         }
         "if_statement" => extract_if(node, ctx, out),
+        "guard_statement" => extract_guard(node, ctx, out),
+        "switch_statement" => extract_switch(node, ctx, out),
+        "repeat_while_statement" => extract_repeat_while(node, ctx, out),
         "for_statement" => {
             let mut cur = node.walk();
             for child in node.named_children(&mut cur) {
@@ -63,7 +67,10 @@ fn extract_stmt(node: Node<'_>, ctx: &mut SwiftCtx<'_>, out: &mut Vec<StmtIr>) {
             for child in node.named_children(&mut cur) {
                 extract_expr(child, None, None, ctx, out);
             }
-            out.push(StmtIr::Return);
+            let txt = ctx.text(node).trim_start();
+            if txt.starts_with("return") || txt.starts_with("throw") {
+                out.push(StmtIr::Return);
+            }
         }
         _ => extract_expr(node, None, None, ctx, out),
     }
@@ -100,7 +107,7 @@ fn extract_do(node: Node<'_>, ctx: &mut SwiftCtx<'_>, out: &mut Vec<StmtIr>) {
     }
 }
 
-fn extract_property(node: Node<'_>, ctx: &mut SwiftCtx<'_>, out: &mut Vec<StmtIr>) {
+pub(super) fn extract_property(node: Node<'_>, ctx: &mut SwiftCtx<'_>, out: &mut Vec<StmtIr>) {
     let binding = find_child(node, "pattern")
         .and_then(|p| find_descendant(p, "simple_identifier"))
         .map(|n| ctx.text(n).to_owned());
@@ -122,6 +129,8 @@ fn extract_property(node: Node<'_>, ctx: &mut SwiftCtx<'_>, out: &mut Vec<StmtIr
     });
     if let Some(val) = val {
         extract_expr(val, binding, ty.as_deref(), ctx, out);
+    } else {
+        push_binding_fallback(binding, binding_kind(ty.as_deref(), ctx), out);
     }
 }
 

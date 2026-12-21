@@ -52,6 +52,7 @@ impl HelperSummary {
 #[derive(Clone, Default)]
 pub(super) struct State {
     pub(super) pools: BTreeMap<String, PoolTarget>,
+    pub(super) non_pools: BTreeSet<String>,
     pub(super) handles: BTreeMap<String, HandleTarget>,
     pub(super) held: BTreeMap<usize, HeldCheckout>,
     pub(super) helpers: BTreeMap<String, HelperSummary>,
@@ -79,14 +80,12 @@ impl State {
     ) -> usize {
         let id = self.next_checkout;
         self.next_checkout += 1;
-        self.held.insert(
-            id,
-            HeldCheckout {
-                pool,
-                requires_pool_release,
-                requires_await_release,
-            },
-        );
+        let checkout = HeldCheckout {
+            pool,
+            requires_pool_release,
+            requires_await_release,
+        };
+        self.held.insert(id, checkout);
         id
     }
 
@@ -102,11 +101,7 @@ impl State {
                 Some(false) => {}
             }
         }
-        if uncertain {
-            None
-        } else {
-            Some(false)
-        }
+        (!uncertain).then_some(false)
     }
 
     pub(super) fn release(&mut self, handle: &str, pool: Option<&str>, awaited: bool) {
@@ -136,6 +131,7 @@ impl State {
 
     pub(super) fn clear_binding(&mut self, name: &str) {
         self.pools.remove(name);
+        self.non_pools.remove(name);
         self.handles.remove(name);
         self.helpers.remove(name);
     }
@@ -174,6 +170,7 @@ impl State {
                 }
             }
         }
+        a.non_pools.retain(|k| b.non_pools.contains(k));
         a.helpers.retain(|k, v| b.helpers.get(k) == Some(v));
         a.deferred.retain(|def| b.deferred.contains(def));
         a

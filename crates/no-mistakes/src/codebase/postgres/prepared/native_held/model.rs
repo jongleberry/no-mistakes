@@ -79,6 +79,12 @@ pub(crate) enum StmtIr {
     OpaquePool {
         binding: String,
     },
+    UncertainPool {
+        binding: String,
+    },
+    NonPool {
+        binding: String,
+    },
     Copy {
         binding: String,
         source: String,
@@ -139,12 +145,23 @@ pub(crate) enum StmtIr {
     Return,
 }
 
-pub(super) fn push_binding_fallback(target: Option<String>, is_pool: bool, out: &mut Vec<StmtIr>) {
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum BindingKind {
+    Pool,
+    NonPool,
+    Unknown,
+}
+
+pub(super) fn push_binding_fallback(
+    target: Option<String>,
+    kind: BindingKind,
+    out: &mut Vec<StmtIr>,
+) {
     if let Some(binding) = target {
-        let stmt = if is_pool {
-            StmtIr::OpaquePool { binding }
-        } else {
-            StmtIr::Clobber { binding }
+        let stmt = match kind {
+            BindingKind::Pool => StmtIr::OpaquePool { binding },
+            BindingKind::NonPool => StmtIr::NonPool { binding },
+            BindingKind::Unknown => StmtIr::Clobber { binding },
         };
         out.push(stmt);
     }

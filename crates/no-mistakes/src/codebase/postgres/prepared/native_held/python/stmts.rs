@@ -1,28 +1,35 @@
 //! Python statement lowering for held-client analysis.
-use super::super::model::StmtIr;
-use super::exprs::{attr_call, extract_expr, ident_name, unwrap_await};
+use super::super::model::{push_binding_fallback, BindingKind, StmtIr};
+use super::exprs::{attr_call, extract_expr, ident_name, recv_name, unwrap_await};
 use super::PyCtx;
-use ruff_python_ast::{ExceptHandler, Expr, Stmt, WithItem};
+use ruff_python_ast::{ExceptHandler, Expr, Pattern, Stmt, WithItem};
 use ruff_text_size::Ranged;
 
 pub(super) fn extract_stmts(stmts: &[Stmt], ctx: &PyCtx, out: &mut Vec<StmtIr>) {
+    let u = BindingKind::Unknown;
     for stmt in stmts {
         match stmt {
             Stmt::Assign(a) => {
-                let target = a.targets.first().and_then(ident_name);
-                extract_expr(&a.value, target, false, ctx, out);
+                let target = a.targets.first().and_then(|t| recv_name(t, ctx));
+                extract_expr(&a.value, target, u, ctx, out);
             }
             Stmt::AnnAssign(a) => {
-                let target = ident_name(&a.target);
-                let is_pool = ctx.is_pool_annotation(&a.annotation);
+                let target = recv_name(&a.target, ctx);
+                let kind = if ctx.is_pool_annotation(&a.annotation) {
+                    BindingKind::Pool
+                } else {
+                    BindingKind::NonPool
+                };
                 if let Some(val) = &a.value {
-                    extract_expr(val, target, is_pool, ctx, out);
+                    extract_expr(val, target, kind, ctx, out);
+                } else {
+                    push_binding_fallback(target, kind, out);
                 }
             }
-            Stmt::Expr(e) => extract_expr(&e.value, None, false, ctx, out),
+            Stmt::Expr(e) => extract_expr(&e.value, None, u, ctx, out),
             Stmt::With(w) => extract_with(&w.items, &w.body, ctx, out),
             Stmt::If(i) => {
-                extract_expr(&i.test, None, false, ctx, out);
+                extract_expr(&i.test, None, u, ctx, out);
                 let mut arms = Vec::new();
                 let mut cons = Vec::new();
                 extract_stmts(&i.body, ctx, &mut cons);
@@ -31,7 +38,7 @@ pub(super) fn extract_stmts(stmts: &[Stmt], ctx: &PyCtx, out: &mut Vec<StmtIr>) 
                 for clause in &i.elif_else_clauses {
                     let mut arm = Vec::new();
                     if let Some(test) = &clause.test {
-                        extract_expr(test, None, false, ctx, &mut arm);
+                        extract_expr(test, None, u, ctx, &mut arm);
                     } else {
                         exhaustive = true;
                     }
@@ -40,8 +47,24 @@ pub(super) fn extract_stmts(stmts: &[Stmt], ctx: &PyCtx, out: &mut Vec<StmtIr>) 
                 }
                 out.push(StmtIr::Branch { arms, exhaustive });
             }
+            Stmt::Match(m) => {
+                extract_expr(&m.subject, None, u, ctx, out);
+                let mut arms = Vec::new();
+                let mut exhaustive = false;
+                for case in &m.cases {
+                    let mut arm = Vec::new();
+                    if let Some(guard) = &case.guard {
+                        extract_expr(guard, None, u, ctx, &mut arm);
+                    } else if matches!(&case.pattern, Pattern::MatchAs(p) if p.pattern.is_none()) {
+                        exhaustive = true;
+                    }
+                    extract_stmts(&case.body, ctx, &mut arm);
+                    arms.push(arm);
+                }
+                out.push(StmtIr::Branch { arms, exhaustive });
+            }
             Stmt::For(f) => {
-                extract_expr(&f.iter, None, false, ctx, out);
+                extract_expr(&f.iter, None, u, ctx, out);
                 let mut body = Vec::new();
                 extract_stmts(&f.body, ctx, &mut body);
                 out.push(StmtIr::Loop { body });
@@ -49,7 +72,7 @@ pub(super) fn extract_stmts(stmts: &[Stmt], ctx: &PyCtx, out: &mut Vec<StmtIr>) 
             }
             Stmt::While(w) => {
                 let mut cond_stmts = Vec::new();
-                extract_expr(&w.test, None, false, ctx, &mut cond_stmts);
+                extract_expr(&w.test, None, u, ctx, &mut cond_stmts);
                 out.extend(cond_stmts.clone());
                 let mut body = cond_stmts;
                 extract_stmts(&w.body, ctx, &mut body);
@@ -59,13 +82,13 @@ pub(super) fn extract_stmts(stmts: &[Stmt], ctx: &PyCtx, out: &mut Vec<StmtIr>) 
             Stmt::Try(t) => extract_try(t, ctx, out),
             Stmt::Return(r) => {
                 if let Some(val) = &r.value {
-                    extract_expr(val, None, false, ctx, out);
+                    extract_expr(val, None, u, ctx, out);
                 }
                 out.push(StmtIr::Return);
             }
             Stmt::Raise(r) => {
                 if let Some(exc) = &r.exc {
-                    extract_expr(exc, None, false, ctx, out);
+                    extract_expr(exc, None, u, ctx, out);
                 }
                 out.push(StmtIr::Return);
             }

@@ -52,7 +52,11 @@ pub(super) fn eval_loop(
     } else {
         base.clone()
     };
-    if entry2.held != base.held || entry2.pools != base.pools || entry2.handles != base.handles {
+    if entry2.held != base.held
+        || entry2.pools != base.pools
+        || entry2.non_pools != base.non_pools
+        || entry2.handles != base.handles
+    {
         let mut iter2 = entry2.clone();
         let out2 = eval_block(lang, body, &mut iter2, sites, false);
         out.merge_returns(out2.returns);

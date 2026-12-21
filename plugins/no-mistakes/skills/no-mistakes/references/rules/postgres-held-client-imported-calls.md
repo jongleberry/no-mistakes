@@ -467,5 +467,6 @@ Go `pgxpool.Pool` / `sql.DB` (`Acquire`/`Release`, `defer`), C#
 (`with`/`async with`, `getconn`/`putconn`, `acquire`/`release`,
 `try`/`finally`). Equal connection strings are treated as distinct pools.
 Ambiguous handles, wrong-pool releases, and one-arm releases do not clear a
-hold. Unparseable files, unresolved imported helpers passed a held pool, and
-uncertain pool origins follow the configured `unanalyzable` policy.
+hold. Unparseable files, C# files with top-level statements, unresolved imported
+helpers passed a held pool, and uncertain pool origins follow the configured
+`unanalyzable` policy.

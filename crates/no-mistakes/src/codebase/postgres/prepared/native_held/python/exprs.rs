@@ -1,6 +1,6 @@
 //! Python expression and call lowering for held-client analysis.
-use super::super::model::{CallIr, StmtIr};
-use super::nested::{extract_nested_expr, is_pool_ctor_expr};
+use super::super::model::{push_binding_fallback, BindingKind, CallIr, StmtIr};
+use super::nested::{extract_nested_expr, is_non_pool_ctor_expr, is_pool_ctor_expr};
 use super::PyCtx;
 use ruff_python_ast::{Expr, ExprCall};
 use ruff_text_size::Ranged;
@@ -25,13 +25,15 @@ pub(super) fn attr_call(call: &ExprCall, ctx: &PyCtx) -> Option<(String, String)
     Some((recv, a.attr.to_string()))
 }
 
-fn recv_name(expr: &Expr, ctx: &PyCtx) -> Option<String> {
+pub(super) fn recv_name(expr: &Expr, ctx: &PyCtx) -> Option<String> {
     if let Some(name) = ident_name(expr) {
         return Some(name);
     }
     if let Expr::Attribute(a) = expr {
         if let Some(base) = ident_name(&a.value) {
-            if ctx.modules.contains_key(&base) && !ctx.pool_mods.contains(&base) {
+            if matches!(base.as_str(), "self" | "cls")
+                || (ctx.modules.contains_key(&base) && !ctx.pool_mods.contains(&base))
+            {
                 return Some(format!("{base}.{}", a.attr));
             }
         }
@@ -42,13 +44,13 @@ fn recv_name(expr: &Expr, ctx: &PyCtx) -> Option<String> {
 pub(super) fn extract_expr(
     expr: &Expr,
     target: Option<String>,
-    pool_hint: bool,
+    kind: BindingKind,
     ctx: &PyCtx,
     out: &mut Vec<StmtIr>,
 ) {
     let awaited = matches!(expr, Expr::Await(_));
     let expr = unwrap_await(expr);
-    if let Some(src) = ident_name(expr) {
+    if let Some(src) = recv_name(expr, ctx) {
         if let Some(binding) = target {
             out.push(StmtIr::Copy {
                 binding,
@@ -59,28 +61,33 @@ pub(super) fn extract_expr(
     }
     let Expr::Call(call) = expr else {
         extract_nested_expr(expr, ctx, out);
-        emit_fallback(target, pool_hint, out);
+        push_binding_fallback(target, kind, out);
         return;
     };
     for arg in &call.arguments.args {
-        if ident_name(arg).is_none() {
-            extract_expr(arg, None, false, ctx, out);
+        if recv_name(arg, ctx).is_none() {
+            extract_expr(arg, None, BindingKind::Unknown, ctx, out);
         }
     }
     for kw in &call.arguments.keywords {
-        if ident_name(&kw.value).is_none() {
-            extract_expr(&kw.value, None, false, ctx, out);
+        if recv_name(&kw.value, ctx).is_none() {
+            extract_expr(&kw.value, None, BindingKind::Unknown, ctx, out);
         }
     }
     let line = ctx.line(call.range().start().to_usize());
-    let arg_names: Vec<_> = call.arguments.args.iter().map(ident_name).collect();
+    let arg_names: Vec<_> = call
+        .arguments
+        .args
+        .iter()
+        .map(|a| recv_name(a, ctx))
+        .collect();
     let kw_args: Vec<_> = call
         .arguments
         .keywords
         .iter()
         .filter_map(|kw| {
             let name = kw.arg.as_ref()?.to_string();
-            Some((name, ident_name(&kw.value)))
+            Some((name, recv_name(&kw.value, ctx)))
         })
         .collect();
     if let Some((recv, method)) = attr_call(call, ctx) {
@@ -175,15 +182,10 @@ pub(super) fn extract_expr(
             kw_args,
         }));
     }
-    emit_fallback(target, pool_hint, out);
-}
-
-fn emit_fallback(target: Option<String>, pool_hint: bool, out: &mut Vec<StmtIr>) {
-    if let Some(binding) = target {
-        if pool_hint {
-            out.push(StmtIr::OpaquePool { binding });
-        } else {
-            out.push(StmtIr::Clobber { binding });
-        }
-    }
+    let final_kind = if kind == BindingKind::Unknown && is_non_pool_ctor_expr(expr, ctx) {
+        BindingKind::NonPool
+    } else {
+        kind
+    };
+    push_binding_fallback(target, final_kind, out);
 }

@@ -63,7 +63,9 @@ fn collect_summary(
             }
             StmtIr::Clobber { binding }
             | StmtIr::NewPool { binding }
-            | StmtIr::OpaquePool { binding } => {
+            | StmtIr::OpaquePool { binding }
+            | StmtIr::UncertainPool { binding }
+            | StmtIr::NonPool { binding } => {
                 aliases.remove(binding);
             }
             StmtIr::Acquire { pool, binding, .. } => {

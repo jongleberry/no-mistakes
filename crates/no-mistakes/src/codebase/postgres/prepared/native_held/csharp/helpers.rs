@@ -1,5 +1,5 @@
 //! Helper utilities for C# AST unwrapping and call inspection.
-use super::super::model::StmtIr;
+use super::super::model::{push_binding_fallback, BindingKind, StmtIr};
 use super::exprs::extract_expr;
 use super::{find_child, CsCtx};
 use tree_sitter::Node;
@@ -32,13 +32,48 @@ pub(super) fn extract_var_decl(
             .or_else(|| child.named_child(1));
         if let Some(init) = init {
             extract_expr(init, Some(name), scoped, ty.as_deref(), ctx, out);
+        } else {
+            push_binding_fallback(Some(name), binding_kind(ty.as_deref(), ctx), out);
         }
     }
 }
 
-pub(super) fn unwrap_await<'a>(mut node: Node<'a>, ctx: &CsCtx<'_>) -> Node<'a> {
+pub(super) fn binding_kind(ty: Option<&str>, ctx: &CsCtx<'_>) -> BindingKind {
+    match ty.map(str::trim) {
+        None | Some("var") => BindingKind::Unknown,
+        Some(t) if ctx.is_pool_type(t) => BindingKind::Pool,
+        Some(_) => BindingKind::NonPool,
+    }
+}
+
+pub(super) fn member_path(node: Node<'_>, ctx: &CsCtx<'_>) -> Option<String> {
+    match node.kind() {
+        "identifier" => Some(ctx.text(node).to_owned()),
+        "this" | "this_expression" => Some("this".to_owned()),
+        "member_access_expression" => {
+            let base = member_path(node.child_by_field_name("expression")?, ctx)?;
+            let name = ctx.text(node.child_by_field_name("name")?);
+            Some(format!("{base}.{name}"))
+        }
+        _ => None,
+    }
+}
+
+pub(super) fn unwrap_await<'a>(node: Node<'a>, ctx: &CsCtx<'_>) -> Node<'a> {
+    unwrap_await_status(node, ctx).0
+}
+
+pub(super) fn unwrap_await_status<'a>(mut node: Node<'a>, ctx: &CsCtx<'_>) -> (Node<'a>, bool) {
+    let mut awaited = false;
     loop {
-        if matches!(node.kind(), "await_expression" | "parenthesized_expression") {
+        if node.kind() == "await_expression" {
+            awaited = true;
+            if let Some(inner) = node.named_child(0) {
+                node = inner;
+                continue;
+            }
+        }
+        if node.kind() == "parenthesized_expression" {
             if let Some(inner) = node.named_child(0) {
                 node = inner;
                 continue;
@@ -61,7 +96,7 @@ pub(super) fn unwrap_await<'a>(mut node: Node<'a>, ctx: &CsCtx<'_>) -> Node<'a> 
         }
         break;
     }
-    node
+    (node, awaited)
 }
 
 pub(super) fn member_call(call: Node<'_>, ctx: &CsCtx<'_>) -> Option<(String, String)> {
@@ -71,8 +106,8 @@ pub(super) fn member_call(call: Node<'_>, ctx: &CsCtx<'_>) -> Option<(String, St
     }
     let expr = func.child_by_field_name("expression")?;
     let name = func.child_by_field_name("name")?;
-    let recv = if expr.kind() == "identifier" {
-        ctx.text(expr).to_owned()
+    let recv = if let Some(path) = member_path(expr, ctx) {
+        path
     } else if expr.kind() == "object_creation_expression"
         && ctx.text(expr).contains("NpgsqlDataSourceBuilder")
     {
@@ -95,7 +130,7 @@ pub(super) fn cs_args(call: Node<'_>, ctx: &CsCtx<'_>) -> Vec<Option<String>> {
             } else {
                 arg
             };
-            (inner.kind() == "identifier").then(|| ctx.text(inner).to_owned())
+            member_path(inner, ctx)
         })
         .collect()
 }

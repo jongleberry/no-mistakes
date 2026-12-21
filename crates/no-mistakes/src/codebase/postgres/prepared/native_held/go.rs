@@ -1,8 +1,9 @@
 //! Go (pgxpool / database/sql) held-client extractor using tree-sitter-go.
-use super::model::{FuncIr, ModuleIr};
+use super::model::{FuncIr, ModuleIr, StmtIr};
 use std::collections::BTreeMap;
 use tree_sitter::{Node, Parser};
 
+mod decls;
 mod exprs;
 mod stmts;
 
@@ -10,6 +11,7 @@ pub(super) struct GoCtx<'a> {
     pub(super) src: &'a [u8],
     pub(super) imports: BTreeMap<String, String>,
     pub(super) pool_pkgs: Vec<String>,
+    pub(super) structs: BTreeMap<String, Vec<(String, String)>>,
 }
 
 impl<'a> GoCtx<'a> {
@@ -66,8 +68,11 @@ pub(super) fn extract(source: &str) -> Result<ModuleIr, String> {
         src: source.as_bytes(),
         imports: BTreeMap::new(),
         pool_pkgs: Vec::new(),
+        structs: BTreeMap::new(),
     };
     collect_imports(tree.root_node(), &mut ctx);
+    decls::collect_structs(tree.root_node(), &mut ctx);
+    let init = decls::collect_package_vars(tree.root_node(), &ctx);
     let mut funcs = Vec::new();
     let mut cursor = tree.root_node().walk();
     for child in tree.root_node().named_children(&mut cursor) {
@@ -77,10 +82,7 @@ pub(super) fn extract(source: &str) -> Result<ModuleIr, String> {
             }
         }
     }
-    Ok(ModuleIr {
-        init: Vec::new(),
-        funcs,
-    })
+    Ok(ModuleIr { init, funcs })
 }
 
 fn collect_imports(root: Node<'_>, ctx: &mut GoCtx<'_>) {
@@ -112,15 +114,31 @@ fn extract_func(node: Node<'_>, ctx: &GoCtx<'_>) -> Option<FuncIr> {
     let params_node = node.child_by_field_name("parameters")?;
     let body_node = node.child_by_field_name("body")?;
     let mut pool_params = Vec::new();
+    let mut shadowed_params = Vec::new();
+    let mut body = Vec::new();
+    if let Some(recv_node) = node.child_by_field_name("receiver") {
+        let mut rcur = recv_node.walk();
+        for param in recv_node.named_children(&mut rcur) {
+            if let (Some(rname), Some(rty)) = (
+                param.child_by_field_name("name").map(|n| ctx.text(n)),
+                param.child_by_field_name("type").map(|t| ctx.text(t)),
+            ) {
+                shadowed_params.push(rname.to_owned());
+                body.push(StmtIr::NonPool {
+                    binding: rname.to_owned(),
+                });
+                decls::seed_struct_fields(rname, rty, ctx, &mut body);
+            }
+        }
+    }
     let mut idx = 0usize;
     let mut cursor = params_node.walk();
     for param in params_node.named_children(&mut cursor) {
         if param.kind() != "parameter_declaration" {
             continue;
         }
-        let is_pool = param
-            .child_by_field_name("type")
-            .is_some_and(|t| ctx.is_pool_type(ctx.text(t)));
+        let ty = param.child_by_field_name("type").map(|t| ctx.text(t));
+        let is_pool = ty.is_some_and(|t| ctx.is_pool_type(t));
         let mut pcur = param.walk();
         let names: Vec<_> = param
             .children_by_field_name("name", &mut pcur)
@@ -129,14 +147,45 @@ fn extract_func(node: Node<'_>, ctx: &GoCtx<'_>) -> Option<FuncIr> {
         for pname in names {
             if is_pool {
                 pool_params.push((pname, Some(idx)));
+            } else {
+                shadowed_params.push(pname.clone());
+                body.push(StmtIr::NonPool {
+                    binding: pname.clone(),
+                });
+                if let Some(ty) = ty {
+                    decls::seed_struct_fields(&pname, ty, ctx, &mut body);
+                }
             }
             idx += 1;
         }
     }
+    body.extend(stmts::extract_block(body_node, ctx));
     Some(FuncIr {
         name,
         pool_params,
-        shadowed_params: Vec::new(),
-        body: stmts::extract_block(body_node, ctx),
+        shadowed_params,
+        body,
     })
+}
+
+pub(super) fn selector_path(node: Node<'_>, ctx: &GoCtx<'_>) -> Option<String> {
+    if node.kind() == "identifier" {
+        return Some(ctx.text(node).to_owned());
+    }
+    if node.kind() == "selector_expression" {
+        let base = selector_path(node.child_by_field_name("operand")?, ctx)?;
+        let field = ctx.text(node.child_by_field_name("field")?);
+        return Some(format!("{base}.{field}"));
+    }
+    None
+}
+
+pub(super) fn selector_call(call: Node<'_>, ctx: &GoCtx<'_>) -> Option<(String, String)> {
+    let func = call.child_by_field_name("function")?;
+    if func.kind() != "selector_expression" {
+        return None;
+    }
+    let operand = selector_path(func.child_by_field_name("operand")?, ctx)?;
+    let field = ctx.text(func.child_by_field_name("field")?).to_owned();
+    Some((operand, field))
 }

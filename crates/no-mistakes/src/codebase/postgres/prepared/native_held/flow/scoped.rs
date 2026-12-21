@@ -3,7 +3,39 @@ use super::super::model::{NativeLang, Site, StmtIr};
 use super::calls::record_pool_conflict;
 use super::control::{finish_scope, FlowOut};
 use super::eval_block;
-use super::state::{HandleTarget, State};
+use super::state::{HandleTarget, PoolTarget, State};
+
+pub(super) fn eval_copy(binding: &str, source: &str, st: &mut State) {
+    let pool = st.pools.get(source).cloned();
+    let non_pool = st.non_pools.contains(source);
+    let handle = st.handles.get(source).copied();
+    let helper = st.helpers.get(source).cloned();
+    st.clear_binding(binding);
+    if let Some(p) = pool {
+        st.pools.insert(binding.to_owned(), p);
+    }
+    if non_pool {
+        st.non_pools.insert(binding.to_owned());
+    }
+    if let Some(h) = handle {
+        st.handles.insert(binding.to_owned(), h);
+    }
+    if let Some(f) = helper {
+        st.helpers.insert(binding.to_owned(), f);
+    }
+}
+
+pub(super) fn resolve_acquire_pool(pool: &str, st: &mut State) -> Option<PoolTarget> {
+    if let Some(target) = st.pools.get(pool).cloned() {
+        return Some(target);
+    }
+    if st.non_pools.contains(pool) || st.handles.contains_key(pool) {
+        return None;
+    }
+    let target = st.alloc_pool(true);
+    st.pools.insert(pool.to_owned(), target.clone());
+    Some(target)
+}
 
 pub(super) fn eval_scoped_acquire(
     lang: NativeLang,
@@ -22,7 +54,7 @@ pub(super) fn eval_scoped_acquire(
     else {
         return FlowOut::normal();
     };
-    let Some(target) = st.pools.get(pool).cloned() else {
+    let Some(target) = resolve_acquire_pool(pool, st) else {
         let out = eval_block(lang, body, st, sites, true);
         return finish_scope(out, *propagates_return, st);
     };

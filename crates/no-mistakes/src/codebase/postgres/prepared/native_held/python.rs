@@ -1,5 +1,5 @@
 //! Python (psycopg_pool / asyncpg) held-client extractor using ruff_python_parser.
-use super::model::{FuncIr, ModuleIr};
+use super::model::{FuncIr, ModuleIr, StmtIr};
 use ruff_python_ast::{Expr, Stmt};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -131,17 +131,24 @@ pub(super) fn extract(source: &str) -> Result<ModuleIr, String> {
         }
     }
     let mut funcs = Vec::new();
-    collect_funcs(suite, &ctx, &mut funcs);
+    collect_funcs(suite, &[], &ctx, &mut funcs);
     let init = module_pools::collect_module_init(suite, &funcs, &ctx);
     Ok(ModuleIr { init, funcs })
 }
 
-fn collect_funcs(stmts: &[Stmt], ctx: &PyCtx, out: &mut Vec<FuncIr>) {
+fn collect_funcs(
+    stmts: &[Stmt],
+    class_attrs: &[(String, bool)],
+    ctx: &PyCtx,
+    out: &mut Vec<FuncIr>,
+) {
     for stmt in stmts {
         match stmt {
             Stmt::FunctionDef(f) => {
                 let mut pool_params = Vec::new();
                 let mut shadowed_params = Vec::new();
+                let mut body = Vec::new();
+                nested::seed_class_attrs(class_attrs, &mut body);
                 for (idx, param) in f
                     .parameters
                     .posonlyargs
@@ -150,31 +157,28 @@ fn collect_funcs(stmts: &[Stmt], ctx: &PyCtx, out: &mut Vec<FuncIr>) {
                     .enumerate()
                 {
                     let name = param.parameter.name.to_string();
-                    let is_pool = param
-                        .parameter
-                        .annotation
-                        .as_deref()
-                        .is_some_and(|a| ctx.is_pool_annotation(a));
-                    if is_pool {
+                    let ann = param.parameter.annotation.as_deref();
+                    if ann.is_some_and(|a| ctx.is_pool_annotation(a)) {
                         pool_params.push((name, Some(idx)));
                     } else {
-                        shadowed_params.push(name);
+                        shadowed_params.push(name.clone());
+                        if ann.is_some() {
+                            body.push(StmtIr::NonPool { binding: name });
+                        }
                     }
                 }
                 for param in &f.parameters.kwonlyargs {
                     let name = param.parameter.name.to_string();
-                    let is_pool = param
-                        .parameter
-                        .annotation
-                        .as_deref()
-                        .is_some_and(|a| ctx.is_pool_annotation(a));
-                    if is_pool {
+                    let ann = param.parameter.annotation.as_deref();
+                    if ann.is_some_and(|a| ctx.is_pool_annotation(a)) {
                         pool_params.push((name, None));
                     } else {
-                        shadowed_params.push(name);
+                        shadowed_params.push(name.clone());
+                        if ann.is_some() {
+                            body.push(StmtIr::NonPool { binding: name });
+                        }
                     }
                 }
-                let mut body = Vec::new();
                 stmts::extract_stmts(&f.body, ctx, &mut body);
                 out.push(FuncIr {
                     name: f.name.to_string(),
@@ -183,7 +187,10 @@ fn collect_funcs(stmts: &[Stmt], ctx: &PyCtx, out: &mut Vec<FuncIr>) {
                     body,
                 });
             }
-            Stmt::ClassDef(c) => collect_funcs(&c.body, ctx, out),
+            Stmt::ClassDef(c) => {
+                let attrs = nested::collect_class_attrs(&c.body, ctx);
+                collect_funcs(&c.body, &attrs, ctx, out);
+            }
             _ => {}
         }
     }

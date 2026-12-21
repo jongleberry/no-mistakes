@@ -1,6 +1,8 @@
 //! C# expression and invocation lowering for held-client analysis.
-use super::super::model::{push_binding_fallback, CallIr, StmtIr};
-use super::helpers::{cs_args, member_call, unwrap_await};
+use super::super::model::{push_binding_fallback, BindingKind, CallIr, StmtIr};
+use super::helpers::{
+    binding_kind, cs_args, member_call, member_path, unwrap_await, unwrap_await_status,
+};
 use super::{find_child, CsCtx};
 use tree_sitter::Node;
 
@@ -37,7 +39,7 @@ pub(super) fn extract_expr(
     ctx: &CsCtx<'_>,
     out: &mut Vec<StmtIr>,
 ) {
-    let expr = unwrap_await(expr, ctx);
+    let (expr, awaited) = unwrap_await_status(expr, ctx);
     if expr.kind() == "assignment_expression" {
         if let (Some(lhs), Some(rhs)) = (
             expr.child_by_field_name("left"),
@@ -48,24 +50,28 @@ pub(super) fn extract_expr(
         }
         return;
     }
-    if expr.kind() == "identifier" {
+    if let Some(source) = member_path(expr, ctx) {
         if let Some(binding) = target {
-            out.push(StmtIr::Copy {
-                binding,
-                source: ctx.text(expr).to_owned(),
-            });
+            out.push(StmtIr::Copy { binding, source });
         }
         return;
     }
     if expr.kind() == "invocation_expression" {
-        extract_invocation(expr, target, scoped, ty, ctx, out);
+        extract_invocation(expr, target, scoped, ty, awaited, ctx, out);
         return;
     }
     let mut cur = expr.walk();
     for child in expr.named_children(&mut cur) {
         extract_expr(child, None, false, None, ctx, out);
     }
-    push_binding_fallback(target, ty.is_some_and(|t| ctx.is_pool_type(t)), out);
+    let mut kind = binding_kind(ty, ctx);
+    if kind == BindingKind::Unknown
+        && expr.kind() == "object_creation_expression"
+        && !ctx.text(expr).contains("NpgsqlDataSourceBuilder")
+    {
+        kind = BindingKind::NonPool;
+    }
+    push_binding_fallback(target, kind, out);
 }
 
 fn extract_invocation(
@@ -73,6 +79,7 @@ fn extract_invocation(
     target: Option<String>,
     scoped: bool,
     ty: Option<&str>,
+    awaited: bool,
     ctx: &CsCtx<'_>,
     out: &mut Vec<StmtIr>,
 ) {
@@ -108,18 +115,21 @@ fn extract_invocation(
                 callee,
                 pool: recv,
             });
-            push_binding_fallback(target, ty.is_some_and(|t| ctx.is_pool_type(t)), out);
+            push_binding_fallback(target, binding_kind(ty, ctx), out);
             return;
         }
         if matches!(
             method.as_str(),
             "DisposeAsync" | "Dispose" | "CloseAsync" | "Close"
         ) {
-            out.push(StmtIr::Release {
-                handle: recv,
-                pool: None,
-                awaited: true,
-            });
+            let is_async = matches!(method.as_str(), "DisposeAsync" | "CloseAsync");
+            if !is_async || awaited {
+                out.push(StmtIr::Release {
+                    handle: recv,
+                    pool: None,
+                    awaited: true,
+                });
+            }
             return;
         }
         let ext = ctx.external_modules(&recv);
@@ -144,7 +154,7 @@ fn extract_invocation(
             }));
         }
     }
-    push_binding_fallback(target, ty.is_some_and(|t| ctx.is_pool_type(t)), out);
+    push_binding_fallback(target, binding_kind(ty, ctx), out);
 }
 
 fn lower_arg_effects(call: Node<'_>, ctx: &CsCtx<'_>, out: &mut Vec<StmtIr>) {

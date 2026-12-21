@@ -1,7 +1,8 @@
 //! Go statement lowering for held-client analysis.
 use super::super::model::StmtIr;
-use super::exprs::{extract_assign, extract_expr_effects, selector_call};
-use super::GoCtx;
+use super::decls::{extract_select, extract_switch, extract_var_decl};
+use super::exprs::{extract_assign, extract_expr_effects};
+use super::{selector_call, GoCtx};
 use tree_sitter::Node;
 
 pub(super) fn extract_block(block: Node<'_>, ctx: &GoCtx<'_>) -> Vec<StmtIr> {
@@ -17,7 +18,7 @@ pub(super) fn extract_block(block: Node<'_>, ctx: &GoCtx<'_>) -> Vec<StmtIr> {
     out
 }
 
-fn extract_stmt(node: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec<StmtIr>) {
+pub(super) fn extract_stmt(node: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec<StmtIr>) {
     match node.kind() {
         "short_var_declaration" | "assignment_statement" => {
             if let (Some(lhs), Some(rhs)) = (
@@ -30,23 +31,7 @@ fn extract_stmt(node: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec<StmtIr>) {
                 }
             }
         }
-        "var_declaration" => {
-            let mut cur = node.walk();
-            for spec in node.named_children(&mut cur) {
-                if spec.kind() == "var_spec" {
-                    let target = spec
-                        .child_by_field_name("name")
-                        .map(|n| ctx.text(n).to_owned());
-                    let ty = spec.child_by_field_name("type").map(|t| ctx.text(t));
-                    if let Some(val) = spec
-                        .child_by_field_name("value")
-                        .and_then(|v| v.named_child(0))
-                    {
-                        extract_assign(target, val, ty, ctx, out);
-                    }
-                }
-            }
-        }
+        "var_declaration" => extract_var_decl(node, ctx, out),
         "defer_statement" => {
             if let Some(call) = node.named_child(0) {
                 if let Some((recv, method)) = selector_call(call, ctx) {
@@ -59,13 +44,43 @@ fn extract_stmt(node: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec<StmtIr>) {
                 }
             }
         }
-        "expression_statement" => {
-            if let Some(expr) = node.named_child(0) {
-                extract_expr_effects(expr, ctx, out);
+        "expression_statement" | "send_statement" => {
+            if node.kind() == "expression_statement" {
+                if let Some(expr) = node.named_child(0) {
+                    extract_expr_effects(expr, ctx, out);
+                }
+            } else {
+                extract_expr_effects(node, ctx, out);
             }
         }
         "if_statement" => extract_if(node, ctx, out),
         "for_statement" => extract_for(node, ctx, out),
+        "expression_switch_statement" | "type_switch_statement" => extract_switch(node, ctx, out),
+        "select_statement" => extract_select(node, ctx, out),
+        "go_statement" => {
+            if let Some(call) = node.named_child(0) {
+                let mut arm = Vec::new();
+                extract_expr_effects(call, ctx, &mut arm);
+                out.push(StmtIr::Branch {
+                    arms: vec![arm],
+                    exhaustive: false,
+                });
+            }
+        }
+        "labeled_statement" => {
+            if let Some(inner) = node
+                .child_by_field_name("statement")
+                .or_else(|| node.named_child(1))
+            {
+                extract_stmt(inner, ctx, out);
+            }
+        }
+        "receive_statement" => {
+            if let Some(rhs) = node.child_by_field_name("right") {
+                extract_expr_effects(rhs, ctx, out);
+            }
+        }
+        "statement_list" => out.extend(extract_block(node, ctx)),
         "block" => out.push(StmtIr::Block {
             body: extract_block(node, ctx),
             runs_defers: false,

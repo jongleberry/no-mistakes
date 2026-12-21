@@ -1,8 +1,9 @@
 //! Swift (PostgresNIO) held-client extractor using tree-sitter-swift.
-use super::model::{FuncIr, ModuleIr};
+use super::model::{FuncIr, ModuleIr, StmtIr};
 use std::collections::{BTreeMap, BTreeSet};
 use tree_sitter::{Node, Parser};
 
+mod control;
 mod exprs;
 mod stmts;
 
@@ -54,52 +55,56 @@ pub(super) fn extract(source: &str) -> Result<ModuleIr, String> {
     }
     let mut imports = BTreeSet::new();
     let mut fn_nodes = Vec::new();
-    let mut stack = vec![tree.root_node()];
-    while let Some(node) = stack.pop() {
-        match node.kind() {
-            "import_declaration" => {
-                if let Some(id) = find_descendant(node, "identifier") {
-                    imports.insert(id.utf8_text(source.as_bytes()).unwrap_or("").to_owned());
-                }
-            }
-            "function_declaration" => fn_nodes.push(node),
-            _ => {
-                let mut cur = node.walk();
-                for child in node.named_children(&mut cur) {
-                    stack.push(child);
-                }
-            }
-        }
+    let mut top_props = Vec::new();
+    control::walk_swift(
+        tree.root_node(),
+        source.as_bytes(),
+        &[],
+        &mut imports,
+        &mut top_props,
+        &mut fn_nodes,
+    );
+    fn_nodes.sort_by_key(|(n, _)| n.start_byte());
+    let mut init_ctx = SwiftCtx {
+        src: source.as_bytes(),
+        imports: imports.clone(),
+        var_types: BTreeMap::new(),
+    };
+    let mut init = Vec::new();
+    for prop in top_props {
+        stmts::extract_property(prop, &mut init_ctx, &mut init);
     }
-    fn_nodes.sort_by_key(|n| n.start_byte());
     let mut funcs = Vec::new();
-    for node in fn_nodes {
+    for (node, props) in fn_nodes {
         let mut ctx = SwiftCtx {
             src: source.as_bytes(),
             imports: imports.clone(),
             var_types: BTreeMap::new(),
         };
-        if let Some(func) = extract_func(node, &mut ctx) {
+        if let Some(func) = extract_func(node, &props, &mut ctx) {
             funcs.push(func);
         }
     }
-    Ok(ModuleIr {
-        init: Vec::new(),
-        funcs,
-    })
+    Ok(ModuleIr { init, funcs })
 }
 
-fn extract_func(node: Node<'_>, ctx: &mut SwiftCtx<'_>) -> Option<FuncIr> {
+fn extract_func(
+    node: Node<'_>,
+    props: &[(String, Option<String>, bool)],
+    ctx: &mut SwiftCtx<'_>,
+) -> Option<FuncIr> {
     let name = ctx
         .text(
             node.child_by_field_name("name")
                 .or_else(|| find_child(node, "simple_identifier"))?,
         )
         .to_owned();
-    let body = node
+    let body_node = node
         .child_by_field_name("body")
         .or_else(|| find_child(node, "function_body"))?;
     let mut pool_params = Vec::new();
+    let mut param_names = BTreeSet::new();
+    let mut body = Vec::new();
     let mut idx = 0usize;
     let mut cur = node.walk();
     for child in node.named_children(&mut cur) {
@@ -115,18 +120,25 @@ fn extract_func(node: Node<'_>, ctx: &mut SwiftCtx<'_>) -> Option<FuncIr> {
             .or_else(|| find_child(child, "user_type"))
             .map(|t| ctx.text(t).to_owned());
         if let (Some(pname), Some(ty)) = (pname, ty) {
+            param_names.insert(pname.clone());
             if ctx.is_pool_type(&ty) {
                 pool_params.push((pname.clone(), Some(idx)));
+            } else {
+                body.push(StmtIr::NonPool {
+                    binding: pname.clone(),
+                });
             }
             ctx.var_types.insert(pname, ty);
         }
         idx += 1;
     }
+    control::seed_stored_props(props, &param_names, ctx, &mut body);
+    body.extend(stmts::extract_stmts(body_node, ctx));
     Some(FuncIr {
         name,
         pool_params,
-        shadowed_params: Vec::new(),
-        body: stmts::extract_stmts(body, ctx),
+        shadowed_params: param_names.into_iter().collect(),
+        body,
     })
 }
 

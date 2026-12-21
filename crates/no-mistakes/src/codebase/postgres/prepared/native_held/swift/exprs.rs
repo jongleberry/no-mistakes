@@ -1,5 +1,6 @@
 //! Swift expression and call lowering for held-client analysis.
 use super::super::model::{push_binding_fallback, CallIr, StmtIr};
+use super::control::binding_kind;
 use super::stmts::extract_stmts;
 use super::{call_arg_nodes, find_child, find_descendant, SwiftCtx};
 use tree_sitter::Node;
@@ -12,12 +13,9 @@ pub(super) fn extract_expr(
     out: &mut Vec<StmtIr>,
 ) {
     let expr = unwrap_swift(expr);
-    if expr.kind() == "simple_identifier" {
+    if let Some(source) = nav_path(expr, ctx) {
         if let Some(binding) = target {
-            out.push(StmtIr::Copy {
-                binding,
-                source: ctx.text(expr).to_owned(),
-            });
+            out.push(StmtIr::Copy { binding, source });
         }
         return;
     }
@@ -28,7 +26,7 @@ pub(super) fn extract_expr(
                 extract_expr(child, None, None, ctx, out);
             }
         }
-        push_binding_fallback(target, ty.is_some_and(|t| ctx.is_pool_type(t)), out);
+        push_binding_fallback(target, binding_kind(ty, ctx), out);
         return;
     }
     let line = expr.start_position().row + 1;
@@ -88,7 +86,7 @@ pub(super) fn extract_expr(
                     callee,
                     pool: recv,
                 });
-                push_binding_fallback(target, ty.is_some_and(|t| ctx.is_pool_type(t)), out);
+                push_binding_fallback(target, binding_kind(ty, ctx), out);
                 return;
             }
             if matches!(method.as_str(), "close" | "release") {
@@ -129,7 +127,7 @@ pub(super) fn extract_expr(
             kw_args: Vec::new(),
         }));
     }
-    push_binding_fallback(target, ty.is_some_and(|t| ctx.is_pool_type(t)), out);
+    push_binding_fallback(target, binding_kind(ty, ctx), out);
 }
 
 fn lower_arg_effects(call: Node<'_>, ctx: &mut SwiftCtx<'_>, out: &mut Vec<StmtIr>) {
@@ -166,6 +164,18 @@ fn extract_lambda(lam: Node<'_>, ctx: &mut SwiftCtx<'_>) -> (Option<String>, Vec
     (binding, body)
 }
 
+fn nav_path(node: Node<'_>, ctx: &SwiftCtx<'_>) -> Option<String> {
+    match node.kind() {
+        "simple_identifier" => Some(ctx.text(node).to_owned()),
+        "self_expression" => Some("self".to_owned()),
+        "navigation_expression" => {
+            let (recv, field) = nav_parts(node, ctx)?;
+            Some(format!("{recv}.{field}"))
+        }
+        _ => None,
+    }
+}
+
 fn nav_parts(node: Node<'_>, ctx: &SwiftCtx<'_>) -> Option<(String, String)> {
     let target = node
         .child_by_field_name("target")
@@ -173,7 +183,7 @@ fn nav_parts(node: Node<'_>, ctx: &SwiftCtx<'_>) -> Option<(String, String)> {
     let suffix = node
         .child_by_field_name("suffix")
         .or_else(|| node.named_child(1))?;
-    let recv = (target.kind() == "simple_identifier").then(|| ctx.text(target).to_owned())?;
+    let recv = nav_path(target, ctx)?;
     let method = find_descendant(suffix, "simple_identifier").map(|n| ctx.text(n).to_owned())?;
     Some((recv, method))
 }
@@ -181,6 +191,6 @@ fn nav_parts(node: Node<'_>, ctx: &SwiftCtx<'_>) -> Option<(String, String)> {
 fn swift_args(call: Node<'_>, ctx: &SwiftCtx<'_>) -> Vec<Option<String>> {
     call_arg_nodes(call)
         .into_iter()
-        .map(|val| (val.kind() == "simple_identifier").then(|| ctx.text(val).to_owned()))
+        .map(|val| nav_path(val, ctx))
         .collect()
 }

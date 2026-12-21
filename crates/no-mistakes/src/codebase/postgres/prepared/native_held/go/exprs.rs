@@ -1,7 +1,7 @@
 //! Go expression and call lowering for held-client analysis.
-use super::super::model::{CallIr, StmtIr};
+use super::super::model::{push_binding_fallback, BindingKind, CallIr, StmtIr};
 use super::stmts::extract_block;
-use super::GoCtx;
+use super::{selector_call, selector_path, GoCtx};
 use tree_sitter::Node;
 
 pub(super) fn extract_assign(
@@ -11,15 +11,19 @@ pub(super) fn extract_assign(
     ctx: &GoCtx<'_>,
     out: &mut Vec<StmtIr>,
 ) {
-    if expr.kind() == "identifier" {
+    if let Some(source) = selector_path(expr, ctx) {
         if let Some(binding) = target {
-            out.push(StmtIr::Copy {
-                binding,
-                source: ctx.text(expr).to_owned(),
-            });
+            out.push(StmtIr::Copy { binding, source });
         }
         return;
     }
+    let kind = ty.map_or(BindingKind::Unknown, |t| {
+        if ctx.is_pool_type(t) {
+            BindingKind::Pool
+        } else {
+            BindingKind::NonPool
+        }
+    });
     if expr.kind() == "call_expression" {
         if let Some((recv, method)) = selector_call(expr, ctx) {
             if ctx.is_pool_ctor(&recv, &method) {
@@ -29,28 +33,32 @@ pub(super) fn extract_assign(
                 return;
             }
         }
-        if ty.is_some_and(|t| ctx.is_pool_type(t)) {
+        if kind == BindingKind::Pool {
             if let Some(binding) = target {
                 out.push(StmtIr::OpaquePool { binding });
             }
             return;
         }
-        extract_call_expr(expr, target, ctx, out);
+        extract_call_expr(expr, target, kind, ctx, out);
         return;
     }
     extract_expr_effects(expr, ctx, out);
-    if let Some(binding) = target {
-        out.push(if ty.is_some_and(|t| ctx.is_pool_type(t)) {
-            StmtIr::OpaquePool { binding }
-        } else {
-            StmtIr::Clobber { binding }
-        });
-    }
+    let is_lit = expr.kind() == "composite_literal"
+        || (expr.kind() == "unary_expression"
+            && expr
+                .child_by_field_name("operand")
+                .is_some_and(|o| o.kind() == "composite_literal"));
+    let final_kind = if is_lit && kind == BindingKind::Unknown {
+        BindingKind::NonPool
+    } else {
+        kind
+    };
+    push_binding_fallback(target, final_kind, out);
 }
 
 pub(super) fn extract_expr_effects(expr: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec<StmtIr>) {
     if expr.kind() == "call_expression" {
-        return extract_call_expr(expr, None, ctx, out);
+        return extract_call_expr(expr, None, BindingKind::Unknown, ctx, out);
     }
     if expr.kind() == "func_literal" {
         return;
@@ -64,6 +72,7 @@ pub(super) fn extract_expr_effects(expr: Node<'_>, ctx: &GoCtx<'_>, out: &mut Ve
 pub(super) fn extract_call_expr(
     expr: Node<'_>,
     target: Option<String>,
+    kind: BindingKind,
     ctx: &GoCtx<'_>,
     out: &mut Vec<StmtIr>,
 ) {
@@ -98,9 +107,7 @@ pub(super) fn extract_call_expr(
                 arg_names,
                 kw_args: Vec::new(),
             }));
-            if let Some(binding) = target {
-                out.push(StmtIr::Clobber { binding });
-            }
+            push_binding_fallback(target, kind, out);
             return;
         }
         if matches!(method.as_str(), "Acquire" | "Conn" | "Begin" | "BeginTx") {
@@ -130,9 +137,7 @@ pub(super) fn extract_call_expr(
                 callee,
                 pool: recv,
             });
-            if let Some(binding) = target {
-                out.push(StmtIr::Clobber { binding });
-            }
+            push_binding_fallback(target, kind, out);
             return;
         }
         if matches!(method.as_str(), "Release" | "Close" | "Commit" | "Rollback") {
@@ -162,9 +167,7 @@ pub(super) fn extract_call_expr(
             kw_args: Vec::new(),
         }));
     }
-    if let Some(binding) = target {
-        out.push(StmtIr::Clobber { binding });
-    }
+    push_binding_fallback(target, kind, out);
 }
 
 fn lower_arg_effects(call: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec<StmtIr>) {
@@ -173,19 +176,8 @@ fn lower_arg_effects(call: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec<StmtIr>) {
     };
     let mut cur = args.walk();
     args.named_children(&mut cur)
-        .filter(|arg| arg.kind() != "identifier")
+        .filter(|arg| selector_path(*arg, ctx).is_none())
         .for_each(|arg| extract_expr_effects(arg, ctx, out));
-}
-
-pub(super) fn selector_call(call: Node<'_>, ctx: &GoCtx<'_>) -> Option<(String, String)> {
-    let func = call.child_by_field_name("function")?;
-    if func.kind() != "selector_expression" {
-        return None;
-    }
-    let operand = func.child_by_field_name("operand")?;
-    let field = func.child_by_field_name("field")?;
-    (operand.kind() == "identifier")
-        .then(|| (ctx.text(operand).to_owned(), ctx.text(field).to_owned()))
 }
 
 fn call_arg_names(call: Node<'_>, ctx: &GoCtx<'_>) -> Vec<Option<String>> {
@@ -194,6 +186,6 @@ fn call_arg_names(call: Node<'_>, ctx: &GoCtx<'_>) -> Vec<Option<String>> {
     };
     let mut cur = args.walk();
     args.named_children(&mut cur)
-        .map(|arg| (arg.kind() == "identifier").then(|| ctx.text(arg).to_owned()))
+        .map(|arg| selector_path(arg, ctx))
         .collect()
 }

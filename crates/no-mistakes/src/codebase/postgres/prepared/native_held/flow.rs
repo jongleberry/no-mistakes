@@ -9,8 +9,8 @@ mod state;
 mod summary;
 use calls::{eval_call, record_pool_conflict};
 use control::{eval_branch, eval_loop, eval_try, finish_scope, FlowOut};
-use scoped::eval_scoped_acquire;
-use state::{HandleTarget, State};
+use scoped::{eval_copy, eval_scoped_acquire, resolve_acquire_pool};
+use state::{HandleTarget, PoolTarget, State};
 use summary::summarize_helpers;
 
 pub(super) fn analyze(lang: NativeLang, module: &ModuleIr) -> Vec<Site> {
@@ -119,21 +119,15 @@ fn eval_stmt(
             let pool = st.alloc_pool(true);
             st.pools.insert(binding.clone(), pool);
         }
-        StmtIr::Copy { binding, source } => {
-            let pool = st.pools.get(source).cloned();
-            let handle = st.handles.get(source).copied();
-            let helper = st.helpers.get(source).cloned();
+        StmtIr::UncertainPool { binding } => {
             st.clear_binding(binding);
-            if let Some(p) = pool {
-                st.pools.insert(binding.clone(), p);
-            }
-            if let Some(h) = handle {
-                st.handles.insert(binding.clone(), h);
-            }
-            if let Some(f) = helper {
-                st.helpers.insert(binding.clone(), f);
-            }
+            st.pools.insert(binding.clone(), PoolTarget::Uncertain);
         }
+        StmtIr::NonPool { binding } => {
+            st.clear_binding(binding);
+            st.non_pools.insert(binding.clone());
+        }
+        StmtIr::Copy { binding, source } => eval_copy(binding, source, st),
         StmtIr::Clobber { binding } => st.clear_binding(binding),
         StmtIr::Acquire {
             line,
@@ -144,7 +138,7 @@ fn eval_stmt(
             requires_pool_release,
             requires_await_release,
         } => {
-            if let Some(target) = st.pools.get(pool).cloned() {
+            if let Some(target) = resolve_acquire_pool(pool, st) {
                 record_pool_conflict(lang, *line, callee, &target, st, sites);
                 let id = st.alloc_checkout(target, *requires_pool_release, *requires_await_release);
                 if let Some(name) = binding {

@@ -1,8 +1,9 @@
 //! C# (NpgsqlDataSource) held-client extractor using tree-sitter-c-sharp.
-use super::model::{FuncIr, ModuleIr};
+use super::model::{FuncIr, ModuleIr, StmtIr};
 use std::collections::{BTreeMap, BTreeSet};
 use tree_sitter::{Node, Parser};
 
+mod control;
 mod exprs;
 mod helpers;
 mod stmts;
@@ -80,49 +81,70 @@ fn has_top_level_statement(root: Node<'_>) -> bool {
 }
 
 fn collect_top(root: Node<'_>, src: &[u8], usings: &mut BTreeSet<String>, funcs: &mut Vec<FuncIr>) {
-    let mut stack = vec![root];
-    let mut methods = Vec::new();
-    while let Some(node) = stack.pop() {
-        match node.kind() {
-            "using_directive" => {
-                let mut cur = node.walk();
-                for child in node.named_children(&mut cur) {
-                    if matches!(child.kind(), "identifier" | "qualified_name") {
-                        let name = child.utf8_text(src).unwrap_or("");
-                        usings.insert(name.to_owned());
-                        if let Some(last) = name.rsplit('.').next() {
-                            usings.insert(last.to_owned());
-                        }
-                    }
-                }
-            }
-            "method_declaration" => methods.push(node),
-            _ => {
-                let mut cur = node.walk();
-                for child in node.named_children(&mut cur) {
-                    stack.push(child);
-                }
-            }
-        }
-    }
-    methods.sort_by_key(|n| n.start_byte());
-    for method in methods {
+    let mut methods: Vec<(Node<'_>, Vec<(String, String)>)> = Vec::new();
+    walk_top(root, src, &[], usings, &mut methods);
+    methods.sort_by_key(|(n, _)| n.start_byte());
+    for (method, fields) in methods {
         let mut ctx = CsCtx {
             src,
             usings: usings.clone(),
             var_types: BTreeMap::new(),
         };
-        if let Some(func) = extract_method(method, &mut ctx) {
+        if let Some(func) = extract_method(method, &fields, &mut ctx) {
             funcs.push(func);
         }
     }
 }
 
-fn extract_method(node: Node<'_>, ctx: &mut CsCtx<'_>) -> Option<FuncIr> {
+fn walk_top<'a>(
+    node: Node<'a>,
+    src: &[u8],
+    fields: &[(String, String)],
+    usings: &mut BTreeSet<String>,
+    methods: &mut Vec<(Node<'a>, Vec<(String, String)>)>,
+) {
+    match node.kind() {
+        "using_directive" => {
+            let mut cur = node.walk();
+            for child in node.named_children(&mut cur) {
+                if matches!(child.kind(), "identifier" | "qualified_name") {
+                    let name = child.utf8_text(src).unwrap_or("");
+                    usings.insert(name.to_owned());
+                    if let Some(last) = name.rsplit('.').next() {
+                        usings.insert(last.to_owned());
+                    }
+                }
+            }
+        }
+        "class_declaration" | "struct_declaration" | "record_declaration" => {
+            let mut next_fields = fields.to_vec();
+            next_fields.extend(control::collect_type_fields(node, src));
+            let mut cur = node.walk();
+            for child in node.named_children(&mut cur) {
+                walk_top(child, src, &next_fields, usings, methods);
+            }
+        }
+        "method_declaration" => methods.push((node, fields.to_vec())),
+        _ => {
+            let mut cur = node.walk();
+            for child in node.named_children(&mut cur) {
+                walk_top(child, src, fields, usings, methods);
+            }
+        }
+    }
+}
+
+fn extract_method(
+    node: Node<'_>,
+    fields: &[(String, String)],
+    ctx: &mut CsCtx<'_>,
+) -> Option<FuncIr> {
     let name = ctx.text(node.child_by_field_name("name")?).to_owned();
     let params = node.child_by_field_name("parameters")?;
-    let body = node.child_by_field_name("body")?;
+    let body_node = node.child_by_field_name("body")?;
     let mut pool_params = Vec::new();
+    let mut param_names = BTreeSet::new();
+    let mut body = Vec::new();
     let mut cur = params.walk();
     for (idx, param) in params
         .named_children(&mut cur)
@@ -135,21 +157,28 @@ fn extract_method(node: Node<'_>, ctx: &mut CsCtx<'_>) -> Option<FuncIr> {
         else {
             continue;
         };
+        param_names.insert(pname.clone());
         if let Some(ty) = param
             .child_by_field_name("type")
             .map(|t| ctx.text(t).to_owned())
         {
             if ctx.is_pool_type(&ty) {
                 pool_params.push((pname.clone(), Some(idx)));
+            } else {
+                body.push(StmtIr::NonPool {
+                    binding: pname.clone(),
+                });
             }
             ctx.var_types.insert(pname, ty);
         }
     }
+    control::seed_type_fields(fields, &param_names, ctx, &mut body);
+    body.extend(stmts::extract_block(body_node, ctx));
     Some(FuncIr {
         name,
         pool_params,
         shadowed_params: Vec::new(),
-        body: stmts::extract_block(body, ctx),
+        body,
     })
 }
 

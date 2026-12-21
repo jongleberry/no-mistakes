@@ -356,7 +356,7 @@ One-arm releases, wrong-pool releases, and releases through an ambiguous handle
 never clear a possible hold. Deferred cleanup (`defer conn.Release()` /
 `defer { conn.close() }`) keeps the checkout held until the enclosing function
 or closure exits, while scoped constructs (`await using`, `withConnection`,
-`with pool.connection()`, `try`/`finally`) clear the hold on exit. Unreadable
-or unparseable files, unresolved imported helpers passed a held pool, and
+`with pool.connection()`, `try`/`finally`) clear the hold on exit. Unreadable or unparseable files, C# files with top-level statements (such as a
+top-level `Program.cs`), unresolved imported helpers passed a held pool, and
 uncertain pool identities are reported through the rule's `unanalyzable`
 policy.

@@ -71,7 +71,7 @@ pub(super) fn build_index(
             let child_test = is_test_mod || md.in_cfg_test;
             let parent_mk = extend_mod(&mk, &md.parent_mod);
             idx.known_mods.insert(parent_mk.clone());
-            if let Some(target) = resolve_mod_file(&file, &md.name, md.path_attr.as_deref(), parsed) {
+            if let Some(target) = resolve_mod_file(&file, &md.parent_mod, &md.name, md.path_attr.as_deref(), parsed) {
                 let mut child_path = parent_mk.mod_path.clone();
                 child_path.push(md.name.clone());
                 let child_mk = ModKey { crate_dir: mk.crate_dir.clone(), target: mk.target.clone(), mod_path: child_path };
@@ -173,21 +173,24 @@ fn unresolved_reexport(
 
 fn resolve_mod_file(
     parent_file: &Path,
+    inline: &[String],
     name: &str,
     path_attr: Option<&str>,
     parsed: &BTreeMap<PathBuf, ParsedRustFile>,
 ) -> Option<PathBuf> {
     let dir = parent_file.parent()?;
-    if let Some(attr) = path_attr {
-        let candidate = normalize_path(&dir.join(attr));
-        return parsed.contains_key(&candidate).then_some(candidate);
-    }
     let stem = parent_file.file_stem().and_then(|s| s.to_str()).unwrap_or("");
-    let base = if matches!(stem, "lib" | "main" | "mod") {
+    let mut base = if matches!(stem, "lib" | "main" | "mod") {
         dir.to_path_buf()
     } else {
         dir.join(stem)
     };
+    base.extend(inline);
+    if let Some(attr) = path_attr {
+        let from = if inline.is_empty() { dir } else { &base };
+        let candidate = normalize_path(&from.join(attr));
+        return parsed.contains_key(&candidate).then_some(candidate);
+    }
     [base.join(format!("{name}.rs")), base.join(name).join("mod.rs")]
         .into_iter()
         .map(|p| normalize_path(&p))

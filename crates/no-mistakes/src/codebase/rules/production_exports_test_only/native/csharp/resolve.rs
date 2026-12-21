@@ -72,6 +72,15 @@ pub(super) fn analyze(
     report
 }
 
+/// `using Alias = Lib;` makes `Alias.Widget` mean `Lib.Widget`.
+fn expand_alias(qualified: &str, aliases: &HashMap<String, String>) -> String {
+    let (first, rest) = qualified.split_once('.').unwrap_or((qualified, ""));
+    match aliases.get(first) {
+        Some(target) if !rest.is_empty() => format!("{target}.{rest}"),
+        _ => qualified.to_owned(),
+    }
+}
+
 impl ConsumerSets {
     #[expect(clippy::too_many_arguments, reason = "internal helper borrowing prepared C# index and per-file scope")]
     fn collect_file(
@@ -132,8 +141,10 @@ impl ConsumerSets {
                 self.prod.insert(key.clone());
             }
         };
-        for q in pf.qualified_refs.iter().chain(&pf.static_usings) {
-            for key in resolve_qualified(q, &idx.decls, &idx.by_name, &visible) {
+        for q in pf.qualified_refs.iter().map(|q| expand_alias(q, &aliases)).chain(
+            pf.static_usings.iter().cloned(),
+        ) {
+            for key in resolve_qualified(&q, &idx.decls, &idx.by_name, &visible) {
                 record(&key);
             }
         }

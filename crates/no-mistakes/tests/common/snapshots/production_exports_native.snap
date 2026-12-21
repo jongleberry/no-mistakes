@@ -424,6 +424,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "edge_csharp_namespace_alias": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/AliasLib/Widgets.cs",
+          "line": 4,
+          "message": "production export `Spare` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "public class Spare {}",
+          "target": "Spare"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "edge_rust": {
     "exitCode": 1,
     "report": {
@@ -493,6 +522,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "edge_rust_item_macro": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/lib.rs",
+          "line": 9,
+          "message": "cannot analyze production export importers: Rust macro `make_public!` may generate public items that cannot be statically indexed; use explicit named imports and statically analyzable exports",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "make_public!(generated);",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "edge_rust_lib_and_bin": {
     "exitCode": 1,
     "report": {
@@ -509,6 +567,51 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "pub fn helper() -> u8 {",
           "target": "helper"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "edge_rust_r9": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/helpers.rs",
+          "line": 1,
+          "message": "production export `const_only` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "pub const fn const_only() -> u8 {",
+          "target": "const_only"
+        },
+        {
+          "file": "src/inner_items.rs",
+          "line": 5,
+          "message": "production export `glob_test_only` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "pub fn glob_test_only() -> u8 {",
+          "target": "glob_test_only"
+        },
+        {
+          "file": "src/outer/inner.rs",
+          "line": 1,
+          "message": "production export `nested_helper` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "pub fn nested_helper() -> u8 {",
+          "target": "nested_helper"
         }
       ],
       "skills": [
@@ -689,6 +792,67 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "public struct Broken {",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "edge_swift_r9": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Sources/Core/Impl.swift",
+          "line": 1,
+          "message": "production export `Impl` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "public struct Impl { public init() {} }",
+          "target": "Impl"
+        },
+        {
+          "file": "Sources/Lib/Encode1.swift",
+          "line": 1,
+          "message": "production export `encode` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "public func encode(_ value: Int) {}",
+          "target": "encode"
+        },
+        {
+          "file": "Sources/Lib/Encode2.swift",
+          "line": 1,
+          "message": "production export `encode` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "public func encode(_ value: String) {}",
+          "target": "encode"
+        },
+        {
+          "file": "Sources/Lib/Handle.swift",
+          "line": 3,
+          "message": "production export `Handle` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "public typealias Handle = Impl",
+          "target": "Handle"
+        },
+        {
+          "file": "Sources/Lib/Handle.swift",
+          "line": 4,
+          "message": "production export `Gadget` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "public struct Gadget { public init() {} }",
+          "target": "Gadget"
         }
       ],
       "skills": [

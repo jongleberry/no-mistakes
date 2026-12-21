@@ -1,4 +1,6 @@
-use super::parse_attrs::{collect_use_tree, extract_path_attr, is_entrypoint, item_has_cfg_test};
+use super::parse_attrs::{
+    collect_use_tree, extract_path_attr, is_entrypoint, item_has_cfg_test, item_macro_unanalyzable,
+};
 use super::parse_refs::collect_refs;
 use crate::codebase::ts_source::SourceStore;
 use std::path::Path;
@@ -138,6 +140,7 @@ fn collect_items(
                 let mut prefix = Vec::new();
                 collect_use_tree(&it.tree, mod_path, &[], &mut prefix, is_reexport, item_test, out);
             }
+            Item::Macro(it) if !item_test => out.unanalyzable.extend(item_macro_unanalyzable(it)),
             _ => {}
         }
     }

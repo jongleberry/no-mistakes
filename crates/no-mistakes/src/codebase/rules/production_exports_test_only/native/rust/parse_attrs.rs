@@ -107,6 +107,7 @@ pub(super) fn item_has_cfg_test(item: &Item) -> bool {
         Item::Mod(i) => has_cfg_test(&i.attrs),
         Item::Use(i) => has_cfg_test(&i.attrs),
         Item::Impl(i) => has_cfg_test(&i.attrs),
+        Item::Macro(i) => has_cfg_test(&i.attrs),
         _ => false,
     }
 }
@@ -159,4 +160,17 @@ pub(super) fn extract_path_attr(attrs: &[Attribute]) -> Option<String> {
         }
     }
     None
+}
+
+/// An item-position macro call can generate public declarations the index never sees. A
+/// `macro_rules!` definition and `include!` (reported by the reference visitor) do not.
+pub(super) fn item_macro_unanalyzable(mac: &syn::ItemMacro) -> Option<(usize, String)> {
+    if mac.ident.is_some() || mac.mac.path.is_ident("include") {
+        return None;
+    }
+    let name = mac.mac.path.segments.last()?;
+    Some((
+        name.ident.span().start().line.max(1),
+        format!("Rust macro `{}!` may generate public items that cannot be statically indexed", name.ident),
+    ))
 }

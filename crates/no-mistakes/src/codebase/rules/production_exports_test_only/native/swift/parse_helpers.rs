@@ -111,6 +111,32 @@ pub(super) fn is_ident(s: &str) -> bool {
     (first.is_alphabetic() || first == '_') && chars.all(|c| c.is_alphanumeric() || c == '_')
 }
 
+/// `Module.Member` counts for that module only, so its member identifier is not also a bare use.
+pub(super) fn mark_qualified_member(
+    node: Node<'_>,
+    src: &str,
+    lhs: &str,
+    member: &str,
+    out: &mut ParsedSwiftFile,
+) {
+    let mut leaves = Vec::new();
+    let mut stack = vec![node];
+    while let Some(cur) = stack.pop() {
+        if matches!(cur.kind(), "simple_identifier" | "type_identifier") {
+            leaves.push(cur);
+            continue;
+        }
+        let mut cursor = cur.walk();
+        let children: Vec<_> = cur.named_children(&mut cursor).collect();
+        stack.extend(children.into_iter().rev());
+    }
+    if let [first, second, ..] = leaves.as_slice() {
+        if text(*first, src) == lhs && text(*second, src) == member {
+            out.qualified_members.insert(second.id());
+        }
+    }
+}
+
 pub(super) fn text<'a>(node: Node<'_>, src: &'a str) -> &'a str {
     &src[node.byte_range()]
 }

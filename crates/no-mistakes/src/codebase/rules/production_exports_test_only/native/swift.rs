@@ -1,6 +1,7 @@
 mod parse;
 mod parse_helpers;
 mod resolve;
+mod resolve_build;
 mod resolve_lookup;
 
 use super::{append_native_report, native_uncertain, NativeContext};

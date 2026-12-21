@@ -69,8 +69,12 @@ pub(super) fn resolve_item_path(
     follow_reexports(DeclKey { module: target_mod, name: segs.last()?.clone() }, idx)
 }
 
-pub(super) fn follow_reexports(mut key: DeclKey, idx: &ModIndex) -> Option<DeclKey> {
-    let mut visited = HashSet::new();
+pub(super) fn follow_reexports(key: DeclKey, idx: &ModIndex) -> Option<DeclKey> {
+    follow_visited(key, idx, &mut HashSet::new())
+}
+
+/// `visited` is shared across glob branches so modules that glob re-export each other end the walk.
+fn follow_visited(mut key: DeclKey, idx: &ModIndex, visited: &mut HashSet<DeclKey>) -> Option<DeclKey> {
     while visited.insert(key.clone()) {
         if idx.decls.contains_key(&key) {
             return Some(key);
@@ -81,10 +85,8 @@ pub(super) fn follow_reexports(mut key: DeclKey, idx: &ModIndex) -> Option<DeclK
         }
         if let Some(globs) = idx.glob_reexports.get(&key.module) {
             for target_mod in globs {
-                if let Some(found) = follow_reexports(
-                    DeclKey { module: target_mod.clone(), name: key.name.clone() },
-                    idx,
-                ) {
+                let next = DeclKey { module: target_mod.clone(), name: key.name.clone() };
+                if let Some(found) = follow_visited(next, idx, visited) {
                     return Some(found);
                 }
             }
@@ -95,11 +97,20 @@ pub(super) fn follow_reexports(mut key: DeclKey, idx: &ModIndex) -> Option<DeclK
 }
 
 pub(super) fn collect_module_exports(module: &ModKey, idx: &ModIndex) -> Vec<DeclKey> {
-    let mut out: Vec<DeclKey> = idx.decls.keys().filter(|k| &k.module == module).cloned().collect();
-    for key in idx.reexports.keys().filter(|k| &k.module == module) {
-        if let Some(resolved) = follow_reexports(key.clone(), idx) {
-            out.push(resolved);
+    let mut out = Vec::new();
+    let mut seen = HashSet::new();
+    let mut pending = vec![module.clone()];
+    while let Some(current) = pending.pop() {
+        if !seen.insert(current.clone()) {
+            continue;
         }
+        out.extend(idx.decls.keys().filter(|k| k.module == current).cloned());
+        for key in idx.reexports.keys().filter(|k| k.module == current) {
+            if let Some(resolved) = follow_reexports(key.clone(), idx) {
+                out.push(resolved);
+            }
+        }
+        pending.extend(idx.glob_reexports.get(&current).into_iter().flatten().cloned());
     }
     out
 }

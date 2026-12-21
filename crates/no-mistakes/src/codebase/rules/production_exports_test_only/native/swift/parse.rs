@@ -1,10 +1,10 @@
 use super::super::first_tree_error_line;
 use super::parse_helpers::{
-    decl_name, extract_vis, is_entrypoint, is_extension, is_ident, parse_tree, property_name,
-    record_import, text, typealias_target,
+    decl_name, extract_vis, is_entrypoint, is_extension, is_ident, mark_qualified_member, parse_tree,
+    property_name, record_import, text, typealias_target,
 };
 use crate::codebase::ts_source::SourceStore;
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashSet};
 use std::path::Path;
 use tree_sitter::Node;
 
@@ -33,6 +33,7 @@ pub(super) struct SwiftDecl {
 #[derive(Clone, Debug)]
 pub(super) struct SwiftTypeAlias {
     pub(super) name: String,
+    pub(super) line: usize,
     pub(super) target: String,
 }
 
@@ -44,6 +45,8 @@ pub(super) struct ParsedSwiftFile {
     pub(super) qualified_refs: BTreeSet<(String, String)>,
     pub(super) bare_refs: BTreeSet<String>,
     pub(super) unanalyzable: Vec<(usize, String)>,
+    /// Member identifiers of qualified references: tied to their module, never bare names.
+    pub(super) qualified_members: HashSet<usize>,
 }
 
 pub(super) fn parse_file(
@@ -105,7 +108,7 @@ fn collect_top_level(node: Node<'_>, src: &str, is_main_file: bool, out: &mut Pa
             if let Some((name, name_id, line)) = decl_name(node, src) {
                 push_decl(node, src, is_main_file, name.clone(), line, out);
                 if let Some(target) = typealias_target(node, src) {
-                    out.typealiases.push(SwiftTypeAlias { name, target });
+                    out.typealiases.push(SwiftTypeAlias { name, line, target });
                     return;
                 }
                 collect_refs(node, src, Some(name_id), out);
@@ -147,6 +150,7 @@ fn collect_refs(node: Node<'_>, src: &str, skip_id: Option<usize>, out: &mut Par
                 let r = rhs.split(&['.', '(', '<', ' '][..]).next().unwrap_or("").trim();
                 if is_ident(l) && is_ident(r) {
                     out.qualified_refs.insert((l.to_owned(), r.to_owned()));
+                    mark_qualified_member(node, src, l, r, out);
                 }
             }
         }
@@ -159,11 +163,12 @@ fn collect_refs(node: Node<'_>, src: &str, skip_id: Option<usize>, out: &mut Par
             if parts.len() >= 2 && is_ident(parts[0]) && is_ident(parts[1]) {
                 out.qualified_refs
                     .insert((parts[0].to_owned(), parts[1].to_owned()));
+                mark_qualified_member(node, src, parts[0], parts[1], out);
             }
         }
         "simple_identifier" | "type_identifier" => {
             let ident = text(node, src).trim().trim_matches('`');
-            if !ident.is_empty() {
+            if !ident.is_empty() && !out.qualified_members.contains(&node.id()) {
                 if matches!(ident, "NSClassFromString" | "NSSelectorFromString") {
                     out.unanalyzable.push((
                         node.start_position().row + 1,

@@ -128,6 +128,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "bun_unrecognized_specifier": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "bun.lock",
+          "line": 1,
+          "message": "bun.lock: bun lockfile has unrecognized package specifier `garbage` for `dep`",
+          "rule": "package-json-registry-only",
+          "sourceLine": "{",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "package-json-registry-only"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "custom_format_override": {
     "exitCode": 1,
     "report": {
@@ -262,6 +291,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "warnings": []
+    }
+  },
+  "npm_unrecognized_resolved": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "package-lock.json",
+          "line": 1,
+          "message": "package-lock.json: npm lockfile has unrecognized `resolved` `garbage` in package entry `node_modules/dep`",
+          "rule": "package-json-registry-only",
+          "sourceLine": "{",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "package-json-registry-only"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -462,6 +520,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "yarn_berry_unrecognized": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "yarn.lock",
+          "line": 1,
+          "message": "yarn.lock: yarn lockfile has unrecognized resolution `garbage` in entry `dep@npm:^1.0.0`",
+          "rule": "package-json-registry-only",
+          "sourceLine": "__metadata:",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "package-json-registry-only"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "yarn_classic_fail": {
     "exitCode": 1,
     "report": {
@@ -506,6 +593,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "warnings": []
+    }
+  },
+  "yarn_classic_unrecognized": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "yarn.lock",
+          "line": 1,
+          "message": "yarn.lock: yarn lockfile has unrecognized `resolved` `garbage` in entry `dep@^1.0.0`",
+          "rule": "package-json-registry-only",
+          "sourceLine": "# yarn lockfile v1",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "package-json-registry-only"
+          ]
+        }
+      ],
       "warnings": []
     }
   },

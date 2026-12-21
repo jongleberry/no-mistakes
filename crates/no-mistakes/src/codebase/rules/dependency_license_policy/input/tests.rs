@@ -13,6 +13,7 @@ fn npm_query_rejects_malformed_inputs_and_handles_single_legacy_license() {
     assert!(npm_query::parse("{", "l.json").is_err());
     assert!(npm_query::parse("[1]", "l.json").is_err());
     assert!(npm_query::parse("[{}]", "l.json").is_err());
+    assert!(npm_query::parse(r#"[{"name":"a","version":1,"license":"MIT"}]"#, "l.json").is_err());
     let parsed = npm_query::parse(
         r#"[{"name":"one","licenses":[{"type":"MIT"}]},{"name":"two","license":42},{"name":"mixed","licenses":[{"type":"MIT"},{}]},{"name":"empty","licenses":[]}]"#,
         "l.json",
@@ -42,6 +43,7 @@ fn yarn_table_validates_ndjson_records_and_edge_cases() {
         r#"{"type":"table","data":{"head":["name","license"],"body":[["   ","GPL-3.0-only"]]}}"#,
         r#"{"type":"table","data":{"head":["name","license"],"body":[[123,"GPL-3.0-only"]]}}"#,
         r#"{"type":"table","data":{"head":["name","license"],"body":[[]]}}"#,
+        r#"{"type":"table","data":{"head":["name","version","license"],"body":[["a",1,"MIT"]]}}"#,
     ] {
         assert!(yarn_table::parse(bad).is_err(), "{bad}");
     }
@@ -66,6 +68,8 @@ fn cyclonedx_validates_bom_schema_and_license_entries() {
         r#"{"bomFormat":"CycloneDX","components":[{"name":"a","licenses":[1]}]}"#,
         r#"{"bomFormat":"CycloneDX","components":[{"name":"a","components":"bad"}]}"#,
         r#"{"bomFormat":"CycloneDX","components":[{"name":"a","components":[1]}]}"#,
+        r#"{"bomFormat":"CycloneDX","components":[{"name":"a","version":1}]}"#,
+        r#"{"bomFormat":"CycloneDX","components":[{"name":"a","group":1}]}"#,
     ] {
         assert!(cyclonedx::parse(bad).is_err(), "{bad}");
     }

@@ -99,6 +99,26 @@ pub(super) fn parse_jsonc_body(
     }
 }
 
+/// Absent or null means no version; any other non-string value is unanalyzable,
+/// since dropping it would widen the entry to every version.
+pub(super) fn optional_version(
+    value: Option<&serde_json::Value>,
+    describe: impl FnOnce() -> String,
+) -> Result<Vec<String>, (usize, String)> {
+    match value {
+        None | Some(serde_json::Value::Null) => Ok(Vec::new()),
+        Some(serde_json::Value::String(version)) => {
+            let trimmed = version.trim();
+            Ok(if trimmed.is_empty() {
+                Vec::new()
+            } else {
+                vec![trimmed.to_owned()]
+            })
+        }
+        Some(_) => Err((1, format!("{} has a non-string `version`.", describe()))),
+    }
+}
+
 pub(super) fn combine_license_parts(
     mut parts: Vec<String>,
     joiner: &str,

@@ -15,6 +15,7 @@ mod importers_npm;
 mod importers_yarn;
 mod registry_bun;
 mod registry_npm;
+mod registry_npm_v1;
 mod registry_yarn;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize)]

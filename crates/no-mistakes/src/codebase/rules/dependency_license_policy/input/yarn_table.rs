@@ -1,4 +1,4 @@
-use super::RawEntry;
+use super::{optional_version, RawEntry};
 use serde_json::Value;
 
 pub(super) fn parse(source: &str) -> Result<Vec<RawEntry>, (usize, String)> {
@@ -116,13 +116,10 @@ fn parse_table(
         };
         let (name, versions) = match version_col {
             Some(vc) => {
-                let ver = row
-                    .get(vc)
-                    .and_then(Value::as_str)
-                    .map(str::trim)
-                    .filter(|s| !s.is_empty())
-                    .map(|s| vec![s.to_owned()])
-                    .unwrap_or_default();
+                let ver = optional_version(row.get(vc), || {
+                    format!("could not parse Yarn licenses NDJSON (row {row_idx})")
+                })
+                .map_err(|(_, detail)| (line_no, detail))?;
                 (raw_name.to_owned(), ver)
             }
             None => split_name_version(raw_name),

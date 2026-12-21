@@ -1,4 +1,4 @@
-use super::{combine_license_parts, parse_jsonc_body, RawEntry};
+use super::{combine_license_parts, optional_version, parse_jsonc_body, RawEntry};
 use serde_json::Value;
 
 pub(super) fn parse(source: &str, rel: &str) -> Result<Vec<RawEntry>, (usize, String)> {
@@ -35,13 +35,9 @@ pub(super) fn parse(source: &str, rel: &str) -> Result<Vec<RawEntry>, (usize, St
                 format!("could not parse npm query JSON (entry {index} is missing a non-empty `name`)."),
             ));
         };
-        let versions = obj
-            .get("version")
-            .and_then(Value::as_str)
-            .map(str::trim)
-            .filter(|v| !v.is_empty())
-            .map(|v| vec![v.to_owned()])
-            .unwrap_or_default();
+        let versions = optional_version(obj.get("version"), || {
+            format!("could not parse npm query JSON (entry {index})")
+        })?;
         for raw_license in extract_licenses(obj) {
             entries.push(RawEntry {
                 name: name.to_owned(),

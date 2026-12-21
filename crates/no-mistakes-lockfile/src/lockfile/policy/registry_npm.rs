@@ -1,6 +1,8 @@
+use super::registry_npm_v1;
 use super::{
     classify_non_registry_specifier, normalize_rel_path, strip_bom, NonRegistryResolution,
 };
+use crate::lockfile::js_resolution::has_scheme_prefix;
 use serde_json::{Map, Value};
 use std::collections::BTreeSet;
 
@@ -18,7 +20,7 @@ where
         return Err("is missing numeric `lockfileVersion`".to_owned());
     };
     match version {
-        1 => check_v1(&root),
+        1 => registry_npm_v1::check_v1(&root),
         2 | 3 => check_v2_v3(&root, fallback_workspace_globs, build_matcher),
         other => Err(format!("uses unsupported lockfileVersion {other}")),
     }
@@ -72,7 +74,7 @@ fn non_empty_str<'a>(obj: &'a Map<String, Value>, key: &str) -> Option<&'a str> 
         .filter(|s| !s.is_empty())
 }
 
-fn optional_non_empty_str<'a>(
+pub(super) fn optional_non_empty_str<'a>(
     obj: &'a Map<String, Value>,
     field: &str,
     entry_key: &str,
@@ -118,6 +120,11 @@ fn classify_v2_entry(
         }
     }
     if let Some(resolved) = resolved {
+        if !has_scheme_prefix(resolved) {
+            return Err(format!(
+                "has unrecognized `resolved` `{resolved}` in package entry `{key}`"
+            ));
+        }
         return Ok(classify_non_registry_specifier(resolved)
             .map(|reason| NonRegistryResolution { package, reason }));
     }
@@ -150,48 +157,4 @@ fn display_package_name(key: &str, obj: &Map<String, Value>) -> String {
         Some(version) => format!("{base}@{version}"),
         None => base.to_owned(),
     }
-}
-
-fn check_v1(root: &Value) -> Result<Vec<NonRegistryResolution>, String> {
-    let Some(deps_value) = root.get("dependencies") else {
-        return Ok(Vec::new());
-    };
-    let Some(deps) = deps_value.as_object() else {
-        return Err("has non-object `dependencies`".to_owned());
-    };
-    let mut findings = Vec::new();
-    walk_v1_deps(deps, &mut findings)?;
-    Ok(findings)
-}
-
-fn walk_v1_deps(
-    deps: &Map<String, Value>,
-    findings: &mut Vec<NonRegistryResolution>,
-) -> Result<(), String> {
-    for (name, value) in deps {
-        let Some(obj) = value.as_object() else {
-            return Err(format!("has non-object dependency entry `{name}`"));
-        };
-        if obj.get("bundled").and_then(Value::as_bool) != Some(true) {
-            let version = optional_non_empty_str(obj, "version", name)?.unwrap_or("");
-            let resolved = optional_non_empty_str(obj, "resolved", name)?.unwrap_or("");
-            let reason = classify_non_registry_specifier(version)
-                .or_else(|| classify_non_registry_specifier(resolved));
-            if let Some(reason) = reason {
-                let package = if version.is_empty() {
-                    name.clone()
-                } else {
-                    format!("{name}@{version}")
-                };
-                findings.push(NonRegistryResolution { package, reason });
-            }
-        }
-        if let Some(nested_value) = obj.get("dependencies") {
-            let Some(nested) = nested_value.as_object() else {
-                return Err(format!("has non-object nested dependencies under `{name}`"));
-            };
-            walk_v1_deps(nested, findings)?;
-        }
-    }
-    Ok(())
 }

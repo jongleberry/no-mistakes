@@ -1,4 +1,4 @@
-use super::{combine_license_parts, parse_jsonc_body, RawEntry};
+use super::{combine_license_parts, optional_version, parse_jsonc_body, RawEntry};
 use serde_json::{Map, Value};
 
 pub(super) fn parse(source: &str) -> Result<Vec<RawEntry>, (usize, String)> {
@@ -49,13 +49,9 @@ fn collect_components(
             ));
         };
         let name = parse_component_name(comp, &path)?;
-        let versions = comp
-            .get("version")
-            .and_then(Value::as_str)
-            .map(str::trim)
-            .filter(|v| !v.is_empty())
-            .map(|v| vec![v.to_owned()])
-            .unwrap_or_default();
+        let versions = optional_version(comp.get("version"), || {
+            format!("could not parse CycloneDX JSON (component {path})")
+        })?;
         for raw_license in extract_licenses(&path, comp.get("licenses"))? {
             entries.push(RawEntry {
                 name: name.clone(),
@@ -92,12 +88,17 @@ fn parse_component_name(comp: &Map<String, Value>, path: &str) -> Result<String,
             ),
         ));
     };
-    let name = match comp
-        .get("group")
-        .and_then(Value::as_str)
-        .map(str::trim)
-        .filter(|g| !g.is_empty())
-    {
+    let group = match comp.get("group") {
+        None | Some(Value::Null) => None,
+        Some(Value::String(group)) => Some(group.trim()).filter(|g| !g.is_empty()),
+        Some(_) => {
+            return Err((
+                1,
+                format!("could not parse CycloneDX JSON (component {path} has a non-string `group`)."),
+            ))
+        }
+    };
+    let name = match group {
         Some(group) if !raw_name.starts_with(&format!("{group}/")) => {
             format!("{group}/{raw_name}")
         }

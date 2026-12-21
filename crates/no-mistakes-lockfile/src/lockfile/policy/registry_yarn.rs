@@ -1,5 +1,7 @@
 use super::{classify_non_registry_specifier, strip_bom, NonRegistryResolution};
-use crate::lockfile::js_resolution::split_package_specifier;
+use crate::lockfile::js_resolution::{
+    has_scheme_prefix, is_bare_protocol, split_package_specifier,
+};
 use crate::lockfile::yarn::classic::parse_classic_entries;
 
 pub fn check_yarn_registry_resolutions(
@@ -46,10 +48,15 @@ fn check_berry(content: &str) -> Result<Vec<NonRegistryResolution>, String> {
         let source = resolution.unwrap_or_else(|| key_str.split(", ").next().unwrap_or(key_str));
         let (package, reference) = match split_package_specifier(source) {
             Some((name, reference)) => (name.to_owned(), reference),
-            None => (
+            None if is_bare_protocol(source) => (
                 key_str.split(", ").next().unwrap_or(key_str).to_owned(),
                 source,
             ),
+            None => {
+                return Err(format!(
+                    "has unrecognized resolution `{source}` in entry `{key_str}`"
+                ))
+            }
         };
         if let Some(reason) = classify_non_registry_specifier(reference) {
             findings.push(NonRegistryResolution { package, reason });
@@ -71,7 +78,17 @@ fn check_classic(content: &str) -> Result<Vec<NonRegistryResolution>, String> {
             .split_once(", ")
             .map_or(entry.header.as_str(), |(first, _)| first)
             .trim_matches('"');
-        let header_ref = split_package_specifier(first).map_or(first, |(_, reference)| reference);
+        let header_ref = match split_package_specifier(first) {
+            Some((_, reference)) => reference,
+            None if is_bare_protocol(first) => first,
+            None => return Err(format!("has unrecognized entry header `{}`", entry.header)),
+        };
+        if !entry.resolved.is_empty() && !has_scheme_prefix(&entry.resolved) {
+            return Err(format!(
+                "has unrecognized `resolved` `{}` in entry `{}`",
+                entry.resolved, entry.header
+            ));
+        }
         let reason = classify_non_registry_specifier(header_ref).or_else(|| {
             (!entry.resolved.is_empty())
                 .then(|| classify_non_registry_specifier(&entry.resolved))

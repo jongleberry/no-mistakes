@@ -202,6 +202,11 @@ fn package_json_registry_only_managers_json_matches_snapshot() {
             (
                 "npm_unresolvable_link",
                 fixture("npm-unresolvable-link"),
+                npm.clone(),
+            ),
+            (
+                "npm_unrecognized_resolved",
+                fixture("npm-unrecognized-resolved"),
                 npm,
             ),
             ("yarn_berry_pass", fixture("yarn-berry-pass"), yarn.clone()),
@@ -216,10 +221,25 @@ fn package_json_registry_only_managers_json_matches_snapshot() {
                 fixture("yarn-classic-fail"),
                 yarn.clone(),
             ),
-            ("yarn_malformed", fixture("yarn-malformed"), yarn),
+            ("yarn_malformed", fixture("yarn-malformed"), yarn.clone()),
+            (
+                "yarn_berry_unrecognized",
+                fixture("yarn-berry-unrecognized"),
+                yarn.clone(),
+            ),
+            (
+                "yarn_classic_unrecognized",
+                fixture("yarn-classic-unrecognized"),
+                yarn,
+            ),
             ("bun_pass", fixture("bun-pass"), bun.clone()),
             ("bun_fail", fixture("bun-fail"), bun.clone()),
-            ("bun_malformed", fixture("bun-malformed"), bun),
+            ("bun_malformed", fixture("bun-malformed"), bun.clone()),
+            (
+                "bun_unrecognized_specifier",
+                fixture("bun-unrecognized-specifier"),
+                bun,
+            ),
             ("bun_lockb", fixture("bun-lockb"), config("bun-lockb.yml")),
             (
                 "custom_format_override",

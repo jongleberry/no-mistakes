@@ -276,6 +276,22 @@ fn yarn_and_bun_adapters_parse_saved_fixtures_and_reject_invalid() {
     let bun_bad =
         repo_file("test-cases/rules/package-json-registry-only/fixture/bun-malformed/bun.lock");
     assert!(check_bun_registry_resolutions(&bun_bad).is_err());
+    for (check, rel) in [
+        ("bun", "bun-unrecognized-specifier/bun.lock"),
+        ("yarn", "yarn-berry-unrecognized/yarn.lock"),
+        ("yarn", "yarn-classic-unrecognized/yarn.lock"),
+        ("npm", "npm-unrecognized-resolved/package-lock.json"),
+    ] {
+        let content = repo_file(&format!(
+            "test-cases/rules/package-json-registry-only/fixture/{rel}"
+        ));
+        let result = match check {
+            "bun" => check_bun_registry_resolutions(&content),
+            "yarn" => check_yarn_registry_resolutions(&content),
+            _ => check_npm_registry_resolutions(&content, &[], |_| |_| false),
+        };
+        assert!(result.unwrap_err().contains("unrecognized"), "{rel}");
+    }
 
     let bun_ws =
         repo_file("test-cases/rules/forbidden-workspace-closure/bun-transitive-fail/bun.lock");

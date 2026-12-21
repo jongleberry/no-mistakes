@@ -87,7 +87,7 @@ Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an anal
 
 A single leading UTF-8 byte order mark in `package.json` is accepted.
 
-Selected package manifests and explicitly configured lockfiles that cannot be read or parsed produce an `unanalyzable` diagnostic containing the file and error. Repair malformed JSON/YAML or restore read access so dependency policy can be checked. Absent optional inputs are allowed unless explicitly configured.
+Selected package manifests and explicitly configured lockfiles that cannot be read or parsed produce an `unanalyzable` diagnostic containing the file and error. Repair malformed JSON/YAML or restore read access so dependency policy can be checked. A lockfile entry whose package specifier or `resolved` value matches no known form (for example a Bun tuple `["garbage"]`) is also `unanalyzable`, never a clean pass; regenerate the lockfile with the package manager. Absent optional inputs are allowed unless explicitly configured.
 
 `options.unanalyzable` uses the shared analysis policy: `report` (default) emits a finding, `advise` emits an advisory, and `ignore` omits the uncertain result. Definite violations remain findings under every policy. Read/parse failures are file-level diagnostics at line 1; use a file suppression for these failures. File suppressions apply before policy routing; malformed JSON can carry a leading `// no-mistakes-disable-file package-json-registry-only` directive, and YAML supports the corresponding `#` directive. Rule include/exclude and project scope still limit the selected files. A custom rule `message` prefixes these diagnostics.
 

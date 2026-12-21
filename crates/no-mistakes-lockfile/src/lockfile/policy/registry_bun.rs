@@ -37,7 +37,9 @@ pub fn check_bun_registry_resolutions(content: &str) -> Result<Vec<NonRegistryRe
         } else if is_bare_protocol(specifier) {
             (key.clone(), classify_non_registry_specifier(specifier))
         } else {
-            (key.clone(), None)
+            return Err(format!(
+                "has unrecognized package specifier `{specifier}` for `{key}`"
+            ));
         };
         if let Some(reason) = reason {
             findings.push(NonRegistryResolution { package, reason });

@@ -121,6 +121,7 @@ fn resolve_object_creation(
     match kind {
         NpgsqlType::Connection => Some(Binding::Connection),
         NpgsqlType::DataSource => Some(Binding::DataSource),
+        NpgsqlType::Builder => Some(Binding::UnknownPostgres),
         NpgsqlType::Transaction => None,
         NpgsqlType::Command => {
             let mut state = CommandState {

@@ -41,6 +41,7 @@ pub(super) struct CommandState {
 pub(super) enum NpgsqlType {
     Connection,
     DataSource,
+    Builder,
     Command,
     Transaction,
 }
@@ -142,6 +143,7 @@ pub(super) fn annotation_binding(raw: &str, usings: &UsingScope) -> Option<Bindi
     match usings.resolve_type(raw) {
         Some(NpgsqlType::Connection) => Some(Binding::Connection),
         Some(NpgsqlType::DataSource) => Some(Binding::DataSource),
+        Some(NpgsqlType::Builder) => Some(Binding::UnknownPostgres),
         Some(NpgsqlType::Transaction) => Some(Binding::Transaction),
         Some(NpgsqlType::Command) => Some(Binding::UnknownPostgres),
         None => None,
@@ -190,6 +192,7 @@ fn npgsql_type_by_name(name: &str) -> Option<NpgsqlType> {
     match name {
         "NpgsqlConnection" => Some(NpgsqlType::Connection),
         "NpgsqlDataSource" => Some(NpgsqlType::DataSource),
+        "NpgsqlDataSourceBuilder" | "NpgsqlSlimDataSourceBuilder" => Some(NpgsqlType::Builder),
         "NpgsqlCommand" => Some(NpgsqlType::Command),
         "NpgsqlTransaction" => Some(NpgsqlType::Transaction),
         _ => None,

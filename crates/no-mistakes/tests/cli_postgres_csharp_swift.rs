@@ -111,3 +111,59 @@ fn postgres_swift_postgresnio_check_json_snapshot() {
         .collect::<Vec<_>>();
     assert_eq!(factory_lines, [11, 13, 15, 17, 22, 26, 28]);
 }
+
+#[test]
+fn postgres_csharp_npgsql_construction_check_json_snapshot() {
+    let root = rules_path(
+        "postgres-no-offset",
+        "fixture",
+        "csharp-npgsql-construction",
+    );
+    let report = assert_saved_fixture_report(
+        "postgres_csharp_npgsql_construction",
+        &[("npgsql", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let report = &report["npgsql"]["report"];
+    let findings = report["rules"].as_array().unwrap();
+    let mut lines = findings
+        .iter()
+        .map(|finding| finding["line"].as_u64().unwrap())
+        .collect::<Vec<_>>();
+    lines.sort_unstable();
+    assert_eq!(lines, [11, 17, 22, 28, 35]);
+    assert!(findings
+        .iter()
+        .all(|finding| finding["rule"] == "postgres-no-offset"
+            && finding["file"] == "src/DriverConstruction.cs"));
+    assert!(report["advisories"].as_array().unwrap().is_empty());
+}
+
+#[test]
+fn postgres_swift_postgresnio_construction_check_json_snapshot() {
+    let root = rules_path(
+        "postgres-no-offset",
+        "fixture",
+        "swift-postgresnio-construction",
+    );
+    let report = assert_saved_fixture_report(
+        "postgres_swift_postgresnio_construction",
+        &[("postgresnio", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let report = &report["postgresnio"]["report"];
+    let findings = report["rules"].as_array().unwrap();
+    let mut lines = findings
+        .iter()
+        .map(|finding| finding["line"].as_u64().unwrap())
+        .collect::<Vec<_>>();
+    lines.sort_unstable();
+    assert_eq!(lines, [9, 12, 16, 24]);
+    assert!(findings
+        .iter()
+        .all(|finding| finding["rule"] == "postgres-no-offset"
+            && finding["file"] == "Sources/DriverConstruction.swift"));
+    assert!(report["advisories"].as_array().unwrap().is_empty());
+}

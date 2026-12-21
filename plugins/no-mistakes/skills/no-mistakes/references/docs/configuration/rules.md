@@ -1220,20 +1220,23 @@ calls with unproven receivers, connections or transactions follow
 An executor receiver produced only by an unrecognized constructor, method, or
 factory is narrower: it is analyzed when a proven Npgsql type annotation
 establishes the receiver, when its factory or method name is listed in
-`executorFactoryNames`, or when its constructor or annotated type is listed in
-`executorTypeNames`. This keeps unrelated receivers such as a cache or
-search-index factory out of PostgreSQL reports while configured database
-factories remain explicit. Other unproven receivers without factory
-provenance, such as parameters, members, receiverless calls, and aliases of
-those receivers, still follow `unanalyzableSql`. So does an Npgsql lifecycle
+`executorFactoryNames`, or when its constructor, annotated type, or generic
+type argument is listed in `executorTypeNames`. This keeps unrelated receivers
+such as a cache or search-index factory out of PostgreSQL reports while
+configured database factories remain explicit. Other unproven receivers
+without factory provenance, such as parameters, members, receiverless calls,
+and aliases of those receivers, still follow `unanalyzableSql`. So does an Npgsql lifecycle
 method (`OpenConnection`, `CreateCommand`, or `BeginTransaction`, including
 async spellings) on an otherwise unproven receiver; an unrecognized factory in
 that receiver's own provenance still needs configuration. A method chain
 beginning from a proven Npgsql receiver likewise remains unproven instead of
-being narrowed away. On reassignment, the frontend reapplies a tracked declared
-or constructor-inferred type and drops the prior value's command state and
-factory evidence. C# files rejected by the parser appear under incomplete
-analysis alongside findings from the other files.
+being narrowed away. `NpgsqlDataSourceBuilder` and
+`NpgsqlSlimDataSourceBuilder` are driver roots even though `Build()` runtime
+configuration cannot be inspected, so executor chains rooted in them remain
+unresolved under `unanalyzableSql` rather than disappearing. On reassignment,
+the frontend reapplies a tracked declared or constructor-inferred type and
+drops the prior value's command state and factory evidence. C# files rejected
+by the parser appear under incomplete analysis alongside findings from the other files.
 
 ### Swift PostgresNIO executors
 
@@ -1244,8 +1247,8 @@ Configure `importSpecifier: PostgresNIO`, `executorNames` selecting any of
 sources. Use `effort: max` for statement checks with a low-effort mode. The
 Swift frontend follows `import PostgresNIO` (or explicit `PostgresNIO.*`
 imports and qualified types) to prove `PostgresClient` and `PostgresConnection`
-bindings and connection/transaction closures (`withConnection`, `withTransaction`,
-including shorthand `$0`).
+bindings, direct `PostgresClient` executor calls, and connection/transaction
+closures (`withConnection`, `withTransaction`, including shorthand `$0`).
 
 Plain single-line and multiline string literals and `PostgresQuery(unsafeSQL:)`
 literals are analyzed at their SQL source lines. Interpolated or computed SQL and

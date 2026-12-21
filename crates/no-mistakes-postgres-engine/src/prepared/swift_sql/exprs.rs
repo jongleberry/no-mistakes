@@ -146,7 +146,7 @@ pub(super) fn executed_call(
     }
     let binding = target.and_then(|recv| resolve_binding(recv, source, imports, scope));
     let (literal, unproven_receiver_evidence) = match binding {
-        Some(Binding::Connection | Binding::Transaction) => {
+        Some(Binding::Client | Binding::Connection | Binding::Transaction) => {
             (first_sql_argument(call, source, imports, scope), None)
         }
         Some(Binding::Unproven(evidence)) => (None, Some(evidence)),

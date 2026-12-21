@@ -1,7 +1,7 @@
 use super::exprs::resolve_binding;
 use super::literals::extract_literal;
 use super::types::{
-    clean_ident, merge_annotation, Binding, CommandState, NpgsqlType, Scope, UsingScope,
+    clean_ident, merge_annotation, type_tail, Binding, CommandState, NpgsqlType, Scope, UsingScope,
 };
 use crate::EmbeddedSqlReceiverEvidence;
 use tree_sitter::Node;
@@ -14,12 +14,16 @@ pub(super) fn resolve_invocation_binding(
     scope: &Scope,
 ) -> Option<Binding> {
     let function = node.child_by_field_name("function")?;
-    let (method, receiver) = match function.kind() {
-        "member_access_expression" => (
-            clean_ident(source.get(function.child_by_field_name("name")?.byte_range())?),
-            function.child_by_field_name("expression"),
-        ),
-        "identifier" => (clean_ident(source.get(function.byte_range())?), None),
+    let (method, receiver, name_node) = match function.kind() {
+        "member_access_expression" => {
+            let name_node = function.child_by_field_name("name")?;
+            (
+                simple_name(name_node, source)?,
+                function.child_by_field_name("expression"),
+                Some(name_node),
+            )
+        }
+        "identifier" => (clean_ident(source.get(function.byte_range())?), None, None),
         _ => return None,
     };
     if let Some(receiver) = receiver {
@@ -53,8 +57,46 @@ pub(super) fn resolve_invocation_binding(
     if let Some(Binding::Unproven(inner)) = recv_binding {
         evidence.merge(inner);
     }
+    if let Some(name_node) = name_node {
+        insert_generic_type_evidence(name_node, source, &mut evidence);
+    }
     evidence.insert_factory(method);
     merge_annotation(Some(Binding::Unproven(evidence)), declared_type, usings)
+}
+
+fn simple_name<'a>(node: Node<'_>, source: &'a str) -> Option<&'a str> {
+    let identifier = if node.kind() == "generic_name" {
+        node.named_child(0)?
+    } else {
+        node
+    };
+    if identifier.kind() != "identifier" {
+        return None;
+    }
+    Some(clean_ident(source.get(identifier.byte_range())?))
+}
+
+fn insert_generic_type_evidence(
+    name_node: Node<'_>,
+    source: &str,
+    evidence: &mut EmbeddedSqlReceiverEvidence,
+) {
+    if name_node.kind() != "generic_name" {
+        return;
+    }
+    let mut cursor = name_node.walk();
+    let Some(type_args) = name_node
+        .named_children(&mut cursor)
+        .find(|child| child.kind() == "type_argument_list")
+    else {
+        return;
+    };
+    let mut args_cursor = type_args.walk();
+    for arg in type_args.named_children(&mut args_cursor) {
+        if let Some(raw) = source.get(arg.byte_range()) {
+            evidence.insert_type(&type_tail(raw));
+        }
+    }
 }
 
 fn is_npgsql_factory_method(method: &str) -> bool {

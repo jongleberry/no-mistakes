@@ -390,3 +390,54 @@ fn review_type_evidence_chains_and_reassignment() {
     assert_eq!(calls[16].kind, EmbeddedSqlKind::Dynamic);
     assert_eq!(calls[16].unproven_receiver_evidence, None);
 }
+
+#[test]
+fn npgsql_builders_stay_unresolved_and_generic_type_arguments_are_evidence() {
+    let source = r#"
+using Npgsql;
+
+class Construction {
+    async Task Run(string cs, IServiceProvider sp, NpgsqlDataSourceBuilder seed) {
+        var built = new NpgsqlDataSourceBuilder(cs).Build();
+        var builtConnection = built.OpenConnection();
+        var builtCommand = builtConnection.CreateCommand();
+        builtCommand.CommandText = "SELECT 1";
+        builtCommand.ExecuteReader();
+
+        var slim = new NpgsqlSlimDataSourceBuilder(cs).Build();
+        var slimConnection = await slim.OpenConnectionAsync();
+        var slimCommand = slimConnection.CreateCommand();
+        slimCommand.CommandText = "SELECT 2";
+        await slimCommand.ExecuteNonQueryAsync();
+
+        var seeded = seed.Build();
+        var seededConnection = seeded.OpenConnection();
+        var seededCommand = seededConnection.CreateCommand();
+        seededCommand.CommandText = "SELECT 3";
+        seededCommand.ExecuteReader();
+
+        var injected = sp.GetRequiredService<NpgsqlDataSource>();
+        var injectedConnection = injected.OpenConnection();
+        var injectedCommand = injectedConnection.CreateCommand();
+        injectedCommand.CommandText = "SELECT 4";
+        injectedCommand.ExecuteReader();
+    }
+}
+"#;
+    let calls = extract(source).unwrap();
+    assert_eq!(calls.len(), 4);
+    assert!(calls
+        .iter()
+        .all(|call| call.kind == EmbeddedSqlKind::Dynamic));
+    assert_eq!(calls[0].unproven_receiver_evidence, None);
+    assert_eq!(calls[1].unproven_receiver_evidence, None);
+    assert_eq!(calls[2].unproven_receiver_evidence, None);
+    let evidence = calls[3]
+        .unproven_receiver_evidence
+        .as_ref()
+        .expect("generic type argument remains receiver evidence");
+    assert!(evidence.type_names.contains("NpgsqlDataSource"));
+    assert!(evidence.factory_names.contains("GetRequiredService"));
+    assert!(evidence.factory_names.contains("OpenConnection"));
+    assert!(evidence.factory_names.contains("CreateCommand"));
+}

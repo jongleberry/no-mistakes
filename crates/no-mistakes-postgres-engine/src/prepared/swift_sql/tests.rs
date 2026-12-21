@@ -146,7 +146,7 @@ fn retains_unproven_executors() {
         .filter(|call| call.kind == EmbeddedSqlKind::Dynamic)
         .map(|call| call.line)
         .collect();
-    assert_eq!(lines, [4, 5, 6, 7, 9, 13, 14, 15, 16, 16, 18]);
+    assert_eq!(lines, [4, 5, 6, 9, 13, 14, 15, 16, 16, 18]);
 }
 
 #[test]
@@ -262,4 +262,22 @@ fn review_binding_chains_annotations_and_reassignment() {
         .contains("makeReplacementDatabaseClient"));
     assert_eq!(calls[12].kind, EmbeddedSqlKind::Dynamic);
     assert_eq!(calls[12].unproven_receiver_evidence, None);
+}
+
+#[test]
+fn postgres_client_direct_executor_reads_sql() {
+    let source = r#"
+import PostgresNIO
+
+func direct(client: PostgresClient, logger: Logger) async throws {
+    _ = try await client.query("SELECT id FROM accounts OFFSET 10", logger: logger)
+}
+"#;
+    let calls = extract(source).unwrap();
+    assert_eq!(calls.len(), 1);
+    assert_eq!(calls[0].kind, EmbeddedSqlKind::Inline);
+    assert_eq!(
+        calls[0].sql_text.as_deref(),
+        Some("SELECT id FROM accounts OFFSET 10")
+    );
 }

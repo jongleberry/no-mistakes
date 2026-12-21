@@ -1,5 +1,7 @@
+mod batch;
 mod literal;
 mod paginator;
+mod retry;
 pub mod syntax;
 mod unresolved;
 use super::facts::{DynamoFileFacts, DynamoLanguage, DynamoOperationFact, StaticValue};
@@ -75,10 +77,11 @@ pub fn extract(file: &str, source: &str, root: Option<Node<'_>>) -> DynamoFileFa
             op.in_loop = read.loop_range.is_some();
             op.loop_iteration_uncertain = read.loop_range == Some(false);
             for field in children(body) {
-                if let Some((key, value)) = pair(field, source) {
+                if let Some((key, value)) = batch::pair(field, source) {
                     apply(&mut op, key, value, source, aws);
                 }
             }
+            retry::apply(&mut op, invocation, body, function, source, &packages);
             facts.operations.push(op);
         }
     }
@@ -95,16 +98,6 @@ fn input<'a>(node: Node<'a>, source: &str, sdk: &str, method: &str) -> Option<No
         return None;
     }
     composite.child_by_field_name("body")
-}
-
-fn pair<'a, 's>(field: Node<'a>, source: &'s str) -> Option<(&'s str, Node<'a>)> {
-    if field.kind() != "keyed_element" {
-        return None;
-    }
-    Some((
-        text(field.named_child(0)?, source),
-        field.named_child(1)?.named_child(0)?,
-    ))
 }
 
 fn apply(
@@ -127,6 +120,9 @@ fn apply(
     };
     match key {
         "TableName" => op.table = string(),
+        "RequestItems" | "TransactItems" | "Key" | "Item" => {
+            batch::apply(op, key, value, source, aws)
+        }
         "IndexName" => {
             op.index_name_specified = true;
             op.index_name = string();

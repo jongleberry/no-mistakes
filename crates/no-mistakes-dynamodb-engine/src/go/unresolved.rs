@@ -56,12 +56,22 @@ fn candidate<'a>(call: Node<'a>, source: &str) -> Option<(Node<'a>, Node<'a>)> {
     let field = function.child_by_field_name("field")?;
     let first = arg(call, 0)?;
     arg(call, 1)?;
-    if matches!(text(field, source), "Query" | "Scan" | "GetItem")
-        && !matches!(
-            first.kind(),
-            "interpreted_string_literal" | "raw_string_literal" | "unary_expression"
-        )
-    {
+    if matches!(
+        text(field, source),
+        "Query"
+            | "Scan"
+            | "GetItem"
+            | "PutItem"
+            | "UpdateItem"
+            | "DeleteItem"
+            | "BatchWriteItem"
+            | "BatchGetItem"
+            | "TransactWriteItems"
+            | "TransactGetItems"
+    ) && !matches!(
+        first.kind(),
+        "interpreted_string_literal" | "raw_string_literal" | "unary_expression"
+    ) {
         Some((function.child_by_field_name("operand")?, field))
     } else {
         None

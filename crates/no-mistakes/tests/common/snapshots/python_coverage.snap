@@ -112,10 +112,66 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "app.py",
           "line": 18,
+          "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "c.batch_get_item(RequestItems={\"orders\": {\"Keys\": [{\"pk\": {\"S\": \"1\"}}, {\"pk\": {\"S\": \"2\"}}, {\"pk\": {\"S\": \"3\"}}]}})",
+          "target": "discarded-unprocessed-items"
+        },
+        {
+          "file": "app.py",
+          "line": 18,
           "message": "BatchGetItem request contains 3 items, exceeding the DynamoDB limit of 2.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "c.batch_get_item(RequestItems={\"orders\": {\"Keys\": [{\"pk\": {\"S\": \"1\"}}, {\"pk\": {\"S\": \"2\"}}, {\"pk\": {\"S\": \"3\"}}]}})",
           "target": "oversized-batch"
+        },
+        {
+          "file": "app.py",
+          "line": 19,
+          "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "c.batch_get_item(RequestItems={\"orders\": {\"Keys\": [{\"pk\": {\"S\": \"1\"}}, *items_list]}})",
+          "target": "discarded-unprocessed-items"
+        },
+        {
+          "file": "app.py",
+          "line": 20,
+          "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "c.batch_get_item(RequestItems={\"orders\": {\"Keys\": unknown}})",
+          "target": "discarded-unprocessed-items"
+        },
+        {
+          "file": "app.py",
+          "line": 21,
+          "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "c.batch_get_item(RequestItems={\"orders\": unknown})",
+          "target": "discarded-unprocessed-items"
+        },
+        {
+          "file": "app.py",
+          "line": 22,
+          "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "c.batch_get_item(RequestItems=unknown)",
+          "target": "discarded-unprocessed-items"
+        },
+        {
+          "file": "app.py",
+          "line": 23,
+          "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "c.batch_get_item(RequestItems={**extra})",
+          "target": "discarded-unprocessed-items"
+        },
+        {
+          "file": "app.py",
+          "line": 24,
+          "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "r.batch_write_item(RequestItems={\"orders\": ({\"PutRequest\": {}}, {\"PutRequest\": {}}, {\"PutRequest\": {}})})",
+          "target": "discarded-unprocessed-items"
         },
         {
           "file": "app.py",
@@ -124,6 +180,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "dynamodb-access-safety",
           "sourceLine": "r.batch_write_item(RequestItems={\"orders\": ({\"PutRequest\": {}}, {\"PutRequest\": {}}, {\"PutRequest\": {}})})",
           "target": "oversized-batch"
+        },
+        {
+          "file": "app.py",
+          "line": 25,
+          "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "r.batch_write_item(RequestItems={\"orders\": unknown})",
+          "target": "discarded-unprocessed-items"
+        },
+        {
+          "file": "app.py",
+          "line": 26,
+          "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "r.batch_write_item(RequestItems={**extra})",
+          "target": "discarded-unprocessed-items"
+        },
+        {
+          "file": "app.py",
+          "line": 27,
+          "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "r.batch_write_item(RequestItems=unknown)",
+          "target": "discarded-unprocessed-items"
         },
         {
           "file": "app.py",

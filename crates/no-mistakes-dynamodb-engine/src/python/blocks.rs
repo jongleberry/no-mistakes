@@ -1,5 +1,6 @@
 use super::bindings::Scope;
 use super::operations::LoopState;
+use super::retry;
 use super::{assigns, bindings, paginator, Walker};
 use ruff_python_ast::{
     ExceptHandler, StmtClassDef, StmtFor, StmtFunctionDef, StmtIf, StmtMatch, StmtTry, StmtWhile,
@@ -90,7 +91,15 @@ impl Walker<'_> {
         }
         let mut inner = scope.clone();
         bindings::hide_target(&node.target, &mut inner);
+        let prev = self.retry;
+        self.retry = retry::inside(
+            &node.body,
+            retry::bounded(&node.iter, scope),
+            &inner,
+            Some(&node.target),
+        );
         self.in_loop(LoopState::For, |w| w.stmts(&node.body, &mut inner));
+        self.retry = prev;
         self.stmts(&node.orelse, &mut scope.clone());
         assigns::invalidate(&node.body, scope);
         assigns::invalidate(&node.orelse, scope);
@@ -99,7 +108,10 @@ impl Walker<'_> {
     pub(super) fn visit_while(&mut self, node: &StmtWhile, scope: &mut Scope) {
         self.expr(&node.test, scope);
         let mut inner = scope.clone();
+        let prev = self.retry;
+        self.retry = retry::inside(&node.body, false, &inner, None);
         self.in_loop(LoopState::While, |w| w.stmts(&node.body, &mut inner));
+        self.retry = prev;
         self.stmts(&node.orelse, &mut scope.clone());
         assigns::invalidate(&node.body, scope);
         assigns::invalidate(&node.orelse, scope);

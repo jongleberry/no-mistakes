@@ -8,6 +8,8 @@ pub(crate) type Scope = BTreeMap<String, Binding>;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum Binding {
     Boto3Module,
+    TimeModule,
+    BuiltinRange,
     Boto3ClientFn,
     Boto3ResourceFn,
     Boto3SessionCls,
@@ -27,6 +29,9 @@ pub(crate) fn apply_import(import: &StmtImport, scope: &mut Scope) {
             |name| name.as_str(),
         );
         scope.remove(local);
+        if orig == "time" {
+            scope.insert(local.to_owned(), Binding::TimeModule);
+        }
         if orig == "boto3" || orig == "boto3.session" {
             scope.insert(local.to_owned(), Binding::Boto3Module);
         }

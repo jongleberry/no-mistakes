@@ -443,3 +443,14 @@ fn python_coverage_check_json_snapshot() {
         &[("python-coverage", root, config)],
     );
 }
+
+#[test]
+fn native_retry_check_json_snapshot() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/dynamodb-access-safety/fixture/native-retry");
+    let config = root.join(".no-mistakes.yml");
+    crate::check_json_snapshot::assert_saved_fixture(
+        "native_retry",
+        &[("native-retry", root, config)],
+    );
+}

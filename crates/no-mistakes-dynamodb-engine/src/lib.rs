@@ -5,6 +5,7 @@ pub(crate) mod control_flow_shared;
 pub mod evaluate;
 pub mod facts;
 mod flow_index;
+mod native_retry;
 pub mod go;
 pub mod key_condition;
 pub mod python;

@@ -5,6 +5,7 @@ mod blocks;
 mod exprs;
 mod operations;
 mod paginator;
+mod retry;
 pub mod syntax;
 
 use crate::facts::{DynamoFileFacts, DynamoLanguage, DynamoPaginationState};
@@ -34,8 +35,12 @@ pub fn extract(file: &str, source: &str, module: Option<&ModModule>) -> DynamoFi
         facts: &mut facts,
         handled_paginates: HashSet::new(),
         loop_state: LoopState::None,
+        retry: None,
     };
-    walker.stmts(&module.body, &mut Scope::new());
+    walker.stmts(
+        &module.body,
+        &mut Scope::from([("range".to_owned(), Binding::BuiltinRange)]),
+    );
     facts.unresolved_send_lines.sort_unstable();
     facts.unresolved_send_lines.dedup();
     facts
@@ -47,12 +52,18 @@ pub(super) struct Walker<'a> {
     pub(super) facts: &'a mut DynamoFileFacts,
     pub(super) handled_paginates: HashSet<u32>,
     pub(super) loop_state: LoopState,
+    retry: Option<retry::Proof>,
 }
 
 impl Walker<'_> {
     pub(super) fn stmts(&mut self, body: &[Stmt], scope: &mut Scope) {
-        for stmt in body {
+        for (index, stmt) in body.iter().enumerate() {
+            let prev = self.retry;
+            if self.loop_state == LoopState::None {
+                self.retry = retry::outside(&body[index..]);
+            }
             self.stmt(stmt, scope);
+            self.retry = prev;
         }
     }
 

@@ -14,6 +14,13 @@ pagination checks. Proven `Key("...")` expressions are evaluated against the
 configured schema. Dynamic `**kwargs` calls, dynamic `get_paginator` names, and
 untraced receivers using DynamoDB keyword arguments are reported as unanalyzable.
 
+Go SDK v2 writes, batches and transactions use inline request literals.
+Both Go and Python distinguish resending an entire batch from passing only
+`UnprocessedKeys` (get) or `UnprocessedItems` (write) into the next request.
+For example, a counted loop that replaces the request with the returned subset
+and sleeps before retrying avoids the warning. A branch that can continue
+before the delay prevents that proof.
+
 ## Why and when
 
 Unbounded scans, unconstrained queries, dropped continuation tokens, discarded

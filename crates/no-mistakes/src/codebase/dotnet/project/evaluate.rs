@@ -57,9 +57,13 @@ mod tests {
     use crate::codebase::dotnet::tests::fixture;
     use std::path::Path;
 
+    fn app_project() -> std::path::PathBuf {
+        crate::config::resolve(&fixture(), Path::new("dotnet-clients/src/App/App.csproj"))
+    }
+
     #[test]
     fn msbuild_evaluation_reports_start_status_and_parse_failures() {
-        let project_path = fixture().join("dotnet-clients/src/App/App.csproj");
+        let project_path = app_project();
         let start_error = evaluate_project_with_program(
             &project_path,
             "app",
@@ -92,7 +96,7 @@ mod tests {
 
     #[test]
     fn msbuild_command_uses_the_configured_project_directory() {
-        let project_path = fixture().join("dotnet-clients/src/App/App.csproj");
+        let project_path = app_project();
         let command = msbuild_command(&project_path, "dotnet");
 
         assert_eq!(command.get_current_dir(), project_path.parent());

@@ -4,7 +4,8 @@ use super::*;
 use std::collections::BTreeSet;
 
 mod central_packages;
-mod project;
+#[path = "project_tests.rs"]
+mod project_tests;
 mod project_static_tests;
 
 fn fixture() -> PathBuf {

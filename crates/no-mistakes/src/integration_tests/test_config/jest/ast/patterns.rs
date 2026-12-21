@@ -17,6 +17,7 @@ pub(super) fn apply(
     let mut pending = vec![(value, key != "testRegex")];
     let mut arrays = BTreeSet::new();
     let mut values = Vec::new();
+    let mut has_dynamic = false;
     while let Some((expr, require_array)) = pending.pop() {
         let resolved = unwrap_ts_wrappers(shared::expression_value(expr, bindings));
         let line = line_number(source, expr.span().start) as u32;
@@ -30,6 +31,7 @@ pub(super) fn apply(
                 } else if let Some(item) = item.as_expression() {
                     pending.push((item, false));
                 } else {
+                    has_dynamic = true;
                     record_unresolved_jest_config(path, line);
                 }
             }
@@ -45,11 +47,15 @@ pub(super) fn apply(
         if let Some(text) = text {
             values.push(text);
         } else {
+            has_dynamic = true;
             record_unresolved_jest_config(path, line);
         }
     }
     match key {
-        "testMatch" => options.test_match = Some(values),
+        "testMatch" => {
+            options.test_match = Some(values);
+            options.test_match_has_dynamic = has_dynamic;
+        }
         "testRegex" => options.test_regex = Some(values),
         _ => options.test_path_ignore_patterns = Some(values),
     }

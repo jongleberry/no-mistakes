@@ -1,0 +1,8 @@
+{
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "@env/*": ["packages/gamma/env/*"]
+    }
+  }
+}

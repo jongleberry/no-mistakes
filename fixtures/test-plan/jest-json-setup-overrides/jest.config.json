@@ -1,0 +1,19 @@
+{
+  "setupFiles": ["<rootDir>/root-only-setup.js"],
+  "globalSetup": "<rootDir>/root-global.js",
+  "projects": [
+    {
+      "displayName": "one",
+      "roots": ["<rootDir>/packages/one"],
+      "setupFiles": ["<rootDir>/packages/one/stale-setup.js"],
+      "setupFiles": ["<rootDir>/packages/one/active-setup.js"]
+    },
+    {
+      "displayName": "two",
+      "roots": ["<rootDir>/packages/two"],
+      "setupFiles": ["<rootDir>/packages/two/stale-setup.js"],
+      "setupFiles": [],
+      "globalSetup": "<rootDir>/packages/two/two-global.js"
+    }
+  ]
+}

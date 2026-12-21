@@ -1,0 +1,8 @@
+version: 2
+rules:
+  - rule: test-no-skips
+    scope: repository
+    include:
+      - tests/orbit.rs
+      - tests/cycle.rs
+      - tests/aliases.rs

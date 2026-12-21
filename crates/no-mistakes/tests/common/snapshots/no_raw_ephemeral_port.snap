@@ -14,6 +14,38 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "allow_oauth_loopback": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "allow_oauth_loopback_counter": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/test-listener.ts",
+          "line": 4,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "server.listen(0);"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "bun_binding_fail": {
     "exitCode": 1,
     "report": {
@@ -605,6 +637,43 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice",
           "rule": "no-raw-ephemeral-port",
           "sourceLine": "UdpSocket::bind(\"127.0.0.1:0\");"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "native_cutoff": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Cut.cs",
+          "line": 1,
+          "message": "cannot check socket binds completely; fix invalid source syntax",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "var socket = new TcpListener",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Cut.swift",
+          "line": 1,
+          "message": "cannot check socket binds completely; fix invalid source syntax",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "func start() { let server = bootstrap.bind",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "cut.rs",
+          "line": 1,
+          "message": "cannot check socket binds completely; fix invalid source syntax",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "fn start() { let socket = TcpListener::bind",
+          "target": "unanalyzable"
         }
       ],
       "warnings": []

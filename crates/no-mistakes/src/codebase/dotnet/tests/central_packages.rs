@@ -130,3 +130,116 @@ fn dotnet_msbuild_imports_follow_non_ancestor_and_differently_named_chains() {
     assert!(dependents_for("shared/unused.props").is_empty());
     assert!(dependents_for("apps/Unrelated/Sdk.props").is_empty());
 }
+
+#[test]
+fn get_path_of_file_above_honors_start_directory_argument() {
+    let current = PathBuf::from("/repo/apps/team/WebApp/Directory.Packages.props");
+    let wrong_parent = PathBuf::from("/repo/apps/team/versions.props");
+    let wrong_grandparent = PathBuf::from("/repo/apps/versions.props");
+    let shared_target = PathBuf::from("/repo/shared/versions.props");
+    let two_up = PathBuf::from("/repo/apps/multi.props");
+    let one_up = PathBuf::from("/repo/apps/team/multi.props");
+    let files = BTreeSet::from([
+        current.clone(),
+        wrong_parent.clone(),
+        wrong_grandparent.clone(),
+        shared_target.clone(),
+        two_up.clone(),
+        one_up.clone(),
+    ]);
+    let visible_files = visible(&files);
+    let ancestors = BTreeSet::new();
+
+    for expr in [
+        r#"<Import Project="$([MSBuild]::GetPathOfFileAbove('versions.props', '$(MSBuildThisFileDirectory)../../../shared'))" />"#,
+        r#"<Import Project='$([MSBuild]::GetPathOfFileAbove("versions.props", "$(MSBuildThisFileDirectory)/../../../shared"))' />"#,
+        r#"<Import Project='$([msbuild]::getpathoffileabove("versions.props", "$(msbuildthisfiledirectory)..\..\..\shared"))' />"#,
+    ] {
+        assert_eq!(
+            central_package_imports(&current, expr, &visible_files, &ancestors),
+            vec![shared_target.clone()],
+            "{expr}"
+        );
+    }
+
+    assert_eq!(
+        central_package_imports(
+            &current,
+            r#"<Import Project="$([MSBuild]::GetPathOfFileAbove('multi.props', '$(MSBuildThisFileDirectory)../..'))" />"#,
+            &visible_files,
+            &ancestors,
+        ),
+        vec![two_up]
+    );
+
+    assert_eq!(
+        central_package_imports(
+            &current,
+            r#"<Import Project="$([MSBuild]::GetPathOfFileAbove(versions.props, ../../../shared))" />"#,
+            &visible_files,
+            &ancestors,
+        ),
+        vec![shared_target]
+    );
+
+    for invalid in [
+        r#"<Import Project="$([MSBuild]::GetPathOfFileAbove('versions.props', '$(UnknownDir)/shared'))" />"#,
+        r#"<Import Project="$([MSBuild]::GetPathOfFileAbove('versions.props', '$(MSBuildThisFileDirectory)..', 'extra'))" />"#,
+        r#"<Import Project="$([MSBuild]::GetPathOfFileAbove('$(DynamicName)', '$(MSBuildThisFileDirectory)..'))" />"#,
+        r#"<Import Project="$([MSBuild]::GetPathOfFileAbove('versions.props', '$(MSBuildThisFileDirectory)..')" />"#,
+        r#"<Import Project="$([MSBuild]::GetPathOfFileAbove('versions.props', ''))" />"#,
+        r#"<Import Project="$([MSBuild]::GetPathOfFileAbove('versions.props', '$(MSBuildThisFileDirectory)sub($(Var))'))" />"#,
+        r#"<Import Project="$([MSBuild]::GetPathOfFileAbove('versions.props', a(b))" />"#,
+    ] {
+        assert!(
+            central_package_imports(&current, invalid, &visible_files, &ancestors).is_empty(),
+            "expected empty for {invalid}"
+        );
+    }
+}
+
+#[test]
+fn dotnet_get_path_above_fixture_resolves_multi_level_and_sibling_roots() {
+    use crate::codebase::dependencies::{collect_and_filter_entries, Direction, TraverseArgs};
+    use clap::Parser;
+
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/codebase-analysis/dotnet-get-path-above/fixture"),
+    );
+    let dependents_for = |target: &str| -> BTreeSet<String> {
+        let args =
+            TraverseArgs::try_parse_from(["dependents", "--root", root.to_str().unwrap(), target])
+                .expect("valid traverse args");
+        let mut timings = crate::codebase::timing::PhaseTimings::start();
+        let result = collect_and_filter_entries(&args, Direction::Dependents, &root, &mut timings)
+            .expect("dependents traversal should succeed");
+        result
+            .file_paths()
+            .map(|p| {
+                no_mistakes_invocation::RepoPath::slash_os_display(
+                    p.strip_prefix(&root).unwrap_or(p),
+                )
+            })
+            .collect()
+    };
+
+    assert_eq!(
+        dependents_for("shared/versions.props"),
+        BTreeSet::from([
+            "apps/team/WebApp/Directory.Packages.props".to_string(),
+            "apps/team/WebApp/Program.cs".to_string(),
+            "apps/team/WebApp/WebApp.csproj".to_string(),
+        ])
+    );
+    assert!(dependents_for("apps/versions.props").is_empty());
+    assert_eq!(
+        dependents_for("apps/multi.props"),
+        BTreeSet::from([
+            "apps/team/ApiApp/ApiApp.csproj".to_string(),
+            "apps/team/ApiApp/Directory.Packages.props".to_string(),
+            "apps/team/ApiApp/Program.cs".to_string(),
+        ])
+    );
+    assert!(dependents_for("apps/team/multi.props").is_empty());
+}

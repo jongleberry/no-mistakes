@@ -20,7 +20,7 @@ mod rust_use;
 #[path = "rust_use_tests.rs"]
 mod rust_use_tests;
 use crate::codebase::dependencies::graph::rust_test_facts::{
-    ordinary_links, ordinary_workspace, OrdinaryWorkspace,
+    ordinary_links, ordinary_workspace, ExternalPaths, OrdinaryWorkspace,
 };
 use crate::codebase::ts_source::SourceStore;
 #[path = "rust_links_fallback.rs"]
@@ -31,7 +31,7 @@ use fallback_links::{rust_imports, rust_mod_names};
 use rayon::prelude::*;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
-use workspace_edges::{apply_workspace_facts, resolve_file_location, ExternalPath};
+use workspace_edges::{apply_workspace_facts, resolve_file_location};
 
 pub(crate) fn extract_rust_routes_from_file(
     parsed: &syn::File,
@@ -92,7 +92,7 @@ fn parse_rust_file(
     packages: &[String],
     workspace: &OrdinaryWorkspace,
     sources: &SourceStore,
-) -> Option<(LangFileFacts, Vec<ExternalPath>)> {
+) -> Option<(LangFileFacts, ExternalPaths)> {
     let source = sources.read_path(path).ok()?;
     let loc = resolve_file_location(root, path, roots, packages, workspace);
     let (package, package_root, src_root, module) =
@@ -151,7 +151,7 @@ fn parse_rust_file(
             (
                 rust_imports(&text, module.as_deref()),
                 rust_mod_names(&text, path, src_root.as_deref()),
-                Vec::new(),
+                ExternalPaths::default(),
             )
         }
     };

@@ -18,7 +18,7 @@ impl QueryScopes {
             .map(|frame| {
                 frame
                     .cte_inputs
-                    .get(&(query as *const Query as usize))
+                    .get(&(std::ptr::from_ref::<Query>(query) as usize))
                     .unwrap_or(&frame.visible)
                     .clone()
             })
@@ -40,7 +40,10 @@ impl QueryScopes {
                 } else {
                     inherited.iter().chain(&own[..index]).cloned().collect()
                 };
-                cte_inputs.insert(cte.query.as_ref() as *const Query as usize, scope);
+                cte_inputs.insert(
+                    std::ptr::from_ref::<Query>(cte.query.as_ref()) as usize,
+                    scope,
+                );
             }
         }
         self.0.push(Frame {

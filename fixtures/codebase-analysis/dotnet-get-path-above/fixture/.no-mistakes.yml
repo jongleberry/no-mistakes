@@ -1,0 +1,9 @@
+tests:
+  dotnet:
+    projects:
+      webapp:
+        project: apps/team/WebApp/WebApp.csproj
+      apiapp:
+        project: apps/team/ApiApp/ApiApp.csproj
+      dynamicapp:
+        project: apps/team/DynamicApp/DynamicApp.csproj

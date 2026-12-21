@@ -69,3 +69,19 @@ fn native_kafka_support_projects_csharp_and_swift_edges() {
     ]);
     assert_eq!(edges, expected);
 }
+
+#[test]
+fn csharp_kafka_scoped_receivers_reject_cross_method_false_edges() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/csharp-kafka-scoped-receivers/fixture");
+    let edges = run_json(&root, &["queues", "edges"]);
+    let expected = serde_json::json!([
+        {"from": "RealProducer.cs", "to": "orders#orders:orders.confirmed", "kind": "queue-enqueue"},
+        {"from": "RealProducer.cs", "to": "orders#orders:orders.shipped", "kind": "queue-enqueue"},
+        {"from": "ScopedProducers.cs", "to": "orders#orders:orders.created", "kind": "queue-enqueue"},
+        {"from": "orders#orders:orders.confirmed", "to": "RealConsumer.cs", "kind": "queue-worker"},
+        {"from": "orders#orders:orders.created", "to": "ScopedConsumers.cs", "kind": "queue-worker"},
+        {"from": "orders#orders:orders.shipped", "to": "RealConsumer.cs", "kind": "queue-worker"}
+    ]);
+    assert_eq!(edges, expected);
+}

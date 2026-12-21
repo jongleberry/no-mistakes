@@ -1,4 +1,4 @@
-use super::{OriginNode, CallableId, fx_set, OriginKind};
+use super::{fx_set, CallableId, OriginKind, OriginNode};
 
 /// Select acquisition frames lazily, retaining shared caller branches intact.
 pub(super) fn frames<'a>(
@@ -11,7 +11,7 @@ pub(super) fn frames<'a>(
     let mut frames = Vec::new();
     let mut unmatched = false;
     while let Some(node) = pending.pop() {
-        if !visited.insert(node as *const OriginNode as usize) {
+        if !visited.insert(std::ptr::from_ref::<OriginNode>(node) as usize) {
             continue;
         }
         match &node.kind {

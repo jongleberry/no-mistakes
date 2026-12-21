@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <SharedProps>first.props</SharedProps>
+    <SearchStart>..</SearchStart>
+  </PropertyGroup>
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('$(SharedProps)', '$(MSBuildThisFileDirectory)$(SearchStart)'))" />
+  <PropertyGroup>
+    <SharedProps>second.props</SharedProps>
+    <SearchStart>.</SearchStart>
+  </PropertyGroup>
+</Project>

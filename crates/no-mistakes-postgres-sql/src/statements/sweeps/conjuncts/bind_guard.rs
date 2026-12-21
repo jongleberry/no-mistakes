@@ -17,7 +17,9 @@ pub(super) fn is_bind_guard(expr: &Expr, recovered_placeholder_positions: &[(u32
             if let Expr::CompoundFieldAccess { access_chain, .. } = expr {
                 self.field_labels
                     .extend(access_chain.iter().filter_map(|access| match access {
-                        AccessExpr::Dot(field @ Expr::Identifier(_)) => Some(field as *const Expr),
+                        AccessExpr::Dot(field @ Expr::Identifier(_)) => {
+                            Some(std::ptr::from_ref::<Expr>(field))
+                        }
                         _ => None,
                     }));
             }
@@ -26,7 +28,10 @@ pub(super) fn is_bind_guard(expr: &Expr, recovered_placeholder_positions: &[(u32
                     self.bind = true;
                 }
                 Expr::QualifiedWildcard(..) => self.row_dependent = true,
-                Expr::Identifier(_) if self.field_labels.contains(&(expr as *const Expr)) => {}
+                Expr::Identifier(_)
+                    if self
+                        .field_labels
+                        .contains(&std::ptr::from_ref::<Expr>(expr)) => {}
                 Expr::Identifier(ident)
                     if is_recovered_placeholder(ident, self.recovered_placeholder_positions) =>
                 {

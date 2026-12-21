@@ -25,7 +25,7 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         program,
         plan.query_chunk_proofs,
         needs_semantic,
-        build_queue_semantic,
+        build_queue_semantic || (needs_semantic && (plan.trpc_calls || plan.trpc_router)),
         parse_error.is_none() && context.json_key_uses.is_some(),
     );
     let semantic = semantic.or(additional_semantic.as_ref());

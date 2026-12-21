@@ -1,0 +1,15 @@
+tests:
+  go:
+    modules: [app]
+    build:
+      goos: linux
+      goarch: amd64
+      tags: [ink, windows, arm64]
+rules:
+  - rule: test-correspondence
+    scope: repository
+    include: ["app/**"]
+    options:
+      language: go
+      testDirectories: [tests]
+      checks: [location]

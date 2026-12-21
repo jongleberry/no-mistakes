@@ -1,4 +1,4 @@
-use super::{receiver_reads, OriginNode, fx_set, OriginKind, receiver_owned_contexts};
+use super::{fx_set, receiver_owned_contexts, receiver_reads, OriginKind, OriginNode};
 use receiver_reads::{ReadId, ReceiverReads};
 
 /// Expand captured caller paths into links in the same walk-local arena.
@@ -12,7 +12,11 @@ pub(super) fn reads<'a>(
     let mut visited = fx_set();
     let mut reads = Vec::new();
     while let Some((node, read, acquiring)) = pending.pop() {
-        if !visited.insert((node as *const OriginNode as usize, read, acquiring)) {
+        if !visited.insert((
+            std::ptr::from_ref::<OriginNode>(node) as usize,
+            read,
+            acquiring,
+        )) {
             continue;
         }
         match &node.kind {

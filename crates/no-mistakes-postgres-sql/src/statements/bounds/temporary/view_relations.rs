@@ -31,7 +31,8 @@ impl Visitor for Relations {
             ..
         } = factor
         {
-            self.table_functions.insert(name as *const ObjectName);
+            self.table_functions
+                .insert(std::ptr::from_ref::<ObjectName>(name));
         }
         ControlFlow::Continue(())
     }
@@ -42,7 +43,7 @@ impl Visitor for Relations {
             if let Some(index) = parent
                 .queries
                 .iter()
-                .position(|candidate| std::ptr::eq(*candidate, query as *const Query))
+                .position(|candidate| std::ptr::eq(*candidate, std::ptr::from_ref::<Query>(query)))
             {
                 restore_parent_visible = Some(parent.visible);
                 // Recursive WITH allows forward aliases; nonrecursive WITH sees
@@ -63,7 +64,7 @@ impl Visitor for Relations {
         let queries = ctes
             .into_iter()
             .flatten()
-            .map(|cte| cte.query.as_ref() as *const Query)
+            .map(|cte| std::ptr::from_ref::<Query>(cte.query.as_ref()))
             .collect();
         self.ctes.push(CteScope {
             visible: aliases.len(),
@@ -91,7 +92,7 @@ impl Visitor for Relations {
     fn pre_visit_relation(&mut self, relation: &ObjectName) -> ControlFlow<Self::Break> {
         if self
             .table_functions
-            .contains(&(relation as *const ObjectName))
+            .contains(&std::ptr::from_ref::<ObjectName>(relation))
         {
             return ControlFlow::Continue(());
         }

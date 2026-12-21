@@ -312,6 +312,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "tests/orders.test.ts",
           "import": "execSync",
+          "line": 100,
+          "message": "Cannot determine which command `execSync` launches, so a configured repository analyzer may run. Pass a literal executable or a local const command array.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "execSync(parts.join(\" \"));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "tests/orders.test.ts",
+          "import": "execSync",
           "line": 114,
           "message": "live repository scan: `execSync` runs `widget-audit check` after `cd widgets`, and a test root reaches it. `analyzers` names that command. Fix: run it in static CI, or remove that directory change so the owned `cwd` stays the scan root.",
           "rule": "test-no-live-repository-scan",
@@ -362,6 +371,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "test-no-live-repository-scan",
           "sourceLine": "execSync(\"cd /repo && widget-audit check\", { cwd: root });",
           "target": "analyzer subprocess"
+        },
+        {
+          "file": "tests/orders.test.ts",
+          "import": "execSync",
+          "line": 42,
+          "message": "Cannot determine which command `execSync` launches, so a configured repository analyzer may run. Pass a literal executable or a local const command array.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "execSync(\"cd fixtures/$DIR && widget-audit check\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "tests/orders.test.ts",
+          "import": "execSync",
+          "line": 43,
+          "message": "Cannot determine which command `execSync` launches, so a configured repository analyzer may run. Pass a literal executable or a local const command array.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "execSync(\"cd fixtures/`item` && widget-audit check\");",
+          "target": "unanalyzable"
         },
         {
           "file": "tests/orders.test.ts",

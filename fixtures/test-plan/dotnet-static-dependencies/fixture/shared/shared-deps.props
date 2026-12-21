@@ -1,0 +1,6 @@
+<Project>
+  <ItemGroup>
+    <PackageReference Include="From.SharedProps" Version="1.0.0" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)Core/Core.csproj" />
+  </ItemGroup>
+</Project>

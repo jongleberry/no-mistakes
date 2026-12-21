@@ -1,4 +1,6 @@
 use super::compile_patterns;
+mod dependencies;
+mod imports;
 mod membership;
 mod prefix;
 mod properties;
@@ -13,6 +15,10 @@ pub(super) struct Metadata {
     pub(super) error: Option<String>,
     pub(super) unresolved_includes: BTreeSet<String>,
     pub(super) skipped_imports: BTreeSet<String>,
+    pub(super) package_references: BTreeSet<String>,
+    pub(super) project_references: BTreeSet<PathBuf>,
+    pub(super) unresolved_package_references: BTreeSet<String>,
+    pub(super) unresolved_project_references: BTreeSet<String>,
 }
 use crate::codebase::ts_source::SourceStore;
 use roxmltree::{Document, Node};
@@ -44,18 +50,32 @@ fn attribute<'a>(item: Node<'a, '_>, name: &str) -> Option<&'a str> {
         .map(|attr| attr.value())
 }
 
-pub(super) fn apply(
+#[derive(Clone)]
+enum ResolvedImport {
+    File(PathBuf),
+    Skipped { path: PathBuf, reason: &'static str },
+    OptionalMissing,
+}
+
+pub(super) struct Inventory<'a> {
+    pub(super) files: &'a [PathBuf],
+    pub(super) set: &'a crate::fx::FxHashSet<&'a Path>,
+}
+
+pub(super) fn apply<'a>(
     xml: &str,
-    directory: &Path,
-    inventory: &[PathBuf],
-    sources: Option<&SourceStore>,
-    files: &mut BTreeSet<PathBuf>,
-    metadata: &mut Metadata,
+    project_path: &Path,
+    directory: &'a Path,
+    inventory: Inventory<'a>,
+    sources: Option<&'a SourceStore>,
+    files: &'a mut BTreeSet<PathBuf>,
+    metadata: &'a mut Metadata,
 ) {
     let mut items = Items {
         metadata,
         directory,
-        inventory,
+        inventory: inventory.files,
+        inventory_set: inventory.set,
         sources,
         defaults: std::mem::take(files),
         files,
@@ -63,8 +83,12 @@ pub(super) fn apply(
         properties: BTreeMap::new(),
         import_switches: Vec::new(),
         import_switch_at: 0,
+        import_targets: Vec::new(),
+        import_target_at: 0,
         props: Some(true),
         targets: Some(true),
+        packages: Some(true),
+        manage_central_versions: None,
         defaults_unproven: false,
         compile_operations: 0,
         setting_operations: 0,
@@ -101,26 +125,22 @@ pub(super) fn apply(
     if implicit {
         items.sdk_props(incomplete, Phase::Properties);
     }
-    items.walk(&project, directory, incomplete, Phase::Properties);
+    items.walk(
+        &project,
+        project_path,
+        directory,
+        incomplete,
+        Phase::Properties,
+    );
     if implicit {
-        items.inherited(
-            "Directory.Build.targets",
-            items.targets,
-            incomplete,
-            Phase::Properties,
-        );
+        items.sdk_targets(incomplete, Phase::Properties);
     }
     if implicit {
         items.sdk_props(incomplete, Phase::Items);
     }
-    items.walk(&project, directory, incomplete, Phase::Items);
+    items.walk(&project, project_path, directory, incomplete, Phase::Items);
     if implicit {
-        items.inherited(
-            "Directory.Build.targets",
-            items.targets,
-            incomplete,
-            Phase::Items,
-        );
+        items.sdk_targets(incomplete, Phase::Items);
     }
     // An explicit SDK import never calls sdk_props, so defaults stay here.
     items.files.append(&mut items.defaults);
@@ -130,6 +150,7 @@ struct Items<'a> {
     metadata: &'a mut Metadata,
     directory: &'a Path,
     inventory: &'a [PathBuf],
+    inventory_set: &'a crate::fx::FxHashSet<&'a Path>,
     sources: Option<&'a SourceStore>,
     files: &'a mut BTreeSet<PathBuf>,
     defaults: BTreeSet<PathBuf>,
@@ -137,64 +158,14 @@ struct Items<'a> {
     properties: BTreeMap<String, String>,
     import_switches: Vec<Option<bool>>,
     import_switch_at: usize,
+    import_targets: Vec<ResolvedImport>,
+    import_target_at: usize,
     // Unknown switches allow inherited additions but cannot prove removals.
     props: Option<bool>,
     targets: Option<bool>,
+    packages: Option<bool>,
+    manage_central_versions: Option<bool>,
     defaults_unproven: bool,
     compile_operations: usize,
     setting_operations: usize,
-}
-
-impl Items<'_> {
-    fn sdk_props(&mut self, uncertainty: u8, phase: Phase) {
-        // SDK defaults are added after Directory.Build.props, before project items.
-        self.inherited("Directory.Build.props", self.props, uncertainty, phase);
-        if phase != Phase::Items {
-            return;
-        }
-        if uncertainty == 0 && !self.defaults_unproven {
-            for path in &self.defaults {
-                self.metadata.widened.remove(path);
-                self.metadata.speculative.remove(path);
-            }
-        }
-        self.files.append(&mut self.defaults);
-    }
-
-    fn inherited(&mut self, name: &str, enabled: Option<bool>, uncertainty: u8, phase: Phase) {
-        // The item pass replays the switch from the property pass. A later
-        // assignment must not skip an import that already happened.
-        let enabled = if phase == Phase::Properties {
-            self.import_switches.push(enabled);
-            enabled
-        } else {
-            let recorded = self.import_switches.get(self.import_switch_at).copied();
-            self.import_switch_at += 1;
-            recorded.unwrap_or(enabled)
-        };
-        if enabled == Some(false) {
-            return;
-        }
-        if let Some(path) = self
-            .directory
-            .ancestors()
-            .map(|dir| dir.join(name))
-            .find(|p| self.inventory.contains(p))
-        {
-            let uncertain = if enabled.is_none() {
-                uncertainty | CONDITIONAL
-            } else {
-                uncertainty
-            };
-            self.import(path, uncertain, phase);
-        }
-    }
-
-    fn fallback(&mut self) {
-        self.props = None;
-        self.targets = None;
-        self.defaults_unproven = true;
-        // A later import may add an earlier removal back into Compile.
-        self.possible_widened(super::default_compile_files(self.inventory, self.directory));
-    }
 }

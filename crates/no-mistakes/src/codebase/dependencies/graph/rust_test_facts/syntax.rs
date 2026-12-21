@@ -62,6 +62,7 @@ pub(super) struct ScopedPath {
     pub(super) import: Option<bool>,
 }
 
+#[derive(Clone)]
 pub(super) struct Module {
     pub(super) scope: Vec<String>,
     pub(super) name: String,

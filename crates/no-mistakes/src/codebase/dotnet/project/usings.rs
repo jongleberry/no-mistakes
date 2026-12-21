@@ -2,7 +2,20 @@ use super::super::project_items::item_values;
 use std::collections::BTreeSet;
 
 pub(super) fn evaluated_usings(items: Option<&serde_json::Value>) -> BTreeSet<String> {
-    item_values(items, "Using")
+    trimmed_identities(items, "Using").collect()
+}
+
+pub(super) fn evaluated_package_references(items: Option<&serde_json::Value>) -> BTreeSet<String> {
+    trimmed_identities(items, "PackageReference")
+        .chain(trimmed_identities(items, "GlobalPackageReference"))
+        .collect()
+}
+
+fn trimmed_identities<'a>(
+    items: Option<&'a serde_json::Value>,
+    item_name: &str,
+) -> impl Iterator<Item = String> + 'a {
+    item_values(items, item_name)
         .into_iter()
         .filter_map(|value| {
             value
@@ -13,7 +26,6 @@ pub(super) fn evaluated_usings(items: Option<&serde_json::Value>) -> BTreeSet<St
                 .filter(|name| !name.is_empty())
                 .map(str::to_string)
         })
-        .collect()
 }
 
 pub(super) fn apply_import_flags(

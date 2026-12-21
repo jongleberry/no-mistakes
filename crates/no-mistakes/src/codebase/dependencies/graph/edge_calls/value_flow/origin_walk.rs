@@ -1,4 +1,7 @@
-use super::{ValueFlowResolution, CallableId, member_projection, OriginNode, receiver_reads, fx_set, OriginKind, receiver_contexts};
+use super::{
+    fx_set, member_projection, receiver_contexts, receiver_reads, CallableId, OriginKind,
+    OriginNode, ValueFlowResolution,
+};
 
 impl ValueFlowResolution<'_, '_> {
     pub(super) fn origins_invalidated(
@@ -49,7 +52,7 @@ impl ValueFlowResolution<'_, '_> {
                 continue;
             }
             if !visited.insert((
-                node as *const OriginNode as usize,
+                std::ptr::from_ref::<OriginNode>(node) as usize,
                 projection.clone(),
                 read,
                 receivers,

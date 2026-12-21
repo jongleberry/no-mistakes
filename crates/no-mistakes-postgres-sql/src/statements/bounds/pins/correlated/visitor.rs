@@ -13,7 +13,7 @@ impl Visitor for Scan {
             split_selects: matches!(&*query.body, SetExpr::SetOperation { .. }),
             enclosing: self
                 .derived_scopes
-                .remove(&(query as *const Query as usize)),
+                .remove(&(std::ptr::from_ref::<Query>(query) as usize)),
             ..Frame::default()
         };
         for name in output_names(query, self.positions.as_deref()) {
@@ -84,7 +84,7 @@ impl Visitor for Scan {
                 Scope::default()
             };
             self.derived_scopes
-                .insert(&**subquery as *const Query as usize, scope);
+                .insert(std::ptr::from_ref::<Query>(&**subquery) as usize, scope);
         }
         if let TableFactor::NestedJoin {
             table_with_joins, ..

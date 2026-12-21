@@ -316,24 +316,28 @@ fn reference_imports_visit_each_input_once_across_colliding_declarations() {
     for name in ["plant", "water", "gather"] {
         assert_eq!(facts.declarations[name].len(), 2);
     }
+    // Distinct kinds isolate references from explicit import edges.
     super::IMPORT_VISITS.set(0);
     let mut edges = Vec::new();
     super::emit_lang_edges(
         &facts,
-        EdgeKind::RustUse,
+        EdgeKind::RustMod,
         EdgeKind::RustUse,
         &mut edges,
         &PathInterner::new(),
         None,
     );
     assert_eq!(super::IMPORT_VISITS.get(), budget);
-    let reaches = |name: &str| {
-        edges.iter().any(|(from, to, _)| {
-            from.as_file()
-                .is_some_and(|path| path.ends_with("caller.rs"))
-                && to.as_file().is_some_and(|path| path.ends_with(name))
-        })
+    let reference_count = |name: &str| {
+        edges
+            .iter()
+            .filter(|(from, to, kind)| {
+                *kind == EdgeKind::RustUse
+                    && from.as_file().is_some_and(|path| path.ends_with("caller.rs"))
+                    && to.as_file().is_some_and(|path| path.ends_with(name))
+            })
+            .count()
     };
-    assert!(reaches("grove.rs"));
-    assert!(!reaches("meadow.rs"));
+    assert_eq!(reference_count("grove.rs"), 1);
+    assert_eq!(reference_count("meadow.rs"), 0);
 }

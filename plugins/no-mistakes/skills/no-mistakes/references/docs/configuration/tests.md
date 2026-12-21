@@ -250,12 +250,17 @@ the standalone CLI exits 1 when warnings remain.
 
 ## Jest
 
-`tests.jest.configs` lists explicit Jest config files for `tests plan jest`.
-Empty lists disable discovery; `no-mistakes` does not scan for `jest.config.*`
-at the repo root. Static `testMatch` string/array literals become include
-globs. Static `testRegex` literals match visible files into the same include
-list. When neither matcher is present, the shared Vitest/Jest test globs
-apply. Jest does not copy Vitest `setupFiles` / `globalSetup` edges.
+`tests.jest.configs` lists explicit Jest config files (including `package.json`
+with a `"jest"` object) for `tests plan jest`. Empty lists disable discovery;
+`no-mistakes` does not scan for `jest.config.*` at the repo root. Static
+`projects`, `rootDir`, `roots`, `testMatch`, `testRegex`, and full-path regex
+`testPathIgnorePatterns` determine per-project test ownership; `setupFiles`,
+`setupFilesAfterEnv`, `globalSetup`, `globalTeardown`, `moduleNameMapper`, and
+`testTimeout` are scoped to each project. When neither `testMatch` nor
+`testRegex` is present, the shared Vitest/Jest test globs apply within each
+project's `roots`. Dynamic or unresolved Jest setup declarations emit warnings
+and trigger conservative project-bounded fallback. Jest does not copy Vitest
+`setupFiles` / `globalSetup` edges.
 
 ```yaml
 tests:

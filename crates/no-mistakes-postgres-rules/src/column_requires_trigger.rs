@@ -3,6 +3,10 @@ use anyhow::{bail, Result};
 use no_mistakes_postgres_engine::{AllowEntry, AllowList, TriggerEvent, TriggerTiming};
 use serde::Deserialize;
 
+use sqlparser::ast::Expr;
+use std::collections::BTreeMap;
+
+mod predicate;
 mod scan;
 
 pub use scan::evaluate;
@@ -26,6 +30,7 @@ pub struct RequirementOptions {
     pub timing: Option<String>,
     pub events: Option<Vec<String>>,
     pub for_each_row: Option<bool>,
+    pub when_by_table: BTreeMap<String, String>,
     pub allow_column_list: Option<bool>,
 }
 
@@ -41,6 +46,7 @@ pub(crate) struct Requirement {
     pub(crate) timing: TriggerTiming,
     pub(crate) events: Vec<TriggerEvent>,
     pub(crate) for_each_row: bool,
+    when_by_table: BTreeMap<String, Expr>,
     pub(crate) allow_column_list: bool,
 }
 
@@ -69,7 +75,14 @@ fn compile_requirement(requirement: &RequirementOptions) -> Result<Requirement> 
     if for_each_row && events.contains(&TriggerEvent::Truncate) {
         bail!("{RULE_ID} option forEachRow: truncate triggers are FOR EACH STATEMENT");
     }
+    let mut when_by_table = BTreeMap::new();
+    for (table, sql) in &requirement.when_by_table {
+        let expr = predicate::parse(sql)
+            .map_err(|error| anyhow::anyhow!("{RULE_ID} option whenByTable.{table}: {error}"))?;
+        when_by_table.insert(table.clone(), expr);
+    }
     Ok(Requirement {
+        when_by_table,
         column: requirement.column.clone(),
         function: normalize_function_name(&requirement.function),
         timing: parse_timing(requirement.timing.as_deref().unwrap_or("before"))?,

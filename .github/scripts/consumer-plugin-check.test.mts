@@ -361,8 +361,11 @@ test("consumer diagnostics bound each section and retain the full report on fail
   const steps = workflow.jobs.check.steps;
   const check = steps.find((step) => step.name === "Run no-mistakes check");
   const upload = steps.find((step) => step.name === "Upload consumer check reports");
+  assert.notEqual(check["continue-on-error"], true);
   assert.match(upload.if, /always\(\)/);
+  assert.equal(upload["continue-on-error"], true);
   assert.equal(upload.with.path, "reports/*.json");
+  assert.equal(upload.with["if-no-files-found"], "warn");
   const root = path.join(import.meta.dirname, "fixtures/consumer-check");
   const cwd = mkdtempSync(path.join(os.tmpdir(), "consumer-report-"));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));

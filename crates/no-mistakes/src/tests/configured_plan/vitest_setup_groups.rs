@@ -60,13 +60,18 @@ impl<'a> VitestSetupFallback<'a> {
     }
 
     pub(super) fn into_lockfile_diagnostics(self, used: &HashSet<String>) -> Vec<Warning> {
-        if self.checked_dependency_group || self.inputs.framework != TestFramework::Vitest {
+        if self.checked_dependency_group
+            || !matches!(
+                self.inputs.framework,
+                TestFramework::Vitest | TestFramework::Jest
+            )
+        {
             return self.diagnostics;
         }
-        super::vitest_setup_fallback::selection(
+        super::vitest_setup_fallback::selection_for_framework(
+            self.inputs.framework,
             self.inputs.root,
-            self.inputs.changed_files,
-            self.inputs.deleted_files,
+            (self.inputs.changed_files, self.inputs.deleted_files),
             self.inputs.projects,
             self.inputs.discovered,
             used,

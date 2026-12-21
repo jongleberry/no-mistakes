@@ -4920,13 +4920,6 @@
             "file": "react-nullish-assertions.ts",
             "line": 75,
             "message": "Could not resolve whether this value is a ReactNode. Use a static ReactNode import."
-          },
-          {
-            "code": "eslint(no-unused-private-class-members)",
-            "column": 17,
-            "file": "react-nullish-assertions.ts",
-            "line": 86,
-            "message": "'node' is defined but never used."
           }
         ],
         "name": "react-nullish-assertions.ts",

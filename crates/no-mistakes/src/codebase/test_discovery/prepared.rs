@@ -5,6 +5,7 @@ pub struct PreparedTestProjects {
     pub(crate) plain_vitest_json: bool,
     pub unresolved_playwright_projects:
         Vec<crate::codebase::playwright_hooks::UnresolvedPlaywrightProject>,
+    pub jest_gaps: BTreeMap<PathBuf, u32>,
     pub unresolved_vitest_projects: Vec<(PathBuf, u32)>,
     root: PathBuf,
     reserved_playwright: Option<Vec<ConfigProject>>,
@@ -119,7 +120,7 @@ fn prepare_projects(
         playwright,
     };
     let mut reserved_playwright = None;
-    let ((projects, unresolved_playwright_projects, unresolved_vitest_projects, plain_vitest_json), helper_facts) =
+    let ((projects, unresolved_playwright_projects, unresolved_vitest_projects, jest_gaps, plain_vitest_json), helper_facts) =
         runner_configs.with_request_cache(collect_graph_facts.then_some(runner_fact_plan), || {
             let projects = preparation_plan
                 .runners()
@@ -168,6 +169,7 @@ fn prepare_projects(
                 projects,
                 crate::integration_tests::runner_config::take_unresolved_projects(),
                 crate::integration_tests::runner_config::take_unresolved_vitest_projects(),
+                crate::integration_tests::runner_config::take_jest_gaps(),
                 plain_json,
             )
         });
@@ -175,6 +177,7 @@ fn prepare_projects(
         plain_vitest_json,
         unresolved_playwright_projects,
         unresolved_vitest_projects,
+        jest_gaps,
         reserved_playwright,
         root: root.to_path_buf(),
         projects,

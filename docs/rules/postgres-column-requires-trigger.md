@@ -22,8 +22,12 @@ replayed schema.
 - `BEFORE INSERT OR UPDATE` satisfies `events: [update]`. A schema qualifier on
   the function is ignored. Periods inside a quoted identifier stay part of the
   name. The function body is not checked.
-- A trigger with a `WHEN` clause does not count as coverage. `TRUNCATE` is only
-  valid with `forEachRow: false`.
+- Triggers must be unconditional by default. A requirement can specify an
+  exact `WHEN` expression per table in `whenByTable`. For example, if
+  `items` requires `OLD.label IS DISTINCT FROM NEW.label`, a trigger with
+  that predicate passes. Changing `label` to `flag` or dropping the clause
+  fails. Other tables still need unconditional triggers.
+- `TRUNCATE` is only valid with `forEachRow: false`.
 
 Findings use the object ref `table:<name>`.
 

@@ -1439,3 +1439,12 @@ test("swift query reports expose structured warnings", () => {
     /export function swiftTestTargets\([\s\S]*?Promise<WithInvocationResult<SwiftTestTargetsReport>>;/,
   );
 });
+
+test("setup edge details preserve Jest declaration names", () => {
+  const declarations = readFileSync(join(packageRoot, "test-impact-types.d.ts"), "utf8");
+  assert.ok(
+    declarations.includes(
+      'field: "setupFiles" | "setupFilesAfterEnv" | "globalSetup" | "globalTeardown";',
+    ),
+  );
+});

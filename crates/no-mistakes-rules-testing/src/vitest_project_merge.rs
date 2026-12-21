@@ -1,4 +1,12 @@
 //! Explicit project overrides preserve runner-owned warnings, setup and deadlines.
+
+/// A compiled-ready Jest `moduleNameMapper` entry scoped to one project.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ModuleNameMapping {
+    pub pattern: String,
+    pub replacements: Vec<String>,
+}
+
 #[derive(Debug, Clone)]
 pub struct ConfigProject<W, S, D, P> {
     pub config: Option<String>,
@@ -18,11 +26,12 @@ pub struct ConfigProject<W, S, D, P> {
     pub directory_fallback: Option<Box<P>>,
     /// Static runner matcher uncertainty retained for every consumer of this project.
     pub matcher_warnings: Vec<W>,
-    /// Vitest setup modules statically declared for this effective project.
-    /// Other runners always leave this empty.
+    /// Setup modules statically declared for this effective project.
     pub vitest_setup: Vec<S>,
     pub vitest_concurrent: bool,
     pub declared_deadlines: D,
+    /// Project-scoped Jest `moduleNameMapper` rules with `<rootDir>` expanded.
+    pub module_name_mapper: Vec<ModuleNameMapping>,
 }
 
 #[cfg(test)]

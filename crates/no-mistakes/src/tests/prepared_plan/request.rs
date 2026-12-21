@@ -14,11 +14,9 @@ impl PreparedTestPlanRequest {
     pub(crate) fn prepare(args: &PlanArgs) -> Result<Self> {
         PreparedTestPlanInputs::prepare(args)?.finish()
     }
-
     pub(crate) fn args(&self) -> &PlanArgs {
         &self.args
     }
-
     pub(crate) fn dotnet_facts(&self) -> Option<&no_mistakes::codebase::dotnet::DotnetFactMap> {
         self.prepared_test_projects.dotnet_facts()
     }
@@ -40,7 +38,6 @@ impl PreparedTestPlanRequest {
     pub(crate) fn root_visible_paths(&self) -> &[PathBuf] {
         &self.root_visible_paths
     }
-
     pub(crate) fn changed_file_inventory(&self) -> Vec<String> {
         let mut files: Vec<String> = self
             .collected
@@ -52,18 +49,15 @@ impl PreparedTestPlanRequest {
         files.dedup();
         files
     }
-
     pub(crate) fn config_path(&self) -> Option<&Path> {
         self.config_path.as_deref()
     }
-
     pub(crate) fn plan_inventory(&self) -> PlanInventory {
         if let Some(Ok(prepared)) = self.graph.get() {
             return prepared.inventory.clone();
         }
         self.seed_inventory.inventory.clone()
     }
-
     pub(crate) fn inventory_warnings(&self) -> &[Warning] {
         &self.seed_inventory.warnings
     }
@@ -137,13 +131,13 @@ impl PreparedTestPlanRequest {
         deleted: impl IntoIterator<Item = PathBuf>,
     ) -> Result<BTreeMap<PathBuf, BTreeSet<PathBuf>>> {
         let prepared = self.prepared_graph()?;
-        let deleted: BTreeSet<_> = deleted
-            .into_iter()
-            .map(|path| normalize_path(&path))
-            .collect();
+        let deleted = deleted.into_iter().map(|p| normalize_path(&p)).collect();
         let resolver =
             ScopedImportResolver::from_visible(&self.tsconfig_catalog, &prepared.graph_files);
-        let mut importers: BTreeMap<PathBuf, BTreeSet<PathBuf>> = BTreeMap::new();
+        let mut importers = BTreeMap::new();
+        prepared
+            .graph
+            .deleted_jest_importers(&deleted, &mut importers);
         for (importer, imports) in prepared.graph.local_import_resolutions() {
             resolver.visit_candidates_before_targets(
                 importer,
@@ -187,13 +181,18 @@ impl PreparedTestPlanRequest {
         self.prepared_test_projects
             .prepared_projects(TestRunner::Playwright)
     }
-    /// Parsed Vitest project metadata from the request's single runner-config
-    /// pass. Callers use this for conservative setup diagnostics and must not
-    /// reparse configuration when Vitest was not requested.
-    pub(crate) fn vitest_projects(
+    pub(crate) fn setup_projects(
         &self,
+        framework: crate::tests::TestFramework,
     ) -> Option<&[no_mistakes::integration_tests::types::ConfigProject]> {
-        self.prepared_test_projects
-            .prepared_projects(TestRunner::Vitest)
+        match framework {
+            crate::tests::TestFramework::Vitest => self
+                .prepared_test_projects
+                .prepared_projects(TestRunner::Vitest),
+            crate::tests::TestFramework::Jest => self
+                .prepared_test_projects
+                .prepared_projects(TestRunner::Jest),
+            _ => None,
+        }
     }
 }

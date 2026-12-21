@@ -112,6 +112,7 @@ fn from_packages(
                             matcher_warnings: Vec::new(),
                             vitest_concurrent: false,
                             vitest_setup: Vec::new(),
+                            module_name_mapper: Vec::new(),
                         };
                         (target, project)
                     })
@@ -133,6 +134,7 @@ fn from_packages(
                 matcher_warnings: Vec::new(),
                 vitest_concurrent: false,
                 vitest_setup: Vec::new(),
+                module_name_mapper: Vec::new(),
             });
         } else {
             projects.extend(package_projects);
@@ -193,6 +195,7 @@ fn configured_swift_project(
         matcher_warnings: Vec::new(),
         vitest_concurrent: false,
         vitest_setup: Vec::new(),
+        module_name_mapper: Vec::new(),
     })
 }
 

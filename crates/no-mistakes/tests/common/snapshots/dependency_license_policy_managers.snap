@@ -84,6 +84,96 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "cyclonedx_mixed_unknown_fail": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "bom.json",
+          "line": 1,
+          "message": "bom.json:1: package `mixed-blank-name@1.1.0` has unknown or blank license `<empty>`; map it in `licenseAliases` or add a reasoned entry in `exceptions`.",
+          "rule": "dependency-license-policy",
+          "sourceLine": "{",
+          "target": "mixed-blank-name"
+        },
+        {
+          "file": "bom.json",
+          "line": 1,
+          "message": "bom.json:1: package `mixed-denied-and-empty@1.2.0` has unknown or blank license `<empty>`; map it in `licenseAliases` or add a reasoned entry in `exceptions`.",
+          "rule": "dependency-license-policy",
+          "sourceLine": "{",
+          "target": "mixed-denied-and-empty"
+        },
+        {
+          "file": "bom.json",
+          "line": 1,
+          "message": "bom.json:1: package `mixed-denied-and-empty@1.2.0` uses denied license expression `GPL-3.0-only` (denied: GPL-3.0-only); replace the dependency or add a reasoned entry in `exceptions`.",
+          "rule": "dependency-license-policy",
+          "sourceLine": "{",
+          "target": "mixed-denied-and-empty"
+        },
+        {
+          "file": "bom.json",
+          "line": 1,
+          "message": "bom.json:1: package `mixed-empty-obj@1.0.0` has unknown or blank license `<empty>`; map it in `licenseAliases` or add a reasoned entry in `exceptions`.",
+          "rule": "dependency-license-policy",
+          "sourceLine": "{",
+          "target": "mixed-empty-obj"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "dependency-license-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "cyclonedx_nested_fail": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "bom.json",
+          "line": 1,
+          "message": "bom.json:1: package `@acme/nested-gpl@1.2.0` uses denied license expression `GPL-3.0-only` (denied: GPL-3.0-only); replace the dependency or add a reasoned entry in `exceptions`.",
+          "rule": "dependency-license-policy",
+          "sourceLine": "{",
+          "target": "@acme/nested-gpl"
+        },
+        {
+          "file": "bom.json",
+          "line": 1,
+          "message": "bom.json:1: package `deep-missing-license@0.1.0` has unknown or blank license `<empty>`; map it in `licenseAliases` or add a reasoned entry in `exceptions`.",
+          "rule": "dependency-license-policy",
+          "sourceLine": "{",
+          "target": "deep-missing-license"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "dependency-license-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "cyclonedx_pass": {
     "exitCode": 0,
     "report": {
@@ -173,6 +263,43 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "dependency-license-policy",
           "sourceLine": "[",
           "target": "null-license"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "dependency-license-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "npm_query_mixed_unknown_fail": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "licenses.json",
+          "line": 1,
+          "message": "licenses.json:1: package `legacy-empty-list@1.1.0` has unknown or blank license `<empty>`; map it in `licenseAliases` or add a reasoned entry in `exceptions`.",
+          "rule": "dependency-license-policy",
+          "sourceLine": "[",
+          "target": "legacy-empty-list"
+        },
+        {
+          "file": "licenses.json",
+          "line": 1,
+          "message": "licenses.json:1: package `legacy-mixed-unknown@1.0.0` has unknown or blank license `<empty>`; map it in `licenseAliases` or add a reasoned entry in `exceptions`.",
+          "rule": "dependency-license-policy",
+          "sourceLine": "[",
+          "target": "legacy-mixed-unknown"
         }
       ],
       "skills": [

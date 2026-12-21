@@ -73,6 +73,42 @@ fn classifies_registry_and_non_registry_specifiers() {
         None
     );
     assert_eq!(
+        classify_non_registry_specifier("https://registry.npmjs.org/@acme/pkg/-/pkg-1.0.0.tgz"),
+        None
+    );
+    assert_eq!(
+        classify_non_registry_specifier(
+            "https://registry.example.com/api/npm/npm-virtual/@acme/pkg/-/@acme/pkg-1.0.0.tgz"
+        ),
+        None
+    );
+    assert_eq!(
+        classify_non_registry_specifier(
+            "https://registry.example.com/api/npm/npm-virtual/%40acme/pkg/-/%40acme/pkg-1.0.0.tgz"
+        ),
+        None
+    );
+    assert_eq!(
+        classify_non_registry_specifier(
+            "https://gitlab.example.com/acme/repo/-/releases/v1.0.0.tgz"
+        ),
+        Some("tarball")
+    );
+    assert_eq!(
+        classify_non_registry_specifier(
+            "https://registry.example.com/@acme/pkg/-/@acme/sub/pkg-1.0.0.tgz"
+        ),
+        Some("tarball")
+    );
+    assert_eq!(
+        classify_non_registry_specifier("https://registry.example.com/pkg/-/not-a-tarball.zip"),
+        Some("tarball")
+    );
+    assert_eq!(
+        classify_non_registry_specifier("https://registry.example.com/@acme/pkg/-/@/pkg-1.0.0.tgz"),
+        Some("tarball")
+    );
+    assert_eq!(
         classify_non_registry_specifier("https://npm.pkg.github.com/download/@acme/pkg/1.0.0/abc"),
         None
     );
@@ -125,6 +161,13 @@ fn npm_registry_and_importer_adapters_parse_saved_fixtures() {
     })
     .unwrap();
     assert!(findings.is_empty(), "{findings:?}");
+
+    let scoped_pass = repo_file(
+        "test-cases/rules/package-json-registry-only/fixture/npm-scoped-registry-pass/package-lock.json",
+    );
+    let scoped_findings =
+        check_npm_registry_resolutions(&scoped_pass, &[], |_| |_| false).unwrap();
+    assert!(scoped_findings.is_empty(), "{scoped_findings:?}");
 
     let fail =
         repo_file("test-cases/rules/package-json-registry-only/fixture/npm-fail/package-lock.json");

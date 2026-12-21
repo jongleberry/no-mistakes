@@ -1,4 +1,4 @@
-use super::{parse_jsonc_body, RawEntry};
+use super::{combine_license_parts, parse_jsonc_body, RawEntry};
 use serde_json::Value;
 
 pub(super) fn parse(source: &str, rel: &str) -> Result<Vec<RawEntry>, (usize, String)> {
@@ -42,37 +42,38 @@ pub(super) fn parse(source: &str, rel: &str) -> Result<Vec<RawEntry>, (usize, St
             .filter(|v| !v.is_empty())
             .map(|v| vec![v.to_owned()])
             .unwrap_or_default();
-        let raw_license = extract_license(obj);
-        entries.push(RawEntry {
-            name: name.to_owned(),
-            versions,
-            raw_license,
-        });
+        for raw_license in extract_licenses(obj) {
+            entries.push(RawEntry {
+                name: name.to_owned(),
+                versions: versions.clone(),
+                raw_license,
+            });
+        }
     }
     Ok(entries)
 }
 
-fn extract_license(obj: &serde_json::Map<String, Value>) -> String {
+fn extract_licenses(obj: &serde_json::Map<String, Value>) -> Vec<String> {
     if let Some(license) = obj.get("license") {
         let extracted = license_value(license);
         if !extracted.is_empty() {
-            return extracted;
+            return vec![extracted];
         }
     }
     if let Some(licenses) = obj.get("licenses").and_then(Value::as_array) {
-        let parts: Vec<String> = licenses
-            .iter()
-            .map(license_value)
-            .filter(|s| !s.is_empty())
-            .collect();
-        if parts.len() == 1 {
-            return parts[0].clone();
+        let mut parts = Vec::with_capacity(licenses.len());
+        let mut has_unrecognized = false;
+        for item in licenses {
+            let extracted = license_value(item);
+            if extracted.is_empty() {
+                has_unrecognized = true;
+            } else {
+                parts.push(extracted);
+            }
         }
-        if !parts.is_empty() {
-            return parts.join(" OR ");
-        }
+        return combine_license_parts(parts, " OR ", has_unrecognized);
     }
-    String::new()
+    vec![String::new()]
 }
 
 fn license_value(value: &Value) -> String {

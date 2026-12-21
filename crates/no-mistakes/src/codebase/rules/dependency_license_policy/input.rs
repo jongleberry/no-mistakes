@@ -99,6 +99,23 @@ pub(super) fn parse_jsonc_body(
     }
 }
 
+pub(super) fn combine_license_parts(
+    mut parts: Vec<String>,
+    joiner: &str,
+    has_unrecognized: bool,
+) -> Vec<String> {
+    let mut results = Vec::new();
+    if parts.len() == 1 {
+        results.push(parts.remove(0));
+    } else if parts.len() > 1 {
+        results.push(parts.join(joiner));
+    }
+    if has_unrecognized || results.is_empty() {
+        results.push(String::new());
+    }
+    results
+}
+
 fn merge_entries(entries: Vec<RawEntry>) -> Vec<PackageLicense> {
     let mut merged: BTreeMap<(String, String), BTreeSet<String>> = BTreeMap::new();
     for entry in entries {

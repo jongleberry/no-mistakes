@@ -52,8 +52,8 @@ fn classify_non_registry_http_url(raw: &str) -> Option<&'static str> {
     {
         return Some("git");
     }
-    if let Some((_, tail)) = path.split_once("/-/") {
-        if !tail.contains('/') && tail.ends_with(".tgz") {
+    if let Some((prefix, tail)) = path.split_once("/-/") {
+        if !prefix.is_empty() && is_registry_tarball_tail(tail) {
             return None;
         }
     }
@@ -65,6 +65,20 @@ fn classify_non_registry_http_url(raw: &str) -> Option<&'static str> {
         return None;
     }
     Some("tarball")
+}
+
+fn is_registry_tarball_tail(tail: &str) -> bool {
+    let Some(stem) = tail.strip_suffix(".tgz") else {
+        return false;
+    };
+    match stem.split_once('/') {
+        None => !stem.is_empty(),
+        Some((scope, file)) => {
+            let is_scope = scope.strip_prefix('@').is_some_and(|s| !s.is_empty())
+                || scope.strip_prefix("%40").is_some_and(|s| !s.is_empty());
+            is_scope && !file.is_empty() && !file.contains('/')
+        }
+    }
 }
 
 fn is_git_scheme(lower: &str) -> bool {

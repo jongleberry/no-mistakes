@@ -14,12 +14,15 @@ fn npm_query_rejects_malformed_inputs_and_handles_single_legacy_license() {
     assert!(npm_query::parse("[1]", "l.json").is_err());
     assert!(npm_query::parse("[{}]", "l.json").is_err());
     let parsed = npm_query::parse(
-        r#"[{"name":"one","licenses":[{"type":"MIT"}]},{"name":"two","license":42}]"#,
+        r#"[{"name":"one","licenses":[{"type":"MIT"}]},{"name":"two","license":42},{"name":"mixed","licenses":[{"type":"MIT"},{}]},{"name":"empty","licenses":[]}]"#,
         "l.json",
     )
     .unwrap();
     assert_eq!(parsed[0].raw_license, "MIT");
     assert_eq!(parsed[1].raw_license, "");
+    assert_eq!(parsed[2].raw_license, "MIT");
+    assert_eq!(parsed[3].raw_license, "");
+    assert_eq!(parsed[4].raw_license, "");
 }
 
 #[test]
@@ -57,6 +60,8 @@ fn cyclonedx_validates_bom_schema_and_license_entries() {
         r#"{"bomFormat":"CycloneDX","components":[{}]}"#,
         r#"{"bomFormat":"CycloneDX","components":[{"name":"a","licenses":"bad"}]}"#,
         r#"{"bomFormat":"CycloneDX","components":[{"name":"a","licenses":[1]}]}"#,
+        r#"{"bomFormat":"CycloneDX","components":[{"name":"a","components":"bad"}]}"#,
+        r#"{"bomFormat":"CycloneDX","components":[{"name":"a","components":[1]}]}"#,
     ] {
         assert!(cyclonedx::parse(bad).is_err(), "{bad}");
     }
@@ -66,4 +71,22 @@ fn cyclonedx_validates_bom_schema_and_license_entries() {
     .unwrap();
     assert_eq!(ok.len(), 1);
     assert_eq!(ok[0].raw_license, "");
+
+    let nested = cyclonedx::parse(
+        r#"{"bomFormat":"CycloneDX","components":[{"name":"parent","licenses":[{"license":{"id":"MIT"}},{}],"components":[{"name":"child","licenses":[{"license":{"id":"MIT"}},{"license":{"id":"Apache-2.0"}},{}]}]}]}"#,
+    )
+    .unwrap();
+    let summary: Vec<(&str, &str)> = nested
+        .iter()
+        .map(|e| (e.name.as_str(), e.raw_license.as_str()))
+        .collect();
+    assert_eq!(
+        summary,
+        vec![
+            ("parent", "MIT"),
+            ("parent", ""),
+            ("child", "MIT AND Apache-2.0"),
+            ("child", ""),
+        ]
+    );
 }

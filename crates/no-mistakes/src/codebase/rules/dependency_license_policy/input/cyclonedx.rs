@@ -1,5 +1,5 @@
-use super::{parse_jsonc_body, RawEntry};
-use serde_json::Value;
+use super::{combine_license_parts, parse_jsonc_body, RawEntry};
+use serde_json::{Map, Value};
 
 pub(super) fn parse(source: &str) -> Result<Vec<RawEntry>, (usize, String)> {
     let value = parse_jsonc_body(source, "could not parse CycloneDX JSON").map_err(|(line, msg)| {
@@ -27,35 +27,28 @@ pub(super) fn parse(source: &str) -> Result<Vec<RawEntry>, (usize, String)> {
         ));
     };
     let mut entries = Vec::with_capacity(components.len());
+    collect_components(components, "", &mut entries)?;
+    Ok(entries)
+}
+
+fn collect_components(
+    components: &[Value],
+    prefix: &str,
+    entries: &mut Vec<RawEntry>,
+) -> Result<(), (usize, String)> {
     for (index, comp_val) in components.iter().enumerate() {
+        let path = if prefix.is_empty() {
+            index.to_string()
+        } else {
+            format!("{prefix}.{index}")
+        };
         let Some(comp) = comp_val.as_object() else {
             return Err((
                 1,
-                format!("could not parse CycloneDX JSON (component {index} must be an object)."),
+                format!("could not parse CycloneDX JSON (component {path} must be an object)."),
             ));
         };
-        let Some(raw_name) = comp
-            .get("name")
-            .and_then(Value::as_str)
-            .map(str::trim)
-            .filter(|s| !s.is_empty())
-        else {
-            return Err((
-                1,
-                format!("could not parse CycloneDX JSON (component {index} is missing a non-empty `name`)."),
-            ));
-        };
-        let name = match comp
-            .get("group")
-            .and_then(Value::as_str)
-            .map(str::trim)
-            .filter(|g| !g.is_empty())
-        {
-            Some(group) if !raw_name.starts_with(&format!("{group}/")) => {
-                format!("{group}/{raw_name}")
-            }
-            _ => raw_name.to_owned(),
-        };
+        let name = parse_component_name(comp, &path)?;
         let versions = comp
             .get("version")
             .and_then(Value::as_str)
@@ -63,61 +56,102 @@ pub(super) fn parse(source: &str) -> Result<Vec<RawEntry>, (usize, String)> {
             .filter(|v| !v.is_empty())
             .map(|v| vec![v.to_owned()])
             .unwrap_or_default();
-        let raw_license = extract_licenses(index, comp.get("licenses"))?;
-        entries.push(RawEntry {
-            name,
-            versions,
-            raw_license,
-        });
+        for raw_license in extract_licenses(&path, comp.get("licenses"))? {
+            entries.push(RawEntry {
+                name: name.clone(),
+                versions: versions.clone(),
+                raw_license,
+            });
+        }
+        if let Some(nested_val) = comp.get("components") {
+            let Some(nested) = nested_val.as_array() else {
+                return Err((
+                    1,
+                    format!(
+                        "could not parse CycloneDX JSON (component {path} `components` must be an array)."
+                    ),
+                ));
+            };
+            collect_components(nested, &path, entries)?;
+        }
     }
-    Ok(entries)
+    Ok(())
 }
 
-fn extract_licenses(index: usize, value: Option<&Value>) -> Result<String, (usize, String)> {
+fn parse_component_name(comp: &Map<String, Value>, path: &str) -> Result<String, (usize, String)> {
+    let Some(raw_name) = comp
+        .get("name")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    else {
+        return Err((
+            1,
+            format!(
+                "could not parse CycloneDX JSON (component {path} is missing a non-empty `name`)."
+            ),
+        ));
+    };
+    let name = match comp
+        .get("group")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|g| !g.is_empty())
+    {
+        Some(group) if !raw_name.starts_with(&format!("{group}/")) => {
+            format!("{group}/{raw_name}")
+        }
+        _ => raw_name.to_owned(),
+    };
+    Ok(name)
+}
+
+fn extract_licenses(path: &str, value: Option<&Value>) -> Result<Vec<String>, (usize, String)> {
     let Some(value) = value else {
-        return Ok(String::new());
+        return Ok(vec![String::new()]);
     };
     let Some(items) = value.as_array() else {
         return Err((
             1,
-            format!("could not parse CycloneDX JSON (component {index} `licenses` must be an array)."),
+            format!("could not parse CycloneDX JSON (component {path} `licenses` must be an array)."),
         ));
     };
     if items.is_empty() {
-        return Ok(String::new());
+        return Ok(vec![String::new()]);
     }
     let mut parts = Vec::with_capacity(items.len());
+    let mut has_unrecognized = false;
     for item in items {
         let Some(obj) = item.as_object() else {
             return Err((
                 1,
-                format!("could not parse CycloneDX JSON (component {index} has non-object license entry)."),
+                format!("could not parse CycloneDX JSON (component {path} has non-object license entry)."),
             ));
         };
-        let entry = obj
-            .get("expression")
-            .and_then(Value::as_str)
-            .or_else(|| {
-                obj.get("license")
-                    .and_then(Value::as_object)
-                    .and_then(|lic| {
-                        lic.get("id")
-                            .and_then(Value::as_str)
-                            .or_else(|| lic.get("name").and_then(Value::as_str))
-                    })
-            })
-            .map(str::trim)
-            .unwrap_or("");
-        if !entry.is_empty() {
+        let entry = extract_license_entry(obj);
+        if entry.is_empty() {
+            has_unrecognized = true;
+        } else {
             parts.push(entry.to_owned());
         }
     }
-    if parts.is_empty() {
-        Ok(String::new())
-    } else if parts.len() == 1 {
-        Ok(parts.remove(0))
-    } else {
-        // Fail closed when multiple separate license entries are listed without an expression.
-        Ok(parts.join(" AND "))
-    }
+    // Fail closed when multiple separate license entries are listed without an expression,
+    // and report any blank or unrecognized entry alongside recognized ones.
+    Ok(combine_license_parts(parts, " AND ", has_unrecognized))
+}
+
+fn extract_license_entry(obj: &Map<String, Value>) -> &str {
+    obj.get("expression")
+        .and_then(Value::as_str)
+        .or_else(|| {
+            obj.get("license")
+                .and_then(Value::as_object)
+                .and_then(|lic| {
+                    lic.get("id")
+                        .and_then(Value::as_str)
+                        .or_else(|| lic.get("name").and_then(Value::as_str))
+                })
+        })
+        .map(str::trim)
+        .unwrap_or("")
 }

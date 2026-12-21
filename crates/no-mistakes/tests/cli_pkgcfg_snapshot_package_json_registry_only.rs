@@ -186,6 +186,11 @@ fn package_json_registry_only_managers_json_matches_snapshot() {
         "package_json_registry_only_managers",
         &[
             ("npm_pass", fixture("npm-pass"), npm.clone()),
+            (
+                "npm_scoped_registry_pass",
+                fixture("npm-scoped-registry-pass"),
+                npm.clone(),
+            ),
             ("npm_fail", fixture("npm-fail"), npm.clone()),
             ("npm_v1_fail", fixture("npm-v1-fail"), npm.clone()),
             ("npm_malformed", fixture("npm-malformed"), npm.clone()),

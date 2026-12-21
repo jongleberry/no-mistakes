@@ -68,6 +68,11 @@ fn dependency_license_policy_managers_check_json_snapshot() {
             (
                 "npm_query_fail",
                 rules_path(RULE, "fixture", "npm-query-fail"),
+                npm.clone(),
+            ),
+            (
+                "npm_query_mixed_unknown_fail",
+                rules_path(RULE, "fixture", "npm-query-mixed-unknown-fail"),
                 npm,
             ),
             (
@@ -98,6 +103,16 @@ fn dependency_license_policy_managers_check_json_snapshot() {
             (
                 "cyclonedx_fail",
                 rules_path(RULE, "fixture", "cyclonedx-fail"),
+                cdx.clone(),
+            ),
+            (
+                "cyclonedx_nested_fail",
+                rules_path(RULE, "fixture", "cyclonedx-nested-fail"),
+                cdx.clone(),
+            ),
+            (
+                "cyclonedx_mixed_unknown_fail",
+                rules_path(RULE, "fixture", "cyclonedx-mixed-unknown-fail"),
                 cdx,
             ),
             (

@@ -39,6 +39,7 @@ pub(super) fn scan(
     let syntax = LockReasonSyntax {
         semicolons: rust.semicolons,
         statements: rust.statements,
+        block_opens: rust.block_opens,
         ..Default::default()
     };
     let input = TypeScriptFile {

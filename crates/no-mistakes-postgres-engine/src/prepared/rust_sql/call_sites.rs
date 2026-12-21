@@ -1,7 +1,7 @@
 use syn::{spanned::Spanned, visit::Visit, ExprCall, ExprMethodCall};
 
 mod statements;
-pub use statements::statements;
+pub use statements::{block_opens, statements};
 
 /// A function or method call in a Rust file, for configured lock helpers.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -22,6 +22,8 @@ pub struct RustSourceFacts {
     pub semicolons: Vec<u32>,
     /// Statement byte ranges (start, end before its `;`), sorted by start.
     pub statements: Vec<(u32, u32)>,
+    /// Offsets of nested block `{`, sorted; see `block_opens`.
+    pub block_opens: Vec<u32>,
 }
 
 /// Direct and method calls outside macro bodies, in source order.

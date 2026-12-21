@@ -34,6 +34,7 @@ pub(super) fn extract(source: &str, disabled: bool) -> (FileFacts, Option<String
             has_server_route_shape: has_static_routes || visitor.has_dynamic_route,
             client_call_lines: visitor.client_lines,
             disabled,
+            ..Default::default()
         },
         None,
     )

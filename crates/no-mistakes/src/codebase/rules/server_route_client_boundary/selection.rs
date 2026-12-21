@@ -4,6 +4,7 @@ use rayon::prelude::*;
 use std::{collections::HashSet, path::PathBuf};
 
 pub(super) struct CheckContext<'a> {
+    pub owners: &'a std::collections::HashMap<PathBuf, PathBuf>,
     pub session: Option<&'a crate::codebase::analysis_session::AnalysisSession>,
     pub root: &'a Path,
     pub config: &'a NoMistakesConfig,
@@ -21,7 +22,12 @@ pub(super) fn check_items<T>(
 where
     T: Sync,
 {
+    let mvc_projects: HashSet<_> = items.iter()
+        .filter(|item| facts_for(item).0.global_mvc_import)
+        .filter_map(|item| context.owners.get(path_for(item)))
+        .collect();
     let CheckContext {
+        owners,
         session,
         root,
         config,
@@ -53,9 +59,9 @@ where
                     && !exclude_matcher.is_match(root, path)
                     && filter.is_match(path))
                 .then(|| {
-                    facts_for(item)
-                        .0
-                        .has_server_route_shape
+                    let facts = facts_for(item).0;
+                    (facts.has_server_route_shape || (facts.needs_mvc_import
+                        && owners.get(path).is_some_and(|owner| mvc_projects.contains(owner))))
                         .then(|| path.parent().map(Path::to_path_buf))
                         .flatten()
                 })

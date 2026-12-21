@@ -24,6 +24,15 @@ pub(crate) fn configured_native_paths(
     files: &[PathBuf],
     sources: Option<&SourceStore>,
 ) -> BTreeSet<PathBuf> {
+    configured_scope(root, config, files, sources).0
+}
+
+pub(super) fn configured_scope(
+    root: &Path,
+    config: &NoMistakesConfig,
+    files: &[PathBuf],
+    sources: Option<&SourceStore>,
+) -> (BTreeSet<PathBuf>, std::collections::HashMap<PathBuf, PathBuf>) {
     let mut selected = BTreeSet::new();
     if !config.tests.rust.packages.is_empty() {
         let roots = configured_roots(root, &config.tests.rust.packages);
@@ -34,15 +43,9 @@ pub(crate) fn configured_native_paths(
         selected.extend(files_under_ext(files, &roots, "swift"));
     }
     let dotnet_projects = crate::codebase::dotnet::configured_projects(root, &config.tests.dotnet);
-    if !dotnet_projects.is_empty() {
-        selected.extend(crate::codebase::dotnet::configured_source_files(
-            root,
-            files,
-            &dotnet_projects,
-            sources,
-        ));
-    }
-    selected
+    let owners = crate::codebase::dotnet::configured_source_files(root, files, &dotnet_projects, sources);
+    selected.extend(owners.keys().cloned());
+    (selected, owners)
 }
 
 pub(crate) fn extract_native(path: &Path, source: &str) -> (FileFacts, Option<String>) {

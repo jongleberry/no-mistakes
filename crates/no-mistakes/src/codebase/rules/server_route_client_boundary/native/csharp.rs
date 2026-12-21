@@ -49,6 +49,8 @@ pub(super) fn extract(source: &str, disabled: bool) -> (FileFacts, Option<String
     (
         FileFacts {
             has_server_route_shape: state.has_route,
+            global_mvc_import: ctx.global_mvc_import,
+            needs_mvc_import: state.needs_mvc_import,
             client_call_lines: state.client_lines,
             disabled,
         },
@@ -59,6 +61,7 @@ pub(super) fn extract(source: &str, disabled: bool) -> (FileFacts, Option<String
 #[derive(Default)]
 struct State {
     has_route: bool,
+    needs_mvc_import: bool,
     unresolved: Option<String>,
     client_lines: Vec<usize>,
 }
@@ -100,6 +103,9 @@ fn walk(
         "local_declaration_statement" => collect_var_decl_bindings(node, source, active),
         "attribute" if is_http_route_attribute(node, source, ctx, active.in_aspnet_controller) => {
             state.has_route = true;
+        }
+        "attribute" if is_http_route_attribute(node, source, ctx, true) => {
+            state.needs_mvc_import = true;
         }
         "invocation_expression" => {
             collect_minimal_route(node, source, active, state);

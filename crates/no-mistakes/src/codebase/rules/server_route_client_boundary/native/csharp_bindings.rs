@@ -21,6 +21,7 @@ pub(super) struct Names {
     pub(super) factories: HashSet<String>,
     pub(super) routers: HashSet<String>,
     pub(super) unresolved_calls: HashSet<String>,
+    pub(super) applications: HashSet<String>,
     pub(super) builders: HashSet<String>,
 }
 
@@ -31,6 +32,7 @@ impl Bindings {
         self.visible.factories.remove(name);
         self.visible.routers.remove(name);
         self.visible.builders.remove(name);
+        self.visible.applications.remove(name);
         self.visible.unresolved_calls.remove(name);
     }
 
@@ -84,6 +86,7 @@ pub(super) fn collect_declared_bindings(node: Node<'_>, source: &str, bindings: 
                 bindings.visible.factories.extend(parameters.factories);
                 bindings.visible.routers.extend(parameters.routers);
                 bindings.visible.builders.extend(parameters.builders);
+                bindings.visible.applications.extend(parameters.applications);
             }
             _ => {}
         }
@@ -95,6 +98,9 @@ pub(super) fn classify_typed(name: &str, ty: Option<Node<'_>>, source: &str, bin
         bindings.set_client(name);
     } else if is_short_type(ty, source, "IHttpClientFactory") {
         bindings.set_factory(name);
+    } else if is_short_type(ty, source, "IApplicationBuilder") {
+        bindings.remove_all(name);
+        bindings.visible.applications.insert(name.to_owned());
     } else if is_router_type(ty, source) {
         bindings.set_router(name);
     } else if is_builder_type(ty, source) {

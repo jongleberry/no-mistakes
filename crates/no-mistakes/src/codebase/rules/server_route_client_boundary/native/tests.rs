@@ -406,3 +406,27 @@ fn csharp_parenthesized_endpoint_callback() {
     assert!(error.is_none());
     assert!(facts.has_server_route_shape);
 }
+
+#[test]
+fn application_builder_endpoint_callback() {
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/server-route-client-boundary/native-shadow/Startup.cs"
+    ));
+    let (facts, error) = extract_native(Path::new("Startup.cs"), source);
+    assert!(error.is_none());
+    assert!(facts.has_server_route_shape);
+}
+
+#[test]
+fn global_mvc_import_only_enables_routes_in_its_project() {
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/rules/server-route-client-boundary/global"),
+    );
+    let config = crate::config::v2::load_v2_config(&root, Some(&root.join("default.yml")))
+        .expect("load global import config");
+    let findings = super::super::check(&root, &config).expect("check global import");
+    assert_eq!(findings.len(), 1, "{findings:?}");
+    assert_eq!(findings[0].file, "Api/Routes/Handler.cs");
+}

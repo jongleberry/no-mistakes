@@ -14,6 +14,7 @@ const FLUENT_ROUTER_METHODS: &[&str] = &[
 
 #[derive(Default)]
 pub(super) struct FileContext {
+    pub(super) global_mvc_import: bool,
     pub(super) imports_aspnet_mvc: bool,
     pub(super) mvc_aliases: HashSet<String>,
 }
@@ -63,6 +64,7 @@ fn record_using_directive(node: Node<'_>, source: &str, ctx: &mut FileContext) {
     let ns = trimmed.trim_start_matches("global::");
     if matches!(ns, "Microsoft.AspNetCore.Mvc" | "Microsoft.AspNetCore.Mvc.Routing") {
         ctx.imports_aspnet_mvc = true;
+        ctx.global_mvc_import |= node.child(0).is_some_and(|child| child.kind() == "global");
     }
 }
 

@@ -1,5 +1,5 @@
 use super::{normalize_path, parse_project, DotnetConfigProject, DotnetProjectFacts};
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 
 pub(crate) fn configured_source_files(
@@ -7,9 +7,9 @@ pub(crate) fn configured_source_files(
     all_files: &[PathBuf],
     projects: &[DotnetConfigProject],
     sources: Option<&crate::codebase::ts_source::SourceStore>,
-) -> BTreeSet<PathBuf> {
+) -> HashMap<PathBuf, PathBuf> {
     if projects.is_empty() {
-        return BTreeSet::new();
+        return HashMap::new();
     }
     let inventory_set = super::project::build_inventory_set(root, all_files);
     let mut parsed = BTreeMap::new();
@@ -23,8 +23,7 @@ pub(crate) fn configured_source_files(
     all_files
         .iter()
         .filter(|path| path.extension().and_then(|ext| ext.to_str()) == Some("cs"))
-        .filter(|path| by_file.contains_key(*path))
-        .map(|path| normalize_path(path))
+        .filter_map(|path| Some((normalize_path(path), by_file.get(path)?.clone())))
         .collect()
 }
 

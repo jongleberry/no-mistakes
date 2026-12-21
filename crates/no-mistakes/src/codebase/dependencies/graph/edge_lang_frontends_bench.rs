@@ -15,6 +15,7 @@ pub(crate) fn collect_language_frontend_edges_for_bench(
 ) -> Vec<Edge> {
     let options = GraphConfigOptions {
         python_packages: request.languages.python_packages.clone(),
+        go_build: request.languages.go_build.clone(),
         go_modules: request.languages.go_modules.clone(),
         rust_packages: request.languages.rust_packages.clone(),
         rails_apps: request.languages.rails_apps.clone(),

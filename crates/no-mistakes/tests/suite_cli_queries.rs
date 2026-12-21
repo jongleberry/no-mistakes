@@ -105,3 +105,6 @@ include!("suite_cli_test_plans.rs");
 #[cfg(target_os = "linux")]
 #[path = "cli_lock_fallback.rs"]
 mod cli_lock_fallback;
+
+#[path = "cli_go_context.rs"]
+mod cli_go_context;

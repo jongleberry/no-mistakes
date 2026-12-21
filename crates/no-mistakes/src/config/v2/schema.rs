@@ -50,12 +50,12 @@ pub use project_postgres::{
     ProjectPostgresConfig, ProjectPostgresExecutors, ProjectPostgresTrustedSqlTag,
 };
 pub use tests_config::{
-    CargoTestRunner, DartConfig, DotnetConfig, DotnetProjectConfig, ElixirConfig, GoConfig,
-    HttpClientHelper, ImpactConfig, JavaConfig, JestConfig, KotlinConfig, NodeConfig, PhpConfig,
-    PlaywrightAppBinding, PlaywrightCoverageConfig, PlaywrightSelectorWrapper, PlaywrightSelectors,
-    PlaywrightTestConfig, PythonConfig, RailsConfig, RouteCoverageFramework, RouteCoverageHelper,
-    RouteCoverageSource, RustLangConfig, StorybookConfig, SwiftConfig, TestProjectPolicy, Tests,
-    VitestConfig,
+    CargoTestRunner, DartConfig, DotnetConfig, DotnetProjectConfig, ElixirConfig, GoBuild,
+    GoConfig, HttpClientHelper, ImpactConfig, JavaConfig, JestConfig, KotlinConfig, NodeConfig,
+    PhpConfig, PlaywrightAppBinding, PlaywrightCoverageConfig, PlaywrightSelectorWrapper,
+    PlaywrightSelectors, PlaywrightTestConfig, PythonConfig, RailsConfig, RouteCoverageFramework,
+    RouteCoverageHelper, RouteCoverageSource, RustLangConfig, StorybookConfig, SwiftConfig,
+    TestProjectPolicy, Tests, VitestConfig,
 };
 
 #[derive(Debug, Clone, Deserialize, Serialize, Default, PartialEq)]

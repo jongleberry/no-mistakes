@@ -22,11 +22,12 @@ pub(super) fn load_selection(
     selection: &ConfigSelection,
     read: impl Fn(&Path) -> Result<String>,
 ) -> Result<NoMistakesConfig> {
-    let documents = read_documents(selection, read)?;
+    let documents = read_documents(selection, &read)?;
     if documents.is_empty() {
         return Ok(NoMistakesConfig::default());
     }
-    let config = parse_sources_quiet(root, &documents)?;
+    let mut config = parse_sources_quiet(root, &documents)?;
+    super::workspace::expand(root, &mut config.tests.go, read)?;
     emit_v2_deprecation_warnings(&config, selection.primary.as_deref().unwrap_or(root));
     Ok(config)
 }

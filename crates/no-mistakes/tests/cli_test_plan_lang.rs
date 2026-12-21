@@ -404,7 +404,11 @@ fn cargo_external_entries_keep_multiple_declaring_selectors_and_package_scopes()
 fn test_plan_runtime_runners_follow_configured_scope() {
     let root = fixture("runtime-test-plan");
     for (runner, command, expected) in [
-        ("bun", ["bun", "test"], vec!["unit/second.spec.ts", "unit/value.test.ts"]),
+        (
+            "bun",
+            ["bun", "test"],
+            vec!["unit/second.spec.ts", "unit/value.test.ts"],
+        ),
         ("node", ["node", "--test"], vec!["native/check.mjs"]),
     ] {
         let report = plan(runner, &root, "src/value.js");
@@ -427,7 +431,11 @@ fn bun_nested_config_is_one_argument() {
     let root = fixture("runtime-nested-bun");
     for changed in ["setup.ts", "unit/bunfig.toml"] {
         let report = plan("bun", &root, changed);
-        assert_eq!(selected_files(&report), ["unit/preload.test.ts"], "{report}");
+        assert_eq!(
+            selected_files(&report),
+            ["unit/preload.test.ts"],
+            "{report}"
+        );
     }
     let report = plan("bun", &root, "unit/preload.test.ts");
     assert_eq!(

@@ -17,3 +17,10 @@ can. Only projects that inherit the root directory depend on its value,
 including the default project when the list is empty.
 
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/tests.md)
+
+## Go
+
+An explicit Go build context limits graph edges to the target OS, architecture
+and tags. This keeps imports from incompatible files out of impact queries
+regardless of the host. Workspace membership can extend the module list with
+the root workspace's local members. Unlisted sibling modules stay out of scope.

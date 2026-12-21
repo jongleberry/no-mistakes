@@ -310,7 +310,10 @@ fn millisecond_invocation_budget_stops_blocked_config_loading() {
 fn stalled_msbuild_keeps_the_static_finding_and_warns_before_the_deadline() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
     let project = root.join("test-cases/rules/forbidden-dependencies/fixture/dotnet-nuget");
+    let temp = tempfile::tempdir().unwrap();
+    let log = temp.path().join("launches");
     let output = Command::new(bin())
+        .env("MSBUILD_TEST_LOG", &log)
         .env("PATH", root.join("fixtures/invocation/msbuild-stall"))
         .env("CARGO_BIN_EXE_no-mistakes", bin())
         .args(["check", "--root"])
@@ -320,6 +323,7 @@ fn stalled_msbuild_keeps_the_static_finding_and_warns_before_the_deadline() {
         .unwrap();
     assert_eq!(output.status.code(), Some(1), "{}", stderr(&output));
     let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(std::fs::read_to_string(log).unwrap(), "msbuild\n");
     assert_eq!(report["rules"][0]["target"], "Legacy.Json");
     assert_eq!(
         report["warnings"],

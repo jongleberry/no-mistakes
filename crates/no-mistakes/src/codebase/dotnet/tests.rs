@@ -4,7 +4,7 @@ use super::*;
 use std::collections::BTreeSet;
 
 mod central_packages;
-mod msbuild;
+mod project;
 mod project_static_tests;
 
 fn fixture() -> PathBuf {

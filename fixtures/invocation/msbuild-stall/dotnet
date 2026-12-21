@@ -1,5 +1,8 @@
 #!/bin/sh
 # Leave a descendant holding both output pipes after the SDK launcher exits.
+if [ -n "$MSBUILD_TEST_LOG" ]; then
+    echo "$1" >> "$MSBUILD_TEST_LOG"
+fi
 case "$1" in
     msbuild) /bin/sleep 45 & ;;
     *) exit 2 ;;

@@ -22,3 +22,15 @@ type Variable interface {
 type Painter interface {
 	Paint(Brush)
 }
+
+type Loop = Cycle
+type Cycle = Loop
+type Circular interface {
+	Draw(Loop)
+}
+
+type Duplicate = byte
+type Duplicate = rune
+type Ambiguous interface {
+	Draw(Duplicate)
+}

@@ -113,27 +113,26 @@ fn check_rule_application(
             if let Some(path) = entry.node.as_file() {
                 reached_files.insert(path.to_path_buf());
             }
-            let matched = match &entry.node {
+            let matched_via = match &entry.node {
                 NodeId::Module(spec) => module_matcher
                     .as_ref()
-                    .is_some_and(|m| m.is_match(spec.as_ref())),
-                NodeId::File(path) | NodeId::Symbol { file: path, .. } => {
-                    file_matcher.as_ref().is_some_and(|m| {
+                    .and_then(|m| m.matched_via(spec.as_ref(), &entry.via)),
+                NodeId::File(path) | NodeId::Symbol { file: path, .. } => file_matcher
+                    .as_ref()
+                    .is_some_and(|m| {
                         let rel = path.strip_prefix(root).unwrap_or(path);
                         m.is_match(no_mistakes_invocation::RepoPath::slash_portable_display(rel))
                             && !selectors.allows(&resolved_path, path)
                     })
-                }
+                    .then(|| entry.via.clone()),
                 NodeId::QueueJob { .. }
                 | NodeId::WorkflowJob { .. }
                 | NodeId::WorkflowStep { .. }
-                | NodeId::TrpcProcedure { .. } => false,
+                | NodeId::TrpcProcedure { .. } => None,
             };
-            if !matched {
-                continue;
-            }
+            let Some(matched_via) = matched_via else { continue };
             let target_name = no_mistakes_invocation::RepoPath::slash_portable_display(Path::new(&entry.node.display_name(root)));
-            let via: Vec<String> = entry.via.iter().map(edge_kind_str).collect();
+            let via: Vec<String> = matched_via.iter().map(edge_kind_str).collect();
             let kind = match &entry.node {
                 NodeId::Module(_) => "module",
                 _ => "file",

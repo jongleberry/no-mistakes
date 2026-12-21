@@ -92,10 +92,41 @@ function aggregateArgument(context, child, combinators) {
   );
 }
 
+// Only follow expressions that can return this iterator unchanged.
+function iteratorResult(call) {
+  let value = outerExpression(call);
+  for (;;) {
+    const parent = value.parent;
+    switch (parent.type) {
+      case "ConditionalExpression":
+        if (parent.test === value) return value;
+        break;
+      case "SequenceExpression":
+        if (parent.expressions.at(-1) !== value) return value;
+        break;
+      case "LogicalExpression":
+        // Iterator objects are truthy, so && always selects its right operand.
+        if (parent.operator === "&&" && parent.left === value) return value;
+        break;
+      case "AssignmentExpression":
+        if (!["=", "&&=", "||=", "??="].includes(parent.operator)) return value;
+        break;
+      default:
+        return value;
+    }
+    value = outerExpression(parent);
+  }
+}
+
 function executes(context, fn, child, aggregate, methods, combinators) {
   const invocation = invocationOf(context, fn);
   if (!invocation) {
-    if (fn.generator) return false;
+    if (
+      fn.generator ||
+      fn.parent.type === "MethodDefinition" ||
+      (fn.parent.type === "Property" && fn.parent.value === fn)
+    )
+      return false;
     if (aggregate && !functionName(context, fn)) return true;
     return method(context, fn.parent, methods) && fn.parent.arguments[0] === fn;
   }
@@ -104,12 +135,12 @@ function executes(context, fn, child, aggregate, methods, combinators) {
     return items && usesDefault(context, items, fn.params.indexOf(child));
   if (!fn.generator) return true;
   if (fn.async) return false;
-  const iterator = outerExpression(call);
+  const iterator = iteratorResult(call);
   const consumer = iterator.parent;
   const from = method(context, consumer, ["from"]);
   return (
-    consumer.type === "SpreadElement" ||
-    aggregateArgument(context, iterator, combinators) ||
+    (consumer.type === "SpreadElement" && consumer.parent.type !== "ObjectExpression") ||
+    (consumer.arguments?.[0] === iterator && aggregateArgument(context, iterator, combinators)) ||
     (from &&
       consumer.arguments[0] === iterator &&
       globalName(context, unwrap(from.object), "Array"))

@@ -147,10 +147,12 @@ module.exports = rule(
       if (!comparison || suppressed(node)) return;
       const fetched = fetchedListCall(comparison.rows, context, bounds);
       if (!fetched) {
-        if (context.options[0]?.checkUnverifiedLengths && comparison.limit.kind === "path")
+        if (context.options[0]?.checkUnverifiedLengths)
           context.report({ node, messageId: "exactLimit" });
         return;
       }
+      // A helper name alone cannot establish the size of a visible fetch.
+      if (comparison.limit.kind === "helper") return;
       const { call, trimmed, size } = fetched;
       // A smaller trim size cannot reach the compared literal. A larger cap cannot add rows,
       // so it is still an exact-limit check.

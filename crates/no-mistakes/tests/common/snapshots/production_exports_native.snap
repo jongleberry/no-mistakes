@@ -639,6 +639,43 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "edge_rust_cfg_name_value": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/lib.rs",
+          "line": 3,
+          "message": "production export `gated` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "pub fn gated() {}",
+          "target": "gated"
+        },
+        {
+          "file": "src/lib.rs",
+          "line": 6,
+          "message": "production export `only_tested` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "pub fn only_tested() {}",
+          "target": "only_tested"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "edge_rust_item_macro": {
     "exitCode": 1,
     "report": {
@@ -684,6 +721,43 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "pub fn helper() -> u8 {",
           "target": "helper"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "edge_rust_pub_in_super": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/lib.rs",
+          "line": 3,
+          "message": "production export `only_tested` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "pub fn only_tested() {}",
+          "target": "only_tested"
+        },
+        {
+          "file": "src/outer/inner.rs",
+          "line": 1,
+          "message": "production export `scoped` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "pub(in super::super) fn scoped() {}",
+          "target": "scoped"
         }
       ],
       "skills": [
@@ -861,6 +935,43 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "edge_rust_shared_target_mods": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/shared.rs",
+          "line": 3,
+          "message": "production export `only_tested` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "pub fn only_tested() {}",
+          "target": "only_tested"
+        },
+        {
+          "file": "src/tool.rs",
+          "line": 1,
+          "message": "production export `tool_exposed` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "pub fn tool_exposed() {}",
+          "target": "tool_exposed"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "edge_rust_unresolved_reexport": {
     "exitCode": 1,
     "report": {
@@ -962,6 +1073,43 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "public typealias TestOnlyProdAlias = QualifiedProd",
           "target": "TestOnlyProdAlias"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "edge_swift_binding_order": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Sources/Lib/Exports.swift",
+          "line": 14,
+          "message": "production export `onlyTested` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "public func onlyTested() {}",
+          "target": "onlyTested"
+        },
+        {
+          "file": "Sources/Lib/Exports.swift",
+          "line": 4,
+          "message": "production export `ifBody` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "public func ifBody() {}",
+          "target": "ifBody"
         }
       ],
       "skills": [

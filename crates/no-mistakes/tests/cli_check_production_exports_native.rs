@@ -102,6 +102,26 @@ fn production_exports_native_check_json_snapshot() {
         "fixture/native/edge-cases/rust-r30063-roots",
         ".",
     );
+    let edge_swift_binding_order = rules_path(
+        "production-exports-only-used-by-tests",
+        "fixture/native/edge-cases/swift-binding-order",
+        ".",
+    );
+    let edge_rust_shared_target_mods = rules_path(
+        "production-exports-only-used-by-tests",
+        "fixture/native/edge-cases/rust-shared-target-mods",
+        ".",
+    );
+    let edge_rust_cfg_name_value = rules_path(
+        "production-exports-only-used-by-tests",
+        "fixture/native/edge-cases/rust-cfg-name-value",
+        ".",
+    );
+    let edge_rust_pub_in_super = rules_path(
+        "production-exports-only-used-by-tests",
+        "fixture/native/edge-cases/rust-pub-in-super",
+        ".",
+    );
     assert_saved_fixture(
         "production_exports_native",
         &[
@@ -224,6 +244,26 @@ fn production_exports_native_check_json_snapshot() {
                 "edge_rust_r30063_roots",
                 edge_rust_r30063_roots.clone(),
                 edge_rust_r30063_roots.join("default.yml"),
+            ),
+            (
+                "edge_swift_binding_order",
+                edge_swift_binding_order.clone(),
+                edge_swift_binding_order.join("default.yml"),
+            ),
+            (
+                "edge_rust_shared_target_mods",
+                edge_rust_shared_target_mods.clone(),
+                edge_rust_shared_target_mods.join("default.yml"),
+            ),
+            (
+                "edge_rust_cfg_name_value",
+                edge_rust_cfg_name_value.clone(),
+                edge_rust_cfg_name_value.join("default.yml"),
+            ),
+            (
+                "edge_rust_pub_in_super",
+                edge_rust_pub_in_super.clone(),
+                edge_rust_pub_in_super.join("default.yml"),
             ),
         ],
     );

@@ -11,7 +11,7 @@ use helpers::{
     decl_name, extract_vis, is_entrypoint, is_extension, property_name, record_import, text,
     typealias_target,
 };
-use scope::{collect_binders, is_label, is_scope};
+use scope::{collect_binders, is_label, is_scope, Scope};
 use std::collections::{BTreeSet, HashSet};
 use tree_sitter::{Node, Tree};
 
@@ -88,7 +88,7 @@ pub(crate) fn extract_export_facts(
 struct Collector<'a> {
     src: &'a str,
     out: &'a mut SwiftExportFacts,
-    scopes: Vec<HashSet<String>>,
+    scopes: Vec<Scope>,
     /// Callee nodes already recorded as a call with its arguments, not as a plain reference.
     callees: HashSet<usize>,
 }
@@ -159,8 +159,9 @@ impl Collector<'_> {
         }
     }
 
-    fn shadowed(&self, ident: &str) -> bool {
-        self.scopes.iter().any(|scope| scope.contains(ident))
+    /// Whether a binding already in force at byte `at` hides `ident`.
+    fn shadowed(&self, ident: &str, at: usize) -> bool {
+        self.scopes.iter().any(|scope| scope.hides(ident, at))
     }
 
     fn identifier(&mut self, node: Node<'_>) {
@@ -178,8 +179,11 @@ impl Collector<'_> {
         }
         // A local, parameter or member binding hides a same-named export; labels name no value.
         let value = node.kind() == "simple_identifier";
-        if self.callees.contains(&node.id()) || (value && (self.shadowed(ident) || is_label(node)))
-        {
+        let hidden = value
+            && (self.shadowed(ident, node.start_byte())
+                || is_label(node)
+                || self.scopes.iter().any(|scope| scope.defines(node)));
+        if self.callees.contains(&node.id()) || hidden {
             return;
         }
         self.out.bare_refs.insert(ident.to_owned());

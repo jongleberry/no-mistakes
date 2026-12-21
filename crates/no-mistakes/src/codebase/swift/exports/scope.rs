@@ -1,6 +1,6 @@
 //! Lexical bindings: a local, parameter or member that shares an export's name is not a use of it.
 use super::helpers::text;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use tree_sitter::Node;
 
 pub(super) fn is_scope(kind: &str) -> bool {
@@ -21,13 +21,45 @@ pub(super) fn is_scope(kind: &str) -> bool {
     )
 }
 
+/// The names one lexical scope binds, and where each hides an outer name. A conditional binding
+/// hides it only after its initializer, so a range is a byte span rather than the whole scope.
+#[derive(Default)]
+pub(super) struct Scope {
+    names: HashMap<String, Vec<(usize, usize)>>,
+    /// Identifier nodes that declare a name: they are definitions, never uses of an export.
+    defs: HashSet<usize>,
+}
+
+impl Scope {
+    pub(super) fn hides(&self, name: &str, at: usize) -> bool {
+        self.names
+            .get(name)
+            .is_some_and(|spans| spans.iter().any(|&(from, to)| (from..to).contains(&at)))
+    }
+
+    pub(super) fn defines(&self, node: Node<'_>) -> bool {
+        self.defs.contains(&node.id())
+    }
+
+    fn add(&mut self, name: String, spans: Vec<(usize, usize)>) {
+        self.names.entry(name).or_default().extend(spans);
+    }
+}
+
+const ALL: (usize, usize) = (0, usize::MAX);
+
 /// Names bound directly in `root`'s scope. Swift scopes a binding over its block, so they hoist.
-pub(super) fn collect_binders(root: Node<'_>, src: &str) -> HashSet<String> {
-    let mut out = HashSet::new();
+pub(super) fn collect_binders(root: Node<'_>, src: &str) -> Scope {
+    let mut out = Scope::default();
     let mut stack = named_children(root);
     while let Some(node) = stack.pop() {
-        if node.kind() == "simple_identifier" && is_binder(node) {
-            out.insert(clean(text(node, src)));
+        if node.kind() == "simple_identifier" {
+            if let Some((spans, declares)) = binding(node) {
+                if declares {
+                    out.defs.insert(node.id());
+                }
+                out.add(clean(text(node, src)), spans);
+            }
         }
         if !is_scope(node.kind()) {
             stack.extend(named_children(node));
@@ -37,7 +69,8 @@ pub(super) fn collect_binders(root: Node<'_>, src: &str) -> HashSet<String> {
                 .child_by_field_name("name")
                 .filter(|n| n.kind() == "simple_identifier")
             {
-                out.insert(clean(text(name, src)));
+                out.defs.insert(name.id());
+                out.add(clean(text(name, src)), vec![ALL]);
             }
         }
     }
@@ -56,15 +89,72 @@ fn is_field(parent: Node<'_>, field: &str, node: Node<'_>) -> bool {
         .is_some_and(|n| n.id() == node.id())
 }
 
-fn is_binder(node: Node<'_>) -> bool {
-    let Some(parent) = node.parent() else {
-        return false;
-    };
-    is_field(parent, "bound_identifier", node)
-        || (matches!(
-            parent.kind(),
-            "parameter" | "lambda_parameter" | "capture_list_item"
-        ) && is_field(parent, "name", node))
+/// Where a binding hides its name, and whether the node only declares it. Shorthand `if let x`
+/// and `[x]` also read the outer `x`, so they are uses.
+fn binding(node: Node<'_>) -> Option<(Vec<(usize, usize)>, bool)> {
+    let parent = node.parent()?;
+    if matches!(parent.kind(), "parameter" | "lambda_parameter") && is_field(parent, "name", node)
+    {
+        return Some((vec![ALL], true));
+    }
+    if parent.kind() == "capture_list_item" && is_field(parent, "name", node) {
+        let value = parent.child_by_field_name("value")?;
+        let lambda = ancestor(parent, "lambda_literal")?;
+        return Some((vec![(value.end_byte(), lambda.end_byte())], true));
+    }
+    if !is_field(parent, "bound_identifier", node) {
+        return None;
+    }
+    let mut child = node;
+    let mut owner = parent;
+    while owner.kind() == "pattern" {
+        child = owner;
+        owner = owner.parent()?;
+    }
+    match owner.kind() {
+        "if_statement" | "while_statement" | "repeat_while_statement" | "guard_statement" => {
+            Some(conditional(child, owner))
+        }
+        "for_statement" if is_field(owner, "item", child) => {
+            let collection = owner.child_by_field_name("collection")?;
+            Some((vec![(collection.end_byte(), owner.end_byte())], true))
+        }
+        _ => Some((vec![ALL], true)),
+    }
+}
+
+/// `if`/`while` bind in the body, after the initializer; `guard` also after the statement.
+fn conditional(child: Node<'_>, owner: Node<'_>) -> (Vec<(usize, usize)>, bool) {
+    let init = initializer_end(child);
+    let from = init.unwrap_or(child.end_byte());
+    let mut cursor = owner.walk();
+    let else_at = owner
+        .children(&mut cursor)
+        .find(|c| c.kind() == "else")
+        .map(|c| c.start_byte());
+    let end = else_at.unwrap_or(owner.end_byte());
+    let mut spans = vec![(from, end)];
+    if owner.kind() == "guard_statement" {
+        spans.push((owner.end_byte(), usize::MAX));
+    }
+    (spans, init.is_some())
+}
+
+/// End of the expression after this binding's `=`; `None` for shorthand `if let x`.
+fn initializer_end(child: Node<'_>) -> Option<usize> {
+    let mut sibling = child.next_sibling();
+    while let Some(node) = sibling {
+        match node.kind() {
+            "=" => return node.next_sibling().map(|n| n.end_byte()),
+            "," | "{" | "else" => return None,
+            _ => sibling = node.next_sibling(),
+        }
+    }
+    None
+}
+
+fn ancestor<'a>(node: Node<'a>, kind: &str) -> Option<Node<'a>> {
+    std::iter::successors(node.parent(), |n| n.parent()).find(|n| n.kind() == kind)
 }
 
 /// An argument label or an external parameter name: it names no value.

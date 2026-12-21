@@ -27,7 +27,7 @@ impl Collector<'_> {
             }
             _ => return,
         };
-        if module.is_none() && self.shadowed(name) || !is_ident(name) {
+        if module.is_none() && self.shadowed(name, callee.start_byte()) || !is_ident(name) {
             return;
         }
         let (args, trailing_closure) = calls::call_args(node, src);

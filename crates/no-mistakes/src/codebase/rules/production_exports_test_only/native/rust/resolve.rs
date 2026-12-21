@@ -1,10 +1,11 @@
 use super::parse::{ParsedRustFile, RustPathRef};
 use super::resolve_index::{build_index, DeclKey, ModIndex, ModKey};
 use super::resolve_paths::{
-    can_see, collect_module_exports, extend_mod, follow_reexports, is_affected_by_broken_crate,
-    is_local_or_ws_path, lookup_scoped, resolve_item_path, resolve_mod_path,
+    collect_module_exports, extend_mod, follow_reexports, is_local_or_ws_path, lookup_scoped, resolve_item_path, resolve_mod_path,
     resolve_platform_exports, ScopedMap,
 };
+use super::resolve_report::{findings, Consumed};
+use super::resolve_vis::can_see;
 use crate::codebase::dependencies::graph::rust_test_facts::OrdinaryWorkspace;
 use crate::codebase::rules::production_exports_test_only::native::NativeContext;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
@@ -33,30 +34,16 @@ pub(super) fn analyze(
     let platform = resolve_platform_exports(ctx, &idx);
     let mut sets = ConsumerSets::default();
     for (file, pf) in parsed {
-        let Some((base_mod, file_cfg_test)) = idx.file_mod.get(file).cloned() else {
-            continue;
-        };
-        let file_is_test = ctx.options.test(file) || file_cfg_test;
-        sets.collect_file(ws, &mut idx, file, pf, &base_mod, file_is_test);
-    }
-    let mut report = RustReport {
-        findings: Vec::new(),
-        unanalyzable: idx.unanalyzable,
-    };
-    for (key, (file, decl)) in &idx.decls {
-        if !ctx.options.production(file)
-            || !ctx.filter.is_match(file)
-            || platform.contains(key)
-            || (ctx.options.ignore_exports_used_in_file && sets.same_file.contains(key))
-            || sets.prod.contains(key)
-            || is_affected_by_broken_crate(key, &decl.vis, ws, &idx.broken_crates)
-        {
-            continue;
-        }
-        if sets.test.contains(key) {
-            report.findings.push((file.clone(), decl.line, decl.name.clone()));
+        for (base_mod, file_cfg_test) in idx.file_mod.get(file).cloned().unwrap_or_default() {
+            let file_is_test = ctx.options.test(file) || file_cfg_test;
+            sets.collect_file(ws, &mut idx, file, pf, &base_mod, file_is_test);
         }
     }
+    let mut seen = HashSet::new();
+    let unanalyzable = idx.unanalyzable.iter().filter(|u| seen.insert((*u).clone())).cloned().collect();
+    let mut report = RustReport { findings: Vec::new(), unanalyzable };
+    let consumed = Consumed { platform: &platform, prod: &sets.prod, test: &sets.test, same_file: &sets.same_file };
+    report.findings = findings(ctx, ws, &idx, &consumed);
     report
 }
 

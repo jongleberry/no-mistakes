@@ -72,28 +72,7 @@ pub(super) fn collect_use_tree(
     }
 }
 
-pub(super) fn has_cfg_test(attrs: &[Attribute]) -> bool {
-    attrs.iter().any(|attr| {
-        if !attr.path().is_ident("cfg") {
-            return false;
-        }
-        let mut found = false;
-        let _ = attr.parse_nested_meta(|meta| {
-            if meta.path.is_ident("test") {
-                found = true;
-            } else if meta.path.is_ident("all") {
-                let _ = meta.parse_nested_meta(|inner| {
-                    if inner.path.is_ident("test") {
-                        found = true;
-                    }
-                    Ok(())
-                });
-            }
-            Ok(())
-        });
-        found
-    })
-}
+pub(super) use super::parse_cfg::has_cfg_test;
 
 /// `#[cfg(test)]` or a test-runner attribute (`#[test]`, `#[tokio::test]`): the item only runs under test.
 pub(super) fn is_test_item(attrs: &[Attribute]) -> bool {

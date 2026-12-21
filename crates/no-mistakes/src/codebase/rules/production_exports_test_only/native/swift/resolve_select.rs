@@ -17,10 +17,16 @@ impl LookupIndex {
 
 fn accepts(params: &[SwiftParam], call: &SwiftCall) -> bool {
     let mut next = 0;
+    // A variadic parameter that just matched also takes the unlabeled arguments that follow it.
+    let mut open: Option<&SwiftParam> = None;
     for arg in &call.args {
+        if open.is_some_and(|v| arg.label.is_none() && fits(arg.literal, &v.ty)) {
+            continue;
+        }
         loop {
             let Some(param) = params.get(next) else { return false };
             if param.label == arg.label && fits(arg.literal, &param.ty) {
+                open = param.variadic.then_some(param);
                 next += usize::from(!param.variadic);
                 break;
             }

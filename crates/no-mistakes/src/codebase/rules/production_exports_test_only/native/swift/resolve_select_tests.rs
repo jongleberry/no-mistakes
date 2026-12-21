@@ -58,4 +58,10 @@ fn calls_select_by_label_count_defaults_variadics_and_closures() {
     variadic[0].variadic = true;
     assert!(accepts(&variadic, &call(&[int, int, int], false)));
     assert!(accepts(&variadic, &call(&[], false)));
+
+    let mut labeled = [param(Some("values"), "Int")];
+    labeled[0].variadic = true;
+    let values = (Some("values"), Some(SwiftLiteral::Int));
+    assert!(accepts(&labeled, &call(&[values, int, int], false)));
+    assert!(!accepts(&labeled, &call(&[values, (None, Some(SwiftLiteral::Str))], false)));
 }

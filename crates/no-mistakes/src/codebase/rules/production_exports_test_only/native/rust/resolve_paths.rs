@@ -116,37 +116,14 @@ pub(super) fn collect_module_exports(module: &ModKey, idx: &ModIndex) -> Vec<(St
     out
 }
 
-fn same_target(a: &ModKey, b: &ModKey) -> bool {
-    a.crate_dir == b.crate_dir && a.target == b.target
-}
-
-pub(super) fn can_see(consumer: &ModKey, owner: &ModKey, vis: &RustVisibility) -> bool {
-    match vis {
-        RustVisibility::Public => true,
-        RustVisibility::Crate => same_target(consumer, owner),
-        RustVisibility::Super => {
-            same_target(consumer, owner)
-                && (owner.mod_path.len() <= 1
-                    || consumer.mod_path.starts_with(&owner.mod_path[..owner.mod_path.len() - 1]))
-        }
-        RustVisibility::In(path) => {
-            if !same_target(consumer, owner) {
-                return false;
-            }
-            let prefix: Vec<&str> = path.iter().map(String::as_str).filter(|s| *s != "crate").collect();
-            consumer.mod_path.len() >= prefix.len()
-                && consumer.mod_path.iter().zip(prefix).all(|(a, b)| a == b)
-        }
-    }
-}
-
 pub(super) fn resolve_platform_exports(ctx: &NativeContext<'_>, idx: &ModIndex) -> HashSet<DeclKey> {
     let mut consumed = HashSet::new();
     for (file, names) in ctx.options.platform_exports() {
-        let Some((mk, _)) = idx.file_mod.get(file) else { continue };
-        for name in names {
-            if let Some(found) = follow_reexports(DeclKey { module: mk.clone(), name: name.clone() }, idx) {
-                consumed.insert(found);
+        for (mk, _) in idx.file_mod.get(file).into_iter().flatten() {
+            for name in names {
+                if let Some(found) = follow_reexports(DeclKey { module: mk.clone(), name: name.clone() }, idx) {
+                    consumed.insert(found);
+                }
             }
         }
     }

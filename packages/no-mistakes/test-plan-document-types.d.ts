@@ -1,6 +1,8 @@
 import type { ImpactEdgeDetail, TestPlan } from "./test-types";
 
 export interface TestsWhyOptions {
+  /** Live Cargo planning requires changed and excludes plan, planJson and tsconfig. */
+  framework?: "cargo";
   /** Project root. Defaults to the current working directory. */
   root?: string;
   /** Path to the no-mistakes config file (e.g. .no-mistakes.yml). Auto-discovered in root if omitted. */
@@ -14,6 +16,7 @@ export interface TestsWhyOptions {
 }
 
 export interface WhyStep {
+  fallbackReason?: string;
   node: string;
   via?: string | null;
   detail?: ImpactEdgeDetail | null;

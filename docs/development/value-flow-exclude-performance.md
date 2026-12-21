@@ -71,9 +71,9 @@ difference is the intended semantic cost of opting out of caller evidence.
 | --- | --- |
 | Measurement date | 2026-12-20 |
 | Host | Linux x86_64, Intel Core Ultra 7 270K Plus, 24 CPUs, 32 GB RAM |
-| Compiler | rustc 1.100.1 (`20ddd0171`); cargo 1.100.1 |
-| Build | `cargo build --locked --release -p no-mistakes` (default features) |
-| Release profile | LTO, one codegen unit, symbols stripped, incremental compilation off |
+| Measurement-host compiler | rustc 1.100.1 (`20ddd0171`); cargo 1.100.1 |
+| Expected build recipe | `cargo build --locked --release -p no-mistakes` (default features) |
+| Expected release profile | LTO, one codegen unit, symbols stripped, incremental compilation off |
 | Baseline executable SHA-256 | `3a48077a42d9a0f6da9f47d6c54c9bcb42a89fccf6f5aced1766f11be0ece902` |
 | Candidate executable SHA-256 | `fbefc19fb443fe593a7ba56eb953bb9ec0ed6db1c9d440fb0d5af7b657b35d92` |
 | Ordering | One untimed warmup per arm per cell, then `ABBA`, `BAAB`, `ABBA`, `BAAB` |
@@ -85,6 +85,13 @@ refreshed before its rebuild so Cargo could not reuse the baseline executable
 after a timestamp-only comparison. The baseline executable was then frozen before
 the candidate build. The driver also verified that the baseline exits 2 with an
 `unknown field` error for `skip.yml`; the provenance artifact records that output hash.
+
+The committed provenance artifact predates `provenanceVersion` 2. Its top-level
+`rustc` and `cargo` values are measurement-host versions observed when sampling,
+and its `buildCommand` and `buildProfile` values are the expected recipe rather
+than metadata observed from either frozen executable's build. New driver runs
+require schema-versioned build metadata for each executable, validate that its
+source revisions match the measured revisions, and record it under `builds`.
 
 Two cells were measured:
 

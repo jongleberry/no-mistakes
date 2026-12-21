@@ -1,0 +1,132 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "consumers": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "helpers/setup.rs",
+          "line": 5,
+          "message": "helpers/setup.rs:5: postgres-no-test-state-mutation application #0 has unresolved SQL for test-state-mutation: opaque-sql-tail, unresolved-sql-fragment",
+          "rule": "postgres-no-test-state-mutation",
+          "sourceLine": "::sqlx::query(dynamic).execute(db).await?;",
+          "target": "test-state-mutation"
+        },
+        {
+          "file": "tests/check.rs",
+          "line": 3,
+          "message": "tests/check.rs:3: [distinct-over-unique-key] catalog uniqueness and equality pins already identify each deduplication key; remove DISTINCT while preserving COUNT(expression), or remove grouping without aggregates (SQL column 1)",
+          "rule": "postgres-grouping-not-aggregation",
+          "sourceLine": "::sqlx::query(\"SELECT DISTINCT id FROM accounts\").execute(db).await?;",
+          "target": "distinct-over-unique-key"
+        },
+        {
+          "file": "tests/check.rs",
+          "line": 8,
+          "message": "tests/check.rs:8: postgres-no-duplicate-keyed-lookups application #0 has unresolved SQL for duplicate-keyed-lookups: opaque-sql-tail, unresolved-sql-fragment",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "::sqlx::query(dynamic).execute(db).await?;",
+          "target": "duplicate-keyed-lookups"
+        },
+        {
+          "file": "tests/check.rs",
+          "line": 8,
+          "message": "tests/check.rs:8: postgres-no-test-state-mutation application #0 has unresolved SQL for test-state-mutation: opaque-sql-tail, unresolved-sql-fragment",
+          "rule": "postgres-no-test-state-mutation",
+          "sourceLine": "::sqlx::query(dynamic).execute(db).await?;",
+          "target": "test-state-mutation"
+        },
+        {
+          "file": "tests/check.rs",
+          "line": 8,
+          "message": "tests/check.rs:8: postgres-sql-shape-policy application #0 has unresolved SQL for banned-function-call, keyset-only-sweep: opaque-sql-tail, unresolved-sql-fragment",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "::sqlx::query(dynamic).execute(db).await?;",
+          "target": "banned-function-call, keyset-only-sweep"
+        }
+      ],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-grouping-not-aggregation",
+          "file": "tests/invalid.rs",
+          "message": "could not analyze Rust SQL: cannot parse string into token stream"
+        },
+        {
+          "consumer": "postgres-no-duplicate-keyed-lookups",
+          "file": "tests/invalid.rs",
+          "message": "could not analyze Rust SQL: cannot parse string into token stream"
+        },
+        {
+          "consumer": "postgres-no-test-state-mutation",
+          "file": "tests/invalid.rs",
+          "message": "could not analyze Rust SQL: cannot parse string into token stream"
+        },
+        {
+          "consumer": "postgres-sql-shape-policy",
+          "file": "tests/invalid.rs",
+          "message": "could not analyze Rust SQL: cannot parse string into token stream"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "helpers/setup.rs",
+          "line": 2,
+          "message": "helpers/setup.rs:2: executed test SQL uses ALTER TABLE; keep tests isolated: run migrations before the suite or inject a throwing executor for failure tests",
+          "rule": "postgres-no-test-state-mutation",
+          "sourceLine": "::sqlx::query(\"ALTER TABLE accounts DROP COLUMN email\").execute(db).await?;",
+          "target": "ALTER TABLE"
+        },
+        {
+          "file": "tests/check.rs",
+          "line": 2,
+          "message": "tests/check.rs:2: executed test SQL uses pg_sleep; keep tests isolated: run migrations before the suite or inject a throwing executor for failure tests",
+          "rule": "postgres-no-test-state-mutation",
+          "sourceLine": "::sqlx::query(\"SELECT pg_sleep(1)\").execute(db).await?;",
+          "target": "pg_sleep"
+        },
+        {
+          "file": "tests/check.rs",
+          "line": 2,
+          "message": "tests/check.rs:2: function call \"pg_sleep\" is banned by this SQL shape policy; remove the call or replace it with an allowed operation",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "::sqlx::query(\"SELECT pg_sleep(1)\").execute(db).await?;",
+          "target": "banned-function-call"
+        },
+        {
+          "file": "tests/check.rs",
+          "line": 4,
+          "message": "tests/check.rs:4: duplicate keyed lookup of `accounts` on `id = a.id` (already looked up at line 4). Verify that consolidation preserves row multiplicity and unmatched rows.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "::sqlx::query(\"SELECT a.id, b.email, c.name FROM accounts a LEFT JOIN accounts b ON b.id = a.id LEFT JOIN accounts c ON c.id = a.id\").execute(db).await?;",
+          "target": "accounts"
+        },
+        {
+          "file": "tests/check.rs",
+          "line": 5,
+          "message": "tests/check.rs:5: executed test SQL uses ALTER TABLE; keep tests isolated: run migrations before the suite or inject a throwing executor for failure tests",
+          "rule": "postgres-no-test-state-mutation",
+          "sourceLine": "::sqlx::query(\"ALTER TABLE accounts DROP COLUMN email\").execute(db).await?;",
+          "target": "ALTER TABLE"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-grouping-not-aggregation",
+            "postgres-no-duplicate-keyed-lookups",
+            "postgres-no-test-state-mutation",
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

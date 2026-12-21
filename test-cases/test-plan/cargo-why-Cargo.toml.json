@@ -1,0 +1,159 @@
+{
+    "changed_files": [
+        "Cargo.toml"
+    ],
+    "selected_tests": [
+        {
+            "test_file": "tests/other.rs",
+            "confidence": "high",
+            "reasons": [
+                {
+                    "changed_file": "Cargo.toml",
+                    "path": [
+                        "Cargo.toml",
+                        "tests/other.rs"
+                    ],
+                    "via": [
+                        "cargo fallback"
+                    ]
+                }
+            ],
+            "targets": [
+                {
+                    "runner": "cargo",
+                    "config": ".",
+                    "project": "probe-kit",
+                    "base_command": [
+                        "cargo",
+                        "test"
+                    ],
+                    "runner_args": [
+                        "--manifest-path",
+                        "Cargo.toml",
+                        "-p",
+                        "probe-kit",
+                        "--test",
+                        "other"
+                    ]
+                }
+            ]
+        },
+        {
+            "test_file": "tests/probe.rs",
+            "confidence": "high",
+            "reasons": [
+                {
+                    "changed_file": "Cargo.toml",
+                    "path": [
+                        "Cargo.toml",
+                        "tests/probe.rs"
+                    ],
+                    "via": [
+                        "cargo fallback"
+                    ]
+                }
+            ],
+            "targets": [
+                {
+                    "runner": "cargo",
+                    "config": ".",
+                    "project": "probe-kit",
+                    "base_command": [
+                        "cargo",
+                        "test"
+                    ],
+                    "runner_args": [
+                        "--manifest-path",
+                        "Cargo.toml",
+                        "-p",
+                        "probe-kit",
+                        "--test",
+                        "probe"
+                    ]
+                }
+            ]
+        }
+    ],
+    "groups": [
+        {
+            "type": "direct",
+            "selected": [],
+            "remaining": 2,
+            "limit": null
+        },
+        {
+            "type": "dependencies",
+            "selected": [],
+            "remaining": 2,
+            "limit": null
+        },
+        {
+            "type": "dependencies",
+            "selected": [
+                "tests/other.rs",
+                "tests/probe.rs"
+            ],
+            "remaining": 0,
+            "limit": null
+        }
+    ],
+    "warnings": [],
+    "fallback_triggered": true,
+    "fallback_reason": "`Cargo.toml` affects Cargo workspace dependencies",
+    "execution_targets": [
+        {
+            "runner": "cargo",
+            "config": ".",
+            "project": "probe-kit",
+            "base_command": [
+                "cargo",
+                "test"
+            ],
+            "runner_args": [
+                "--manifest-path",
+                "Cargo.toml",
+                "-p",
+                "probe-kit",
+                "--test",
+                "other"
+            ],
+            "test_files": [
+                "tests/other.rs"
+            ]
+        },
+        {
+            "runner": "cargo",
+            "config": ".",
+            "project": "probe-kit",
+            "base_command": [
+                "cargo",
+                "test"
+            ],
+            "runner_args": [
+                "--manifest-path",
+                "Cargo.toml",
+                "-p",
+                "probe-kit",
+                "--test",
+                "probe"
+            ],
+            "test_files": [
+                "tests/probe.rs"
+            ]
+        }
+    ],
+    "inventory": {
+        "scope": "repository",
+        "total_files": 4,
+        "skipped_files": 0,
+        "sources": {
+            "repository": 4,
+            "projects": 0,
+            "runner_tests": 0,
+            "runner_setups": 0,
+            "framework_scope": 0,
+            "imports": 0,
+            "explicit_inputs": 0
+        }
+    }
+}

@@ -30,6 +30,8 @@ pub(crate) fn check_with_files_sources_and_facts(
             crate::diagnostics::with_observer(observer.clone(), || {
                 let opts: Options = rule.try_rule_options()?;
                 let compiled = compile_options(&opts)?;
+                let allow_rust =
+                    config.effective_rule_analysis(rule)?.effort != crate::config::v2::Effort::Low;
                 let files = super::selected_rule_files(root, config, rule, all_files)?;
                 let sql_paths =
                     crate::codebase::postgres::postgres_sql_paths(root, &files, &compiled.schema)?;
@@ -40,7 +42,12 @@ pub(crate) fn check_with_files_sources_and_facts(
                         compiled.includes(
                             &relative_slash_path(root, path),
                             sql.contains(path),
-                            crate::codebase::dependencies::extract::is_indexable(path),
+                            crate::codebase::dependencies::extract::is_indexable(path)
+                                || (allow_rust
+                                    && crate::codebase::postgres::prepared::rust_sql::supports(
+                                        path,
+                                        &compiled.policy.embedded,
+                                    )),
                         )
                     })
                     .collect();

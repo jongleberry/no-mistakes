@@ -37,10 +37,18 @@ impl SweepAudit {
         let sql_paths =
             crate::codebase::postgres::postgres_sql_paths(root, &universe, &compiled.schema)?;
         let sql = crate::codebase::check_facts::PathMembership::new(&sql_paths);
+        let allow_rust =
+            config.effective_rule_analysis(rule)?.effort != crate::config::v2::Effort::Low;
         let expected: Vec<_> = universe
             .iter()
             .filter(|path| {
-                sql.contains(path) || crate::codebase::dependencies::extract::is_indexable(path)
+                sql.contains(path)
+                    || crate::codebase::dependencies::extract::is_indexable(path)
+                    || (allow_rust
+                        && crate::codebase::postgres::prepared::rust_sql::supports(
+                            path,
+                            &compiled.embedded,
+                        ))
             })
             .collect();
         let complete = !expected.is_empty()

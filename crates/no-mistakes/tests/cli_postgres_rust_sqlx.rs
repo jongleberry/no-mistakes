@@ -276,3 +276,25 @@ fn postgres_rust_sqlx_policies_check_json_snapshot() {
         assert!(rules.iter().any(|f| f["rule"] == rule && f["line"] == line));
     }
 }
+
+#[test]
+fn postgres_rust_sqlx_consumers_check_json_snapshot() {
+    let root = rules_path(
+        "postgres-sql-shape-policy",
+        "fixture",
+        "rust-sqlx-consumers",
+    );
+    let report = assert_saved_fixture_report(
+        "postgres_rust_sqlx_consumers",
+        &[("consumers", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let result = &report["consumers"]["report"];
+    assert_eq!(result["rules"].as_array().unwrap().len(), 5);
+    assert!(result["advisories"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|item| { item["rule"] == "postgres-grouping-not-aggregation" && item["line"] == 3 }));
+}

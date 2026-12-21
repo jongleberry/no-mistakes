@@ -12,6 +12,8 @@ use std::process::ExitCode;
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
 pub struct WhyStep {
     pub node: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fallback_reason: Option<String>,
     pub via: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub detail: Option<ImpactEdgeDetail>,
@@ -37,6 +39,9 @@ pub fn run(args: WhyArgs) -> Result<ExitCode> {
                 "Path from `{}` to `{}`:",
                 changed_file, context.test_rel
             )?;
+            if let Some(reason) = steps.iter().find_map(|step| step.fallback_reason.as_ref()) {
+                writeln!(output, "  {reason}")?;
+            }
             let chain: Vec<String> = steps
                 .iter()
                 .map(|step| {
@@ -85,6 +90,16 @@ struct WhyContext {
 }
 
 fn why_context(args: &WhyArgs) -> Result<WhyContext> {
+    if let Some(framework) = &args.framework {
+        anyhow::ensure!(
+            framework == "cargo",
+            "tests why supports only --framework cargo"
+        );
+        anyhow::ensure!(
+            args.changed.is_some() && args.plan.is_none() && args.tsconfig.is_none(),
+            "--framework cargo requires --changed and conflicts with --plan and --tsconfig"
+        );
+    }
     let cwd = std::env::current_dir().context("cwd must be accessible")?;
     let root = no_mistakes::cli::resolve_optional_root(Some(&args.root), &cwd);
     let root = no_mistakes::codebase::ts_resolver::normalize_path(&root);
@@ -150,7 +165,18 @@ fn steps_from_plan(
                     None
                 };
                 let detail = reason.via_details.get(i).cloned().flatten();
-                steps.push(WhyStep { node, via, detail });
+                let fallback_reason = match via.as_deref() {
+                    Some("cargo fallback" | "cargo package fallback") => {
+                        plan.fallback_reason.clone()
+                    }
+                    _ => None,
+                };
+                steps.push(WhyStep {
+                    node,
+                    via,
+                    detail,
+                    fallback_reason,
+                });
             }
             result.insert(reason.changed_file.clone(), steps);
         }

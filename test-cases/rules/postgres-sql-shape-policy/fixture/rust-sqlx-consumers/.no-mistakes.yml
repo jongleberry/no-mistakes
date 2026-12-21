@@ -1,0 +1,37 @@
+effort: max
+rules:
+  - rule: postgres-sql-shape-policy
+    scope: repository
+    options:
+      importSpecifier: sqlx
+      executorNames: [query]
+      unanalyzableSql: advise
+      include: ['tests/**/*.rs']
+      bannedShapes: [banned-function-call, keyset-only-sweep]
+      shapeOptions:
+        bannedFunctionCall: {functions: [pg_sleep]}
+        keysetOnlySweep: {ignoreTables: [accounts]}
+  - rule: postgres-grouping-not-aggregation
+    scope: repository
+    severity: advisory
+    options:
+      importSpecifier: sqlx
+      executorNames: [query]
+      include: ['tests/**/*.rs']
+      schemaCatalogPath: schema.json
+  - rule: postgres-no-duplicate-keyed-lookups
+    scope: repository
+    options:
+      importSpecifier: sqlx
+      executorNames: [query]
+      unanalyzableSql: advise
+      include: ['tests/**/*.rs']
+      schemaCatalogPath: schema.json
+  - rule: postgres-no-test-state-mutation
+    scope: repository
+    options:
+      importSpecifier: sqlx
+      executorNames: [query]
+      unanalyzableSql: advise
+      testGlobs: ['tests/**/*.rs']
+      helperRoots: ['helpers/**']

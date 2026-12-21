@@ -179,6 +179,7 @@ fn scope_index(visitor: &ScopeVisitor<'_>, name: &str) -> Option<usize> {
 }
 
 fn call_clause(visitor: &ScopeVisitor<'_>, expr: &Expression<'_>, call: &oxc_ast::ast::CallExpression<'_>, line: u32) -> Option<Vec<Recovered>> {
+    if let Some(sql) = visitor.closed_join(call) { return text(visitor, expr, sql, line); }
     let oxc_ast::ast::Expression::Identifier(name) = unwrap_ts_wrappers(&call.callee) else { return None };
     if call.optional || visitor.shadowed_locally(name.name.as_str()) { return None; }
     if visitor.imported_names.contains(name.name.as_str()) {

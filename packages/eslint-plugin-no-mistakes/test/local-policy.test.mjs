@@ -37,6 +37,7 @@ const sources = {
   "member-loop.ts": fixture("local-policy/member-loop.ts"),
   "loop-exits.ts": fixture("local-policy/loop-exits.ts"),
   "timing.ts": fixture("local-policy/timing.ts"),
+  "template-keys.ts": fixture("local-policy/template-keys.ts"),
   "bench.ts": fixture("local-policy/bench.ts"),
   "shop.ts": fixture("local-policy/shop.ts"),
   "paths.ts": fixture("local-policy/paths.ts"),

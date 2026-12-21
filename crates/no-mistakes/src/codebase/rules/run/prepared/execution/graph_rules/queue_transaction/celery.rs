@@ -39,31 +39,58 @@ pub(super) fn collect(
             let Some((source, module)) = input(sources, request.root, &path, policy, output) else {
                 continue;
             };
-            for (line, method, task) in walk::violations(&module, &source, &targets) {
-                let label = task.as_deref().map_or_else(
-                    || "Celery task".to_owned(),
-                    |name| format!("Celery task `{name}`"),
-                );
-                let body = format!(
-                    "{label} may run before the transaction commits. Enqueue after commit or use a transactional outbox."
-                );
-                output.findings.push(RuleFinding {
-                    rule: RULE_ID.into(),
-                    file: relative_slash_path(request.root, &path),
-                    line,
-                    message: rule
-                        .message
-                        .as_ref()
-                        .map_or_else(|| body.clone(), |prefix| format!("{prefix}: {body}")),
-                    import: Some(method.into()),
-                    target: task,
-                    causes: Vec::new(),
-                    uncovered_lines: Vec::new(),
-                });
+            for (line, method, kind) in walk::violations(&module, &source, &targets) {
+                let file = relative_slash_path(request.root, &path);
+                match kind {
+                    calls::FindingKind::Definite(task) => {
+                        let label = task.as_deref().map_or_else(
+                            || "Celery task".to_owned(),
+                            |name| format!("Celery task `{name}`"),
+                        );
+                        let body = format!(
+                            "{label} may run before the transaction commits. Enqueue after commit or use a transactional outbox."
+                        );
+                        output.findings.push(RuleFinding {
+                            rule: RULE_ID.into(),
+                            file,
+                            line,
+                            message: format_message(rule.message.as_deref(), body),
+                            import: Some(method.into()),
+                            target: task,
+                            causes: Vec::new(),
+                            uncovered_lines: Vec::new(),
+                        });
+                    }
+                    calls::FindingKind::Unanalyzable => {
+                        let body = format!(
+                            "Cannot verify Celery `.{method}(...)` inside transaction because its receiver comes from outside this module. Bind the task or Celery app locally, or move the call after commit."
+                        );
+                        output.unanalyzable(
+                            policy,
+                            RuleFinding {
+                                rule: RULE_ID.into(),
+                                file,
+                                line,
+                                message: format_message(rule.message.as_deref(), body),
+                                import: Some(method.into()),
+                                target: Some("unanalyzable".into()),
+                                causes: Vec::new(),
+                                uncovered_lines: Vec::new(),
+                            },
+                        );
+                    }
+                }
             }
         }
     }
     Ok(())
+}
+
+fn format_message(prefix: Option<&str>, body: String) -> String {
+    match prefix {
+        Some(p) => format!("{p}: {body}"),
+        None => body,
+    }
 }
 
 fn has_celery_publisher(targets: &Targets<'_>) -> bool {

@@ -1,10 +1,10 @@
-use super::bindings::{self as b, Binding, Scope};
-use super::calls::find_calls;
+use super::bindings::{self as b, Scope};
+use super::calls::{find_calls, FindingKind};
 use no_mistakes_dynamodb_engine::python::bindings::{hide_params, hide_target};
 use no_mistakes_rules_queues::queue_no_enqueue_in_transaction::options::Targets;
 use ruff_python_ast::{ExceptHandler, Expr, ModModule, Stmt};
 
-pub(super) type Violation = (usize, &'static str, Option<String>);
+pub(super) type Violation = (usize, &'static str, FindingKind);
 
 pub(super) fn violations(
     module: &ModModule,
@@ -128,7 +128,7 @@ impl Walker<'_, '_> {
         scope: &mut Scope,
         in_tx: bool,
     ) {
-        let task_name = b::task_decorator_name(&node.decorator_list, &node.name, scope);
+        let task_binding = b::task_decorator_binding(&node.decorator_list, &node.name, scope);
         if in_tx {
             node.decorator_list
                 .iter()
@@ -143,15 +143,15 @@ impl Walker<'_, '_> {
             self.stmts(&node.body, &mut inner, tx);
         }
         scope.remove(node.name.as_str());
-        if let Some(name) = task_name {
-            scope.insert(node.name.to_string(), Binding::Task(name));
+        if let Some(binding) = task_binding {
+            scope.insert(node.name.to_string(), binding);
         }
     }
 
     fn visit_with(&mut self, node: &ruff_python_ast::StmtWith, scope: &mut Scope, in_tx: bool) {
         let mut enters_tx = in_tx;
         for item in &node.items {
-            if in_tx {
+            if enters_tx {
                 self.expr(&item.context_expr, scope);
             }
             enters_tx |= b::is_tx_boundary(&item.context_expr, scope, self.targets);

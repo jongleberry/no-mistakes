@@ -75,6 +75,204 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "send_mail"
         },
         {
+          "file": "celery_external_matrix.py",
+          "import": "apply_async",
+          "line": 67,
+          "message": "Cannot verify Celery `.apply_async(...)` inside transaction because its receiver comes from outside this module. Bind the task or Celery app locally, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "named_app_task.apply_async(args=[1])",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "celery_external_matrix.py",
+          "import": "apply_async",
+          "line": 71,
+          "message": "Cannot verify Celery `.apply_async(...)` inside transaction because its receiver comes from outside this module. Bind the task or Celery app locally, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "mod_curr_task.apply_async()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "celery_external_matrix.py",
+          "import": "apply_async",
+          "line": 76,
+          "message": "Cannot verify Celery `.apply_async(...)` inside transaction because its receiver comes from outside this module. Bind the task or Celery app locally, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "send_invoice.apply_async(args=[1])",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "celery_external_matrix.py",
+          "import": "delay",
+          "line": 66,
+          "message": "Cannot verify Celery `.delay(...)` inside transaction because its receiver comes from outside this module. Bind the task or Celery app locally, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "app_task.delay()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "celery_external_matrix.py",
+          "import": "delay",
+          "line": 69,
+          "message": "Cannot verify Celery `.delay(...)` inside transaction because its receiver comes from outside this module. Bind the task or Celery app locally, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "curr_task.delay()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "celery_external_matrix.py",
+          "import": "delay",
+          "line": 73,
+          "message": "Cannot verify Celery `.delay(...)` inside transaction because its receiver comes from outside this module. Bind the task or Celery app locally, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "factory_task.delay()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "celery_external_matrix.py",
+          "import": "delay",
+          "line": 75,
+          "message": "Cannot verify Celery `.delay(...)` inside transaction because its receiver comes from outside this module. Bind the task or Celery app locally, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "send_invoice.delay(1)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "celery_external_matrix.py",
+          "import": "delay",
+          "line": 77,
+          "message": "Cannot verify Celery `.delay(...)` inside transaction because its receiver comes from outside this module. Bind the task or Celery app locally, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "rel_tasks.send_invoice.delay(1)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "celery_external_matrix.py",
+          "import": "delay",
+          "line": 80,
+          "message": "Cannot verify Celery `.delay(...)` inside transaction because its receiver comes from outside this module. Bind the task or Celery app locally, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "proj_workers.task_fn.delay()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "celery_external_matrix.py",
+          "import": "delay",
+          "line": 82,
+          "message": "Cannot verify Celery `.delay(...)` inside transaction because its receiver comes from outside this module. Bind the task or Celery app locally, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "re_shared_fn.delay()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "celery_external_matrix.py",
+          "import": "delay",
+          "line": 84,
+          "message": "Cannot verify Celery `.delay(...)` inside transaction because its receiver comes from outside this module. Bind the task or Celery app locally, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "example.tasks.unlisted_task.delay()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "celery_external_matrix.py",
+          "import": "delay",
+          "line": 86,
+          "message": "Celery task `notify_order` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "with atomic(), manager(example.tasks.notify_order.delay(1)):",
+          "target": "notify_order"
+        },
+        {
+          "file": "celery_external_matrix.py",
+          "import": "delay",
+          "line": 88,
+          "message": "Cannot verify Celery `.delay(...)` inside transaction because its receiver comes from outside this module. Bind the task or Celery app locally, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "with atomic(), manager(send_invoice.delay(1)):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "celery_external_matrix.py",
+          "import": "send_task",
+          "line": 65,
+          "message": "Cannot verify Celery `.send_task(...)` inside transaction because its receiver comes from outside this module. Bind the task or Celery app locally, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "app.send_task(\"audit.log\")",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "celery_external_matrix.py",
+          "import": "send_task",
+          "line": 68,
+          "message": "Cannot verify Celery `.send_task(...)` inside transaction because its receiver comes from outside this module. Bind the task or Celery app locally, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "current_app.send_task(\"curr.job\")",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "celery_external_matrix.py",
+          "import": "send_task",
+          "line": 70,
+          "message": "Cannot verify Celery `.send_task(...)` inside transaction because its receiver comes from outside this module. Bind the task or Celery app locally, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "celery.current_app.send_task(\"mod.curr.job\")",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "celery_external_matrix.py",
+          "import": "send_task",
+          "line": 72,
+          "message": "Cannot verify Celery `.send_task(...)` inside transaction because its receiver comes from outside this module. Bind the task or Celery app locally, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "factory_app.send_task(\"factory.job\")",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "celery_external_matrix.py",
+          "import": "send_task",
+          "line": 74,
+          "message": "Cannot verify Celery `.send_task(...)` inside transaction because its receiver comes from outside this module. Bind the task or Celery app locally, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "make_app().send_task(\"inline.factory\")",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "celery_external_matrix.py",
+          "import": "send_task",
+          "line": 78,
+          "message": "Cannot verify Celery `.send_task(...)` inside transaction because its receiver comes from outside this module. Bind the task or Celery app locally, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "rel_app.send_task(\"rel.job\")",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "celery_external_matrix.py",
+          "import": "send_task",
+          "line": 79,
+          "message": "Cannot verify Celery `.send_task(...)` inside transaction because its receiver comes from outside this module. Bind the task or Celery app locally, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "proj_workers.app.send_task(\"mod.job\")",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "celery_external_matrix.py",
+          "import": "send_task",
+          "line": 81,
+          "message": "Cannot verify Celery `.send_task(...)` inside transaction because its receiver comes from outside this module. Bind the task or Celery app locally, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "proj.sub.app.send_task(\"dotted.job\")",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "celery_external_matrix.py",
+          "import": "send_task",
+          "line": 83,
+          "message": "Cannot verify Celery `.send_task(...)` inside transaction because its receiver comes from outside this module. Bind the task or Celery app locally, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "re_app.send_task(\"alias.job\")",
+          "target": "unanalyzable"
+        },
+        {
           "file": "celery_with_scope.py",
           "import": "delay",
           "line": 14,
@@ -82,6 +280,70 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "pending.delay()",
           "target": "send_mail"
+        },
+        {
+          "file": "comprehension_loops.py",
+          "line": 10,
+          "message": "DynamoDB read (GetItem/Query) executed inside a loop; consider BatchGetItem or a single range Query.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "_ = {k: table.get_item(Key={\"pk\": k}) for k in keys}",
+          "target": "per-row-read"
+        },
+        {
+          "file": "comprehension_loops.py",
+          "line": 11,
+          "message": "DynamoDB read (GetItem/Query) executed inside a loop; consider BatchGetItem or a single range Query.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "_ = {table.get_item(Key={\"pk\": k})[\"Item\"][\"id\"]: k for k in keys}",
+          "target": "per-row-read"
+        },
+        {
+          "file": "comprehension_loops.py",
+          "line": 12,
+          "message": "DynamoDB read (GetItem/Query) executed inside a loop; consider BatchGetItem or a single range Query.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "_ = (table.get_item(Key={\"pk\": k}) for k in keys)",
+          "target": "per-row-read"
+        },
+        {
+          "file": "comprehension_loops.py",
+          "line": 13,
+          "message": "DynamoDB read (GetItem/Query) executed inside a loop; consider BatchGetItem or a single range Query.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "_ = [k for k in keys if table.get_item(Key={\"pk\": k}).get(\"Item\")]",
+          "target": "per-row-read"
+        },
+        {
+          "file": "comprehension_loops.py",
+          "line": 14,
+          "message": "DynamoDB read (GetItem/Query) executed inside a loop; consider BatchGetItem or a single range Query.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "_ = [r for g in groups for r in table.query(KeyConditionExpression=Key(\"pk\").eq(g))[\"Items\"]]",
+          "target": "per-row-read"
+        },
+        {
+          "file": "comprehension_loops.py",
+          "line": 17,
+          "message": "DynamoDB read (GetItem/Query) executed inside a loop; consider BatchGetItem or a single range Query.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "_ = [r for r in table.query(KeyConditionExpression=Key(\"pk\").eq(g))[\"Items\"]]",
+          "target": "per-row-read"
+        },
+        {
+          "file": "comprehension_loops.py",
+          "line": 8,
+          "message": "DynamoDB read (GetItem/Query) executed inside a loop; consider BatchGetItem or a single range Query.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "_ = [table.get_item(Key={\"pk\": k}) for k in keys]",
+          "target": "per-row-read"
+        },
+        {
+          "file": "comprehension_loops.py",
+          "line": 9,
+          "message": "DynamoDB read (GetItem/Query) executed inside a loop; consider BatchGetItem or a single range Query.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "_ = {table.get_item(Key={\"pk\": k})[\"Item\"][\"id\"] for k in keys}",
+          "target": "per-row-read"
         },
         {
           "file": "filter_attr.py",
@@ -236,6 +498,182 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unbounded-paginator"
         },
         {
+          "file": "paginator_shapes.py",
+          "line": 13,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "spages = client.get_paginator(\"scan\").paginate(TableName=\"orders\")",
+          "target": "scan"
+        },
+        {
+          "file": "paginator_shapes.py",
+          "line": 28,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "mpages = qpager.paginate(TableName=\"orders\", KeyConditionExpression=\"pk = :pk\")",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "paginator_shapes.py",
+          "line": 36,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "_ = [p for p in client.get_paginator(\"scan\").paginate(TableName=\"orders\")]",
+          "target": "scan"
+        },
+        {
+          "file": "paginator_shapes.py",
+          "line": 36,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "_ = [p for p in client.get_paginator(\"scan\").paginate(TableName=\"orders\")]",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "paginator_shapes.py",
+          "line": 37,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "_ = (p for p in pager.paginate(TableName=\"orders\"))",
+          "target": "scan"
+        },
+        {
+          "file": "paginator_shapes.py",
+          "line": 37,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "_ = (p for p in pager.paginate(TableName=\"orders\"))",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "paginator_shapes.py",
+          "line": 38,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "tuple(client.get_paginator(\"scan\").paginate(TableName=\"orders\"))",
+          "target": "scan"
+        },
+        {
+          "file": "paginator_shapes.py",
+          "line": 38,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "tuple(client.get_paginator(\"scan\").paginate(TableName=\"orders\"))",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "paginator_shapes.py",
+          "line": 39,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "consume(client.get_paginator(\"scan\").paginate(TableName=\"orders\"))",
+          "target": "scan"
+        },
+        {
+          "file": "paginator_shapes.py",
+          "line": 39,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "consume(client.get_paginator(\"scan\").paginate(TableName=\"orders\"))",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "paginator_shapes.py",
+          "line": 40,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "client.get_paginator(\"scan\").paginate(TableName=\"orders\").build_full_result()",
+          "target": "scan"
+        },
+        {
+          "file": "paginator_shapes.py",
+          "line": 40,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "client.get_paginator(\"scan\").paginate(TableName=\"orders\").build_full_result()",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "paginator_shapes.py",
+          "line": 42,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "full_pages = client.get_paginator(\"scan\").paginate(TableName=\"orders\")",
+          "target": "scan"
+        },
+        {
+          "file": "paginator_shapes.py",
+          "line": 42,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "full_pages = client.get_paginator(\"scan\").paginate(TableName=\"orders\")",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "paginator_shapes.py",
+          "line": 45,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "_bad_pages = pager.paginate(**extra)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "paginator_shapes.py",
+          "line": 50,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "client.get_paginator(dynamic_op)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "paginator_shapes.py",
+          "line": 55,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "yield from client.get_paginator(\"scan\").paginate(TableName=\"orders\")",
+          "target": "scan"
+        },
+        {
+          "file": "paginator_shapes.py",
+          "line": 55,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "yield from client.get_paginator(\"scan\").paginate(TableName=\"orders\")",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "paginator_shapes.py",
+          "line": 60,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return client.get_paginator(\"scan\").paginate(TableName=\"orders\")",
+          "target": "scan"
+        },
+        {
+          "file": "paginator_shapes.py",
+          "line": 60,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return client.get_paginator(\"scan\").paginate(TableName=\"orders\")",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "paginator_shapes.py",
+          "line": 9,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "pages = client.get_paginator(\"scan\").paginate(TableName=\"orders\")",
+          "target": "scan"
+        },
+        {
+          "file": "paginator_shapes.py",
+          "line": 9,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "pages = client.get_paginator(\"scan\").paginate(TableName=\"orders\")",
+          "target": "unbounded-paginator"
+        },
+        {
           "file": "qualified_session.py",
           "line": 7,
           "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
@@ -290,6 +728,54 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "dynamodb-access-safety",
           "sourceLine": "{\"Delete\": {\"TableName\": \"orders\", \"Key\": {\"pk\": {\"S\": \"same\"}, \"sk\": {\"S\": \"1\"}}}},",
           "target": "duplicate-transaction-target"
+        },
+        {
+          "file": "untraced_table_kwargs.py",
+          "line": 11,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "factory_table.get_item(Key={\"pk\": \"o1\"})",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "untraced_table_kwargs.py",
+          "line": 12,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "factory_table.put_item(Item={\"pk\": \"o1\"})",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "untraced_table_kwargs.py",
+          "line": 5,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "table.get_item(Key={\"pk\": \"o1\"})",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "untraced_table_kwargs.py",
+          "line": 6,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "table.put_item(Item={\"pk\": \"o1\"})",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "untraced_table_kwargs.py",
+          "line": 7,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "table.update_item(Key={\"pk\": \"o1\"}, UpdateExpression=\"SET x = :v\")",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "untraced_table_kwargs.py",
+          "line": 8,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "table.delete_item(Key={\"pk\": \"o1\"})",
+          "target": "unanalyzable"
         }
       ],
       "skills": [

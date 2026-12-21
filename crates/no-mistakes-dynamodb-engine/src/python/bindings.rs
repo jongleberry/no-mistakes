@@ -24,6 +24,7 @@ pub(crate) enum Binding {
     Resource,
     Table(StaticValue<String>),
     Paginator(DynamoOpKind),
+    PageIterator(usize),
     IntVar,
 }
 

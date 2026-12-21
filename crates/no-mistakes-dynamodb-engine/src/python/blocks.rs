@@ -88,6 +88,11 @@ impl Walker<'_> {
         {
             let bounded = paginator::is_bounded_loop(&node.body, enum_index.as_deref(), scope);
             self.record_paginate(call, kind, scope, !bounded);
+        } else if let Some((op_idx, enum_index)) =
+            paginator::page_iter_loop(&node.iter, &node.target, scope)
+        {
+            let bounded = paginator::is_bounded_loop(&node.body, enum_index.as_deref(), scope);
+            self.finish_page_iter(op_idx, bounded);
         } else {
             self.expr(&node.iter, scope);
         }

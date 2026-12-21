@@ -41,22 +41,19 @@ impl<'ast> Visitor<'ast> for CallFinder<'_, '_, '_> {
     }
 }
 
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub(super) enum FindingKind {
+    Definite(Option<String>),
+    Unanalyzable,
+}
+
 impl CallFinder<'_, '_, '_> {
     fn check_call(&mut self, call: &ExprCall) {
         let Expr::Attribute(attr) = call.func.as_ref() else {
             return;
         };
-        let method = attr.attr.as_str();
-        let line = line_number(self.source, call.range().start().to_u32());
-        if method == "send_task"
-            && self.targets.publishers.contains(&("celery", "send_task"))
-            && resolve_expr(&attr.value, self.scope) == Some(Binding::CeleryApp)
-        {
-            let task = pos_or_kwarg(call, 0, "name").and_then(str_literal);
-            self.out.push((line, "send_task", task));
-            return;
-        }
-        let static_method = match method {
+        let static_method = match attr.attr.as_str() {
+            "send_task" => "send_task",
             "delay" => "delay",
             "apply_async" => "apply_async",
             _ => return,
@@ -64,8 +61,29 @@ impl CallFinder<'_, '_, '_> {
         if !self.targets.publishers.contains(&("celery", static_method)) {
             return;
         }
+        let line = line_number(self.source, call.range().start().to_u32());
+        let receiver = resolve_expr(&attr.value, self.scope);
+        if static_method == "send_task" {
+            match receiver {
+                Some(Binding::CeleryApp) => {
+                    let task = pos_or_kwarg(call, 0, "name").and_then(str_literal);
+                    self.out
+                        .push((line, "send_task", FindingKind::Definite(task)));
+                }
+                Some(b) if b.is_external() => {
+                    self.out
+                        .push((line, "send_task", FindingKind::Unanalyzable));
+                }
+                _ => {}
+            }
+            return;
+        }
         if let Some(task) = task_target(&attr.value, self.scope, self.targets) {
-            self.out.push((line, static_method, Some(task)));
+            self.out
+                .push((line, static_method, FindingKind::Definite(Some(task))));
+        } else if receiver.is_some_and(|b| b.is_external()) {
+            self.out
+                .push((line, static_method, FindingKind::Unanalyzable));
         }
     }
 }

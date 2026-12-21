@@ -116,10 +116,15 @@ impl Options {
             |values| values.iter().any(|v| v.name() == directive),
         )
     }
-    pub(super) fn banned(&self, rule: &str) -> bool {
+    pub(super) fn banned(&self, directive: &str, rule: &str) -> bool {
         // A malformed comma item is not a blanket disable or a matching rule.
         !rule.chars().any(char::is_whitespace)
-            && (self.rule_ids.iter().any(|v| v == rule)
-                || self.rule_prefixes.iter().any(|v| rule.starts_with(v)))
+            && (self.rule_ids.iter().any(|id| {
+                id == rule
+                    || (directive == "biome-ignore"
+                        && id
+                            .strip_prefix(rule)
+                            .is_some_and(|rest| rest.starts_with('/')))
+            }) || self.rule_prefixes.iter().any(|v| rule.starts_with(v)))
     }
 }

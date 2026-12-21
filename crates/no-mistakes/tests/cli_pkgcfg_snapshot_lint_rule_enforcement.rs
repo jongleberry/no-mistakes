@@ -8,6 +8,7 @@ fn lint_rule_enforcement_check_json_snapshot() {
         "biome",
         "legacy",
         "comments",
+        "groups",
         "ordered",
         "outside",
         "disabled",
@@ -62,6 +63,7 @@ fn lint_rule_enforcement_check_json_snapshot() {
         .as_str()
         .unwrap()
         .contains("lint directives could not be established"));
+    assert_eq!(files("groups"), ["groups/groups.ts", "groups/groups.ts"]);
     assert_eq!(files("ordered"), ["samples/off.js"]);
     for case in ["outside", "disabled", "unsupported"] {
         assert_eq!(files(case), ["samples/clean.js"]);

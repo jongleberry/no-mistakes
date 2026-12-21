@@ -217,6 +217,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "groups": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "groups/groups.ts",
+          "line": 1,
+          "message": "groups/groups.ts:1: `biome-ignore` disables forbidden rule `lint`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "// biome-ignore lint: migration",
+          "target": "lint"
+        },
+        {
+          "file": "groups/groups.ts",
+          "line": 3,
+          "message": "groups/groups.ts:3: `biome-ignore` disables forbidden rule `lint/suspicious`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "// biome-ignore lint/suspicious: migration",
+          "target": "lint/suspicious"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "legacy": {
     "exitCode": 1,
     "report": {

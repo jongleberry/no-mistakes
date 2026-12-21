@@ -2,10 +2,12 @@ use std::ffi::OsString;
 #[cfg(unix)]
 use std::io::Read;
 use std::path::PathBuf;
-use std::process::{Command, Output, Stdio};
-use std::time::Duration;
 #[cfg(unix)]
-use std::time::Instant;
+use std::process::Stdio;
+use std::process::{Command, Output};
+#[cfg(unix)]
+use std::time::{Duration, Instant};
+#[cfg(unix)]
 use wait_timeout::ChildExt;
 
 #[cfg(unix)]

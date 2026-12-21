@@ -1165,7 +1165,7 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Lint platform-specific Rust targets
-        if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
+        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && steps.build-artifact-source.outputs.reuse != 'true' }}
         timeout-minutes: 5
         run: cargo clippy --locked -p no-mistakes-invocation --all-targets -- -D warnings
 
@@ -1401,7 +1401,7 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Lint platform-specific Rust targets
-        if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
+        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && steps.build-artifact-source.outputs.reuse != 'true' }}
         timeout-minutes: 5
         run: cargo clippy --locked -p no-mistakes-invocation --all-targets -- -D warnings
 

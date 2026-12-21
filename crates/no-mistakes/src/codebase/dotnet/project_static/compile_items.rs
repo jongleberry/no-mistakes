@@ -1,5 +1,6 @@
 use super::compile_patterns;
 mod dependencies;
+mod directory_build;
 mod imports;
 mod membership;
 mod prefix;
@@ -7,6 +8,12 @@ mod properties;
 mod recovery;
 mod scope;
 mod traversal;
+use crate::codebase::dotnet::DirectoryBuildPath;
+use crate::codebase::ts_source::SourceStore;
+use roxmltree::{Document, Node};
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::{Path, PathBuf};
+
 #[derive(Default)]
 pub(super) struct Metadata {
     pub(super) speculative: BTreeSet<PathBuf>,
@@ -19,11 +26,9 @@ pub(super) struct Metadata {
     pub(super) project_references: BTreeSet<PathBuf>,
     pub(super) unresolved_package_references: BTreeSet<String>,
     pub(super) unresolved_project_references: BTreeSet<String>,
+    pub(super) directory_build_props_path: DirectoryBuildPath,
+    pub(super) directory_build_targets_path: DirectoryBuildPath,
 }
-use crate::codebase::ts_source::SourceStore;
-use roxmltree::{Document, Node};
-use std::collections::{BTreeMap, BTreeSet};
-use std::path::{Path, PathBuf};
 
 const CONDITIONAL: u8 = 1;
 const RECOVERED: u8 = 2;
@@ -81,12 +86,14 @@ pub(super) fn apply<'a>(
         files,
         seen: BTreeMap::new(),
         properties: BTreeMap::new(),
-        import_switches: Vec::new(),
-        import_switch_at: 0,
+        import_resolutions: Vec::new(),
+        import_at: 0,
         import_targets: Vec::new(),
         import_target_at: 0,
         props: Some(true),
         targets: Some(true),
+        props_path: DirectoryBuildPath::Auto,
+        targets_path: DirectoryBuildPath::Auto,
         packages: Some(true),
         manage_central_versions: None,
         defaults_unproven: false,
@@ -106,43 +113,26 @@ pub(super) fn apply<'a>(
             project
         }
     };
-    // A malformed suffix may re-include any removed file. Recovered
-    // additions are possible members, never proof that an alias is active.
     let incomplete = if items.metadata.error.is_some() {
         RECOVERED
     } else {
         0
     };
-    // Only implicit SDK imports wrap the project body.
     let root = project.root_element();
     let implicit = attribute(root, "Sdk").is_some()
         || !root.children().any(|node| {
             node.tag_name().name().eq_ignore_ascii_case("Import")
                 && attribute(node, "Sdk").is_some()
         });
-    // Properties are evaluated before items, imports included. A later
-    // property group therefore wins over an earlier compile removal.
-    if implicit {
-        items.sdk_props(incomplete, Phase::Properties);
+    for phase in [Phase::Properties, Phase::Items] {
+        if implicit {
+            items.sdk_props(incomplete, phase);
+        }
+        items.walk(&project, project_path, directory, incomplete, phase);
+        if implicit {
+            items.sdk_targets(incomplete, phase);
+        }
     }
-    items.walk(
-        &project,
-        project_path,
-        directory,
-        incomplete,
-        Phase::Properties,
-    );
-    if implicit {
-        items.sdk_targets(incomplete, Phase::Properties);
-    }
-    if implicit {
-        items.sdk_props(incomplete, Phase::Items);
-    }
-    items.walk(&project, project_path, directory, incomplete, Phase::Items);
-    if implicit {
-        items.sdk_targets(incomplete, Phase::Items);
-    }
-    // An explicit SDK import never calls sdk_props, so defaults stay here.
     items.files.append(&mut items.defaults);
 }
 
@@ -156,13 +146,14 @@ struct Items<'a> {
     defaults: BTreeSet<PathBuf>,
     seen: BTreeMap<PathBuf, Visit>,
     properties: BTreeMap<String, String>,
-    import_switches: Vec<Option<bool>>,
-    import_switch_at: usize,
+    import_resolutions: Vec<(Option<bool>, DirectoryBuildPath)>,
+    import_at: usize,
     import_targets: Vec<ResolvedImport>,
     import_target_at: usize,
-    // Unknown switches allow inherited additions but cannot prove removals.
     props: Option<bool>,
     targets: Option<bool>,
+    props_path: DirectoryBuildPath,
+    targets_path: DirectoryBuildPath,
     packages: Option<bool>,
     manage_central_versions: Option<bool>,
     defaults_unproven: bool,

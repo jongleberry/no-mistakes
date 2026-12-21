@@ -35,8 +35,8 @@ use project::parse_project;
 pub(crate) use project_index::configured_source_files;
 use project_index::project_index;
 pub(crate) use types::{
-    DotnetConfigProject, DotnetConfiguredProjects, DotnetFactMap, DotnetFileFacts,
-    DotnetProjectFacts, DotnetSolutionDiagnostic,
+    DirectoryBuildPath, DotnetConfigProject, DotnetConfiguredProjects, DotnetFactMap,
+    DotnetFileFacts, DotnetProjectFacts, DotnetSolutionDiagnostic,
 };
 
 pub(crate) fn collect_dotnet_facts(

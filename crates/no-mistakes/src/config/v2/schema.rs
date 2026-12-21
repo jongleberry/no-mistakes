@@ -29,23 +29,11 @@ mod rule_targets;
 mod tests_config;
 pub use effects::{EffectKindConfig, EffectReturnedMemberConfig, EffectTargetConfig};
 pub use infra_config::{InfraConfig, TerraformConfig, TerraformTestConvention};
-pub use no_mistakes_rule_kernel::config::ci_checks::{
-    CheckCommandDef, CheckFileArgs, ChecksConfig, CiConfig,
-};
-pub use no_mistakes_rule_kernel::config::queues::{
-    EnqueueFactory, EnqueuePropertySelector, EnqueueSelector, JobRetentionKey, JobSchedulerFactory,
-    JobStateAsRecordConfig, ProjectWaitScopes, QueueConfig, QueueFactoryRoles,
-    QueueIncludeTestsConfig, QueueNameFactory, QueueWaitPatterns, QueuesTopLevelConfig,
-    UnboundedJobRetentionConfig, WorkerFactory,
-};
+mod kernel_reexports;
+pub use kernel_reexports::*;
 pub(crate) use no_mistakes_rule_kernel::config::rules::{
     invalid_option, postgres_executors, unused_allow_policies,
 };
-pub use no_mistakes_rule_kernel::config::rules::{
-    DisableDirectivePolicy, PostgresPolymorphicTargetAllowEntry, PostgresPolymorphicTargetOptions,
-    RuleDef, RuleScope, RuleSeverity, RuleTestTargets, StringOrList,
-};
-pub use no_mistakes_rule_kernel::validate_options::OptionLocation;
 pub use project_postgres::{
     ProjectPostgresConfig, ProjectPostgresExecutors, ProjectPostgresTrustedSqlTag,
 };

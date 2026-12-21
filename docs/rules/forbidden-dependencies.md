@@ -10,7 +10,10 @@ that must not reach server-only modules through an indirect graph path.
 ## What it catches
 
 It traces the configured relationship families from each selected root and
-reports a path that reaches a forbidden file or module.
+reports a path that reaches a forbidden file or module. NuGet `PackageReference`
+module nodes reached via `dotnet-project` match `forbiddenModules`
+case-insensitively to follow NuGet package identity; other module ecosystems
+and `forbiddenFiles` remain case-sensitive.
 
 ## Resource reads during class definition
 

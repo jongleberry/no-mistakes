@@ -1,0 +1,14 @@
+tests:
+  vitest:
+    configs: vitest.config.mts
+testPlan:
+  vitest:
+    environments:
+      pre-push:
+        globalConfigFallback: false
+checks:
+  commands:
+    - name: alpha-lint
+      include: ["apps/alpha/src/**/*.ts"]
+      command: ["pnpm", "nx", "run", "alpha:lint"]
+      fileArgs: none

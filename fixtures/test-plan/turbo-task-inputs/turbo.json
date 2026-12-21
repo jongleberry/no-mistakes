@@ -1,0 +1,41 @@
+{
+  // Synthetic Turbo configuration for task input planning
+  "globalDependencies": [
+    "shared/global.env",
+    "!shared/ignored.env"
+  ],
+  "tasks": {
+    "test": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/shared/test-seed.json",
+        "!README.md",
+        "!notes/**"
+      ]
+    },
+    "beta#test": {
+      "inputs": [
+        "assets/**",
+        "!assets/ignored.txt"
+      ]
+    },
+    "lint": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/shared/lint-policy.json",
+        "!docs/**"
+      ]
+    },
+    "docs-exclude-root-md": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!*.md"
+      ]
+    },
+    "docs-only-root-md": {
+      "inputs": [
+        "*.md"
+      ]
+    }
+  }
+}

@@ -42,6 +42,9 @@ pub struct CheckCommandDef {
     /// Repo-relative file paths or globs whose transitive dependencies trigger this command.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub entrypoints: Vec<String>,
+    /// Opt-in Turbo (`turbo.json`) or Nx (`nx.json` / `project.json`) task input references.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub task_inputs: Vec<TaskInputRef>,
     /// Command tokens, e.g. `["pnpm", "exec", "eslint"]`.
     pub command: Vec<String>,
     /// How matched file paths are added to the command invocation.
@@ -60,12 +63,60 @@ impl Default for CheckCommandDef {
             include: Vec::new(),
             exclude: Vec::new(),
             entrypoints: Vec::new(),
+            task_inputs: Vec::new(),
             command: Vec::new(),
             file_args: CheckFileArgs::Append,
             always: false,
             supersedes: Vec::new(),
         }
     }
+}
+
+/// Opt-in reference to a Turbo (`turbo.json`) or Nx (`nx.json` / `project.json`) task input definition.
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct TaskInputRef {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub turbo: Option<TurboTaskInputRef>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub nx: Option<NxTaskInputRef>,
+}
+
+/// Reference to a Turborepo task in `turbo.json` (and optional package `turbo.json`).
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct TurboTaskInputRef {
+    /// Repo-relative path to root `turbo.json` (defaults to `"turbo.json"`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub config: Option<String>,
+    /// Task name in `tasks.<task>` (or `<package>#<task>` when `package` is set).
+    pub task: String,
+    /// Optional workspace package name for `<package>#<task>` lookup.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub package: Option<String>,
+    /// Optional repo-relative project root for project-local inputs and `$TURBO_DEFAULT$`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub project_root: Option<String>,
+    /// Optional repo-relative path to a package-level `turbo.json` overriding the root config.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub package_config: Option<String>,
+}
+
+/// Reference to an Nx target in `nx.json` and optional `project.json`.
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct NxTaskInputRef {
+    /// Repo-relative path to root `nx.json` (defaults to `"nx.json"`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub config: Option<String>,
+    /// Optional repo-relative path to `project.json`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub project: Option<String>,
+    /// Target name in `project.json` `targets` or `nx.json` `targetDefaults`.
+    pub target: String,
+    /// Optional repo-relative project root (defaults to `project.json`'s `root`, its parent dir, or `.`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub project_root: Option<String>,
 }
 
 /// How a [`CheckCommandDef`] incorporates the matched changed files.

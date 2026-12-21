@@ -1,0 +1,27 @@
+tests:
+  vitest:
+    configs: vitest.config.mts
+testPlan:
+  vitest:
+    fullSuiteTriggers:
+      - name: missing-target-trigger
+        taskInputs:
+          - nx:
+              config: nx.json
+              project: apps/beta/project.json
+              target: missing-target
+        targets:
+          - beta
+    environments:
+      pre-push:
+        globalConfigFallback: false
+checks:
+  commands:
+    - name: edge-nx-lint
+      command: ["pnpm", "nx", "run", "alpha:edge"]
+      fileArgs: none
+      taskInputs:
+        - nx:
+            config: nx-edge.json
+            project: apps/alpha/project.json
+            target: edge

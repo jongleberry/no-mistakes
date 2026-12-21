@@ -72,3 +72,7 @@ ON CONFLICT (id) DO UPDATE SET seen = now();
 ```
 
 Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-idempotent-insert.md).
+
+For configured Rust SQLx calls, a recovered trigger definition can affect a
+later insert in the same file. A similarly named function from another
+library supplies no trigger evidence.

@@ -10,3 +10,7 @@ left.health.query();
 let mutable = trpc;
 mutable = other;
 mutable.health.query();
+
+function nested() {
+  const unrelated = trpc;
+}

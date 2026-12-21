@@ -12,6 +12,13 @@ pub fn finish_trpc_calls(calls: &mut Vec<TrpcCallFact>) {
 }
 
 pub fn procedure_path_from_call(call: &CallExpression<'_>) -> Option<TrpcCallFact> {
+    scoped_procedure_path_from_call(call, None)
+}
+
+pub fn scoped_procedure_path_from_call(
+    call: &CallExpression<'_>,
+    scope: Option<&oxc_semantic::Scoping>,
+) -> Option<TrpcCallFact> {
     let Expression::StaticMemberExpression(terminal) = &call.callee else {
         return None;
     };
@@ -37,7 +44,7 @@ pub fn procedure_path_from_call(call: &CallExpression<'_>) -> Option<TrpcCallFac
                 segments.push(member.property.name.to_string());
                 current = &member.object;
             }
-            Expression::Identifier(id) => break id.name.to_string(),
+            Expression::Identifier(id) => break super::reference_key(scope, id),
             _ => return None,
         }
     };

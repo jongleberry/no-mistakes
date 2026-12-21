@@ -15,5 +15,16 @@ class Repo {
             break;
         }
         second.ExecuteReader();
+
+        var stable = new NpgsqlCommand("SELECT 5", conn);
+        if (flag) {
+            stable.CommandTimeout = 30;
+        }
+        stable.ExecuteReader();
+
+        if (flag) {
+            stable = new NpgsqlCommand("SELECT 6", conn);
+        }
+        stable.ExecuteReader();
     }
 }

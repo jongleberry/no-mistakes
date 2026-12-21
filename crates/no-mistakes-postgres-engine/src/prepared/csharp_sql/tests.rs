@@ -175,8 +175,9 @@ fn unresolved_command_text() {
         "../../../../../test-cases/csharp-npgsql/Branch.cs"
     ))
     .unwrap();
-    assert_eq!(calls.len(), 2);
-    for call in calls {
+    assert_eq!(calls.len(), 3);
+    assert_eq!(calls[2].sql_text.as_deref(), Some("SELECT 5"));
+    for call in &calls[..2] {
         assert_eq!(call.kind, EmbeddedSqlKind::Dynamic);
         assert!(call.sql_text.is_none());
     }

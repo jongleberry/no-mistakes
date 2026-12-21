@@ -154,12 +154,8 @@ fn check_rule_application(
             });
         }
     }
-    let app_dotnet_diags = shared::application_dotnet_diagnostics(
-        graph,
-        &checked,
-        &reached_files,
-        allowed.as_ref(),
-    );
+    let app_dotnet_diags =
+        shared::application_dotnet_diagnostics(graph, &reached_files, allowed.as_ref());
     let missing = MissingFiles::new_with_inferred(root, config, rule, scope.sources, &inferred);
     findings.extend(selectors.audit(
         (&anchor, config, rule),

@@ -170,6 +170,25 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "reached_via_route": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "forbidden-dependencies",
+          "file": "src/BrokenApp/BrokenApp.csproj",
+          "message": "Skipped MSBuild import `$(UnknownSharedDir)/deps.props` because its MSBuild path expression could not be resolved statically"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "reassigned_get_path_above": {
     "exitCode": 1,
     "report": {

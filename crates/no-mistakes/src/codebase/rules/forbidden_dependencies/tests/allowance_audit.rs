@@ -142,3 +142,39 @@ fn dotnet_diagnostics_are_scoped_to_reachable_applications_and_edges() {
     .unwrap();
     assert!(import_only_diags.is_empty(), "{import_only_diags:?}");
 }
+
+#[test]
+fn dotnet_diagnostics_include_projects_reached_via_non_project_edges() {
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/rules/forbidden-dependencies/fixture/dotnet-nuget-reached-via-route"),
+    );
+    let graph_files = crate::codebase::dependencies::graph::GraphFiles::discover(&root);
+    let tsconfig = resolve_tsconfig(&root, None).unwrap();
+    let config_path = root.join(".no-mistakes.yml");
+    let config = crate::config::v2::load_v2_config(&root, Some(&config_path)).unwrap();
+    let graph = DepGraph::build_with_plan_and_files_config(
+        &root,
+        &tsconfig,
+        GraphBuildPlan::all(),
+        &graph_files,
+        Some(&config_path),
+    )
+    .unwrap();
+    let opts: Options = config.rules[0].try_rule_options().unwrap();
+    let sources = crate::codebase::rules::source_store_for_files(graph_files.all());
+    let (_, diags) = check_rule_application(
+        &root,
+        &config,
+        &config.rules[0],
+        &opts,
+        &graph,
+        application_scope(None, None, Some(&sources)),
+    )
+    .unwrap();
+    assert_eq!(diags.len(), 1, "{diags:?}");
+    assert!(
+        diags[0].path.ends_with("src/BrokenApp/BrokenApp.csproj"),
+        "{diags:?}"
+    );
+}

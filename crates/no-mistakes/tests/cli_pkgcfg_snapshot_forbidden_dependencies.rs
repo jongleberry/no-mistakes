@@ -228,6 +228,11 @@ fn forbidden_dependencies_dotnet_static_fallback_json_matches_snapshot() {
                 fixture("dotnet-nuget-unrelated-broken-project").join(".no-mistakes.yml"),
             ),
             (
+                "reached_via_route",
+                fixture("dotnet-nuget-reached-via-route"),
+                fixture("dotnet-nuget-reached-via-route").join(".no-mistakes.yml"),
+            ),
+            (
                 "conditional_missing_import",
                 fixture("dotnet-nuget-conditional-missing-import"),
                 fixture("dotnet-nuget-conditional-missing-import").join(".no-mistakes.yml"),

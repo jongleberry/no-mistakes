@@ -75,7 +75,6 @@ pub struct PreparedConfig<'a> {
 
 pub(super) fn application_dotnet_diagnostics(
     graph: &DepGraph,
-    checked: &[PathBuf],
     reached_files: &crate::fx::FxHashSet<PathBuf>,
     allowed: Option<&HashSet<EdgeKind>>,
 ) -> Vec<DotnetSolutionDiagnostic> {
@@ -89,9 +88,9 @@ pub(super) fn application_dotnet_diagnostics(
     }
     let extra_projects: crate::fx::FxHashSet<PathBuf> =
         if allowed.is_some_and(|set| !set.contains(&EdgeKind::DotnetProjectDependency))
-            && !checked.is_empty()
+            && !reached_files.is_empty()
         {
-            let roots: Vec<NodeId> = checked.iter().cloned().map(NodeId::file).collect();
+            let roots: Vec<NodeId> = reached_files.iter().cloned().map(NodeId::file).collect();
             let edge = HashSet::from([EdgeKind::DotnetProjectDependency]);
             graph
                 .deps_of(&roots, None, Some(&edge))

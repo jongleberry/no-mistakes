@@ -25,8 +25,14 @@ pub(crate) fn configured_source_files(
         }
     }
     let by_file = project_index(&parsed);
-    let mvc: std::collections::HashSet<_> = parsed.values()
-        .filter(|project| project.usings.iter().any(|u| u == "Microsoft.AspNetCore.Mvc"))
+    let mvc: std::collections::HashSet<_> = parsed
+        .values()
+        .filter(|project| {
+            project
+                .usings
+                .iter()
+                .any(|u| u == "Microsoft.AspNetCore.Mvc")
+        })
         .map(|project| &project.project_path)
         .collect();
     all_files
@@ -34,10 +40,13 @@ pub(crate) fn configured_source_files(
         .filter(|path| path.extension().and_then(|ext| ext.to_str()) == Some("cs"))
         .filter_map(|path| {
             let owner = by_file.get(path)?;
-            Some((normalize_path(path), ProjectOwner {
-                path: owner.clone(),
-                imports_mvc: mvc.contains(owner),
-            }))
+            Some((
+                normalize_path(path),
+                ProjectOwner {
+                    path: owner.clone(),
+                    imports_mvc: mvc.contains(owner),
+                },
+            ))
         })
         .collect()
 }

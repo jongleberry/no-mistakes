@@ -390,3 +390,11 @@ fn go_aliases_paginators_check_json_snapshot() {
         &[("go", root, config)],
     );
 }
+
+#[test]
+fn native_reads_check_json_snapshot() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/dynamodb-access-safety/fixture/native");
+    let config = root.join(".no-mistakes.yml");
+    crate::check_json_snapshot::assert_saved_fixture("native_reads", &[("native", root, config)]);
+}

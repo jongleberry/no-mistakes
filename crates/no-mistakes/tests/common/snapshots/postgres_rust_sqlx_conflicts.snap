@@ -28,7 +28,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 10,
           "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter i.id ASC NULLS LAST",
           "rule": "postgres-conflict-ordering",
-          "sourceLine": "::sqlx::query(\"INSERT INTO items (id) SELECT i.id FROM unnest($1::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING\").execute(db).await?;",
+          "sourceLine": "tokio::try_join!(sqlx::query(\"INSERT INTO items (id) SELECT i.id FROM unnest($1::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING\").execute(db))?;",
           "target": "missing-canonical-order"
         },
         {
@@ -52,7 +52,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 7,
           "message": "src/input.rs:7: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS",
           "rule": "postgres-idempotent-insert",
-          "sourceLine": "::sqlx::query(\"INSERT INTO items (id) VALUES ($1)\").execute(db).await?;",
+          "sourceLine": "tokio::try_join!(sqlx::query(\"INSERT INTO items (id) VALUES ($1)\").execute(db))?;",
           "target": "insert"
         },
         {
@@ -60,7 +60,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 8,
           "message": "keep executor SQL statically recoverable so canonical ON CONFLICT ordering can be checked",
           "rule": "postgres-conflict-ordering",
-          "sourceLine": "::sqlx::query(dynamic).execute(db).await?;",
+          "sourceLine": "custom!(fetch => sqlx::query(\"SELECT 1\").execute(db));",
           "target": "unanalyzable-sql"
         },
         {
@@ -68,7 +68,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 8,
           "message": "src/input.rs:8: executed INSERT SQL is not statically recoverable",
           "rule": "postgres-idempotent-insert",
-          "sourceLine": "::sqlx::query(dynamic).execute(db).await?;",
+          "sourceLine": "custom!(fetch => sqlx::query(\"SELECT 1\").execute(db));",
           "target": "insert"
         }
       ],
@@ -105,7 +105,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 10,
           "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter i.id ASC NULLS LAST",
           "rule": "postgres-conflict-ordering",
-          "sourceLine": "::sqlx::query(\"INSERT INTO items (id) SELECT i.id FROM unnest($1::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING\").execute(db).await?;",
+          "sourceLine": "tokio::try_join!(sqlx::query(\"INSERT INTO items (id) SELECT i.id FROM unnest($1::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING\").execute(db))?;",
           "target": "missing-canonical-order"
         },
         {
@@ -121,7 +121,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 8,
           "message": "keep executor SQL statically recoverable so canonical ON CONFLICT ordering can be checked",
           "rule": "postgres-conflict-ordering",
-          "sourceLine": "::sqlx::query(dynamic).execute(db).await?;",
+          "sourceLine": "custom!(fetch => sqlx::query(\"SELECT 1\").execute(db));",
           "target": "unanalyzable-sql"
         }
       ],

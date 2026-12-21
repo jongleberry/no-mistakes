@@ -12,6 +12,7 @@ pub struct BaselineRun {
     root: PathBuf,
     file: String,
     baseline: Option<BaselineDocument>,
+    original: Option<std::sync::Arc<str>>,
     mode: BaselineWriteMode,
 }
 
@@ -40,11 +41,11 @@ impl BaselineRun {
         let exists = crate::baseline_file_io::check_path(root, &path)?;
         ensure_allowed_destination(root, &path)?;
         let context = || format!("read check baseline `{file}`");
-        let baseline = if exists {
+        let (baseline, original) = if exists {
             let raw = sources.read_path(&path).with_context(context)?;
             let baseline = lines::parse(file, &raw).with_context(context)?;
             validate(&baseline).with_context(context)?;
-            Some(baseline)
+            (Some(baseline), Some(raw))
         } else {
             ensure!(
                 mode.writes(),
@@ -59,12 +60,13 @@ impl BaselineRun {
                         )?),
                 "restore the tracked check baseline before rewriting it"
             );
-            None
+            (None, None)
         };
         Ok(Some(Self {
             root: root.to_path_buf(),
             file: file.to_owned(),
             baseline,
+            original,
             mode,
         }))
     }
@@ -96,7 +98,7 @@ impl BaselineRun {
             let relative = relative_baseline_path("baselineRatchet", "file", &self.file)?;
             let path = crate::config::resolve(&self.root, &relative);
             ensure_allowed_destination(&self.root, &path)?;
-            lines::publish(&self.root, &self.file, &doc, existing)?;
+            let written = lines::publish(&self.root, &self.file, &doc, existing)?;
             report = if !existing {
                 report.mark_initial_write(doc.entries, &coverage)
             } else if self.mode.allows_growth() {
@@ -104,6 +106,7 @@ impl BaselineRun {
             } else {
                 report.mark_refresh_written()
             };
+            report.baseline_updated = self.original.as_deref().map(str::as_bytes) != Some(&written);
         }
         Ok(report)
     }

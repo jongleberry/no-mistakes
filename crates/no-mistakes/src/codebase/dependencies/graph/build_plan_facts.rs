@@ -65,6 +65,7 @@ fn effective_ts_fact_plan(
     let trpc_configured = options.is_some_and(trpc_facts_configured);
     fact_plan.trpc_router &= trpc_configured;
     fact_plan.trpc_calls &= trpc_configured;
+    fact_plan.imports |= fact_plan.trpc_router;
     fact_plan.server_routes = options.is_some_and(|options| {
         options.project_route_globset.is_some()
             && (plan.routes || plan.swift || fact_plan.project_http_calls)

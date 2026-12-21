@@ -1,0 +1,30 @@
+effort: max
+rules:
+  - rule: postgres-no-generated-column-writes
+    scope: repository
+    options:
+      importSpecifier: sqlx
+      executorNames: [query]
+      include: ['src/**/*.rs', 'schema.sql']
+  - rule: postgres-json-relation-ids
+    scope: repository
+    options:
+      importSpecifier: sqlx
+      executorNames: [query]
+      include: ['src/**/*.rs', 'schema.sql']
+      schemaCatalogPath: relations.json
+      idKeyPattern: 'Id$'
+      keyColumnMap: {accountId: account_id}
+  - rule: postgres-idempotent-insert
+    scope: repository
+    options:
+      importSpecifier: sqlx
+      executorNames: [query]
+      include: ['src/**/*.rs', 'schema.sql']
+  - rule: postgres-conflict-ordering
+    scope: repository
+    options:
+      importSpecifier: sqlx
+      executorNames: [query]
+      include: ['src/**/*.rs', 'schema.sql']
+      schemaCatalogPath: schema.json

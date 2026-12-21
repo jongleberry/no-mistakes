@@ -1,0 +1,38 @@
+tests:
+  vitest:
+    configs: vitest.config.mts
+testPlan:
+  vitest:
+    fullSuiteTriggers:
+      - name: alpha-exclude-root-md-test
+        taskInputs:
+          - turbo:
+              config: turbo.json
+              task: docs-exclude-root-md
+              package: alpha
+              projectRoot: apps/alpha
+        targets:
+          - alpha
+    environments:
+      pre-push:
+        globalConfigFallback: false
+checks:
+  commands:
+    - name: alpha-exclude-root-md
+      command: ["pnpm", "--filter", "alpha", "docs:exclude"]
+      fileArgs: none
+      taskInputs:
+        - turbo:
+            config: turbo.json
+            task: docs-exclude-root-md
+            package: alpha
+            projectRoot: apps/alpha
+    - name: alpha-only-root-md
+      command: ["pnpm", "--filter", "alpha", "docs:only"]
+      fileArgs: none
+      taskInputs:
+        - turbo:
+            config: turbo.json
+            task: docs-only-root-md
+            package: alpha
+            projectRoot: apps/alpha

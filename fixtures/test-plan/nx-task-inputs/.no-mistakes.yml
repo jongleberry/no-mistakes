@@ -1,0 +1,35 @@
+tests:
+  vitest:
+    configs: vitest.config.mts
+testPlan:
+  vitest:
+    fullSuiteTriggers:
+      - name: alpha-nx-test
+        taskInputs:
+          - nx:
+              config: nx.json
+              project: apps/alpha/project.json
+              target: test
+        targets:
+          - alpha
+      - name: beta-nx-test
+        taskInputs:
+          - nx:
+              config: nx.json
+              project: apps/beta/project.json
+              target: test
+        targets:
+          - beta
+    environments:
+      pre-push:
+        globalConfigFallback: false
+checks:
+  commands:
+    - name: alpha-lint
+      command: ["pnpm", "nx", "run", "alpha:lint"]
+      fileArgs: none
+      taskInputs:
+        - nx:
+            config: nx.json
+            project: apps/alpha/project.json
+            target: lint

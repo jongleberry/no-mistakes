@@ -1,0 +1,156 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "conflicts": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-conflict-ordering",
+          "file": "src/invalid.rs",
+          "message": "could not analyze Rust SQL: cannot parse string into token stream"
+        },
+        {
+          "consumer": "postgres-idempotent-insert",
+          "file": "src/invalid.rs",
+          "message": "could not analyze Rust SQL: cannot parse string into token stream"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/input.rs",
+          "line": 10,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter i.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "tokio::try_join!(sqlx::query(\"INSERT INTO items (id) SELECT i.id FROM unnest($1::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING\").execute(db))?;",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/input.rs",
+          "line": 12,
+          "message": "ON CONFLICT target does not resolve to one valid, ready btree unique index in schemaCatalogPath",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "::sqlx::query(\"INSERT INTO missing.items (id) SELECT i.id FROM unnest($1::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING\").execute(db).await?;",
+          "target": "unresolved-arbiter"
+        },
+        {
+          "file": "src/input.rs",
+          "line": 16,
+          "message": "src/input.rs:16: BEFORE INSERT trigger audit fires before conflict checks",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "::sqlx::query(\"INSERT INTO items (id) VALUES ($1) ON CONFLICT (id) DO NOTHING\").execute(db).await?;",
+          "target": "insert"
+        },
+        {
+          "file": "src/input.rs",
+          "line": 7,
+          "message": "src/input.rs:7: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "tokio::try_join!(sqlx::query(\"INSERT INTO items (id) VALUES ($1)\").execute(db))?;",
+          "target": "insert"
+        },
+        {
+          "file": "src/input.rs",
+          "line": 8,
+          "message": "keep executor SQL statically recoverable so canonical ON CONFLICT ordering can be checked",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "custom!(fetch => sqlx::query(\"SELECT 1\").execute(db));",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "src/input.rs",
+          "line": 8,
+          "message": "src/input.rs:8: executed INSERT SQL is not statically recoverable",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "custom!(fetch => sqlx::query(\"SELECT 1\").execute(db));",
+          "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-conflict-ordering",
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "isolated": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-conflict-ordering",
+          "file": "src/invalid.rs",
+          "message": "could not analyze Rust SQL: cannot parse string into token stream"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/input.rs",
+          "line": 10,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter i.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "tokio::try_join!(sqlx::query(\"INSERT INTO items (id) SELECT i.id FROM unnest($1::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING\").execute(db))?;",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/input.rs",
+          "line": 12,
+          "message": "ON CONFLICT target does not resolve to one valid, ready btree unique index in schemaCatalogPath",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "::sqlx::query(\"INSERT INTO missing.items (id) SELECT i.id FROM unnest($1::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING\").execute(db).await?;",
+          "target": "unresolved-arbiter"
+        },
+        {
+          "file": "src/input.rs",
+          "line": 8,
+          "message": "keep executor SQL statically recoverable so canonical ON CONFLICT ordering can be checked",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "custom!(fetch => sqlx::query(\"SELECT 1\").execute(db));",
+          "target": "unanalyzable-sql"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-conflict-ordering"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "low": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "postgres-conflict-ordering: requested effort low; effective effort max because this rule has no low implementation",
+        "postgres-idempotent-insert: requested effort low; effective effort max because this rule has no low implementation",
+        "postgres-json-relation-ids: requested effort low; effective effort max because this rule has no low implementation",
+        "postgres-no-generated-column-writes: requested effort low; effective effort max because this rule has no low implementation"
+      ]
+    }
+  }
+}

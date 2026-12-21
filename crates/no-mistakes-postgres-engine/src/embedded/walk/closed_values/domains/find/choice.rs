@@ -37,9 +37,9 @@ pub(crate) fn elements<'a>(
     c: &'a ConditionalExpression<'_>,
 ) -> Option<(&'a str, [u32; 2], [usize; 2])> {
     selector(c)?;
-    let (xs, a, i) = index(&c.consequent)?;
-    let (ys, b, j) = index(&c.alternate)?;
-    (xs == ys).then_some((xs, [a, b], [i, j]))
+    let (xs, then_start, then_index) = index(&c.consequent)?;
+    let (ys, else_start, else_index) = index(&c.alternate)?;
+    (xs == ys).then_some((xs, [then_start, else_start], [then_index, else_index]))
 }
 
 impl ScopeVisitor<'_> {

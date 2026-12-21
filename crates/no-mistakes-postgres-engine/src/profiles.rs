@@ -137,6 +137,8 @@ pub fn admits_sqlx_rule(rule_id: &str, profile: &EmbeddedSqlOptions) -> bool {
             | "postgres-no-duplicate-keyed-lookups"
             | "postgres-no-test-state-mutation"
             | "postgres-sql-shape-policy"
+            | "postgres-idempotent-insert"
+            | "postgres-conflict-ordering"
             | "postgres-lock-written-rows-only"
             | "postgres-require-query-annotation"
     ) && profile.import_specifier == "sqlx"

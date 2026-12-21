@@ -78,11 +78,6 @@ impl ConstStringScopes {
             (BindingPattern::BindingIdentifier(id), Some(value)) => {
                 self.define(id.name.to_string(), value);
             }
-            (BindingPattern::ObjectPattern(_), Some(value)) => {
-                for name in binding_names(pattern) {
-                    self.define(name, value.clone());
-                }
-            }
             _ => self.clear_pattern(pattern),
         }
     }

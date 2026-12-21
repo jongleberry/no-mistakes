@@ -75,26 +75,27 @@ impl<'a> ScopeStack<'a> {
         }
     }
 
-    pub(super) fn bind_var_decl(&mut self, node: Node<'a>, source: &'a str) {
-        let Some(ty_text) = node
-            .child_by_field_name("type")
-            .map(|n| text(n, source).trim())
-        else {
-            return;
-        };
+    fn bind_var_decl(&mut self, node: Node<'a>, source: &'a str) {
         let mut cursor = node.walk();
         for child in node.named_children(&mut cursor) {
             if child.kind() == "variable_declarator" {
-                if let Some(name) = child.child_by_field_name("name") {
-                    let resolved = if ty_text == "var" {
-                        infer_var_type(child, source)
-                    } else {
-                        Some(ty_text)
-                    };
-                    self.bind(text(name, source), resolved);
-                }
+                self.bind_declarator(node, child, source);
             }
         }
+    }
+
+    pub(super) fn bind_declarator(&mut self, node: Node<'a>, child: Node<'a>, source: &'a str) {
+        let (Some(ty), Some(name)) = (
+            node.child_by_field_name("type"),
+            child.child_by_field_name("name"),
+        ) else {
+            return;
+        };
+        let resolved = match text(ty, source).trim() {
+            "var" => infer_var_type(child, source),
+            ty => Some(ty),
+        };
+        self.bind(text(name, source), resolved);
     }
 
     pub(super) fn bind_typed_node(&mut self, node: Node<'a>, source: &'a str) {

@@ -1,0 +1,23 @@
+{
+  // Synthetic Nx configuration for task input planning
+  "namedInputs": {
+    "default": ["{projectRoot}/**/*", "sharedGlobals"],
+    "sharedGlobals": ["{workspaceRoot}/shared/global-nx.json"],
+    "production": [
+      "default",
+      "!{projectRoot}/**/*.md",
+      "!{projectRoot}/ignored/**"
+    ]
+  },
+  "targetDefaults": {
+    "test": {
+      "inputs": [
+        "production",
+        { "fileset": "{workspaceRoot}/shared/test-defaults.json" }
+      ]
+    },
+    "lint": {
+      "inputs": ["default", "!{projectRoot}/docs/**"]
+    }
+  }
+}

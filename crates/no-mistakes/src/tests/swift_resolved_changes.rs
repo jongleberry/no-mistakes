@@ -2,7 +2,8 @@ use super::plan::relative_path;
 use super::prepared_plan::revisions::RevisionSources;
 use super::Warning;
 use no_mistakes::codebase::swift::{
-    diff_resolved_pins, parse_resolved_pins, SwiftResolvedDiagnostic,
+    diff_resolved_pins, parse_resolved_pins, select_primary_manifest_on_disk,
+    SwiftResolvedDiagnostic,
 };
 use no_mistakes::config::v2::NoMistakesConfig;
 use std::collections::HashSet;
@@ -89,9 +90,11 @@ pub(crate) fn analyze_swift_resolved_changes(
             }
         };
         if !diff_resolved_pins(&before, &after).is_empty() {
-            analysis
-                .seeds
-                .push((resolved, package_root.join("Package.swift")));
+            let manifest = select_primary_manifest_on_disk(
+                &package_root,
+                config.tests.swift.toolchain_version.as_deref(),
+            );
+            analysis.seeds.push((resolved, manifest));
         }
     }
     analysis

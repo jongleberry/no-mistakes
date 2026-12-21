@@ -1,0 +1,14 @@
+{
+  "pins": [
+    {
+      "identity": "synthetic-dep",
+      "kind": "remoteSourceControl",
+      "location": "https://example.invalid/synthetic-dep.git",
+      "state": {
+        "revision": "1111111111111111111111111111111111111111",
+        "version": "1.0.0"
+      }
+    }
+  ],
+  "version": 2
+}

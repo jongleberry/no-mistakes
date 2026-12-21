@@ -2,7 +2,7 @@ use oxc_ast::ast::{
     AssignmentTarget, AssignmentTargetMaybeDefault, AssignmentTargetProperty, AssignmentTargetRest,
 };
 
-pub(super) fn assignment_target_names(target: &AssignmentTarget<'_>) -> Vec<String> {
+pub(crate) fn assignment_target_names(target: &AssignmentTarget<'_>) -> Vec<String> {
     match target {
         AssignmentTarget::AssignmentTargetIdentifier(id) => vec![id.name.to_string()],
         AssignmentTarget::ArrayAssignmentTarget(array) => {

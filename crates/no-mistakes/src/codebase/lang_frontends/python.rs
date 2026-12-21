@@ -23,9 +23,19 @@ pub(crate) fn collect_python_facts(
 ) -> LangFactMap {
     let roots = configured_roots(root, packages);
     let files = files_under(all_files, &roots, "py");
-    super::facts::collect_files_parallel(files, |path| {
-        parse_python_file(root, path, &roots, packages, sources)
-    })
+    let fixtures = dashmap::DashMap::new();
+    let mut facts = super::facts::collect_files_parallel(files, |path| {
+        let source = sources
+            .read_path(path)
+            .map_err(|error| sources.record_python_error(path, error.to_string()))
+            .ok()?;
+        if let Some(parsed) = super::pytest::extract(path, &source, sources) {
+            fixtures.insert(path.to_owned(), parsed);
+        }
+        Some(parse_python_file(root, path, &roots, packages, &source))
+    });
+    facts.pytest = fixtures.into_iter().collect();
+    facts
 }
 
 fn parse_python_file(
@@ -33,10 +43,9 @@ fn parse_python_file(
     path: &Path,
     roots: &[PathBuf],
     packages: &[String],
-    sources: &SourceStore,
-) -> Option<LangFileFacts> {
-    let source = sources.read_path(path).ok()?;
-    let text = strip_comments_keep_strings(&source);
+    source: &str,
+) -> LangFileFacts {
+    let text = strip_comments_keep_strings(source);
     let symbols = super::strip::mask_strings(&text);
     let package = owning_package(path, roots, packages);
     let package_root = package.as_ref().map(|name| {
@@ -48,7 +57,7 @@ fn parse_python_file(
     let queue_workers = extract_celery_workers(&text, module.as_deref());
     let declaration_lines = named_declarations(&symbols, python_decl_re());
     let (declarations, declaration_lines) = declaration_lines.into_iter().unzip();
-    Some(LangFileFacts {
+    LangFileFacts {
         path: path.to_path_buf(),
         package,
         module,
@@ -64,7 +73,7 @@ fn parse_python_file(
         queue_workers,
         mods: Vec::new(),
         ..Default::default()
-    })
+    }
 }
 
 fn extract_celery_workers(source: &str, module: Option<&str>) -> Vec<String> {

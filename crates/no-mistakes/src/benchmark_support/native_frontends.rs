@@ -1,5 +1,5 @@
 use crate::codebase::dotnet::{collect_dotnet_facts_with_sources, configured_projects};
-use crate::codebase::swift::collect_swift_facts_with_sources;
+use crate::codebase::swift::collect_swift_facts_with_toolchain;
 use crate::codebase::ts_source::{discover_visible_paths, FileInventory, SourceStore};
 use crate::config::v2::schema::DotnetConfig;
 use std::path::PathBuf;
@@ -51,10 +51,11 @@ pub fn native_frontend_fixture() -> NativeFrontendFixture {
 
 pub fn collect_swift_frontend_facts(fixture: &NativeFrontendFixture) -> NativeFrontendSummary {
     let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&fixture.swift_files)));
-    let facts = collect_swift_facts_with_sources(
+    let facts = collect_swift_facts_with_toolchain(
         &fixture.swift_root,
         &fixture.swift_files,
         &fixture.swift_packages,
+        None,
         Some(&sources),
     );
     NativeFrontendSummary {

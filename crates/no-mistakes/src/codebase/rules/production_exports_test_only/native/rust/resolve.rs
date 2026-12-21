@@ -68,14 +68,15 @@ impl ConsumerSets {
             if u.is_glob {
                 if let Some(target_mod) = resolve_mod_path(&cur_mod, &u.segments, ws, idx) {
                     for (spelling, decl_key) in collect_module_exports(&target_mod, idx) {
-                        let used = pf.ident_refs.iter().any(|r| {
+                        for r in pf.ident_refs.iter().filter(|r| {
                             r.mod_path == u.mod_path
                                 && r.scope.starts_with(&u.scope)
                                 && r.name == spelling
-                                && (file_is_test || r.in_cfg_test) == is_test
-                        });
-                        if used {
-                            self.record(&decl_key, &cur_mod, file, is_test, idx);
+                        }) {
+                            let ref_is_test = file_is_test || r.in_cfg_test;
+                            if !is_test || ref_is_test {
+                                self.record(&decl_key, &cur_mod, file, ref_is_test, idx);
+                            }
                         }
                     }
                 } else if !is_test && is_local_or_ws_path(&cur_mod, &u.segments, ws) {
@@ -107,7 +108,11 @@ impl ConsumerSets {
         for pref in &pf.path_refs {
             let is_test = file_is_test || pref.in_cfg_test;
             let cur_mod = extend_mod(base_mod, &pref.mod_path);
-            let mod_aliases = if is_test { &test_mod_aliases } else { &prod_mod_aliases };
+            let mod_aliases = if is_test {
+                (&test_mod_aliases, Some(&prod_mod_aliases))
+            } else {
+                (&prod_mod_aliases, None)
+            };
             if let Some(decl_key) = resolve_qualified_ref(&cur_mod, pref, mod_aliases, ws, idx) {
                 self.record(&decl_key, &cur_mod, file, is_test, idx);
             }
@@ -121,8 +126,13 @@ impl ConsumerSets {
                 if is_test { self.test.insert(key); } else { self.same_file.insert(key); }
                 continue;
             }
-            let aliases = if is_test { &test_aliases } else { &prod_aliases };
-            if let Some(decl_key) = lookup_scoped(aliases, &iref.mod_path, &iref.scope, &iref.name) {
+            let found = if is_test {
+                lookup_scoped(&test_aliases, &iref.mod_path, &iref.scope, &iref.name)
+                    .or_else(|| lookup_scoped(&prod_aliases, &iref.mod_path, &iref.scope, &iref.name))
+            } else {
+                lookup_scoped(&prod_aliases, &iref.mod_path, &iref.scope, &iref.name)
+            };
+            if let Some(decl_key) = found {
                 self.record(decl_key, &cur_mod, file, is_test, idx);
             }
         }
@@ -153,12 +163,14 @@ impl ConsumerSets {
 fn resolve_qualified_ref(
     cur: &ModKey,
     pref: &RustPathRef,
-    mod_aliases: &ScopedMap<ModKey>,
+    (primary, fallback): (&ScopedMap<ModKey>, Option<&ScopedMap<ModKey>>),
     ws: &OrdinaryWorkspace,
     idx: &ModIndex,
 ) -> Option<DeclKey> {
     if let Some(first) = pref.segments.first() {
-        if let Some(aliased) = lookup_scoped(mod_aliases, &pref.mod_path, &pref.scope, first) {
+        let aliased = lookup_scoped(primary, &pref.mod_path, &pref.scope, first)
+            .or_else(|| fallback.and_then(|fb| lookup_scoped(fb, &pref.mod_path, &pref.scope, first)));
+        if let Some(aliased) = aliased {
             let rest = &pref.segments[1..];
             for split in [rest.len(), rest.len().saturating_sub(1)] {
                 if split == 0 { continue; }

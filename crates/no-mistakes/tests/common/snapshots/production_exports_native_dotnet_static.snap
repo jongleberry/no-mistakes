@@ -1,0 +1,50 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "edge_csharp_uncertain_remove": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/ConditionalLib/ConditionalSample.cs",
+          "line": 1,
+          "message": "cannot analyze production export importers: conditional <Compile Remove> in .csproj prevents static proof of C# build membership; use explicit named imports and statically analyzable exports",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "namespace ConditionalLib;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/SkippedImportLib/ExcludedAfterSkipped.cs",
+          "line": 1,
+          "message": "cannot analyze production export importers: cannot verify C# build exclusion; owning .csproj could not be statically evaluated; use explicit named imports and statically analyzable exports",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "namespace SkippedImportLib;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/SkippedImportLib/SkippedImportLib.csproj",
+          "line": 1,
+          "message": "cannot analyze production export importers: skipped MSBuild <Import> in .csproj prevents static proof of C# build membership; use explicit named imports and statically analyzable exports",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "<Project Sdk=\"Microsoft.NET.Sdk\">",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

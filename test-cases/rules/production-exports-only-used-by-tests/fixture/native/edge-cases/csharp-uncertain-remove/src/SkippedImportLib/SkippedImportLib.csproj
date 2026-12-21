@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <AssemblyName>SkippedImportLib</AssemblyName>
+  </PropertyGroup>
+  <Import Project="Missing.props" />
+  <ItemGroup>
+    <Compile Remove="ExcludedAfterSkipped.cs" />
+  </ItemGroup>
+</Project>

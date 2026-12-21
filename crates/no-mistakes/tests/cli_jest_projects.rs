@@ -243,3 +243,25 @@ fn jest_policy_keeps_shared_aliases_and_directory_globs_respect_roots() {
         assert_eq!(plan["fallback_triggered"], false, "{plan:#}");
     }
 }
+
+#[test]
+fn jest_config_file_glob_owns_setup_changes() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/jest-config-glob");
+    let plan = run_cli(&[
+        "test",
+        "plan",
+        "jest",
+        "--root",
+        root.to_str().unwrap(),
+        "--changed-file",
+        "packages/app/setup.js",
+        "--json",
+    ]);
+    assert_eq!(selected_files(&plan), vec!["packages/app/app.test.js"]);
+    assert_eq!(plan["fallback_triggered"], false);
+    assert_eq!(
+        plan["selected_tests"][0]["targets"][0]["runner_args"][3],
+        "app"
+    );
+}

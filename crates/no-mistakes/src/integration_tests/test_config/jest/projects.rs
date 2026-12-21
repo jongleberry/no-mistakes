@@ -140,6 +140,15 @@ fn resolve_glob_project_configs(
     let mut matched_dirs = BTreeSet::new();
     let mut out = Vec::new();
     for file in visible {
+        if file
+            .file_name()
+            .and_then(|name| name.to_str())
+            .is_some_and(|name| JEST_CONFIG_CANDIDATES.contains(&name))
+            && matcher.is_match(relative_slash_path(root, file))
+            && has_project_config(file)
+        {
+            out.push(file.clone());
+        }
         collect_matching_ancestor_dirs(root, file, &matcher, &mut matched_dirs);
     }
     for dir in matched_dirs {
@@ -180,16 +189,12 @@ fn expand_project_entry(parent_root_dir: &Path, raw: &str) -> String {
 fn find_config_in_dir(dir: &Path, visible: &PathSet) -> Option<PathBuf> {
     JEST_CONFIG_CANDIDATES.iter().find_map(|candidate| {
         let path = normalize_path(&dir.join(candidate));
-        if !visible.contains(&path) {
-            return None;
-        }
-        if *candidate == "package.json" {
-            let source =
-                crate::integration_tests::runner_config::read_request_source(&path).ok()?;
-            if !package_json_has_jest_config(&source) {
-                return None;
-            }
-        }
-        Some(path)
+        (visible.contains(&path) && has_project_config(&path)).then_some(path)
     })
+}
+
+fn has_project_config(path: &Path) -> bool {
+    !path.ends_with("package.json")
+        || crate::integration_tests::runner_config::read_request_source(path)
+            .is_ok_and(|source| package_json_has_jest_config(&source))
 }

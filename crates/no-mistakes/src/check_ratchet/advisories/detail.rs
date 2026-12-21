@@ -32,12 +32,12 @@ fn callback_target_identity(target: &str, import: Option<&str>) -> Option<String
     let (route, location) = before.rsplit_once(" (")?;
     location.rsplit_once(':')?.1.parse::<u32>().ok()?;
     let (first, _) = route.split_once(" → ")?;
-    let caller = if first == callee {
+    let source_function = if first == callee {
         String::new()
     } else {
         format!("{first} → ")
     };
-    Some(format!("{kind}: {caller}{callee} → {sink}"))
+    Some(format!("{kind}: {source_function}{callee} → {sink}"))
 }
 
 pub(super) struct SiteInput<'a> {

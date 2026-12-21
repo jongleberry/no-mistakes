@@ -18,13 +18,13 @@ pub(super) fn endpoints(
         .diff_files
         .iter()
         .filter(|diff| diff.path == path || diff.old_path.as_deref() == Some(path));
-    let patch = patches.next().context("no unified diff for the asset")?;
+    let asset_diff = patches.next().context("no unified diff for the asset")?;
     ensure!(
         patches.next().is_none(),
         "multiple unified diff entries for the asset"
     );
     ensure!(
-        patch.status == DiffFileStatus::Modified,
+        asset_diff.status == DiffFileStatus::Modified,
         "asset path was added, removed, renamed, or copied"
     );
     let explicit = has_explicit_diff_source(args);
@@ -49,7 +49,7 @@ pub(super) fn endpoints(
             );
         }
         let after = after.replace("\r\n", "\n");
-        let before = apply_unified_hunks(&after, patch, true)?;
+        let before = apply_unified_hunks(&after, asset_diff, true)?;
         return Ok((before, after));
     }
     ensure!(
@@ -60,7 +60,7 @@ pub(super) fn endpoints(
         .read_path(path)
         .context("cannot read the checkout asset")?;
     let checkout = checkout.replace("\r\n", "\n");
-    explicit_endpoints(checkout, patch)
+    explicit_endpoints(checkout, asset_diff)
 }
 
 fn explicit_endpoints(checkout: String, patch: &DiffFile) -> Result<(String, String)> {

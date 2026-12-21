@@ -14,6 +14,8 @@ use oxc_ast_visit::{walk, Visit};
 use oxc_semantic::{Semantic, SemanticBuilder};
 use std::collections::HashSet;
 
+#[path = "importer_evidence/observed.rs"]
+mod observed;
 #[path = "importer_evidence/reads.rs"]
 mod reads;
 
@@ -24,6 +26,7 @@ pub(crate) struct Hazard {
     pub(crate) name: Option<String>,
     /// Whether it also may write a list that holds only strings.
     pub(crate) strings_too: bool,
+    pub(crate) observed: bool,
 }
 
 /// What the joins after the fact pass need from one module.
@@ -67,7 +70,7 @@ fn static_edges(program: &Program<'_>, hazards: &mut Vec<Hazard>) {
         match statement {
             Statement::ImportDeclaration(import) if !import.import_kind.is_type() => {
                 for specifier in import.specifiers.iter().flatten() {
-                    let (name, strings_too) = match specifier {
+                    let (name, strings_too, observed) = match specifier {
                         ImportDeclarationSpecifier::ImportSpecifier(named) => {
                             let proven = |strings| {
                                 named.import_kind.is_type()
@@ -80,15 +83,19 @@ fn static_edges(program: &Program<'_>, hazards: &mut Vec<Hazard>) {
                                 continue;
                             }
                             let name = module_export_name(&named.imported).into_owned();
-                            (Some(name), !proven(true))
+                            let observed = scanned.as_ref().is_some_and(|(_, semantic)| {
+                                observed::only_observed(semantic, &named.local)
+                            });
+                            (Some(name), !proven(true), observed)
                         }
                         // A default or namespace object is not followed.
-                        _ => (None, true),
+                        _ => (None, true, false),
                     };
                     hazards.push(Hazard {
                         specifier: js_literal(&import.source).into_owned(),
                         name,
                         strings_too,
+                        observed,
                     });
                 }
             }
@@ -99,6 +106,7 @@ fn static_edges(program: &Program<'_>, hazards: &mut Vec<Hazard>) {
                             specifier: js_literal(&export.source).into_owned(),
                             name: Some(module_export_name(&specifier.local).into_owned()),
                             strings_too: true,
+                            observed: false,
                         });
                     }
                 }
@@ -108,6 +116,7 @@ fn static_edges(program: &Program<'_>, hazards: &mut Vec<Hazard>) {
                     specifier: js_literal(&export.source).into_owned(),
                     name: None,
                     strings_too: true,
+                    observed: false,
                 });
             }
             _ => {}
@@ -141,6 +150,7 @@ impl Loads {
             specifier,
             name: None,
             strings_too: true,
+            observed: false,
         });
     }
 }

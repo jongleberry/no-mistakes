@@ -128,15 +128,15 @@ fn registry_finding(
         ),
         Provenance::ProcessEnv(_) => return None,
     };
-    let writer = matching_writer(writes, &unique.producer, &unique.exported)?;
+    let producer_file = matching_writer(writes, &unique.producer, &unique.exported)?;
     let producer = relative_slash_path(root, &unique.producer);
-    let writer = relative_slash_path(root, writer);
+    let producer_file = relative_slash_path(root, producer_file);
     Some(finding(
         root,
         RULE_ID,
         &call.file,
         call.call.line,
-        message(name, &producer, &writer),
+        message(name, &producer, &producer_file),
         Some(name.to_string()),
         Some(producer),
     ))

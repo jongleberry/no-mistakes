@@ -49,13 +49,13 @@ fn many_require_routes_index_fact_rows_and_edges_once() {
     // Cold, unused route indexes do not visit or retain any fact rows.
     assert_eq!(routes.work.get(), [0; 3]);
     let ts = facts.get_ts_facts(&writer).unwrap();
-    let writes = writer_index(ts).unwrap();
+    let write_index = writer_index(ts).unwrap();
     let bindings = &ts.value_flow.bindings;
     assert_eq!(bindings.len(), 96);
     let mut first = None;
     for _ in 0..2 {
         for binding in bindings {
-            assert!(writes.member_write(&binding.name));
+            assert!(write_index.member_write(&binding.name));
             let members = if matches!(binding.value, ValueExpression::Member(_, _)) {
                 Vec::new()
             } else {
@@ -84,9 +84,9 @@ fn many_require_routes_index_fact_rows_and_edges_once() {
             "actual fact/edge row visits: {work:?}"
         );
         assert!(
-            writes.work > 0 && writes.work <= 8 * 96,
+            write_index.work > 0 && write_index.work <= 8 * 96,
             "writer row visits: {}",
-            writes.work
+            write_index.work
         );
         if let Some(prior) = first {
             assert_eq!(work, prior, "lookups must not rebuild indexes");

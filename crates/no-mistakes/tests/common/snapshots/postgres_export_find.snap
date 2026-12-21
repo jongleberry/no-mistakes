@@ -1,0 +1,532 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "export-find": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "sqlVerdicts": [
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "ordering"
+          },
+          "evidence": "exhaustive-union",
+          "file": "write.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTransaction"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            293,
+            391
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "export-find-each": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "sqlVerdicts": [
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "ordering"
+          },
+          "evidence": "exhaustive-union",
+          "file": "write.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTransaction"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            293,
+            391
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "export-find-nested": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "write.mts",
+          "line": 7,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await query(`UPDATE boats SET ${column} = COALESCE(${column}, CURRENT_TIMESTAMP) WHERE id = $1`, ['id'])",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-inventory"
+          ]
+        }
+      ],
+      "sqlVerdicts": [
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "ordering"
+          },
+          "file": "write.mts",
+          "knownPrefix": "UPDATE boats SET sql_placeholder_1 = COALESCE(sql_placeholder_2, CURRENT_TIMESTAMP) WHERE id = $1",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTransaction"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            293,
+            391
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "export-find-other": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "write.mts",
+          "line": 7,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await query(`UPDATE boats SET ${column} = COALESCE(${column}, CURRENT_TIMESTAMP) WHERE id = $1`, ['id'])",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-inventory"
+          ]
+        }
+      ],
+      "sqlVerdicts": [
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "ordering"
+          },
+          "file": "write.mts",
+          "knownPrefix": "UPDATE boats SET sql_placeholder_1 = COALESCE(sql_placeholder_2, CURRENT_TIMESTAMP) WHERE id = $1",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTransaction"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            293,
+            391
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "export-find-replaced": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "write.mts",
+          "line": 7,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await query(`UPDATE boats SET ${column} = COALESCE(${column}, CURRENT_TIMESTAMP) WHERE id = $1`, ['id'])",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-inventory"
+          ]
+        }
+      ],
+      "sqlVerdicts": [
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "ordering"
+          },
+          "file": "write.mts",
+          "knownPrefix": "UPDATE boats SET sql_placeholder_1 = COALESCE(sql_placeholder_2, CURRENT_TIMESTAMP) WHERE id = $1",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTransaction"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            293,
+            391
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "export-find-rows": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "write.mts",
+          "line": 7,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await query(`UPDATE boats SET ${column.key} = COALESCE(${column.key}, CURRENT_TIMESTAMP) WHERE id = $1`, ['id'])",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-inventory"
+          ]
+        }
+      ],
+      "sqlVerdicts": [
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "ordering"
+          },
+          "file": "write.mts",
+          "knownPrefix": "UPDATE boats SET sql_placeholder_1 = COALESCE(sql_placeholder_2, CURRENT_TIMESTAMP) WHERE id = $1",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTransaction"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            315,
+            421
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "export-find-shadow": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "write.mts",
+          "line": 7,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await query(`UPDATE boats SET ${column} = COALESCE(${column}, CURRENT_TIMESTAMP) WHERE id = $1`, ['id'])",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-inventory"
+          ]
+        }
+      ],
+      "sqlVerdicts": [
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "ordering"
+          },
+          "file": "write.mts",
+          "knownPrefix": "UPDATE boats SET sql_placeholder_1 = COALESCE(sql_placeholder_2, CURRENT_TIMESTAMP) WHERE id = $1",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTransaction"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            293,
+            391
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "export-find-unknown": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "write.mts",
+          "line": 7,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await query(`UPDATE boats SET ${column} = COALESCE(${column}, CURRENT_TIMESTAMP) WHERE id = $1`, ['id'])",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-inventory"
+          ]
+        }
+      ],
+      "sqlVerdicts": [
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "ordering"
+          },
+          "file": "write.mts",
+          "knownPrefix": "UPDATE boats SET sql_placeholder_1 = COALESCE(sql_placeholder_2, CURRENT_TIMESTAMP) WHERE id = $1",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTransaction"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            293,
+            391
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "export-find-write": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "write.mts",
+          "line": 7,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await query(`UPDATE boats SET ${column} = COALESCE(${column}, CURRENT_TIMESTAMP) WHERE id = $1`, ['id'])",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-inventory"
+          ]
+        }
+      ],
+      "sqlVerdicts": [
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "ordering"
+          },
+          "file": "write.mts",
+          "knownPrefix": "UPDATE boats SET sql_placeholder_1 = COALESCE(sql_placeholder_2, CURRENT_TIMESTAMP) WHERE id = $1",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTransaction"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            293,
+            391
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

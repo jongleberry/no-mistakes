@@ -53,12 +53,13 @@ pub(super) fn configured_values(
         }
         for specifier in import.specifiers.iter().flatten() {
             let (local, imported) = match specifier {
-                ImportDeclarationSpecifier::ImportSpecifier(named)
-                    if named.import_kind != ImportOrExportKind::Type =>
+                ImportDeclarationSpecifier::ImportSpecifier(import_spec)
+                    if import_spec.import_kind != ImportOrExportKind::Type =>
                 {
                     (
-                        named.local.name.as_str(),
-                        no_mistakes_ts_facts::ast::module_export_name(&named.imported).into_owned(),
+                        import_spec.local.name.as_str(),
+                        no_mistakes_ts_facts::ast::module_export_name(&import_spec.imported)
+                            .into_owned(),
                     )
                 }
                 ImportDeclarationSpecifier::ImportDefaultSpecifier(default)

@@ -76,7 +76,7 @@ fn interned_resolve_keys_hit_shared_cache() {
 #[test]
 fn local_arc_resolve_keys_match_interned_keys_by_path_bytes() {
     let interner = crate::path_interner::PathInterner::new();
-    let interned = ResolveKey {
+    let lookup_key = ResolveKey {
         importing_file: interner.intern_path("src/./a.ts"),
         specifier: interner.intern_str("./b"),
     };
@@ -85,13 +85,13 @@ fn local_arc_resolve_keys_match_interned_keys_by_path_bytes() {
         specifier: Arc::from("./b"),
     };
     assert!(!Arc::ptr_eq(
-        &interned.importing_file,
+        &lookup_key.importing_file,
         &local.importing_file
     ));
-    assert_eq!(interned, local);
+    assert_eq!(lookup_key, local);
 
     let cache = ImportResolutionCache::default();
-    cache.raw_entries.insert(interned, None);
+    cache.raw_entries.insert(lookup_key, None);
     assert!(cache.raw_entries.get(&local).is_some());
 }
 

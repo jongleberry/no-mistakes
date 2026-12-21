@@ -29,11 +29,11 @@ pub(super) fn push(
     let Some(rels) = closed_relation_names(visitor, arg) else {
         return false;
     };
-    let line = byte_offset_to_line(visitor.source, link.span.start as usize);
+    let link_line = byte_offset_to_line(visitor.source, link.span.start as usize);
     for rel in &rels {
         out.push(CallSqlFragment {
             sql: format!("{ctx}{rel}"),
-            line,
+            line: link_line,
             span: (link.span.start, link.span.start),
             context_sql: None,
             append_site: Some(link.span.start),

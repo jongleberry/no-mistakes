@@ -17,8 +17,9 @@ fn reconcile_skips_out_of_scope_drops_and_reports_in_scope_presence_conflict() {
     .unwrap();
     let baseline = Snapshot::default();
     let mut conflicts = Vec::new();
-    let stale: Vec<_> = super::reconcile(&state, &baseline, &mut source, &mut conflicts).collect();
-    assert_eq!(stale.len(), 1);
+    let stale_entries: Vec<_> =
+        super::reconcile(&state, &baseline, &mut source, &mut conflicts).collect();
+    assert_eq!(stale_entries.len(), 1);
     assert_eq!(conflicts.len(), 1);
     assert_eq!(conflicts[0].object, "table:public.gone");
     assert_eq!(conflicts[0].field, "presence");

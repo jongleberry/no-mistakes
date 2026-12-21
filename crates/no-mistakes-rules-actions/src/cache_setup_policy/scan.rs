@@ -45,11 +45,11 @@ pub fn check_parsed(
     let jobs_node = document.and_then(|doc| doc.field(0, "jobs"));
     let mut findings = Vec::new();
     for (key, job) in jobs {
-        let job_node = key.as_str().and_then(|key| field(document, jobs_node, key));
+        let definition = key.as_str().and_then(|key| field(document, jobs_node, key));
         if !job.is_mapping() {
             findings.push(finding(
                 rel,
-                line(document, job_node),
+                line(document, definition),
                 "unanalyzable",
                 "workflow job must be a mapping",
             ));
@@ -58,7 +58,7 @@ pub fn check_parsed(
                 rel,
                 steps,
                 document,
-                field(document, job_node, "steps"),
+                field(document, definition, "steps"),
                 options,
                 true,
                 &mut findings,

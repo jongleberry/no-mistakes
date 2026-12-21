@@ -35,6 +35,8 @@ pub(crate) struct LockScanInput {
 pub(crate) enum LockScanTarget {
     Sql,
     TypeScript,
+    /// Rust SQLx files that configuration selects but lock facts do not admit yet.
+    UnadmittedRust,
 }
 
 pub(crate) struct LockScanOptions {
@@ -96,6 +98,11 @@ impl LockScanOptions {
         if path.extension().is_some_and(|ext| ext == "sql") && matches_sql_include(root, path, sql)
         {
             Some(LockScanTarget::Sql)
+        } else if path.extension().is_some_and(|ext| ext == "rs")
+            && self.embedded.import_specifier == "sqlx"
+            && self.scans_executors()
+        {
+            Some(LockScanTarget::UnadmittedRust)
         } else if is_indexable(path) && (self.has_helpers() || self.scans_executors()) {
             Some(LockScanTarget::TypeScript)
         } else {

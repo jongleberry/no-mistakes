@@ -84,10 +84,10 @@ impl NamespaceTable {
         &self,
         caller: Option<CallableId>,
         offset: u32,
-        callee: &str,
+        target_function: &str,
     ) -> bool {
         self.context(caller, offset)
-            .is_some_and(|context| self.binds_head(context, callee))
+            .is_some_and(|context| self.binds_head(context, target_function))
     }
 
     fn is_empty(&self) -> bool {

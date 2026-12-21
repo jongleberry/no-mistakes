@@ -18,10 +18,10 @@ pub(super) fn cached_package_root(
     if let Some(cached) = cache.get(specifier) {
         return Some(cached.clone());
     }
-    let resolved = package_root_for_specifier(specifier, file, workspace, |spec, from| {
+    let package_root = package_root_for_specifier(specifier, file, workspace, |spec, from| {
         resolver.resolve(spec, from)
     });
-    remember_package_root(cache, specifier, workspace, resolved)
+    remember_package_root(cache, specifier, workspace, package_root)
 }
 
 /// Cache a root only when `package_by_name` already named it. A fallback that

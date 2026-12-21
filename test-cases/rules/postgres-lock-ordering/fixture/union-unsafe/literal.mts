@@ -1,0 +1,7 @@
+import { read } from '@example/db'
+const subjects = [{relation:'tiles', votes:'tile_marks'}, {relation:'rings', votes:'ring_marks'}] as const
+const arms: string[] = []
+for (const subject of subjects) {
+  arms.push("SELECT 1")
+}
+await read(`WITH outcomes AS (${arms.join(' UNION ALL ')}) SELECT * FROM outcomes`)

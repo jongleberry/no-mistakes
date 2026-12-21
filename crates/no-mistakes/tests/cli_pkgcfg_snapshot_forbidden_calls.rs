@@ -456,3 +456,12 @@ fn forbidden_calls_module_selectors_json_matches_snapshot() {
         )],
     );
 }
+
+#[test]
+fn forbidden_calls_value_barrels_json_matches_snapshot() {
+    let fixture = root("value-barrels");
+    assert_saved_fixture(
+        "forbidden_calls_value_barrels",
+        &[("barrels", fixture.clone(), fixture.join(".no-mistakes.yml"))],
+    );
+}

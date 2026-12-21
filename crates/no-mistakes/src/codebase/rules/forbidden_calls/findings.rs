@@ -118,7 +118,13 @@ fn module_matches(root: &Path, selector: &super::config::ModuleExportSelector, t
         return true;
     }
     let file = repository_target.map(|(file, _)| file)
-        .or_else(|| graph?.call_module_in(importer, specifier));
+        .or_else(|| {
+            let graph = graph?;
+            let module = graph.call_module_in(importer, specifier)?;
+            // The prepared export table retains value origins without a callable scope.
+            Some(graph.resolve_exported_value_binding(module, export_path)
+                .map_or(module, |(file, _)| file))
+        });
     let Some(relative) = file.and_then(|file| file.strip_prefix(root).ok()) else {
         return false;
     };

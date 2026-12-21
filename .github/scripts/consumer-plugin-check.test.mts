@@ -348,3 +348,38 @@ test("catalog growth requires pinned abstentions for every new statement", (t) =
     else assert.equal(existsSync(summary), false);
   }
 });
+
+test("consumer diagnostics bound each section and retain the full report on failure", (t) => {
+  const steps = workflow.jobs.check.steps;
+  const check = steps.find((step) => step.name === "Run no-mistakes check");
+  const upload = steps.find((step) => step.name === "Upload consumer check reports");
+  assert.match(upload.if, /always\(\)/);
+  assert.equal(upload.with.path, "reports/*.json");
+  const root = path.join(import.meta.dirname, "fixtures/consumer-check");
+  const cwd = mkdtempSync(path.join(os.tmpdir(), "consumer-report-"));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  mkdirSync(path.join(cwd, "consumer"));
+  const report = readFileSync(path.join(root, "diagnostics.json"), "utf8");
+  const result = spawnSync("bash", ["-c", check.run], {
+    cwd,
+    encoding: "utf8",
+    env: { ...process.env, RUNNER_TEMP: root, REPORT: report.trimEnd(), CHECK_STATUS: "1" },
+  });
+  assert.equal(result.status, 1, result.stderr);
+  assert.equal(readFileSync(path.join(cwd, "reports/check.json"), "utf8"), report);
+  assert.match(result.stdout, /alpha.ts.*…/);
+  assert.match(result.stdout, /sample-10.*\n  2 more/);
+  assert.doesNotMatch(result.stdout, /sample-11|excluded/);
+  for (const key of [
+    "warnings",
+    "incomplete",
+    "codebase",
+    "react",
+    "queues",
+    "integration",
+    "baselineRatchet.new",
+    "baselineRatchet.growth",
+  ]) {
+    assert.ok(result.stdout.includes(key + " (1)"), result.stdout);
+  }
+});

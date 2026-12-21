@@ -60,6 +60,42 @@ MUST NOT is a defect. SHOULD NOT needs a stated reason.
 - MUST NOT change shared database schema or server settings inside tests; migrate before the suite.
 - MUST NOT hardcode dates a test depends on being in the future or past; derive them from the injected clock.
 
+### Exact assertions on shared data
+
+- MUST NOT assert an exact count, list, or whole response from a read that can reach other tests' rows without seeding competing rows yourself. Choose rows that would change the result if isolation broke, such as more higher-ranked rows than the limit, a deleted row, or a row beyond the window. Assert only on your own expected rows. Scope before pagination, ranking, or aggregation. Filtering afterward cannot recover displaced rows. Clean up all fixtures, including competitors, even on failure.
+
+```ts
+// Fails isolation review even if the database happens to be empty.
+const item = await seedItem();
+expect(await topIds({ limit: 2 })).toEqual([item.id]);
+```
+
+```ts
+// The fixture owns both groups and removes them on teardown.
+const item = await fixture.item({ group: mine, score: 1 });
+await fixture.items({ group: other, score: 2, count: 3 });
+expect(await topIds({ group: mine, limit: 2 })).toEqual([item.id]);
+```
+
+- MUST NOT assert an exact query or statement count without naming and establishing every cache state the operation reads. Evict the relevant keys for a cold read or fill and verify them for a warm read. Clear or control fill suppression and expiry explicitly. Neither elapsed time nor a previous request proves a hit. Measure only the operation under test.
+
+```ts
+// Fails review because a recent write can prevent this fill.
+await readItem(id);
+expect(await countQueries(() => readItem(id))).toBe(0);
+```
+
+```ts
+// Warm read. The fixture restores the clock on teardown.
+await fixture.freezeClock();
+await fixture.clearFillBlock(id);
+await readItem(id);
+expect(await fixture.peekCachedItem(id)).toEqual(item);
+expect(await countQueries(() => readItem(id))).toBe(0);
+```
+
+To centralize cache and clock setup, configure `forbidden-calls` with a glob for test files, file traversal, and targets for the direct APIs. Keep the named helper outside that glob.
+
 ## Fixtures and snapshots
 
 - SHOULD NOT fix a bug without a regression test.

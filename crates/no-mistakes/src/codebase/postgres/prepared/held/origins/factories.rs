@@ -41,8 +41,10 @@ impl Origins {
         let awaited = super::super::awaited(inner);
         let call = match awaited.unwrap_or(inner) {
             Expr::Call(call) => call,
-            Expr::MethodCall(_) if super::super::name(expr).is_none() => return Origin::Unknown,
-            _ => return Origin::Other,
+            Expr::Lit(_) => return Origin::Other,
+            // rebind propagates the source binding's identity for named aliases.
+            _ if super::super::name(expr).is_some() => return Origin::Other,
+            _ => return Origin::Unknown,
         };
         let Some((direct, success)) =
             super::super::owned(&call.func).and_then(|name| self.factories.get(&name))

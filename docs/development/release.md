@@ -196,9 +196,10 @@ were within -1.7% to +0.3% wall time with overlapping ranges, and
 `tests plan vitest` measured 8.4% slower (under a noisy load window, with no
 gain in quiet rounds), so ThinLTO stays. Revisit this choice if future crate
 splits break cross-crate ThinLTO inlining on a hot path (>5% regression on a
-representative workload), or if native Windows (`x86_64-pc-windows-msvc`)
-measurements show a substantially larger gap between `lto = false` and
-`lto = thin` once Windows release build time has headroom for `thin`.
+representative workload), or—since native Windows (`x86_64-pc-windows-msvc`)
+runtime was not measured—if native Windows measurements are more than 5% slower
+on a representative workload with `lto = false` than with `lto = thin` once
+Windows release build time has headroom for `thin`.
 
 The native jobs require the HTML report written by `cargo build --timings` and
 upload it as `release-timings-<target>` when the artifact service is available.

@@ -156,6 +156,12 @@ class LocalVarAndExpressions
         }
     }
 
+    void Declarators()
+    {
+        IMessageBus bus = Create(), other = Register(() => bus.Subscribe("cs.scope.bus"));
+        IConsumer<string, string> stream = Create(), next = Register(() => stream.Subscribe("cs.scope.declarator"));
+    }
+
     void SwitchScopes(object raw)
     {
         switch (raw)

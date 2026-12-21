@@ -1,6 +1,6 @@
 use super::super::literal_sql::CallCollector;
 use super::scope::{collect_file_shadows, invalidate_mutations, retain_unchanged};
-use super::types::{annotation_binding, clean_ident, Scope, UsingScope};
+use super::types::{annotation_binding, clean_ident, type_tail, Scope, ScopeEntry, UsingScope};
 use crate::EmbeddedSqlCall;
 use tree_sitter::Node;
 
@@ -79,14 +79,21 @@ impl<'a> Collector<'a> {
             if name.is_empty() {
                 continue;
             }
-            let binding = param
+            let ty = param
                 .child_by_field_name("type")
-                .and_then(|ty| self.state.source.get(ty.byte_range()))
-                .and_then(|raw| annotation_binding(raw, usings));
+                .and_then(|ty| self.state.source.get(ty.byte_range()));
+            let binding = ty.and_then(|raw| annotation_binding(raw, usings));
             scope.remove(name);
             if let Some(binding) = binding {
                 let stamp = self.next_stamp();
-                scope.insert(name.to_owned(), (binding, stamp));
+                scope.insert(
+                    name.to_owned(),
+                    ScopeEntry {
+                        binding,
+                        stamp,
+                        static_type: ty.map(type_tail),
+                    },
+                );
             }
         }
     }

@@ -308,3 +308,58 @@ class Annotated {
     assert_eq!(factory_cmd.kind, EmbeddedSqlKind::Dynamic);
     assert_eq!(factory_cmd.sql_text, None);
 }
+
+#[test]
+fn review_type_evidence_chains_and_reassignment() {
+    let calls = extract(include_str!(
+        "../../../../../test-cases/csharp-npgsql/Review.cs"
+    ))
+    .unwrap();
+    assert_eq!(calls.len(), 10);
+
+    for call in &calls[..2] {
+        let evidence = call
+            .unproven_receiver_evidence
+            .as_ref()
+            .expect("constructed receiver keeps type evidence");
+        assert!(evidence.type_names.contains("ConcreteDatabaseCommand"));
+        assert!(evidence.type_names.contains("DatabaseCommand"));
+    }
+    assert_eq!(calls[2].kind, EmbeddedSqlKind::Dynamic);
+    assert_eq!(calls[2].unproven_receiver_evidence, None);
+    assert_eq!(calls[3].kind, EmbeddedSqlKind::Dynamic);
+    assert_eq!(calls[3].unproven_receiver_evidence, None);
+    let evidence = calls[4]
+        .unproven_receiver_evidence
+        .as_ref()
+        .expect("reassigned receiver keeps only its static type evidence");
+    assert!(evidence.type_names.contains("DatabaseCommand"));
+    assert!(!evidence.type_names.contains("ConcreteDatabaseCommand"));
+    assert!(evidence.factory_names.contains("ReconnectCommand"));
+    assert!(!evidence.factory_names.contains("CreateCommand"));
+    let inferred = calls[5]
+        .unproven_receiver_evidence
+        .as_ref()
+        .expect("var reassignment keeps its inferred constructor type");
+    assert!(inferred.type_names.contains("ConcreteDatabaseCommand"));
+    assert!(!inferred.type_names.contains("DatabaseCommand"));
+    let alias = calls[6]
+        .unproven_receiver_evidence
+        .as_ref()
+        .expect("var alias reassignment keeps the source static type");
+    assert!(alias.type_names.contains("ConcreteDatabaseCommand"));
+    let dynamic = calls[7]
+        .unproven_receiver_evidence
+        .as_ref()
+        .expect("dynamic reassignment keeps only value evidence");
+    assert!(!dynamic.type_names.contains("ConcreteDatabaseCommand"));
+    assert!(!dynamic.type_names.contains("DatabaseCommand"));
+    let nulled = calls[8]
+        .unproven_receiver_evidence
+        .as_ref()
+        .expect("unresolvable reassignment keeps only the static type");
+    assert_eq!(nulled.type_names.len(), 1);
+    assert!(nulled.type_names.contains("DatabaseCommand"));
+    assert!(nulled.factory_names.is_empty());
+    assert_eq!(calls[9].unproven_receiver_evidence, None);
+}

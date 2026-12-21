@@ -2,6 +2,7 @@ use crate::{EmbeddedSqlCall, EmbeddedSqlOptions};
 use std::path::Path;
 use tree_sitter::Parser;
 
+mod assignment;
 mod commands;
 mod expressions;
 mod exprs;

@@ -56,7 +56,7 @@ pub(super) fn resolve_binding(
     match node.kind() {
         "simple_identifier" | "identifier" => {
             let name = clean_ident(source.get(node.byte_range())?);
-            scope.get(name).map(|(binding, _)| binding.clone())
+            scope.get(name).map(|entry| entry.binding.clone())
         }
         "call_expression" => {
             let callee = call_callee(node)?;
@@ -83,7 +83,7 @@ pub(super) fn resolve_binding(
             if let Some((target, _)) = split_navigation(callee, source) {
                 match resolve_binding(target, source, imports, scope) {
                     Some(Binding::Unproven(inner)) => evidence.merge(inner),
-                    Some(_) => return None,
+                    Some(_) => return Some(Binding::UnknownPostgres),
                     None => {}
                 }
             }
@@ -119,6 +119,9 @@ pub(super) fn closure_binding_for_call(
         }
         (Binding::Unproven(evidence), "withConnection" | "withTransaction") => {
             Some(Binding::Unproven(evidence))
+        }
+        (Binding::UnknownPostgres, "withConnection" | "withTransaction") => {
+            Some(Binding::UnknownPostgres)
         }
         _ => None,
     }

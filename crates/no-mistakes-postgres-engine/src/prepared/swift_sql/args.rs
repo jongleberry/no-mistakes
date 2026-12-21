@@ -1,7 +1,9 @@
 use super::super::literal_sql::LiteralSql;
 use super::exprs::{call_callee, call_suffix, unwrap_expr};
 use super::literals::extract_literal;
-use super::types::{annotation_binding, clean_ident, ImportScope, Scope, SwiftPgType};
+use super::types::{
+    annotation_binding, clean_ident, type_tail, ImportScope, Scope, ScopeEntry, SwiftPgType,
+};
 use tree_sitter::Node;
 
 pub(super) fn first_sql_argument(
@@ -110,7 +112,14 @@ pub(super) fn bind_parameters(
         let binding = ty.and_then(|raw| annotation_binding(raw, imports));
         scope.remove(name);
         if let Some(binding) = binding {
-            scope.insert(name.to_owned(), (binding, next_stamp()));
+            scope.insert(
+                name.to_owned(),
+                ScopeEntry {
+                    binding,
+                    stamp: next_stamp(),
+                    static_type: ty.map(type_tail),
+                },
+            );
         }
     }
 }

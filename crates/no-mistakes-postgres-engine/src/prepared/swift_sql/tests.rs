@@ -202,3 +202,38 @@ func annotated(cfg: PostgresClientConfiguration, logger: Logger) async throws {
     assert!(evidence.factory_names.contains("makeConnection"));
     assert!(evidence.type_names.contains("MysteryConnection"));
 }
+
+#[test]
+fn review_binding_chains_annotations_and_reassignment() {
+    let calls = extract(include_str!(
+        "../../../../../test-cases/swift-postgresnio/Review.swift"
+    ))
+    .unwrap();
+    assert_eq!(calls.len(), 7);
+
+    assert_eq!(calls[0].kind, EmbeddedSqlKind::Dynamic);
+    assert_eq!(calls[0].sql_text, None);
+    assert!(calls[0]
+        .unproven_receiver_evidence
+        .as_ref()
+        .is_some_and(|evidence| evidence.factory_names.contains("makeCache")));
+
+    assert_eq!(calls[1].kind, EmbeddedSqlKind::Inline);
+    assert_eq!(calls[1].sql_text.as_deref(), Some("SELECT 2 OFFSET 2"));
+
+    assert_eq!(calls[2].kind, EmbeddedSqlKind::Dynamic);
+    assert_eq!(calls[2].unproven_receiver_evidence, None);
+    assert_eq!(calls[3].kind, EmbeddedSqlKind::Dynamic);
+    assert_eq!(calls[3].unproven_receiver_evidence, None);
+    assert_eq!(calls[4].kind, EmbeddedSqlKind::Dynamic);
+    assert_eq!(calls[4].unproven_receiver_evidence, None);
+    let evidence = calls[5]
+        .unproven_receiver_evidence
+        .as_ref()
+        .expect("unresolvable reassignment keeps only the static type");
+    assert_eq!(evidence.type_names.len(), 1);
+    assert!(evidence.type_names.contains("DatabaseClient"));
+    assert!(evidence.factory_names.is_empty());
+    assert_eq!(calls[6].kind, EmbeddedSqlKind::Dynamic);
+    assert_eq!(calls[6].unproven_receiver_evidence, None);
+}

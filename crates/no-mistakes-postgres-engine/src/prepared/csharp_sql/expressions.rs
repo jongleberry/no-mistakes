@@ -1,7 +1,6 @@
-use super::commands::apply_command_property;
-use super::exprs::{executed_call, resolve_binding};
+use super::exprs::{executed_call, resolve_binding, unwrap_expr};
 use super::scope::remove_lambda_params;
-use super::types::{clean_ident, Binding, Scope, UsingScope};
+use super::types::{clean_ident, type_tail, Binding, Scope, ScopeEntry, UsingScope};
 use super::walk::Collector;
 use tree_sitter::Node;
 
@@ -35,7 +34,19 @@ impl Collector<'_> {
             scope.remove(name);
             if let Some(binding) = binding {
                 let stamp = self.next_stamp();
-                scope.insert(name.to_owned(), (binding, stamp));
+                scope.insert(
+                    name.to_owned(),
+                    ScopeEntry {
+                        binding,
+                        stamp,
+                        static_type: declaration_static_type(
+                            declared_type,
+                            init,
+                            self.state.source,
+                            scope,
+                        ),
+                    },
+                );
             }
         }
     }
@@ -69,8 +80,8 @@ impl Collector<'_> {
                 let mut lambda_scope = scope.clone();
                 // A captured command can change before invocation. Keep its type
                 // so execution is still reported, but require fresh SQL proof.
-                for (binding, _) in lambda_scope.values_mut() {
-                    if let Binding::Command(command) = binding {
+                for entry in lambda_scope.values_mut() {
+                    if let Binding::Command(command) = &mut entry.binding {
                         command.sql = None;
                     }
                 }
@@ -96,76 +107,33 @@ impl Collector<'_> {
             }
         }
     }
+}
 
-    fn apply_assignment(
-        &mut self,
-        left: Node<'_>,
-        right: Node<'_>,
-        simple: bool,
-        usings: &UsingScope,
-        scope: &mut Scope,
-    ) {
-        match left.kind() {
-            "identifier" => {
-                let name =
-                    clean_ident(self.state.source.get(left.byte_range()).unwrap_or_default());
-                let binding = if simple {
-                    resolve_binding(right, None, self.state.source, usings, scope)
-                } else {
-                    None
-                };
-                scope.remove(name);
-                if let Some(binding) = binding {
-                    let stamp = self.next_stamp();
-                    scope.insert(name.to_owned(), (binding, stamp));
-                }
-            }
-            "member_access_expression" => {
-                let Some(recv) = left.child_by_field_name("expression") else {
-                    return;
-                };
-                let Some(member) = left.child_by_field_name("name") else {
-                    return;
-                };
-                if recv.kind() != "identifier" {
-                    return;
-                }
-                let recv_name =
-                    clean_ident(self.state.source.get(recv.byte_range()).unwrap_or_default());
-                let prop = clean_ident(
-                    self.state
-                        .source
-                        .get(member.byte_range())
-                        .unwrap_or_default(),
-                );
-                let Some((Binding::Command(mut state), _)) = scope.get(recv_name).cloned() else {
-                    return;
-                };
-                if simple {
-                    apply_command_property(
-                        &mut state,
-                        prop,
-                        right,
-                        self.state.source,
-                        usings,
-                        scope,
-                    );
-                } else if prop == "CommandText" {
-                    state.sql = None;
-                }
-                let stamp = self.next_stamp();
-                // Update aliases together while keeping branch snapshots independent.
-                for (binding, version) in scope.values_mut() {
-                    if let Binding::Command(other) = binding {
-                        if other.creation == state.creation {
-                            other.clone_from(&state);
-                            *version = stamp;
-                        }
-                    }
-                }
-            }
-            _ => {}
-        }
+fn declaration_static_type(
+    declared_type: Option<&str>,
+    init: Option<Node<'_>>,
+    source: &str,
+    scope: &Scope,
+) -> Option<String> {
+    let declared_tail = declared_type.map(type_tail);
+    if declared_tail.as_deref() == Some("dynamic") {
+        return None;
+    }
+    if let Some(tail) = declared_tail.filter(|tail| tail != "var") {
+        return Some(tail);
+    }
+    let init = unwrap_expr(init?);
+    match init.kind() {
+        "object_creation_expression" => init
+            .child_by_field_name("type")
+            .and_then(|ty| source.get(ty.byte_range()))
+            .map(type_tail),
+        "identifier" => source
+            .get(init.byte_range())
+            .map(clean_ident)
+            .and_then(|name| scope.get(name))
+            .and_then(|entry| entry.static_type.clone()),
+        _ => None,
     }
 }
 

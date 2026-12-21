@@ -44,7 +44,7 @@ pub(super) fn resolve_invocation_binding(
             .as_ref()
             .is_some_and(|binding| !matches!(binding, Binding::Unproven(_)))
     {
-        return merge_annotation(None, declared_type, usings);
+        return merge_annotation(Some(Binding::UnknownPostgres), declared_type, usings);
     }
     if receiver.is_some() && is_npgsql_factory_method(method) && recv_binding.is_none() {
         return merge_annotation(None, declared_type, usings);

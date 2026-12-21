@@ -4,7 +4,9 @@ use super::exprs::resolve_binding;
 use super::scope::{
     collect_file_shadows, collect_mutations, extract_assignable_ident, retain_unchanged,
 };
-use super::types::{merge_annotation, Binding, ImportScope, Scope};
+use super::types::{
+    merge_annotation, preserve_assignment_type, type_tail, Binding, ImportScope, Scope, ScopeEntry,
+};
 use crate::EmbeddedSqlCall;
 use std::collections::BTreeSet;
 use tree_sitter::Node;
@@ -93,28 +95,40 @@ impl<'a> Collector<'a> {
     }
 
     fn walk_property_decl(&mut self, node: Node<'_>, imports: &ImportScope, scope: &mut Scope) {
-        let mut cursor = node.walk();
-        let children: Vec<_> = node.named_children(&mut cursor).collect();
         self.walk_children(node, imports, scope);
-        let name = super::scope::pattern_ident(&children, self.state.source);
-        let value = children.last().copied().filter(|last| {
-            !matches!(
-                last.kind(),
-                "pattern" | "type_annotation" | "value_binding_pattern" | "modifiers"
-            )
-        });
-        let binding =
-            value.and_then(|expr| resolve_binding(expr, self.state.source, imports, scope));
-        let declared_type = children
-            .iter()
-            .find(|child| child.kind() == "type_annotation")
-            .and_then(|ty| self.state.source.get(ty.byte_range()))
-            .map(|raw| raw.trim_start_matches(':').trim());
-        let binding = match declared_type {
-            Some(raw) => merge_annotation(binding, raw, imports),
-            None => binding,
-        };
-        self.set_binding(name, binding, scope);
+        let mut bindings: Vec<(Node<'_>, Option<&str>, Option<Node<'_>>)> = Vec::new();
+        for index in 0..node.child_count() {
+            let Some(child) = node.child(index) else {
+                continue;
+            };
+            if child.kind() == "pattern" {
+                bindings.push((child, None, None));
+                continue;
+            }
+            let Some((_, declared_type, value)) = bindings.last_mut() else {
+                continue;
+            };
+            if child.kind() == "type_annotation" {
+                *declared_type = self
+                    .state
+                    .source
+                    .get(child.byte_range())
+                    .map(|raw| raw.trim_start_matches(':').trim());
+            } else if child.is_named() && node.field_name_for_child(index) == Some("value") {
+                *value = Some(child);
+            }
+        }
+        for (pattern, declared_type, value) in bindings {
+            let binding =
+                value.and_then(|expr| resolve_binding(expr, self.state.source, imports, scope));
+            let binding = match declared_type {
+                Some(raw) => merge_annotation(binding, raw, imports),
+                None => binding,
+            };
+            let name = super::scope::pattern_ident(pattern, self.state.source);
+            let static_type = declared_type.map(type_tail);
+            self.set_binding(name, binding, static_type, scope);
+        }
     }
 
     fn walk_assignment(&mut self, node: Node<'_>, imports: &ImportScope, scope: &mut Scope) {
@@ -127,18 +141,22 @@ impl<'a> Collector<'a> {
         let value = node
             .child_by_field_name("result")
             .or_else(|| node.named_child(1));
+        let name = target.and_then(|target| extract_assignable_ident(target, self.state.source));
+        let prior = name.and_then(|name| scope.get(name)).cloned();
         let binding = value.and_then(|expr| {
             self.walk_node(expr, imports, scope);
             resolve_binding(expr, self.state.source, imports, scope)
         });
-        let name = target.and_then(|target| extract_assignable_ident(target, self.state.source));
-        self.set_binding(name, binding, scope);
+        let binding = preserve_assignment_type(prior.as_ref(), binding);
+        let static_type = prior.and_then(|entry| entry.static_type);
+        self.set_binding(name, binding, static_type, scope);
     }
 
     pub(super) fn set_binding(
         &mut self,
         name: Option<&str>,
         binding: Option<Binding>,
+        static_type: Option<String>,
         scope: &mut Scope,
     ) {
         let Some(name) = name else {
@@ -147,7 +165,14 @@ impl<'a> Collector<'a> {
         scope.remove(name);
         if let Some(binding) = binding {
             let stamp = self.state.next_stamp();
-            scope.insert(name.to_owned(), (binding, stamp));
+            scope.insert(
+                name.to_owned(),
+                ScopeEntry {
+                    binding,
+                    stamp,
+                    static_type,
+                },
+            );
         }
     }
 }

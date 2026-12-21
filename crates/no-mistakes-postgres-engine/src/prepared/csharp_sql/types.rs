@@ -3,7 +3,14 @@ use crate::EmbeddedSqlReceiverEvidence;
 use std::collections::{BTreeMap, BTreeSet};
 use tree_sitter::Node;
 
-pub(super) type Scope = BTreeMap<String, (Binding, u32)>;
+pub(super) type Scope = BTreeMap<String, ScopeEntry>;
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) struct ScopeEntry {
+    pub(super) binding: Binding,
+    pub(super) stamp: u32,
+    pub(super) static_type: Option<String>,
+}
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) enum Binding {
@@ -142,15 +149,16 @@ pub(super) fn merge_annotation(
     let Some(raw) = raw else {
         return binding;
     };
-    if let Some(annotated) = annotation_binding(raw, usings) {
-        return Some(annotated);
-    }
     match binding {
         Some(Binding::Unproven(mut evidence)) => {
+            if let Some(annotated) = annotation_binding(raw, usings) {
+                return Some(annotated);
+            }
             evidence.insert_type(&type_tail(raw));
             Some(Binding::Unproven(evidence))
         }
-        binding => binding,
+        Some(binding) => Some(binding),
+        None => annotation_binding(raw, usings),
     }
 }
 

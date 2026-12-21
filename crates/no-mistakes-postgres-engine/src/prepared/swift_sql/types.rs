@@ -2,13 +2,21 @@ use crate::EmbeddedSqlReceiverEvidence;
 use std::collections::{BTreeMap, BTreeSet};
 use tree_sitter::Node;
 
-pub(super) type Scope = BTreeMap<String, (Binding, u32)>;
+pub(super) type Scope = BTreeMap<String, ScopeEntry>;
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) struct ScopeEntry {
+    pub(super) binding: Binding,
+    pub(super) stamp: u32,
+    pub(super) static_type: Option<String>,
+}
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) enum Binding {
     Client,
     Connection,
     Transaction,
+    UnknownPostgres,
     Unproven(EmbeddedSqlReceiverEvidence),
 }
 
@@ -91,19 +99,54 @@ pub(super) fn merge_annotation(
     raw: &str,
     imports: &ImportScope,
 ) -> Option<Binding> {
-    if let Some(annotated) = annotation_binding(raw, imports) {
-        return Some(annotated);
-    }
     match binding {
         Some(Binding::Unproven(mut evidence)) => {
+            if let Some(annotated) = annotation_binding(raw, imports) {
+                return Some(annotated);
+            }
             evidence.insert_type(&type_tail(raw));
             Some(Binding::Unproven(evidence))
         }
-        binding => binding,
+        Some(binding) => Some(binding),
+        None => annotation_binding(raw, imports),
     }
 }
 
-fn type_tail(raw: &str) -> String {
+pub(super) fn preserve_assignment_type(
+    prior: Option<&ScopeEntry>,
+    binding: Option<Binding>,
+) -> Option<Binding> {
+    let static_type = prior.and_then(|entry| entry.static_type.as_deref());
+    match binding {
+        Some(Binding::Unproven(mut evidence)) => {
+            if matches!(
+                prior.map(|entry| &entry.binding),
+                Some(binding) if !matches!(binding, Binding::Unproven(_))
+            ) {
+                return Some(Binding::UnknownPostgres);
+            }
+            if let Some(raw) = static_type {
+                evidence.insert_type(&type_tail(raw));
+            }
+            Some(Binding::Unproven(evidence))
+        }
+        Some(binding) => Some(binding),
+        None => {
+            if matches!(
+                prior.map(|entry| &entry.binding),
+                Some(binding) if !matches!(binding, Binding::Unproven(_))
+            ) {
+                return Some(Binding::UnknownPostgres);
+            }
+            let raw = static_type?;
+            let mut retained = EmbeddedSqlReceiverEvidence::default();
+            retained.insert_type(&type_tail(raw));
+            Some(Binding::Unproven(retained))
+        }
+    }
+}
+
+pub(super) fn type_tail(raw: &str) -> String {
     let normalized = normalize_type(raw);
     let base = normalized.split('<').next().unwrap_or_default();
     let base = base.trim_end_matches(['?', '!']);

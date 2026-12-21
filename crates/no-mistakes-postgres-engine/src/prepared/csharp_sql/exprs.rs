@@ -1,7 +1,9 @@
 use super::commands::{apply_command_args, apply_command_initializer};
 use super::invocations::resolve_invocation_binding;
 use super::literals::unwrap_parens;
-use super::types::{clean_ident, type_tail, Binding, CommandState, NpgsqlType, Scope, UsingScope};
+use super::types::{
+    clean_ident, merge_annotation, type_tail, Binding, CommandState, NpgsqlType, Scope, UsingScope,
+};
 use crate::{EmbeddedSqlCall, EmbeddedSqlKind, EmbeddedSqlReceiverEvidence};
 use no_mistakes_ts_analysis::text::line_number;
 use tree_sitter::Node;
@@ -30,16 +32,21 @@ pub(super) fn resolve_binding(
     match node.kind() {
         "identifier" => {
             let name = clean_ident(source.get(node.byte_range())?);
-            scope.get(name).map(|(binding, _)| binding.clone())
+            let binding = scope.get(name).map(|entry| entry.binding.clone());
+            merge_annotation(binding, declared_type, usings)
         }
         "object_creation_expression" => {
             let type_node = node.child_by_field_name("type")?;
             let raw = source.get(type_node.byte_range())?;
             match usings.resolve_type(raw) {
                 Some(kind) => resolve_object_creation(node, kind, source, usings, scope),
-                None => Some(Binding::Unproven(
-                    EmbeddedSqlReceiverEvidence::annotated_type(&type_tail(raw)),
-                )),
+                None => merge_annotation(
+                    Some(Binding::Unproven(
+                        EmbeddedSqlReceiverEvidence::annotated_type(&type_tail(raw)),
+                    )),
+                    declared_type,
+                    usings,
+                ),
             }
         }
         "implicit_object_creation_expression" => {

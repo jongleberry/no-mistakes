@@ -213,6 +213,7 @@ fn extracts_bun_serve_static_routes_and_skips_dynamic_or_shadowed() {
         "/api/const-key",
         "/api/exported-key",
         "/api/block-const",
+        "/api/after-shadow",
         "/api/global",
     ] {
         assert!(
@@ -223,7 +224,15 @@ fn extracts_bun_serve_static_routes_and_skips_dynamic_or_shadowed() {
     assert_eq!(
         patterns.iter().filter(|&&p| p == "/api/const-key").count(),
         1,
-        "shadowed CONST_PATH param should not emit a second route: {patterns:?}"
+        "shadowed CONST_PATH params/destructured locals should not emit extra routes: {patterns:?}"
+    );
+    assert_eq!(
+        patterns
+            .iter()
+            .filter(|&&p| p == "/api/after-shadow")
+            .count(),
+        1,
+        "shadowed AFTER_SHADOW destructured param should not emit a second route: {patterns:?}"
     );
     for skipped in [
         "/api/disabled",

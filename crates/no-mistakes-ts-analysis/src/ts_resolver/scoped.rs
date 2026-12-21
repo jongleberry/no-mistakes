@@ -1,8 +1,8 @@
-use dashmap::DashMap as ScopedDashMap;
 use dashmap::mapref::entry::Entry as ScopedEntry;
+use dashmap::DashMap as ScopedDashMap;
 use std::path::{Path as ScopedPath, PathBuf as ScopedPathBuf};
-use std::sync::Arc as ScopedArc;
 use std::sync::atomic::{AtomicUsize as ScopedAtomicUsize, Ordering as ScopedOrdering};
+use std::sync::Arc as ScopedArc;
 #[path = "scoped_facade.rs"]
 mod facade;
 #[path = "scoped_paths_alias.rs"]
@@ -26,7 +26,7 @@ struct ScopedResolverSelectionKey {
 impl ScopedResolverSelectionKey {
     fn new(config: &TsConfig, module_resolution: Option<&str>, identity: &[ScopedPathBuf]) -> Self {
         Self {
-            config: config as *const TsConfig as usize,
+            config: std::ptr::from_ref::<TsConfig>(config) as usize,
             module_resolution: module_resolution
                 .map(|value| (value.as_ptr() as usize, value.len())),
             identity: (identity.as_ptr() as usize, identity.len()),
@@ -92,11 +92,7 @@ impl<'a> ScopedImportResolver<'a> {
         resolve(&self.resolver_for(importing_file))
     }
 
-    pub fn resolve(
-        &self,
-        specifier: &str,
-        importing_file: &ScopedPath,
-    ) -> Option<ScopedPathBuf> {
+    pub fn resolve(&self, specifier: &str, importing_file: &ScopedPath) -> Option<ScopedPathBuf> {
         if let Some(resolver) = self.fixed_resolver_for(importing_file) {
             return resolver.resolve(specifier, importing_file);
         }

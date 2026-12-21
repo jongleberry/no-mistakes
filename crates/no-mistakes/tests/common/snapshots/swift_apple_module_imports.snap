@@ -347,6 +347,46 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "versioned_manifest_toolchain_5_10": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Tests/LegacyTests/LegacyTests.swift",
+          "line": 2,
+          "message": "Wrap the Darwin import and the tests that use it in `#if canImport(Darwin)`.",
+          "rule": "swift-no-unguarded-darwin-import",
+          "sourceLine": "import Darwin"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "versioned_manifest_toolchain_6_0": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Tests/ModernTests/ModernTests.swift",
+          "line": 3,
+          "message": "Wrap the Darwin import and the tests that use it in `#if canImport(Darwin)`.",
+          "rule": "swift-no-unguarded-darwin-import",
+          "sourceLine": "import"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "versioned_manifest_unanalyzable": {
     "exitCode": 1,
     "report": {
@@ -359,6 +399,68 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "Tests/ClockTests/ClockTests.swift",
           "line": 1,
+          "message": "Cannot verify whether this file belongs to a portable SwiftPM test target (cannot statically determine targets with a version-specific Package manifest). Wrap the Darwin import and the tests that use it in `#if canImport(Darwin)`.",
+          "rule": "swift-no-unguarded-darwin-import",
+          "sourceLine": "import Darwin",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "versioned_only_manifest_matching_toolchain": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Tests/ModernTests/ModernTests.swift",
+          "line": 2,
+          "message": "Wrap the Darwin import and the tests that use it in `#if canImport(Darwin)`.",
+          "rule": "swift-no-unguarded-darwin-import",
+          "sourceLine": "import Darwin"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "versioned_only_manifest_mismatch_toolchain": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Tests/ModernTests/ModernTests.swift",
+          "line": 2,
+          "message": "Cannot verify whether this file belongs to a portable SwiftPM test target (no Package manifest matches configured tests.swift.toolchainVersion). Wrap the Darwin import and the tests that use it in `#if canImport(Darwin)`.",
+          "rule": "swift-no-unguarded-darwin-import",
+          "sourceLine": "import Darwin",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "versioned_only_manifest_no_toolchain": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Tests/ModernTests/ModernTests.swift",
+          "line": 2,
           "message": "Cannot verify whether this file belongs to a portable SwiftPM test target (cannot statically determine targets with a version-specific Package manifest). Wrap the Darwin import and the tests that use it in `#if canImport(Darwin)`.",
           "rule": "swift-no-unguarded-darwin-import",
           "sourceLine": "import Darwin",

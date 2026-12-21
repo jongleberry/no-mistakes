@@ -48,7 +48,7 @@ impl Visitor for Expressions<'_> {
         let context = match expression {
             Expr::Exists { .. } => Context::Probe,
             Expr::Subquery(query) => {
-                let identity = query.as_ref() as *const Query as usize;
+                let identity = std::ptr::from_ref::<Query>(query.as_ref()) as usize;
                 if self.contexts.last() == Some(&Context::Pool(identity)) {
                     Context::Pool(identity)
                 } else {
@@ -58,10 +58,12 @@ impl Visitor for Expressions<'_> {
             Expr::In {
                 target: InTarget::Subquery(subquery),
                 ..
-            } => Context::Pool(subquery.as_ref() as *const Query as usize),
+            } => Context::Pool(std::ptr::from_ref::<Query>(subquery.as_ref()) as usize),
             Expr::AnyOp { right, .. } | Expr::AllOp { right, .. } => {
                 match crate::idents::unwrap_expr(right) {
-                    Expr::Subquery(query) => Context::Pool(query.as_ref() as *const Query as usize),
+                    Expr::Subquery(query) => {
+                        Context::Pool(std::ptr::from_ref::<Query>(query.as_ref()) as usize)
+                    }
                     _ => Context::Other,
                 }
             }

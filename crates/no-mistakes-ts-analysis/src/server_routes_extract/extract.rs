@@ -3,6 +3,7 @@ mod bindings;
 mod bun;
 mod bun_state;
 mod commonjs;
+mod const_strings;
 mod fastify;
 mod helpers;
 mod imports;
@@ -20,9 +21,9 @@ use crate::server_routes_extract::model::FileFacts;
 pub use commonjs::is_client_http_module;
 use helpers::{const_string, default_export_name, module_export_name};
 use oxc_ast::ast::{
-    ArrowFunctionExpression, BlockStatement, CallExpression, CatchClause, ExportDefaultDeclaration,
-    ExportNamedDeclaration, ForInStatement, ForOfStatement, ForStatement, Function,
-    ImportOrExportKind, SwitchStatement, TSImportEqualsDeclaration, VariableDeclaration,
+    ArrowFunctionExpression, AssignmentExpression, BlockStatement, CallExpression, CatchClause,
+    ExportDefaultDeclaration, ExportNamedDeclaration, ForInStatement, ForOfStatement, ForStatement,
+    Function, ImportOrExportKind, SwitchStatement, TSImportEqualsDeclaration, VariableDeclaration,
 };
 use oxc_ast_visit::{walk, Visit};
 pub use shape::has_server_route_shape_from_program;
@@ -48,7 +49,7 @@ pub(super) struct ServerRouteVisitor<'a> {
     pub(super) path: &'a Path,
     pub(super) source: &'a str,
     pub(super) facts: FileFacts,
-    pub(super) const_strings: HashMap<String, String>,
+    const_strings: const_strings::ConstStringScopes,
     pub(super) express_names: HashSet<String>,
     pub(super) fastify_names: HashSet<String>,
     pub(super) hono_names: HashSet<String>,
@@ -92,14 +93,12 @@ impl<'a> Visit<'a> for ServerRouteVisitor<'a> {
             }
         }
         self.bun.note_pattern_excluding(&decl.id, &bun_bound);
+        self.const_strings.record_declarator(&decl.id, init);
         let Some(name) = name else {
             walk::walk_variable_declarator(self, decl);
             return;
         };
         if let Some(init) = init {
-            if let Some(value) = const_string(init) {
-                self.const_strings.insert(name.clone(), value);
-            }
             if self.client_http_module_from_expr(init) || self.client_http_from_expr(init) {
                 self.client_http_names.insert(name.clone());
             }
@@ -154,6 +153,11 @@ impl<'a> Visit<'a> for ServerRouteVisitor<'a> {
         }
         self.record_call(call);
         walk::walk_call_expression(self, call);
+    }
+
+    fn visit_assignment_expression(&mut self, expr: &AssignmentExpression<'a>) {
+        self.const_strings.clear_assignment_target(&expr.left);
+        walk::walk_assignment_expression(self, expr);
     }
 
     fn visit_function(&mut self, func: &Function<'a>, flags: oxc_semantic::ScopeFlags) {

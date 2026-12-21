@@ -27,8 +27,11 @@ when the named subdirectory is absent.
 When an enclosing `Package.swift` is unreadable or its `platforms:` or
 `targets:` cannot be determined statically (for example, conditional compilation
 in the manifest, multiple top-level package initializers, escaped target paths,
+version-specific `Package@swift-*.swift` manifests without a matching
+`tests.swift.toolchainVersion`,
 or uses of `package.targets` that may expose mutable target objects), matching imports are routed through
-`options.unanalyzable`.
+`options.unanalyzable`. When `tests.swift.toolchainVersion` is set, the rule
+selects and parses the manifest SwiftPM would load for that toolchain.
 
 Inside portable SwiftPM test targets, the rule reports plain and selective
 imports of configured modules. It points to the `import` keyword when the

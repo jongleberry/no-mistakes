@@ -29,9 +29,9 @@ options object. An assignment such as `export const port = 0` is not a bind.
 
 ## Options and defaults
 
-`include` defaults to the supported source/config extensions listed below.
-`allow` is a relative-path glob list for allocator implementations, and
-`message` is an optional appended hint; no other rule-specific options exist.
+`allow` is a relative-path glob list for allocator implementations and narrow
+production exceptions, and `message` is an optional appended hint; no other
+rule-specific options exist.
 
 ```yaml
 rules:
@@ -42,13 +42,49 @@ rules:
         - "**/*.py"
         - "**/*.ts"
       allow:
-        - src/binder.ts
+        - src/oauth-loopback-listener.ts
       message: use a configured allocator
 ```
 
-`include` defaults to `**/*.bash`, `**/*.cjs`, `**/*.cts`, `**/*.js`, `**/*.jsx`, `**/*.mjs`, `**/*.mts`,
-`**/*.py`, `**/*.sh`, `**/*.ts`, `**/*.tsx`, `**/*.yaml`, `**/*.yml`, and `**/*.zsh`.
-`allow` skips binder implementations by relative path glob.
+## Default include
+
+When `include` is omitted, the rule checks these path globs:
+
+- `**/*.bash`
+- `**/*.cjs`
+- `**/*.cs`
+- `**/*.cts`
+- `**/*.js`
+- `**/*.jsx`
+- `**/*.mjs`
+- `**/*.mts`
+- `**/*.py`
+- `**/*.rs`
+- `**/*.sh`
+- `**/*.swift`
+- `**/*.ts`
+- `**/*.tsx`
+- `**/*.yaml`
+- `**/*.yml`
+- `**/*.zsh`
+
+`allow` skips binder implementations by relative path glob. Keep each entry
+narrow: it suppresses every raw-port finding in the matched file. A production
+OAuth native-app loopback redirect listener is a valid narrow exception when it
+follows RFC 8252 by binding loopback, asking the OS for a free port, and then
+building the redirect URI from the assigned port:
+
+```ts
+// src/oauth-loopback-listener.ts
+import { createServer } from "node:http";
+
+export function startLoopbackRedirectListener() {
+  const server = createServer();
+  server.listen(0, "127.0.0.1");
+  return server;
+}
+```
+
 `message` appends an optional hint after the default finding text.
 
 Native checks match Rust `TcpListener::bind` and `UdpSocket::bind` with a

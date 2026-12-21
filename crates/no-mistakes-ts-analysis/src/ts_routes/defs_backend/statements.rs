@@ -53,6 +53,9 @@ fn collect_from_statement(
             }
         }
         Statement::FunctionDeclaration(func) => {
+            if let Some(id) = &func.id {
+                const_strings.remove(id.name.as_str());
+            }
             collect_from_function_body(
                 func,
                 source,
@@ -61,6 +64,11 @@ fn collect_from_statement(
                 const_strings,
                 results,
             );
+        }
+        Statement::ClassDeclaration(class) => {
+            if let Some(id) = &class.id {
+                const_strings.remove(id.name.as_str());
+            }
         }
         Statement::ExportDeclaration(export) => match &export.declaration {
             oxc_ast::ast::Declaration::VariableDeclaration(var_decl) => {

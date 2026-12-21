@@ -4,6 +4,8 @@ mod docs_audit;
 mod docs_include_fragment_regressions;
 #[path = "support/docs_lint_suppression_regressions.rs"]
 mod docs_lint_suppression_regressions;
+#[path = "support/docs_no_raw_ephemeral_port.rs"]
+mod docs_no_raw_ephemeral_port;
 use super::saved_fixture;
 use crate::docs_rule_pages;
 

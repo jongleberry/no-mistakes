@@ -63,13 +63,26 @@ fn walk(
     routers: &mut Bindings,
     state: &mut State,
 ) {
+    if node.kind() == "if_statement" {
+        let (mut s, mut r) = (sessions.clone(), routers.clone());
+        collect_scope_bindings(node, source, &mut s, &mut r);
+        let mut cursor = node.walk();
+        for child in node.children(&mut cursor) {
+            if child.kind() == "else" {
+                s.clone_from(sessions);
+                r.clone_from(routers);
+            } else if child.is_named() {
+                walk(child, source, &mut s, &mut r, state);
+            }
+        }
+        return;
+    }
     let scoped = matches!(
         node.kind(),
         "function_declaration"
             | "init_declaration"
             | "class_declaration"
             | "lambda_literal"
-            | "if_statement"
             | "do_statement"
             | "for_statement"
             | "while_statement"
@@ -102,98 +115,6 @@ fn walk(
     }
 }
 
-fn collect_scope_bindings(
-    node: Node<'_>,
-    source: &str,
-    sessions: &mut Bindings,
-    routers: &mut Bindings,
-) {
-    let mut bc = node.walk();
-    for bound in node.children_by_field_name("bound_identifier", &mut bc) {
-        if let Some(name) = text(Some(bound), source) {
-            let eq_rhs = bound
-                .next_sibling()
-                .filter(|s| s.kind() == "=")
-                .and_then(|eq| eq.next_named_sibling());
-            if let Some(init) = eq_rhs {
-                apply_binding(name, None, Some(init), source, sessions, routers);
-            }
-        }
-    }
-    let mut cursor = node.walk();
-    for child in node.named_children(&mut cursor) {
-        match child.kind() {
-            "parameter" => record_param_binding(child, source, sessions, routers),
-            "class_body" => {
-                sessions.visible.clear();
-                routers.visible.clear();
-                let mut cc = child.walk();
-                for member in child
-                    .named_children(&mut cc)
-                    .filter(|m| m.kind() == "property_declaration")
-                {
-                    record_property_binding(member, source, sessions, routers);
-                }
-                sessions.members.clone_from(&sessions.visible);
-                routers.members.clone_from(&routers.visible);
-            }
-            _ => {}
-        }
-    }
-}
-
-fn record_param_binding(
-    param: Node<'_>,
-    source: &str,
-    sessions: &mut Bindings,
-    routers: &mut Bindings,
-) {
-    let (mut name, mut ty) = (None, None);
-    let mut pc = param.walk();
-    for part in param.named_children(&mut pc) {
-        if part.kind() == "simple_identifier" {
-            name = text(Some(part), source);
-        } else if let Some(found) = unwrap_type_name(part, source) {
-            ty = Some(found);
-        }
-    }
-    let Some(name) = name else { return };
-    apply_binding(name, ty, None, source, sessions, routers);
-}
-
-fn record_property_binding(
-    node: Node<'_>,
-    source: &str,
-    sessions: &mut Bindings,
-    routers: &mut Bindings,
-) {
-    let Some(name) = prop_name(node, source) else {
-        return;
-    };
-    let (ty, init) = property_type_and_init(node, source);
-    apply_binding(name, ty, init, source, sessions, routers);
-}
-
-fn apply_binding(
-    name: &str,
-    ty: Option<&str>,
-    init: Option<Node<'_>>,
-    source: &str,
-    sessions: &mut Bindings,
-    routers: &mut Bindings,
-) {
-    if ty.is_some_and(is_url_session_type_name)
-        || init.is_some_and(|expr| is_url_session_expr(expr, source, sessions))
-    {
-        sessions.visible.insert(name.to_string());
-        routers.visible.remove(name);
-    } else if ty.is_some_and(is_server_router_type_name)
-        || init.is_some_and(|expr| is_router_expr(expr, source, routers))
-    {
-        routers.visible.insert(name.to_string());
-        sessions.visible.remove(name);
-    } else {
-        sessions.visible.remove(name);
-        routers.visible.remove(name);
-    }
-}
+#[path = "swift_bindings.rs"]
+mod bindings;
+use bindings::{collect_scope_bindings, record_property_binding};

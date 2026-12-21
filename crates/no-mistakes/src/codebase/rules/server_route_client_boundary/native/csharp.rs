@@ -7,13 +7,17 @@ mod bindings;
 mod helpers;
 
 use bindings::{
-    collect_declared_bindings, collect_lambda_params, collect_var_decl_bindings,
-    is_http_client_init, Bindings,
+    collect_declared_bindings, classify_typed, collect_var_decl_bindings,
+    Bindings,
 };
 use helpers::{
     collect_file_context, has_aspnet_controller_identity, is_http_route_attribute, is_router_expr,
     is_short_type, is_this_member, text, FileContext,
 };
+
+#[path = "csharp_factory.rs"]
+mod factory;
+use factory::{is_http_client_init, unknown_client};
 
 const MINIMAL_ROUTES: &[&str] = &[
     "MapGet", "MapPost", "MapPut", "MapPatch", "MapDelete", "MapMethods",
@@ -48,14 +52,14 @@ pub(super) fn extract(source: &str, disabled: bool) -> (FileFacts, Option<String
             client_call_lines: state.client_lines,
             disabled,
         },
-        state.unresolved_route,
+        state.unresolved,
     )
 }
 
 #[derive(Default)]
 struct State {
     has_route: bool,
-    unresolved_route: Option<String>,
+    unresolved: Option<String>,
     client_lines: Vec<usize>,
 }
 
@@ -99,7 +103,7 @@ fn walk(
         }
         "invocation_expression" => {
             collect_minimal_route(node, source, active, state);
-            if is_http_client_call(node, source, active) {
+            if is_http_client_call(node, source, active, state) {
                 state.client_lines.push(node.start_position().row + 1);
             }
         }
@@ -116,7 +120,7 @@ fn walk(
     }
 }
 
-fn is_http_client_call(node: Node<'_>, source: &str, bindings: &Bindings) -> bool {
+fn is_http_client_call(node: Node<'_>, source: &str, bindings: &Bindings, state: &mut State) -> bool {
     let Some(func) = node
         .child_by_field_name("function")
         .filter(|f| f.kind() == "member_access_expression")
@@ -130,13 +134,20 @@ fn is_http_client_call(node: Node<'_>, source: &str, bindings: &Bindings) -> boo
     CLIENT_METHODS.contains(&method)
         && func
             .child_by_field_name("expression")
-            .is_some_and(|r| is_http_client_receiver(r, source, bindings))
+            .is_some_and(|r| {
+                if unknown_client(r, source, bindings) {
+                    state.unresolved.get_or_insert_with(|| format!("unresolved C# HTTP client at line {}", r.start_position().row + 1));
+                }
+                is_http_client_receiver(r, source, bindings)
+            })
 }
 
 fn is_http_client_receiver(node: Node<'_>, source: &str, bindings: &Bindings) -> bool {
     match node.kind() {
         "identifier" => text(Some(node), source).is_some_and(|n| bindings.visible.clients.contains(n)),
-        "member_access_expression" => is_this_member(node, source, &bindings.members.clients),
+        "member_access_expression" => is_this_member(node, source, &bindings.members.clients)
+            || (bindings.owner.as_deref().is_some_and(|owner| text(node.child_by_field_name("expression"), source) == Some(owner))
+                && text(node.child_by_field_name("name"), source).is_some_and(|n| bindings.members.clients.contains(n))),
         "parenthesized_expression" => node
             .named_child(0)
             .is_some_and(|c| is_http_client_receiver(c, source, bindings)),
@@ -159,9 +170,13 @@ fn collect_minimal_route(node: Node<'_>, source: &str, bindings: &Bindings, stat
     };
     if is_router_expr(recv, source, bindings) {
         state.has_route = true;
-    } else if let Some(name) = text(Some(recv), source).filter(|n| bindings.visible.unresolved_routers.contains(*n)) {
-        state.unresolved_route.get_or_insert_with(|| {
+    } else if let Some(name) = text(Some(recv), source).filter(|n| bindings.visible.unresolved_calls.contains(*n)) {
+        state.unresolved.get_or_insert_with(|| {
             format!("unresolved C# route receiver '{name}' at line {}", recv.start_position().row + 1)
         });
     }
 }
+
+#[path = "csharp_lambda.rs"]
+mod lambda;
+use lambda::collect_lambda_params;

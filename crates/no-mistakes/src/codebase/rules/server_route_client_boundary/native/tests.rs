@@ -359,3 +359,50 @@ fn explicit_route_members_survive_parameter_shadowing() {
         assert!(facts.has_server_route_shape, "{path}");
     }
 }
+
+#[test]
+fn swift_branch_and_global_sessions() {
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/server-route-client-boundary/native-shadow/Branches.swift"
+    ));
+    let (facts, error) = extract_native(Path::new("Branches.swift"), source);
+    assert!(error.is_none());
+    assert!(!facts.has_server_route_shape);
+    assert_eq!(facts.client_call_lines, vec![7, 13, 15]);
+}
+
+#[test]
+fn csharp_endpoint_and_static_clients() {
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/server-route-client-boundary/native-shadow/Endpoints.cs"
+    ));
+    let (facts, error) = extract_native(Path::new("Endpoints.cs"), source);
+    assert!(error.is_none());
+    assert!(facts.has_server_route_shape);
+    assert_eq!(facts.client_call_lines, vec![5, 6, 9]);
+}
+
+#[test]
+fn csharp_unknown_factory_client() {
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/server-route-client-boundary/native-shadow/Unknown.cs"
+    ));
+    let (facts, error) = extract_native(Path::new("Unknown.cs"), source);
+    assert!(error.is_some_and(|e| e.contains("unresolved C# HTTP client")));
+    assert!(!facts.has_server_route_shape);
+    assert!(facts.client_call_lines.is_empty());
+}
+
+#[test]
+fn csharp_parenthesized_endpoint_callback() {
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/server-route-client-boundary/native-shadow/Callback.cs"
+    ));
+    let (facts, error) = extract_native(Path::new("Callback.cs"), source);
+    assert!(error.is_none());
+    assert!(facts.has_server_route_shape);
+}

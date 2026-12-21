@@ -1,0 +1,64 @@
+use super::{is_short_type, is_this_member, text, Bindings, Node};
+
+pub(super) fn unknown_client(node: Node<'_>, source: &str, bindings: &Bindings) -> bool {
+    if node.kind() == "identifier" {
+        return text(Some(node), source)
+            .is_some_and(|n| bindings.visible.unknown_clients.contains(n));
+    }
+    let Some(f) = node.child_by_field_name("function") else {
+        return false;
+    };
+    text(f.child_by_field_name("name"), source) == Some("CreateClient")
+        && f.child_by_field_name("expression").is_some_and(|r| {
+            text(Some(r), source).is_some_and(|n| bindings.visible.unresolved_calls.contains(n))
+                || (r.kind() == "invocation_expression"
+                    && !is_http_factory_receiver(r, source, bindings))
+        })
+}
+
+pub(super) fn is_http_client_init(node: Node<'_>, source: &str, bindings: &Bindings) -> bool {
+    match node.kind() {
+        "object_creation_expression" => {
+            is_short_type(node.child_by_field_name("type"), source, "HttpClient")
+        }
+        "invocation_expression" => node
+            .child_by_field_name("function")
+            .filter(|f| f.kind() == "member_access_expression")
+            .is_some_and(|f| {
+                text(f.child_by_field_name("name"), source) == Some("CreateClient")
+                    && f.child_by_field_name("expression")
+                        .is_some_and(|r| is_http_factory_receiver(r, source, bindings))
+            }),
+        "equals_value_clause" | "parenthesized_expression" => node
+            .named_child(0)
+            .is_some_and(|c| is_http_client_init(c, source, bindings)),
+        _ => false,
+    }
+}
+
+pub(super) fn is_http_factory_receiver(node: Node<'_>, source: &str, bindings: &Bindings) -> bool {
+    match node.kind() {
+        "invocation_expression" => node
+            .child_by_field_name("function")
+            .and_then(|f| f.child_by_field_name("name"))
+            .filter(|n| n.kind() == "generic_name")
+            .is_some_and(|n| {
+                matches!(
+                    text(n.named_child(0), source),
+                    Some("GetService" | "GetRequiredService")
+                ) && is_short_type(
+                    n.named_child(1).and_then(|args| args.named_child(0)),
+                    source,
+                    "IHttpClientFactory",
+                )
+            }),
+        "identifier" => {
+            text(Some(node), source).is_some_and(|n| bindings.visible.factories.contains(n))
+        }
+        "member_access_expression" => is_this_member(node, source, &bindings.members.factories),
+        "parenthesized_expression" => node
+            .named_child(0)
+            .is_some_and(|c| is_http_factory_receiver(c, source, bindings)),
+        _ => false,
+    }
+}

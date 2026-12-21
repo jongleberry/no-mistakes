@@ -280,3 +280,20 @@ fn broken_build_module_reports_partial_analysis() {
     assert_eq!(report["partial"], true);
     assert_eq!(report["incompleteFiles"][0]["file"], "seed/broken.rs");
 }
+
+#[test]
+fn shared_module_keeps_both_target_aliases() {
+    let root = fixture("rust-workspace-aliases");
+    for file in [
+        "crates/app/scripts/shared.rs",
+        "crates/app/scripts/bin_shared.rs",
+    ] {
+        let edges = query_deps(&root, "dependencies", file, "1");
+        for path in ["crates/core/src/entry.rs", "crates/codegen/src/lib.rs"] {
+            assert!(
+                edges.contains(&(path.into(), "rust-use".into())),
+                "{file}: {edges:?}"
+            );
+        }
+    }
+}

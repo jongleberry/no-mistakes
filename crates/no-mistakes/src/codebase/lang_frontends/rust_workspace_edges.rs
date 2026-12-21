@@ -1,6 +1,6 @@
 use super::super::facts::{owning_package, rust_module_from_path, LangFactMap};
 use crate::codebase::dependencies::graph::rust_test_facts::{
-    build_files, ExternalPaths, OrdinaryWorkspace,
+    target_files, ExternalPaths, OrdinaryWorkspace,
 };
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -79,7 +79,7 @@ pub(super) fn apply_workspace_facts(
             }
         }
     }
-    let builds = build_files(workspace, external_by_file, &mut facts.unread_files);
+    let (builds, ordinary) = target_files(workspace, external_by_file, &mut facts.unread_files);
     for (file_path, external_paths) in external_by_file {
         let Some(owner_dir) = workspace.owner_dir(file_path) else {
             continue;
@@ -87,56 +87,63 @@ pub(super) fn apply_workspace_facts(
         let Some(pkg) = workspace.packages.get(owner_dir) else {
             continue;
         };
-        let is_build = builds.contains(file_path);
-        let aliases = if is_build {
-            &pkg.build_dep_aliases
-        } else {
-            &pkg.dep_aliases
-        };
         let mut resolved = BTreeSet::new();
-        for (segments, is_import) in &external_paths.paths {
-            let Some(head) = segments.first() else {
-                continue;
+        let contexts: &[bool] = match (builds.contains(file_path), ordinary.contains(file_path)) {
+            (true, true) => &[true, false],
+            (true, false) => &[true],
+            (false, _) => &[false],
+        };
+        for &is_build in contexts {
+            let aliases = if is_build {
+                &pkg.build_dep_aliases
+            } else {
+                &pkg.dep_aliases
             };
-            let target_dir = aliases.get(head).map(PathBuf::as_path).or_else(|| {
-                (!is_build
-                    && head == &pkg.library_name
-                    && pkg
-                        .library
-                        .as_deref()
-                        .is_some_and(|lib| lib != file_path.as_path()))
-                .then_some(owner_dir)
-            });
-            let Some(target_pkg) = target_dir.and_then(|dir| workspace.packages.get(dir)) else {
-                continue;
-            };
-            let rest = &segments[1..];
-            let mut parts: Vec<&str> = rest.iter().map(String::as_str).collect();
-            if !*is_import && !parts.is_empty() {
-                parts.pop();
-            }
-            let mut matched = false;
-            while !parts.is_empty() {
-                if let Some(cands) = facts.files_by_module.get(&parts.join(".")) {
-                    let hits: Vec<_> = cands
-                        .iter()
-                        .filter(|p| {
-                            facts.files.get(*p).and_then(|f| f.package.as_deref())
-                                == Some(target_pkg.name.as_str())
-                        })
-                        .cloned()
-                        .collect();
-                    if !hits.is_empty() {
-                        resolved.extend(hits);
-                        matched = true;
-                        break;
-                    }
+            for (segments, is_import) in &external_paths.paths {
+                let Some(head) = segments.first() else {
+                    continue;
+                };
+                let target_dir = aliases.get(head).map(PathBuf::as_path).or_else(|| {
+                    (!is_build
+                        && head == &pkg.library_name
+                        && pkg
+                            .library
+                            .as_deref()
+                            .is_some_and(|lib| lib != file_path.as_path()))
+                    .then_some(owner_dir)
+                });
+                let Some(target_pkg) = target_dir.and_then(|dir| workspace.packages.get(dir))
+                else {
+                    continue;
+                };
+                let rest = &segments[1..];
+                let mut parts: Vec<&str> = rest.iter().map(String::as_str).collect();
+                if !*is_import && !parts.is_empty() {
+                    parts.pop();
                 }
-                parts.pop();
-            }
-            if !matched {
-                if let Some(lib) = &target_pkg.library {
-                    resolved.insert(lib.clone());
+                let mut matched = false;
+                while !parts.is_empty() {
+                    if let Some(cands) = facts.files_by_module.get(&parts.join(".")) {
+                        let hits: Vec<_> = cands
+                            .iter()
+                            .filter(|p| {
+                                facts.files.get(*p).and_then(|f| f.package.as_deref())
+                                    == Some(target_pkg.name.as_str())
+                            })
+                            .cloned()
+                            .collect();
+                        if !hits.is_empty() {
+                            resolved.extend(hits);
+                            matched = true;
+                            break;
+                        }
+                    }
+                    parts.pop();
+                }
+                if !matched {
+                    if let Some(lib) = &target_pkg.library {
+                        resolved.insert(lib.clone());
+                    }
                 }
             }
         }

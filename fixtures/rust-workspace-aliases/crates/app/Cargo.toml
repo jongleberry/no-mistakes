@@ -21,3 +21,4 @@ unconfigured = { path = "../unconfigured" }
 
 [build-dependencies]
 gen_alias = { package = "codegen-pkg", workspace = true }
+alias_core = { package = "codegen-pkg", path = "../codegen" }

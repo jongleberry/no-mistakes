@@ -147,30 +147,41 @@ pub(crate) struct ExternalPaths {
     modules: Option<Vec<syntax::Module>>,
 }
 
-pub(crate) fn build_files(
+pub(crate) fn target_files(
     workspace: &super::OrdinaryWorkspace,
     files: &[(std::path::PathBuf, ExternalPaths)],
     unread: &mut BTreeSet<std::path::PathBuf>,
-) -> crate::fx::PathSet {
+) -> (crate::fx::PathSet, crate::fx::PathSet) {
     use crate::fx::{FxHashMap, FxHashSet, PathSet};
     let inventory: PathSet = files.iter().map(|(path, _)| path.clone()).collect();
     let declarations: FxHashMap<_, _> = files
         .iter()
         .map(|(path, links)| (path.as_path(), &links.modules))
         .collect();
+    let mut builds = PathSet::default();
+    let mut ordinary = PathSet::default();
     let mut visited = FxHashSet::default();
     let mut pending: Vec<_> = workspace
         .packages
         .values()
         .filter_map(|pkg| pkg.build_script.as_deref())
-        .map(|path| (path, true))
+        .map(|path| (path, true, true))
         .collect();
-    while let Some((file, directory_owned)) = pending.pop() {
-        if !visited.insert((file, directory_owned)) {
+    if pending.is_empty() {
+        return (builds, ordinary);
+    }
+    let roots = workspace.target_roots.iter();
+    pending.extend(roots.map(|path| (path.as_path(), true, false)));
+    while let Some((file, directory_owned, build)) = pending.pop() {
+        if !visited.insert((file, directory_owned, build)) {
             continue;
         }
+        let reached = if build { &mut builds } else { &mut ordinary };
+        reached.insert(file.to_owned());
         let Some(Some(modules)) = declarations.get(file) else {
-            unread.insert(file.to_owned());
+            if build {
+                unread.insert(file.to_owned());
+            }
             continue;
         };
         for module in modules {
@@ -178,13 +189,10 @@ pub(crate) fn build_files(
                 super::modules::declared_file(file, module, &inventory, directory_owned)
             {
                 if workspace.owner_dir(child) == workspace.owner_dir(file) {
-                    pending.push((child, module.path.is_some()));
+                    pending.push((child, module.path.is_some(), build));
                 }
             }
         }
     }
-    visited
-        .into_iter()
-        .map(|(path, _)| path.to_owned())
-        .collect()
+    (builds, ordinary)
 }

@@ -1,0 +1,10 @@
+import { load as fetchItems } from "@demo/api/client/topics";
+import * as details from "./api/client/sub/details";
+import { read } from "./barrel";
+import { missing } from "./api/client/topics";
+import { absent } from "./absent";
+setTimeout(() => fetchItems(), 500);
+setTimeout(() => details.refresh(), 500);
+setTimeout(() => read(), 500);
+setTimeout(() => missing(), 500);
+setTimeout(() => absent(), 500);

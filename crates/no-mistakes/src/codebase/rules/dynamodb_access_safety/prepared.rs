@@ -27,6 +27,8 @@ pub(crate) fn language(file: &Path) -> DynamoLanguage {
         lang
     } else if file.extension().is_some_and(|e| e == "go") {
         DynamoLanguage::Go
+    } else if file.extension().is_some_and(|e| e == "py") {
+        DynamoLanguage::Python
     } else if file.extension().is_some_and(|e| e == "rs") {
         DynamoLanguage::Rust
     } else {
@@ -91,7 +93,10 @@ pub(super) fn applications<'a>(
         let mut projections = Vec::new();
         for (wrappers, consumers) in groups {
             let projection = match language(&file) {
-                lang @ (DynamoLanguage::Go | DynamoLanguage::CSharp | DynamoLanguage::Swift) => Ok(sources.native_dynamo(lang, &file, &rel, &source)),
+                lang @ (DynamoLanguage::Go | DynamoLanguage::CSharp | DynamoLanguage::Swift) => {
+                    Ok(sources.native_dynamo(lang, &file, &rel, &source))
+                }
+                DynamoLanguage::Python => Ok(sources.python_dynamo(&file, &rel, &source)),
                 DynamoLanguage::Rust => Ok(rust.facts(&wrappers, || {
                     if let Some(session) = session {
                         session.record_work("dynamodb.rust.parses", 1);

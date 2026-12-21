@@ -147,6 +147,7 @@ pub(crate) fn is_dynamodb_source(path: &Path) -> bool {
             e,
             "cs" | "swift"
                 | "go"
+                | "py"
                 | "rs"
                 | "ts"
                 | "tsx"

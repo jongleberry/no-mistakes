@@ -1,0 +1,37 @@
+rules:
+  - rule: forbidden-calls
+    scope: repository
+    options:
+      roots:
+        - callbackOf: { global: setTimeout, argument: 0 }
+          files: src/**
+      targets:
+        - moduleExport: { module: "src/api/**", export: "*" }
+      traversal: direct
+  - rule: forbidden-calls
+    scope: repository
+    options:
+      roots:
+        - callbackOf: { global: setTimeout, argument: 0 }
+          files: src/**
+      targets:
+        - moduleExport: { module: "src/api/topics.ts", export: "*" }
+      traversal: direct
+  - rule: forbidden-calls
+    scope: repository
+    options:
+      roots:
+        - callbackOf: { global: setTimeout, argument: 0 }
+          files: src/**
+      targets:
+        - moduleExport: { module: "./topics", export: "*" }
+      traversal: direct
+  - rule: forbidden-calls
+    scope: repository
+    options:
+      roots:
+        - callbackOf: { global: setTimeout, argument: 0 }
+          files: src/**
+      targets:
+        - moduleExport: { module: "events", export: "*" }
+      traversal: direct

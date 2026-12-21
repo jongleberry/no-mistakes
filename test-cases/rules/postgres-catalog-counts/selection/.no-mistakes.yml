@@ -1,0 +1,21 @@
+rules:
+  - rule: postgres-catalog-counts
+    scope: repository
+    include: ["src/**/*.ts"]
+    options:
+      schemaCatalogPath: schema.json
+      baselineFile: baseline.json
+      unanalyzableSql: advise
+      importSpecifier: "@example/db"
+      executorFactoryNames: [transaction]
+      executorTypeNames: [TransactionQuery]
+      shapes:
+        - {name: materialized, select: {kind: sql-shape, shape: materialized}}
+        - {name: lateral, select: {kind: sql-shape, shape: lateral}}
+  - rule: postgres-require-query-annotation
+    scope: repository
+    include: ["fixtures/**/*.ts", "src/**/*.ts"]
+    options:
+      importSpecifier: "@example/db"
+      executorFactoryNames: [transaction]
+      executorTypeNames: [TransactionQuery]

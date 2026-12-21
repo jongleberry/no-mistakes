@@ -246,3 +246,21 @@ fn orchard_check_json_snapshot() {
         &[],
     );
 }
+
+#[test]
+fn catalog_selection_check_json_snapshot() {
+    let root = rules_path("postgres-catalog-counts", "selection", "");
+    let report = assert_saved_fixture_report(
+        "catalog_selection",
+        &[("catalog", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[
+            "--only",
+            "requires:schemaCatalogPath",
+            "--include-sql-verdicts",
+        ],
+    );
+    let catalog = &report["catalog"]["report"];
+    assert_eq!(catalog["rules"].as_array().unwrap().len(), 2);
+    assert_eq!(catalog["sqlVerdicts"].as_array().unwrap().len(), 1);
+}

@@ -104,6 +104,31 @@ fn collect_check_facts_inner(
         integration_runner_configs.extend(super::runner_config_facts(&ts));
         (ts, integration_runner_configs)
     });
+    // Exported SQL lists are trusted only when every possible importer leaves
+    // them intact. Inventory paths outside the rule and graph views can still
+    // write those lists. Collect only their evidence, never executor sites.
+    if plan.embedded_sql
+        && ts
+            .values()
+            .any(crate::codebase::postgres_analysis::hooks().needs_importer_evidence)
+    {
+        let missing = sources
+            .inventory()
+            .paths()
+            .iter()
+            .filter(|path| is_indexable(path) && !ts.contains_key(path))
+            .cloned()
+            .collect::<Vec<_>>();
+        if !missing.is_empty() {
+            let evidence = CheckFactPlan {
+                postgres_importer_evidence: true,
+                ..Default::default()
+            };
+            ts.extend(collect_fact_map_with_sources(
+                session, root, &missing, &evidence, None, &sources,
+            ));
+        }
+    }
     super::playwright_provenance::project(session, root, &sources, &plan, &mut ts);
     for (path, facts) in &ts {
         if facts.fact_extraction_panicked {

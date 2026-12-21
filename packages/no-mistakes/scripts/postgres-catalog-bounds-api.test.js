@@ -1,5 +1,6 @@
 const assert = require("node:assert/strict");
-const { join } = require("node:path");
+const { spawnSync } = require("node:child_process");
+const { dirname, join } = require("node:path");
 const test = globalThis.test || require("node:test").test;
 const compiled = process.env.NO_MISTAKES_TEST_NAPI_ADDON_PATH?.endsWith(".node");
 
@@ -316,3 +317,57 @@ test(
     assert.ok(report.warnings.some((warning) => warning.includes("replay##[path].sql")));
   },
 );
+
+test("catalog SQL sites and verdicts survive rule selection", { skip: !compiled }, async () => {
+  const { check } = require("../index.js");
+  const root = join(__dirname, "../../../test-cases/rules/postgres-catalog-counts/selection");
+  const cli =
+    process.env.NO_MISTAKES_TEST_CLI_PATH ||
+    join(
+      dirname(process.env.NO_MISTAKES_TEST_NAPI_ADDON_PATH),
+      process.platform === "win32" ? "no-mistakes.exe" : "no-mistakes",
+    );
+  const rule = "postgres-catalog-counts";
+  const selected = (entry) => entry.rule === rule;
+  let expected;
+  for (const selector of [undefined, rule, "requires:schemaCatalogPath"]) {
+    const pending = check({
+      root,
+      includeSqlVerdicts: true,
+      ...(selector && { only: [selector] }),
+    });
+    assert.ok(pending instanceof Promise);
+    const report = await pending;
+    const result = spawnSync(
+      cli,
+      [
+        "check",
+        "--root",
+        root,
+        "--format",
+        "json",
+        "--include-sql-verdicts",
+        ...(selector ? ["--only", selector] : []),
+      ],
+      { encoding: "utf8" },
+    );
+    assert.equal(result.status, 1, result.stderr);
+    assert.deepEqual(JSON.parse(result.stdout), report);
+    const findings = report.rules.filter(selected);
+    const verdicts = report.sqlVerdicts.filter(selected);
+    assert.deepEqual(
+      findings.map(({ target, message }) => [target, message]),
+      ["lateral", "materialized"].map((name) => [
+        name,
+        name + ": count increased from 0 to 1; added objects: src/run.ts:7#1",
+      ]),
+    );
+    assert.deepEqual(
+      verdicts.map((v) => v.status),
+      ["abstain"],
+    );
+    const actual = { findings, verdicts, advisories: report.advisories.filter(selected) };
+    expected ??= actual;
+    assert.deepEqual(actual, expected);
+  }
+});

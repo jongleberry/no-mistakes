@@ -126,16 +126,27 @@ pub(super) fn transitive_project_refs(facts: &DotnetFactMap) -> HashMap<PathBuf,
 pub(super) fn is_affected_by_broken(
     key: &DeclKey,
     vis: CSharpVis,
+    facts: &DotnetFactMap,
+    ivt_by_project: &HashMap<PathBuf, HashSet<String>>,
     closures: &HashMap<PathBuf, HashSet<PathBuf>>,
     broken: &BTreeSet<PathBuf>,
 ) -> bool {
     if broken.contains(&key.project) {
         return true;
     }
-    vis == CSharpVis::Public
-        && broken
-            .iter()
-            .any(|b| closures.get(b).is_some_and(|deps| deps.contains(&key.project)))
+    broken.iter().any(|b| {
+        if !closures.get(b).is_some_and(|deps| deps.contains(&key.project)) {
+            return false;
+        }
+        match vis {
+            CSharpVis::Public => true,
+            CSharpVis::Internal => facts.projects.get(b).is_some_and(|meta| {
+                ivt_by_project
+                    .get(&key.project)
+                    .is_some_and(|friends| friends.contains(meta.assembly_name.as_str()))
+            }),
+        }
+    })
 }
 
 fn extract_csproj_ivt(xml: &str, out: &mut HashSet<String>) {

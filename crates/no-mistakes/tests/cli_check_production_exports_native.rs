@@ -37,6 +37,16 @@ fn production_exports_native_check_json_snapshot() {
         "fixture/native/edge-cases/swift",
         ".",
     );
+    let edge_csharp_broken_friend = rules_path(
+        "production-exports-only-used-by-tests",
+        "fixture/native/edge-cases/csharp-broken-friend",
+        ".",
+    );
+    let edge_swift_broken_testable = rules_path(
+        "production-exports-only-used-by-tests",
+        "fixture/native/edge-cases/swift-broken-testable",
+        ".",
+    );
     assert_saved_fixture(
         "production_exports_native",
         &[
@@ -94,6 +104,16 @@ fn production_exports_native_check_json_snapshot() {
                 "edge_swift",
                 edge_swift.clone(),
                 edge_swift.join("default.yml"),
+            ),
+            (
+                "edge_csharp_broken_friend",
+                edge_csharp_broken_friend.clone(),
+                edge_csharp_broken_friend.join("default.yml"),
+            ),
+            (
+                "edge_swift_broken_testable",
+                edge_swift_broken_testable.clone(),
+                edge_swift_broken_testable.join("default.yml"),
             ),
         ],
     );

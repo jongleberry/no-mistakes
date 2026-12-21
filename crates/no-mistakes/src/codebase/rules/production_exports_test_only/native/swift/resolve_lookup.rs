@@ -38,11 +38,18 @@ impl LookupIndex {
         }
         for (rk, target_expr) in &self.reexports {
             if rk.target.1 == mod_name && rk.name == sym_name {
+                let visible = self
+                    .decls
+                    .get(rk)
+                    .is_none_or(|(_, d)| can_see(consumer, &rk.target, d.vis, testable));
+                if !visible {
+                    continue;
+                }
                 if let Some(resolved) = self.resolve_target_expr(
                     &rk.target,
                     target_expr,
                     visible_modules,
-                    &mut HashSet::new(),
+                    &mut HashSet::from([rk.clone()]),
                 ) {
                     out.push(resolved);
                 }
@@ -56,13 +63,20 @@ impl LookupIndex {
         tid: &TargetId,
         name: &str,
         visible_modules: &HashMap<String, bool>,
-    ) -> Option<DeclKey> {
+    ) -> Vec<DeclKey> {
+        let mut out = Vec::new();
         let key = DeclKey { target: tid.clone(), name: name.to_owned() };
         if self.decls.contains_key(&key) {
-            return Some(key);
+            out.push(key.clone());
         }
-        let expr = self.reexports.get(&key)?;
-        self.resolve_target_expr(tid, expr, visible_modules, &mut HashSet::from([key]))
+        if let Some(expr) = self.reexports.get(&key) {
+            if let Some(resolved) =
+                self.resolve_target_expr(tid, expr, visible_modules, &mut HashSet::from([key]))
+            {
+                out.push(resolved);
+            }
+        }
+        out
     }
 
     fn resolve_target_expr(
@@ -72,30 +86,37 @@ impl LookupIndex {
         visible_modules: &HashMap<String, bool>,
         visited: &mut HashSet<DeclKey>,
     ) -> Option<DeclKey> {
-        let (mod_opt, sym) = expr.split_once('.').map_or((None, expr), |(m, s)| (Some(m), s));
-        if let Some(m) = mod_opt {
+        let key = self.lookup_target_key(tid, expr, visible_modules)?;
+        if visited.insert(key.clone()) {
+            if let Some(next) = self.reexports.get(&key) {
+                return self.resolve_target_expr(&key.target, next, visible_modules, visited);
+            }
+        }
+        self.decls.contains_key(&key).then_some(key)
+    }
+
+    fn lookup_target_key(
+        &self,
+        tid: &TargetId,
+        expr: &str,
+        visible_modules: &HashMap<String, bool>,
+    ) -> Option<DeclKey> {
+        if let Some((m, sym)) = expr.split_once('.') {
             return self
                 .by_target_name
                 .get(&(m.to_owned(), sym.to_owned()))
                 .and_then(|keys| keys.first().cloned());
         }
-        let local = DeclKey { target: tid.clone(), name: sym.to_owned() };
-        if self.decls.contains_key(&local) {
+        let local = DeclKey { target: tid.clone(), name: expr.to_owned() };
+        if self.reexports.contains_key(&local) || self.decls.contains_key(&local) {
             return Some(local);
         }
-        if visited.insert(local.clone()) {
-            if let Some(next) = self.reexports.get(&local) {
-                return self.resolve_target_expr(tid, next, visible_modules, visited);
-            }
-        }
-        for m in visible_modules.keys() {
-            if let Some(keys) = self.by_target_name.get(&(m.clone(), sym.to_owned())) {
-                if let Some(first) = keys.first() {
-                    return Some(first.clone());
-                }
-            }
-        }
-        None
+        visible_modules.keys().find_map(|m| {
+            self.by_target_name
+                .get(&(m.clone(), expr.to_owned()))?
+                .first()
+                .cloned()
+        })
     }
 }
 
@@ -140,14 +161,22 @@ pub(super) fn is_affected_by_broken(
     owner: &TargetId,
     vis: SwiftVis,
     deps: &HashMap<TargetId, BTreeSet<String>>,
+    testable_importers: &HashMap<String, HashSet<TargetId>>,
     broken: &BTreeSet<TargetId>,
 ) -> bool {
     if broken.contains(owner) {
         return true;
     }
-    matches!(vis, SwiftVis::Public | SwiftVis::Package)
-        && broken.iter().any(|b| {
-            deps.get(b).is_some_and(|d| d.contains(&owner.1))
-                && (vis == SwiftVis::Public || b.0 == owner.0)
-        })
+    broken.iter().any(|b| {
+        if !deps.get(b).is_some_and(|d| d.contains(&owner.1)) {
+            return false;
+        }
+        match vis {
+            SwiftVis::Public => true,
+            SwiftVis::Package => b.0 == owner.0,
+            SwiftVis::Internal => testable_importers
+                .get(&owner.1)
+                .is_some_and(|targets| targets.contains(b)),
+        }
+    })
 }

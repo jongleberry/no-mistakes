@@ -2,7 +2,7 @@ use super::parse::RustVisibility;
 use super::resolve_index::{DeclKey, ModIndex, ModKey};
 use crate::codebase::dependencies::graph::rust_test_facts::OrdinaryWorkspace;
 use crate::codebase::rules::production_exports_test_only::native::NativeContext;
-use std::collections::{BTreeSet, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::PathBuf;
 
 pub(super) fn extend_mod(base: &ModKey, inline: &[String]) -> ModKey {
@@ -139,6 +139,23 @@ pub(super) fn is_local_or_ws_path(cur: &ModKey, segs: &[String], ws: &OrdinaryWo
         || ws.packages.get(&cur.crate_dir).is_some_and(|pkg| {
             first == &pkg.library_name || pkg.dep_aliases.contains_key(first)
         })
+}
+
+pub(super) type ScopedMap<V> = HashMap<(Vec<String>, Vec<usize>, String), V>;
+
+pub(super) fn lookup_scoped<'a, V>(
+    map: &'a ScopedMap<V>,
+    mod_path: &[String],
+    scope: &[usize],
+    name: &str,
+) -> Option<&'a V> {
+    for len in (0..=scope.len()).rev() {
+        let key = (mod_path.to_vec(), scope[..len].to_vec(), name.to_owned());
+        if let Some(val) = map.get(&key) {
+            return Some(val);
+        }
+    }
+    None
 }
 
 pub(super) fn is_affected_by_broken_crate(

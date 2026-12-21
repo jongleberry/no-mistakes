@@ -32,6 +32,7 @@ pub(super) struct RustModDecl {
 #[derive(Clone, Debug)]
 pub(super) struct RustUse {
     pub(super) mod_path: Vec<String>,
+    pub(super) scope: Vec<usize>,
     pub(super) segments: Vec<String>,
     pub(super) alias: Option<String>,
     pub(super) is_glob: bool,
@@ -43,6 +44,7 @@ pub(super) struct RustUse {
 #[derive(Clone, Debug)]
 pub(super) struct RustPathRef {
     pub(super) mod_path: Vec<String>,
+    pub(super) scope: Vec<usize>,
     pub(super) segments: Vec<String>,
     pub(super) in_cfg_test: bool,
 }
@@ -50,6 +52,7 @@ pub(super) struct RustPathRef {
 #[derive(Clone, Debug)]
 pub(super) struct RustIdentRef {
     pub(super) mod_path: Vec<String>,
+    pub(super) scope: Vec<usize>,
     pub(super) name: String,
     pub(super) in_cfg_test: bool,
 }
@@ -133,7 +136,7 @@ fn collect_items(
             Item::Use(it) => {
                 let is_reexport = !item_test && !matches!(it.vis, Visibility::Inherited);
                 let mut prefix = Vec::new();
-                collect_use_tree(&it.tree, mod_path, &mut prefix, is_reexport, item_test, out);
+                collect_use_tree(&it.tree, mod_path, &[], &mut prefix, is_reexport, item_test, out);
             }
             _ => {}
         }

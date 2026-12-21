@@ -8,6 +8,9 @@ pub static PROD_STATIC: i32 = 2;
 pub struct RenamedExport;
 pub(super) fn super_test_only() -> i32 { 3 }
 pub(in crate::sub) fn scoped_helper() -> i32 { 4 }
+pub fn fn_local_test_only() -> i32 { 5 }
+pub fn fn_local_mod_test_only() -> i32 { 6 }
+pub fn fn_local_prod_used() -> i32 { 7 }
 
 impl ProdStruct {
     pub fn run() -> i32 {

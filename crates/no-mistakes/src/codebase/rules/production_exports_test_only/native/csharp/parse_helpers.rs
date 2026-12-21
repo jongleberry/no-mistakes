@@ -12,32 +12,31 @@ pub(super) fn parse_tree(source: &str) -> Tree {
 }
 
 pub(super) fn record_using(node: Node<'_>, src: &str, out: &mut ParsedCSharpFile) {
-    let raw = text(node, src);
     let is_global = has_token(node, "global");
     let is_static = has_token(node, "static");
-    let target = raw
-        .trim_end_matches(';')
-        .trim_start_matches("global")
-        .trim()
-        .trim_start_matches("using")
-        .trim()
-        .trim_start_matches("static")
-        .trim();
-    if let Some((alias, rhs)) = target.split_once('=') {
-        let alias = clean_ident(alias.trim());
-        let rhs = strip_generics(rhs.trim().trim_start_matches("global::"));
-        if !alias.is_empty() && !rhs.is_empty() {
-            out.aliases.push((alias, rhs, is_global));
+    let is_alias = has_token(node, "=");
+    let mut cursor = node.walk();
+    let named: Vec<Node<'_>> = node
+        .named_children(&mut cursor)
+        .filter(|c| c.kind() != "comment")
+        .collect();
+    if is_alias {
+        if let [alias_node, rhs_node, ..] = named.as_slice() {
+            let alias = clean_ident(text(*alias_node, src));
+            let rhs = strip_generics(text(*rhs_node, src).trim().trim_start_matches("global::"));
+            if !alias.is_empty() && !rhs.is_empty() {
+                out.aliases.push((alias, rhs, is_global));
+            }
         }
-    } else if is_static {
-        let rhs = strip_generics(target.trim_start_matches("global::"));
-        if !rhs.is_empty() {
-            out.static_usings.push(rhs);
-        }
-    } else {
-        let ns = target.trim_start_matches("global::").to_owned();
-        if !ns.is_empty() {
-            out.usings.push((ns, is_global));
+    } else if let Some(target_node) = named.last() {
+        let target = text(*target_node, src).trim().trim_start_matches("global::");
+        if is_static {
+            let rhs = strip_generics(target);
+            if !rhs.is_empty() {
+                out.static_usings.push(rhs);
+            }
+        } else if !target.is_empty() {
+            out.usings.push((target.to_owned(), is_global));
         }
     }
 }

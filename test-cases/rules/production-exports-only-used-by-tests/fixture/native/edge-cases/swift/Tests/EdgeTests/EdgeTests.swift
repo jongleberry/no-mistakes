@@ -5,4 +5,6 @@ func checkAll() {
     _ = PackageTestOnly()
     _ = TopAlias()
     _ = CoreMain.useSub()
+    let _: UserID = "id"
+    _ = TestOnlyProdAlias()
 }

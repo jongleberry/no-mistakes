@@ -4,6 +4,7 @@ use syn::{Attribute, Item, UseTree};
 pub(super) fn collect_use_tree(
     tree: &UseTree,
     mod_path: &[String],
+    scope: &[usize],
     prefix: &mut Vec<String>,
     is_reexport: bool,
     in_cfg_test: bool,
@@ -12,12 +13,12 @@ pub(super) fn collect_use_tree(
     match tree {
         UseTree::Path(p) => {
             prefix.push(p.ident.to_string());
-            collect_use_tree(&p.tree, mod_path, prefix, is_reexport, in_cfg_test, out);
+            collect_use_tree(&p.tree, mod_path, scope, prefix, is_reexport, in_cfg_test, out);
             prefix.pop();
         }
         UseTree::Group(g) => {
             for item in &g.items {
-                collect_use_tree(item, mod_path, prefix, is_reexport, in_cfg_test, out);
+                collect_use_tree(item, mod_path, scope, prefix, is_reexport, in_cfg_test, out);
             }
         }
         UseTree::Name(n) => {
@@ -28,6 +29,7 @@ pub(super) fn collect_use_tree(
             if !segs.is_empty() {
                 out.uses.push(RustUse {
                     mod_path: mod_path.to_vec(),
+                    scope: scope.to_vec(),
                     segments: segs,
                     alias: None,
                     is_glob: false,
@@ -45,6 +47,7 @@ pub(super) fn collect_use_tree(
             if !segs.is_empty() {
                 out.uses.push(RustUse {
                     mod_path: mod_path.to_vec(),
+                    scope: scope.to_vec(),
                     segments: segs,
                     alias: Some(r.rename.to_string()),
                     is_glob: false,
@@ -57,6 +60,7 @@ pub(super) fn collect_use_tree(
         UseTree::Glob(g) => {
             out.uses.push(RustUse {
                 mod_path: mod_path.to_vec(),
+                scope: scope.to_vec(),
                 segments: prefix.clone(),
                 alias: None,
                 is_glob: true,

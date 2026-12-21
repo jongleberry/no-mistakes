@@ -40,7 +40,14 @@ pub(super) fn analyze(
         if merged.is_entrypoint
             || sets.prod.contains(key)
             || (ctx.options.ignore_exports_used_in_file && sets.same_file.contains(key))
-            || is_affected_by_broken(key, merged.vis, &proj_closures, broken_projects)
+            || is_affected_by_broken(
+                key,
+                merged.vis,
+                facts,
+                &index.ivt_by_project,
+                &proj_closures,
+                broken_projects,
+            )
             || !sets.test.contains(key)
         {
             continue;

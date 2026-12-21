@@ -26,7 +26,7 @@ pub(super) fn analyze(
     parsed: &BTreeMap<PathBuf, (PathBuf, String, ParsedSwiftFile)>,
     broken_targets: &BTreeSet<TargetId>,
 ) -> SwiftReport {
-    let (lookup, exported_imports) = build_lookup(parsed);
+    let (lookup, exported_imports, testable_importers) = build_lookup(parsed);
     let allowed_deps = build_target_deps(facts);
     let mut sets = ConsumerSets::default();
 
@@ -43,7 +43,13 @@ pub(super) fn analyze(
             || decl.is_entrypoint
             || sets.prod.contains(key)
             || (ctx.options.ignore_exports_used_in_file && sets.same_file.contains(key))
-            || is_affected_by_broken(&key.target, decl.vis, &allowed_deps, broken_targets)
+            || is_affected_by_broken(
+                &key.target,
+                decl.vis,
+                &allowed_deps,
+                &testable_importers,
+                broken_targets,
+            )
             || ctx
                 .options
                 .platform_exports()
@@ -59,13 +65,18 @@ pub(super) fn analyze(
     report
 }
 
-fn build_lookup(
-    parsed: &BTreeMap<PathBuf, (PathBuf, String, ParsedSwiftFile)>,
-) -> (LookupIndex, HashMap<String, BTreeSet<String>>) {
+type LookupBuild = (
+    LookupIndex,
+    HashMap<String, BTreeSet<String>>,
+    HashMap<String, HashSet<TargetId>>,
+);
+
+fn build_lookup(parsed: &BTreeMap<PathBuf, (PathBuf, String, ParsedSwiftFile)>) -> LookupBuild {
     let mut decls: BTreeMap<DeclKey, (PathBuf, SwiftDecl)> = BTreeMap::new();
     let mut by_target_name: HashMap<(String, String), Vec<DeclKey>> = HashMap::new();
     let mut reexports: HashMap<DeclKey, String> = HashMap::new();
     let mut exported_imports: HashMap<String, BTreeSet<String>> = HashMap::new();
+    let mut testable_importers: HashMap<String, HashSet<TargetId>> = HashMap::new();
     for (file, (pkg_root, target, pf)) in parsed {
         let tid = (pkg_root.clone(), target.clone());
         for imp in &pf.imports {
@@ -74,6 +85,12 @@ fn build_lookup(
                     .entry(target.clone())
                     .or_default()
                     .insert(imp.module.clone());
+            }
+            if imp.testable {
+                testable_importers
+                    .entry(imp.module.clone())
+                    .or_default()
+                    .insert(tid.clone());
             }
         }
         for d in &pf.decls {
@@ -91,7 +108,11 @@ fn build_lookup(
             );
         }
     }
-    (LookupIndex { decls, reexports, by_target_name }, exported_imports)
+    (
+        LookupIndex { decls, reexports, by_target_name },
+        exported_imports,
+        testable_importers,
+    )
 }
 
 fn collect_visible_modules(
@@ -145,7 +166,7 @@ fn collect_file_consumers(
     };
     for (mod_name, sym_name) in &pf.qualified_refs {
         if mod_name == &tid.1 {
-            if let Some(resolved) = lookup.follow_alias(tid, sym_name, visible_modules) {
+            for resolved in lookup.follow_alias(tid, sym_name, visible_modules) {
                 record(&resolved);
             }
         } else if let Some(&testable) = visible_modules.get(mod_name) {
@@ -155,7 +176,7 @@ fn collect_file_consumers(
         }
     }
     for name in &pf.bare_refs {
-        if let Some(resolved) = lookup.follow_alias(tid, name, visible_modules) {
+        for resolved in lookup.follow_alias(tid, name, visible_modules) {
             record(&resolved);
         }
         for (mod_name, &testable) in visible_modules {

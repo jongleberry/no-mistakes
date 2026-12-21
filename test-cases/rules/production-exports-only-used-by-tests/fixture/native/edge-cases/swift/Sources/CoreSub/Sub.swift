@@ -5,3 +5,5 @@ public struct ChainedTarget { public init() {} }
 public typealias MidAlias = ChainedTarget
 public typealias TopAlias = MidAlias
 public struct QualifiedProd { public init() {} }
+public typealias UserID = String
+public typealias TestOnlyProdAlias = QualifiedProd

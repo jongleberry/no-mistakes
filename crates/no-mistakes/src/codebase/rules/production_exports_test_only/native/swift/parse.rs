@@ -103,11 +103,11 @@ fn collect_top_level(node: Node<'_>, src: &str, is_main_file: bool, out: &mut Pa
         }
         "typealias_declaration" => {
             if let Some((name, name_id, line)) = decl_name(node, src) {
+                push_decl(node, src, is_main_file, name.clone(), line, out);
                 if let Some(target) = typealias_target(node, src) {
                     out.typealiases.push(SwiftTypeAlias { name, target });
                     return;
                 }
-                push_decl(node, src, is_main_file, name, line, out);
                 collect_refs(node, src, Some(name_id), out);
                 return;
             }

@@ -1,4 +1,8 @@
 using static BlockNs.StaticProd;
+using staticdata;
+using globaldata;
+using usingdata;
+using static_alias = staticdata.StaticPrefixProd;
 
 namespace OtherNs
 {
@@ -7,6 +11,10 @@ namespace OtherNs
     {
         public GlobalAlias Make() => new GlobalAlias();
         public int Read() => V;
+        public StaticPrefixProd MakeStatic() => new StaticPrefixProd();
+        public GlobalPrefixProd MakeGlobal() => new GlobalPrefixProd();
+        public UsingPrefixProd MakeUsing() => new UsingPrefixProd();
+        public static_alias MakeAlias() => new static_alias();
     }
 }
 

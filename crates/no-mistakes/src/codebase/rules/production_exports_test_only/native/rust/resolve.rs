@@ -1,8 +1,9 @@
-use super::parse::ParsedRustFile;
+use super::parse::{ParsedRustFile, RustPathRef};
 use super::resolve_index::{build_index, DeclKey, ModIndex, ModKey};
 use super::resolve_paths::{
     can_see, collect_module_exports, extend_mod, follow_reexports, is_affected_by_broken_crate,
-    is_local_or_ws_path, resolve_item_path, resolve_mod_path, resolve_platform_exports,
+    is_local_or_ws_path, lookup_scoped, resolve_item_path, resolve_mod_path,
+    resolve_platform_exports, ScopedMap,
 };
 use crate::codebase::dependencies::graph::rust_test_facts::OrdinaryWorkspace;
 use crate::codebase::rules::production_exports_test_only::native::NativeContext;
@@ -69,10 +70,10 @@ impl ConsumerSets {
         base_mod: &ModKey,
         file_is_test: bool,
     ) {
-        let mut prod_aliases: HashMap<(Vec<String>, String), DeclKey> = HashMap::new();
-        let mut test_aliases: HashMap<(Vec<String>, String), DeclKey> = HashMap::new();
-        let mut prod_mod_aliases: HashMap<(Vec<String>, String), ModKey> = HashMap::new();
-        let mut test_mod_aliases: HashMap<(Vec<String>, String), ModKey> = HashMap::new();
+        let mut prod_aliases: ScopedMap<DeclKey> = HashMap::new();
+        let mut test_aliases: ScopedMap<DeclKey> = HashMap::new();
+        let mut prod_mod_aliases: ScopedMap<ModKey> = HashMap::new();
+        let mut test_mod_aliases: ScopedMap<ModKey> = HashMap::new();
 
         for u in pf.uses.iter().filter(|u| !u.is_reexport) {
             let is_test = file_is_test || u.in_cfg_test;
@@ -82,6 +83,7 @@ impl ConsumerSets {
                     for decl_key in collect_module_exports(&target_mod, idx) {
                         let used = pf.ident_refs.iter().any(|r| {
                             r.mod_path == u.mod_path
+                                && r.scope.starts_with(&u.scope)
                                 && r.name == decl_key.name
                                 && (file_is_test || r.in_cfg_test) == is_test
                         });
@@ -104,13 +106,14 @@ impl ConsumerSets {
                 .clone()
                 .or_else(|| u.segments.last().cloned())
                 .unwrap_or_default();
+            let scope_key = (u.mod_path.clone(), u.scope.clone(), local);
             if let Some(decl_key) = resolve_item_path(&cur_mod, &u.segments, ws, idx) {
                 self.record(&decl_key, &cur_mod, is_test, idx);
                 let map = if is_test { &mut test_aliases } else { &mut prod_aliases };
-                map.insert((u.mod_path.clone(), local), decl_key);
+                map.insert(scope_key, decl_key);
             } else if let Some(target_mod) = resolve_mod_path(&cur_mod, &u.segments, ws, idx) {
                 let map = if is_test { &mut test_mod_aliases } else { &mut prod_mod_aliases };
-                map.insert((u.mod_path.clone(), local), target_mod);
+                map.insert(scope_key, target_mod);
             }
         }
 
@@ -118,9 +121,7 @@ impl ConsumerSets {
             let is_test = file_is_test || pref.in_cfg_test;
             let cur_mod = extend_mod(base_mod, &pref.mod_path);
             let mod_aliases = if is_test { &test_mod_aliases } else { &prod_mod_aliases };
-            if let Some(decl_key) =
-                resolve_qualified_ref(&cur_mod, &pref.mod_path, &pref.segments, mod_aliases, ws, idx)
-            {
+            if let Some(decl_key) = resolve_qualified_ref(&cur_mod, pref, mod_aliases, ws, idx) {
                 if decl_key.module == cur_mod && !is_test {
                     self.same_file.insert(decl_key);
                 } else {
@@ -138,7 +139,7 @@ impl ConsumerSets {
                 continue;
             }
             let aliases = if is_test { &test_aliases } else { &prod_aliases };
-            if let Some(decl_key) = aliases.get(&(iref.mod_path.clone(), iref.name.clone())) {
+            if let Some(decl_key) = lookup_scoped(aliases, &iref.mod_path, &iref.scope, &iref.name) {
                 self.record(decl_key, &cur_mod, is_test, idx);
             }
         }
@@ -155,15 +156,14 @@ impl ConsumerSets {
 
 fn resolve_qualified_ref(
     cur: &ModKey,
-    local_mod: &[String],
-    segs: &[String],
-    mod_aliases: &HashMap<(Vec<String>, String), ModKey>,
+    pref: &RustPathRef,
+    mod_aliases: &ScopedMap<ModKey>,
     ws: &OrdinaryWorkspace,
     idx: &ModIndex,
 ) -> Option<DeclKey> {
-    if let Some(first) = segs.first() {
-        if let Some(aliased) = mod_aliases.get(&(local_mod.to_vec(), first.clone())) {
-            let rest = &segs[1..];
+    if let Some(first) = pref.segments.first() {
+        if let Some(aliased) = lookup_scoped(mod_aliases, &pref.mod_path, &pref.scope, first) {
+            let rest = &pref.segments[1..];
             for split in [rest.len(), rest.len().saturating_sub(1)] {
                 if split == 0 { continue; }
                 let mut target = aliased.clone();
@@ -175,7 +175,7 @@ fn resolve_qualified_ref(
             }
         }
     }
-    let mut expanded = segs.to_vec();
+    let mut expanded = pref.segments.clone();
     for len in [expanded.len(), expanded.len().saturating_sub(1)] {
         if len < 2 { continue; }
         expanded.truncate(len);

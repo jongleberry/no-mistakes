@@ -387,6 +387,43 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "edge_csharp_broken_friend": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/BrokenFriend/Broken.cs",
+          "line": 3,
+          "message": "cannot analyze production export importers: C# syntax error prevents static proof of production consumers; use explicit named imports and statically analyzable exports",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "public class Broken {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/NoFriendLib/InternalTypes.cs",
+          "line": 3,
+          "message": "production export `NonFriendInternal` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "internal class NonFriendInternal {}",
+          "target": "NonFriendInternal"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "edge_rust": {
     "exitCode": 1,
     "report": {
@@ -411,6 +448,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "pub(in crate::sub) fn scoped_helper() -> i32 { 4 }",
           "target": "scoped_helper"
+        },
+        {
+          "file": "src/sub.rs",
+          "line": 11,
+          "message": "production export `fn_local_test_only` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "pub fn fn_local_test_only() -> i32 { 5 }",
+          "target": "fn_local_test_only"
+        },
+        {
+          "file": "src/sub.rs",
+          "line": 12,
+          "message": "production export `fn_local_mod_test_only` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "pub fn fn_local_mod_test_only() -> i32 { 6 }",
+          "target": "fn_local_mod_test_only"
         },
         {
           "file": "src/sub.rs",
@@ -480,6 +533,59 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "public struct ChainedTarget { public init() {} }",
           "target": "ChainedTarget"
+        },
+        {
+          "file": "Sources/CoreSub/Sub.swift",
+          "line": 6,
+          "message": "production export `TopAlias` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "public typealias TopAlias = MidAlias",
+          "target": "TopAlias"
+        },
+        {
+          "file": "Sources/CoreSub/Sub.swift",
+          "line": 8,
+          "message": "production export `UserID` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "public typealias UserID = String",
+          "target": "UserID"
+        },
+        {
+          "file": "Sources/CoreSub/Sub.swift",
+          "line": 9,
+          "message": "production export `TestOnlyProdAlias` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "public typealias TestOnlyProdAlias = QualifiedProd",
+          "target": "TestOnlyProdAlias"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "edge_swift_broken_testable": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Sources/BrokenConsumer/Broken.swift",
+          "line": 3,
+          "message": "cannot analyze production export importers: Swift syntax error prevents static proof of production consumers; use explicit named imports and statically analyzable exports",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "public struct Broken {",
+          "target": "unanalyzable"
         }
       ],
       "skills": [
@@ -610,6 +716,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "Sources/CoreKit/Exports.swift",
+          "line": 13,
+          "message": "production export `TestOnlyAlias` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "public typealias TestOnlyAlias = AliasedTestOnly",
+          "target": "TestOnlyAlias"
+        },
+        {
+          "file": "Sources/CoreKit/Exports.swift",
           "line": 21,
           "message": "production export `sameFileHelper` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
           "rule": "production-exports-only-used-by-tests",
@@ -660,6 +774,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "public struct TestOnlyToken {",
           "target": "TestOnlyToken"
+        },
+        {
+          "file": "Sources/CoreKit/Exports.swift",
+          "line": 13,
+          "message": "production export `TestOnlyAlias` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "public typealias TestOnlyAlias = AliasedTestOnly",
+          "target": "TestOnlyAlias"
         },
         {
           "file": "Sources/CoreKit/Exports.swift",

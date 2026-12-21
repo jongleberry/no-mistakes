@@ -1,12 +1,14 @@
 use super::parse::{ParsedRustFile, RustIdentRef, RustPathRef};
-use super::parse_attrs::has_cfg_test;
+use super::parse_attrs::{collect_use_tree, has_cfg_test};
 use proc_macro2::{TokenStream, TokenTree};
 use syn::visit::{self, Visit};
-use syn::{ItemFn, ItemImpl, ItemMod, ItemUse, Macro, Path};
+use syn::{Block, ItemFn, ItemImpl, ItemMod, ItemUse, Macro, Path};
 
 pub(super) fn collect_refs(file: &syn::File, out: &mut ParsedRustFile) {
     let mut visitor = RefVisitor {
         mod_path: Vec::new(),
+        scope: Vec::new(),
+        next_scope: 0,
         in_cfg_test: false,
         out,
     };
@@ -15,12 +17,36 @@ pub(super) fn collect_refs(file: &syn::File, out: &mut ParsedRustFile) {
 
 struct RefVisitor<'a> {
     mod_path: Vec<String>,
+    scope: Vec<usize>,
+    next_scope: usize,
     in_cfg_test: bool,
     out: &'a mut ParsedRustFile,
 }
 
 impl<'ast> Visit<'ast> for RefVisitor<'_> {
-    fn visit_item_use(&mut self, _node: &'ast ItemUse) {}
+    fn visit_block(&mut self, node: &'ast Block) {
+        self.next_scope += 1;
+        self.scope.push(self.next_scope);
+        visit::visit_block(self, node);
+        self.scope.pop();
+    }
+
+    fn visit_item_use(&mut self, node: &'ast ItemUse) {
+        if self.scope.is_empty() {
+            return;
+        }
+        let in_test = self.in_cfg_test || has_cfg_test(&node.attrs);
+        let mut prefix = Vec::new();
+        collect_use_tree(
+            &node.tree,
+            &self.mod_path,
+            &self.scope,
+            &mut prefix,
+            false,
+            in_test,
+            self.out,
+        );
+    }
 
     fn visit_item_mod(&mut self, node: &'ast ItemMod) {
         let prev_test = self.in_cfg_test;
@@ -60,12 +86,14 @@ impl<'ast> Visit<'ast> for RefVisitor<'_> {
         if segs.len() >= 2 {
             self.out.path_refs.push(RustPathRef {
                 mod_path: self.mod_path.clone(),
+                scope: self.scope.clone(),
                 segments: segs,
                 in_cfg_test: self.in_cfg_test,
             });
         } else if let [ident] = segs.as_slice() {
             self.out.ident_refs.push(RustIdentRef {
                 mod_path: self.mod_path.clone(),
+                scope: self.scope.clone(),
                 name: ident.clone(),
                 in_cfg_test: self.in_cfg_test,
             });
@@ -88,6 +116,7 @@ impl<'ast> Visit<'ast> for RefVisitor<'_> {
         scan_tokens(
             node.tokens.clone(),
             &self.mod_path,
+            &self.scope,
             self.in_cfg_test,
             self.out,
         );
@@ -98,6 +127,7 @@ impl<'ast> Visit<'ast> for RefVisitor<'_> {
 fn scan_tokens(
     stream: TokenStream,
     mod_path: &[String],
+    scope: &[usize],
     in_cfg_test: bool,
     out: &mut ParsedRustFile,
 ) {
@@ -106,7 +136,7 @@ fn scan_tokens(
     while i < tokens.len() {
         match &tokens[i] {
             TokenTree::Group(g) => {
-                scan_tokens(g.stream(), mod_path, in_cfg_test, out);
+                scan_tokens(g.stream(), mod_path, scope, in_cfg_test, out);
                 i += 1;
             }
             TokenTree::Ident(id) => {
@@ -126,12 +156,14 @@ fn scan_tokens(
                 if segs.len() >= 2 {
                     out.path_refs.push(RustPathRef {
                         mod_path: mod_path.to_vec(),
+                        scope: scope.to_vec(),
                         segments: segs,
                         in_cfg_test,
                     });
                 } else {
                     out.ident_refs.push(RustIdentRef {
                         mod_path: mod_path.to_vec(),
+                        scope: scope.to_vec(),
                         name: segs.remove(0),
                         in_cfg_test,
                     });

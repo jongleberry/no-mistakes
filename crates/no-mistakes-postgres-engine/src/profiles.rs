@@ -133,6 +133,10 @@ pub fn admits_sqlx_rule(rule_id: &str, profile: &EmbeddedSqlOptions) -> bool {
         rule_id,
         "postgres-sql-statement-policy"
             | "postgres-required-predicates"
+            | "postgres-grouping-not-aggregation"
+            | "postgres-no-duplicate-keyed-lookups"
+            | "postgres-no-test-state-mutation"
+            | "postgres-sql-shape-policy"
             | "postgres-lock-written-rows-only"
             | "postgres-require-query-annotation"
     ) && profile.import_specifier == "sqlx"

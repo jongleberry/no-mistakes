@@ -1075,6 +1075,8 @@ rules:
       - "fixtures/**"
       - "test-cases/**"
       - "packages/eslint-plugin-no-mistakes/**"
+      # Cross-language subprocess test exercises the Python measurement utility rather than a JS/TS source module.
+      - tests/js/value-flow-exclude-measurement.test.js
     options:
       language: typescript
       direction: test-to-source

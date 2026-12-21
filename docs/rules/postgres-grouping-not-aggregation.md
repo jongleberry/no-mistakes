@@ -262,3 +262,7 @@ So are legitimate duplicated-input deduplication and latest-row selection over
 non-unique keys. The analyzer reports only the shapes it can prove.
 
 Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-grouping-not-aggregation.md).
+
+## Rust SQLx
+
+At max effort, configured Rust SQLx calls use the same prepared statement facts. Dynamic SQL cannot establish a violation.

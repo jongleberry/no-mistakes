@@ -1,5 +1,8 @@
 # Test selection and analysis scope
 
+Live Cargo explanations preserve the dependency and fallback paths recorded by Cargo planning.
+Cargo fallback steps carry the plan reason in `fallbackReason`, including files that could not be parsed.
+
 `testsPlan(options)`, `testsTargets(options)`, and `impactedChecks(options)` copy
 `tests.swift.baseCommands` into each Swift target's `baseCommand`. The map is
 optional. When a declared package has no entry, `baseCommand` stays

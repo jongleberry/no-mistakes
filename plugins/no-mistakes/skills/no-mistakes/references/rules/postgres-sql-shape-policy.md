@@ -523,3 +523,7 @@ Read first and insert on a miss to avoid attempting a write for existing
 keys. Keep the concurrent-insert fallback around the miss path. Suppress a
 deliberate insert-first sequence with `no-mistakes-disable-next-line` on the
 insert, as described under Suppression.
+
+## Rust SQLx
+
+For Rust at max effort, set `importSpecifier: sqlx`, list the SQLx functions in `executorNames`, and scope Rust paths with include and exclude.

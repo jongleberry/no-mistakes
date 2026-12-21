@@ -1,0 +1,120 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "advise": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/identity.rs",
+          "import": "acquire",
+          "line": 10,
+          "message": "Could not rule out a second checkout from the held SQLx pool. Release the connection before acquiring from another factory result",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "let next = b.acquire().await?;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/identity.rs",
+          "import": "client",
+          "line": 21,
+          "message": "Could not determine whether reassignment releases the SQLx connection `client`. Pass a mutable reference to the helper and drop the owner explicitly",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "client = configure(client).await?;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/identity.rs",
+          "import": "client",
+          "line": 29,
+          "message": "Could not determine whether reassignment releases the SQLx connection `client`. Pass a mutable reference to the helper and drop the owner explicitly",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "client = (service.configure((client)).await?);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/identity.rs",
+          "import": "client",
+          "line": 37,
+          "message": "Could not determine whether reassignment releases the SQLx connection `client`. Pass a mutable reference to the helper and drop the owner explicitly",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "client = (configure((client))).await?;",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/identity.rs",
+          "import": "courier::send",
+          "line": 22,
+          "message": "Release the SQLx connection before awaiting external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "courier::send().await;",
+          "target": "external-call"
+        },
+        {
+          "file": "src/identity.rs",
+          "import": "courier::send",
+          "line": 30,
+          "message": "Release the SQLx connection before awaiting external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "courier::send().await;",
+          "target": "external-call"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-held-client-imported-calls"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "ignore": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/identity.rs",
+          "import": "courier::send",
+          "line": 22,
+          "message": "Release the SQLx connection before awaiting external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "courier::send().await;",
+          "target": "external-call"
+        },
+        {
+          "file": "src/identity.rs",
+          "import": "courier::send",
+          "line": 30,
+          "message": "Release the SQLx connection before awaiting external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "courier::send().await;",
+          "target": "external-call"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-held-client-imported-calls"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -1103,12 +1103,18 @@ Rust SQLx is supported by `postgres-bounded-statements`, `postgres-explicit-colu
 `postgres-no-offset`, and `postgres-no-transformed-uuid-predicates`.
 The same SQLx configuration enables `postgres-sql-statement-policy`,
 `postgres-required-predicates`, `postgres-sql-shape-policy`, `postgres-grouping-not-aggregation`, `postgres-no-duplicate-keyed-lookups`, `postgres-no-test-state-mutation`, `postgres-conflict-ordering`, `postgres-idempotent-insert`, `postgres-no-unbounded-sql-identifier`.
+`postgres-lock-inventory`, `postgres-lock-reason`, and `postgres-lock-ordering`
+also analyze selected Rust files. A `lock-reason` comment above, or trailing the
+last line of, a wrapped statement covers its lock; `postgres-conflict-ordering`
+honors safe directive comments in Rust the same way. Helper acquisition order across
+awaited calls is not analyzed.
 
 For Rust 2018 and later, configure `importSpecifier: sqlx`, the executor names
 to check, and an `include` matching the Rust sources. For example, use
 `executorNames: [query, query_as]` and `include: ['src/**/*.rs']` with
 `postgres-no-offset` and `effort: max`. Rust SQLx analysis requires max effort.
-At low effort these rules skip Rust files. The extractor recognizes absolute
+At low effort most of these rules skip Rust files; the three lock rules
+report a selected Rust file they cannot analyze instead of skipping it. The extractor recognizes absolute
 SQLx paths and unambiguous `sqlx::` paths such as `sqlx::query("SELECT id FROM accounts LIMIT 10")` and
 `sqlx::query!("SELECT id FROM accounts LIMIT 10")`. A file's explicit
 `use sqlx as db` and `use sqlx::query as run` imports work in that module,

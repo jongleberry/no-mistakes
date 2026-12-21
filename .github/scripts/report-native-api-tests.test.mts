@@ -154,3 +154,22 @@ test("an over-budget test blocked behind a long lock holder names that holder an
     fs.rmSync(outputDir, { recursive: true, force: true });
   }
 });
+
+test("the native CPU gate rejects exactly 5000 ms of CPU", (t) => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "native-api-cpu-limit-"));
+  t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
+  const result = spawnSync(
+    process.execPath,
+    [
+      helper,
+      path.join(fixtureDir, "valid.json"),
+      directory,
+      "--native-cpu",
+      "--lock-events",
+      path.join(fixtureDir, "macos-cpu-limit.jsonl"),
+    ],
+    { encoding: "utf8", env: { ...process.env, GITHUB_STEP_SUMMARY: "" } },
+  );
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /1 real N-API call\(s\) reached 5000 ms CPU/);
+});

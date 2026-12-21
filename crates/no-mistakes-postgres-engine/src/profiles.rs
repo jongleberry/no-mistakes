@@ -142,6 +142,9 @@ pub fn admits_sqlx_rule(rule_id: &str, profile: &EmbeddedSqlOptions) -> bool {
             | "postgres-conflict-ordering"
             | "postgres-lock-written-rows-only"
             | "postgres-require-query-annotation"
+            | "postgres-lock-inventory"
+            | "postgres-lock-reason"
+            | "postgres-lock-ordering"
     ) && profile.import_specifier == "sqlx"
         && !profile.executor_names.is_empty()
 }

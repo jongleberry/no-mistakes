@@ -209,3 +209,51 @@ test("async check preserves SQLx conflict and trigger order", { skip: !compiled 
     ],
   );
 });
+
+test(
+  "async check admits Rust SQLx lock sites to the three lock rules",
+  { skip: !compiled },
+  async () => {
+    const { check } = require("../index.js");
+    const cases = join(__dirname, "../../../test-cases/rules");
+    const findings = async (rule, fixture, name) =>
+      (await check({ root: join(cases, rule, "fixture", fixture) })).rules
+        .filter((finding) => finding.rule === name)
+        .map(({ file, line, target }) => [file, line, target])
+        .sort((left, right) => left[1] - right[1] || left[0].localeCompare(right[0]));
+
+    // Inventory: a dynamic executor is reported, a clean file is quiet.
+    assert.deepEqual(
+      await findings("postgres-lock-inventory", "rust-sqlx-dynamic", "postgres-lock-inventory"),
+      [["src/accounts.rs", 3, "unanalyzable"]],
+    );
+    assert.deepEqual(
+      await findings("postgres-lock-inventory", "rust-sqlx-clean", "postgres-lock-inventory"),
+      [],
+    );
+    // Reason: reasoned sites stay quiet, bare ones are reported, wrapped layouts included.
+    assert.deepEqual(await findings("postgres-lock-reason", "rust-sqlx", "postgres-lock-reason"), [
+      ["src/ledger.rs", 12, "for-update"],
+      ["src/ledger.rs", 15, "helper"],
+    ]);
+    assert.deepEqual(
+      await findings("postgres-lock-reason", "rust-sqlx-wrapped", "postgres-lock-reason"),
+      [
+        ["src/wrapped.rs", 12, "for-update"],
+        ["src/wrapped.rs", 28, "helper"],
+        ["src/wrapped.rs", 43, "helper"],
+        ["src/wrapped.rs", 56, "for-update"],
+        ["src/wrapped.rs", 71, "helper"],
+      ],
+    );
+    // Ordering: an unordered multi-row lock and unanalyzable files are reported.
+    assert.deepEqual(
+      await findings("postgres-lock-ordering", "rust-sqlx", "postgres-lock-ordering"),
+      [
+        ["src/invalid.rs", 1, "unanalyzable"],
+        ["src/accounts.rs", 2, "lock-ordering"],
+        ["src/dynamic.rs", 2, "unanalyzable"],
+      ],
+    );
+  },
+);

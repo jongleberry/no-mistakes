@@ -548,7 +548,7 @@ references, extracts lowercase function/method/call references (plus Rust
 `delegate`/members), and supports `symbols --mode signature-impact`. `effects`
 explicitly rejects non-TS/JS entry files.
 Playwright, React, Next.js fetches, and applying every remaining rule family to every language it
-can (beyond the shipped Rust SQLx and Python psycopg PostgreSQL rules, tracked in
+can (beyond the 18 shipped Rust SQLx and 4 shipped Python psycopg PostgreSQL rules, tracked in
 [#8229](https://github.com/jongleberry/no-mistakes/issues/8229)) are later work. Aside from the
 shipped `no-mistakes swift importers|test-targets` CLI (and its N-API / `analyzeProject` bindings),
 no additional per-language CLIs are planned: one `no-mistakes` invocation analyzes every
@@ -1091,16 +1091,18 @@ and `symbols --mode signature-impact` answer from `syn`-backed declarations and
 references (with syntax-masked fallback when a file fails to parse), covering
 lowercase `pub fn`, `pub const`, `pub static`, `pub use`, and `macro_rules!`
 while excluding string literals and doc comments. `Cargo.lock` diffs participate in
-`lockfile diff`. These PostgreSQL rules (`postgres-bounded-statements`,
+`lockfile diff`. Eighteen PostgreSQL rules (`postgres-bounded-statements`,
 `postgres-explicit-columns`, `postgres-no-offset`,
 `postgres-no-transformed-uuid-predicates`, `postgres-lock-written-rows-only`,
 `postgres-sql-statement-policy`, `postgres-required-predicates`,
 `postgres-sql-shape-policy`, `postgres-grouping-not-aggregation`, `postgres-no-duplicate-keyed-lookups`, `postgres-no-test-state-mutation`,
 `postgres-conflict-ordering`, `postgres-idempotent-insert`,
-`postgres-require-query-annotation`, and
+`postgres-require-query-annotation`, `postgres-lock-inventory`,
+`postgres-lock-reason`, `postgres-lock-ordering`, and
 `postgres-no-unbounded-sql-identifier`) are shipped for configured Rust SQLx
 executors; remaining PostgreSQL rules over Rust SQL
-(catalog provenance in #8292 and lock analysis in #8294) are later work.
+(catalog provenance in #8292) are later work. Lock acquisition order
+across awaited helpers is not analyzed; it needs its own cross-helper analysis.
 There is no dedicated `no-mistakes rust` CLI.
 
 | Feature          | TS/JS reference     | Rust equivalent                                                                                                                                                                                                                                                                                                      |
@@ -1113,7 +1115,7 @@ There is no dedicated `no-mistakes rust` CLI.
 | HTTP clients     | `fetch` `http` edge | `reqwest::get` / `reqwest::Client::new().get` static literals; computed URLs are non-edges                                                                                                                                                                                                                           |
 | Queues           | BullMQ              | declined: no Rust job facts; Kafka static topics                                                                                                                                                                                                                                                                     |
 | Lockfile         | npm-family          | `Cargo.lock` name, version, and checksum (`lockfile diff`)                                                                                                                                                                                                                                                           |
-| Checks           | `unique-exports`    | `rust-*` filesystem rules, `coverage-patch`, `complexity`, `crap`, `duplication`, `test-correspondence`, `test-no-live-repository-scan`, `dynamodb-access-safety`, `query-reached-per-item`, and the shipped Rust SQLx PostgreSQL rules                                                                                          |
+| Checks           | `unique-exports`    | `rust-*` filesystem rules, `coverage-patch`, `complexity`, `crap`, `duplication`, `test-correspondence`, `test-no-live-repository-scan`, `dynamodb-access-safety`, `query-reached-per-item`, and 18 Rust SQLx PostgreSQL rules                                                                                          |
 
 The Rust fact pass records no language-specific queue jobs. Rust files
 selected by a queue glob are still eligible for the shared Kafka scanner.

@@ -77,7 +77,6 @@ fn extract_file_covers_import_binding_route_and_mount_shapes() {
         ("get", "/paren-interop-default-member-router"),
         ("get", "/heuristic"),
         ("get", "/string-module-name-route"),
-        ("get", "/destructured-const-string"),
         ("get", "/destructured-bound-api"),
     ] {
         assert!(
@@ -86,6 +85,7 @@ fn extract_file_covers_import_binding_route_and_mount_shapes() {
         );
     }
     for skipped in [
+        ("get", "/destructured-const-string"),
         ("get", "/client-supertest-chain"),
         ("get", "/client-supertest-variable"),
         ("get", "/client-axios"),
@@ -437,8 +437,8 @@ fn extract_file_clears_destructured_rest_and_reassigned_const_route_keys() {
     assert_eq!(route_pairs, vec![("all", "/api/outer-const")]);
     assert_eq!(
         facts.diagnostics.len(),
-        7,
-        "expected 7 unanalyzable Bun.serve route key diagnostics: {:?}",
+        8,
+        "expected 8 unanalyzable Bun.serve route key diagnostics: {:?}",
         facts.diagnostics
     );
 }

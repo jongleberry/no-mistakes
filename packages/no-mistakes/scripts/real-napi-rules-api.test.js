@@ -50,6 +50,7 @@ require("./api-tests/check-baseline-advisories-native");
 require("./postgres-statement-policy-options-api.test.js");
 require("./postgres-returned-entrypoints-api.test.js");
 require("./postgres-helper-tracing-api.test.js");
+require("./api-tests/postgres-csharp-swift-native");
 require("./postgres-python-psycopg-api.test.js");
 require("./postgres-rust-sqlx-api.test.js");
 require("./postgres-predicate-api.test.js");

@@ -12,19 +12,17 @@ mod rust;
 mod tree_sitter_lang;
 
 #[derive(Clone, Copy)]
-enum NonTsLanguage {
+enum NonTsLanguage<'a> {
     Rust,
     Python,
-    CSharp,
-    Swift,
+    Native(&'a tree_sitter::Tree),
 }
 
-impl NonTsLanguage {
-    fn from_path(path: &Path) -> Self {
+impl<'a> NonTsLanguage<'a> {
+    fn from_path(path: &Path, tree: Option<&'a tree_sitter::Tree>) -> Self {
         match path.extension().and_then(|ext| ext.to_str()) {
             Some("rs") => Self::Rust,
-            Some("cs") => Self::CSharp,
-            Some("swift") => Self::Swift,
+            Some("cs" | "swift") => Self::Native(tree.expect("prepared adapter tree")),
             _ => Self::Python,
         }
     }
@@ -56,7 +54,8 @@ pub(super) fn collect(
         .flat_map(|(path, gaps)| {
             let file = relative_slash_path(root, path);
             let source = sources.read_source_path(path).unwrap_or_default();
-            let language = NonTsLanguage::from_path(path);
+            let language =
+                NonTsLanguage::from_path(path, postgres.ratchet_trees.get(path).map(AsRef::as_ref));
             let reasons = exemptions(&source, language);
             let literals = postgres.ratchet_python_literals.get(path);
             gaps.into_iter().map(move |(span, site)| RatchetSqlSite {
@@ -82,22 +81,17 @@ pub(super) fn collect(
 fn fingerprint_call(
     source: &str,
     start: u32,
-    language: NonTsLanguage,
+    language: NonTsLanguage<'_>,
     literals: Option<&BTreeMap<Span, String>>,
 ) -> String {
     match language {
         NonTsLanguage::Rust => rust::fingerprint_call(source),
         NonTsLanguage::Python => python::fingerprint_call(source, start, literals),
-        NonTsLanguage::CSharp => {
-            tree_sitter_lang::fingerprint_call(source, tree_sitter_c_sharp::LANGUAGE.into())
-        }
-        NonTsLanguage::Swift => {
-            tree_sitter_lang::fingerprint_call(source, tree_sitter_swift::LANGUAGE.into())
-        }
+        NonTsLanguage::Native(tree) => tree_sitter_lang::fingerprint_call(source, start, tree),
     }
 }
 
-fn exemptions(source: &str, language: NonTsLanguage) -> BTreeMap<usize, String> {
+fn exemptions(source: &str, language: NonTsLanguage<'_>) -> BTreeMap<usize, String> {
     let comments: Vec<_> = match language {
         NonTsLanguage::Rust => rust_tokens(source)
             .filter_map(|(token, span)| {
@@ -110,12 +104,7 @@ fn exemptions(source: &str, language: NonTsLanguage) -> BTreeMap<usize, String> 
                 matches!(token, ruff_python_ast::token::TokenKind::Comment).then_some((span, 1))
             })
             .collect(),
-        NonTsLanguage::CSharp => {
-            tree_sitter_lang::line_comments(source, tree_sitter_c_sharp::LANGUAGE.into())
-        }
-        NonTsLanguage::Swift => {
-            tree_sitter_lang::line_comments(source, tree_sitter_swift::LANGUAGE.into())
-        }
+        NonTsLanguage::Native(tree) => tree_sitter_lang::line_comments(source, tree),
     };
     comments
         .into_iter()

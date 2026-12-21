@@ -135,6 +135,7 @@ impl<'a> Collector<'a> {
             }
             "try_statement" | "switch_statement" => self.walk_try_or_switch(node, usings, scope),
             "local_function_statement" => {
+                invalidate_mutations(node, self.state.source, scope);
                 let mut fn_scope = Scope::new();
                 self.bind_parameters(node, usings, &mut fn_scope);
                 self.walk_function_body(node, usings, &mut fn_scope);

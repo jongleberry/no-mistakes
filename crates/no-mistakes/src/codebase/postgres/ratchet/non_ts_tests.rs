@@ -1,7 +1,7 @@
 use super::*;
 
-const PY: NonTsLanguage = NonTsLanguage::Python;
-const RS: NonTsLanguage = NonTsLanguage::Rust;
+const PY: NonTsLanguage<'static> = NonTsLanguage::Python;
+const RS: NonTsLanguage<'static> = NonTsLanguage::Rust;
 
 #[test]
 fn python_call_fingerprints_trim_nested_call_commas_but_keep_single_tuples() {

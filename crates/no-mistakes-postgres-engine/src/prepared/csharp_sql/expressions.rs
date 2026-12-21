@@ -71,9 +71,15 @@ impl Collector<'_> {
                 if let Some(params) = node.child_by_field_name("parameters") {
                     remove_lambda_params(params, self.state.source, &mut lambda_scope);
                 }
-                if let Some(body) = node.child_by_field_name("body") {
-                    let mut usings_copy = usings.clone();
-                    self.walk_stmt(body, &mut usings_copy, &mut lambda_scope);
+                // Delegates can escape, so execution order is not proven.
+                super::scope::invalidate_mutations(node, self.state.source, scope);
+                let mut cursor = node.walk();
+                let body = node.child_by_field_name("body").or_else(|| {
+                    node.named_children(&mut cursor)
+                        .find(|child| child.kind() == "block")
+                });
+                if let Some(body) = body {
+                    self.walk_stmt(body, &mut usings.clone(), &mut lambda_scope);
                 }
             }
             _ => {

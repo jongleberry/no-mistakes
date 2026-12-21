@@ -24,6 +24,12 @@ pub(super) fn supports(path: &Path, profile: &EmbeddedSqlOptions) -> bool {
 }
 
 pub fn extract(source: &str) -> Result<Vec<EmbeddedSqlCall>, String> {
+    extract_with_tree(source).map(|(calls, _)| calls)
+}
+
+pub fn extract_with_tree(
+    source: &str,
+) -> Result<(Vec<EmbeddedSqlCall>, tree_sitter::Tree), String> {
     let mut parser = Parser::new();
     parser
         .set_language(&tree_sitter_swift::LANGUAGE.into())
@@ -36,7 +42,7 @@ pub fn extract(source: &str) -> Result<Vec<EmbeddedSqlCall>, String> {
     }
     let mut collector = walk::Collector::new(source);
     collector.run(tree.root_node());
-    Ok(collector.into_calls())
+    Ok((collector.into_calls(), tree))
 }
 
 #[cfg(test)]

@@ -235,3 +235,15 @@ fn retains_unproven_executors() {
         .collect();
     assert_eq!(sql, ["SELECT 4", "SELECT 4", "SELECT 5"]);
 }
+
+#[test]
+fn review_lambda_mutation() {
+    let calls = extract(include_str!(
+        "../../../../../test-cases/csharp-npgsql/Lambda.cs"
+    ))
+    .unwrap();
+    assert_eq!(calls.len(), 3);
+    assert!(calls
+        .iter()
+        .all(|call| call.kind == EmbeddedSqlKind::Dynamic));
+}

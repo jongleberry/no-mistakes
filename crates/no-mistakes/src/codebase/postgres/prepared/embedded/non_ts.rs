@@ -81,6 +81,13 @@ fn extract(
     input: &NonTsInput<'_>,
     out: &mut PreparedPostgresFacts,
 ) -> Result<Result<NonTsCalls, String>, Arc<std::io::Error>> {
+    let store_tree = |(calls, tree)| {
+        if input.baseline_ratchet {
+            out.ratchet_trees
+                .insert(input.path.to_path_buf(), Arc::new(tree));
+        }
+        NonTsCalls::Embedded(calls)
+    };
     input.source.clone().map(|source| match input.extension {
         Some("py") => python_sql::extract(&source, input.baseline_ratchet)
             .map(|(calls, literals)| {
@@ -91,11 +98,11 @@ fn extract(
                 NonTsCalls::Python(calls)
             })
             .map_err(|error| format!("could not analyze Python SQL: {error}")),
-        Some("cs") => csharp_sql::extract(&source)
-            .map(NonTsCalls::Embedded)
+        Some("cs") => csharp_sql::extract_with_tree(&source)
+            .map(store_tree)
             .map_err(|error| format!("could not analyze C# SQL: {error}")),
-        Some("swift") => swift_sql::extract(&source)
-            .map(NonTsCalls::Embedded)
+        Some("swift") => swift_sql::extract_with_tree(&source)
+            .map(store_tree)
             .map_err(|error| format!("could not analyze Swift SQL: {error}")),
         _ => input
             .rust

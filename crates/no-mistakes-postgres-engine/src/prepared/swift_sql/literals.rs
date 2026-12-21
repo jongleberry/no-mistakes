@@ -52,11 +52,7 @@ fn extract_line_string(node: Node<'_>, source: &str) -> Option<LiteralSql> {
     if trimmed.contains('\n') {
         return None;
     }
-    let text = if hashes == 0 {
-        unescape_c_style(trimmed)?
-    } else {
-        trimmed.to_owned()
-    };
+    let text = decode(trimmed, hashes)?;
     let mut sql = LiteralSql::new();
     let line = line_number(source, node.start_byte() as u32) as u32;
     sql.append(&text, line, false);
@@ -92,15 +88,34 @@ fn extract_multiline_string(node: Node<'_>, source: &str) -> Option<LiteralSql> 
             continue;
         }
         let stripped = line.strip_prefix(indent)?;
-        let decoded = if hashes == 0 {
-            unescape_c_style(stripped)?
-        } else {
-            stripped.to_owned()
-        };
+        let decoded = decode(stripped, hashes)?;
         normalized.push_str(&decoded);
     }
     let start_line = line_number(source, node.start_byte() as u32) as u32;
     let mut sql = LiteralSql::new();
     sql.append(&normalized, start_line + 1, true);
     Some(sql)
+}
+
+fn decode(text: &str, hashes: usize) -> Option<String> {
+    if hashes == 0 {
+        return unescape_c_style(text);
+    }
+    let marker = format!("\\{}", "#".repeat(hashes));
+    let mut rest = text;
+    let mut decoded = String::new();
+    while let Some((plain, escaped)) = rest.split_once(&marker) {
+        decoded.push_str(plain);
+        if let Some(unicode) = escaped.strip_prefix("u{") {
+            let (digits, tail) = unicode.split_once('}')?;
+            decoded.push(char::from_u32(u32::from_str_radix(digits, 16).ok()?)?);
+            rest = tail;
+        } else {
+            let ch = escaped.chars().next()?;
+            decoded.push_str(&unescape_c_style(&format!("\\{ch}"))?);
+            rest = &escaped[ch.len_utf8()..];
+        }
+    }
+    decoded.push_str(rest);
+    Some(decoded)
 }

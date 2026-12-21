@@ -140,3 +140,19 @@ fn retains_unproven_executors() {
         .collect();
     assert_eq!(lines, [4, 5, 6, 7, 9, 13, 14, 15, 16, 16, 18]);
 }
+
+#[test]
+fn review_raw_escapes() {
+    let calls = extract(include_str!(
+        "../../../../../test-cases/swift-postgresnio/Escapes.swift"
+    ))
+    .unwrap();
+    assert_eq!(
+        calls[0].sql_text.as_deref(),
+        Some("SELECT 1 -- comment\nOFFSET 10")
+    );
+    assert_eq!(
+        calls[1].sql_text.as_deref(),
+        Some("SELECT 2 -- \\#n\nOFFSET 20")
+    );
+}

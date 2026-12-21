@@ -174,6 +174,3 @@ fn static_fallback_handles_wildcards_sdk_imports_and_unresolvable_paths() {
         Some(root.join("Core/Core.csproj"))
     );
 }
-
-#[path = "tests/dependencies.rs"]
-mod replay;

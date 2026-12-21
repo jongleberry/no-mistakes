@@ -1,4 +1,5 @@
 use super::super::{exemptions, fingerprint_call, NonTsLanguage};
+use super::line_comments;
 use no_mistakes_postgres_engine::prepared::{csharp_sql, swift_sql};
 use std::path::Path;
 
@@ -22,6 +23,7 @@ fn adapter_trees_supply_exemptions_and_call_tokens() {
     ] {
         let language = NonTsLanguage::from_path(Path::new(path), Some(&tree));
         let start = source.find('\n').unwrap() + 1;
+        assert_eq!(line_comments(source, &tree), [((0, start as u32 - 1), 2)]);
         assert_eq!(
             fingerprint_call(
                 source[start..].trim_end_matches(';'),

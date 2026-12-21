@@ -90,6 +90,7 @@ range_plus_one = "deny"
 range_minus_one = "deny"
 redundant_else = "deny"
 many_single_char_names = "deny"
+similar_names = "deny"
 ref_as_ptr = "deny"
 ref_option_ref = "deny"
 

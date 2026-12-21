@@ -38,10 +38,10 @@ pub(super) fn value_import_names(program: &Program<'_>) -> (FxHashSet<String>, F
         }
         for specifier in import.specifiers.iter().flatten() {
             match specifier {
-                ImportDeclarationSpecifier::ImportSpecifier(named)
-                    if named.import_kind != ImportOrExportKind::Type =>
+                ImportDeclarationSpecifier::ImportSpecifier(import_spec)
+                    if import_spec.import_kind != ImportOrExportKind::Type =>
                 {
-                    names.insert(named.local.name.to_string());
+                    names.insert(import_spec.local.name.to_string());
                 }
                 ImportDeclarationSpecifier::ImportDefaultSpecifier(default) => {
                     names.insert(default.local.name.to_string());

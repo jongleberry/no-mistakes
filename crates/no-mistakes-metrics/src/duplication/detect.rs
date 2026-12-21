@@ -119,8 +119,8 @@ fn candidates(
         .collect();
     if max_gap_lines > 0 {
         let gap_eligible = |candidate: &cpd_core::models::CpdClone| {
-            let matched = project(candidate);
-            disjoint(&matched) && eligible.is_none_or(|keep| keep(&matched))
+            let projection = project(candidate);
+            disjoint(&projection) && eligible.is_none_or(|keep| keep(&projection))
         };
         let joined = gaps::joined_candidates(
             &clones,

@@ -105,7 +105,7 @@ fn strict_require_subpaths_without_exports_use_package_relative_bases() {
 #[test]
 fn strict_require_file_probe_uses_commonjs_order_without_typescript_extensions() {
     let entry_ts = PathBuf::from("/repo/pkg/entry.ts");
-    let entry_js = PathBuf::from("/repo/pkg/entry.js");
+    let script_path = PathBuf::from("/repo/pkg/entry.js");
     let exact_cts = PathBuf::from("/repo/exact/main.cts");
     let json_entry = PathBuf::from("/repo/json/entry.json");
     let index_js = PathBuf::from("/repo/index-order/index.js");
@@ -113,7 +113,7 @@ fn strict_require_file_probe_uses_commonjs_order_without_typescript_extensions()
     let json_index = PathBuf::from("/repo/indexed/index.json");
     let visible = std::collections::HashSet::from([
         entry_ts,
-        entry_js.clone(),
+        script_path.clone(),
         exact_cts.clone(),
         json_entry.clone(),
         index_js.clone(),
@@ -123,7 +123,7 @@ fn strict_require_file_probe_uses_commonjs_order_without_typescript_extensions()
 
     assert_eq!(
         resolve_require_workspace_path(Path::new("/repo/pkg/entry"), Some(&visible)),
-        Some(entry_js)
+        Some(script_path)
     );
     assert_eq!(
         resolve_require_workspace_path(Path::new("/repo/exact/main.cts"), Some(&visible)),

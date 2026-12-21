@@ -85,15 +85,15 @@ pub fn job_key_line(source: &str, job_id: &str, keys: &[&str]) -> usize {
     let Some(jobs_val) = doc.field(root, "jobs") else {
         return 1;
     };
-    let Some((job_key, job_val)) = doc.field_pair(jobs_val, job_id) else {
+    let Some((job_key, definition)) = doc.field_pair(jobs_val, job_id) else {
         return 1;
     };
     let job_line = doc.nodes[job_key].line;
-    if doc.is_alias(job_val) {
+    if doc.is_alias(definition) {
         return job_line;
     }
     keys.iter()
-        .find_map(|key| doc.field_line(job_val, key))
+        .find_map(|key| doc.field_line(definition, key))
         .unwrap_or(job_line)
 }
 

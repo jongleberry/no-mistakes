@@ -45,8 +45,8 @@ fn join_shares_identical_arcs_and_rebalances_unbalanced_unions() {
         leaf(&cache, "a"),
         union(&cache, leaf(&cache, "b"), leaf(&cache, "c")),
     );
-    let lr_joined = join(lr, leaf(&cache, "d"), &cache);
-    assert_eq!(shape(&lr_joined), (3, 2, 2, names(["a", "b", "c", "d"])));
+    let left_join = join(lr, leaf(&cache, "d"), &cache);
+    assert_eq!(shape(&left_join), (3, 2, 2, names(["a", "b", "c", "d"])));
 
     let rr = union(
         &cache,
@@ -61,8 +61,8 @@ fn join_shares_identical_arcs_and_rebalances_unbalanced_unions() {
         union(&cache, leaf(&cache, "a"), leaf(&cache, "b")),
         leaf(&cache, "c"),
     );
-    let rl_joined = join(leaf(&cache, "d"), rl, &cache);
-    assert_eq!(shape(&rl_joined), (3, 2, 2, names(["d", "a", "b", "c"])));
+    let right_join = join(leaf(&cache, "d"), rl, &cache);
+    assert_eq!(shape(&right_join), (3, 2, 2, names(["d", "a", "b", "c"])));
 
     // Height-4 spines exercise `balance`'s single-rotation arm. Forcing that
     // arm closed walks `children` of a leaf and panics, and a swapped double

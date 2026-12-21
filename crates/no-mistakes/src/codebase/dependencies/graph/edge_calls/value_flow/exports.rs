@@ -10,7 +10,7 @@ pub(in super::super) fn resolve_value_exports(
 ) {
     let incoming = refine::incoming_inputs(&pass.sites, &pass.constructor_routes, indexes, facts);
     let module_writer_phases = execution_phases::ModuleWriterPhases::default();
-    let resolved: Vec<_> = exports
+    let target_exports: Vec<_> = exports
         .par_iter()
         .filter_map(|(key, export)| {
             let ExportedCallableResolution::Value(file, local) = export else {
@@ -83,5 +83,5 @@ pub(in super::super) fn resolve_value_exports(
             ))
         })
         .collect();
-    exports.extend(resolved);
+    exports.extend(target_exports);
 }

@@ -52,9 +52,9 @@ fn artifact_value_observed(
 
     let mut referenced_axes: Vec<String> = Vec::new();
     for captures in MATRIX_REFERENCE_PATTERN.captures_iter(raw) {
-        let axis = captures[1].to_string();
-        if !referenced_axes.contains(&axis) {
-            referenced_axes.push(axis);
+        let dimension = captures[1].to_string();
+        if !referenced_axes.contains(&dimension) {
+            referenced_axes.push(dimension);
         }
     }
     let Some(axes) = axes.filter(|_| !referenced_axes.is_empty()) else {
@@ -64,7 +64,7 @@ fn artifact_value_observed(
     };
     if referenced_axes
         .iter()
-        .any(|axis| !axes.contains_key(axis.as_str()))
+        .any(|dimension| !axes.contains_key(dimension.as_str()))
     {
         return ArtifactValue::Dynamic {
             raw: raw.to_string(),
@@ -81,8 +81,8 @@ fn artifact_value_observed(
 
     let axes = matrix_axis_values(axes).expect("validated matrix axes contain only scalar values");
     let mut expanded_values = vec![raw.to_string()];
-    for axis in &referenced_axes {
-        let items = &axes[axis.as_str()];
+    for dimension in &referenced_axes {
+        let items = &axes[dimension.as_str()];
         if items.iter().any(|item| item.contains('$')) {
             // `replace_all` interprets `$0`/`$1`/`$$` in its replacement
             // string. Retain that behavior for axes whose values need it.
@@ -90,7 +90,7 @@ fn artifact_value_observed(
             // local, outside the Cartesian expansion, never in a process cache.
             let expression = Regex::new(&format!(
                 r"\$\{{\{{\s*matrix\.{}\s*\}}\}}",
-                regex::escape(axis)
+                regex::escape(dimension)
             ))
             .expect("well-formed regex");
             observe(AxisRegexEvent::Compiled);
@@ -114,7 +114,7 @@ fn artifact_value_observed(
                         .map(|item| {
                             MATRIX_REFERENCE_PATTERN
                                 .replace_all(&value, |captures: &regex::Captures<'_>| {
-                                    if &captures[1] == axis.as_str() {
+                                    if &captures[1] == dimension.as_str() {
                                         item.clone()
                                     } else {
                                         captures[0].to_string()
@@ -130,10 +130,10 @@ fn artifact_value_observed(
 
     let omitted_axis_multiplier: u32 = axes
         .iter()
-        .filter(|(axis, _)| {
+        .filter(|(dimension, _)| {
             !referenced_axes
                 .iter()
-                .any(|referenced| referenced.as_str() == **axis)
+                .any(|referenced| referenced.as_str() == **dimension)
         })
         .map(|(_, values)| values.len() as u32)
         .product();

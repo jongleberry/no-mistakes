@@ -3,7 +3,8 @@ export type TsConfigDiagnosticKind =
   | "invalid-config"
   | "invalid-extends"
   | "invalid-reference"
-  | "unresolved-playwright-projects";
+  | "unresolved-playwright-projects"
+  | "unanalyzable-go-source";
 
 export interface TsConfigDiagnostic {
   kind: TsConfigDiagnosticKind;

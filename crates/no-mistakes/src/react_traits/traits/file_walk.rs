@@ -3,13 +3,19 @@ use crate::react_traits::analyze::import_table::ImportTable;
 use crate::react_traits::analyze::jsx_children::jsx_element_child;
 use crate::react_traits::analyze::jsx_resolve::collect_local_components;
 use crate::react_traits::traits::{context, memo, props, state, suspense};
-use oxc_ast::ast::Program;
+use oxc_ast::ast::{
+    ArrowFunctionExpression, ExportDefaultDeclaration, Expression, Function, Program,
+    ReturnStatement, VariableDeclarator,
+};
 use oxc_ast_visit::{walk, Visit};
+use oxc_span::GetSpan;
 use oxc_span::Span;
+use oxc_syntax::scope::ScopeFlags;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 pub(crate) struct FileTraitHits {
+    pub null_only: crate::fx::FxHashSet<Span>,
     pub has_state: Vec<bool>,
     pub passes_props: Vec<bool>,
     pub uses_memo: Vec<bool>,
@@ -24,6 +30,7 @@ fn within(node_span: Span, component_span: Span) -> bool {
 }
 
 struct FileTraitVisitor<'a> {
+    returns: Option<bool>,
     spans: &'a [Span],
     hits: FileTraitHits,
     import_table: &'a ImportTable,
@@ -32,7 +39,22 @@ struct FileTraitVisitor<'a> {
     dynamic_names: &'a [HashSet<String>],
 }
 
+fn is_null(expr: &Expression<'_>) -> bool {
+    matches!(expr.get_inner_expression(), Expression::NullLiteral(_))
+}
+
 impl FileTraitVisitor<'_> {
+    // ComponentDef uses the binding span for arrows and function expressions.
+    fn record_binding(&mut self, span: Span, init: Option<&Expression<'_>>) {
+        if init.is_some_and(|expr| {
+            self.hits
+                .null_only
+                .contains(&expr.get_inner_expression().span())
+        }) {
+            self.hits.null_only.insert(span);
+        }
+    }
+
     fn containing_indices(&self, node: Span) -> Vec<usize> {
         self.spans
             .iter()
@@ -43,6 +65,40 @@ impl FileTraitVisitor<'_> {
 }
 
 impl<'a> Visit<'a> for FileTraitVisitor<'a> {
+    fn visit_function(&mut self, f: &Function<'a>, flags: ScopeFlags) {
+        let outer = self.returns.take();
+        walk::walk_function(self, f, flags);
+        if !f.generator && self.returns == Some(true) {
+            self.hits.null_only.insert(f.span);
+        }
+        self.returns = outer;
+    }
+
+    fn visit_arrow_function_expression(&mut self, arrow: &ArrowFunctionExpression<'a>) {
+        let outer = self.returns.take();
+        walk::walk_arrow_function_expression(self, arrow);
+        if arrow.get_expression().map(is_null).or(self.returns) == Some(true) {
+            self.hits.null_only.insert(arrow.span);
+        }
+        self.returns = outer;
+    }
+
+    fn visit_return_statement(&mut self, stmt: &ReturnStatement<'a>) {
+        self.returns =
+            Some(self.returns.unwrap_or(true) && stmt.argument.as_ref().is_some_and(is_null));
+        walk::walk_return_statement(self, stmt);
+    }
+
+    fn visit_variable_declarator(&mut self, decl: &VariableDeclarator<'a>) {
+        walk::walk_variable_declarator(self, decl);
+        self.record_binding(decl.span, decl.init.as_ref());
+    }
+
+    fn visit_export_default_declaration(&mut self, export: &ExportDefaultDeclaration<'a>) {
+        walk::walk_export_default_declaration(self, export);
+        self.record_binding(export.span, export.declaration.as_expression());
+    }
+
     fn visit_call_expression(&mut self, expr: &oxc_ast::ast::CallExpression<'a>) {
         let sets_state = state::call_sets_state(expr);
         let uses_memo = memo::call_is_use_memo(expr);
@@ -108,8 +164,10 @@ pub(crate) fn collect_file_trait_hits(
     let n = spans.len();
     let local_components = collect_local_components(program);
     let mut visitor = FileTraitVisitor {
+        returns: None,
         spans: &spans,
         hits: FileTraitHits {
+            null_only: crate::fx::fx_set(),
             has_state: vec![false; n],
             passes_props: vec![false; n],
             uses_memo: vec![false; n],

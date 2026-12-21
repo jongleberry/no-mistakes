@@ -1,9 +1,9 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
-
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct LangFileFacts {
     pub path: PathBuf,
+    pub go_types: Option<Box<super::go_interfaces::Types>>,
     pub package: Option<String>,
     pub module: Option<String>,
     pub imports: Vec<String>,

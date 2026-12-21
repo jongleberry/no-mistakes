@@ -47,6 +47,7 @@ pub(super) const fn key(kind: EdgeKind) -> (u8, u8) {
         | EdgeKind::PythonReference
         | EdgeKind::GoImport
         | EdgeKind::GoReference
+        | EdgeKind::GoImplements
         | EdgeKind::RustUse
         | EdgeKind::RustMod
         | EdgeKind::RustPackage
@@ -129,6 +130,7 @@ const fn language(kind: EdgeKind) -> (u8, u8) {
         EdgeKind::PythonReference => (40, 0),
         EdgeKind::GoImport => (41, 0),
         EdgeKind::GoReference => (42, 0),
+        EdgeKind::GoImplements => (42, 1),
         EdgeKind::RustUse => (43, 0),
         EdgeKind::RustMod => (44, 0),
         EdgeKind::RustPackage => (45, 0),

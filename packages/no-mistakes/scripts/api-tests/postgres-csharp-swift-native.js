@@ -46,6 +46,7 @@ test(
         ["postgres-no-transformed-uuid-predicates", "src/Queries.cs", 23],
         ["postgres-no-offset", "src/Queries.cs", 32],
         ["postgres-no-offset", "src/Queries.cs", 37],
+        ["postgres-no-offset", "src/Queries.cs", 60],
       ],
       [
         ["postgres-no-offset", "src/FactoryEvidence.cs", 12],
@@ -61,7 +62,6 @@ test(
         ["postgres-no-offset", "src/Queries.cs", 50],
         ["postgres-no-offset", "src/Queries.cs", 53],
         ["postgres-no-offset", "src/Queries.cs", 56],
-        ["postgres-no-offset", "src/Queries.cs", 61],
       ],
     ),
 );

@@ -24,4 +24,20 @@ func reviewCases(cfg: PostgresClientConfiguration, logger: Logger, replacement: 
     try await client.makeFactory().withConnection { conn in
         _ = try await conn.query("SELECT 7 OFFSET 7", logger: logger)
     }
+
+    var rootedCustom: DatabaseClient = try await client.makeFactory().prepare()
+    rootedCustom = makeDatabaseClient()
+    _ = try await rootedCustom.query("SELECT 8 OFFSET 8", logger: logger)
+
+    var rootedInferred = try await client.makeFactory().prepare()
+    rootedInferred = makeDatabaseClient()
+    _ = try await rootedInferred.query("SELECT 9 OFFSET 9", logger: logger)
+
+    var inferredConn = provenCast
+    inferredConn = replacement as! PostgresConnection
+    _ = try await inferredConn.query("SELECT 10 OFFSET 10", logger: logger)
+
+    var inferredFactoryConn = provenCast
+    inferredFactoryConn = reconnect()
+    _ = try await inferredFactoryConn.query("SELECT 11 OFFSET 11", logger: logger)
 }

@@ -1,43 +1,43 @@
+use super::super::assignment_type::{preserve_assignment_type, AssignmentBinding};
 use super::commands::apply_command_property;
 use super::exprs::resolve_binding;
-use super::types::{clean_ident, type_tail, Binding, Scope, ScopeEntry, UsingScope};
+use super::types::{
+    annotation_binding, clean_ident, type_tail, Binding, Scope, ScopeEntry, UsingScope,
+};
 use super::walk::Collector;
 use crate::EmbeddedSqlReceiverEvidence;
 use tree_sitter::Node;
 
-pub(super) fn preserve_assignment_type(
-    prior: Option<&ScopeEntry>,
-    binding: Option<Binding>,
-) -> Option<Binding> {
-    let static_type = prior.and_then(|entry| entry.static_type.as_deref());
-    match binding {
-        Some(Binding::Unproven(mut evidence)) => {
-            if prior_is_proven(prior) {
-                return Some(Binding::UnknownPostgres);
-            }
-            if let Some(raw) = static_type {
-                evidence.insert_type(&type_tail(raw));
-            }
-            Some(Binding::Unproven(evidence))
-        }
-        Some(binding) => Some(binding),
-        None => {
-            if prior_is_proven(prior) {
-                return Some(Binding::UnknownPostgres);
-            }
-            let raw = static_type?;
-            let mut retained = EmbeddedSqlReceiverEvidence::default();
-            retained.insert_type(&type_tail(raw));
-            Some(Binding::Unproven(retained))
+impl AssignmentBinding<UsingScope> for Binding {
+    fn annotation(raw: &str, usings: &UsingScope) -> Option<Self> {
+        annotation_binding(raw, usings)
+    }
+
+    fn has_exact_driver_type(&self) -> bool {
+        matches!(
+            self,
+            Binding::Connection | Binding::DataSource | Binding::Transaction | Binding::Command(_)
+        )
+    }
+
+    fn unknown_postgres() -> Self {
+        Binding::UnknownPostgres
+    }
+
+    fn into_unproven(self) -> Result<EmbeddedSqlReceiverEvidence, Self> {
+        match self {
+            Binding::Unproven(evidence) => Ok(evidence),
+            binding => Err(binding),
         }
     }
-}
 
-fn prior_is_proven(prior: Option<&ScopeEntry>) -> bool {
-    matches!(
-        prior.map(|entry| &entry.binding),
-        Some(binding) if !matches!(binding, Binding::Unproven(_))
-    )
+    fn from_unproven(evidence: EmbeddedSqlReceiverEvidence) -> Self {
+        Binding::Unproven(evidence)
+    }
+
+    fn type_tail(raw: &str) -> String {
+        type_tail(raw)
+    }
 }
 
 impl Collector<'_> {
@@ -52,7 +52,7 @@ impl Collector<'_> {
         match left.kind() {
             "identifier" => self.apply_identifier_assignment(left, right, simple, usings, scope),
             "member_access_expression" => {
-                self.apply_member_assignment(left, right, simple, usings, scope)
+                self.apply_member_assignment(left, right, simple, usings, scope);
             }
             _ => {}
         }
@@ -73,7 +73,14 @@ impl Collector<'_> {
         } else {
             None
         };
-        let binding = preserve_assignment_type(prior.as_ref(), binding);
+        let binding = preserve_assignment_type(
+            prior.as_ref().map(|entry| &entry.binding),
+            prior
+                .as_ref()
+                .and_then(|entry| entry.static_type.as_deref()),
+            binding,
+            usings,
+        );
         let static_type = prior.and_then(|entry| entry.static_type);
         scope.remove(name);
         if let Some(binding) = binding {

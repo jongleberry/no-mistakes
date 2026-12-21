@@ -35,6 +35,7 @@ fn postgres_csharp_npgsql_check_json_snapshot() {
         ),
         ("postgres-no-offset", "src/Queries.cs", 32),
         ("postgres-no-offset", "src/Queries.cs", 37),
+        ("postgres-no-offset", "src/Queries.cs", 60),
     ];
     expected.sort_unstable_by_key(|(_, file, line)| (*file, *line));
     assert_eq!(findings, expected);
@@ -44,7 +45,7 @@ fn postgres_csharp_npgsql_check_json_snapshot() {
         entry["consumer"] == "postgres-no-offset" && entry["file"] == "src/Invalid.cs"
     }));
     let advice = report["advisories"].as_array().unwrap();
-    assert_eq!(advice.len(), 14);
+    assert_eq!(advice.len(), 13);
     assert_eq!(advice[0]["rule"], "postgres-no-offset");
     assert_eq!(advice[0]["file"], "src/FactoryEvidence.cs");
     assert_eq!(advice[0]["line"], 12);

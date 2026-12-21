@@ -39,5 +39,21 @@ class ReviewCases {
         NpgsqlCommand provenNull = conn.CreateCommand();
         provenNull = null;
         provenNull.ExecuteReader();
+
+        DatabaseCommand rootedCustom = conn.Prepare().Finish();
+        rootedCustom = ReconnectCommand();
+        rootedCustom.ExecuteNonQuery();
+
+        var rootedInferred = conn.Prepare().Finish();
+        rootedInferred = ReconnectCommand();
+        rootedInferred.ExecuteNonQuery();
+
+        var inferredCommand = conn.CreateCommand();
+        inferredCommand = null;
+        inferredCommand.ExecuteReader();
+
+        var inferredFactoryCommand = conn.CreateCommand();
+        inferredFactoryCommand = ReconnectCommand();
+        inferredFactoryCommand.ExecuteReader();
     }
 }

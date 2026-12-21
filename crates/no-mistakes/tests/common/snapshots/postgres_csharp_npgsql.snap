@@ -109,14 +109,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-offset",
           "sourceLine": "alias.ExecuteReader();",
           "target": "offset"
-        },
-        {
-          "file": "src/Queries.cs",
-          "line": 61,
-          "message": "src/Queries.cs:61: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
-          "rule": "postgres-no-offset",
-          "sourceLine": "lostProofCmd.ExecuteReader();",
-          "target": "offset"
         }
       ],
       "codebase": [],
@@ -201,6 +193,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-offset",
           "sourceLine": "createdCmd.CommandText = \"SELECT id FROM accounts LIMIT 10 OFFSET 30\";",
           "target": "offset#3"
+        },
+        {
+          "file": "src/Queries.cs",
+          "line": 60,
+          "message": "src/Queries.cs:60: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "using var staticallyTypedCmd = new NpgsqlCommand(\"SELECT id FROM accounts LIMIT 10 OFFSET 70\", reassigned);",
+          "target": "offset#4"
         }
       ],
       "skills": [

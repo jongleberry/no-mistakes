@@ -1,3 +1,4 @@
+use super::super::assignment_type::AssignmentBinding;
 use crate::EmbeddedSqlReceiverEvidence;
 use std::collections::{BTreeMap, BTreeSet};
 use tree_sitter::Node;
@@ -112,37 +113,35 @@ pub(super) fn merge_annotation(
     }
 }
 
-pub(super) fn preserve_assignment_type(
-    prior: Option<&ScopeEntry>,
-    binding: Option<Binding>,
-) -> Option<Binding> {
-    let static_type = prior.and_then(|entry| entry.static_type.as_deref());
-    match binding {
-        Some(Binding::Unproven(mut evidence)) => {
-            if matches!(
-                prior.map(|entry| &entry.binding),
-                Some(binding) if !matches!(binding, Binding::Unproven(_))
-            ) {
-                return Some(Binding::UnknownPostgres);
-            }
-            if let Some(raw) = static_type {
-                evidence.insert_type(&type_tail(raw));
-            }
-            Some(Binding::Unproven(evidence))
+impl AssignmentBinding<ImportScope> for Binding {
+    fn annotation(raw: &str, imports: &ImportScope) -> Option<Self> {
+        annotation_binding(raw, imports)
+    }
+
+    fn has_exact_driver_type(&self) -> bool {
+        matches!(
+            self,
+            Binding::Client | Binding::Connection | Binding::Transaction
+        )
+    }
+
+    fn unknown_postgres() -> Self {
+        Binding::UnknownPostgres
+    }
+
+    fn into_unproven(self) -> Result<EmbeddedSqlReceiverEvidence, Self> {
+        match self {
+            Binding::Unproven(evidence) => Ok(evidence),
+            binding => Err(binding),
         }
-        Some(binding) => Some(binding),
-        None => {
-            if matches!(
-                prior.map(|entry| &entry.binding),
-                Some(binding) if !matches!(binding, Binding::Unproven(_))
-            ) {
-                return Some(Binding::UnknownPostgres);
-            }
-            let raw = static_type?;
-            let mut retained = EmbeddedSqlReceiverEvidence::default();
-            retained.insert_type(&type_tail(raw));
-            Some(Binding::Unproven(retained))
-        }
+    }
+
+    fn from_unproven(evidence: EmbeddedSqlReceiverEvidence) -> Self {
+        Binding::Unproven(evidence)
+    }
+
+    fn type_tail(raw: &str) -> String {
+        type_tail(raw)
     }
 }
 

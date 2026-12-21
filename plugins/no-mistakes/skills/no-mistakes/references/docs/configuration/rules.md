@@ -1230,7 +1230,9 @@ method (`OpenConnection`, `CreateCommand`, or `BeginTransaction`, including
 async spellings) on an otherwise unproven receiver; an unrecognized factory in
 that receiver's own provenance still needs configuration. A method chain
 beginning from a proven Npgsql receiver likewise remains unproven instead of
-being narrowed away. C# files rejected by the parser appear under incomplete
+being narrowed away. On reassignment, the frontend reapplies a tracked declared
+or constructor-inferred type and drops the prior value's command state and
+factory evidence. C# files rejected by the parser appear under incomplete
 analysis alongside findings from the other files.
 
 ### Swift PostgresNIO executors
@@ -1263,8 +1265,10 @@ receiverless calls, and aliases of those receivers, still follow
 `unanalyzableSql`. Keep `include` and `executorNames` narrow because unrelated
 calls with matching names can otherwise produce unresolved reports. A method
 chain beginning from a proven PostgresNIO receiver likewise remains unproven
-instead of being narrowed away. Swift files rejected by the parser appear
-under incomplete analysis alongside findings from the other files.
+instead of being narrowed away. On reassignment, the frontend reapplies a
+tracked explicit type annotation and drops the prior value's factory evidence.
+Swift files rejected by the parser appear under incomplete analysis alongside
+findings from the other files.
 
 ### PostgreSQL executor selection
 

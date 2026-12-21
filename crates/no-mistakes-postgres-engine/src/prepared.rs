@@ -1,5 +1,6 @@
 use crate::EmbeddedSqlOptions;
 use std::{path::Path, sync::Arc};
+mod assignment_type;
 pub mod csharp_sql;
 pub mod fragments;
 mod literal_sql;

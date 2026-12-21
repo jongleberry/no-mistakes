@@ -1,12 +1,11 @@
+use super::super::assignment_type::preserve_assignment_type;
 use super::super::literal_sql::CallCollector;
 use super::args::bind_parameters;
 use super::exprs::resolve_binding;
 use super::scope::{
     collect_file_shadows, collect_mutations, extract_assignable_ident, retain_unchanged,
 };
-use super::types::{
-    merge_annotation, preserve_assignment_type, type_tail, Binding, ImportScope, Scope, ScopeEntry,
-};
+use super::types::{merge_annotation, Binding, ImportScope, Scope, ScopeEntry};
 use crate::EmbeddedSqlCall;
 use std::collections::BTreeSet;
 use tree_sitter::Node;
@@ -126,7 +125,7 @@ impl<'a> Collector<'a> {
                 None => binding,
             };
             let name = super::scope::pattern_ident(pattern, self.state.source);
-            let static_type = declared_type.map(type_tail);
+            let static_type = declared_type.map(|raw| raw.trim().to_owned());
             self.set_binding(name, binding, static_type, scope);
         }
     }
@@ -147,7 +146,14 @@ impl<'a> Collector<'a> {
             self.walk_node(expr, imports, scope);
             resolve_binding(expr, self.state.source, imports, scope)
         });
-        let binding = preserve_assignment_type(prior.as_ref(), binding);
+        let binding = preserve_assignment_type(
+            prior.as_ref().map(|entry| &entry.binding),
+            prior
+                .as_ref()
+                .and_then(|entry| entry.static_type.as_deref()),
+            binding,
+            imports,
+        );
         let static_type = prior.and_then(|entry| entry.static_type);
         self.set_binding(name, binding, static_type, scope);
     }

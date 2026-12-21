@@ -1,6 +1,6 @@
 use super::super::literal_sql::CallCollector;
 use super::scope::{collect_file_shadows, invalidate_mutations, retain_unchanged};
-use super::types::{annotation_binding, clean_ident, type_tail, Scope, ScopeEntry, UsingScope};
+use super::types::{annotation_binding, clean_ident, Scope, ScopeEntry, UsingScope};
 use crate::EmbeddedSqlCall;
 use tree_sitter::Node;
 
@@ -91,7 +91,7 @@ impl<'a> Collector<'a> {
                     ScopeEntry {
                         binding,
                         stamp,
-                        static_type: ty.map(type_tail),
+                        static_type: ty.map(|raw| raw.trim().to_owned()),
                     },
                 );
             }

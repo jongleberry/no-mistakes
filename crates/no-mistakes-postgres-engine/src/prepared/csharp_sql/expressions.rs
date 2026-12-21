@@ -119,15 +119,15 @@ fn declaration_static_type(
     if declared_tail.as_deref() == Some("dynamic") {
         return None;
     }
-    if let Some(tail) = declared_tail.filter(|tail| tail != "var") {
-        return Some(tail);
+    if declared_tail.is_some_and(|tail| tail != "var") {
+        return declared_type.map(|raw| raw.trim().to_owned());
     }
     let init = unwrap_expr(init?);
     match init.kind() {
         "object_creation_expression" => init
             .child_by_field_name("type")
             .and_then(|ty| source.get(ty.byte_range()))
-            .map(type_tail),
+            .map(|raw| raw.trim().to_owned()),
         "identifier" => source
             .get(init.byte_range())
             .map(clean_ident)

@@ -315,7 +315,7 @@ fn review_type_evidence_chains_and_reassignment() {
         "../../../../../test-cases/csharp-npgsql/Review.cs"
     ))
     .unwrap();
-    assert_eq!(calls.len(), 10);
+    assert_eq!(calls.len(), 14);
 
     for call in &calls[..2] {
         let evidence = call
@@ -362,4 +362,20 @@ fn review_type_evidence_chains_and_reassignment() {
     assert!(nulled.type_names.contains("DatabaseCommand"));
     assert!(nulled.factory_names.is_empty());
     assert_eq!(calls[9].unproven_receiver_evidence, None);
+    let rooted = calls[10]
+        .unproven_receiver_evidence
+        .as_ref()
+        .expect("custom static type survives a previously driver-rooted value");
+    assert!(rooted.type_names.contains("DatabaseCommand"));
+    assert!(rooted.factory_names.contains("ReconnectCommand"));
+    let inferred_rooted = calls[11]
+        .unproven_receiver_evidence
+        .as_ref()
+        .expect("an unproven reassignment replaces heuristic chain proof");
+    assert!(inferred_rooted.type_names.is_empty());
+    assert!(inferred_rooted.factory_names.contains("ReconnectCommand"));
+    assert_eq!(calls[12].kind, EmbeddedSqlKind::Dynamic);
+    assert_eq!(calls[12].unproven_receiver_evidence, None);
+    assert_eq!(calls[13].kind, EmbeddedSqlKind::Dynamic);
+    assert_eq!(calls[13].unproven_receiver_evidence, None);
 }

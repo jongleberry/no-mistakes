@@ -209,7 +209,7 @@ fn review_binding_chains_annotations_and_reassignment() {
         "../../../../../test-cases/swift-postgresnio/Review.swift"
     ))
     .unwrap();
-    assert_eq!(calls.len(), 7);
+    assert_eq!(calls.len(), 11);
 
     assert_eq!(calls[0].kind, EmbeddedSqlKind::Dynamic);
     assert_eq!(calls[0].sql_text, None);
@@ -223,10 +223,10 @@ fn review_binding_chains_annotations_and_reassignment() {
 
     assert_eq!(calls[2].kind, EmbeddedSqlKind::Dynamic);
     assert_eq!(calls[2].unproven_receiver_evidence, None);
-    assert_eq!(calls[3].kind, EmbeddedSqlKind::Dynamic);
-    assert_eq!(calls[3].unproven_receiver_evidence, None);
-    assert_eq!(calls[4].kind, EmbeddedSqlKind::Dynamic);
-    assert_eq!(calls[4].unproven_receiver_evidence, None);
+    assert_eq!(calls[3].kind, EmbeddedSqlKind::Inline);
+    assert_eq!(calls[3].sql_text.as_deref(), Some("SELECT 4 OFFSET 4"));
+    assert_eq!(calls[4].kind, EmbeddedSqlKind::Inline);
+    assert_eq!(calls[4].sql_text.as_deref(), Some("SELECT 5 OFFSET 5"));
     let evidence = calls[5]
         .unproven_receiver_evidence
         .as_ref()
@@ -236,4 +236,20 @@ fn review_binding_chains_annotations_and_reassignment() {
     assert!(evidence.factory_names.is_empty());
     assert_eq!(calls[6].kind, EmbeddedSqlKind::Dynamic);
     assert_eq!(calls[6].unproven_receiver_evidence, None);
+    let rooted = calls[7]
+        .unproven_receiver_evidence
+        .as_ref()
+        .expect("custom static type survives a previously driver-rooted value");
+    assert!(rooted.type_names.contains("DatabaseClient"));
+    assert!(rooted.factory_names.contains("makeDatabaseClient"));
+    let inferred_rooted = calls[8]
+        .unproven_receiver_evidence
+        .as_ref()
+        .expect("an unproven reassignment replaces heuristic chain proof");
+    assert!(inferred_rooted.type_names.is_empty());
+    assert!(inferred_rooted.factory_names.contains("makeDatabaseClient"));
+    assert_eq!(calls[9].kind, EmbeddedSqlKind::Dynamic);
+    assert_eq!(calls[9].unproven_receiver_evidence, None);
+    assert_eq!(calls[10].kind, EmbeddedSqlKind::Dynamic);
+    assert_eq!(calls[10].unproven_receiver_evidence, None);
 }

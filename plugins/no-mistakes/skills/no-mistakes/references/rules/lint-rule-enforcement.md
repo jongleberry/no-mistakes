@@ -5,7 +5,10 @@
 This opt-in check verifies that required JavaScript and TypeScript lint rules
 are configured at error for every selected file and have no local suppression.
 ESLint proof recognizes ESLint directives. Oxlint proof recognizes both ESLint
-and Oxlint directives.
+and Oxlint directives. Legacy ESLint uses ESLint comments. Biome checks
+explicit rule levels and matching lint suppressions. For example, a Biome
+override that lowers `suspicious/noVar` to a warning fails the check for
+matching files. A string quoting a suppression leaves enforcement intact.
 Use it when an analyzer depends on a language feature being banned by lint.
 
 ```yaml
@@ -28,7 +31,7 @@ this scope. The analyzer checks the configuration and source directives.
 ## Options and defaults
 
 All three options in the example are required. The rule has no option defaults.
-Set `linter` to `oxlint` or `eslint`, `configFile` to the repository-relative
+Set `linter` to `oxlint`, `eslint`, `eslint-legacy` or `biome`, `configFile` to the repository-relative
 path, and `requiredRules` to a nonempty list of rule IDs.
 
 The supported static subset is:
@@ -38,6 +41,14 @@ The supported static subset is:
   selected config directory. An overridden rule remains unproven for files
   outside that directory. Inheritance is unproven after 128 config visits,
   including repeated paths.
+- `eslint-legacy` accepts a literal `.eslintrc`, JSON or YAML rule map with
+  optional `root` and ordered `overrides`. Each override selects `files` by
+  string or array relative to the config directory.
+- `biome` accepts biome.json or biome.jsonc with explicit `linter.rules`
+  groups and `overrides[].includes`. Choose `suspicious/noVar`,
+  `suspicious/noRedeclare` or `style/useConst` in `requiredRules`.
+  For example, `{"linter":{"rules":{"suspicious":{"noVar":"error"}}}}`
+  establishes the first rule. Presets alone cannot establish a rule.
 - ESLint flat config with a literal default-exported array of objects containing
   `rules`, optional `files` and optional `name`. The parser rejects imports,
   spreads, calls, `ignores`, and `extends`. Additional file extensions need

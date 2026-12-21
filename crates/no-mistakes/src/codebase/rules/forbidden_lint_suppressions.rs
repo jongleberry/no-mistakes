@@ -181,7 +181,7 @@ fn finding_targets<'a>(comment: &'a Suppression, options: &options::Options) -> 
     let mut targets: Vec<&str> = comment
         .rules
         .iter()
-        .filter(|v| options.banned(v))
+        .filter(|v| options.banned(&comment.directive, v))
         .map(String::as_str)
         .collect();
     if options.ban_blanket_disable

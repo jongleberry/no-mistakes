@@ -5,6 +5,11 @@ with `target.tableoid = page.tableoid AND target.ctid = page.ctid`.
 A tuple address can repeat in different physical tables, so matching only
 `ctid` is insufficient when the target spans multiple tables.
 
+An `UPDATE` that joins every primary-key column to one `pg_temp` table
+can change only rows whose keys appear in that table. The diagnostic still
+reports an uncapped write because the session can stage any number of keys.
+Matching only part of a composite key leaves the general warning in place.
+
 ## Why and when
 
 See [rationale](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-bounded-statements-rationale.md).

@@ -1,0 +1,14 @@
+---
+source: crates/no-mistakes-lockfile/src/keyed_diff/tests.rs
+expression: "serde_json::to_string_pretty(&outcomes).unwrap()"
+---
+{
+  "bun/deep": "could not parse head content: invalid bun lockfile: Malformed",
+  "bun/limit": "alpha",
+  "stringsdict/deep": "could not parse head content: stringsdict exceeds 16 nested containers",
+  "stringsdict/limit": "alpha",
+  "yarn/classic-deep": "could not parse head content: invalid yarn lockfile: Malformed",
+  "yarn/classic-limit": "alpha",
+  "yarn/deep": "could not parse head content: invalid yarn lockfile: Malformed",
+  "yarn/limit": "alpha"
+}

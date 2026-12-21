@@ -85,6 +85,8 @@ pub struct CheckFactPlan {
     pub server_route_client_boundary: bool,
     #[doc(hidden)]
     pub boundary_paths: super::FamilyPathScope,
+    #[doc(hidden)]
+    pub native_boundary_paths: Arc<std::collections::BTreeSet<PathBuf>>,
     pub source: bool,
     pub raw_source: bool,
     /// Only route candidates require raw source for configured checks. Direct

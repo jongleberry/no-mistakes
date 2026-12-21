@@ -52,10 +52,9 @@ impl<F: Fn(&str, &Path) -> Option<PathBuf>> Evaluator<'_, F> {
             self.opaque_callbacks(&values[1..], depth);
             // The complete receiver/key effects are handled precisely here.
             return Value::SlotDeletion;
-        } else {
-            self.invalidate_opaque_builders(&values);
-            self.opaque_callbacks(&values, depth);
         }
+        self.invalidate_opaque_builders(&values);
+        self.opaque_callbacks(&values, depth);
         Value::Unknown
     }
 

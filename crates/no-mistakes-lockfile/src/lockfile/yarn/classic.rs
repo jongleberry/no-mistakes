@@ -82,7 +82,7 @@ fn finish_classic_entry(
     resolved: &mut String,
     strict: bool,
 ) -> Result<ResolvedPackage, YarnValidationError> {
-    let kind = classify_classic(header, resolved);
+    let kind = classify_classic(header, resolved, strict).ok_or(YarnValidationError::Malformed)?;
     let fingerprint = if integrity.is_empty() {
         std::mem::take(resolved)
     } else {

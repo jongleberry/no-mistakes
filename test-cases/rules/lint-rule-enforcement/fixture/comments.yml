@@ -1,0 +1,7 @@
+rules:
+  - rule: forbidden-lint-suppressions
+    scope: repository
+    options:
+      files: ["samples/**"]
+      directives: ["@ts-ignore", "@ts-expect-error", "@ts-nocheck", "biome-ignore"]
+      ruleIds: ["lint/suspicious/noVar"]

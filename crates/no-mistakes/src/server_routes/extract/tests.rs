@@ -437,8 +437,8 @@ fn extract_file_clears_destructured_rest_and_reassigned_const_route_keys() {
     assert_eq!(route_pairs, vec![("all", "/api/outer-const")]);
     assert_eq!(
         facts.diagnostics.len(),
-        7,
-        "expected 7 unanalyzable Bun.serve route key diagnostics: {:?}",
+        8,
+        "expected 8 unanalyzable Bun.serve route key diagnostics: {:?}",
         facts.diagnostics
     );
 }

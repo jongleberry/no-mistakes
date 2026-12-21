@@ -4,6 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { summarize, csv, markdown } from "./report-native-api-tests.mts";
+import { readWorkflow } from "./workflow-contract.mts";
 import { test } from "node:test";
 
 const fixtureDir = path.join(import.meta.dirname, "../../fixtures/ci/native-api-tests");
@@ -153,4 +154,38 @@ test("an over-budget test blocked behind a long lock holder names that holder an
   } finally {
     fs.rmSync(outputDir, { recursive: true, force: true });
   }
+});
+
+test("macOS gates PR and main native calls on CPU while Windows remains report-only", () => {
+  const ci = readWorkflow(path.join(import.meta.dirname, "../workflows/ci.yml"));
+  const mainWorkflow = readWorkflow(path.join(import.meta.dirname, "../workflows/rust-main.yml"));
+  const reporter = (job) =>
+    job.steps.find((step) => step.name === "Report real N-API test durations").run;
+  const command =
+    "node .github/scripts/report-native-api-tests.mts target/native-api-tests.json target";
+  assert.equal(reporter(ci.jobs["native-api-tests-macos"]), command + " --native-cpu");
+  assert.equal(
+    reporter(mainWorkflow.jobs["native-api"]),
+    command + " ${{ runner.os == 'Windows' && '--report-only' || '--native-cpu' }}",
+  );
+  assert.ok(reporter(ci.jobs["native-api-tests"]).includes("--report-only"));
+});
+
+test("the native CPU gate rejects exactly 5000 ms of CPU", (t) => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "native-api-cpu-limit-"));
+  t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
+  const result = spawnSync(
+    process.execPath,
+    [
+      helper,
+      path.join(fixtureDir, "valid.json"),
+      directory,
+      "--native-cpu",
+      "--lock-events",
+      path.join(fixtureDir, "macos-cpu-limit.jsonl"),
+    ],
+    { encoding: "utf8", env: { ...process.env, GITHUB_STEP_SUMMARY: "" } },
+  );
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /1 real N-API call\(s\) reached 5000 ms CPU/);
 });

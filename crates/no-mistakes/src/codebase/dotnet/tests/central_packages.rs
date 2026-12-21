@@ -127,6 +127,15 @@ fn dotnet_msbuild_imports_follow_non_ancestor_and_differently_named_chains() {
             "apps/WebApp/WebApp.csproj".to_string(),
         ])
     );
+    assert_eq!(
+        dependents_for("shared/build.props"),
+        BTreeSet::from([
+            "apps/WebApp/Directory.Build.props".to_string(),
+            "apps/WebApp/Program.cs".to_string(),
+            "apps/WebApp/WebApp.csproj".to_string(),
+        ])
+    );
+    assert!(dependents_for("shared/disabled-build.props").is_empty());
     assert!(dependents_for("shared/unused.props").is_empty());
     assert!(dependents_for("apps/Unrelated/Sdk.props").is_empty());
 }

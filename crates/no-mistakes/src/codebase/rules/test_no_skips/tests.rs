@@ -34,7 +34,10 @@ fn shared_module_is_parsed_once_across_selected_files() {
     let findings =
         check_prepared(&root, &config, &files, &sources, None, false).expect("check should pass");
     let finding_files: Vec<&str> = findings.iter().map(|f| f.file.as_str()).collect();
-    assert_eq!(finding_files, vec!["tests_a.rs", "tests_b.rs", "tests_c.rs"]);
+    assert_eq!(
+        finding_files,
+        vec!["tests_a.rs", "tests_b.rs", "tests_c.rs"]
+    );
     assert_eq!(
         sources.rust_parse_count(),
         4,
@@ -77,6 +80,38 @@ fn normalized_path_cycle_does_not_recurse_infinitely() {
         2,
         "expected src/lib.rs and src/helper.rs parsed once each"
     );
+}
+
+#[test]
+fn same_module_file_in_separate_branches_is_parsed_once() {
+    let root = fixture_root("rust-modules");
+    let config = load_v2_config(&root, None).expect("load fixture config");
+    let files = load_fixture_files(&root, &["src/branches.rs", "src/shared_harness.rs"]);
+    let observer = InvocationObserver::new(true);
+    let sources = SourceStore::new_observed(
+        Arc::new(FileInventory::from_paths(&files)),
+        Some(Arc::clone(&observer)),
+    );
+
+    let findings =
+        check_prepared(&root, &config, &files, &sources, None, false).expect("check should pass");
+    let messages: Vec<&str> = findings.iter().map(|f| f.message.as_str()).collect();
+    assert_eq!(findings.len(), 2, "{findings:#?}");
+    assert!(messages
+        .iter()
+        .any(|msg| msg.contains("ignored_first_branch")));
+    assert!(messages
+        .iter()
+        .any(|msg| msg.contains("ignored_second_branch")));
+    assert!(messages
+        .iter()
+        .all(|msg| !msg.contains("non_test_second_branch")));
+    assert_eq!(
+        sources.rust_parse_count(),
+        2,
+        "expected src/branches.rs and src/shared_harness.rs parsed once each"
+    );
+    assert_eq!(observer.snapshot().work.get("rust.syn_parses"), Some(&2));
 }
 
 #[test]

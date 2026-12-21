@@ -114,18 +114,27 @@ fn extract_fn_facts(current_mod: &[String], func: &ItemFn) -> RustFnFacts {
                 kind: AllowKind::Ignore,
                 detail: RustSkipDetail::Ignore,
             });
-        } else if refs.as_slice() == ["cfg"] && is_always_false_cfg(attr) {
-            skips.push(RustSkipAttr {
-                line,
-                kind: AllowKind::Conditional,
-                detail: RustSkipDetail::CfgAlwaysFalse,
-            });
-        } else if refs.as_slice() == ["cfg_attr"] && cfg_attr_has_ignore(attr) {
-            skips.push(RustSkipAttr {
-                line,
-                kind: AllowKind::Conditional,
-                detail: RustSkipDetail::CfgAttrIgnore,
-            });
+            continue;
+        }
+        if refs.as_slice() == ["cfg"] {
+            if is_always_false_cfg(attr) {
+                skips.push(RustSkipAttr {
+                    line,
+                    kind: AllowKind::Conditional,
+                    detail: RustSkipDetail::CfgAlwaysFalse,
+                });
+            }
+            continue;
+        }
+        if refs.as_slice() == ["cfg_attr"] {
+            if cfg_attr_has_ignore(attr) {
+                skips.push(RustSkipAttr {
+                    line,
+                    kind: AllowKind::Conditional,
+                    detail: RustSkipDetail::CfgAttrIgnore,
+                });
+            }
+            continue;
         }
         attr_paths.push(segs);
     }

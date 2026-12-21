@@ -1,0 +1,11 @@
+rules:
+  - rule: production-exports-only-used-by-tests
+    scope: repository
+    options:
+      productionRoots: [src/AppLib]
+      testGlobs: ["tests/**/*.cs"]
+      ignoreExportsUsedInFile: true
+      platformConsumedExports:
+        - file: src/AppLib/Types.cs
+          exports: [PlatformEntry]
+      unanalyzable: report

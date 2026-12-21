@@ -117,6 +117,12 @@ impl Selection {
         consumed
     }
 
+    pub(super) fn platform_exports(
+        &self,
+    ) -> &std::collections::BTreeMap<PathBuf, std::collections::BTreeSet<String>> {
+        &self.platform_exports
+    }
+
     pub(super) fn production(&self, file: &Path) -> bool {
         self.production_roots
             .iter()

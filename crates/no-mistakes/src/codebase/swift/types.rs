@@ -59,6 +59,7 @@ pub(crate) struct SwiftFileFacts {
     pub endpoint_paths: Vec<String>,
     pub routes: Vec<NativeRouteFact>,
     pub http_call_facts: Vec<NativeHttpCallFact>,
+    pub exports: super::exports::SwiftExportFacts,
 }
 
 #[derive(Debug, Clone, Default)]

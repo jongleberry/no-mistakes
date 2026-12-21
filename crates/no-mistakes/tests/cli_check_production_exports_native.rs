@@ -1,0 +1,270 @@
+use super::check_json_snapshot::{assert_saved_fixture, rules_path};
+
+#[test]
+fn production_exports_native_check_json_snapshot() {
+    let rust_root = rules_path(
+        "production-exports-only-used-by-tests",
+        "fixture/native/rust",
+        ".",
+    );
+    let csharp_root = rules_path(
+        "production-exports-only-used-by-tests",
+        "fixture/native/csharp",
+        ".",
+    );
+    let swift_root = rules_path(
+        "production-exports-only-used-by-tests",
+        "fixture/native/swift",
+        ".",
+    );
+    let broken_root = rules_path(
+        "production-exports-only-used-by-tests",
+        "fixture/native/broken",
+        ".",
+    );
+    let edge_rust = rules_path(
+        "production-exports-only-used-by-tests",
+        "fixture/native/edge-cases/rust",
+        ".",
+    );
+    let edge_csharp = rules_path(
+        "production-exports-only-used-by-tests",
+        "fixture/native/edge-cases/csharp",
+        ".",
+    );
+    let edge_swift = rules_path(
+        "production-exports-only-used-by-tests",
+        "fixture/native/edge-cases/swift",
+        ".",
+    );
+    let edge_csharp_broken_friend = rules_path(
+        "production-exports-only-used-by-tests",
+        "fixture/native/edge-cases/csharp-broken-friend",
+        ".",
+    );
+    let edge_swift_broken_testable = rules_path(
+        "production-exports-only-used-by-tests",
+        "fixture/native/edge-cases/swift-broken-testable",
+        ".",
+    );
+    let edge_rust_lib_and_bin = rules_path(
+        "production-exports-only-used-by-tests",
+        "fixture/native/edge-cases/rust-lib-and-bin",
+        ".",
+    );
+    let edge_rust_unresolved_reexport = rules_path(
+        "production-exports-only-used-by-tests",
+        "fixture/native/edge-cases/rust-unresolved-reexport",
+        ".",
+    );
+    let edge_rust_same_file_modules = rules_path(
+        "production-exports-only-used-by-tests",
+        "fixture/native/edge-cases/rust-same-file-modules",
+        ".",
+    );
+    let edge_rust_r9 = rules_path(
+        "production-exports-only-used-by-tests",
+        "fixture/native/edge-cases/rust-r9",
+        ".",
+    );
+    let edge_rust_item_macro = rules_path(
+        "production-exports-only-used-by-tests",
+        "fixture/native/edge-cases/rust-item-macro",
+        ".",
+    );
+    let edge_csharp_namespace_alias = rules_path(
+        "production-exports-only-used-by-tests",
+        "fixture/native/edge-cases/csharp-namespace-alias",
+        ".",
+    );
+    let edge_swift_r9 = rules_path(
+        "production-exports-only-used-by-tests",
+        "fixture/native/edge-cases/swift-r9",
+        ".",
+    );
+    let edge_csharp_r30063 = rules_path(
+        "production-exports-only-used-by-tests",
+        "fixture/native/edge-cases/csharp-r30063",
+        ".",
+    );
+    let edge_rust_r30063 = rules_path(
+        "production-exports-only-used-by-tests",
+        "fixture/native/edge-cases/rust-r30063",
+        ".",
+    );
+    let edge_swift_r30063 = rules_path(
+        "production-exports-only-used-by-tests",
+        "fixture/native/edge-cases/swift-r30063",
+        ".",
+    );
+    let edge_rust_r30063_roots = rules_path(
+        "production-exports-only-used-by-tests",
+        "fixture/native/edge-cases/rust-r30063-roots",
+        ".",
+    );
+    let edge_swift_binding_order = rules_path(
+        "production-exports-only-used-by-tests",
+        "fixture/native/edge-cases/swift-binding-order",
+        ".",
+    );
+    let edge_rust_shared_target_mods = rules_path(
+        "production-exports-only-used-by-tests",
+        "fixture/native/edge-cases/rust-shared-target-mods",
+        ".",
+    );
+    let edge_rust_cfg_name_value = rules_path(
+        "production-exports-only-used-by-tests",
+        "fixture/native/edge-cases/rust-cfg-name-value",
+        ".",
+    );
+    let edge_rust_pub_in_super = rules_path(
+        "production-exports-only-used-by-tests",
+        "fixture/native/edge-cases/rust-pub-in-super",
+        ".",
+    );
+    assert_saved_fixture(
+        "production_exports_native",
+        &[
+            (
+                "rust_default",
+                rust_root.clone(),
+                rust_root.join("default.yml"),
+            ),
+            (
+                "rust_ignore_in_file",
+                rust_root.clone(),
+                rust_root.join("ignore-in-file.yml"),
+            ),
+            (
+                "csharp_default",
+                csharp_root.clone(),
+                csharp_root.join("default.yml"),
+            ),
+            (
+                "csharp_ignore_in_file",
+                csharp_root.clone(),
+                csharp_root.join("ignore-in-file.yml"),
+            ),
+            (
+                "swift_default",
+                swift_root.clone(),
+                swift_root.join("default.yml"),
+            ),
+            (
+                "swift_ignore_in_file",
+                swift_root.clone(),
+                swift_root.join("ignore-in-file.yml"),
+            ),
+            (
+                "broken_report",
+                broken_root.clone(),
+                broken_root.join("report.yml"),
+            ),
+            (
+                "broken_advise",
+                broken_root.clone(),
+                broken_root.join("advise.yml"),
+            ),
+            (
+                "edge_rust",
+                edge_rust.clone(),
+                edge_rust.join("default.yml"),
+            ),
+            (
+                "edge_rust_lib_and_bin",
+                edge_rust_lib_and_bin.clone(),
+                edge_rust_lib_and_bin.join("default.yml"),
+            ),
+            (
+                "edge_rust_unresolved_reexport",
+                edge_rust_unresolved_reexport.clone(),
+                edge_rust_unresolved_reexport.join("default.yml"),
+            ),
+            (
+                "edge_rust_same_file_modules",
+                edge_rust_same_file_modules.clone(),
+                edge_rust_same_file_modules.join("default.yml"),
+            ),
+            (
+                "edge_csharp",
+                edge_csharp.clone(),
+                edge_csharp.join("default.yml"),
+            ),
+            (
+                "edge_swift",
+                edge_swift.clone(),
+                edge_swift.join("default.yml"),
+            ),
+            (
+                "edge_csharp_broken_friend",
+                edge_csharp_broken_friend.clone(),
+                edge_csharp_broken_friend.join("default.yml"),
+            ),
+            (
+                "edge_swift_broken_testable",
+                edge_swift_broken_testable.clone(),
+                edge_swift_broken_testable.join("default.yml"),
+            ),
+            (
+                "edge_rust_r9",
+                edge_rust_r9.clone(),
+                edge_rust_r9.join("default.yml"),
+            ),
+            (
+                "edge_rust_item_macro",
+                edge_rust_item_macro.clone(),
+                edge_rust_item_macro.join("default.yml"),
+            ),
+            (
+                "edge_csharp_namespace_alias",
+                edge_csharp_namespace_alias.clone(),
+                edge_csharp_namespace_alias.join("default.yml"),
+            ),
+            (
+                "edge_swift_r9",
+                edge_swift_r9.clone(),
+                edge_swift_r9.join("default.yml"),
+            ),
+            (
+                "edge_csharp_r30063",
+                edge_csharp_r30063.clone(),
+                edge_csharp_r30063.join("default.yml"),
+            ),
+            (
+                "edge_rust_r30063",
+                edge_rust_r30063.clone(),
+                edge_rust_r30063.join("default.yml"),
+            ),
+            (
+                "edge_swift_r30063",
+                edge_swift_r30063.clone(),
+                edge_swift_r30063.join("default.yml"),
+            ),
+            (
+                "edge_rust_r30063_roots",
+                edge_rust_r30063_roots.clone(),
+                edge_rust_r30063_roots.join("default.yml"),
+            ),
+            (
+                "edge_swift_binding_order",
+                edge_swift_binding_order.clone(),
+                edge_swift_binding_order.join("default.yml"),
+            ),
+            (
+                "edge_rust_shared_target_mods",
+                edge_rust_shared_target_mods.clone(),
+                edge_rust_shared_target_mods.join("default.yml"),
+            ),
+            (
+                "edge_rust_cfg_name_value",
+                edge_rust_cfg_name_value.clone(),
+                edge_rust_cfg_name_value.join("default.yml"),
+            ),
+            (
+                "edge_rust_pub_in_super",
+                edge_rust_pub_in_super.clone(),
+                edge_rust_pub_in_super.join("default.yml"),
+            ),
+        ],
+    );
+}

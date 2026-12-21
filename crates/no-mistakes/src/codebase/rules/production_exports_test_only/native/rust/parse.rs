@@ -1,0 +1,186 @@
+use super::parse_attrs::{
+    collect_use_tree, extract_path_attr, is_entrypoint, item_has_cfg_test, item_macro_unanalyzable,
+};
+use super::parse_refs::collect_refs;
+use crate::codebase::ts_source::SourceStore;
+use std::path::Path;
+use syn::{Item, Visibility};
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) enum RustVisibility {
+    Public,
+    Crate,
+    Super,
+    In(Vec<String>),
+}
+
+#[derive(Clone, Debug)]
+pub(super) struct RustDecl {
+    pub(super) mod_path: Vec<String>,
+    pub(super) name: String,
+    pub(super) line: usize,
+    pub(super) vis: RustVisibility,
+}
+
+#[derive(Clone, Debug)]
+pub(super) struct RustModDecl {
+    pub(super) parent_mod: Vec<String>,
+    pub(super) name: String,
+    pub(super) path_attr: Option<String>,
+    pub(super) line: usize,
+    pub(super) in_cfg_test: bool,
+}
+
+#[derive(Clone, Debug)]
+pub(super) struct RustUse {
+    pub(super) mod_path: Vec<String>,
+    pub(super) scope: Vec<usize>,
+    pub(super) segments: Vec<String>,
+    pub(super) alias: Option<String>,
+    pub(super) is_glob: bool,
+    pub(super) is_reexport: bool,
+    pub(super) in_cfg_test: bool,
+    pub(super) line: usize,
+}
+
+#[derive(Clone, Debug)]
+pub(super) struct RustPathRef {
+    pub(super) mod_path: Vec<String>,
+    pub(super) scope: Vec<usize>,
+    pub(super) segments: Vec<String>,
+    pub(super) in_cfg_test: bool,
+}
+
+#[derive(Clone, Debug)]
+pub(super) struct RustIdentRef {
+    pub(super) mod_path: Vec<String>,
+    pub(super) scope: Vec<usize>,
+    pub(super) name: String,
+    pub(super) in_cfg_test: bool,
+}
+
+#[derive(Default)]
+pub(super) struct ParsedRustFile {
+    pub(super) decls: Vec<RustDecl>,
+    pub(super) mod_decls: Vec<RustModDecl>,
+    pub(super) uses: Vec<RustUse>,
+    pub(super) path_refs: Vec<RustPathRef>,
+    pub(super) ident_refs: Vec<RustIdentRef>,
+    pub(super) unanalyzable: Vec<(usize, String)>,
+}
+
+pub(super) fn parse_file(
+    path: &Path,
+    sources: &SourceStore,
+) -> Result<ParsedRustFile, (usize, String)> {
+    let source = sources
+        .read_path(path)
+        .map_err(|err| (1, format!("failed to read Rust source: {err}")))?;
+    sources.record_rust_parse();
+    let syntax = syn::parse_file(&source).map_err(|err| {
+        (
+            err.span().start().line.max(1),
+            format!("Rust syntax error: {err}"),
+        )
+    })?;
+    let mut parsed = ParsedRustFile::default();
+    let mut mod_path = Vec::new();
+    collect_items(&syntax.items, &mut mod_path, false, &mut parsed);
+    collect_refs(&syntax, &mut parsed);
+    Ok(parsed)
+}
+
+fn collect_items(
+    items: &[Item],
+    mod_path: &mut Vec<String>,
+    in_cfg_test: bool,
+    out: &mut ParsedRustFile,
+) {
+    for item in items {
+        let item_test = in_cfg_test || item_has_cfg_test(item);
+        match item {
+            Item::Fn(it) if !item_test => {
+                record_decl(mod_path, &it.sig.ident, &it.vis, &it.attrs, true, out);
+            }
+            Item::Struct(it) if !item_test => {
+                record_decl(mod_path, &it.ident, &it.vis, &it.attrs, false, out);
+            }
+            Item::Enum(it) if !item_test => {
+                record_decl(mod_path, &it.ident, &it.vis, &it.attrs, false, out);
+            }
+            Item::Trait(it) if !item_test => {
+                record_decl(mod_path, &it.ident, &it.vis, &it.attrs, false, out);
+            }
+            Item::Type(it) if !item_test => {
+                record_decl(mod_path, &it.ident, &it.vis, &it.attrs, false, out);
+            }
+            Item::Const(it) if !item_test => {
+                record_decl(mod_path, &it.ident, &it.vis, &it.attrs, false, out);
+            }
+            Item::Static(it) if !item_test => {
+                record_decl(mod_path, &it.ident, &it.vis, &it.attrs, false, out);
+            }
+            Item::Mod(it) => {
+                if let Some((_, nested)) = &it.content {
+                    mod_path.push(it.ident.to_string());
+                    collect_items(nested, mod_path, item_test, out);
+                    mod_path.pop();
+                } else {
+                    out.mod_decls.push(RustModDecl {
+                        parent_mod: mod_path.clone(),
+                        name: it.ident.to_string(),
+                        path_attr: extract_path_attr(&it.attrs),
+                        line: it.ident.span().start().line.max(1),
+                        in_cfg_test: item_test,
+                    });
+                }
+            }
+            Item::Use(it) => {
+                let is_reexport = !item_test && !matches!(it.vis, Visibility::Inherited);
+                let mut prefix = Vec::new();
+                collect_use_tree(&it.tree, mod_path, &[], &mut prefix, is_reexport, item_test, out);
+            }
+            Item::Macro(it) if !item_test => out.unanalyzable.extend(item_macro_unanalyzable(it)),
+            _ => {}
+        }
+    }
+}
+
+fn record_decl(
+    mod_path: &[String],
+    ident: &syn::Ident,
+    vis: &Visibility,
+    attrs: &[syn::Attribute],
+    is_fn: bool,
+    out: &mut ParsedRustFile,
+) {
+    let Some(vis) = parse_visibility(vis) else {
+        return;
+    };
+    let name = ident.to_string();
+    if is_entrypoint(&name, attrs, is_fn) {
+        return;
+    }
+    out.decls.push(RustDecl {
+        mod_path: mod_path.to_vec(),
+        name,
+        line: ident.span().start().line.max(1),
+        vis,
+    });
+}
+
+fn parse_visibility(vis: &Visibility) -> Option<RustVisibility> {
+    match vis {
+        Visibility::Inherited => None,
+        Visibility::Public(_) => Some(RustVisibility::Public),
+        Visibility::Restricted(r) => {
+            let segs: Vec<String> = r.path.segments.iter().map(|s| s.ident.to_string()).collect();
+            match segs.as_slice() {
+                [s] if s == "crate" => Some(RustVisibility::Crate),
+                [s] if s == "super" => Some(RustVisibility::Super),
+                [s] if s == "self" => None,
+                _ => Some(RustVisibility::In(segs)),
+            }
+        }
+    }
+}

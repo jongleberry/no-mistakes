@@ -7,6 +7,7 @@ use std::sync::OnceLock;
 use super::{
     csharp_attributes::collect_attribute_flags_from_tree,
     csharp_declarations::{extract_csharp_declarations, parse_csharp_tree},
+    csharp_exports::extract_export_facts,
     csharp_http,
     csharp_member_refs::extract_csharp_member_refs,
     csharp_namespaces, DotnetFileFacts,
@@ -56,6 +57,7 @@ pub(crate) fn parse_csharp_file_with_sources(
         routes,
         http_calls,
         http_call_facts,
+        exports: extract_export_facts(&tree, &source),
     };
     if file.project.is_none() {
         super::csharp_attributes::resolve_pending(&mut file, &[]);

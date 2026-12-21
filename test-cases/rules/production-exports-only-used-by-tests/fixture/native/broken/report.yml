@@ -1,0 +1,17 @@
+rules:
+  - rule: production-exports-only-used-by-tests
+    scope: repository
+    options:
+      productionRoots:
+        - rust/src
+        - rust-no-manifest
+        - rust-unresolved/src
+        - csharp/src
+        - csharp-no-manifest
+        - csharp-reflect/src
+        - swift/Sources/BrokenKit
+        - swift-no-manifest
+        - swift-reflect/Sources/ReflectKit
+      testGlobs:
+        - "rust/tests/**/*.rs"
+      unanalyzable: report

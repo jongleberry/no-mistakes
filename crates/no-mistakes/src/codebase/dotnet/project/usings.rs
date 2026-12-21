@@ -7,6 +7,10 @@ pub(super) fn evaluated_usings(items: Option<&serde_json::Value>) -> BTreeSet<St
     trimmed_identities(items, "Using").collect()
 }
 
+pub(super) fn evaluated_friends(items: Option<&serde_json::Value>) -> BTreeSet<String> {
+    trimmed_identities(items, "InternalsVisibleTo").collect()
+}
+
 pub(super) fn evaluated_package_references(
     properties: Option<&serde_json::Value>,
     items: Option<&serde_json::Value>,

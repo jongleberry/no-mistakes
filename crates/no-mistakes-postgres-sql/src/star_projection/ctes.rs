@@ -111,7 +111,7 @@ impl Visitor for CteUses {
             .scope
             .enter(query)
             .map(|id| Demand::Consumer(id).for_query(query))
-            .or_else(|| self.query_demands.remove(&(query as *const Query)))
+            .or_else(|| self.query_demands.remove(&std::ptr::from_ref(query)))
             .unwrap_or(Demand::Whole);
         self.uses.resize_with(self.scope.len(), Uses::default);
         self.record_order(&query.body, query_order(query));
@@ -126,7 +126,7 @@ impl Visitor for CteUses {
     }
 
     fn pre_visit_select(&mut self, select: &Select) -> ControlFlow<()> {
-        let select_key = select as *const Select;
+        let select_key = std::ptr::from_ref(select);
         let demand = self
             .select_demands
             .remove(&select_key)
@@ -171,7 +171,7 @@ impl Visitor for CteUses {
     }
 
     fn pre_visit_table_factor(&mut self, factor: &TableFactor) -> ControlFlow<()> {
-        if let Some((id, demand)) = self.factor_demands.remove(&(factor as *const TableFactor)) {
+        if let Some((id, demand)) = self.factor_demands.remove(&std::ptr::from_ref(factor)) {
             self.record(id, demand);
         } else if let Some((id, _)) = self.scope.reference(factor) {
             self.record(id, Demand::Whole);

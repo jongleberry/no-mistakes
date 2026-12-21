@@ -37,14 +37,14 @@ fn readonly_snapshots_share_dense_storage_and_warmed_edges_without_copies() {
     with_observer(Some(observer.clone()), || {
         let slots = DenseSlots::from(vec![Value::Arguments(7), Value::Primitive]);
         assert!(!slots.shared());
-        let edges = slots.references() as *const Edges;
+        let edges = std::ptr::from_ref::<Edges>(slots.references());
         let mut snapshots = vec![slots.clone(); 16];
         assert!(slots.shared());
         snapshots[0].clone_from(&slots);
         for snapshot in snapshots {
             assert!(snapshot == slots);
             assert!(std::ptr::eq(snapshot.as_ptr(), slots.as_ptr()));
-            assert_eq!(snapshot.references() as *const Edges, edges);
+            assert_eq!(std::ptr::from_ref::<Edges>(snapshot.references()), edges);
             assert_eq!((&snapshot).into_iter().count(), 2);
         }
         assert_eq!(copied(&observer), 0);

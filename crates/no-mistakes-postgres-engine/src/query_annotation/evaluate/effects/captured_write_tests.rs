@@ -88,14 +88,14 @@ fn nested_captured_values_keep_warm_scope_identity_and_match_original_full_state
     }
     let original = old.scopes[0].clone();
     let snapshot = new.scopes[0].clone();
-    let references = new.scopes[0].references() as *const _;
+    let references = std::ptr::from_ref(new.scopes[0].references());
     for _ in 0..2 {
         legacy(&mut old, &function(true));
         new.invalidate_captured(0, &function(true));
         same_state(&old, &new);
         assert!(new.scopes[0].same_bindings(&snapshot));
         assert_eq!(
-            new.scopes[0].cached_references().unwrap() as *const _,
+            std::ptr::from_ref(new.scopes[0].cached_references().unwrap()),
             references
         );
     }
@@ -159,7 +159,7 @@ fn capture_noop_retains_shared_warm_argument_free_comparison_preconditions() {
     let (mut old, mut new) = (evaluator(&files, scope.clone()), evaluator(&files, scope));
     let original = old.scopes[0].clone();
     let snapshot = new.scopes[0].clone();
-    let references = new.scopes[0].references() as *const _;
+    let references = std::ptr::from_ref(new.scopes[0].references());
     assert!(new.scopes[0]
         .cached_references()
         .unwrap()
@@ -173,7 +173,7 @@ fn capture_noop_retains_shared_warm_argument_free_comparison_preconditions() {
     // requires a still-warm summary proving that mutable arguments are absent.
     assert!(new.scopes[0].same_bindings(&snapshot));
     assert_eq!(
-        new.scopes[0].cached_references().unwrap() as *const _,
+        std::ptr::from_ref(new.scopes[0].cached_references().unwrap()),
         references
     );
     assert!(new.scopes[0]

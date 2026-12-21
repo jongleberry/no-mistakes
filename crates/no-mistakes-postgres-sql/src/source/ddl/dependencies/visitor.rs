@@ -10,6 +10,7 @@ use crate::schema_state::call_arguments::{
 use crate::statements::TableTokenIndex;
 use facts::relation_name_key;
 use sqlparser::ast::{Expr, ObjectName, Query, Spanned, Statement, TableFactor, Visitor};
+use std::ptr::from_ref;
 use std::{
     collections::{BTreeMap, BTreeSet},
     ops::ControlFlow,
@@ -57,7 +58,7 @@ pub(in crate::source::ddl) fn collect(
                 .flat_map(|with| &with.cte_tables)
                 .map(|cte| {
                     (
-                        cte.query.as_ref() as *const Query as usize,
+                        from_ref(cte.query.as_ref()) as usize,
                         ident_key(&cte.alias.name),
                     )
                 })
@@ -83,7 +84,7 @@ pub(in crate::source::ddl) fn collect(
             }
             self.scopes.pop();
             if let Some(parent) = self.scopes.last_mut() {
-                if let Some(name) = parent.definitions.get(&(query as *const Query as usize)) {
+                if let Some(name) = parent.definitions.get(&(from_ref(query) as usize)) {
                     parent.bindings.insert(name.clone());
                 }
             }
@@ -119,8 +120,7 @@ pub(in crate::source::ddl) fn collect(
             ControlFlow::Continue(())
         }
         fn pre_visit_relation(&mut self, name: &ObjectName) -> ControlFlow<()> {
-            if self.scopes.is_empty() && !self.function_relations.remove(&std::ptr::from_ref(name))
-            {
+            if self.scopes.is_empty() && !self.function_relations.remove(&from_ref(name)) {
                 self.relation(expressions::name(name));
             }
             ControlFlow::Continue(())
@@ -139,7 +139,7 @@ pub(in crate::source::ddl) fn collect(
                     ..
                 } => {
                     if self.scopes.is_empty() {
-                        self.function_relations.insert(std::ptr::from_ref(name));
+                        self.function_relations.insert(from_ref(name));
                     }
                     self.table_function(name, &args.args);
                 }

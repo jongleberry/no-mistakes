@@ -11,3 +11,10 @@ export function makeRouter() {
 }
 export const makeArrow = () => router({ user: { list: procedure.query(h) } });
 export const makeOther = () => notARouter({ user: { skip: procedure.query(h) } });
+
+const selected = fruit;
+export const outer = router({ outer: selected });
+function nested() {
+  const selected = other;
+  return router({ inner: selected });
+}

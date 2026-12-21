@@ -60,3 +60,12 @@ fn test_no_retries_native_check_json_snapshot() {
         &[("native", root.clone(), root.join(".no-mistakes.yml"))],
     );
 }
+
+#[test]
+fn test_no_skips_module_paths_check_json_snapshot() {
+    let root = rules_path("test-no-skips", "module-paths", "");
+    assert_saved_fixture(
+        "test_no_skips_module_paths",
+        &[("default", root.clone(), root.join(".no-mistakes.yml"))],
+    );
+}

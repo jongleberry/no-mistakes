@@ -2,6 +2,97 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "tags": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "app/ink/pen.go",
+          "line": 1,
+          "message": "app/ink/pen.go: source has no corresponding test",
+          "rule": "test-correspondence",
+          "sourceLine": "package ink"
+        },
+        {
+          "file": "app/quill/attached.go",
+          "line": 1,
+          "message": "app/quill/attached.go: source has no corresponding test",
+          "rule": "test-correspondence",
+          "sourceLine": "// +build darwin"
+        },
+        {
+          "file": "app/quill/both_windows_arm64_test.go",
+          "line": 1,
+          "message": "app/quill/both_windows_arm64_test.go: test has no corresponding source in its expected location",
+          "rule": "test-correspondence",
+          "sourceLine": "package quill"
+        },
+        {
+          "file": "app/quill/cutoff.go",
+          "line": 1,
+          "message": "app/quill/cutoff.go: source has no corresponding test",
+          "rule": "test-correspondence",
+          "sourceLine": "// +build linux"
+        },
+        {
+          "file": "app/quill/excluded.go",
+          "line": 1,
+          "message": "app/quill/excluded.go: source has no corresponding test",
+          "rule": "test-correspondence",
+          "sourceLine": "// +build darwin"
+        },
+        {
+          "file": "app/quill/invalid_comment.go",
+          "line": 1,
+          "message": "app/quill/invalid_comment.go: source has no corresponding test",
+          "rule": "test-correspondence",
+          "sourceLine": "// +build !!!"
+        },
+        {
+          "file": "app/quill/reed_windows.go",
+          "line": 1,
+          "message": "app/quill/reed_windows.go: source has no corresponding test",
+          "rule": "test-correspondence",
+          "sourceLine": "package quill"
+        },
+        {
+          "file": "app/quill/stem_arm64.go",
+          "line": 1,
+          "message": "app/quill/stem_arm64.go: source has no corresponding test",
+          "rule": "test-correspondence",
+          "sourceLine": "package quill"
+        },
+        {
+          "file": "app/quill/wrong_darwin_arm64.go",
+          "line": 1,
+          "message": "app/quill/wrong_darwin_arm64.go: source has no corresponding test",
+          "rule": "test-correspondence",
+          "sourceLine": "package quill"
+        },
+        {
+          "file": "app/quill/wrong_windows_386.go",
+          "line": 1,
+          "message": "app/quill/wrong_windows_386.go: source has no corresponding test",
+          "rule": "test-correspondence",
+          "sourceLine": "package quill"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-correspondence"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "workspace": {
     "exitCode": 1,
     "report": {

@@ -1,5 +1,5 @@
 //! Go (pgxpool / database/sql) held-client extractor using tree-sitter-go.
-use super::model::FuncIr;
+use super::model::{FuncIr, ModuleIr};
 use std::collections::BTreeMap;
 use tree_sitter::{Node, Parser};
 
@@ -51,7 +51,7 @@ impl<'a> GoCtx<'a> {
     }
 }
 
-pub(super) fn extract(source: &str) -> Result<Vec<FuncIr>, String> {
+pub(super) fn extract(source: &str) -> Result<ModuleIr, String> {
     let mut parser = Parser::new();
     parser
         .set_language(&tree_sitter_go::LANGUAGE.into())
@@ -77,7 +77,10 @@ pub(super) fn extract(source: &str) -> Result<Vec<FuncIr>, String> {
             }
         }
     }
-    Ok(funcs)
+    Ok(ModuleIr {
+        init: Vec::new(),
+        funcs,
+    })
 }
 
 fn collect_imports(root: Node<'_>, ctx: &mut GoCtx<'_>) {
@@ -133,6 +136,7 @@ fn extract_func(node: Node<'_>, ctx: &GoCtx<'_>) -> Option<FuncIr> {
     Some(FuncIr {
         name,
         pool_params,
+        shadowed_params: Vec::new(),
         body: stmts::extract_block(body_node, ctx),
     })
 }

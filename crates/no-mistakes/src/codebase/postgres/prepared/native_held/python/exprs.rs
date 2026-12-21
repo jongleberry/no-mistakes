@@ -1,6 +1,6 @@
 //! Python expression and call lowering for held-client analysis.
 use super::super::model::{CallIr, StmtIr};
-use super::nested::extract_nested_expr;
+use super::nested::{extract_nested_expr, is_pool_ctor_expr};
 use super::PyCtx;
 use ruff_python_ast::{Expr, ExprCall};
 use ruff_text_size::Ranged;
@@ -17,12 +17,26 @@ pub(super) fn ident_name(expr: &Expr) -> Option<String> {
     (n.id.as_str() != "_").then(|| n.id.to_string())
 }
 
-pub(super) fn attr_call(call: &ExprCall) -> Option<(String, String)> {
+pub(super) fn attr_call(call: &ExprCall, ctx: &PyCtx) -> Option<(String, String)> {
     let Expr::Attribute(a) = &*call.func else {
         return None;
     };
-    let recv = ident_name(&a.value)?;
+    let recv = recv_name(&a.value, ctx)?;
     Some((recv, a.attr.to_string()))
+}
+
+fn recv_name(expr: &Expr, ctx: &PyCtx) -> Option<String> {
+    if let Some(name) = ident_name(expr) {
+        return Some(name);
+    }
+    if let Expr::Attribute(a) = expr {
+        if let Some(base) = ident_name(&a.value) {
+            if ctx.modules.contains_key(&base) && !ctx.pool_mods.contains(&base) {
+                return Some(format!("{base}.{}", a.attr));
+            }
+        }
+    }
+    None
 }
 
 pub(super) fn extract_expr(
@@ -69,13 +83,8 @@ pub(super) fn extract_expr(
             Some((name, ident_name(&kw.value)))
         })
         .collect();
-    if let Some((recv, method)) = attr_call(call) {
-        if (ctx.pool_mods.contains(&recv) || matches!(recv.as_str(), "psycopg_pool" | "asyncpg"))
-            && matches!(
-                method.as_str(),
-                "ConnectionPool" | "AsyncConnectionPool" | "create_pool"
-            )
-        {
+    if let Some((recv, method)) = attr_call(call, ctx) {
+        if is_pool_ctor_expr(expr, ctx) {
             if let Some(binding) = target {
                 out.push(StmtIr::NewPool { binding });
             }
@@ -92,7 +101,7 @@ pub(super) fn extract_expr(
                 arg_names,
                 kw_args,
             }));
-        } else if matches!(method.as_str(), "getconn" | "acquire") {
+        } else if method == "getconn" || (method == "acquire" && awaited) {
             out.push(StmtIr::Acquire {
                 line,
                 callee,
@@ -137,22 +146,20 @@ pub(super) fn extract_expr(
                 pool: recv,
             });
         } else {
+            let root_ext = recv
+                .split_once('.')
+                .map_or_else(Vec::new, |(root, _)| ctx.external_for_module(root));
             out.push(StmtIr::Call(CallIr {
                 line,
                 callee,
                 local_name: None,
-                external_modules: Vec::new(),
+                external_modules: root_ext,
                 arg_names,
                 kw_args,
             }));
         }
     } else if let Some(name) = ident_name(&call.func) {
-        if ctx.pool_ctors.contains(&name)
-            || matches!(
-                name.as_str(),
-                "ConnectionPool" | "AsyncConnectionPool" | "create_pool"
-            )
-        {
+        if is_pool_ctor_expr(expr, ctx) {
             if let Some(binding) = target {
                 out.push(StmtIr::NewPool { binding });
             }

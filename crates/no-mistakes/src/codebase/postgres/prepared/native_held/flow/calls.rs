@@ -2,7 +2,7 @@
 use super::super::model::{CallIr, NativeLang, Site, SiteKind};
 use super::state::{pools_overlap, HelperSummary, ParamKey, PoolTarget, State};
 
-pub(super) fn resolve_call_arg<'a>(call: &'a CallIr, key: &ParamKey) -> Option<&'a str> {
+pub(super) fn resolve_call_arg<'a>(call: &'a CallIr, key: &'a ParamKey) -> Option<&'a str> {
     match key {
         ParamKey::Pos(idx, name) => {
             call.arg_names
@@ -20,6 +20,7 @@ pub(super) fn resolve_call_arg<'a>(call: &'a CallIr, key: &ParamKey) -> Option<&
             .iter()
             .find(|(k, _)| k == name)
             .and_then(|(_, v)| v.as_deref()),
+        ParamKey::Global(name) => Some(name.as_str()),
     }
 }
 

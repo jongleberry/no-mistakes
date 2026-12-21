@@ -48,9 +48,16 @@ pub(crate) struct Site {
 }
 
 #[derive(Clone, Debug)]
+pub(crate) struct ModuleIr {
+    pub init: Vec<StmtIr>,
+    pub funcs: Vec<FuncIr>,
+}
+
+#[derive(Clone, Debug)]
 pub(crate) struct FuncIr {
     pub name: String,
     pub pool_params: Vec<(String, Option<usize>)>,
+    pub shadowed_params: Vec<String>,
     pub body: Vec<StmtIr>,
 }
 

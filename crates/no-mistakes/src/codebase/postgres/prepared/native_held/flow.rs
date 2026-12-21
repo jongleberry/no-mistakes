@@ -1,5 +1,6 @@
 //! Shared checkout identity, pool identity, and may-still-be-held flow engine.
-use super::model::{FuncIr, NativeLang, Site, StmtIr};
+use super::model::{ModuleIr, NativeLang, Site, StmtIr};
+use std::collections::BTreeSet;
 
 mod calls;
 mod control;
@@ -9,17 +10,25 @@ mod summary;
 use calls::{eval_call, record_pool_conflict};
 use control::{eval_branch, eval_loop, eval_try, finish_scope, FlowOut};
 use scoped::eval_scoped_acquire;
-use state::{HandleTarget, PoolTarget, State};
+use state::{HandleTarget, State};
 use summary::summarize_helpers;
 
-pub(super) fn analyze(lang: NativeLang, funcs: &[FuncIr]) -> Vec<Site> {
-    let summaries = summarize_helpers(funcs);
+pub(super) fn analyze(lang: NativeLang, module: &ModuleIr) -> Vec<Site> {
+    let mut base = State::default();
+    let mut init_sites = Vec::new();
+    let _ = eval_block(lang, &module.init, &mut base, &mut init_sites, false);
+    let module_pools: BTreeSet<String> = base.pools.keys().cloned().collect();
+    let summaries = summarize_helpers(&module.funcs, &module_pools);
     let mut sites = Vec::new();
-    for func in funcs {
-        let mut st = State::default();
+    for func in &module.funcs {
+        let mut st = base.clone();
         st.helpers = summaries.clone();
+        for name in &func.shadowed_params {
+            st.clear_binding(name);
+        }
         for (name, _) in &func.pool_params {
-            let pool = st.alloc_pool();
+            st.clear_binding(name);
+            let pool = st.alloc_pool(false);
             st.pools.insert(name.clone(), pool);
         }
         let _ = eval_block(lang, &func.body, &mut st, &mut sites, false);
@@ -102,12 +111,13 @@ fn eval_stmt(
     match stmt {
         StmtIr::NewPool { binding } => {
             st.clear_binding(binding);
-            let pool = st.alloc_pool();
+            let pool = st.alloc_pool(false);
             st.pools.insert(binding.clone(), pool);
         }
         StmtIr::OpaquePool { binding } => {
             st.clear_binding(binding);
-            st.pools.insert(binding.clone(), PoolTarget::Uncertain);
+            let pool = st.alloc_pool(true);
+            st.pools.insert(binding.clone(), pool);
         }
         StmtIr::Copy { binding, source } => {
             let pool = st.pools.get(source).cloned();

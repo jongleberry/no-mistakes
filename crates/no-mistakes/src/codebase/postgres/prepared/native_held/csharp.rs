@@ -1,5 +1,5 @@
 //! C# (NpgsqlDataSource) held-client extractor using tree-sitter-c-sharp.
-use super::model::FuncIr;
+use super::model::{FuncIr, ModuleIr};
 use std::collections::{BTreeMap, BTreeSet};
 use tree_sitter::{Node, Parser};
 
@@ -48,7 +48,7 @@ impl<'a> CsCtx<'a> {
     }
 }
 
-pub(super) fn extract(source: &str) -> Result<Vec<FuncIr>, String> {
+pub(super) fn extract(source: &str) -> Result<ModuleIr, String> {
     let mut parser = Parser::new();
     parser
         .set_language(&tree_sitter_c_sharp::LANGUAGE.into())
@@ -65,7 +65,10 @@ pub(super) fn extract(source: &str) -> Result<Vec<FuncIr>, String> {
     let mut usings = BTreeSet::new();
     let mut funcs = Vec::new();
     collect_top(tree.root_node(), source.as_bytes(), &mut usings, &mut funcs);
-    Ok(funcs)
+    Ok(ModuleIr {
+        init: Vec::new(),
+        funcs,
+    })
 }
 
 fn has_top_level_statement(root: Node<'_>) -> bool {
@@ -145,6 +148,7 @@ fn extract_method(node: Node<'_>, ctx: &mut CsCtx<'_>) -> Option<FuncIr> {
     Some(FuncIr {
         name,
         pool_params,
+        shadowed_params: Vec::new(),
         body: stmts::extract_block(body, ctx),
     })
 }

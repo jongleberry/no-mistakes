@@ -682,6 +682,150 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "loop_else.py",
+          "import": "courier.send",
+          "line": 11,
+          "message": "Release the psycopg/asyncpg connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "courier.send()",
+          "target": "external-call"
+        },
+        {
+          "file": "loop_else.py",
+          "import": "courier.send",
+          "line": 22,
+          "message": "Release the psycopg/asyncpg connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "courier.send()",
+          "target": "external-call"
+        },
+        {
+          "file": "loop_else.py",
+          "import": "courier.send",
+          "line": 32,
+          "message": "Release the psycopg/asyncpg connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "courier.send()",
+          "target": "external-call"
+        },
+        {
+          "file": "loop_else.py",
+          "import": "courier.send",
+          "line": 43,
+          "message": "Release the psycopg/asyncpg connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "courier.send()",
+          "target": "external-call"
+        },
+        {
+          "file": "loop_else.py",
+          "import": "pool.getconn",
+          "line": 12,
+          "message": "Reuse the held psycopg/asyncpg connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "pool.getconn()",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "module_pools.py",
+          "import": "courier.send",
+          "line": 31,
+          "message": "Release the psycopg/asyncpg connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "courier.send()",
+          "target": "external-call"
+        },
+        {
+          "file": "module_pools.py",
+          "import": "courier.send",
+          "line": 46,
+          "message": "Release the psycopg/asyncpg connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "courier.send()",
+          "target": "external-call"
+        },
+        {
+          "file": "module_pools.py",
+          "import": "courier.send",
+          "line": 56,
+          "message": "Release the psycopg/asyncpg connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "courier.send()",
+          "target": "external-call"
+        },
+        {
+          "file": "module_pools.py",
+          "import": "courier.send",
+          "line": 71,
+          "message": "Release the psycopg/asyncpg connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "courier.send()",
+          "target": "external-call"
+        },
+        {
+          "file": "module_pools.py",
+          "import": "courier.send",
+          "line": 77,
+          "message": "Release the psycopg/asyncpg connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "courier.send()",
+          "target": "external-call"
+        },
+        {
+          "file": "module_pools.py",
+          "import": "helper_using_module_pool",
+          "line": 30,
+          "message": "Reuse the held psycopg/asyncpg connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "helper_using_module_pool()",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "module_pools.py",
+          "import": "imported_other.connection",
+          "line": 63,
+          "message": "Could not prove pool identity for `imported_other.connection` while holding a psycopg/asyncpg connection",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "with imported_other.connection() as other:",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "module_pools.py",
+          "import": "imported_reexport.connection",
+          "line": 61,
+          "message": "Reuse the held psycopg/asyncpg connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "with imported_reexport.connection() as dup:",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "module_pools.py",
+          "import": "mod_alias.connection",
+          "line": 28,
+          "message": "Reuse the held psycopg/asyncpg connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "with mod_alias.connection() as dup:",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "module_pools.py",
+          "import": "mod_annotated.getconn",
+          "line": 41,
+          "message": "Could not prove pool identity for `mod_annotated.getconn` while holding a psycopg/asyncpg connection",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "mod_annotated.getconn()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "module_pools.py",
+          "import": "mod_factory_alias.getconn",
+          "line": 51,
+          "message": "Reuse the held psycopg/asyncpg connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "mod_factory_alias.getconn()",
+          "target": "held-pool-query"
+        },
+        {
           "file": "orders.py",
           "import": "alias",
           "line": 66,

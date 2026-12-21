@@ -45,6 +45,7 @@ pub(super) fn extract_stmts(stmts: &[Stmt], ctx: &PyCtx, out: &mut Vec<StmtIr>) 
                 let mut body = Vec::new();
                 extract_stmts(&f.body, ctx, &mut body);
                 out.push(StmtIr::Loop { body });
+                extract_loop_else(&f.orelse, ctx, out);
             }
             Stmt::While(w) => {
                 let mut cond_stmts = Vec::new();
@@ -53,6 +54,7 @@ pub(super) fn extract_stmts(stmts: &[Stmt], ctx: &PyCtx, out: &mut Vec<StmtIr>) 
                 let mut body = cond_stmts;
                 extract_stmts(&w.body, ctx, &mut body);
                 out.push(StmtIr::Loop { body });
+                extract_loop_else(&w.orelse, ctx, out);
             }
             Stmt::Try(t) => extract_try(t, ctx, out),
             Stmt::Return(r) => {
@@ -70,6 +72,18 @@ pub(super) fn extract_stmts(stmts: &[Stmt], ctx: &PyCtx, out: &mut Vec<StmtIr>) 
             _ => {}
         }
     }
+}
+
+fn extract_loop_else(orelse: &[Stmt], ctx: &PyCtx, out: &mut Vec<StmtIr>) {
+    if orelse.is_empty() {
+        return;
+    }
+    let mut arm = Vec::new();
+    extract_stmts(orelse, ctx, &mut arm);
+    out.push(StmtIr::Branch {
+        arms: vec![arm],
+        exhaustive: false,
+    });
 }
 
 fn extract_try(t: &ruff_python_ast::StmtTry, ctx: &PyCtx, out: &mut Vec<StmtIr>) {
@@ -108,7 +122,7 @@ fn extract_with(items: &[WithItem], body_stmts: &[Stmt], ctx: &PyCtx, out: &mut 
     for item in items.iter().rev() {
         let binding = item.optional_vars.as_deref().and_then(ident_name);
         if let Expr::Call(call) = unwrap_await(&item.context_expr) {
-            if let Some((recv, method)) = attr_call(call) {
+            if let Some((recv, method)) = attr_call(call, ctx) {
                 if matches!(method.as_str(), "connection" | "acquire") {
                     let line = ctx.line(call.range().start().to_usize());
                     body = vec![StmtIr::ScopedAcquire {

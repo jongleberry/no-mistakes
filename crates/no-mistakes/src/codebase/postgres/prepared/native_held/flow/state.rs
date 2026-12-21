@@ -4,6 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) enum PoolTarget {
     Pools(BTreeSet<usize>),
+    Opaque(usize),
     Uncertain,
 }
 
@@ -24,6 +25,7 @@ pub(super) enum HandleTarget {
 pub(super) enum ParamKey {
     Pos(usize, String),
     KwOnly(String),
+    Global(String),
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -59,10 +61,14 @@ pub(super) struct State {
 }
 
 impl State {
-    pub(super) fn alloc_pool(&mut self) -> PoolTarget {
+    pub(super) fn alloc_pool(&mut self, opaque: bool) -> PoolTarget {
         let id = self.next_pool;
         self.next_pool += 1;
-        PoolTarget::Pools(BTreeSet::from([id]))
+        if opaque {
+            PoolTarget::Opaque(id)
+        } else {
+            PoolTarget::Pools(BTreeSet::from([id]))
+        }
     }
 
     pub(super) fn alloc_checkout(
@@ -116,13 +122,12 @@ impl State {
             return;
         }
         if let Some(pool_name) = pool {
-            let Some(PoolTarget::Pools(rel_ids)) = self.pools.get(pool_name) else {
-                return;
+            let same_single = match (&held.pool, self.pools.get(pool_name)) {
+                (PoolTarget::Pools(h), Some(PoolTarget::Pools(r))) => r.len() == 1 && h == r,
+                (PoolTarget::Opaque(h), Some(PoolTarget::Opaque(r))) => h == r,
+                _ => false,
             };
-            let PoolTarget::Pools(held_ids) = &held.pool else {
-                return;
-            };
-            if rel_ids.len() != 1 || held_ids != rel_ids {
+            if !same_single {
                 return;
             }
         }
@@ -177,8 +182,9 @@ impl State {
 
 pub(super) fn pools_overlap(a: &PoolTarget, b: &PoolTarget) -> Option<bool> {
     match (a, b) {
-        (PoolTarget::Uncertain, _) | (_, PoolTarget::Uncertain) => None,
         (PoolTarget::Pools(x), PoolTarget::Pools(y)) => Some(!x.is_disjoint(y)),
+        (PoolTarget::Opaque(x), PoolTarget::Opaque(y)) if x == y => Some(true),
+        _ => None,
     }
 }
 
@@ -187,6 +193,7 @@ fn join_pool(a: &PoolTarget, b: &PoolTarget) -> PoolTarget {
         (PoolTarget::Pools(x), PoolTarget::Pools(y)) => {
             PoolTarget::Pools(x.union(y).copied().collect())
         }
+        (PoolTarget::Opaque(x), PoolTarget::Opaque(y)) if x == y => PoolTarget::Opaque(*x),
         _ => PoolTarget::Uncertain,
     }
 }

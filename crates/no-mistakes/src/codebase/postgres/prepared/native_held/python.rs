@@ -1,16 +1,17 @@
 //! Python (psycopg_pool / asyncpg) held-client extractor using ruff_python_parser.
-use super::model::FuncIr;
+use super::model::{FuncIr, ModuleIr};
 use ruff_python_ast::{Expr, Stmt};
 use std::collections::{BTreeMap, BTreeSet};
 
 mod exprs;
+mod module_pools;
 mod nested;
 mod stmts;
 
 pub(super) struct PyCtx {
     line_starts: Vec<usize>,
-    modules: BTreeMap<String, String>,
-    imported_syms: BTreeMap<String, (String, String)>,
+    pub(super) modules: BTreeMap<String, String>,
+    pub(super) imported_syms: BTreeMap<String, (String, String)>,
     pub(super) pool_ctors: BTreeSet<String>,
     pub(super) pool_mods: BTreeSet<String>,
 }
@@ -54,44 +55,39 @@ impl PyCtx {
                     false
                 }
             }
+            Expr::BinOp(b) => self.is_pool_annotation(&b.left) || self.is_pool_annotation(&b.right),
+            Expr::Subscript(s) => self.is_pool_annotation(&s.slice),
+            Expr::Tuple(t) => t.elts.iter().any(|e| self.is_pool_annotation(e)),
             _ => false,
         }
     }
 
     pub(super) fn external_for_module(&self, alias: &str) -> Vec<String> {
-        let Some(full) = self.modules.get(alias) else {
-            return Vec::new();
-        };
-        if self.pool_mods.contains(alias) {
-            return Vec::new();
+        match self.modules.get(alias) {
+            Some(full) if !self.pool_mods.contains(alias) => module_variants(full),
+            _ => Vec::new(),
         }
-        let mut out = vec![full.clone()];
-        if let Some(last) = full.rsplit('.').next() {
-            if last != full {
-                out.push(last.to_owned());
-            }
-        }
-        out
     }
 
     pub(super) fn external_for_symbol(&self, sym: &str) -> Vec<String> {
-        let Some((module, _)) = self.imported_syms.get(sym) else {
-            return Vec::new();
-        };
-        if matches!(module.as_str(), "psycopg_pool" | "asyncpg") {
-            return Vec::new();
-        }
-        let mut out = vec![module.clone()];
-        if let Some(last) = module.rsplit('.').next() {
-            if last != module {
-                out.push(last.to_owned());
+        match self.imported_syms.get(sym) {
+            Some((module, _)) if !matches!(module.as_str(), "psycopg_pool" | "asyncpg") => {
+                module_variants(module)
             }
+            _ => Vec::new(),
         }
-        out
     }
 }
 
-pub(super) fn extract(source: &str) -> Result<Vec<FuncIr>, String> {
+fn module_variants(full: &str) -> Vec<String> {
+    let mut out = vec![full.to_owned()];
+    if let Some(last) = full.rsplit('.').next().filter(|&l| l != full) {
+        out.push(last.to_owned());
+    }
+    out
+}
+
+pub(super) fn extract(source: &str) -> Result<ModuleIr, String> {
     let parsed = ruff_python_parser::parse_module(source)
         .map_err(|e| format!("Could not parse Python source: {e}"))?;
     let mut ctx = PyCtx::new(source);
@@ -136,7 +132,8 @@ pub(super) fn extract(source: &str) -> Result<Vec<FuncIr>, String> {
     }
     let mut funcs = Vec::new();
     collect_funcs(suite, &ctx, &mut funcs);
-    Ok(funcs)
+    let init = module_pools::collect_module_init(suite, &funcs, &ctx);
+    Ok(ModuleIr { init, funcs })
 }
 
 fn collect_funcs(stmts: &[Stmt], ctx: &PyCtx, out: &mut Vec<FuncIr>) {
@@ -144,6 +141,7 @@ fn collect_funcs(stmts: &[Stmt], ctx: &PyCtx, out: &mut Vec<FuncIr>) {
         match stmt {
             Stmt::FunctionDef(f) => {
                 let mut pool_params = Vec::new();
+                let mut shadowed_params = Vec::new();
                 for (idx, param) in f
                     .parameters
                     .posonlyargs
@@ -151,23 +149,29 @@ fn collect_funcs(stmts: &[Stmt], ctx: &PyCtx, out: &mut Vec<FuncIr>) {
                     .chain(f.parameters.args.iter())
                     .enumerate()
                 {
-                    if param
+                    let name = param.parameter.name.to_string();
+                    let is_pool = param
                         .parameter
                         .annotation
                         .as_deref()
-                        .is_some_and(|a| ctx.is_pool_annotation(a))
-                    {
-                        pool_params.push((param.parameter.name.to_string(), Some(idx)));
+                        .is_some_and(|a| ctx.is_pool_annotation(a));
+                    if is_pool {
+                        pool_params.push((name, Some(idx)));
+                    } else {
+                        shadowed_params.push(name);
                     }
                 }
                 for param in &f.parameters.kwonlyargs {
-                    if param
+                    let name = param.parameter.name.to_string();
+                    let is_pool = param
                         .parameter
                         .annotation
                         .as_deref()
-                        .is_some_and(|a| ctx.is_pool_annotation(a))
-                    {
-                        pool_params.push((param.parameter.name.to_string(), None));
+                        .is_some_and(|a| ctx.is_pool_annotation(a));
+                    if is_pool {
+                        pool_params.push((name, None));
+                    } else {
+                        shadowed_params.push(name);
                     }
                 }
                 let mut body = Vec::new();
@@ -175,6 +179,7 @@ fn collect_funcs(stmts: &[Stmt], ctx: &PyCtx, out: &mut Vec<FuncIr>) {
                 out.push(FuncIr {
                     name: f.name.to_string(),
                     pool_params,
+                    shadowed_params,
                     body,
                 });
             }

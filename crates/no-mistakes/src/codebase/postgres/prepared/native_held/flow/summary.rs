@@ -6,18 +6,29 @@ use std::collections::{BTreeMap, BTreeSet};
 
 type AliasMap = BTreeMap<String, BTreeSet<ParamKey>>;
 
-pub(super) fn summarize_helpers(funcs: &[FuncIr]) -> BTreeMap<String, HelperSummary> {
+pub(super) fn summarize_helpers(
+    funcs: &[FuncIr],
+    module_pools: &BTreeSet<String>,
+) -> BTreeMap<String, HelperSummary> {
     let mut map: BTreeMap<String, HelperSummary> = BTreeMap::new();
     for _ in 0..4 {
         let mut next: BTreeMap<String, HelperSummary> = BTreeMap::new();
         for func in funcs {
             let mut aliases = AliasMap::new();
+            for name in module_pools {
+                if !func.shadowed_params.contains(name) {
+                    aliases.insert(
+                        name.clone(),
+                        BTreeSet::from([ParamKey::Global(name.clone())]),
+                    );
+                }
+            }
             for (name, pos) in &func.pool_params {
                 let key = match pos {
-                    Some(idx) => ParamKey::Pos(*idx, name.clone()),
+                    Some(i) => ParamKey::Pos(*i, name.clone()),
                     None => ParamKey::KwOnly(name.clone()),
                 };
-                aliases.entry(name.clone()).or_default().insert(key);
+                aliases.insert(name.clone(), BTreeSet::from([key]));
             }
             let mut summary = HelperSummary::default();
             let mut held = BTreeSet::new();
@@ -76,11 +87,9 @@ fn collect_summary(
                 collect_summary(body, aliases, held, known, out);
             }
             StmtIr::Branch { arms, .. } => {
-                let base_a = aliases.clone();
-                let base_h = held.clone();
+                let (base_a, base_h) = (aliases.clone(), held.clone());
                 for arm in arms {
-                    let mut a = base_a.clone();
-                    let mut h = base_h.clone();
+                    let (mut a, mut h) = (base_a.clone(), base_h.clone());
                     collect_summary(arm, &mut a, &mut h, known, out);
                     merge_aliases(aliases, a);
                     held.extend(h);
@@ -92,16 +101,13 @@ fn collect_summary(
                 else_body,
                 finally_body,
             } => {
-                let entry_a = aliases.clone();
-                let entry_h = held.clone();
+                let (entry_a, entry_h) = (aliases.clone(), held.clone());
                 collect_summary(body, aliases, held, known, out);
-                let catch_a = aliases.clone();
-                let catch_h = held.clone();
+                let (catch_a, catch_h) = (aliases.clone(), held.clone());
                 collect_summary(else_body, aliases, held, known, out);
                 for handler in handlers {
-                    let mut a = catch_a.clone();
+                    let (mut a, mut h) = (catch_a.clone(), catch_h.clone());
                     merge_aliases(&mut a, entry_a.clone());
-                    let mut h = catch_h.clone();
                     h.extend(entry_h.iter().cloned());
                     collect_summary(handler, &mut a, &mut h, known, out);
                     merge_aliases(aliases, a);
@@ -125,14 +131,18 @@ fn record_pool_use(
     let Some(keys) = aliases.get(pool) else {
         return;
     };
-    for key in keys {
-        out.pool_params.insert(key.clone());
-        for h in held.iter() {
-            out.internal_pool_pairs.insert((h.clone(), key.clone()));
-        }
-    }
+    record_keys(keys, held, out);
     if acquires {
         held.extend(keys.iter().cloned());
+    }
+}
+
+fn record_keys(keys: &BTreeSet<ParamKey>, held: &BTreeSet<ParamKey>, out: &mut HelperSummary) {
+    for key in keys {
+        out.pool_params.insert(key.clone());
+        for h in held {
+            out.internal_pool_pairs.insert((h.clone(), key.clone()));
+        }
     }
 }
 
@@ -143,11 +153,7 @@ fn summarize_call(
     known: &BTreeMap<String, HelperSummary>,
     out: &mut HelperSummary,
 ) {
-    for m in &call.external_modules {
-        if !out.external_modules.contains(m) {
-            out.external_modules.push(m.clone());
-        }
-    }
+    extend_unique(&mut out.external_modules, &call.external_modules);
     let Some(name) = &call.local_name else {
         return;
     };
@@ -158,34 +164,31 @@ fn summarize_call(
         return;
     };
     for key in &callee.pool_params {
-        if let Some(arg) = resolve_call_arg(call, key) {
-            if let Some(pkeys) = aliases.get(arg) {
-                for pk in pkeys {
-                    out.pool_params.insert(pk.clone());
-                    for h in held {
-                        out.internal_pool_pairs.insert((h.clone(), pk.clone()));
-                    }
-                }
-            }
+        if let Some(pkeys) = resolve_call_arg(call, key).and_then(|a| aliases.get(a)) {
+            record_keys(pkeys, held, out);
         }
     }
     for (k1, k2) in &callee.internal_pool_pairs {
-        if let (Some(a1), Some(a2)) = (resolve_call_arg(call, k1), resolve_call_arg(call, k2)) {
-            if let (Some(p1s), Some(p2s)) = (aliases.get(a1), aliases.get(a2)) {
-                for p1 in p1s {
-                    for p2 in p2s {
-                        out.internal_pool_pairs.insert((p1.clone(), p2.clone()));
-                    }
+        let p1s = resolve_call_arg(call, k1).and_then(|a| aliases.get(a));
+        let p2s = resolve_call_arg(call, k2).and_then(|a| aliases.get(a));
+        if let (Some(p1s), Some(p2s)) = (p1s, p2s) {
+            for p1 in p1s {
+                for p2 in p2s {
+                    out.internal_pool_pairs.insert((p1.clone(), p2.clone()));
                 }
             }
         }
     }
-    for m in &callee.external_modules {
-        if !out.external_modules.contains(m) {
-            out.external_modules.push(m.clone());
+    extend_unique(&mut out.external_modules, &callee.external_modules);
+    out.has_unresolved |= callee.has_unresolved;
+}
+
+fn extend_unique(dst: &mut Vec<String>, items: &[String]) {
+    for item in items {
+        if !dst.contains(item) {
+            dst.push(item.clone());
         }
     }
-    out.has_unresolved |= callee.has_unresolved;
 }
 
 fn merge_aliases(dst: &mut AliasMap, src: AliasMap) {

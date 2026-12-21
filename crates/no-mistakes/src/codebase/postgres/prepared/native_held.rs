@@ -19,13 +19,13 @@ pub(crate) fn lang_for_extension(ext: &str) -> Option<NativeLang> {
 }
 
 pub(crate) fn collect_source(lang: NativeLang, source: &str) -> Result<Vec<Site>, String> {
-    let funcs = match lang {
+    let module = match lang {
         NativeLang::Go => go::extract(source)?,
         NativeLang::CSharp => csharp::extract(source)?,
         NativeLang::Swift => swift::extract(source)?,
         NativeLang::Python => python::extract(source)?,
     };
-    Ok(flow::analyze(lang, &funcs))
+    Ok(flow::analyze(lang, &module))
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]

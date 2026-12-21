@@ -1,5 +1,5 @@
 //! Swift (PostgresNIO) held-client extractor using tree-sitter-swift.
-use super::model::FuncIr;
+use super::model::{FuncIr, ModuleIr};
 use std::collections::{BTreeMap, BTreeSet};
 use tree_sitter::{Node, Parser};
 
@@ -41,7 +41,7 @@ impl<'a> SwiftCtx<'a> {
     }
 }
 
-pub(super) fn extract(source: &str) -> Result<Vec<FuncIr>, String> {
+pub(super) fn extract(source: &str) -> Result<ModuleIr, String> {
     let mut parser = Parser::new();
     parser
         .set_language(&tree_sitter_swift::LANGUAGE.into())
@@ -83,7 +83,10 @@ pub(super) fn extract(source: &str) -> Result<Vec<FuncIr>, String> {
             funcs.push(func);
         }
     }
-    Ok(funcs)
+    Ok(ModuleIr {
+        init: Vec::new(),
+        funcs,
+    })
 }
 
 fn extract_func(node: Node<'_>, ctx: &mut SwiftCtx<'_>) -> Option<FuncIr> {
@@ -122,6 +125,7 @@ fn extract_func(node: Node<'_>, ctx: &mut SwiftCtx<'_>) -> Option<FuncIr> {
     Some(FuncIr {
         name,
         pool_params,
+        shadowed_params: Vec::new(),
         body: stmts::extract_stmts(body, ctx),
     })
 }

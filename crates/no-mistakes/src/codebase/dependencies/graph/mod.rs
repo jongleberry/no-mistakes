@@ -87,6 +87,7 @@ include!("edge_lang_frontends_bench.rs");
 include!("builder_entrypoints.rs");
 include!("methods_lazy_vitest_setup.rs");
 include!("methods_lazy_jest_mapper.rs");
+include!("methods_lazy_jest_suppress.rs");
 include!("methods_lazy.rs");
 include!("methods_lazy_exclusions.rs");
 include!("lazy_import_types.rs");

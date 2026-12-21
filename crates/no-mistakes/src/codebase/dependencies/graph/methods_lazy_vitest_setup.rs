@@ -97,23 +97,43 @@ impl DepGraph {
                 owners[project_idx].push(test.clone());
             }
         }
-        let mut project_replaced =
-            vec![crate::fx::FxHashSet::default(); self.vitest_setup_projects.len()];
-        let mut any_mapper = false;
-        for (idx, (project, tests)) in self.vitest_setup_projects.iter().zip(&owners).enumerate() {
-            if tests.is_empty() || project.module_name_mapper.is_empty() {
+        let compiled_mappers: Vec<_> = self
+            .vitest_setup_projects
+            .iter()
+            .map(|project| {
+                if project.module_name_mapper.is_empty() {
+                    Vec::new()
+                } else {
+                    crate::integration_tests::test_config::jest::mapper::compile_mapper(
+                        &project.module_name_mapper,
+                    )
+                    .unwrap_or_default()
+                }
+            })
+            .collect();
+        let any_mapper = compiled_mappers
+            .iter()
+            .zip(&owners)
+            .any(|(mapper, tests)| !tests.is_empty() && !mapper.is_empty());
+        let mut walks = Vec::with_capacity(self.vitest_setup_projects.len());
+        for ((project, tests), mapper) in self
+            .vitest_setup_projects
+            .iter()
+            .zip(&owners)
+            .zip(&compiled_mappers)
+        {
+            if tests.is_empty() || (!any_mapper && mapper.is_empty()) {
+                walks.push(ProjectMapperWalk::default());
                 continue;
             }
-            if let Ok(mapper) = crate::integration_tests::test_config::jest::mapper::compile_mapper(
-                &project.module_name_mapper,
-            ) {
-                any_mapper = true;
-                project_replaced[idx] =
-                    self.emit_mapped_imports(tests, project, &mapper, &known_files, &mut edges);
+            if previous.is_some() && mapper.is_empty() {
+                walks.push(ProjectMapperWalk::default());
+                continue;
             }
+            walks.push(self.emit_mapped_imports(tests, project, mapper, &known_files, &mut edges));
         }
         let suppressed = if any_mapper && previous.is_none() {
-            self.collect_suppressed_mapped_edges(&owners, &project_replaced, &mut edges)
+            self.collect_suppressed_mapped_edges(&owners, &walks, &mut edges)
         } else {
             crate::fx::FxHashSet::default()
         };
@@ -166,27 +186,4 @@ fn resolve_mapped_target(
                 known_files.contains(candidate)
             })
         })
-}
-
-fn is_suppressed_mapped_edge(
-    edge: &CanonicalEdge<NodeId, EdgeKind>,
-    suppressed: &SuppressedImportEdges,
-) -> bool {
-    if suppressed.is_empty()
-        || !matches!(
-            edge.kind,
-            EdgeKind::Import
-                | EdgeKind::TypeImport
-                | EdgeKind::DynamicImport
-                | EdgeKind::Require
-                | EdgeKind::WorkspaceImport
-                | EdgeKind::AssetImport
-        )
-    {
-        return false;
-    }
-    let (Some(from), Some(to)) = (edge.from.as_file(), edge.to.as_file()) else {
-        return false;
-    };
-    from != to && suppressed.contains(&(from.to_path_buf(), to.to_path_buf()))
 }

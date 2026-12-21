@@ -137,3 +137,69 @@ fn jest_json_setup_overrides_and_project_inheritance_select_only_active_setups()
         vec!["packages/one/one.test.js", "packages/two/two.test.js"]
     );
 }
+
+#[test]
+fn jest_shared_alias_helper_keeps_ordinary_edge_for_unmapped_project() {
+    // Project beta reaches helpers/h.ts only via ^@h$ and does not remap @env/*;
+    // editing env/config.ts must still select beta, while alpha is isolated.
+    assert_eq!(
+        selected(&run_plan("jest-alias-helper-shared", "env/config.ts")),
+        vec!["packages/beta/beta.test.ts"]
+    );
+    assert_eq!(
+        selected(&run_plan(
+            "jest-alias-helper-shared",
+            "packages/alpha/env/config.ts"
+        )),
+        vec!["packages/alpha/alpha.test.ts"]
+    );
+    assert_eq!(
+        selected(&run_plan("jest-alias-helper-shared", "helpers/h.ts")),
+        vec![
+            "packages/alpha/alpha.test.ts",
+            "packages/beta/beta.test.ts",
+        ]
+    );
+}
+
+#[test]
+fn jest_mapper_replaces_ordinary_edges_two_and_three_levels_deep() {
+    assert_eq!(
+        selected(&run_plan("jest-mapper-deep-helpers", "src/real/util.ts")),
+        vec!["src/direct.test.ts"]
+    );
+    assert_eq!(
+        selected(&run_plan("jest-mapper-deep-helpers", "src/mock/util.ts")),
+        vec!["src/three-level.test.ts", "src/two-level.test.ts"]
+    );
+}
+
+#[test]
+fn jest_mapper_replaces_ordinary_edge_in_helper_reached_from_setup_file() {
+    assert!(
+        selected(&run_plan("jest-setup-helper-mapper", "src/real/util.ts")).is_empty()
+    );
+    assert_eq!(
+        selected(&run_plan("jest-setup-helper-mapper", "src/mock/util.ts")),
+        vec!["src/app.test.ts"]
+    );
+    assert_eq!(
+        selected(&run_plan("jest-setup-helper-mapper", "setup/helper.ts")),
+        vec!["src/app.test.ts"]
+    );
+}
+
+#[test]
+fn jest_mapper_replaces_ordinary_edge_through_import_cycle() {
+    assert!(
+        selected(&run_plan("jest-mapper-import-cycle", "src/real/util.ts")).is_empty()
+    );
+    assert_eq!(
+        selected(&run_plan("jest-mapper-import-cycle", "src/mock/util.ts")),
+        vec!["src/cycle.test.ts"]
+    );
+    assert_eq!(
+        selected(&run_plan("jest-mapper-import-cycle", "src/cycle-b.ts")),
+        vec!["src/cycle.test.ts"]
+    );
+}

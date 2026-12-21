@@ -1,3 +1,10 @@
+#[derive(Default)]
+struct ProjectMapperWalk {
+    seen: crate::fx::PathSet,
+    parents: FxHashMap<PathBuf, Vec<PathBuf>>,
+    replaced: SuppressedImportEdges,
+}
+
 impl DepGraph {
     fn emit_mapped_imports(
         &self,
@@ -6,7 +13,7 @@ impl DepGraph {
         mapper: &[crate::integration_tests::test_config::jest::mapper::CompiledModuleNameMapping],
         known_files: &crate::fx::PathSet,
         edges: &mut Vec<CanonicalEdge<NodeId, EdgeKind>>,
-    ) -> SuppressedImportEdges {
+    ) -> ProjectMapperWalk {
         let mut pending = tests.to_vec();
         let mut parents: FxHashMap<PathBuf, Vec<PathBuf>> = fx_map();
         for (setup, _) in &project.setups {
@@ -44,20 +51,22 @@ impl DepGraph {
                         ImportTarget::File(path) => Some(path),
                         _ => None,
                     });
-                if let Some(resolved) = resolve_mapped_target(mapper, specifier, known_files) {
-                    follow(&resolved);
-                    mappings.push((source.clone(), resolved.clone()));
-                    kept_ordinary.insert(resolved.clone());
-                    for path in ordinary {
-                        if path != &resolved {
-                            candidate_replaced.insert(path.clone());
+                if !mapper.is_empty() {
+                    if let Some(resolved) = resolve_mapped_target(mapper, specifier, known_files) {
+                        follow(&resolved);
+                        mappings.push((source.clone(), resolved.clone()));
+                        kept_ordinary.insert(resolved.clone());
+                        for path in ordinary {
+                            if path != &resolved {
+                                candidate_replaced.insert(path.clone());
+                            }
                         }
+                        continue;
                     }
-                } else {
-                    for path in ordinary {
-                        follow(path);
-                        kept_ordinary.insert(path.clone());
-                    }
+                }
+                for path in ordinary {
+                    follow(path);
+                    kept_ordinary.insert(path.clone());
                 }
             }
             for ordinary in candidate_replaced {
@@ -91,87 +100,10 @@ impl DepGraph {
                 ));
             }
         }
-        replaced
-    }
-
-    fn collect_suppressed_mapped_edges(
-        &self,
-        owners: &[Vec<PathBuf>],
-        project_replaced: &[SuppressedImportEdges],
-        edges: &mut Vec<CanonicalEdge<NodeId, EdgeKind>>,
-    ) -> SuppressedImportEdges {
-        let owner_sets: Vec<crate::fx::PathSet> =
-            owners.iter().map(|t| t.iter().cloned().collect()).collect();
-        let setup_sets: Vec<crate::fx::PathSet> = self
-            .vitest_setup_projects
-            .iter()
-            .map(|p| p.setups.iter().map(|(s, _)| s.clone()).collect())
-            .collect();
-        let mut candidates = crate::fx::FxHashSet::default();
-        for set in project_replaced {
-            candidates.extend(set.iter().cloned());
+        ProjectMapperWalk {
+            seen,
+            parents,
+            replaced,
         }
-        let mut suppressed = crate::fx::FxHashSet::default();
-        for pair in candidates {
-            let (source, ordinary_target) = &pair;
-            let rev_files = self.reverse_file_importers(source);
-            let test_projects: Vec<usize> = owner_sets
-                .iter()
-                .enumerate()
-                .filter_map(|(idx, set)| set.contains(source).then_some(idx))
-                .collect();
-            let setup_projects: Vec<usize> = setup_sets
-                .iter()
-                .enumerate()
-                .filter_map(|(idx, set)| {
-                    (!owners[idx].is_empty() && set.contains(source)).then_some(idx)
-                })
-                .collect();
-            if rev_files.is_empty() {
-                if test_projects
-                    .iter()
-                    .any(|&idx| !project_replaced[idx].contains(&pair))
-                {
-                    continue;
-                }
-                for &idx in &setup_projects {
-                    if !project_replaced[idx].contains(&pair) {
-                        for test in &owners[idx] {
-                            edges.push(CanonicalEdge::new(
-                                NodeId::file(test),
-                                NodeId::file(ordinary_target),
-                                EdgeKind::Import,
-                            ));
-                        }
-                    }
-                }
-                suppressed.insert(pair);
-            } else if !setup_projects
-                .iter()
-                .any(|&idx| !project_replaced[idx].contains(&pair))
-                && rev_files.iter().all(|importer| {
-                    self.reverse_file_importers(importer).is_empty()
-                        && owner_sets.iter().any(|set| set.contains(*importer))
-                        && owner_sets
-                            .iter()
-                            .enumerate()
-                            .filter(|(_, set)| set.contains(*importer))
-                            .all(|(idx, _)| project_replaced[idx].contains(&pair))
-                })
-            {
-                suppressed.insert(pair);
-            }
-        }
-        suppressed
-    }
-
-    fn reverse_file_importers(&self, source: &Path) -> Vec<&Path> {
-        let Some(adj) = self.edges.reverse().get(&NodeId::file(source)) else {
-            return Vec::new();
-        };
-        adj.neighbors
-            .iter()
-            .filter_map(|(node, _)| node.as_file().filter(|path| *path != source))
-            .collect()
     }
 }

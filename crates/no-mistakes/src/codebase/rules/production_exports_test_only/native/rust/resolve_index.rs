@@ -110,29 +110,38 @@ pub(super) fn build_index(
             idx.decls.insert(DeclKey { module: m, name: decl.name.clone() }, (file.clone(), decl.clone()));
         }
     }
+    index_reexports(ctx, ws, parsed, &mut idx);
+    idx
+}
+
+fn index_reexports(
+    ctx: &NativeContext<'_>,
+    ws: &OrdinaryWorkspace,
+    parsed: &BTreeMap<PathBuf, ParsedRustFile>,
+    idx: &mut ModIndex,
+) {
     for (file, pf) in parsed {
         let Some((base_mod, file_test)) = idx.file_mod.get(file).cloned() else { continue };
         if file_test { continue; }
         for u in pf.uses.iter().filter(|u| u.is_reexport) {
             let cur_mod = extend_mod(&base_mod, &u.mod_path);
             if u.is_glob {
-                match resolve_mod_path(&cur_mod, &u.segments, ws, &idx) {
+                match resolve_mod_path(&cur_mod, &u.segments, ws, idx) {
                     Some(target_mod) => idx.glob_reexports.entry(cur_mod).or_default().push(target_mod),
-                    None => unresolved_reexport(ctx, ws, &mut idx, file, u, &cur_mod, &u.segments),
+                    None => unresolved_reexport(ctx, ws, idx, file, u, &cur_mod, &u.segments),
                 }
             } else if u.segments.len() >= 2 {
                 let (mod_segs, item) = (&u.segments[..u.segments.len() - 1], &u.segments[u.segments.len() - 1]);
-                match resolve_mod_path(&cur_mod, mod_segs, ws, &idx) {
+                match resolve_mod_path(&cur_mod, mod_segs, ws, idx) {
                     Some(target_mod) => {
                         let exported = u.alias.clone().unwrap_or_else(|| item.clone());
                         idx.reexports.insert(DeclKey { module: cur_mod, name: exported }, (target_mod, item.clone()));
                     }
-                    None => unresolved_reexport(ctx, ws, &mut idx, file, u, &cur_mod, mod_segs),
+                    None => unresolved_reexport(ctx, ws, idx, file, u, &cur_mod, mod_segs),
                 }
             }
         }
     }
-    idx
 }
 
 /// A local `pub use` that does not resolve (for example into a macro-generated module) hides

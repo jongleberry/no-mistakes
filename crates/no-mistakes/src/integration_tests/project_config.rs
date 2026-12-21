@@ -154,12 +154,9 @@ pub(super) fn load_config_projects_inner(
     policy: DirectoryPolicy<'_>,
 ) -> Result<Vec<ConfigProject>> {
     let ConfigProjectInput {
-        root,
         framework,
-        raw,
         path,
         source,
-        config_dir,
         ..
     } = input;
     if !framework.has_js_runner_config() {
@@ -169,13 +166,7 @@ pub(super) fn load_config_projects_inner(
         return bun::projects(input);
     }
     if framework == Framework::Jest {
-        return Ok(vec![test_config::jest::config_project(
-            root,
-            raw,
-            config_dir,
-            source,
-            visible_files,
-        )?]);
+        return test_config::jest::parse_config_input(&input, visible_files);
     }
     if framework == Framework::Vitest
         && path.extension().and_then(|value| value.to_str()) == Some("json")

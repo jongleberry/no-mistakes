@@ -1,11 +1,13 @@
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 
-/// The Vitest config field that declared a setup module.
+/// The Vitest or Jest config field that declared a setup module.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub(crate) enum VitestSetupField {
     SetupFiles,
     GlobalSetup,
+    SetupFilesAfterEnv,
+    GlobalTeardown,
 }
 
 impl VitestSetupField {
@@ -13,6 +15,8 @@ impl VitestSetupField {
         match self {
             Self::SetupFiles => "setupFiles",
             Self::GlobalSetup => "globalSetup",
+            Self::SetupFilesAfterEnv => "setupFilesAfterEnv",
+            Self::GlobalTeardown => "globalTeardown",
         }
     }
 }

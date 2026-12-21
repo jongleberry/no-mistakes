@@ -29,11 +29,13 @@ fn vitest_setup_edges_are_lazy_and_connect_setup_dependencies_to_tests() {
                 matcher_warnings: Vec::new(),
                 vitest_concurrent: false,
                 vitest_setup: Vec::new(),
+        module_name_mapper: Vec::new(),
             },
         )
         .unwrap(),
         tests: Vec::new(),
         setups: vec![(setup.clone(), VitestSetupField::SetupFiles)],
+        module_name_mapper: Vec::new(),
     }]);
 
     assert!(!graph.vitest_setup_edges_materialized());
@@ -245,6 +247,7 @@ fn runner_project(
         matcher_warnings: Vec::new(),
         vitest_concurrent: false,
         vitest_setup: Vec::new(),
+        module_name_mapper: Vec::new(),
     };
     VitestSetupProject {
         runner,
@@ -254,6 +257,7 @@ fn runner_project(
             .unwrap(),
         tests: Vec::new(),
         setups: vec![(setup.to_path_buf(), VitestSetupField::SetupFiles)],
+        module_name_mapper: Vec::new(),
     }
 }
 

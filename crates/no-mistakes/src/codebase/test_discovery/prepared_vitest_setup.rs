@@ -21,6 +21,12 @@ impl PreparedTestProjects {
                             crate::integration_tests::types::VitestSetupField::GlobalSetup => {
                                 crate::codebase::dependencies::graph::VitestSetupField::GlobalSetup
                             }
+                            crate::integration_tests::types::VitestSetupField::GlobalTeardown => {
+                                crate::codebase::dependencies::graph::VitestSetupField::GlobalTeardown
+                            }
+                            crate::integration_tests::types::VitestSetupField::SetupFilesAfterEnv => {
+                                crate::codebase::dependencies::graph::VitestSetupField::SetupFilesAfterEnv
+                            }
                         };
                         setup
                             .resolved_path

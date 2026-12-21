@@ -1,11 +1,32 @@
 use super::mapper::slash_path;
 use crate::codebase::dependencies::VITEST_JEST_TEST_GLOBS;
+use crate::codebase::playwright_facts::test_patterns::PatternWarning;
 use crate::codebase::test_discovery::literal_path_glob;
 use crate::codebase::ts_source::relative_slash_path;
 use crate::fx::PathSet;
 use crate::integration_tests::project_config::{build_globset, prefix_globs};
 use anyhow::Result;
-use regex::Regex;
+use regress::Regex;
+
+pub(super) struct JestPatterns {
+    pub path: PathBuf,
+    pub warnings: Vec<PatternWarning>,
+}
+
+impl JestPatterns {
+    pub fn compile(&mut self, property: &str, pattern: &str, expanded: &str) -> Option<Regex> {
+        Regex::new(expanded)
+            .map_err(|_| {
+                self.warnings.push(PatternWarning {
+                    path: self.path.clone(),
+                    line: 1,
+                    property: property.into(),
+                    expression: pattern.into(),
+                })
+            })
+            .ok()
+    }
+}
 use std::path::{Path, PathBuf};
 
 pub(super) fn build_include_globs(
@@ -15,6 +36,7 @@ pub(super) fn build_include_globs(
     test_match: Option<&[String]>,
     test_regex: Option<&[String]>,
     visible_files: Option<&PathSet>,
+    compiler: &mut JestPatterns,
 ) -> Result<Vec<String>> {
     let configured = test_match.is_some() || test_regex.is_some();
     let mut include = Vec::new();
@@ -34,6 +56,7 @@ pub(super) fn build_include_globs(
             effective_roots,
             patterns,
             visible_files,
+            compiler,
         )?);
     }
     if include.is_empty() && !configured {
@@ -83,17 +106,15 @@ fn regex_matched_files(
     effective_roots: &[PathBuf],
     patterns: &[String],
     visible_files: Option<&PathSet>,
+    compiler: &mut JestPatterns,
 ) -> Result<Vec<String>> {
     if patterns.is_empty() {
         return Ok(Vec::new());
     }
     let regexes = patterns
         .iter()
-        .map(|pattern| {
-            Regex::new(pattern)
-                .map_err(|error| anyhow::anyhow!("invalid Jest testRegex `{pattern}`: {error}"))
-        })
-        .collect::<Result<Vec<_>>>()?;
+        .filter_map(|pattern| compiler.compile("testRegex", pattern, pattern))
+        .collect::<Vec<_>>();
     let Some(visible_files) = visible_files else {
         return Ok(Vec::new());
     };
@@ -102,7 +123,7 @@ fn regex_matched_files(
         .filter(|path| effective_roots.iter().any(|dir| path.starts_with(dir)))
         .filter(|path| {
             let full = slash_path(path);
-            regexes.iter().any(|regex| regex.is_match(&full))
+            regexes.iter().any(|regex| regex.find(&full).is_some())
         })
         .map(|path| literal_path_glob(&relative_slash_path(root, path)))
         .collect::<Vec<_>>();
@@ -118,17 +139,19 @@ pub(super) fn build_exclude_globs(
     include: &[String],
     ignore_patterns: &[String],
     visible_files: Option<&PathSet>,
+    compiler: &mut JestPatterns,
 ) -> Result<Vec<String>> {
     let escaped_root_dir = regex::escape(&slash_path(effective_root_dir));
     let regexes = ignore_patterns
         .iter()
-        .map(|pattern| {
-            let expanded = pattern.replace("<rootDir>", &escaped_root_dir);
-            Regex::new(&expanded).map_err(|error| {
-                anyhow::anyhow!("invalid Jest testPathIgnorePatterns `{pattern}`: {error}")
-            })
+        .filter_map(|pattern| {
+            compiler.compile(
+                "testPathIgnorePatterns",
+                pattern,
+                &pattern.replace("<rootDir>", &escaped_root_dir),
+            )
         })
-        .collect::<Result<Vec<_>>>()?;
+        .collect::<Vec<_>>();
     let Some(visible_files) = visible_files else {
         return Ok(Vec::new());
     };
@@ -148,7 +171,7 @@ pub(super) fn build_exclude_globs(
             let full = slash_path(path);
             regexes
                 .iter()
-                .any(|regex| regex.is_match(&full))
+                .any(|regex| regex.find(&full).is_some())
                 .then(|| literal_path_glob(&rel))
         })
         .collect::<Vec<_>>();

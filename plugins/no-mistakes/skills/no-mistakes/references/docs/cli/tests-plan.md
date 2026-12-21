@@ -660,7 +660,11 @@ resolves `projects` (inline objects, config/directory paths, and globs),
 full-path regexes), `setupFiles`, `setupFilesAfterEnv`, `globalSetup`,
 `globalTeardown`, `moduleNameMapper`, and `testTimeout`, scoping setup edges and
 module aliases to each project and emitting `--selectProjects` for named
-projects. Empty `configs: []` disables Jest discovery; there is no default-on
+projects. Jest regexes support lookaround. If a pattern cannot compile, the
+planner skips that pattern and reports `jest-invalid-pattern` with its option
+and config file. Check these warnings for incomplete selection. Setup edges
+and warnings retain the declaring Jest option.
+Empty `configs: []` disables Jest discovery; there is no default-on
 `jest.config.*` scan. Jest plans do not copy Vitest `setupFiles` / `globalSetup`
 edges.
 Vitest `setupFiles` and `globalSetup` are included in the test dependency

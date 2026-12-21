@@ -3,6 +3,8 @@ impl VitestSetupField {
         match self {
             Self::SetupFiles => "setupFiles",
             Self::GlobalSetup => "globalSetup",
+            Self::SetupFilesAfterEnv => "setupFilesAfterEnv",
+            Self::GlobalTeardown => "globalTeardown",
         }
     }
 }

@@ -125,13 +125,24 @@ fn apply_property(
                 bindings,
                 source,
                 path,
-                VitestSetupField::SetupFiles,
+                if key == "setupFilesAfterEnv" {
+                    VitestSetupField::SetupFilesAfterEnv
+                } else {
+                    VitestSetupField::SetupFiles
+                },
             ));
         }
         "globalSetup" | "globalTeardown" => {
-            if let Some(dep) =
-                extract_single_setup(value, source, path, VitestSetupField::GlobalSetup)
-            {
+            if let Some(dep) = extract_single_setup(
+                value,
+                source,
+                path,
+                if key == "globalTeardown" {
+                    VitestSetupField::GlobalTeardown
+                } else {
+                    VitestSetupField::GlobalSetup
+                },
+            ) {
                 options.global_setup.push(dep);
             }
         }

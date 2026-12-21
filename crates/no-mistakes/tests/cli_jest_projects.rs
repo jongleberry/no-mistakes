@@ -164,7 +164,8 @@ fn jest_dynamic_setup_warns_and_falls_back_to_owning_project_only() {
         .as_array()
         .unwrap()
         .iter()
-        .any(|warning| warning["type"] == "jest-setup-dynamic"));
+        .any(|warning| warning["type"] == "jest-setup-dynamic"
+            && warning["message"].as_str().unwrap().contains("setupFilesAfterEnv")));
     assert_eq!(
         selected_files(&plan),
         ["packages/dynamic/src/dynamic.test.ts"]
@@ -264,4 +265,26 @@ fn jest_config_file_glob_owns_setup_changes() {
         plan["selected_tests"][0]["targets"][0]["runner_args"][3],
         "app"
     );
+}
+
+#[test]
+fn jest_lookaround_preserves_valid_matches_and_setup_edge_fields() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/jest-lookaround");
+    let root = root.to_str().unwrap();
+    let plan = run_cli(&[
+        "test", "plan", "jest", "--root", root, "--changed-file", "after.js", "--json",
+    ]);
+    let impact = run_cli(&["tests", "impact", "down.js", "--root", root, "--json"]);
+    assert_eq!(selected_files(&plan), ["keep.test.js"]);
+    assert_eq!(selected_files(&impact), ["keep.test.js"]);
+    assert_eq!(plan["warnings"], impact["warnings"]);
+    let report = serde_json::json!({
+        "after": plan["selected_tests"][0]["reasons"],
+        "teardown": impact["selected_tests"][0]["reasons"],
+        "warnings": plan["warnings"],
+    });
+    insta::with_settings!({prepend_module_to_snapshot => false, omit_expression => true}, {
+        insta::assert_snapshot!("jest_lookaround", serde_json::to_string_pretty(&report).unwrap());
+    });
 }

@@ -71,6 +71,10 @@ pub(super) fn materialize_project(
         scope
     };
 
+    let mut compiler = super::matchers::JestPatterns {
+        path: ctx.root.join(ctx.raw_config),
+        warnings: Vec::new(),
+    };
     let include = build_include_globs(
         ctx.root,
         &effective_root_dir,
@@ -78,6 +82,7 @@ pub(super) fn materialize_project(
         options.test_match.as_deref(),
         options.test_regex.as_deref(),
         ctx.visible_files,
+        &mut compiler,
     )?;
     let ignore_patterns = options.test_path_ignore_patterns.unwrap_or_else(|| {
         DEFAULT_IGNORE_PATTERNS
@@ -92,11 +97,17 @@ pub(super) fn materialize_project(
         &include,
         &ignore_patterns,
         ctx.visible_files,
+        &mut compiler,
     )?;
 
     let module_name_mapper = options
         .module_name_mapper
         .into_iter()
+        .filter(|(pattern, _)| {
+            compiler
+                .compile("moduleNameMapper", pattern, pattern)
+                .is_some()
+        })
         .map(|(pattern, replacements)| ModuleNameMapping {
             pattern,
             replacements: replacements
@@ -132,7 +143,7 @@ pub(super) fn materialize_project(
         exclude,
         directory_fallback: None,
         declared_deadlines: options.deadlines,
-        matcher_warnings: Vec::new(),
+        matcher_warnings: compiler.warnings,
         vitest_concurrent: false,
         vitest_setup: setups,
         module_name_mapper,

@@ -3,7 +3,7 @@ use crate::codebase::workspaces::IndexedWorkspaceMap;
 use crate::integration_tests::types::ModuleNameMapping;
 use anyhow::Result;
 use no_mistakes_ts_facts::extract::ImportKind;
-use regex::{Captures, Regex};
+use regress::{Match, Regex};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
@@ -49,9 +49,9 @@ pub(crate) fn apply_compiled_mapper(
 ) -> Vec<String> {
     let mut mapped = Vec::new();
     for entry in entries {
-        if let Some(captures) = entry.regex.captures(specifier) {
+        if let Some(captures) = entry.regex.find(specifier) {
             for template in &entry.replacements {
-                mapped.push(replace_js_captures(template, &captures));
+                mapped.push(replace_js_captures(template, specifier, &captures));
             }
             break;
         }
@@ -59,7 +59,7 @@ pub(crate) fn apply_compiled_mapper(
     mapped
 }
 
-fn replace_js_captures(template: &str, captures: &Captures<'_>) -> String {
+fn replace_js_captures(template: &str, specifier: &str, captures: &Match) -> String {
     let bytes = template.as_bytes();
     let mut out = String::with_capacity(template.len());
     let mut index = 0;
@@ -78,8 +78,8 @@ fn replace_js_captures(template: &str, captures: &Captures<'_>) -> String {
                         end += 1;
                     }
                     if let Ok(group) = template[start..end].parse::<usize>() {
-                        if let Some(matched) = captures.get(group) {
-                            out.push_str(matched.as_str());
+                        if let Some(matched) = captures.group(group) {
+                            out.push_str(&specifier[matched]);
                         }
                     }
                     index = end;

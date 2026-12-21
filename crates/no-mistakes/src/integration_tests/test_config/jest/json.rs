@@ -79,26 +79,26 @@ fn parse_json_setups(
     path: &Path,
     options: &mut JestRawOptions,
 ) -> Result<()> {
-    for field_name in ["setupFiles", "setupFilesAfterEnv"] {
-        if let Some(setups) = object.get(field_name) {
-            for specifier in json_string_array(setups, field_name)? {
-                options.setup_files.push(literal_setup(
-                    VitestSetupField::SetupFiles,
-                    specifier,
-                    path,
-                    1,
-                ));
+    for field in [
+        VitestSetupField::SetupFiles,
+        VitestSetupField::SetupFilesAfterEnv,
+    ] {
+        if let Some(setups) = object.get(field.as_str()) {
+            for specifier in json_string_array(setups, field.as_str())? {
+                options
+                    .setup_files
+                    .push(literal_setup(field, specifier, path, 1));
             }
         }
     }
-    for field_name in ["globalSetup", "globalTeardown"] {
-        if let Some(specifier) = object.get(field_name).and_then(Value::as_str) {
-            options.global_setup.push(literal_setup(
-                VitestSetupField::GlobalSetup,
-                specifier.to_string(),
-                path,
-                1,
-            ));
+    for field in [
+        VitestSetupField::GlobalSetup,
+        VitestSetupField::GlobalTeardown,
+    ] {
+        if let Some(specifier) = object.get(field.as_str()).and_then(Value::as_str) {
+            options
+                .global_setup
+                .push(literal_setup(field, specifier.to_string(), path, 1));
         }
     }
     Ok(())

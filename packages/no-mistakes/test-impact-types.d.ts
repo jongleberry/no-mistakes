@@ -27,7 +27,7 @@ export interface ResourceImpactEdgeDetail {
 
 export interface VitestSetupImpactEdgeDetail {
   type: "vitest-setup";
-  field: "setupFiles" | "globalSetup";
+  field: "setupFiles" | "setupFilesAfterEnv" | "globalSetup" | "globalTeardown";
 }
 
 export interface ResourceCallSite {

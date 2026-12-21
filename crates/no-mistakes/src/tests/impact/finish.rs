@@ -90,5 +90,6 @@ pub(super) fn finish(
         &impact_graph.unresolved_vitest_projects,
         &mut plan,
     );
+    crate::tests::unresolved_config::jest::append(root, &impact_graph.jest_projects, &mut plan);
     plan
 }

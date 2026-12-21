@@ -149,7 +149,7 @@ fn missing_visible_files_skips_test_regex_matches() {
 }
 
 #[test]
-fn invalid_test_regex_is_an_error() {
+fn invalid_test_regex_warns() {
     let root = Path::new("/repo");
     let files = crate::fx::PathSet::default();
     let error = config_project(
@@ -159,8 +159,8 @@ fn invalid_test_regex_is_an_error() {
         r#"module.exports = { testRegex: "(" };"#,
         Some(&files),
     )
-    .unwrap_err();
-    assert!(error.to_string().contains("invalid Jest testRegex"));
+    .unwrap();
+    assert_eq!(error.matcher_warnings[0].property, "testRegex");
 }
 
 #[test]
@@ -223,7 +223,7 @@ fn test_path_ignore_patterns_apply_as_full_path_regexes() {
 }
 
 #[test]
-fn invalid_test_path_ignore_pattern_is_an_error() {
+fn invalid_test_path_ignore_pattern_warns() {
     let root = Path::new("/repo");
     let files = crate::fx::PathSet::default();
     let error = config_project(
@@ -233,10 +233,8 @@ fn invalid_test_path_ignore_pattern_is_an_error() {
         r#"module.exports = { testPathIgnorePatterns: ["("] };"#,
         Some(&files),
     )
-    .unwrap_err();
-    assert!(error
-        .to_string()
-        .contains("invalid Jest testPathIgnorePatterns"));
+    .unwrap();
+    assert_eq!(error.matcher_warnings[0].property, "testPathIgnorePatterns");
 }
 
 #[test]
@@ -319,7 +317,7 @@ fn package_json_jest_field_is_parsed() {
 }
 
 #[test]
-fn module_name_mapper_resolves_captures_and_rejects_invalid_regex() {
+fn module_name_mapper_resolves_captures_and_warns_on_invalid_regex() {
     let parsed = project(
         r#"module.exports = {
             setupFilesAfterEnv: ["@setup/init"],
@@ -343,8 +341,8 @@ fn module_name_mapper_resolves_captures_and_rejects_invalid_regex() {
         r#"module.exports = { moduleNameMapper: { "(": "<rootDir>/x.ts" } };"#,
         Some(&files),
     )
-    .unwrap_err();
-    assert!(err.to_string().contains("invalid Jest moduleNameMapper"));
+    .unwrap();
+    assert_eq!(err.matcher_warnings[0].property, "moduleNameMapper");
 }
 
 #[test]

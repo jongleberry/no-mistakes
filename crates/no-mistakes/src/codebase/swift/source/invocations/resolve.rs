@@ -1,5 +1,5 @@
 use super::resolve_helpers::{
-    repo_target, visible_swift_targets, SwiftDeclIndex, SwiftTypeIndex, TargetPair,
+    repo_target, visible_swift_targets, SwiftDeclIndex, SwiftLookup, SwiftTypeIndex,
 };
 use super::types::{SwiftLocalBinding, SwiftTypeAlias};
 use crate::codebase::analysis_session::PathInterner;
@@ -105,11 +105,7 @@ pub(super) struct FileResolveCtx<'a> {
 }
 
 impl FileResolveCtx<'_> {
-    pub(super) fn lookup_visible_decl(
-        &self,
-        scope: &str,
-        kind: InvocationKind,
-    ) -> Option<TargetPair> {
+    pub(super) fn lookup_visible_decl(&self, scope: &str, kind: InvocationKind) -> SwiftLookup {
         let mut matches = Vec::new();
         for target in self.visible_targets {
             if let Some(cands) = self
@@ -128,23 +124,24 @@ impl FileResolveCtx<'_> {
                 }
             }
         }
-        if let [(target_file, target_name, s)] = matches.as_slice() {
-            return Some(repo_target(
+        match matches.as_slice() {
+            [] => SwiftLookup::NotFound,
+            [(target_file, target_name, s)] => SwiftLookup::Found(repo_target(
                 &self.file.path,
                 target_file,
                 *target_name,
                 s,
                 kind,
-            ));
+            )),
+            _ => SwiftLookup::Ambiguous,
         }
-        None
     }
 
-    pub(super) fn lookup_visible_type(&self, ty: &str) -> Option<TargetPair> {
-        if let Some(found) =
-            self.lookup_visible_decl(&format!("{ty}.init"), InvocationKind::Construct)
-        {
-            return Some(found);
+    pub(super) fn lookup_visible_type(&self, ty: &str) -> SwiftLookup {
+        match self.lookup_visible_decl(&format!("{ty}.init"), InvocationKind::Construct) {
+            SwiftLookup::Found(found) => return SwiftLookup::Found(found),
+            SwiftLookup::Ambiguous => return SwiftLookup::Ambiguous,
+            SwiftLookup::NotFound => {}
         }
         let mut matches = Vec::new();
         for target in self.visible_targets {
@@ -157,16 +154,24 @@ impl FileResolveCtx<'_> {
                 }
             }
         }
-        if let [(target_file, target_name)] = matches.as_slice() {
-            return Some(repo_target(
+        if self.file.target.is_none() {
+            if let Some(files) = self.types_by_target.get(&(None, ty.to_string())) {
+                for f in files {
+                    matches.push((f, None));
+                }
+            }
+        }
+        match matches.as_slice() {
+            [] => SwiftLookup::NotFound,
+            [(target_file, target_name)] => SwiftLookup::Found(repo_target(
                 &self.file.path,
                 target_file,
                 *target_name,
                 ty,
                 InvocationKind::Construct,
-            ));
+            )),
+            _ => SwiftLookup::Ambiguous,
         }
-        None
     }
 
     pub(super) fn is_module_name(&self, name: &str) -> bool {

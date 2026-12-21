@@ -83,9 +83,11 @@ pub(crate) fn collect_rust_invocations(
             }
         }
     }
-    let (child_mod_files, parent_mod_files) = resolve_helpers::build_mod_links(&files);
-    let (crate_roots, file_crate) =
-        resolve_targets::index_crates(&package_roots, &files, &parent_mod_files, sources);
+    let (crate_roots, target_roots) =
+        resolve_targets::discover_target_roots(&package_roots, &files, sources);
+    let (child_mod_files, parent_mod_files) =
+        resolve_helpers::build_mod_links(&files, &target_roots);
+    let file_crate = resolve_targets::map_file_crates(&files, &target_roots, &parent_mod_files);
     let index = resolve::RustCallIndex::new(
         &files,
         file_crate,

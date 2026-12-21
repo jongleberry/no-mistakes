@@ -79,11 +79,18 @@ pub(crate) struct RustInvocation {
     pub in_error_node: bool,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct RustExternalMod {
+    pub mod_path: Vec<String>,
+    pub name: String,
+    pub explicit_path: Option<String>,
+}
+
 #[derive(Debug, Clone, Default)]
 pub(crate) struct RustFileInvocations {
     pub decls: Vec<RustCallableDecl>,
     pub types: Vec<(Vec<String>, String)>,
-    pub external_mods: Vec<(Vec<String>, String)>,
+    pub external_mods: Vec<RustExternalMod>,
     pub inline_mods: Vec<(Vec<String>, String)>,
     pub uses: Vec<RustUseBinding>,
     pub block_parents: Vec<Option<usize>>,

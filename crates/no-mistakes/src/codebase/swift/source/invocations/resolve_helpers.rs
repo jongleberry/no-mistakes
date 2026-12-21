@@ -9,6 +9,12 @@ pub(super) type TargetPair = (
     Option<(PathBuf, String)>,
     InvocationKind,
 );
+pub(super) enum SwiftLookup {
+    Found(TargetPair),
+    Ambiguous,
+    NotFound,
+}
+
 pub(super) type SwiftDeclIndex =
     crate::fx::FxHashMap<(Option<String>, String), Vec<(PathBuf, String)>>;
 pub(super) type SwiftTypeIndex = crate::fx::FxHashMap<(Option<String>, String), Vec<PathBuf>>;
@@ -126,39 +132,42 @@ impl super::resolve::FileResolveCtx<'_> {
                 .decls_by_target
                 .get(&(Some(module.to_string()), symbol.to_string()))
             {
-                if let [(target_file, scope)] = candidates.as_slice() {
-                    return repo_target(&self.file.path, target_file, Some(module), scope, kind);
-                }
-            }
-            if kind == InvocationKind::Construct {
-                if let Some(candidates) = self
-                    .decls_by_target
-                    .get(&(Some(module.to_string()), format!("{symbol}.init")))
-                {
-                    if let [(target_file, scope)] = candidates.as_slice() {
-                        return repo_target(
-                            &self.file.path,
-                            target_file,
-                            Some(module),
-                            scope,
-                            kind,
-                        );
+                return match candidates.as_slice() {
+                    [(target_file, scope)] => {
+                        repo_target(&self.file.path, target_file, Some(module), scope, kind)
                     }
-                }
+                    _ => (ResolvedCallTarget::Unknown, None, kind),
+                };
+            }
+            if let Some(candidates) = self
+                .decls_by_target
+                .get(&(Some(module.to_string()), format!("{symbol}.init")))
+            {
+                return match candidates.as_slice() {
+                    [(target_file, scope)] => repo_target(
+                        &self.file.path,
+                        target_file,
+                        Some(module),
+                        scope,
+                        InvocationKind::Construct,
+                    ),
+                    _ => (ResolvedCallTarget::Unknown, None, InvocationKind::Construct),
+                };
             }
             if let Some(files) = self
                 .types_by_target
                 .get(&(Some(module.to_string()), symbol.to_string()))
             {
-                if let [target_file] = files.as_slice() {
-                    return repo_target(
+                return match files.as_slice() {
+                    [target_file] => repo_target(
                         &self.file.path,
                         target_file,
                         Some(module),
                         symbol,
                         InvocationKind::Construct,
-                    );
-                }
+                    ),
+                    _ => (ResolvedCallTarget::Unknown, None, kind),
+                };
             }
         }
         if self.file.imports.iter().any(|imp| imp == module)

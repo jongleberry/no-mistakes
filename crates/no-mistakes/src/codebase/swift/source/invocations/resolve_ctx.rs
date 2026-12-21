@@ -1,6 +1,6 @@
 use super::resolve::FileResolveCtx;
 use super::resolve_helpers::{
-    expand_typealias, lookup_local, lookup_member_local, repo_target, TargetPair,
+    expand_typealias, lookup_local, lookup_member_local, repo_target, SwiftLookup, TargetPair,
 };
 use super::types::{SwiftCallKind, SwiftInvocation, SwiftLocalKind};
 use crate::codebase::dependencies::extract::InvocationKind;
@@ -49,26 +49,50 @@ impl FileResolveCtx<'_> {
             if self.is_module_name(mod_or_ty) {
                 return self.resolve_qualified(mod_or_ty, sym, InvocationKind::Construct);
             }
-            if let Some(found) = self.lookup_visible_type(&expanded) {
-                return found;
-            }
-            return (ResolvedCallTarget::Unknown, None, InvocationKind::Construct);
+            return match self.lookup_visible_type(&expanded) {
+                SwiftLookup::Found(found) => found,
+                SwiftLookup::Ambiguous | SwiftLookup::NotFound => {
+                    (ResolvedCallTarget::Unknown, None, InvocationKind::Construct)
+                }
+            };
         }
         if let Some(owner) = &inv.owner_type {
-            if let Some(found) =
-                self.lookup_visible_decl(&format!("{owner}.{expanded}"), InvocationKind::Call)
-            {
-                return found;
+            match self.lookup_visible_decl(&format!("{owner}.{expanded}"), InvocationKind::Call) {
+                SwiftLookup::Found(found) => return found,
+                SwiftLookup::Ambiguous => {
+                    return (ResolvedCallTarget::Unknown, None, InvocationKind::Call);
+                }
+                SwiftLookup::NotFound => {}
             }
         }
-        if let Some(found) = self.lookup_visible_decl(&expanded, InvocationKind::Call) {
-            return found;
+        let mut scoped: Vec<(&str, &str)> = invs
+            .scoped_imports
+            .iter()
+            .filter(|s| s.symbol == expanded)
+            .map(|s| (s.module.as_str(), s.symbol.as_str()))
+            .collect();
+        scoped.sort();
+        scoped.dedup();
+        match scoped.as_slice() {
+            [(module, symbol)] => {
+                return self.resolve_qualified(module, symbol, InvocationKind::Call);
+            }
+            [] => {}
+            _ => return (ResolvedCallTarget::Unknown, None, InvocationKind::Call),
         }
-        if let Some(found) = self.lookup_visible_type(&expanded) {
-            return found;
+        match self.lookup_visible_decl(&expanded, InvocationKind::Call) {
+            SwiftLookup::Found(found) => return found,
+            SwiftLookup::Ambiguous => {
+                return (ResolvedCallTarget::Unknown, None, InvocationKind::Call);
+            }
+            SwiftLookup::NotFound => {}
         }
-        if let Some(si) = invs.scoped_imports.iter().find(|s| s.symbol == expanded) {
-            return self.resolve_qualified(&si.module, &si.symbol, InvocationKind::Call);
+        match self.lookup_visible_type(&expanded) {
+            SwiftLookup::Found(found) => return found,
+            SwiftLookup::Ambiguous => {
+                return (ResolvedCallTarget::Unknown, None, InvocationKind::Construct);
+            }
+            SwiftLookup::NotFound => {}
         }
         (ResolvedCallTarget::Unknown, None, InvocationKind::Call)
     }
@@ -150,11 +174,13 @@ impl FileResolveCtx<'_> {
         if self.is_module_name(&owner) {
             return self.resolve_qualified(&owner, member, kind);
         }
-        if let Some(found) = self.lookup_visible_decl(&format!("{owner}.{member}"), kind) {
-            return found;
+        match self.lookup_visible_decl(&format!("{owner}.{member}"), kind) {
+            SwiftLookup::Found(found) => return found,
+            SwiftLookup::Ambiguous => return (ResolvedCallTarget::Unknown, None, kind),
+            SwiftLookup::NotFound => {}
         }
         if member == "init" {
-            if let Some(found) = self.lookup_visible_type(&owner) {
+            if let SwiftLookup::Found(found) = self.lookup_visible_type(&owner) {
                 return found;
             }
         }

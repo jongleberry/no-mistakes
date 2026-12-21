@@ -33,3 +33,52 @@ pub(super) fn rust_node_scope(node: Node<'_>, source: &str) -> (Option<String>, 
     parts.reverse();
     (Some(parts.join("::")), !inside_body)
 }
+
+pub(super) fn extract_mod_path_attr(node: Node<'_>, source: &str) -> Option<String> {
+    let mut prev = node.prev_named_sibling();
+    while let Some(sib) = prev {
+        match sib.kind() {
+            "line_comment" | "block_comment" => prev = sib.prev_named_sibling(),
+            "attribute_item" => {
+                if let Some(path) = parse_path_attribute(sib, source) {
+                    return Some(path);
+                }
+                prev = sib.prev_named_sibling();
+            }
+            _ => break,
+        }
+    }
+    None
+}
+
+fn parse_path_attribute(attr_item: Node<'_>, source: &str) -> Option<String> {
+    let attr = attr_item
+        .named_children(&mut attr_item.walk())
+        .find(|c| c.kind() == "attribute")?;
+    let name = attr.named_child(0)?;
+    if source[name.byte_range()].trim() != "path" {
+        return None;
+    }
+    let val = attr
+        .child_by_field_name("value")
+        .or_else(|| attr.named_child(1))?;
+    let raw = source[val.byte_range()].trim();
+    raw.strip_prefix('"')
+        .and_then(|s| s.strip_suffix('"'))
+        .map(str::to_string)
+}
+
+pub(super) fn whole_value_pattern_ident(mut node: Node<'_>, source: &str) -> Option<String> {
+    loop {
+        match node.kind() {
+            "identifier" => {
+                let name = clean_ident(&source[node.byte_range()]);
+                return (!name.is_empty() && name != "_").then_some(name);
+            }
+            "mut_pattern" | "ref_pattern" => {
+                node = node.named_child(0)?;
+            }
+            _ => return None,
+        }
+    }
+}

@@ -16,7 +16,7 @@ use std::path::{Path, PathBuf};
 pub(super) struct RustCallIndex<'a> {
     pub files: &'a FxHashMap<PathBuf, RustFileInvocations>,
     pub file_crate: FxHashMap<PathBuf, (String, PathBuf)>,
-    pub crate_roots: FxHashMap<String, PathBuf>,
+    pub crate_roots: FxHashMap<String, Option<PathBuf>>,
     pub child_mod_files: FxHashMap<(PathBuf, Vec<String>, String), PathBuf>,
     pub parent_mod_files: ParentModMap,
     pub locals_by_file: FxHashMap<&'a Path, ScopedBindingIndex<'a, RustLocalBinding>>,
@@ -29,7 +29,7 @@ impl<'a> RustCallIndex<'a> {
     pub(super) fn new(
         files: &'a FxHashMap<PathBuf, RustFileInvocations>,
         file_crate: FxHashMap<PathBuf, (String, PathBuf)>,
-        crate_roots: FxHashMap<String, PathBuf>,
+        crate_roots: FxHashMap<String, Option<PathBuf>>,
         child_mod_files: FxHashMap<(PathBuf, Vec<String>, String), PathBuf>,
         parent_mod_files: ParentModMap,
     ) -> Self {

@@ -1,31 +1,51 @@
 use super::parse::WalkCtx;
 use super::parse_helpers::{clean_ident, extract_type_name};
-use super::parse_patterns::{collect_pattern_names, push_swift_local};
+use super::parse_patterns::{collect_pattern_names, push_swift_local, record_pattern_bindings};
 use super::types::{SwiftLocalBinding, SwiftLocalKind};
 use tree_sitter::Node;
 
 impl WalkCtx<'_> {
     pub(super) fn walk_while_statement(&mut self, node: Node<'_>) {
+        self.walk_condition_stmt(node, false);
+    }
+
+    pub(super) fn walk_for_statement(&mut self, node: Node<'_>) {
+        if let Some(coll) = node.child_by_field_name("collection") {
+            self.walk(coll);
+        }
         let prev = self.push_block();
-        let mut pending: Vec<String> = Vec::new();
+        if let Some(item) = node.child_by_field_name("item") {
+            record_pattern_bindings(
+                item,
+                self.source,
+                self.block_id,
+                node.start_byte(),
+                &mut self.out.locals,
+            );
+        }
         let mut cursor = node.walk();
-        for (idx, child) in node.children(&mut cursor).enumerate() {
-            if !child.is_named() {
-                continue;
-            }
-            let field = node.field_name_for_child(idx as u32);
-            if field == Some("bound_identifier") || child.kind() == "pattern" {
-                collect_pattern_names(child, self.source, &mut pending);
-            } else if child.kind() == "statements" {
-                for name in pending.drain(..) {
-                    push_swift_local(
-                        name,
-                        self.block_id,
-                        child.start_byte(),
-                        &mut self.out.locals,
-                    );
-                }
+        for child in node.named_children(&mut cursor) {
+            if node.child_by_field_name("collection") != Some(child)
+                && node.child_by_field_name("item") != Some(child)
+            {
                 self.walk(child);
+            }
+        }
+        self.block_id = prev;
+    }
+
+    pub(super) fn walk_switch_entry(&mut self, node: Node<'_>) {
+        let prev = self.push_block();
+        let mut cursor = node.walk();
+        for child in node.named_children(&mut cursor) {
+            if child.kind() == "switch_pattern" {
+                record_pattern_bindings(
+                    child,
+                    self.source,
+                    self.block_id,
+                    child.start_byte(),
+                    &mut self.out.locals,
+                );
             } else {
                 self.walk(child);
             }

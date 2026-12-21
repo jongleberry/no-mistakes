@@ -73,48 +73,61 @@ pub(super) fn split_external_target(fq: &str) -> TargetPair {
 }
 
 impl super::resolve::FileResolveCtx<'_> {
-    pub(super) fn expand_alias(&self, call_ns: Option<&str>, name: &str) -> String {
+    pub(super) fn expand_alias(&self, call_ns: Option<&str>, name: &str) -> Option<String> {
         let (head, rest) = name
             .split_once('.')
             .map_or((name, None), |(h, r)| (h, Some(r)));
-        let best = self
-            .file
-            .invocations
-            .using_aliases
-            .iter()
-            .filter(|a| {
-                a.alias == head
-                    && namespace_visible(a.enclosing_namespace.as_deref(), a.is_global, call_ns)
-            })
-            .max_by_key(|a| {
-                (
-                    usize::from(!a.is_global),
-                    a.enclosing_namespace.as_ref().map_or(0, String::len),
-                )
-            });
-        if let Some(alias) = best {
-            return rest.map_or_else(
-                || alias.target.clone(),
-                |tail| format!("{}.{tail}", alias.target),
+        let mut best_key: Option<(usize, usize)> = None;
+        let mut best_targets: Vec<&str> = Vec::new();
+        for a in self.file.invocations.using_aliases.iter().filter(|a| {
+            a.alias == head
+                && namespace_visible(a.enclosing_namespace.as_deref(), a.is_global, call_ns)
+        }) {
+            let key = (
+                usize::from(!a.is_global),
+                a.enclosing_namespace.as_ref().map_or(0, String::len),
             );
+            match best_key {
+                None => {
+                    best_key = Some(key);
+                    best_targets.push(a.target.as_str());
+                }
+                Some(k) if key > k => {
+                    best_key = Some(key);
+                    best_targets.clear();
+                    best_targets.push(a.target.as_str());
+                }
+                Some(k) if key == k => {
+                    if !best_targets.contains(&a.target.as_str()) {
+                        best_targets.push(a.target.as_str());
+                    }
+                }
+                _ => {}
+            }
         }
-        name.to_string()
+        match best_targets.as_slice() {
+            [] => Some(name.to_string()),
+            [only] => {
+                Some(rest.map_or_else(|| (*only).to_string(), |tail| format!("{only}.{tail}")))
+            }
+            _ => None,
+        }
     }
 
     pub(super) fn resolve_type_fq(
         &self,
         inv: &super::types::CSharpInvocation,
         raw: &str,
-    ) -> String {
+    ) -> Option<String> {
         let call_ns = inv.namespace.as_deref();
-        let expanded = self.expand_alias(call_ns, raw);
+        let expanded = self.expand_alias(call_ns, raw)?;
         if expanded.contains('.') {
-            return expanded;
+            return Some(expanded);
         }
         if let Some(ns) = &inv.namespace {
             let same_ns = format!("{ns}.{expanded}");
             if self.types_by_fq.contains_key(&same_ns) {
-                return same_ns;
+                return Some(same_ns);
             }
         }
         let visible_usings: Vec<&str> = self
@@ -137,12 +150,11 @@ impl super::resolve::FileResolveCtx<'_> {
             .collect();
         matches.sort();
         matches.dedup();
-        if let [only] = matches.as_slice() {
-            return only.clone();
+        match matches.as_slice() {
+            [only] => Some(only.clone()),
+            [] if visible_usings.len() == 1 => Some(format!("{}.{expanded}", visible_usings[0])),
+            [] => Some(expanded),
+            _ => None,
         }
-        if matches.is_empty() && visible_usings.len() == 1 {
-            return format!("{}.{expanded}", visible_usings[0]);
-        }
-        expanded
     }
 }

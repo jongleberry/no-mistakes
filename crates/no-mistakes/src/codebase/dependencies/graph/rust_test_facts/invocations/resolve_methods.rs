@@ -24,11 +24,17 @@ impl RustCallIndex<'_> {
                 else {
                     return (ResolvedCallTarget::Unknown, None);
                 };
-                let Some(decl) = self
+                let matching: Vec<_> = self
                     .files
                     .get(&decl_file)
-                    .and_then(|p| p.decls.iter().find(|d| d.canonical_scope == scope))
-                else {
+                    .map(|p| {
+                        p.decls
+                            .iter()
+                            .filter(|d| d.canonical_scope == scope)
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                let [decl] = matching.as_slice() else {
                     return (ResolvedCallTarget::Unknown, None);
                 };
                 let Some(ret_segs) = decl.return_type.as_deref() else {

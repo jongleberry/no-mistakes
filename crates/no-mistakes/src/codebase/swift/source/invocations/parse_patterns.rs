@@ -5,101 +5,76 @@ use tree_sitter::Node;
 
 impl WalkCtx<'_> {
     pub(super) fn walk_if_statement(&mut self, node: Node<'_>) {
+        self.walk_condition_stmt(node, false);
+    }
+
+    pub(super) fn walk_guard_statement(&mut self, node: Node<'_>) {
+        self.walk_condition_stmt(node, true);
+    }
+
+    pub(super) fn walk_condition_stmt(&mut self, node: Node<'_>, export_after: bool) {
+        let outer = self.block_id;
         let prev = self.push_block();
-        let mut in_else = false;
-        let mut pending_bindings: Vec<String> = Vec::new();
+        let (mut in_else, mut saw_eq) = (false, false);
+        let mut pending: Vec<String> = Vec::new();
+        let mut exported: Vec<String> = Vec::new();
         let mut cursor = node.walk();
         for (idx, child) in node.children(&mut cursor).enumerate() {
             if child.kind() == "else" {
-                self.block_id = prev;
+                self.block_id = outer;
                 in_else = true;
+                pending.clear();
+                saw_eq = false;
                 continue;
             }
             if !child.is_named() {
+                if !in_else && !pending.is_empty() {
+                    if child.kind() == "=" {
+                        saw_eq = true;
+                    } else if matches!(child.kind(), "," | "{") {
+                        flush_swift_locals(
+                            &mut pending,
+                            self.block_id,
+                            child.start_byte(),
+                            &mut self.out.locals,
+                        );
+                        saw_eq = false;
+                    }
+                }
                 continue;
             }
             let field = node.field_name_for_child(idx as u32);
             if !in_else && (field == Some("bound_identifier") || child.kind() == "pattern") {
-                collect_pattern_names(child, self.source, &mut pending_bindings);
-            } else if !in_else && child.kind() == "statements" {
-                for name in pending_bindings.drain(..) {
-                    push_swift_local(
-                        name,
-                        self.block_id,
-                        child.start_byte(),
-                        &mut self.out.locals,
-                    );
+                let before = pending.len();
+                collect_pattern_names(child, self.source, &mut pending);
+                if export_after {
+                    exported.extend_from_slice(&pending[before..]);
                 }
-                self.walk(child);
-            } else {
-                self.walk(child);
-            }
-        }
-        self.block_id = prev;
-    }
-
-    pub(super) fn walk_guard_statement(&mut self, node: Node<'_>) {
-        let outer = self.block_id;
-        let prev = self.push_block();
-        let mut bound_names: Vec<String> = Vec::new();
-        let mut cursor = node.walk();
-        for (idx, child) in node.children(&mut cursor).enumerate() {
-            if !child.is_named() {
-                continue;
-            }
-            let field = node.field_name_for_child(idx as u32);
-            if field == Some("bound_identifier") || child.kind() == "pattern" {
-                collect_pattern_names(child, self.source, &mut bound_names);
-            } else {
-                self.walk(child);
-            }
-        }
-        for name in bound_names {
-            push_swift_local(name, outer, node.end_byte(), &mut self.out.locals);
-        }
-        self.block_id = prev;
-    }
-
-    pub(super) fn walk_for_statement(&mut self, node: Node<'_>) {
-        if let Some(coll) = node.child_by_field_name("collection") {
-            self.walk(coll);
-        }
-        let prev = self.push_block();
-        if let Some(item) = node.child_by_field_name("item") {
-            record_pattern_bindings(
-                item,
-                self.source,
-                self.block_id,
-                node.start_byte(),
-                &mut self.out.locals,
-            );
-        }
-        let mut cursor = node.walk();
-        for child in node.named_children(&mut cursor) {
-            if node.child_by_field_name("collection") != Some(child)
-                && node.child_by_field_name("item") != Some(child)
-            {
-                self.walk(child);
-            }
-        }
-        self.block_id = prev;
-    }
-
-    pub(super) fn walk_switch_entry(&mut self, node: Node<'_>) {
-        let prev = self.push_block();
-        let mut cursor = node.walk();
-        for child in node.named_children(&mut cursor) {
-            if child.kind() == "switch_pattern" {
-                record_pattern_bindings(
-                    child,
-                    self.source,
+                saw_eq = false;
+            } else if !in_else && child.kind() == "statements" {
+                flush_swift_locals(
+                    &mut pending,
                     self.block_id,
                     child.start_byte(),
                     &mut self.out.locals,
                 );
+                saw_eq = false;
+                self.walk(child);
+            } else if !in_else && saw_eq && !pending.is_empty() {
+                self.walk(child);
+                flush_swift_locals(
+                    &mut pending,
+                    self.block_id,
+                    child.end_byte(),
+                    &mut self.out.locals,
+                );
+                saw_eq = false;
             } else {
                 self.walk(child);
             }
+        }
+        if export_after {
+            flush_swift_locals(&mut exported, outer, node.end_byte(), &mut self.out.locals);
         }
         self.block_id = prev;
     }
@@ -160,6 +135,17 @@ pub(super) fn collect_pattern_names(node: Node<'_>, source: &str, out: &mut Vec<
             }
             _ => {}
         }
+    }
+}
+
+pub(super) fn flush_swift_locals(
+    names: &mut Vec<String>,
+    block_id: usize,
+    declared_at: usize,
+    locals: &mut Vec<SwiftLocalBinding>,
+) {
+    for name in names.drain(..) {
+        push_swift_local(name, block_id, declared_at, locals);
     }
 }
 

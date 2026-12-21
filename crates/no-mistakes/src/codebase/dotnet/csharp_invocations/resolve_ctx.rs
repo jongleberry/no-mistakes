@@ -59,17 +59,32 @@ impl FileResolveCtx<'_> {
                 namespace_visible(su.enclosing_namespace.as_deref(), su.is_global, call_ns)
             })
             .collect();
+        let mut static_targets: Vec<String> = Vec::new();
         for su in &visible_statics {
-            let target_fq = format!("{}.{name}", self.expand_alias(call_ns, &su.target));
-            match self.lookup_repo_decl(&target_fq, inv.type_arity) {
-                RepoDeclLookup::Found(found) => return found,
+            let Some(expanded) = self.expand_alias(call_ns, &su.target) else {
+                return (ResolvedCallTarget::Unknown, None);
+            };
+            let target_fq = format!("{expanded}.{name}");
+            if !static_targets.contains(&target_fq) {
+                static_targets.push(target_fq);
+            }
+        }
+        let mut matched: Vec<TargetPair> = Vec::new();
+        for target_fq in &static_targets {
+            match self.lookup_repo_decl(target_fq, inv.type_arity) {
+                RepoDeclLookup::Found(found) => matched.push(found),
                 RepoDeclLookup::Ambiguous => return (ResolvedCallTarget::Unknown, None),
                 RepoDeclLookup::NotFound => {}
             }
         }
-        if let [only] = visible_statics.as_slice() {
-            let target_fq = format!("{}.{name}", self.expand_alias(call_ns, &only.target));
-            return split_external_target(&target_fq);
+        match matched.as_slice() {
+            [only] => return only.clone(),
+            [] => {
+                if let [only_fq] = static_targets.as_slice() {
+                    return split_external_target(only_fq);
+                }
+            }
+            _ => return (ResolvedCallTarget::Unknown, None),
         }
         (ResolvedCallTarget::Unknown, None)
     }
@@ -106,13 +121,13 @@ impl FileResolveCtx<'_> {
                     CSharpLocalKind::LocalFn { .. } => None,
                 }
             } else {
-                Some(self.expand_alias(call_ns, ident))
+                self.expand_alias(call_ns, ident)
             }
         } else if let Some(head) = chain.first() {
             if lookup_local(invs, self.locals_index, inv.block_id, head, inv.start_byte).is_some() {
                 None
             } else {
-                Some(self.expand_alias(call_ns, &chain.join(".")))
+                self.expand_alias(call_ns, &chain.join("."))
             }
         } else {
             None
@@ -120,7 +135,9 @@ impl FileResolveCtx<'_> {
         let Some(owner) = owner_type else {
             return (ResolvedCallTarget::Unknown, None);
         };
-        let resolved_type = self.resolve_type_fq(inv, &owner);
+        let Some(resolved_type) = self.resolve_type_fq(inv, &owner) else {
+            return (ResolvedCallTarget::Unknown, None);
+        };
         let fq_member = format!("{resolved_type}.{member}");
         match self.lookup_repo_decl(&fq_member, inv.type_arity) {
             RepoDeclLookup::Found(found) => return found,
@@ -134,7 +151,12 @@ impl FileResolveCtx<'_> {
     }
 
     fn resolve_construct(&self, inv: &CSharpInvocation, type_name: &str) -> TargetPair {
-        let fq = self.resolve_type_fq(inv, &self.expand_alias(inv.namespace.as_deref(), type_name));
+        let Some(expanded) = self.expand_alias(inv.namespace.as_deref(), type_name) else {
+            return (ResolvedCallTarget::Unknown, None);
+        };
+        let Some(fq) = self.resolve_type_fq(inv, &expanded) else {
+            return (ResolvedCallTarget::Unknown, None);
+        };
         match self.lookup_repo_decl(&format!("{fq}..ctor"), 0) {
             RepoDeclLookup::Found(found) => return found,
             RepoDeclLookup::Ambiguous => return (ResolvedCallTarget::Unknown, None),
@@ -142,9 +164,11 @@ impl FileResolveCtx<'_> {
         }
         if let Some(files) = self.types_by_fq.get(&fq) {
             let visible: Vec<&PathBuf> = files.iter().filter(|f| self.is_visible(f)).collect();
-            if let [only] = visible.as_slice() {
-                return self.repo_target(only, &fq);
-            }
+            return match visible.as_slice() {
+                [only] => self.repo_target(only, &fq),
+                [] if fq.contains('.') => split_external_target(&fq),
+                _ => (ResolvedCallTarget::Unknown, None),
+            };
         }
         if fq.contains('.') {
             return split_external_target(&fq);

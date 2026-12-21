@@ -2,9 +2,11 @@ use super::parse::WalkCtx;
 use super::parse_bindings::{
     extract_type_path, infer_expr_type_ref, record_fn_parameters, record_pattern_bindings,
 };
+use super::parse_scope::extract_mod_path_attr;
 use super::parse_use::{clean_ident, extract_path_segments};
 use super::types::{
-    RustCallKind, RustCallableDecl, RustInvocation, RustLocalBinding, RustLocalKind,
+    RustCallKind, RustCallableDecl, RustExternalMod, RustInvocation, RustLocalBinding,
+    RustLocalKind,
 };
 use crate::codebase::lang_frontends::native_syntax_gaps::node_in_syntax_error;
 use tree_sitter::Node;
@@ -135,7 +137,11 @@ impl WalkCtx<'_> {
             ) = (prev_block, prev_caller, prev_impl, prev_in);
             self.mod_path.pop();
         } else {
-            self.out.external_mods.push((self.mod_path.clone(), name));
+            self.out.external_mods.push(RustExternalMod {
+                mod_path: self.mod_path.clone(),
+                name,
+                explicit_path: extract_mod_path_attr(node, self.source),
+            });
         }
     }
 

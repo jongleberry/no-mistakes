@@ -4,17 +4,15 @@ use crate::codebase::ts_source::SourceStore;
 use crate::fx::{fx_map, FxHashMap, FxHashSet};
 use std::path::{Path, PathBuf};
 
-pub(super) fn index_crates(
+pub(super) fn discover_target_roots(
     package_roots: &[PathBuf],
     files: &FxHashMap<PathBuf, RustFileInvocations>,
-    parent_mod_files: &ParentModMap,
     sources: &SourceStore,
 ) -> (
-    FxHashMap<String, PathBuf>,
-    FxHashMap<PathBuf, (String, PathBuf)>,
+    FxHashMap<String, Option<PathBuf>>,
+    FxHashMap<PathBuf, String>,
 ) {
-    let mut crate_roots = fx_map();
-    let mut file_crate = fx_map();
+    let mut crate_roots: FxHashMap<String, Option<PathBuf>> = fx_map();
     let mut sorted_roots: Vec<&PathBuf> = package_roots.iter().collect();
     sorted_roots.sort_by_key(|p| std::cmp::Reverse(p.components().count()));
 
@@ -27,16 +25,20 @@ pub(super) fn index_crates(
         let main_path = pkg_root.join("src").join("main.rs");
         let has_lib = files.contains_key(&lib_path);
         if has_lib {
-            crate_roots
-                .entry(pkg_meta.lib_name.clone())
-                .or_insert_with(|| lib_path.clone());
+            insert_crate_root(
+                &mut crate_roots,
+                pkg_meta.lib_name.clone(),
+                lib_path.clone(),
+            );
             target_roots.insert(lib_path.clone(), pkg_meta.lib_name.clone());
         }
         if files.contains_key(&main_path) {
             if !has_lib {
-                crate_roots
-                    .entry(pkg_meta.pkg_name.clone())
-                    .or_insert_with(|| main_path.clone());
+                insert_crate_root(
+                    &mut crate_roots,
+                    pkg_meta.pkg_name.clone(),
+                    main_path.clone(),
+                );
             }
             target_roots.insert(main_path, pkg_meta.pkg_name.clone());
         }
@@ -51,15 +53,39 @@ pub(super) fn index_crates(
             }
         }
     }
+    (crate_roots, target_roots)
+}
 
+fn insert_crate_root(
+    crate_roots: &mut FxHashMap<String, Option<PathBuf>>,
+    name: String,
+    path: PathBuf,
+) {
+    match crate_roots.get_mut(&name) {
+        None => {
+            crate_roots.insert(name, Some(path));
+        }
+        Some(existing) if existing.as_ref() != Some(&path) => {
+            *existing = None;
+        }
+        _ => {}
+    }
+}
+
+pub(super) fn map_file_crates(
+    files: &FxHashMap<PathBuf, RustFileInvocations>,
+    target_roots: &FxHashMap<PathBuf, String>,
+    parent_mod_files: &ParentModMap,
+) -> FxHashMap<PathBuf, (String, PathBuf)> {
+    let mut file_crate = fx_map();
     for file in files.keys() {
-        if let Some(root_file) = walk_to_target_root(file, &target_roots, parent_mod_files) {
+        if let Some(root_file) = walk_to_target_root(file, target_roots, parent_mod_files) {
             if let Some(name) = target_roots.get(&root_file) {
                 file_crate.insert(file.clone(), (name.clone(), root_file));
             }
         }
     }
-    (crate_roots, file_crate)
+    file_crate
 }
 
 fn walk_to_target_root(

@@ -1,3 +1,4 @@
+use super::parse_scope::whole_value_pattern_ident;
 use super::parse_use::{clean_ident, extract_path_segments};
 use super::types::{RustLocalBinding, RustLocalKind, RustTypeRef};
 use tree_sitter::Node;
@@ -17,18 +18,7 @@ pub(super) fn record_let_binding(
             .and_then(|val| infer_expr_type_ref(val, source))
     });
     if let Some(pattern) = node.child_by_field_name("pattern") {
-        let names = collect_pattern_idents(pattern, source);
-        let single = names.len() == 1;
-        for name in names {
-            out.push(RustLocalBinding {
-                block_id,
-                name,
-                kind: RustLocalKind::Value {
-                    type_ref: single.then(|| inferred_ty.clone()).flatten(),
-                },
-                declared_at: node.end_byte(),
-            });
-        }
+        push_typed_pattern_bindings(pattern, source, block_id, node.end_byte(), inferred_ty, out);
     }
 }
 
@@ -48,20 +38,10 @@ pub(super) fn record_fn_parameters(
         }
         let ty = child
             .child_by_field_name("type")
-            .and_then(|t| extract_type_path(t, source));
+            .and_then(|t| extract_type_path(t, source))
+            .map(RustTypeRef::Path);
         if let Some(pat) = child.child_by_field_name("pattern") {
-            let names = collect_pattern_idents(pat, source);
-            let single = names.len() == 1;
-            for name in names {
-                out.push(RustLocalBinding {
-                    block_id,
-                    name,
-                    kind: RustLocalKind::Value {
-                        type_ref: single.then(|| ty.clone()).flatten().map(RustTypeRef::Path),
-                    },
-                    declared_at: child.start_byte(),
-                });
-            }
+            push_typed_pattern_bindings(pat, source, block_id, child.start_byte(), ty, out);
         }
     }
 }
@@ -79,20 +59,37 @@ pub(super) fn record_closure_parameters(
     for child in params.named_children(&mut cursor) {
         let ty = child
             .child_by_field_name("type")
-            .and_then(|t| extract_type_path(t, source));
+            .and_then(|t| extract_type_path(t, source))
+            .map(RustTypeRef::Path);
         let pat = child.child_by_field_name("pattern").unwrap_or(child);
-        let names = collect_pattern_idents(pat, source);
-        let single = names.len() == 1;
-        for name in names {
-            out.push(RustLocalBinding {
-                block_id,
-                name,
-                kind: RustLocalKind::Value {
-                    type_ref: single.then(|| ty.clone()).flatten().map(RustTypeRef::Path),
-                },
-                declared_at: child.start_byte(),
-            });
-        }
+        push_typed_pattern_bindings(pat, source, block_id, child.start_byte(), ty, out);
+    }
+}
+
+fn push_typed_pattern_bindings(
+    pattern: Node<'_>,
+    source: &str,
+    block_id: usize,
+    declared_at: usize,
+    type_ref: Option<RustTypeRef>,
+    out: &mut Vec<RustLocalBinding>,
+) {
+    if let Some(name) = whole_value_pattern_ident(pattern, source) {
+        out.push(RustLocalBinding {
+            block_id,
+            name,
+            kind: RustLocalKind::Value { type_ref },
+            declared_at,
+        });
+        return;
+    }
+    for name in collect_pattern_idents(pattern, source) {
+        out.push(RustLocalBinding {
+            block_id,
+            name,
+            kind: RustLocalKind::Value { type_ref: None },
+            declared_at,
+        });
     }
 }
 
@@ -112,8 +109,7 @@ pub(super) fn extract_type_path(node: Node<'_>, source: &str) -> Option<Vec<Stri
 pub(super) fn infer_expr_type_ref(node: Node<'_>, source: &str) -> Option<RustTypeRef> {
     match node.kind() {
         "struct_expression" => {
-            let name = node.child_by_field_name("name")?;
-            let (segs, _) = extract_path_segments(name, source);
+            let (segs, _) = extract_path_segments(node.child_by_field_name("name")?, source);
             (!segs.is_empty()).then_some(RustTypeRef::Path(segs))
         }
         "call_expression" => {
@@ -124,9 +120,7 @@ pub(super) fn infer_expr_type_ref(node: Node<'_>, source: &str) -> Option<RustTy
             let (segments, absolute) = extract_path_segments(func, source);
             (!segments.is_empty()).then_some(RustTypeRef::CallReturn { segments, absolute })
         }
-        "parenthesized_expression" => node
-            .named_child(0)
-            .and_then(|child| infer_expr_type_ref(child, source)),
+        "parenthesized_expression" => infer_expr_type_ref(node.named_child(0)?, source),
         _ => None,
     }
 }

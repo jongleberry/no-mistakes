@@ -1,5 +1,5 @@
 use super::resolve::{RustCallIndex, TargetPair};
-use super::resolve_helpers::{is_external_crate_head, lookup_use, match_decl};
+use super::resolve_helpers::{is_external_crate_head, lookup_use, match_decl, RustDeclLookup};
 use crate::codebase::dependencies::graph::ResolvedCallTarget;
 use std::path::{Path, PathBuf};
 
@@ -22,6 +22,9 @@ impl RustCallIndex<'_> {
                 (self.files.get(file), self.uses_by_file.get(file))
             {
                 if let Some(binding) = lookup_use(parsed, uses_idx, mod_path, block_id, head) {
+                    if binding.block_id == 0 && self.has_local_item(file, parsed, mod_path, head) {
+                        return (ResolvedCallTarget::Unknown, None);
+                    }
                     let mut expanded = binding.segments.clone();
                     expanded.extend_from_slice(rest);
                     return self.resolve_path(
@@ -42,14 +45,17 @@ impl RustCallIndex<'_> {
                     },
                 );
             }
-            if let Some(found) =
-                self.resolve_in_module_if_local(file, file, mod_path, segments, depth - 1)
-            {
-                return found;
+            if let Some(parsed) = self.files.get(file) {
+                if self.has_local_item(file, parsed, mod_path, head) {
+                    return self.resolve_in_module(file, file, mod_path, segments, depth - 1);
+                }
             }
         }
-        if let Some(crate_root) = self.crate_roots.get(head.as_str()) {
-            return self.resolve_in_module(file, crate_root, &[], rest, depth - 1);
+        if let Some(entry) = self.crate_roots.get(head.as_str()) {
+            return match entry {
+                Some(crate_root) => self.resolve_in_module(file, crate_root, &[], rest, depth - 1),
+                None => (ResolvedCallTarget::Unknown, None),
+            };
         }
         if !rest.is_empty()
             && (absolute || is_external_crate_head(head, self.files.get(file), mod_path))
@@ -101,32 +107,25 @@ impl RustCallIndex<'_> {
         }
     }
 
-    fn resolve_in_module_if_local(
+    fn has_local_item(
         &self,
-        origin: &Path,
         file: &Path,
+        parsed: &super::types::RustFileInvocations,
         mod_path: &[String],
-        segments: &[String],
-        depth: usize,
-    ) -> Option<TargetPair> {
-        let parsed = self.files.get(file)?;
-        let head = segments.first()?;
-        let has_local = self.child_mod_files.contains_key(&(
+        head: &str,
+    ) -> bool {
+        self.child_mod_files.contains_key(&(
             file.to_path_buf(),
             mod_path.to_vec(),
-            head.clone(),
+            head.to_string(),
         )) || parsed
             .inline_mods
             .iter()
             .any(|(m, n)| m == mod_path && n == head)
             || parsed.types.iter().any(|(m, n)| m == mod_path && n == head)
             || parsed.decls.iter().any(|d| {
-                !d.is_local_fn
-                    && d.mod_path == mod_path
-                    && d.owner_type.is_none()
-                    && d.name == *head
-            });
-        has_local.then(|| self.resolve_in_module(origin, file, mod_path, segments, depth))
+                !d.is_local_fn && d.mod_path == mod_path && d.owner_type.is_none() && d.name == head
+            })
     }
 
     fn resolve_in_module(
@@ -160,8 +159,12 @@ impl RustCallIndex<'_> {
                 cur_mod.push(seg.clone());
                 continue;
             }
-            if let Some(decl) = match_decl(parsed, &cur_mod, &segments[idx..]) {
-                return self.make_repo_target(origin, &cur_file, &decl.canonical_scope);
+            match match_decl(parsed, &cur_mod, &segments[idx..]) {
+                RustDeclLookup::Found(decl) => {
+                    return self.make_repo_target(origin, &cur_file, &decl.canonical_scope);
+                }
+                RustDeclLookup::Ambiguous => return (ResolvedCallTarget::Unknown, None),
+                RustDeclLookup::NotFound => {}
             }
             if let Some(binding) = self
                 .uses_by_file

@@ -2,6 +2,7 @@ use super::*;
 use crate::codebase::ts_resolver::TsConfig;
 use std::path::{Path, PathBuf};
 
+mod ambiguity;
 mod csharp;
 mod demand;
 mod rust;

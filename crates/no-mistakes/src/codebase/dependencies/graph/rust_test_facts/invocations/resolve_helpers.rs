@@ -5,22 +5,44 @@ use crate::codebase::lang_frontends::native_syntax_gaps::ScopedBindingIndex;
 use crate::fx::{fx_map, FxHashMap};
 use std::path::PathBuf;
 
+pub(super) enum RustDeclLookup<'a> {
+    Found(&'a RustCallableDecl),
+    Ambiguous,
+    NotFound,
+}
+
 pub(super) fn match_decl<'a>(
     parsed: &'a RustFileInvocations,
     mod_path: &[String],
     remaining: &[String],
-) -> Option<&'a RustCallableDecl> {
-    match remaining {
-        [fn_name] => parsed.decls.iter().find(|d| {
-            !d.is_local_fn && d.mod_path == mod_path && d.owner_type.is_none() && d.name == *fn_name
-        }),
-        [ty_name, method_name] => parsed.decls.iter().find(|d| {
-            !d.is_local_fn
-                && d.mod_path == mod_path
-                && d.owner_type.as_deref() == Some(ty_name.as_str())
-                && d.name == *method_name
-        }),
-        _ => None,
+) -> RustDeclLookup<'a> {
+    let matches: Vec<&'a RustCallableDecl> = match remaining {
+        [fn_name] => parsed
+            .decls
+            .iter()
+            .filter(|d| {
+                !d.is_local_fn
+                    && d.mod_path == mod_path
+                    && d.owner_type.is_none()
+                    && d.name == *fn_name
+            })
+            .collect(),
+        [ty_name, method_name] => parsed
+            .decls
+            .iter()
+            .filter(|d| {
+                !d.is_local_fn
+                    && d.mod_path == mod_path
+                    && d.owner_type.as_deref() == Some(ty_name.as_str())
+                    && d.name == *method_name
+            })
+            .collect(),
+        _ => return RustDeclLookup::NotFound,
+    };
+    match matches.as_slice() {
+        [] => RustDeclLookup::NotFound,
+        [only] => RustDeclLookup::Found(only),
+        _ => RustDeclLookup::Ambiguous,
     }
 }
 
@@ -70,32 +92,46 @@ pub(super) type ParentModMap = FxHashMap<PathBuf, Option<(PathBuf, Vec<String>)>
 
 pub(super) fn build_mod_links(
     files: &FxHashMap<PathBuf, RustFileInvocations>,
+    target_roots: &FxHashMap<PathBuf, String>,
 ) -> (ChildModMap, ParentModMap) {
     let mut children = fx_map();
     let mut parents: ParentModMap = fx_map();
     for (file, parsed) in files {
         let Some(dir) = file.parent() else { continue };
         let stem = file.file_stem().and_then(|s| s.to_str()).unwrap_or("");
-        let base_dir = if matches!(stem, "lib" | "main" | "mod") {
+        let is_dir_root = target_roots.contains_key(file) || matches!(stem, "lib" | "main" | "mod");
+        let base_dir = if is_dir_root {
             dir.to_path_buf()
         } else {
             dir.join(stem)
         };
-        for (mod_path, mod_name) in &parsed.external_mods {
+        for ext in &parsed.external_mods {
             let mut sub_dir = base_dir.clone();
-            for seg in mod_path {
+            for seg in &ext.mod_path {
                 sub_dir.push(seg);
             }
-            let candidates = [
-                sub_dir.join(format!("{mod_name}.rs")),
-                sub_dir.join(mod_name).join("mod.rs"),
-            ];
-            if let Some(target) = candidates.into_iter().find(|c| files.contains_key(c)) {
+            let target = if let Some(explicit) = ext.explicit_path.as_deref() {
+                let p = crate::codebase::ts_resolver::normalize_path(&sub_dir.join(explicit));
+                files.contains_key(&p).then_some(p)
+            } else {
+                let matched: Vec<PathBuf> = [
+                    sub_dir.join(format!("{}.rs", ext.name)),
+                    sub_dir.join(&ext.name).join("mod.rs"),
+                ]
+                .into_iter()
+                .filter(|c| files.contains_key(c))
+                .collect();
+                match matched.as_slice() {
+                    [only] => Some(only.clone()),
+                    _ => None,
+                }
+            };
+            if let Some(target) = target {
                 children.insert(
-                    (file.clone(), mod_path.clone(), mod_name.clone()),
+                    (file.clone(), ext.mod_path.clone(), ext.name.clone()),
                     target.clone(),
                 );
-                let link = (file.clone(), mod_path.clone());
+                let link = (file.clone(), ext.mod_path.clone());
                 match parents.get_mut(&target) {
                     None => {
                         parents.insert(target, Some(link));

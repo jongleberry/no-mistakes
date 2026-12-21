@@ -29,10 +29,10 @@ pub(crate) use read::resolve_path_preserving_symlinks;
 use validation::ValidatedPathCache;
 type JsonParseSlots = DashMap<PathBuf, Arc<OnceLock<JsonParseOutcome>>>;
 type YamlDocumentSlots = DashMap<(PathBuf, yaml::YamlProjection), Arc<OnceLock<yaml::CachedYaml>>>;
-type SupplementalReadSlots = DashMap<PathBuf, Arc<OnceLock<SourceReadOutcome>>>;
 /// Request-local inventory retaining successful reads and failures until drop.
 #[doc(hidden)]
 pub struct SourceStore {
+    pub(crate) python_errors: OnceLock<DashMap<PathBuf, String>>,
     inventory: Arc<FileInventory>,
     complete_inventory: bool,
     inferred_roots: roots::InferredRootSlots,
@@ -52,8 +52,8 @@ pub struct SourceStore {
     dockerfiles: OnceLock<dockerfile::Cache>,
     structured_yaml: OnceLock<structured_yaml::StructuredYamlSlots>,
     config_locations: config_locations::LocationCache,
-    supplemental_reads: SupplementalReadSlots,
-    source_projections: SupplementalReadSlots,
+    supplemental_reads: DashMap<PathBuf, Arc<OnceLock<SourceReadOutcome>>>,
+    source_projections: DashMap<PathBuf, Arc<OnceLock<SourceReadOutcome>>>,
     disable_comments: OnceLock<disable_comments::DisableCommentSlots>,
     validated_regular_paths: ValidatedPathCache,
     workflow_paths: validation::WorkflowPathCache,
@@ -77,6 +77,7 @@ impl SourceStore {
         let reads = (0..inventory.len()).map(|_| OnceLock::new()).collect();
         Self {
             inventory,
+            python_errors: OnceLock::new(),
             complete_inventory: false,
             inferred_roots: OnceLock::new(),
             observer,

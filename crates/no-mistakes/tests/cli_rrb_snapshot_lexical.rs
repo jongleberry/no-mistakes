@@ -342,6 +342,31 @@ fn swift_apple_module_imports_json_matches_snapshot() {
                 "../configs/repo-default.yml",
             ),
             c(
+                "versioned_manifest_toolchain_6_0",
+                "swift-no-unguarded-darwin-import/scope-versioned-toolchain",
+                "../configs/toolchain-6-0.yml",
+            ),
+            c(
+                "versioned_manifest_toolchain_5_10",
+                "swift-no-unguarded-darwin-import/scope-versioned-toolchain",
+                "../configs/toolchain-5-10.yml",
+            ),
+            c(
+                "versioned_only_manifest_no_toolchain",
+                "swift-no-unguarded-darwin-import/scope-versioned-only",
+                "../configs/repo-default.yml",
+            ),
+            c(
+                "versioned_only_manifest_mismatch_toolchain",
+                "swift-no-unguarded-darwin-import/scope-versioned-only",
+                "../configs/toolchain-5-10.yml",
+            ),
+            c(
+                "versioned_only_manifest_matching_toolchain",
+                "swift-no-unguarded-darwin-import/scope-versioned-only",
+                "../configs/toolchain-6-0.yml",
+            ),
+            c(
                 "test_target_under_sources_reported",
                 "swift-no-unguarded-darwin-import/scope-source-dir-tests",
                 "../configs/repo-default.yml",

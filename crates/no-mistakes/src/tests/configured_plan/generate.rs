@@ -96,6 +96,7 @@ pub(super) fn generate_configured_plan_with_prepared(
         let json_assets = super::prepared_plan::javascript_dependency_framework(Some(framework))
             .then_some(json_assets);
         let mut warnings: Vec<Warning> = prepared.tsconfig_warnings();
+        warnings.extend(python_fixture_warnings(framework, root, prepared.source_store()));
         if let Some(view) = cargo_view.as_ref() {
             warnings.extend(view.disabled_changes.iter().map(|file| {
                 super::plan_finish::unresolved_cargo_target(file)

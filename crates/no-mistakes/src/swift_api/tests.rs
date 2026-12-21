@@ -29,7 +29,12 @@ fn analyze_project_reuses_one_discovery_and_swift_fact_collection() {
         analyze_body.matches("discover_files_from_visible(").count(),
         1
     );
-    assert_eq!(analyze_body.matches("collect_swift_facts(").count(), 1);
+    assert_eq!(
+        analyze_body
+            .matches("collect_swift_facts_with_toolchain(")
+            .count(),
+        1
+    );
     assert_eq!(
         analyze_body
             .matches("build_with_plan_files_prepared_config_and_swift_facts(")
@@ -110,7 +115,12 @@ fn analyze_project_uses_one_snapshot_and_one_swift_fact_collection() {
 
     assert_eq!(analyze.matches("VisiblePathSnapshot::new(").count(), 1);
     assert_eq!(analyze.matches("discover_files_from_visible(").count(), 1);
-    assert_eq!(analyze.matches("collect_swift_facts(").count(), 1);
+    assert_eq!(
+        analyze
+            .matches("collect_swift_facts_with_toolchain(")
+            .count(),
+        1
+    );
     assert_eq!(
         analyze
             .matches("build_with_plan_files_prepared_config_and_swift_facts(")

@@ -156,3 +156,28 @@ fn native_reference_edges_isolate_delegate_calls_macros_and_strings() {
         assert_eq!(paths, expected, "{file}");
     }
 }
+
+#[test]
+fn go_interfaces_warn_without_losing_valid_dependents() {
+    let root = lang_fixture("go-interfaces");
+    let output = Command::new(bin())
+        .current_dir(root)
+        .args([
+            "dependents",
+            "app/contract/read.go",
+            "--root",
+            ".",
+            "--format",
+            "paths",
+        ])
+        .output()
+        .unwrap();
+    assert!(output.status.success());
+    assert_eq!(
+        stdout(&output).lines().collect::<Vec<_>>(),
+        ["app/ink/mark.go", "app/ink/pen.go"]
+    );
+    assert!(String::from_utf8_lossy(&output.stderr)
+        .replace('\\', "/")
+        .contains("app/controls/broken.go: could not parse Go method sets"));
+}

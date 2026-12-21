@@ -267,6 +267,7 @@ xUnit/NUnit/MSTest, Swift Testing/XCTest, and Go `testing.T`.
 
 Portable native test lint checks also run through CLI `check`, async Node
 `check()`, and `analyzeProject()`:
+
 - [`test-no-skips`](rules/test-no-skips.md) reports skip/ignore/disable
   directives in explicitly selected Rust, C#, Swift, and Go test files.
 - [`test-no-live-repository-scan`](rules/test-no-live-repository-scan.md) adds
@@ -546,7 +547,7 @@ per-language surface when those stacks are configured.
 | Swift                   | `swift-import`, `swift-ref`, `swift-package`   | `tests plan swift`, semantic `Package.swift` / `Package.resolved` impact | opt-in Vapor/Hummingbird routes (`projects.*.routes`); client `http` edges | declined: no documented language-specific producer or worker; Kafka static topics | shipped (v1 + HTTP + test lint)  |
 | .NET / C#               | `dotnet-using`, `dotnet-ref`, `dotnet-project` | `tests plan dotnet`, semantic project / central NuGet / lock impact      | ASP.NET minimal APIs (`MapGroup`, helpers) + `[Route]`/`[HttpGet]` AST + `HttpClient` AST | declined: no documented language-specific producer or worker; Kafka static topics | shipped (v1 + HTTP + test lint)  |
 | Python, Django, Celery  | `python-import`, `python-ref`                  | `tests plan python`                                                      | Django `path(`, Flask, FastAPI                                                          | Celery `.delay(` / `@shared_task`                                                 | shipped (v1 extractors + plan)   |
-| Go, Asynq               | `go-import`, `go-ref`                          | `tests plan go`                                                          | net/http (incl. Go 1.22 verbs), Chi `.Route`/`.Mount`, Gin, Echo, Fiber AST + `net/http` client AST | Asynq `NewTask` / `HandleFunc`; Kafka static topics                               | shipped (v1 + HTTP + test lint)  |
+| Go, Asynq               | `go-import`, `go-ref`, `go-implements`         | `tests plan go`                                                          | net/http (incl. Go 1.22 verbs), Chi `.Route`/`.Mount`, Gin, Echo, Fiber AST + `net/http` client AST | Asynq `NewTask` / `HandleFunc`; Kafka static topics                               | shipped (v1 + HTTP + test lint)  |
 | Kafka                   | n/a                                            | n/a                                                                      | n/a                                                                                     | static topic produce/consume                                                      | shipped (v1 extractors)          |
 | Rust                    | `rust-use`, `rust-mod`, `rust-package`          | `tests plan cargo`                                                       | Axum `.nest`/`.merge`, Actix `web::scope`, Rocket `.mount` AST + `reqwest` AST          | declined: no Rust job facts; Kafka static topics                                  | shipped (v1 + HTTP + test lint)  |
 | Ruby on Rails           | `ruby-require`, `ruby-ref`                     | `tests plan rails`                                                       | `routes.rb` `to:` / `resources`                                                         | Active Job `perform_later`, Sidekiq `perform_async`; Kafka static topics          | shipped (v1 extractors + plan)   |
@@ -894,11 +895,12 @@ path(prefix + "/users/", views.user_list)
 @router.post(prefix + "/items")
 ```
 
-Pytest plans select whole files. Imports into `conftest.py` are visible,
-but fixture parameters do not connect consumers to providers. A change to
-a helper imported by both a test and a fixture can select only the direct
-test. Changing `conftest.py` itself can trigger a fallback to all discovered
-tests. Python PostgreSQL checks recognize configured `psycopg` (`execute`) and
+Pytest plans select whole files. Required test parameters connect to local
+fixtures and the nearest visible `conftest.py` providers within a configured
+Python package. Fixture dependencies resolve from the test's directory, so
+nested overrides also apply to inherited fixtures. Dynamic fixture lookup,
+plugin registration and automatically applied fixtures are outside this analysis.
+Python PostgreSQL checks recognize configured `psycopg` (`execute`) and
 `psycopg2` cursor (`execute` and `executemany`) executors.
 
 Django settings, middleware, and model graphs are out of scope for the first
@@ -924,8 +926,14 @@ Go support is the language frontend. Asynq is the queue extractor. Configured
 Go plans run whole packages without a `-run` filter. Workspace membership
 and build filtering are independent opt-ins. By default only listed modules
 participate and imports from all build variants contribute to the graph.
-An implicit interface implementation alone creates no dependency between
-the concrete type and the interface.
+
+Within configured modules, a change to a Go interface reaches concrete types
+that satisfy it even without an import. The graph checks direct methods on
+both value and pointer receivers across non-test files in the same package.
+It requires a nonempty interface of exported ASCII-initial methods with
+built-in scalar or `error` parameters and results. Embedded interfaces,
+promoted methods, variadic parameters, generic declarations and user-defined signature
+types are outside this projection.
 
 The transaction rule checks direct Go Asynq submissions inside configured
 inline transaction callbacks. A local `asynq.NewClient` and a direct
@@ -1827,5 +1835,3 @@ loop whose only statement fetches the next page. Other loops and wrappers
 do not establish safety. Other native SDKs remain unsupported.
 
 The opt-in [`dynamodb-access-budgets`](rules/dynamodb-access-budgets.md) rule, [`dynamodb budgets`](cli/dynamodb-budgets.md), and async `dynamodbBudgets()` evaluate sanitized synthetic and runtime metrics against cost, amplification, capacity, and fault-resilience budgets without live AWS credentials.
-
-

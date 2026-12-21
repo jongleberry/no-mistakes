@@ -22,6 +22,7 @@ fn make_facts(name: &str, file: &str) -> ComponentFacts {
         fetches: vec![],
         dependencies: vec![],
         children: vec![],
+        returns_only_null: false,
         inherited_from_children: None,
     }
 }

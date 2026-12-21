@@ -16,6 +16,7 @@ fn language_frontend_str(kind: &EdgeKind) -> Option<&'static str> {
         EdgeKind::PythonReference => "python-ref",
         EdgeKind::GoImport => "go-import",
         EdgeKind::GoReference => "go-ref",
+        EdgeKind::GoImplements => "go-implements",
         EdgeKind::RustUse => "rust-use",
         EdgeKind::RustMod => "rust-mod",
         EdgeKind::RustPackage => "rust-package",

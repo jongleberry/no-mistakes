@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <CustomPkg>From.Property</CustomPkg>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="$(CustomPkg)" Version="1.0.0" />
+    <PackageReference Include="$(UnknownPkg)" Version="1.0.0" />
+    <PackageReference Remove="From.BuildProps" />
+    <ProjectReference Include="$(UnknownProj)" />
+  </ItemGroup>
+</Project>

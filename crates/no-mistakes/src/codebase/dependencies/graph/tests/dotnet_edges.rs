@@ -42,7 +42,7 @@ fn empty_options() -> GraphConfigOptions {
 #[test]
 fn dotnet_edges_return_empty_without_config_or_files() {
     let root = p("/repo");
-    assert!(collect_dotnet_edges(
+    assert!(collect_dotnet_edges_with_diagnostics(
         &root,
         &[],
         None,
@@ -50,6 +50,7 @@ fn dotnet_edges_return_empty_without_config_or_files() {
         None,
         &crate::codebase::analysis_session::PathInterner::new()
     )
+    .0
     .is_empty());
 
     let mut options = empty_options();
@@ -63,7 +64,7 @@ fn dotnet_edges_return_empty_without_config_or_files() {
             test: true,
         });
 
-    assert!(collect_dotnet_edges(
+    assert!(collect_dotnet_edges_with_diagnostics(
         &root,
         &[],
         Some(&options),
@@ -71,6 +72,7 @@ fn dotnet_edges_return_empty_without_config_or_files() {
         None,
         &crate::codebase::analysis_session::PathInterner::new()
     )
+    .0
     .is_empty());
 }
 
@@ -352,14 +354,15 @@ fn aspnet_map_get_emits_route_ref_to_handler_file() {
     let mut options = empty_options();
     options.dotnet_projects =
         crate::codebase::dotnet::configured_projects(&root, &config.tests.dotnet);
-    let edges = collect_dotnet_edges(
+    let edges = collect_dotnet_edges_with_diagnostics(
         &root,
         &all_files,
         Some(&options),
         None,
         None,
         &crate::codebase::analysis_session::PathInterner::new(),
-    );
+    )
+    .0;
     assert!(edges.iter().any(|(from, to, kind)| {
         *kind == EdgeKind::RouteRef
             && from
@@ -391,14 +394,15 @@ fn aspnet_route_globs_exclude_registration_files() {
     let mut builder = globset::GlobSetBuilder::new();
     builder.add(globset::Glob::new("**/UsersController.cs").unwrap());
     options.project_route_globset = Some(builder.build().unwrap());
-    let edges = collect_dotnet_edges(
+    let edges = collect_dotnet_edges_with_diagnostics(
         &root,
         &all_files,
         Some(&options),
         None,
         None,
         &crate::codebase::analysis_session::PathInterner::new(),
-    );
+    )
+    .0;
     assert!(edges.iter().all(|(from, _, kind)| {
         *kind != EdgeKind::RouteRef
             || from
@@ -409,14 +413,15 @@ fn aspnet_route_globs_exclude_registration_files() {
     let mut builder = globset::GlobSetBuilder::new();
     builder.add(globset::Glob::new("**/Program.cs").unwrap());
     options.project_route_globset = Some(builder.build().unwrap());
-    let edges = collect_dotnet_edges(
+    let edges = collect_dotnet_edges_with_diagnostics(
         &root,
         &all_files,
         Some(&options),
         None,
         None,
         &crate::codebase::analysis_session::PathInterner::new(),
-    );
+    )
+    .0;
     assert!(edges.iter().any(|(from, to, kind)| {
         *kind == EdgeKind::RouteRef
             && from

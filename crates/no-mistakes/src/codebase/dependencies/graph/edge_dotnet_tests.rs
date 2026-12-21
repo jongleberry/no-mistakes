@@ -78,24 +78,26 @@ fn dotnet_edges_emit_project_relationships_when_no_csharp_files_exist() {
     assert!(!facts.projects.is_empty());
 
     let interner = PathInterner::new();
-    let prepared_edges = collect_dotnet_edges(
+    let prepared_edges = collect_dotnet_edges_with_diagnostics(
         &root,
         &all_files,
         Some(&options),
         Some(&facts),
         Some(&sources),
         &interner,
-    );
+    )
+    .0;
     assert_empty_project_edges(&root, &prepared_edges);
 
-    let owned_edges = collect_dotnet_edges(
+    let owned_edges = collect_dotnet_edges_with_diagnostics(
         &root,
         &all_files,
         Some(&options),
         None,
         Some(&sources),
         &interner,
-    );
+    )
+    .0;
     assert_empty_project_edges(&root, &owned_edges);
 }
 

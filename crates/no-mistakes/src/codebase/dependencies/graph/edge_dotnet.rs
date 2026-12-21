@@ -1,16 +1,16 @@
-fn collect_dotnet_edges(
+fn collect_dotnet_edges_with_diagnostics(
     root: &Path,
     all_files: &[PathBuf],
     config_options: Option<&GraphConfigOptions>,
     prepared_facts: Option<&crate::codebase::dotnet::DotnetFactMap>,
     sources: Option<&crate::codebase::ts_source::SourceStore>,
     interner: &PathInterner,
-) -> Vec<Edge> {
+) -> (Vec<Edge>, Vec<crate::codebase::dotnet::DotnetSolutionDiagnostic>) {
     let Some(config_options) = config_options else {
-        return Vec::new();
+        return (Vec::new(), Vec::new());
     };
     if config_options.dotnet_projects.is_empty() {
-        return Vec::new();
+        return (Vec::new(), Vec::new());
     }
     let owned_facts = prepared_facts.is_none().then(|| {
         crate::codebase::dotnet::collect_dotnet_facts_with_sources(
@@ -23,6 +23,7 @@ fn collect_dotnet_edges(
     let facts = prepared_facts
         .or(owned_facts.as_ref())
         .expect("Dotnet facts are prepared or collected");
+    let diagnostics = dotnet_project_diagnostics(facts);
 
     let mut edges = Vec::new();
     collect_dotnet_using_edges(facts, &mut edges, interner);
@@ -30,7 +31,7 @@ fn collect_dotnet_edges(
     collect_dotnet_project_edges(facts, &mut edges, interner);
     collect_dotnet_dependency_file_edges(facts, all_files, sources, &mut edges, interner);
     collect_dotnet_route_edges(root, facts, config_options, &mut edges, interner);
-    edges
+    (edges, diagnostics)
 }
 
 /// Model the project file, central package versions, and per-project lockfile as

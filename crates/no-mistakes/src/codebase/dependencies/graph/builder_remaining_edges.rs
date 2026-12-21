@@ -31,7 +31,7 @@ fn collect_remaining_edges(
     facts: Option<&dyn TsFactLookup>,
     resolution: EdgeResolutionContext<'_>,
     maps: EdgeMaps<'_>,
-) -> Result<()> {
+) -> Result<Vec<crate::codebase::dotnet::DotnetSolutionDiagnostic>> {
     let EdgeMaps {
         forward,
         reverse,
@@ -79,7 +79,7 @@ fn collect_remaining_edges(
         ..*edge_inputs
     };
     let independent = collect_independent_remaining_edges(edge_inputs, facts, session, &sources);
-    merge_independent_remaining_edges(forward, reverse, independent);
+    let dotnet_diagnostics = merge_independent_remaining_edges(forward, reverse, independent);
 
     crate::invocation::check_timeout()?;
     crate::perf_trace::trace("graph.ci", || {
@@ -157,5 +157,5 @@ fn collect_remaining_edges(
         }
     });
     crate::invocation::check_timeout()?;
-    Ok(())
+    Ok(dotnet_diagnostics)
 }

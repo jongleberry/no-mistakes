@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Deps>first.props</Deps>
+  </PropertyGroup>
+  <Import Project="$(Deps)" />
+  <PropertyGroup>
+    <Deps>second.props</Deps>
+  </PropertyGroup>
+</Project>

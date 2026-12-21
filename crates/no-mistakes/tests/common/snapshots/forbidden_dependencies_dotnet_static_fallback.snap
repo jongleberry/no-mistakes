@@ -1,0 +1,174 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "directory_build_props": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/App/Service.cs",
+          "import": "dotnet-project",
+          "line": 1,
+          "message": "src/App/Service.cs reaches forbidden module 'Legacy.Json' via dotnet-project. Reproduce: no-mistakes dependencies 'src/App/Service.cs' --target-module 'Legacy.Json' --relationship all --format json",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "namespace App;",
+          "target": "Legacy.Json"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "directory_packages_props": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/App/Service.cs",
+          "import": "dotnet-project",
+          "line": 1,
+          "message": "src/App/Service.cs reaches forbidden module 'Legacy.Json' via dotnet-project. Reproduce: no-mistakes dependencies 'src/App/Service.cs' --target-module 'Legacy.Json' --relationship all --format json",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "namespace App;",
+          "target": "Legacy.Json"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "explicit_sdk_import": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "forbidden-dependencies",
+          "file": "src/App/App.csproj",
+          "message": "Skipped MSBuild import `dependencies.targets` because SDK `Custom.Sdk` import contents cannot be inspected statically"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "package_version_only": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "packages_props_disabled": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "reassigned_get_path_above": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/App/Service.cs",
+          "import": "dotnet-project",
+          "line": 1,
+          "message": "src/App/Service.cs reaches forbidden module 'Legacy.Json' via dotnet-project. Reproduce: no-mistakes dependencies 'src/App/Service.cs' --target-module 'Legacy.Json' --relationship all --format json",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "namespace App;",
+          "target": "Legacy.Json"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "reassigned_import_property": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/App/Service.cs",
+          "import": "dotnet-project",
+          "line": 1,
+          "message": "src/App/Service.cs reaches forbidden module 'Legacy.Json' via dotnet-project. Reproduce: no-mistakes dependencies 'src/App/Service.cs' --target-module 'Legacy.Json' --relationship all --format json",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "namespace App;",
+          "target": "Legacy.Json"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unresolvable_import": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "forbidden-dependencies",
+          "file": "src/App/App.csproj",
+          "message": "Skipped MSBuild import `$(UnknownSharedDir)/deps.props` because its MSBuild path expression could not be resolved statically"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "unresolved_property": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "forbidden-dependencies",
+          "file": "src/App/App.csproj",
+          "message": "Static MSBuild analysis could not resolve PackageReference Include `$(ForbiddenPkg)`"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

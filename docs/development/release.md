@@ -99,8 +99,9 @@ when their installed analyzer can reproduce the improvement.
 
 For Vouchington's service SQL counts, the job also checks the same checkout
 with the frozen install's CLI when catalog growth is the only remaining
-failure. A file and statement ordinal identify an existing baseline object
-even if its line moved. Each additional object must lie inside a call that
+failure. The pinned check must pass. The job uses distinct call spans to
+explain the count increase because lines can move and newly resolved calls
+can renumber later statements. Each extra count needs a call that
 the installed CLI reports as unrecoverable and the candidate no longer
 reports as unresolved. The job posts a notice to refresh the baseline after
 upgrading. Shared growth, missing evidence, incomplete checks and other

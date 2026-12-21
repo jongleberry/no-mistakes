@@ -11,8 +11,8 @@ const rule = "postgres-catalog-counts";
 function statement(key: string) {
   const match = /^(.+):([1-9]\d*)#([1-9]\d*)$/.exec(key);
   if (!match) throw new Error(`Invalid SQL object: ${key}`);
-  const [, file, line, ordinal] = match;
-  return { file, line: Number(line), identity: `${file}#${ordinal}` };
+  const [, file, line] = match;
+  return { file, line: Number(line) };
 }
 
 type Verdict = { file: string; span: [number, number]; rule: string; subcheck: string; status: string; advisory: boolean; residualReasons: string[] };
@@ -41,24 +41,37 @@ for (const finding of main.rules) {
   const growth = /^(\d+) to (\d+); added objects: (.+)$/.exec(message.slice(prefix.length));
   if (!message.startsWith(prefix) || !growth || !Object.hasOwn(counts, target))
     throw new Error(`Unrecognized catalog growth for ${target}`);
-  const previous = counts[target].map((key: string) => statement(key).identity);
-  const remaining = new Set(previous);
-  if (remaining.size !== Number(growth[1]) || remaining.size !== previous.length)
+  const previous: string[] = counts[target];
+  if (previous.length !== Number(growth[1]) || new Set(previous).size !== previous.length)
     throw new Error(`Ambiguous baseline for ${target}`);
-  const additions = growth[3].split(", ").map(statement);
-  const seen = new Set<string>();
-  let added = 0;
-  for (const { identity, file, line } of additions) {
-    if (seen.has(identity)) throw new Error(`Duplicate SQL object: ${identity}`);
-    seen.add(identity);
-    if (remaining.delete(identity)) continue;
+
+  // The pinned check passed, so its count equals the baseline. Old lines may
+  // have moved and newly recovered calls can renumber every later object.
+  // Bound unchanged objects by file, and prove the entire delta by call span.
+  const available = new Map<string, number>();
+  for (const key of previous) {
+    const { file } = statement(key);
+    available.set(file, (available.get(file) ?? 0) + 1);
+  }
+  const additions = growth[3].split(", ");
+  if (new Set(additions).size !== additions.length) throw new Error(`Duplicate SQL object for ${target}`);
+  const recovered = new Set<string>();
+  for (const key of additions) {
+    const { file, line } = statement(key);
     const matches = unresolved(pinned, file, line);
+    const budget = available.get(file) ?? 0;
+    if (!matches.length && budget > 0) {
+      available.set(file, budget - 1);
+      continue;
+    }
     if (matches.length !== 1 ||
         !matches[0].residualReasons.some(reason => reason.includes("executed SQL is not statically recoverable")) ||
         unresolved(main, file, line).length)
       throw new Error(`Cannot prove newly resolved SQL at ${file}:${line}`);
-    added++;
+    const identity = JSON.stringify([file, ...matches[0].span]);
+    if (recovered.has(identity)) throw new Error(`Ambiguous SQL span at ${file}:${line}`);
+    recovered.add(identity);
   }
-  if (!added || added !== Number(growth[2]) - previous.length)
+  if (!recovered.size || recovered.size !== Number(growth[2]) - previous.length)
     throw new Error(`Unexplained catalog delta for ${target}`);
 }

@@ -1,4 +1,5 @@
 mod bindings;
+mod blocks;
 mod calls;
 mod scope;
 #[cfg(test)]
@@ -62,9 +63,27 @@ pub(super) fn collect(
                             uncovered_lines: Vec::new(),
                         });
                     }
-                    calls::FindingKind::Unanalyzable => {
+                    calls::FindingKind::UnanalyzableExternal => {
                         let body = format!(
                             "Cannot verify Celery `.{method}(...)` inside transaction because its receiver comes from outside this module. Bind the task or Celery app locally, or move the call after commit."
+                        );
+                        output.unanalyzable(
+                            policy,
+                            RuleFinding {
+                                rule: RULE_ID.into(),
+                                file,
+                                line,
+                                message: format_message(rule.message.as_deref(), body),
+                                import: Some(method.into()),
+                                target: Some("unanalyzable".into()),
+                                causes: Vec::new(),
+                                uncovered_lines: Vec::new(),
+                            },
+                        );
+                    }
+                    calls::FindingKind::UnanalyzableRebound => {
+                        let body = format!(
+                            "Cannot verify Celery `.{method}(...)` inside transaction because its receiver is conditionally rebound across branches. Keep the task or Celery app binding unambiguous, or move the call after commit."
                         );
                         output.unanalyzable(
                             policy,

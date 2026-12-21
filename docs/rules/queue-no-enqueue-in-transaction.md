@@ -8,6 +8,8 @@ from that race.
 In Python, a direct Celery `.delay`, `.apply_async`, or `send_task` call inside a configured
 `beginTransactions` `with` block or decorated function can race the commit. Creating a signature
 with `.s(...)`, deferring via a lambda callback, or submitting after the block exits stays clean.
+Receivers rebound unconditionally before a call drop their task binding; receivers rebound on only
+some control-flow branches stay reported as `unanalyzable`.
 For a built-in call such as `this.items().slice(1)`, the receiver is local
 when the candidate set is complete and every method returns an array literal, including a literal with
 spread elements. The proof follows up to four single-use local `const`

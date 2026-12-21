@@ -1,8 +1,9 @@
 use super::bindings::{self, Binding, Scope};
 use super::operations::{build_operation, op_kind, LoopState};
+use super::scope_flow::{as_comprehension, classify_expr, ExprKind};
 use super::{syntax, Walker};
 use ruff_python_ast::visitor::{self, Visitor};
-use ruff_python_ast::{Comprehension, Expr, ExprCall};
+use ruff_python_ast::{Comprehension, Expr, ExprCall, ExprContext};
 use ruff_text_size::Ranged;
 
 pub(super) fn walk_expr(walker: &mut Walker<'_>, expr: &Expr, scope: &Scope) {
@@ -17,39 +18,58 @@ struct ExprWalker<'a, 'b> {
 
 impl<'ast> Visitor<'ast> for ExprWalker<'_, '_> {
     fn visit_expr(&mut self, expr: &'ast Expr) {
-        match expr {
-            Expr::ListComp(c) => {
-                self.walk_comprehension(&c.generators, [c.elt.as_ref()]);
-                return;
-            }
-            Expr::SetComp(c) => {
-                self.walk_comprehension(&c.generators, [c.elt.as_ref()]);
-                return;
-            }
-            Expr::Generator(c) => {
-                self.walk_comprehension(&c.generators, [c.elt.as_ref()]);
-                return;
-            }
-            Expr::DictComp(c) => {
-                self.walk_comprehension(
-                    &c.generators,
-                    c.key.as_deref().into_iter().chain([c.value.as_ref()]),
-                );
-                return;
-            }
-            Expr::Name(name) => {
-                if let Some(Binding::PageIterator(op_idx)) = self.scope.get(name.id.as_str()) {
-                    self.walker.taint_page_iter(*op_idx);
+        match classify_expr(expr) {
+            ExprKind::Comprehension => {
+                if let Some((gens, key, value)) = as_comprehension(expr) {
+                    self.walk_comprehension(gens, key.into_iter().chain([value]));
                 }
             }
-            Expr::Call(call) => self.check_call(call),
-            _ => {}
+            ExprKind::Lambda => {
+                if let Expr::Lambda(lam) = expr {
+                    self.walk_lambda(lam);
+                }
+            }
+            ExprKind::Name => {
+                if let Expr::Name(name) = expr {
+                    if matches!(name.ctx, ExprContext::Load) {
+                        if let Some(Binding::PageIterator(op_idx)) =
+                            self.scope.get(name.id.as_str())
+                        {
+                            self.walker.taint_page_iter(*op_idx);
+                        }
+                    }
+                }
+            }
+            ExprKind::Call => {
+                if let Expr::Call(call) = expr {
+                    self.check_call(call);
+                }
+                visitor::walk_expr(self, expr);
+            }
+            ExprKind::Named | ExprKind::BoolOp | ExprKind::If | ExprKind::Container => {
+                visitor::walk_expr(self, expr);
+            }
+            ExprKind::Leaf => {}
         }
-        visitor::walk_expr(self, expr);
     }
 }
 
 impl ExprWalker<'_, '_> {
+    fn walk_lambda(&mut self, lam: &ruff_python_ast::ExprLambda) {
+        let mut inner = self.scope.clone();
+        if let Some(params) = &lam.parameters {
+            for default in params
+                .iter_non_variadic_params()
+                .filter_map(|p| p.default.as_deref())
+            {
+                walk_expr(self.walker, default, self.scope);
+            }
+            bindings::hide_params(params, &mut inner);
+        }
+        self.walker
+            .in_loop(LoopState::None, |w| walk_expr(w, &lam.body, &inner));
+    }
+
     fn walk_comprehension<'a>(
         &mut self,
         generators: &'a [Comprehension],
@@ -75,6 +95,16 @@ impl ExprWalker<'_, '_> {
         self.walker.loop_state = prev;
     }
 
+    fn push_unresolved(&mut self, call: &ExprCall) {
+        self.walker
+            .facts
+            .unresolved_send_lines
+            .push(syntax::line_number(
+                self.walker.source,
+                call.range().start().to_u32(),
+            ));
+    }
+
     fn check_call(&mut self, call: &ExprCall) {
         if self
             .walker
@@ -88,6 +118,18 @@ impl ExprWalker<'_, '_> {
         };
         let method = attr.attr.as_str();
         if let Some(binding) = bindings::resolve_expr(&attr.value, self.scope) {
+            if binding == Binding::Uncertain {
+                if syntax::DYNAMO_METHODS.contains(&method)
+                    || method == "paginate"
+                    || (method == "get_paginator"
+                        && syntax::pos_or_kwarg(call, 0, "operation_name")
+                            .and_then(syntax::str_literal)
+                            .is_none())
+                {
+                    self.push_unresolved(call);
+                }
+                return;
+            }
             if let Some(kind) = op_kind(&binding, method) {
                 let bound_table = match binding {
                     Binding::Table(table) => Some(table),
@@ -103,14 +145,7 @@ impl ExprWalker<'_, '_> {
                     self.walker.loop_state,
                 ) {
                     Some(op) => self.walker.facts.operations.push(op),
-                    None => self
-                        .walker
-                        .facts
-                        .unresolved_send_lines
-                        .push(syntax::line_number(
-                            self.walker.source,
-                            call.range().start().to_u32(),
-                        )),
+                    None => self.push_unresolved(call),
                 }
                 return;
             }
@@ -124,25 +159,13 @@ impl ExprWalker<'_, '_> {
                 let op =
                     syntax::pos_or_kwarg(call, 0, "operation_name").and_then(syntax::str_literal);
                 if op.is_none() {
-                    self.walker
-                        .facts
-                        .unresolved_send_lines
-                        .push(syntax::line_number(
-                            self.walker.source,
-                            call.range().start().to_u32(),
-                        ));
+                    self.push_unresolved(call);
                 }
                 return;
             }
         }
         if syntax::DYNAMO_METHODS.contains(&method) && syntax::is_dynamodb_kwarg(method, call) {
-            self.walker
-                .facts
-                .unresolved_send_lines
-                .push(syntax::line_number(
-                    self.walker.source,
-                    call.range().start().to_u32(),
-                ));
+            self.push_unresolved(call);
         }
     }
 }

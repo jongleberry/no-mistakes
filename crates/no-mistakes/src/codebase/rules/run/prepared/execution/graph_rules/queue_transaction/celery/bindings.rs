@@ -1,4 +1,3 @@
-use no_mistakes_dynamodb_engine::python::bindings::hide_target;
 use no_mistakes_dynamodb_engine::python::syntax::{kwarg, str_literal};
 use no_mistakes_rules_queues::queue_no_enqueue_in_transaction::options::Targets;
 use ruff_python_ast::{Decorator, Expr, StmtImport, StmtImportFrom};
@@ -17,6 +16,7 @@ pub(super) enum Binding {
     TxBoundary,
     External,
     ExternalSharedTask,
+    Uncertain,
 }
 
 impl Binding {
@@ -94,6 +94,7 @@ pub(super) fn resolve_expr(expr: &Expr, scope: &Scope) -> Option<Binding> {
         Expr::Attribute(attr) => match resolve_expr(&attr.value, scope)? {
             Binding::Module(prefix) => Some(Binding::Module(format!("{prefix}.{}", attr.attr))),
             Binding::CeleryModule if attr.attr.as_str() == "current_app" => Some(Binding::External),
+            Binding::Uncertain => Some(Binding::Uncertain),
             b if b.is_external() => Some(Binding::External),
             _ => None,
         },
@@ -113,10 +114,11 @@ fn resolve_call(call: &ruff_python_ast::ExprCall, scope: &Scope) -> Option<Bindi
         {
             Some(Binding::CeleryApp)
         }
-        func if resolve_expr(func, scope).is_some_and(|b| b.is_external()) => {
-            Some(Binding::External)
-        }
-        _ => None,
+        func => match resolve_expr(func, scope) {
+            Some(Binding::Uncertain) => Some(Binding::Uncertain),
+            Some(b) if b.is_external() => Some(Binding::External),
+            _ => None,
+        },
     }
 }
 
@@ -166,7 +168,7 @@ pub(super) fn task_decorator_binding(
     scope: &Scope,
 ) -> Option<Binding> {
     let task = |e: Option<String>| Some(Binding::Task(e.unwrap_or_else(|| fn_name.to_owned())));
-    let mut unanalyzable = false;
+    let (mut unanalyzable, mut uncertain) = (false, false);
     for dec in decorators {
         let (target, exp) = match &dec.expression {
             Expr::Call(c) => (c.func.as_ref(), kwarg(c, "name").and_then(str_literal)),
@@ -176,25 +178,22 @@ pub(super) fn task_decorator_binding(
             Expr::Name(n) => match scope.get(n.id.as_str()) {
                 Some(Binding::SharedTask) => return task(exp),
                 Some(Binding::ExternalSharedTask) => unanalyzable = true,
+                Some(Binding::Uncertain) => uncertain = true,
                 _ => {}
             },
             Expr::Attribute(a) => match (resolve_expr(&a.value, scope), a.attr.as_str()) {
                 (Some(Binding::CeleryApp), "task")
                 | (Some(Binding::CeleryModule), "task" | "shared_task") => return task(exp),
+                (Some(Binding::Uncertain), "task" | "shared_task") => uncertain = true,
                 (Some(b), "task" | "shared_task") if b.is_external() => unanalyzable = true,
                 _ => {}
             },
             _ => {}
         }
     }
-    unanalyzable.then_some(Binding::External)
-}
-
-pub(super) fn assign(target: &Expr, bound: Option<Binding>, scope: &mut Scope) {
-    match (target, bound) {
-        (Expr::Name(name), Some(binding)) => {
-            scope.insert(name.id.to_string(), binding);
-        }
-        _ => hide_target(target, scope),
+    if uncertain {
+        Some(Binding::Uncertain)
+    } else {
+        unanalyzable.then_some(Binding::External)
     }
 }

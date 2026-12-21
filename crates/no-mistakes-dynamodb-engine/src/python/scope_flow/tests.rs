@@ -1,0 +1,239 @@
+use super::*;
+use crate::python::assigns::collect_assigned;
+use crate::python::syntax::parse;
+use std::collections::{BTreeMap, HashSet};
+
+fn parse_stmts(src: &str) -> Vec<Stmt> {
+    parse(src).expect("valid python").body.to_vec()
+}
+
+#[test]
+fn collect_pattern_names_covers_all_variants() {
+    let stmts = parse_stmts(
+        r#"
+match subject:
+    case [a, *b]:
+        pass
+    case {"k": c, **rest}:
+        pass
+    case Point(d, x=e):
+        pass
+    case (f | g) as h:
+        pass
+    case 1 | None:
+        pass
+"#,
+    );
+    let Stmt::Match(m) = &stmts[0] else {
+        panic!("expected match");
+    };
+    let mut names = HashSet::new();
+    for case in &m.cases {
+        collect_pattern_names(&case.pattern, &mut names);
+    }
+    let expected: HashSet<String> = ["a", "b", "c", "rest", "d", "e", "f", "g", "h"]
+        .into_iter()
+        .map(String::from)
+        .collect();
+    assert_eq!(names, expected);
+    let mut wild_stmts = parse_stmts("match x:\n    case _:\n        pass");
+    let Stmt::Match(wild_match) = wild_stmts.remove(0) else {
+        panic!("expected match");
+    };
+    assert!(is_irrefutable_pattern(&wild_match.cases[0].pattern));
+    assert!(!is_irrefutable_pattern(&m.cases[0].pattern));
+}
+
+#[test]
+fn non_empty_iter_and_contains_break_cover_variants() {
+    for src in ["[1]", "(1,)", "{1}", "{'k': 1}", "'ab'", "b'ab'"] {
+        let Stmt::Expr(e) = &parse_stmts(src)[0] else {
+            panic!("expected expr");
+        };
+        assert!(is_non_empty_iter(&e.value), "{src}");
+    }
+    for src in ["[]", "items"] {
+        let Stmt::Expr(e) = &parse_stmts(src)[0] else {
+            panic!("expected expr");
+        };
+        assert!(!is_non_empty_iter(&e.value), "{src}");
+    }
+
+    assert!(contains_break(&parse_stmts("with ctx():\n    break")));
+    assert!(contains_break(&parse_stmts(
+        "try:\n    pass\nexcept E:\n    break"
+    )));
+    assert!(contains_break(&parse_stmts(
+        "match x:\n    case 1:\n        break"
+    )));
+    assert!(!contains_break(&parse_stmts("for _ in xs:\n    break")));
+    assert!(!contains_break(&parse_stmts("while c:\n    break")));
+    assert!(!contains_break(&parse_stmts("def f():\n    break")));
+}
+
+#[test]
+fn walrus_and_target_helpers_cover_containers_and_conditionals() {
+    let mut names = HashSet::new();
+    let stmts = parse_stmts(
+        r#"
+(a, [b, *c]) = (1, [2, 3])
+x = (w1 := 1) if cond else (w2 := 2)
+y = [w3 := i for i in items if (w4 := i)]
+z = {w5 := i for i in items}
+d = {(w6 := i): (w7 := i) for i in items}
+g = (w8 := i for i in items)
+f = lambda p=(w9 := 1): (w_ignored := p)
+s = f"{(w10 := 1)}"
+t = (w11 := 1) and (w12 := 2)
+"#,
+    );
+    collect_assigned(&stmts, &mut names);
+    for expected in [
+        "a", "b", "c", "x", "w1", "w2", "y", "w3", "w4", "z", "w5", "d", "w6", "w7", "g", "w8",
+        "f", "w9", "s", "w10", "t", "w11", "w12",
+    ] {
+        assert!(names.contains(expected), "missing {expected} in {names:?}");
+    }
+    assert!(!names.contains("w_ignored"));
+
+    let mut scope: BTreeMap<String, &'static str> = BTreeMap::from([
+        ("w1".into(), "known"),
+        ("w2".into(), "known"),
+        ("w3".into(), "known"),
+        ("w9".into(), "known"),
+        ("w11".into(), "known"),
+        ("w12".into(), "known"),
+    ]);
+    let unc = |v: &&'static str| (*v == "known").then_some("uncertain");
+    for stmt in &stmts {
+        if let Stmt::Assign(a) = stmt {
+            apply_walrus(&a.value, &mut scope, false, unc);
+        }
+    }
+    assert_eq!(scope.get("w1"), Some(&"uncertain"));
+    assert_eq!(scope.get("w2"), Some(&"uncertain"));
+    assert_eq!(scope.get("w3"), Some(&"uncertain"));
+    assert!(!scope.contains_key("w9"));
+    assert!(!scope.contains_key("w11"));
+    assert_eq!(scope.get("w12"), Some(&"uncertain"));
+
+    let mut name_scope: BTreeMap<String, &'static str> = BTreeMap::from([("p".into(), "known")]);
+    let Stmt::Expr(e) = &parse_stmts("cond and (p := vals)")[0] else {
+        panic!("expected expr");
+    };
+    apply_walrus(&e.value, &mut name_scope, false, unc);
+    assert_eq!(name_scope.get("p"), Some(&"uncertain"));
+}
+
+#[test]
+fn collect_assigned_covers_all_stmt_variants() {
+    let stmts = parse_stmts(
+        r#"
+import a, b.c as d
+from mod import e, f as g
+t_ann: int = (w_ann := 1)
+t_aug += (w_aug := 1)
+del t_del, arr[(w_del := 1)]
+type MyAlias = int
+if (w_if := 1):
+    in_if = 1
+elif (w_elif := 2):
+    in_elif = 2
+else:
+    in_else = 3
+for f_t in (w_for := xs):
+    in_for = 1
+else:
+    in_for_else = 2
+while (w_while := cond):
+    in_while = 1
+else:
+    in_while_else = 2
+with (w_with := ctx()) as with_t:
+    in_with = 1
+try:
+    in_try = 1
+except (w_exc := Err) as exc_t:
+    in_except = 2
+else:
+    in_try_else = 3
+finally:
+    in_finally = 4
+match (w_sub := val):
+    case (m_cap) if (w_guard := True):
+        in_match = 1
+@(w_fdec := dec)
+def fn(p=(w_fdef := 1)):
+    return (w_ret := 1)
+@(w_cdec := dec)
+class Cls((w_cbase := Base), kw=(w_ckw := 1)):
+    pass
+(w_expr := 1)
+raise (w_raise := Err()) from (w_cause := other)
+assert (w_assert := cond), (w_msg := "boom")
+global gx
+nonlocal nx
+pass
+"#,
+    );
+    let mut out = HashSet::new();
+    collect_assigned(&stmts, &mut out);
+    for stmt in &stmts {
+        if let Stmt::FunctionDef(f) = stmt {
+            collect_assigned(&f.body, &mut out);
+        }
+    }
+    for expected in [
+        "a",
+        "d",
+        "e",
+        "g",
+        "t_ann",
+        "w_ann",
+        "t_aug",
+        "w_aug",
+        "t_del",
+        "w_del",
+        "MyAlias",
+        "w_if",
+        "in_if",
+        "w_elif",
+        "in_elif",
+        "in_else",
+        "f_t",
+        "w_for",
+        "in_for",
+        "in_for_else",
+        "w_while",
+        "in_while",
+        "in_while_else",
+        "w_with",
+        "with_t",
+        "in_with",
+        "in_try",
+        "w_exc",
+        "exc_t",
+        "in_except",
+        "in_try_else",
+        "in_finally",
+        "w_sub",
+        "m_cap",
+        "w_guard",
+        "in_match",
+        "w_fdec",
+        "w_fdef",
+        "fn",
+        "w_cdec",
+        "w_cbase",
+        "w_ckw",
+        "Cls",
+        "w_expr",
+        "w_raise",
+        "w_cause",
+        "w_assert",
+        "w_msg",
+        "w_ret",
+    ] {
+        assert!(out.contains(expected), "missing {expected} in {out:?}");
+    }
+}

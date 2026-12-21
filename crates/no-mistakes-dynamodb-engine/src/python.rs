@@ -1,11 +1,13 @@
-mod assigns;
+pub mod assigns;
 mod batch;
 pub mod bindings;
 mod blocks;
 mod conditions;
 mod exprs;
+mod module_scope;
 mod operations;
 mod paginator;
+pub mod scope_flow;
 pub mod syntax;
 
 use crate::facts::{DynamoFileFacts, DynamoLanguage, DynamoPaginationState};
@@ -35,7 +37,7 @@ pub fn extract(file: &str, source: &str, module: Option<&ModModule>) -> DynamoFi
         facts: &mut facts,
         handled_paginates: HashSet::new(),
         tainted_page_iters: HashSet::new(),
-        module_scope: blocks::collect_module_scope(&module.body),
+        module_scope: module_scope::collect_module_scope(&module.body),
         in_function: false,
         loop_state: LoopState::None,
     };
@@ -70,6 +72,10 @@ impl Walker<'_> {
             Stmt::Assign(_) | Stmt::AnnAssign(_) | Stmt::AugAssign(_) | Stmt::Delete(_) => {
                 self.visit_binding_stmt(stmt, scope);
             }
+            Stmt::TypeAlias(node) => {
+                // Deliberately skip lazy PEP 695 `value` and `type_params`.
+                scope_flow::hide_target(&node.name, scope);
+            }
             Stmt::FunctionDef(node) => self.visit_function(node, scope),
             Stmt::ClassDef(node) => self.visit_class(node, scope),
             Stmt::For(node) => self.visit_for(node, scope),
@@ -78,40 +84,33 @@ impl Walker<'_> {
             Stmt::With(node) => self.visit_with(node, scope),
             Stmt::Try(node) => self.visit_try(node, scope),
             Stmt::Match(node) => self.visit_match(node, scope),
-            Stmt::Expr(node) => self.expr(&node.value, scope),
+            Stmt::Expr(node) => self.eval_expr(&node.value, scope, false),
             Stmt::Return(node) => {
                 if let Some(val) = &node.value {
-                    self.expr(val, scope);
+                    self.eval_expr(val, scope, false);
                 }
             }
-            _ => {}
-        }
-    }
-
-    fn visit_binding_stmt(&mut self, stmt: &Stmt, scope: &mut Scope) {
-        match stmt {
-            Stmt::Assign(node) => {
-                let bound = self.resolve_assigned(&node.value, scope);
-                for target in &node.targets {
-                    blocks::assign_binding(target, bound.clone(), scope);
+            Stmt::Raise(node) => {
+                for expr in [node.exc.as_deref(), node.cause.as_deref()]
+                    .into_iter()
+                    .flatten()
+                {
+                    self.eval_expr(expr, scope, false);
                 }
             }
-            Stmt::AnnAssign(node) => {
-                let bound = node
-                    .value
-                    .as_ref()
-                    .and_then(|val| self.resolve_assigned(val, scope));
-                blocks::assign_binding(&node.target, bound, scope);
+            Stmt::Assert(node) => {
+                self.eval_expr(&node.test, scope, false);
+                if let Some(msg) = &node.msg {
+                    self.eval_expr(msg, scope, true);
+                }
             }
-            Stmt::AugAssign(node) => {
-                self.expr(&node.value, scope);
-                bindings::hide_target(&node.target, scope);
-            }
-            Stmt::Delete(node) => node
-                .targets
-                .iter()
-                .for_each(|t| bindings::hide_target(t, scope)),
-            _ => {}
+            // Deliberately skipped: no executable expressions or local rebindings.
+            Stmt::Global(_)
+            | Stmt::Nonlocal(_)
+            | Stmt::Pass(_)
+            | Stmt::Break(_)
+            | Stmt::Continue(_)
+            | Stmt::IpyEscapeCommand(_) => {}
         }
     }
 
@@ -122,14 +121,19 @@ impl Walker<'_> {
         self.loop_state = prev;
     }
 
-    fn resolve_assigned(&mut self, val: &Expr, scope: &Scope) -> Option<Binding> {
+    pub(super) fn resolve_assigned(&mut self, val: &Expr, scope: &mut Scope) -> Option<Binding> {
         if let Some((kind, pcall)) = paginator::paginate_call(val, scope) {
-            let op_idx = self.record_paginate(pcall, kind, scope, true);
-            self.expr(val, scope);
-            return op_idx.map(Binding::PageIterator);
+            let capped = paginator::is_max_items_capped(pcall);
+            let op_idx = self.record_paginate(pcall, kind, scope, !capped);
+            self.eval_expr(val, scope, false);
+            return (!capped)
+                .then_some(op_idx)
+                .flatten()
+                .map(Binding::PageIterator);
         }
-        self.expr(val, scope);
-        bindings::resolve_expr(val, scope)
+        let bound = bindings::resolve_expr(val, scope);
+        self.eval_expr(val, scope, false);
+        bound
     }
 
     pub(super) fn finish_page_iter(&mut self, op_idx: usize, bounded: bool) {
@@ -152,6 +156,7 @@ impl Walker<'_> {
         scope: &Scope,
         unbounded: bool,
     ) -> Option<usize> {
+        let unbounded = unbounded && !paginator::is_max_items_capped(call);
         self.handled_paginates.insert(call.range().start().to_u32());
         match build_operation(
             self.file,

@@ -1,9 +1,9 @@
 use super::syntax::{pos_or_kwarg, str_literal};
 use crate::facts::{DynamoOpKind, StaticValue};
-use ruff_python_ast::{
-    Expr, ExprCall, Number, Operator, Parameters, StmtImport, StmtImportFrom, UnaryOp,
-};
+use ruff_python_ast::{Expr, ExprCall, Number, Operator, StmtImport, StmtImportFrom, UnaryOp};
 use std::collections::BTreeMap;
+
+pub use super::scope_flow::{hide_params, hide_target};
 
 pub(crate) type Scope = BTreeMap<String, Binding>;
 
@@ -26,6 +26,30 @@ pub(crate) enum Binding {
     Paginator(DynamoOpKind),
     PageIterator(usize),
     IntVar,
+    Uncertain,
+}
+
+pub(crate) fn uncertain_binding(binding: &Binding) -> Option<Binding> {
+    match binding {
+        Binding::Boto3Module
+        | Binding::Boto3SessionModule
+        | Binding::Boto3ClientFn
+        | Binding::Boto3ResourceFn
+        | Binding::Boto3SessionCls
+        | Binding::Session
+        | Binding::Client
+        | Binding::Resource
+        | Binding::Table(_)
+        | Binding::Paginator(_)
+        | Binding::PageIterator(_)
+        | Binding::Uncertain => Some(Binding::Uncertain),
+        Binding::Boto3DynamoDbModule
+        | Binding::ConditionsModule
+        | Binding::KeyCls
+        | Binding::AttrCls
+        | Binding::Condition
+        | Binding::IntVar => None,
+    }
 }
 
 pub(crate) fn apply_import(import: &StmtImport, scope: &mut Scope) {
@@ -130,6 +154,9 @@ fn resolve_call(call: &ExprCall, scope: &Scope) -> Option<Binding> {
             }
             Binding::Boto3SessionCls => Some(Binding::Session),
             Binding::AttrCls | Binding::KeyCls => Some(Binding::Condition),
+            Binding::Uncertain if service().as_deref() == Some("dynamodb") => {
+                Some(Binding::Uncertain)
+            }
             _ => None,
         };
     }
@@ -144,6 +171,10 @@ fn resolve_call(call: &ExprCall, scope: &Scope) -> Option<Binding> {
         (Binding::Session, "resource") if service().as_deref() == Some("dynamodb") => {
             Some(Binding::Resource)
         }
+        (Binding::Uncertain, "client" | "resource") if service().as_deref() == Some("dynamodb") => {
+            Some(Binding::Uncertain)
+        }
+        (Binding::Uncertain, "Table" | "get_paginator") => Some(Binding::Uncertain),
         (Binding::Resource, "Table") => {
             let table = pos_or_kwarg(call, 0, "name")
                 .and_then(str_literal)
@@ -160,31 +191,5 @@ fn resolve_call(call: &ExprCall, scope: &Scope) -> Option<Binding> {
         }
         (Binding::Condition, _) => Some(Binding::Condition),
         _ => None,
-    }
-}
-
-pub fn hide_params<T>(params: &Parameters, scope: &mut BTreeMap<String, T>) {
-    for param in params
-        .posonlyargs
-        .iter()
-        .chain(&params.args)
-        .chain(&params.kwonlyargs)
-    {
-        scope.remove(param.parameter.name.as_str());
-    }
-    for param in params.vararg.iter().chain(&params.kwarg) {
-        scope.remove(param.name.as_str());
-    }
-}
-
-pub fn hide_target<T>(target: &Expr, scope: &mut BTreeMap<String, T>) {
-    match target {
-        Expr::Name(name) => {
-            scope.remove(name.id.as_str());
-        }
-        Expr::Tuple(tuple) => tuple.elts.iter().for_each(|e| hide_target(e, scope)),
-        Expr::List(list) => list.elts.iter().for_each(|e| hide_target(e, scope)),
-        Expr::Starred(starred) => hide_target(&starred.value, scope),
-        _ => {}
     }
 }

@@ -47,7 +47,7 @@ pub(crate) fn resolve_sites<R: ImportResolverFacade>(
     {
         return;
     }
-    let mut resolved = Vec::new();
+    let mut resolved_queues = Vec::new();
     let mut unresolved = Vec::new();
     for (path, file) in facts.iter() {
         if file.job_state_as_record.is_none() || file.job_state_sites.is_empty() {
@@ -74,10 +74,10 @@ pub(crate) fn resolve_sites<R: ImportResolverFacade>(
                     continue;
                 }
             }
-            resolved.push((path.clone(), index, queue));
+            resolved_queues.push((path.clone(), index, queue));
         }
     }
-    for (path, index, queue) in resolved {
+    for (path, index, queue) in resolved_queues {
         let site = &mut facts
             .get_mut(&path)
             .expect("resolved path came from facts")

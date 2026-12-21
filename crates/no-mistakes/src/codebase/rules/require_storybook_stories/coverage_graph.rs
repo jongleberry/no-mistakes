@@ -99,10 +99,10 @@ pub(super) fn dynamic_or_mock_boundary_files(
             .filter_map(|import| import.specifier.as_deref())
             .chain(dynamic.mock_specifiers.iter().map(String::as_str))
         {
-            if let Some(resolved) = resolver.resolve(specifier, file) {
-                let resolved = normalize_path(&resolved);
-                if resolved.starts_with(project_root) {
-                    out.insert(resolved);
+            if let Some(target_path) = resolver.resolve(specifier, file) {
+                let target_path = normalize_path(&target_path);
+                if target_path.starts_with(project_root) {
+                    out.insert(target_path);
                 }
             }
         }

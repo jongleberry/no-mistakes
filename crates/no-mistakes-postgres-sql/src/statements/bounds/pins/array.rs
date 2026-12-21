@@ -39,21 +39,21 @@ pub(super) fn finite_array(
             resolver.source(element, pinned)
         })
         .collect::<Option<Vec<_>>>()?;
-    let mut sourced = merge(sources);
+    let mut merged_sources = merge(sources);
     // A CTE or bind leaf is equality with that value. A base-table leaf keeps the catalog
     // array proof, and a nested constructor is still ARRAY[ARRAY[col]], not ARRAY[col].
     if elements.len() == 1
         && indexed_columns.is_empty()
         && cast_types.is_empty()
         && scalar_equality_leaf(&elements[0])
-        && equality_leaf(&sourced, resolver)
+        && equality_leaf(&merged_sources, resolver)
     {
-        return Some(sourced);
+        return Some(merged_sources);
     }
-    let items = match sourced.source {
+    let items = match merged_sources.source {
         SqlPinSource::Items(items) => items,
         SqlPinSource::Value if !cast_types.is_empty() => Vec::new(),
-        _ => return Some(sourced),
+        _ => return Some(merged_sources),
     };
     {
         scalar_columns.sort();
@@ -62,14 +62,14 @@ pub(super) fn finite_array(
         indexed_columns.dedup();
         cast_types.sort();
         cast_types.dedup();
-        sourced.source = SqlPinSource::Array {
+        merged_sources.source = SqlPinSource::Array {
             items,
             scalar_columns,
             indexed_columns,
             cast_types,
         };
     }
-    Some(sourced)
+    Some(merged_sources)
 }
 
 fn equality_leaf(sourced: &Sourced, resolver: &Resolver) -> bool {

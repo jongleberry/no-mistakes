@@ -75,8 +75,8 @@ fn finish_import_facts(mut collector: ImportCollector, program: &Program<'_>) ->
     class_member_callable_ids.sort();
     let mut static_getter_callable_ids = flatten_owner_members(collector.static_getter_member_ids);
     static_getter_callable_ids.sort();
-    let mut static_setter_callable_ids = flatten_owner_members(collector.static_setter_member_ids);
-    static_setter_callable_ids.sort();
+    let mut setter_ids = flatten_owner_members(collector.static_setter_member_ids);
+    setter_ids.sort();
     let mut lexical_scope_parents: Vec<_> = collector.lexical_scope_parents.into_iter().collect();
     lexical_scope_parents.sort_by_key(|(scope, _)| *scope);
     let callable_aliases = collector
@@ -133,7 +133,7 @@ fn finish_import_facts(mut collector: ImportCollector, program: &Program<'_>) ->
         callable_binding_declared_at,
         class_member_callable_ids,
         static_getter_callable_ids,
-        static_setter_callable_ids,
+        static_setter_callable_ids: setter_ids,
         lexical_scope_parents,
         callable_scopes,
         class_scopes,

@@ -132,9 +132,9 @@ impl WorkspaceDepGraph {
                     } else {
                         aliases.insert(alias_key.replace('-', "_"), target_dir.clone());
                     }
-                    let revs = graph.reverse_deps.entry(target_dir).or_default();
-                    if !revs.contains(dir) {
-                        revs.push(dir.clone());
+                    let reverse_edges = graph.reverse_deps.entry(target_dir).or_default();
+                    if !reverse_edges.contains(dir) {
+                        reverse_edges.push(dir.clone());
                     }
                 }
             }
@@ -142,8 +142,8 @@ impl WorkspaceDepGraph {
                 meta.dep_aliases = aliases;
             }
         }
-        for revs in graph.reverse_deps.values_mut() {
-            revs.sort();
+        for reverse_edges in graph.reverse_deps.values_mut() {
+            reverse_edges.sort();
         }
         graph
     }

@@ -45,12 +45,12 @@ impl ImportCollector {
                 return true;
             }
         }
-        let Some(caller) = self.current_function() else {
+        let Some(enclosing_function) = self.current_function() else {
             let member = binding.replace('.', "/");
             return self.callable_scopes.contains(binding)
                 || self.known_function_scopes.contains(&member);
         };
-        let mut scope = caller.as_str();
+        let mut scope = enclosing_function.as_str();
         loop {
             let candidate = format!("{scope}/{binding}");
             let member_candidate = format!("{scope}/{}", binding.replace('.', "/"));

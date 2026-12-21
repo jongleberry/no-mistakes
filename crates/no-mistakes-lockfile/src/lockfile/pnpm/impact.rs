@@ -41,7 +41,8 @@ pub fn plan_impact(
     let after = importer_locator_index(&current);
     let declared = importer_changes::Declared::new(&before, &after);
     let (closures, fixed) = changed_locator_closures(old, new, &before, &after, &declared);
-    let changes = |names| importer_change_names(&previous, &current, &declared, &fixed, names);
+    let import_changes =
+        |names| importer_change_names(&previous, &current, &declared, &fixed, names);
     let mut names = BTreeSet::new();
     let mut covered_names = BTreeSet::new();
     let mut optional_candidates = BTreeSet::new();
@@ -89,7 +90,7 @@ pub fn plan_impact(
         }
     }
 
-    let direct_importer_names = changes(Vec::new());
+    let direct_importer_names = import_changes(Vec::new());
     let changed_importers = changed_importer_paths(&previous, &current);
     for importer in current.iter().chain(&previous) {
         if !changed_importers.contains(&importer.path) {
@@ -116,7 +117,7 @@ pub fn plan_impact(
         .into_iter()
         .filter(|name| !covered_names.contains(name) || env_changed.contains(name))
         .collect();
-    names.extend(changes(uncovered_changed));
+    names.extend(import_changes(uncovered_changed));
     optional_candidates.retain(|name| !names.contains(name));
     importer_changes::scope_optional(&current, &mut optional_candidates, &mut paths);
     PnpmLockfileImpact {

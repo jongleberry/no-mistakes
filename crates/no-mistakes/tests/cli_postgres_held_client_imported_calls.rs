@@ -37,7 +37,7 @@ fn postgres_held_client_imported_calls_json_matches_snapshot() {
     let ext_unawaited = rules_path(RULE, "fixture", "imported-external-unawaited");
     let same_file_ext = rules_path(RULE, "fixture", "same-file-external-fetch");
     let identity = rules_path(RULE, "fixture", "checkout-identity");
-    let receivers = rules_path(RULE, "fixture", "open-receivers");
+    let open_inputs = rules_path(RULE, "fixture", "open-receivers");
     let mapper = rules_path(RULE, "fixture", "mapper-suspension");
     let saved = rules_path(RULE, "fixture", "saved-joins");
     let identifiers = rules_path(RULE, "fixture", "returned-identifier");
@@ -211,8 +211,8 @@ fn postgres_held_client_imported_calls_json_matches_snapshot() {
             ),
             (
                 "open_receivers",
-                receivers.clone(),
-                receivers.join(".no-mistakes.yml"),
+                open_inputs.clone(),
+                open_inputs.join(".no-mistakes.yml"),
             ),
             (
                 "mapper_suspension",

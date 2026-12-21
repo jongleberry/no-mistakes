@@ -37,7 +37,7 @@ fn local_reusable_workflow_failures_propagate_to_callers() {
         ".github/workflows/caller.yml",
         "on: push\njobs:\n  call:\n    uses: ./.github/workflows/callee.yml\n  dependent:\n    needs: call\n    runs-on: ubuntu-latest\n    steps:\n      - run: tsc --noEmit -p dependent/tsconfig.json\n  always:\n    needs: call\n    if: always()\n    runs-on: ubuntu-latest\n    steps:\n      - run: tsc --noEmit -p caller-always/tsconfig.json\n  failure-handler:\n    needs: call\n    if: failure()\n    uses: ./.github/workflows/gate.yml\n  after-handler:\n    needs: failure-handler\n    if: always() && needs.failure-handler.result == 'failure'\n    runs-on: ubuntu-latest\n    steps:\n      - run: tsc --noEmit -p reusable-after-handler/tsconfig.json\n",
     );
-    let callee = document(
+    let reused_workflow = document(
         ".github/workflows/callee.yml",
         "on: workflow_call\njobs:\n  setup:\n    runs-on: ubuntu-latest\n    steps:\n      - run: exit 1\n",
     );
@@ -48,7 +48,7 @@ fn local_reusable_workflow_failures_propagate_to_callers() {
 
     assert_eq!(
         scanned_projects(
-            vec![caller, callee, gate],
+            vec![caller, reused_workflow, gate],
             &[
                 "dependent",
                 "caller-always",

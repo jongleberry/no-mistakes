@@ -52,11 +52,11 @@ pub fn scan_email_lines(
             if !opts.banned_domains.contains(&domain) {
                 continue;
             }
-            let mut matches = opts.allowed.iter().map(|allowed| allowed.is_match(matched));
+            let mut allowed_matches = opts.allowed.iter().map(|allowed| allowed.is_match(matched));
             let suppressed = if let Some(audit) = audit {
-                audit.suppress(&mut matches)
+                audit.suppress(&mut allowed_matches)
             } else {
-                matches.any(|matched| matched)
+                allowed_matches.any(|matched| matched)
             };
             if suppressed {
                 continue;

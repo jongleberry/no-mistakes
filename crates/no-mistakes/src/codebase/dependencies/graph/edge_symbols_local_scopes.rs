@@ -28,13 +28,13 @@ fn exported_local_is_callable(
     })
 }
 
-fn resolve_local_scope(caller: &str, callee: &str, scopes: &HashSet<String>) -> Option<String> {
-    if scopes.contains(callee) {
-        return Some(callee.to_string());
+fn resolve_local_scope(caller: &str, target_function: &str, scopes: &HashSet<String>) -> Option<String> {
+    if scopes.contains(target_function) {
+        return Some(target_function.to_string());
     }
     let mut scope = caller;
     loop {
-        let candidate = format!("{scope}/{callee}");
+        let candidate = format!("{scope}/{target_function}");
         if scopes.contains(&candidate) {
             return Some(candidate);
         }

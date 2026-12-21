@@ -42,7 +42,7 @@ pub(super) fn resolve_component_key(
         if export.name != export_name && export.name != "*" {
             continue;
         }
-        let resolved = resolver.resolve(source, file).map(|p| normalize_path(&p))?;
+        let target_path = resolver.resolve(source, file).map(|p| normalize_path(&p))?;
         let target_name = if imported == "*" {
             export_name
         } else {
@@ -51,7 +51,7 @@ pub(super) fn resolve_component_key(
         if let Some(key) = resolve_component_key(
             project_root,
             shared,
-            &resolved,
+            &target_path,
             target_name,
             component_keys,
             resolver,

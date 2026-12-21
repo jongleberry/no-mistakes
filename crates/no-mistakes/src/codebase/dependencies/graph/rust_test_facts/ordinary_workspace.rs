@@ -10,6 +10,7 @@ use std::path::{Path, PathBuf};
 
 #[derive(Default)]
 pub(crate) struct OrdinaryWorkspace {
+    pub(crate) target_roots: PathSet,
     pub(crate) packages: FxHashMap<PathBuf, OrdinaryPackage>,
     pub(crate) excluded_dirs: Vec<PathBuf>,
     pub(crate) failed_manifests: PathSet,
@@ -107,6 +108,13 @@ pub(crate) fn ordinary_workspace(
             crates.insert(dir, pkg);
         }
     }
+    for file in &rust_inventory {
+        if let Some((dir, package)) = file.ancestors().find_map(|dir| crates.get_key_value(dir)) {
+            if package.inferred_directory(file, dir).is_some() {
+                roots.insert(file.clone());
+            }
+        }
+    }
     let res = WorkspaceResolution::build(&raw);
     let mut packages = fx_map();
     for (dir, pkg) in &crates {
@@ -148,6 +156,7 @@ pub(crate) fn ordinary_workspace(
         );
     }
     OrdinaryWorkspace {
+        target_roots: roots,
         packages,
         excluded_dirs,
         failed_manifests,

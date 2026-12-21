@@ -390,3 +390,56 @@ fn go_aliases_paginators_check_json_snapshot() {
         &[("go", root, config)],
     );
 }
+
+#[test]
+fn python_native_check_json_snapshot() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/dynamodb-access-safety/fixture/python-native");
+    let config = root.join(".no-mistakes.yml");
+    let path = root.join("app.py");
+    let source = std::fs::read_to_string(&path).unwrap();
+    let expected =
+        no_mistakes_dynamodb_engine::extract_file_facts(&path, "app.py", &source, &[]).unwrap();
+    let report =
+        no_mistakes::dynamodb_api::analyze(&no_mistakes::dynamodb_api::DynamodbAnalyzeOptions {
+            root: Some(root.clone()),
+            ..Default::default()
+        })
+        .unwrap();
+    assert_eq!(report.operations_count, expected.operations.len());
+    assert_eq!(report.files, [expected]);
+    crate::check_json_snapshot::assert_saved_fixture(
+        "python_native",
+        &[("python-native", root, config)],
+    );
+}
+
+#[test]
+fn python_broken_check_json_snapshot() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/dynamodb-access-safety/fixture/python-broken");
+    let config = root.join(".no-mistakes.yml");
+    crate::check_json_snapshot::assert_saved_fixture(
+        "python_broken",
+        &[("python-broken", root, config)],
+    );
+}
+
+#[test]
+fn celery_input_check_json_snapshot() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/queue-no-enqueue-in-transaction/python-input");
+    let config = root.join(".no-mistakes.yml");
+    crate::check_json_snapshot::assert_saved_fixture("celery_input", &[("python", root, config)]);
+}
+
+#[test]
+fn python_coverage_check_json_snapshot() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/dynamodb-access-safety/fixture/python-coverage");
+    let config = root.join(".no-mistakes.yml");
+    crate::check_json_snapshot::assert_saved_fixture(
+        "python_coverage",
+        &[("python-coverage", root, config)],
+    );
+}

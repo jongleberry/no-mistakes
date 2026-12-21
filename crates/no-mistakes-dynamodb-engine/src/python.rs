@@ -1,0 +1,168 @@
+mod assigns;
+mod batch;
+pub mod bindings;
+mod blocks;
+mod exprs;
+mod operations;
+mod paginator;
+pub mod syntax;
+
+use crate::facts::{DynamoFileFacts, DynamoLanguage, DynamoPaginationState};
+use bindings::{Binding, Scope};
+use operations::{build_operation, LoopState};
+use ruff_python_ast::{Expr, ExprCall, ModModule, Stmt};
+use ruff_text_size::Ranged;
+use std::collections::HashSet;
+
+pub fn extract(file: &str, source: &str, module: Option<&ModModule>) -> DynamoFileFacts {
+    let mut facts = DynamoFileFacts {
+        file: file.to_owned(),
+        language: DynamoLanguage::Python,
+        operations: Vec::new(),
+        unresolved_send_lines: Vec::new(),
+        parse_error: None,
+    };
+    let Some(module) = module else {
+        if source.contains("boto3") {
+            facts.parse_error = Some("Could not parse Python source".to_owned());
+        }
+        return facts;
+    };
+    let mut walker = Walker {
+        file,
+        source,
+        facts: &mut facts,
+        handled_paginates: HashSet::new(),
+        loop_state: LoopState::None,
+    };
+    walker.stmts(&module.body, &mut Scope::new());
+    facts.unresolved_send_lines.sort_unstable();
+    facts.unresolved_send_lines.dedup();
+    facts
+}
+
+pub(super) struct Walker<'a> {
+    pub(super) file: &'a str,
+    pub(super) source: &'a str,
+    pub(super) facts: &'a mut DynamoFileFacts,
+    pub(super) handled_paginates: HashSet<u32>,
+    pub(super) loop_state: LoopState,
+}
+
+impl Walker<'_> {
+    pub(super) fn stmts(&mut self, body: &[Stmt], scope: &mut Scope) {
+        for stmt in body {
+            self.stmt(stmt, scope);
+        }
+    }
+
+    fn stmt(&mut self, stmt: &Stmt, scope: &mut Scope) {
+        match stmt {
+            Stmt::Import(node) => bindings::apply_import(node, scope),
+            Stmt::ImportFrom(node) => bindings::apply_import_from(node, scope),
+            Stmt::Assign(_) | Stmt::AnnAssign(_) | Stmt::AugAssign(_) | Stmt::Delete(_) => {
+                self.visit_binding_stmt(stmt, scope);
+            }
+            Stmt::FunctionDef(node) => self.visit_function(node, scope),
+            Stmt::ClassDef(node) => self.visit_class(node, scope),
+            Stmt::For(node) => self.visit_for(node, scope),
+            Stmt::While(node) => self.visit_while(node, scope),
+            Stmt::If(node) => self.visit_if(node, scope),
+            Stmt::With(node) => self.visit_with(node, scope),
+            Stmt::Try(node) => self.visit_try(node, scope),
+            Stmt::Match(node) => self.visit_match(node, scope),
+            Stmt::Expr(node) => self.expr(&node.value, scope),
+            Stmt::Return(node) => {
+                if let Some(val) = &node.value {
+                    self.expr(val, scope);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn visit_binding_stmt(&mut self, stmt: &Stmt, scope: &mut Scope) {
+        match stmt {
+            Stmt::Assign(node) => {
+                self.expr(&node.value, scope);
+                let bound = bindings::resolve_expr(&node.value, scope);
+                for target in &node.targets {
+                    self.assign_target(target, bound.clone(), scope);
+                }
+            }
+            Stmt::AnnAssign(node) => {
+                let bound = node.value.as_ref().and_then(|val| {
+                    self.expr(val, scope);
+                    bindings::resolve_expr(val, scope)
+                });
+                self.assign_target(&node.target, bound, scope);
+            }
+            Stmt::AugAssign(node) => {
+                self.expr(&node.value, scope);
+                bindings::hide_target(&node.target, scope);
+            }
+            Stmt::Delete(node) => node
+                .targets
+                .iter()
+                .for_each(|t| bindings::hide_target(t, scope)),
+            _ => {}
+        }
+    }
+
+    pub(super) fn in_loop(&mut self, state: LoopState, f: impl FnOnce(&mut Self)) {
+        let prev = self.loop_state;
+        self.loop_state = state;
+        f(self);
+        self.loop_state = prev;
+    }
+
+    pub(super) fn assign_target(
+        &mut self,
+        target: &Expr,
+        bound: Option<Binding>,
+        scope: &mut Scope,
+    ) {
+        match (target, bound) {
+            (Expr::Name(name), Some(binding)) => {
+                scope.insert(name.id.to_string(), binding);
+            }
+            _ => bindings::hide_target(target, scope),
+        }
+    }
+
+    pub(super) fn record_paginate(
+        &mut self,
+        call: &ExprCall,
+        kind: crate::facts::DynamoOpKind,
+        scope: &Scope,
+        unbounded: bool,
+    ) {
+        self.handled_paginates.insert(call.range().start().to_u32());
+        match build_operation(
+            self.file,
+            self.source,
+            call,
+            kind,
+            None,
+            scope,
+            self.loop_state,
+        ) {
+            Some(mut op) => {
+                op.pagination = if unbounded {
+                    DynamoPaginationState::UnboundedPaginator
+                } else {
+                    DynamoPaginationState::Unknown
+                };
+                self.facts.operations.push(op);
+            }
+            None => self.facts.unresolved_send_lines.push(syntax::line_number(
+                self.source,
+                call.range().start().to_u32(),
+            )),
+        }
+    }
+
+    pub(super) fn expr(&mut self, expr: &Expr, scope: &Scope) {
+        exprs::walk_expr(self, expr, scope);
+    }
+}

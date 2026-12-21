@@ -692,6 +692,60 @@ await import(entry); // no-mistakes-disable-line production-exports-only-used-by
 
 The generic rule `message` customizes diagnostics for agents.
 
+## Native languages (Rust, C#, and Swift)
+
+When configured `productionRoots` contain `.rs`, `.cs`, or `.swift` files, the rule
+tracks resolved public declarations without falling back to raw name-only hits:
+
+- **Rust**: module-level `pub`, `pub(crate)`, `pub(super)`, and `pub(in ...)` items
+  (`fn`, `struct`, `enum`, `trait`, `type`, `const`, `static`), scoped by `Cargo.toml`
+  crate and module trees. `#[cfg(test)]` items and modules are classified as test
+  consumers, never production consumers. `pub use` (named, renamed, and glob)
+  re-exports preserve declaring symbol ownership. Entrypoints (`fn main`, `#[no_mangle]`,
+  `#[export_name]`, `#[proc_macro*]`, `#[napi]`, `#[wasm_bindgen]`) are exempt.
+  Missing/broken `Cargo.toml`, syntax errors, unresolved `mod` declarations,
+  `include!()`, unresolved local glob imports, and unresolved local `pub use`
+  re-exports (named or glob, for example into a macro-generated module) fail closed via
+  `unanalyzable`. A package with both `src/lib.rs` and `src/main.rs` keeps the library and
+  each binary as separate crates, so a same-named `pub fn` in each is judged separately;
+  a `crate::` path stays inside the target that wrote it. A non-test use in the
+  declaration's own file, including from another inline module, is a same-file use.
+  `#[test]` and `#[tokio::test]` functions and `#[cfg(test)]` items (including macro
+  invocations, impl and trait members) are test consumers. Module files resolve from the
+  Cargo target roots (`[[bin]]`/`[lib]` `path`, `src/bin/*`, `tests/*`), so `mod handlers;`
+  beside a custom root finds its sibling file. A glob import matches the exported
+  spelling (`pub use inner::original as renamed` is used as `renamed`).
+- **C#**: namespace-scoped `public` and `internal` types (`class`, `struct`, `interface`,
+  `enum`, `record`, `delegate`), scoped by `.csproj` `ProjectReference` and
+  `InternalsVisibleTo` boundaries (`<InternalsVisibleTo>` or `[assembly: InternalsVisibleTo]`;
+  `.csproj` items are read from the parsed XML, so comments and attribute spacing follow XML
+  rules). `Cache` and `Cache<T>` are separate declarations, told apart by type-parameter
+  count. A local, parameter or member that shares a type's name is not a use of the type
+  (`Widget Widget` stays ambiguous and counts), a reference inside an inactive `#if` branch
+  (`#if false`, or `#if !SYMBOL` when the project defines it) does not count, and
+  `Lib.Widget.Create()` counts as a use of `Lib.Widget`.
+  `partial` types merge into one declaration identity; `file` and `private` types are
+  ignored. Entrypoints (`static Main`, `[ApiController]`, `Controller`/`ControllerBase`)
+  are exempt. Missing/broken `.csproj`, syntax errors, and `Type.GetType`/`Assembly.GetType`
+  fail closed via `unanalyzable`.
+- **Swift**: top-level `open`, `public`, `package`, and `internal` declarations
+  (`struct`, `class`, `actor`, `enum`, `protocol`, `typealias`, `func`, `let`, `var`),
+  scoped by `Package.swift` target dependencies, `import`, `@testable import`, and
+  `@_exported import`. `private` and `fileprivate` declarations are ignored; `typealias`
+  re-exports preserve declaring symbol ownership. Entrypoints (`@main`, `main.swift`,
+  `@objc`, `@_cdecl`) are exempt. A local, parameter or member binding that shares an
+  export's name, and an argument label, are not uses. A call credits the same-named
+  function overloads its labels, argument count and literal types can select
+  (`encode(1)` does not use `encode(_: String)`); an argument whose type is not a literal
+  keeps every overload it could reach. Missing `Package.swift`/target (including for a
+  configured test file), syntax errors, and
+  `NSClassFromString`/`NSSelectorFromString` fail closed via `unanalyzable`.
+
+Inherent/instance member methods (`x.method()`) are outside native candidate scope
+because proving absence of production callers requires cross-file receiver type
+inference. `ignoreExportsUsedInFile`, `platformConsumedExports`, `unanalyzable`, and
+`no-mistakes-disable-*` comments work identically across all supported languages.
+
 ## CLI and Node API
 
 Run `no-mistakes check --root <root> --format json`. The same configured rule runs

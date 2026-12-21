@@ -55,6 +55,7 @@ fn emit_lang_edges(
                 file.resolved_imports.iter().cloned().collect();
             push_file_edges(edges, &file.path, &targets, import_kind, interner);
         }
+        let imports = ReferenceImports::new(file);
         for reference in &file.references {
             if let Some(targets) = facts.declarations.get(reference) {
                 let scoped: std::collections::BTreeSet<_> = targets
@@ -64,7 +65,7 @@ fn emit_lang_edges(
                             let parsed_go_reference = correspondence.is_some()
                                 && ref_kind == EdgeKind::GoReference
                                 && file.path.parent() == other.path.parent();
-                            (!parsed_go_reference && reference_target_allowed(file, other, reference))
+                            (!parsed_go_reference && imports.allows(file, other, reference))
                                 || correspondence.is_some_and(|symbols| {
                                     same_jvm_namespace(file, other, reference, ref_kind, symbols)
                                 })

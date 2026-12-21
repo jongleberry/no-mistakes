@@ -1,0 +1,12 @@
+rules:
+  - name: locks
+    rule: postgres-lock-inventory
+    scope: repository
+    include: ['**/*.mts']
+    options:
+      importSpecifier: '@example/db'
+  - name: ordering
+    rule: postgres-lock-ordering
+    scope: repository
+    options:
+      importSpecifier: '@example/db'

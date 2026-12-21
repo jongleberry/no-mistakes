@@ -97,10 +97,8 @@ impl super::resolve::FileResolveCtx<'_> {
                     best_targets.clear();
                     best_targets.push(a.target.as_str());
                 }
-                Some(k) if key == k => {
-                    if !best_targets.contains(&a.target.as_str()) {
-                        best_targets.push(a.target.as_str());
-                    }
+                Some(k) if key == k && !best_targets.contains(&a.target.as_str()) => {
+                    best_targets.push(a.target.as_str());
                 }
                 _ => {}
             }

@@ -71,7 +71,7 @@ impl FileResolveCtx<'_> {
             .filter(|s| s.symbol == expanded)
             .map(|s| (s.module.as_str(), s.symbol.as_str()))
             .collect();
-        scoped.sort();
+        scoped.sort_unstable();
         scoped.dedup();
         match scoped.as_slice() {
             [(module, symbol)] => {

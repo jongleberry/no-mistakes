@@ -30,6 +30,7 @@ mod kafka_swift_parse;
 mod kafka_topic_text;
 mod kotlin;
 pub(super) mod native_bases;
+pub(crate) mod native_syntax_gaps;
 mod partition;
 mod php;
 pub(crate) mod pytest;

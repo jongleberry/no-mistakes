@@ -4,6 +4,7 @@ use std::path::Path;
 mod aliases;
 mod extract;
 pub(super) mod http;
+pub(crate) mod invocations;
 mod patterns;
 mod test_declarations;
 use extract::{extract_declarations, extract_references};
@@ -35,7 +36,14 @@ pub(super) fn parse_swift_file_with_sources(
         routes: Vec::new(),
         ..Default::default()
     };
-    http::collect(&source, &mut file);
+    let mut parser = tree_sitter::Parser::new();
+    parser
+        .set_language(&tree_sitter_swift::LANGUAGE.into())
+        .expect("compatible Swift grammar");
+    if let Some(tree) = parser.parse(&*source, None) {
+        http::collect_from_tree(&tree, &source, &mut file);
+        file.invocations = invocations::extract_swift_invocations(&tree, &source);
+    }
     if test_target || source.contains("typealias") {
         file.is_support = test_declarations::collect(&source, &mut file, test_target);
     }

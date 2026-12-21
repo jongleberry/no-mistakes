@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 
 mod cargo_config;
 pub(crate) mod default_features;
+pub(crate) mod invocations;
 mod manifest_files;
 mod manifests;
 mod modules;

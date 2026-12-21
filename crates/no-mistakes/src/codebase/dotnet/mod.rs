@@ -4,6 +4,7 @@ mod csharp;
 mod csharp_attributes;
 mod csharp_declarations;
 pub(crate) mod csharp_http;
+pub(crate) mod csharp_invocations;
 mod csharp_member_refs;
 mod csharp_namespaces;
 mod dependency_diff;
@@ -14,7 +15,6 @@ mod project_index;
 mod project_items;
 mod project_static;
 mod types;
-
 use crate::fx::{fx_map, FxHashMap};
 use rayon::prelude::*;
 use std::collections::BTreeSet;

@@ -21,7 +21,7 @@ pub enum CallRoot {
         files: Vec<std::path::PathBuf>,
     },
 }
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum CallTraversal {
     Direct,
     File,

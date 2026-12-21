@@ -138,9 +138,7 @@ fn is_http_client_call(node: Node<'_>, source: &str, bindings: &Bindings, state:
         && func
             .child_by_field_name("expression")
             .is_some_and(|r| {
-                if unknown_client(r, source, bindings)
-                    || text(Some(r), source).is_some_and(|n| bindings.visible.unresolved_calls.contains(n))
-                {
+                if unknown_client(r, source, bindings) {
                     state.unresolved.get_or_insert_with(|| format!("unresolved C# HTTP client at line {}", r.start_position().row + 1));
                 }
                 is_http_client_receiver(r, source, bindings)

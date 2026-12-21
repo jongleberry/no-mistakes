@@ -8,12 +8,35 @@ pub(super) fn unknown_client(node: Node<'_>, source: &str, bindings: &Bindings) 
     let Some(f) = node.child_by_field_name("function") else {
         return false;
     };
-    text(f.child_by_field_name("name"), source) == Some("CreateClient")
-        && f.child_by_field_name("expression").is_some_and(|r| {
-            text(Some(r), source).is_some_and(|n| bindings.visible.unresolved_calls.contains(n))
-                || (r.kind() == "invocation_expression"
-                    && !is_http_factory_receiver(r, source, bindings))
-        })
+    let name = if f.kind() == "member_access_expression" {
+        f.child_by_field_name("name").unwrap_or(f)
+    } else {
+        f
+    };
+    // Shared verbs such as DeleteAsync are insufficient evidence on their own.
+    if name.kind() == "generic_name" {
+        return matches!(
+            text(name.named_child(0), source),
+            Some("GetService" | "GetRequiredService")
+        ) && is_short_type(
+            name.named_child(1).and_then(|args| args.named_child(0)),
+            source,
+            "HttpClient",
+        );
+    }
+    if matches!(
+        text(Some(name), source),
+        Some("MakeClient" | "MakeHttpClient" | "GetHttpClient")
+    ) {
+        return true;
+    }
+    text(Some(name), source) == Some("CreateClient")
+        && (f.kind() == "identifier"
+            || f.child_by_field_name("expression").is_some_and(|r| {
+                text(Some(r), source).is_some_and(|n| bindings.visible.unresolved_calls.contains(n))
+                    || (r.kind() == "invocation_expression"
+                        && !is_http_factory_receiver(r, source, bindings))
+            }))
 }
 
 pub(super) fn is_http_client_init(node: Node<'_>, source: &str, bindings: &Bindings) -> bool {

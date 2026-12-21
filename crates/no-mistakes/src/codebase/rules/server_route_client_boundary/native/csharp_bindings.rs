@@ -144,7 +144,9 @@ pub(super) fn collect_var_decl_bindings(node: Node<'_>, source: &str, bindings: 
                 || init.is_some_and(|c| is_builder_expr(c, source, bindings))
             {
                 bindings.set_builder(name);
-            } else if init.is_some_and(|n| unknown_client(n, source, bindings)) {
+            } else if is_short_type(ty, source, "var")
+                && init.is_some_and(|n| unknown_client(n, source, bindings))
+            {
                 bindings.remove_all(name);
                 bindings.visible.unknown_clients.insert(name.to_owned());
             } else if is_short_type(ty, source, "var")

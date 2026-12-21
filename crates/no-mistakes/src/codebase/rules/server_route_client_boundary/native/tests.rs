@@ -452,6 +452,15 @@ fn native_route_receivers_require_evidence() {
         assert!(error.is_none(), "{file}: {error:?}");
         assert_eq!(facts.has_server_route_shape, expected, "{file}");
     }
+    for (file, source, expected) in [
+        ("Clean.cs", fixture!("Clean.cs"), None),
+        ("Reported.cs", fixture!("Reported.cs"), Some("unresolved C# HTTP client at line 5")),
+    ] {
+        let (facts, error) = extract_native(Path::new(file), source);
+        assert_eq!(error.as_deref(), expected, "{file}");
+        assert!(facts.has_server_route_shape);
+        assert!(facts.client_call_lines.is_empty());
+    }
     for (file, source, message) in [
         ("Convention.cs", fixture!("Convention.cs"), "unresolved C# route receiver"),
         ("Direct.cs", fixture!("Direct.cs"), "unresolved C# HTTP client at line 4"),

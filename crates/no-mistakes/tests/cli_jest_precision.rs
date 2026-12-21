@@ -2,21 +2,23 @@
 use std::path::PathBuf;
 use std::process::Command;
 
-fn run_plan(fixture: &str, changed_file: &str) -> serde_json::Value {
+fn run_plan_for(runner: Option<&str>, fixture: &str, changed_file: &str) -> serde_json::Value {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/test-plan")
         .join(fixture);
+    let mut args = vec!["test", "plan"];
+    if let Some(runner) = runner {
+        args.push(runner);
+    }
+    args.extend([
+        "--root",
+        root.to_str().unwrap(),
+        "--changed-file",
+        changed_file,
+        "--json",
+    ]);
     let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
-        .args([
-            "test",
-            "plan",
-            "jest",
-            "--root",
-            root.to_str().unwrap(),
-            "--changed-file",
-            changed_file,
-            "--json",
-        ])
+        .args(args)
         .output()
         .expect("no-mistakes should run");
     assert!(
@@ -26,6 +28,10 @@ fn run_plan(fixture: &str, changed_file: &str) -> serde_json::Value {
         String::from_utf8_lossy(&output.stdout),
     );
     serde_json::from_slice(&output.stdout).expect("stdout should be valid JSON")
+}
+
+fn run_plan(fixture: &str, changed_file: &str) -> serde_json::Value {
+    run_plan_for(Some("jest"), fixture, changed_file)
 }
 
 fn selected(plan: &serde_json::Value) -> Vec<String> {
@@ -201,5 +207,91 @@ fn jest_mapper_replaces_ordinary_edge_through_import_cycle() {
     assert_eq!(
         selected(&run_plan("jest-mapper-import-cycle", "src/cycle-b.ts")),
         vec!["src/cycle.test.ts"]
+    );
+}
+
+#[test]
+fn jest_repeated_spread_around_negation_keeps_reincluded_fixture_test() {
+    let plan = run_plan("jest-test-match-repeated-spread", "src/shared.js");
+    assert_eq!(
+        selected(&plan),
+        vec!["src/app.test.js", "test-fixtures/reinclude.test.js"]
+    );
+    assert_eq!(plan["fallback_triggered"], false);
+}
+
+#[test]
+fn jest_mapper_replaces_edge_even_when_untested_app_imports_helper() {
+    assert!(
+        selected(&run_plan("jest-mapper-untested-app", "src/real/util.ts")).is_empty()
+    );
+    assert_eq!(
+        selected(&run_plan("jest-mapper-untested-app", "src/mock/util.ts")),
+        vec!["src/mapped.test.ts"]
+    );
+    assert_eq!(
+        selected(&run_plan("jest-mapper-untested-app", "src/helper.ts")),
+        vec!["src/mapped.test.ts"]
+    );
+}
+
+#[test]
+fn jest_mapper_suppression_keeps_vitest_test_reaching_same_helper() {
+    assert!(selected(&run_plan(
+        "jest-mapper-vitest-shared-helper",
+        "src/real/util.ts"
+    ))
+    .is_empty());
+    assert_eq!(
+        selected(&run_plan_for(
+            Some("vitest"),
+            "jest-mapper-vitest-shared-helper",
+            "src/real/util.ts"
+        )),
+        vec!["vitest-tests/real.test.ts"]
+    );
+    assert_eq!(
+        selected(&run_plan_for(
+            None,
+            "jest-mapper-vitest-shared-helper",
+            "src/real/util.ts"
+        )),
+        vec!["vitest-tests/real.test.ts"]
+    );
+    assert_eq!(
+        selected(&run_plan_for(
+            None,
+            "jest-mapper-vitest-shared-helper",
+            "src/mock/util.ts"
+        )),
+        vec!["jest-tests/mapped.test.ts"]
+    );
+}
+
+#[test]
+fn jest_mapper_suppression_keeps_plain_jest_project_without_mapper() {
+    assert_eq!(
+        selected(&run_plan(
+            "jest-mapper-and-plain-project",
+            "src/real/util.ts"
+        )),
+        vec!["packages/plain/plain.test.ts"]
+    );
+    assert_eq!(
+        selected(&run_plan(
+            "jest-mapper-and-plain-project",
+            "src/mock/util.ts"
+        )),
+        vec!["packages/mapped/mapped.test.ts"]
+    );
+    assert_eq!(
+        selected(&run_plan(
+            "jest-mapper-and-plain-project",
+            "src/helper.ts"
+        )),
+        vec![
+            "packages/mapped/mapped.test.ts",
+            "packages/plain/plain.test.ts",
+        ]
     );
 }

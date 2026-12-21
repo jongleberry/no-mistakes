@@ -16,9 +16,6 @@ impl DepGraph {
         let mut suppressed = crate::fx::FxHashSet::default();
         for pair in candidates {
             let (source, ordinary_target) = &pair;
-            if self.has_unowned_reverse_ancestor(source, &all_seen) {
-                continue;
-            }
             let reaching: Vec<usize> = walks
                 .iter()
                 .enumerate()
@@ -41,14 +38,26 @@ impl DepGraph {
                     );
                 }
             }
+            for ancestor in self.unowned_reverse_ancestors(source, &all_seen) {
+                edges.push(CanonicalEdge::new(
+                    NodeId::file(ancestor),
+                    NodeId::file(ordinary_target),
+                    EdgeKind::Import,
+                ));
+            }
             suppressed.insert(pair);
         }
         suppressed
     }
 
-    fn has_unowned_reverse_ancestor(&self, start: &Path, all_seen: &crate::fx::PathSet) -> bool {
+    fn unowned_reverse_ancestors(
+        &self,
+        start: &Path,
+        all_seen: &crate::fx::PathSet,
+    ) -> Vec<PathBuf> {
         let mut visited = crate::fx::PathSet::default();
         let mut pending = vec![start.to_path_buf()];
+        let mut unowned = Vec::new();
         while let Some(current) = pending.pop() {
             if !visited.insert(current.clone()) {
                 continue;
@@ -62,12 +71,14 @@ impl DepGraph {
                     continue;
                 };
                 if !all_seen.contains(importer) {
-                    return true;
+                    unowned.push(importer.to_path_buf());
                 }
                 pending.push(importer.to_path_buf());
             }
         }
-        false
+        unowned.sort();
+        unowned.dedup();
+        unowned
     }
 }
 

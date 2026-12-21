@@ -177,3 +177,31 @@ fn json_duplicate_setup_keys_replace_earlier_values() {
         vec![Path::new("/repo/new.js"), Path::new("/repo/after.js")]
     );
 }
+
+#[test]
+fn repeated_spread_around_negation_expands_both_times_and_cycles_keep_wider_selection() {
+    let repeated = parse_one(
+        "jest.config.js",
+        r#"
+            const p = ["**/*.test.js"];
+            module.exports = { testMatch: [...p, "!**/fixtures/**", ...p] };
+        "#,
+        &["src/app.test.js", "fixtures/keep.test.js"],
+    );
+    let filter = compile_project_filter(&repeated).unwrap();
+    assert!(filter.is_match("src/app.test.js"));
+    assert!(filter.is_match("fixtures/keep.test.js"));
+
+    let cyclic = parse_one(
+        "jest.config.js",
+        r#"
+            const a = ["**/*.test.js", "!**/fixtures/**", ...b];
+            const b = [...a];
+            module.exports = { testMatch: a };
+        "#,
+        &["src/app.test.js", "fixtures/maybe.test.js"],
+    );
+    let cyclic_filter = compile_project_filter(&cyclic).unwrap();
+    assert!(cyclic_filter.is_match("src/app.test.js"));
+    assert!(cyclic_filter.is_match("fixtures/maybe.test.js"));
+}

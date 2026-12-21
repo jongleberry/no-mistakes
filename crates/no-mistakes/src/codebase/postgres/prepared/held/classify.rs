@@ -1,9 +1,72 @@
-use super::{name, BTreeMap, BTreeSet, Expr, Site, Spanned};
+use super::{name, BTreeMap, BTreeSet, Expr, ItemFn, Site, SiteKind, Spanned};
+use syn::visit::Visit;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum LocalHelper {
+    Acquires(usize),
+    Safe,
+}
+
+struct HasAwait(bool);
+
+impl<'ast> Visit<'ast> for HasAwait {
+    fn visit_expr_await(&mut self, _: &'ast syn::ExprAwait) {
+        self.0 = true;
+    }
+}
+
+pub(super) fn is_safe_local_helper(f: &ItemFn) -> bool {
+    if f.sig.asyncness.is_none() {
+        return false;
+    }
+    let mut visitor = HasAwait(false);
+    visitor.visit_block(&f.block);
+    !visitor.0
+}
+
+fn passes_held_pool(
+    call: &syn::ExprCall,
+    params: &BTreeMap<String, usize>,
+    held: &BTreeSet<usize>,
+) -> bool {
+    call.args
+        .iter()
+        .filter_map(name)
+        .filter_map(|arg| params.get(&arg))
+        .any(|pool| held.contains(pool))
+}
+
+fn classify_local(
+    line: usize,
+    callee: String,
+    helper: &str,
+    call: &syn::ExprCall,
+    helpers: &BTreeMap<String, LocalHelper>,
+    params: &BTreeMap<String, usize>,
+    held: &BTreeSet<usize>,
+) -> Option<Site> {
+    match helpers.get(helper) {
+        Some(LocalHelper::Acquires(index)) => {
+            let pool = name(call.args.get(*index)?)?;
+            held.contains(params.get(&pool)?).then_some(Site {
+                line,
+                callee,
+                kind: SiteKind::HeldPoolQuery,
+            })
+        }
+        Some(LocalHelper::Safe) => None,
+        None => passes_held_pool(call, params, held).then_some(Site {
+            line,
+            callee,
+            kind: SiteKind::UnresolvedHelper,
+        }),
+    }
+}
 
 pub(super) fn classify(
     base: &Expr,
     pool: Option<usize>,
-    helpers: &BTreeMap<String, usize>,
+    helpers: &BTreeMap<String, LocalHelper>,
     params: &BTreeMap<String, usize>,
     held: &BTreeSet<usize>,
 ) -> Option<Site> {
@@ -12,7 +75,7 @@ pub(super) fn classify(
         return Some(Site {
             line,
             callee: "acquire".into(),
-            external: None,
+            kind: SiteKind::HeldPoolQuery,
         });
     }
     let Expr::Call(call) = base else { return None };
@@ -26,19 +89,29 @@ pub(super) fn classify(
         .map(|s| s.ident.to_string())
         .collect();
     match parts.as_slice() {
+        [first, helper] if first == "self" => classify_local(
+            line,
+            format!("self::{helper}"),
+            helper,
+            call,
+            helpers,
+            params,
+            held,
+        ),
         [module, method] => Some(Site {
             line,
             callee: format!("{module}::{method}"),
-            external: Some(module.clone()),
+            kind: SiteKind::External {
+                module: module.clone(),
+                passes_held_pool: passes_held_pool(call, params, held),
+            },
         }),
-        [helper] => {
-            let pool = name(call.args.get(*helpers.get(helper)?)?)?;
-            held.contains(params.get(&pool)?).then(|| Site {
-                line,
-                callee: helper.clone(),
-                external: None,
-            })
-        }
+        [helper] => classify_local(line, helper.clone(), helper, call, helpers, params, held),
+        _ if !parts.is_empty() && passes_held_pool(call, params, held) => Some(Site {
+            line,
+            callee: parts.join("::"),
+            kind: SiteKind::UnresolvedHelper,
+        }),
         _ => None,
     }
 }

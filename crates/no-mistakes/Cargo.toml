@@ -93,13 +93,13 @@ no-mistakes-ts-analysis = { workspace = true }
 num_cpus = "1.16"
 apple-plist = { version = "1.0", default-features = false, features = ["openstep", "xml", "serde"] }
 # Keep OXC crates aligned; the oxc-dependencies Dependabot group updates them together.
-oxc_allocator = "0.162.0"
-oxc_ast = "0.162.0"
-oxc_ast_visit = "0.162.0"
-oxc_diagnostics = "0.162.0"
-oxc_parser = "0.162.0"
-oxc_span = "0.162.0"
-oxc_syntax = { version = "0.162.0", features = ["to_js_string"] }
+oxc_allocator = "0.163.0"
+oxc_ast = "0.163.0"
+oxc_ast_visit = "0.163.0"
+oxc_diagnostics = "0.163.0"
+oxc_parser = "0.163.0"
+oxc_span = "0.163.0"
+oxc_syntax = { version = "0.163.0", features = ["to_js_string"] }
 proc-macro2 = { version = "1", default-features = false, features = ["span-locations"] }
 percent-encoding = "2.3"
 url = "2.5"
@@ -140,7 +140,7 @@ unicode-id-start = "1.4.0"
 wait-timeout = "0.2"
 tempfile = "3"
 # Keep aligned with the OXC group above; its AST/string types are shared.
-oxc_semantic = "0.162.0"
+oxc_semantic = "0.163.0"
 comrak = { version = "1.4.0", default-features = false }
 semver = { version = "1", default-features = false }
 

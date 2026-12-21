@@ -39,12 +39,12 @@ no-mistakes-rules-actions.workspace = true
 no-mistakes-rules-quality.workspace = true
 no-mistakes-ts-facts.workspace = true
 no-mistakes-workflow-topology.workspace = true
-oxc_allocator = "0.162.0"
-oxc_ast = "0.162.0"
-oxc_ast_visit = "0.162.0"
-oxc_semantic = "0.162.0"
-oxc_span = "0.162.0"
-oxc_syntax = "0.162.0"
+oxc_allocator = "0.163.0"
+oxc_ast = "0.163.0"
+oxc_ast_visit = "0.163.0"
+oxc_semantic = "0.163.0"
+oxc_span = "0.163.0"
+oxc_syntax = "0.163.0"
 proc-macro2 = { version = "1", default-features = false, features = ["span-locations"] }
 ra-ap-rustc_lexer = "=0.186.0"
 rayon = "1.10"

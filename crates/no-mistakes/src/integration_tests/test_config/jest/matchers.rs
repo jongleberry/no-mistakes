@@ -86,7 +86,7 @@ fn expand_test_match_pattern(
             .collect();
     }
     if let Some(rest) = raw.strip_prefix("<rootDir>/") {
-        if rest.starts_with("**/") || rest.starts_with('*') {
+        if rest.starts_with("**/") {
             return effective_roots
                 .iter()
                 .flat_map(|dir| prefix_globs(root, dir, &[rest.to_string()]))

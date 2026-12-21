@@ -359,3 +359,21 @@ fn jest_unresolved_spreads_keep_literal_siblings_and_opaque_factories_warn() {
         .collect::<Vec<_>>();
     assert_eq!(files, ["opaque.config.js", "partial.config.js"]);
 }
+
+#[test]
+fn jest_single_star_matches_the_root_component_without_selecting_siblings() {
+    let root =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/test-plan/jest-root-star");
+    let plan = run_cli(&[
+        "test",
+        "plan",
+        "jest",
+        "--root",
+        root.to_str().unwrap(),
+        "--changed-file",
+        "setup.js",
+        "--json",
+    ]);
+    assert_eq!(selected_files(&plan), vec!["src/example.test.js"]);
+    assert_eq!(plan["fallback_triggered"], false);
+}

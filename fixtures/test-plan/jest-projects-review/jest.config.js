@@ -1,1 +1,1 @@
-module.exports = { projects: ["<rootDir>/packages/*"] };
+module.exports = { projects: ["<rootDir>/packages/*/"] };

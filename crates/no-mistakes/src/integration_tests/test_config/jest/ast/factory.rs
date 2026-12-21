@@ -3,7 +3,7 @@ use oxc_ast::ast::{
     ArrowFunctionBody, AssignmentTarget, Expression, FunctionBody, ObjectExpression, Program,
     Statement,
 };
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 pub(super) fn returned_object<'a>(
     program: &'a Program<'a>,
@@ -39,7 +39,11 @@ pub(super) fn returned_object<'a>(
         }
         _ => return None,
     };
-    shared::expression_config_object(returned, bindings, &mut BTreeSet::new())
+    // The value of a call need not match any of its arguments.
+    match unwrap_ts_wrappers(shared::expression_value(returned, bindings)) {
+        Expression::ObjectExpression(object) => Some(object),
+        _ => None,
+    }
 }
 
 fn single_return<'a>(body: &'a FunctionBody<'a>) -> Option<&'a Expression<'a>> {

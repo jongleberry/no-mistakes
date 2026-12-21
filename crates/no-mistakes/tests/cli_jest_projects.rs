@@ -328,6 +328,13 @@ fn jest_dynamic_projects_warn_or_fail_under_strict_policy() {
         warning["type"] == "test-config-fallback"
             && warning["message"].as_str().unwrap().contains("Jest")
     }), "{plan:#}");
+    let impact = run_cli(&[
+        "tests", "impact", "shared/leaf.js", "--root", root.to_str().unwrap(),
+        "--config", "dynamic.yml", "--json",
+    ]);
+    assert_eq!(impact["warnings"], plan["warnings"]);
+    assert_eq!(impact["fallback_triggered"], true);
+    assert_eq!(impact["fallback_reason"], plan["fallback_reason"]);
     let strict = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
         .args(args)
         .args(["--unresolved-config", "error"])

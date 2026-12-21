@@ -140,7 +140,10 @@ fn resolve_glob_project_configs(
     let mut matched_dirs = BTreeSet::new();
     let mut out = Vec::new();
     for file in visible {
-        if matcher.is_match(relative_slash_path(root, file)) && has_project_config(file) {
+        if !raw_entry.ends_with('/')
+            && matcher.is_match(relative_slash_path(root, file))
+            && has_project_config(file)
+        {
             out.push(file.clone());
         }
         collect_matching_ancestor_dirs(root, file, &matcher, &mut matched_dirs);

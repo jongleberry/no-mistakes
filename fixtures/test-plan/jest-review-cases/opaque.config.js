@@ -1,1 +1,1 @@
-module.exports = () => computeConfig();
+module.exports = () => Object.assign({ testMatch: ["**/*.unit.js"] }, { testMatch: ["**/*.contract.js"] });

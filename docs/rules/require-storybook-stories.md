@@ -6,6 +6,10 @@ A function whose own returns are all literal `null` has no visual state to
 show. For example, a component that runs an effect and returns `null` needs
 no story. Returns inside callbacks belong to the callback. A component that
 returns `null` when hidden and `<aside />` otherwise still needs coverage.
+
+The null-only exemption applies to inline functions wrapped in `memo` or
+`forwardRef` imported from `react`, including `React.memo(() => null)`.
+A same-named wrapper from another package still needs a story.
 The rule keeps expressions it cannot prove are null, such as `return render()`.
 
 

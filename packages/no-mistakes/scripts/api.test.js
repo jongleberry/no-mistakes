@@ -1347,7 +1347,7 @@ test("dynamodb-access-safety and analyzeDynamodb export named declarations", () 
   const declarations = readFileSync(join(packageRoot, "dynamodb-types.d.ts"), "utf8");
   assert.ok(
     declarations.includes(
-      'export type DynamoLanguage = "rust" | "typescript" | "go" | "csharp" | "swift";',
+      'export type DynamoLanguage = "rust" | "typescript" | "go" | "python" | "csharp" | "swift";',
     ),
   );
   assert.match(declarations, /unresolvedSendLines\?: number\[\];/);

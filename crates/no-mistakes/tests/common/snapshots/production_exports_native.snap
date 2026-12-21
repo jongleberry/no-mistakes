@@ -424,6 +424,43 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "edge_csharp_compile_remove": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/AppLib/Widget.cs",
+          "line": 3,
+          "message": "production export `TestOnlyWidget` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "public class TestOnlyWidget {}",
+          "target": "TestOnlyWidget"
+        },
+        {
+          "file": "standalone/Orphan.cs",
+          "line": 1,
+          "message": "cannot analyze production export importers: missing .csproj manifest; cannot establish C# project boundary; use explicit named imports and statically analyzable exports",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "namespace Standalone;",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "edge_csharp_namespace_alias": {
     "exitCode": 1,
     "report": {
@@ -663,6 +700,43 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "pub fn only_tested() {}",
           "target": "only_tested"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "edge_rust_file_level_test_uses": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/inner.rs",
+          "line": 1,
+          "message": "production export `alias_test_only` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "pub fn alias_test_only() -> i32 {",
+          "target": "alias_test_only"
+        },
+        {
+          "file": "src/lib.rs",
+          "line": 5,
+          "message": "production export `glob_test_only` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "pub fn glob_test_only() -> i32 {",
+          "target": "glob_test_only"
         }
       ],
       "skills": [

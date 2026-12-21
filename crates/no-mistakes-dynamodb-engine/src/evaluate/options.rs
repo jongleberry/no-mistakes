@@ -99,8 +99,11 @@ impl DynamodbAccessSafetyOptions {
     pub fn validate(&self) -> Result<()> {
         for lang in &self.languages {
             anyhow::ensure!(
-                matches!(lang.as_str(), "rust" | "typescript" | "go" | "csharp" | "swift"),
-                "unknown DynamoDB analysis language `{lang}`; expected `rust`, `csharp`, `swift`, `go` or `typescript`"
+                matches!(
+                    lang.as_str(),
+                    "rust" | "typescript" | "go" | "python" | "csharp" | "swift"
+                ),
+                "unknown DynamoDB analysis language `{lang}`; expected `rust`, `csharp`, `swift`, `go`, `python` or `typescript`"
             );
         }
         anyhow::ensure!(
@@ -149,6 +152,7 @@ impl DynamodbAccessSafetyOptions {
             DynamoLanguage::CSharp => "csharp",
             DynamoLanguage::Swift => "swift",
             DynamoLanguage::Go => "go",
+            DynamoLanguage::Python => "python",
             DynamoLanguage::Rust => "rust",
             DynamoLanguage::TypeScript => "typescript",
         };

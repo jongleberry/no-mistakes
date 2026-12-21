@@ -1,7 +1,7 @@
 # `dynamodb-access-safety`
 
 Detects unsafe, unbounded, or schema-invalid DynamoDB SDK access patterns in
-Rust, Go, C#, Swift and TypeScript without making live AWS calls.
+Rust, Go, C#, Swift, Python and TypeScript without making live AWS calls.
 
 C# and Swift reads share these checks. A local AmazonDynamoDBClient calling ScanAsync or a DynamoDBClient calling scan reads across partitions. A Query with a partition-key equality and a limit avoids that scan. Async page loops with early exits do not prove complete traversal.
 
@@ -9,6 +9,12 @@ Go SDK v2 reads use the same table and index checks. A direct scan on a
 local SDK client is evidence. A method called `Scan` on an unrelated client
 is insufficient. A call shaped like an SDK read with an untraced receiver
 is reported as unanalyzable because the table and read limits cannot be verified.
+
+Python `boto3` low-level clients, sessions, paginators, and `Table` resources
+use the same table, index, key-condition, tenant/TTL, batch, transaction, and
+pagination checks. Proven `Key("...")` expressions are evaluated against the
+configured schema. Dynamic `**kwargs` calls, dynamic `get_paginator` names, and
+untraced receivers using DynamoDB keyword arguments are reported as unanalyzable.
 
 ## Why and when
 

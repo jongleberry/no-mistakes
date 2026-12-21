@@ -1,0 +1,9 @@
+tests:
+  rust:
+    packages:
+      - crates/app
+      - crates/core
+      - crates/codegen
+      - crates/dup-a
+      - crates/dup-b
+      - crates/no-build

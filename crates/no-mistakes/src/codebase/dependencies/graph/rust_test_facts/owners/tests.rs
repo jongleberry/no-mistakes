@@ -68,3 +68,108 @@ fn ordinary_then_cargo_consumes_each_projection_once() {
     }
     assert_eq!(sources.rust_parse_count(), facts.files.len());
 }
+
+#[test]
+fn rust_test_facts_builds_workspace_aliases_outside_plan_mode_and_reuses_parses() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/rust-workspace-aliases")
+        .canonicalize()
+        .unwrap();
+    let config = load_v2_config(&root, None).unwrap();
+    let snapshot = VisiblePathSnapshot::new(&root);
+    let files = snapshot.paths_for(&root);
+    let sources = snapshot.source_store_for(&root);
+    let ordinary = crate::codebase::lang_frontends::collect_rust_facts(
+        &root,
+        &files,
+        &config.tests.rust.packages,
+        &sources,
+    );
+    assert!(ordinary.unread_files.is_empty());
+    let ordinary_parses = sources.rust_parse_count();
+    let interner = crate::codebase::analysis_session::PathInterner::new();
+    let (facts, edges) = super::super::collect(&root, &files, &sources, &interner, false);
+    assert!(
+        facts
+            .workspace_deps
+            .packages
+            .contains_key(&root.join("crates/app")),
+        "workspace_deps must be populated when plan_mode = false"
+    );
+    let has_edge = |from: &str, to: &str| {
+        edges.iter().any(|(src, dst, kind)| {
+            *kind == crate::codebase::dependencies::graph::EdgeKind::RustUse
+                && src.as_file().is_some_and(|p| p.ends_with(from))
+                && dst.as_file().is_some_and(|p| p.ends_with(to))
+        })
+    };
+    assert!(has_edge(
+        "crates/app/src/consumer.rs",
+        "crates/core/src/entry.rs"
+    ));
+    assert!(has_edge(
+        "crates/app/src/consumer.rs",
+        "crates/core/src/sub.rs"
+    ));
+    assert!(has_edge(
+        "crates/app/src/consumer.rs",
+        "crates/dup-a/src/lib.rs"
+    ));
+    assert!(has_edge(
+        "crates/app/src/consumer.rs",
+        "crates/dup-b/src/lib.rs"
+    ));
+    assert!(has_edge(
+        "crates/app/scripts/gen.rs",
+        "crates/codegen/src/lib.rs"
+    ));
+    assert!(
+        !has_edge("crates/excluded/src/lib.rs", "crates/core/src/entry.rs"),
+        "excluded workspace member must not inherit workspace dependencies"
+    );
+    // Only the two outside-configured-scope .rs files (unconfigured + excluded)
+    // should be parsed additionally when rust_test_facts scans the full repo.
+    assert_eq!(sources.rust_parse_count(), ordinary_parses + 2);
+}
+
+#[test]
+fn ordinary_workspace_respects_exclude_and_reports_broken_manifest() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/rust-workspace-aliases")
+        .canonicalize()
+        .unwrap();
+    let snapshot = VisiblePathSnapshot::new(&root);
+    let files = snapshot.paths_for(&root);
+    let sources = snapshot.source_store_for(&root);
+    let facts =
+        crate::codebase::lang_frontends::collect_rust_facts(&root, &files, &[".".into()], &sources);
+    assert!(facts
+        .files
+        .keys()
+        .all(|p| !p.ends_with("crates/excluded/src/lib.rs")));
+    assert!(facts
+        .files
+        .keys()
+        .any(|p| p.ends_with("crates/core/src/entry.rs")));
+
+    let broken = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/rust-workspace-aliases-broken")
+        .canonicalize()
+        .unwrap();
+    let broken_snap = VisiblePathSnapshot::new(&broken);
+    let broken_files = broken_snap.paths_for(&broken);
+    let broken_sources = broken_snap.source_store_for(&broken);
+    let broken_facts = crate::codebase::lang_frontends::collect_rust_facts(
+        &broken,
+        &broken_files,
+        &[".".into()],
+        &broken_sources,
+    );
+    assert!(
+        broken_facts
+            .unread_files
+            .contains(&broken.join("Cargo.toml")),
+        "unparseable Cargo.toml must be reported in unread_files: {:?}",
+        broken_facts.unread_files
+    );
+}

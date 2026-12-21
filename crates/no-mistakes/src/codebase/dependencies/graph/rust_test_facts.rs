@@ -9,10 +9,12 @@ mod manifest_files;
 mod manifests;
 mod modules;
 mod ordinary;
+mod ordinary_workspace;
 mod owners;
 mod resolution;
 mod syntax;
 pub(crate) use ordinary::{ordinary_links, RustProjection};
+pub(crate) use ordinary_workspace::{ordinary_workspace, OrdinaryWorkspace};
 mod test_modules;
 pub use manifests::workspace_deps::{RustManifestTarget, RustPackageMeta, WorkspaceDepGraph};
 use manifests::Package;
@@ -40,6 +42,7 @@ pub struct RustTestFacts {
     pub computed_fixture_readers: FxHashMap<PathBuf, PathSet>,
     pub harness_containers: PathSet,
     pub test_module_targets: FxHashMap<PathBuf, Vec<RustTestModuleTarget>>,
+    include_parents: FxHashMap<PathBuf, Vec<PathBuf>>,
 }
 
 pub(crate) struct InlineTest {
@@ -63,6 +66,12 @@ impl RustTestFacts {
     }
     pub(crate) fn inline(&self, path: &Path) -> &[InlineTest] {
         self.inline.get(path).map(Vec::as_slice).unwrap_or_default()
+    }
+    pub(crate) fn include_parents(&self, path: &Path) -> &[PathBuf] {
+        self.include_parents
+            .get(path)
+            .map(Vec::as_slice)
+            .unwrap_or_default()
     }
 }
 
@@ -112,16 +121,9 @@ pub(super) fn collect(
                 .push(library.as_path());
         }
     }
-    let workspace_deps = if plan_mode {
-        prep.dependencies(root, sources)
-    } else {
-        WorkspaceDepGraph::default()
-    };
-    let dep_aliases_owned = if plan_mode {
-        test_modules::collect_dep_aliases(&workspace_deps, &prep.crates, modules.files)
-    } else {
-        Vec::new()
-    };
+    let workspace_deps = prep.dependencies(root, sources);
+    let dep_aliases_owned =
+        test_modules::collect_dep_aliases(&workspace_deps, &prep.crates, modules.files);
     let dep_aliases: FxHashMap<(&Path, &str), &Path> = dep_aliases_owned
         .iter()
         .map(|(d, a, l)| ((d.as_path(), a.as_str()), *l))
@@ -183,17 +185,15 @@ pub(super) fn collect(
             EdgeKind::RustMod,
         ));
     }
-    if plan_mode {
-        test_modules::populate(
-            &mut facts,
-            workspace_deps,
-            &prep.crates,
-            &modules,
-            (root, files),
-            &mut edges,
-            interner,
-        );
-    }
+    test_modules::populate(
+        &mut facts,
+        workspace_deps,
+        &prep.crates,
+        &modules,
+        (root, files, plan_mode),
+        &mut edges,
+        interner,
+    );
     facts.crates = prep.crates;
     (facts, edges)
 }

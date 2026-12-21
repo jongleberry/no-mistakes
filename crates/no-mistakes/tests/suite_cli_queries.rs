@@ -66,6 +66,8 @@ mod cli_proxy;
 mod cli_queries;
 #[path = "cli_react_usages.rs"]
 mod cli_react_usages;
+#[path = "cli_rust_workspace_aliases.rs"]
+mod cli_rust_workspace_aliases;
 #[path = "cli_server.rs"]
 mod cli_server;
 #[path = "cli_server_bun.rs"]

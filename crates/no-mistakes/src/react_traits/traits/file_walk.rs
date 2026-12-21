@@ -8,7 +8,7 @@ use oxc_ast::ast::{
     ReturnStatement, VariableDeclarator,
 };
 use oxc_ast_visit::{walk, Visit};
-use oxc_span::GetSpan;
+mod wrappers;
 use oxc_span::Span;
 use oxc_syntax::scope::ScopeFlags;
 use std::collections::{HashMap, HashSet};
@@ -30,6 +30,7 @@ fn within(node_span: Span, component_span: Span) -> bool {
 }
 
 struct FileTraitVisitor<'a> {
+    wrappers: wrappers::Wrappers<'a>,
     returns: Option<bool>,
     spans: &'a [Span],
     hits: FileTraitHits,
@@ -46,11 +47,10 @@ fn is_null(expr: &Expression<'_>) -> bool {
 impl FileTraitVisitor<'_> {
     // ComponentDef uses the binding span for arrows and function expressions.
     fn record_binding(&mut self, span: Span, init: Option<&Expression<'_>>) {
-        if init.is_some_and(|expr| {
-            self.hits
-                .null_only
-                .contains(&expr.get_inner_expression().span())
-        }) {
+        if init
+            .and_then(|expr| self.wrappers.render_span(expr))
+            .is_some_and(|render| self.hits.null_only.contains(&render))
+        {
             self.hits.null_only.insert(span);
         }
     }
@@ -164,6 +164,7 @@ pub(crate) fn collect_file_trait_hits(
     let n = spans.len();
     let local_components = collect_local_components(program);
     let mut visitor = FileTraitVisitor {
+        wrappers: wrappers::Wrappers::collect(program),
         returns: None,
         spans: &spans,
         hits: FileTraitHits {

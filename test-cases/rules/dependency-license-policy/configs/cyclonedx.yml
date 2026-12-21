@@ -1,0 +1,14 @@
+version: 2
+rules:
+  - rule: dependency-license-policy
+    scope: repository
+    options:
+      inputPath: bom.json
+      inputFormat: cyclonedx
+      deniedLicenseIds:
+        - UNLICENSED
+        - Unknown
+        - ""
+      deniedLicensePrefixes:
+        - GPL
+      unanalyzable: report

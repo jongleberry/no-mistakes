@@ -62,3 +62,11 @@ fn absolute_lockfile_path_is_resolved_correctly() {
         "registry-only lockfile with absolute path should pass"
     );
 }
+
+#[test]
+fn lockfile_format_requires_lockfile_option() {
+    let opts: Options = serde_yaml::from_str("lockfileFormat: bun").unwrap();
+    assert!(opts.validate().is_err());
+    let valid: Options = serde_yaml::from_str("lockfile: custom.lock\nlockfileFormat: bun").unwrap();
+    assert!(valid.validate().is_ok());
+}

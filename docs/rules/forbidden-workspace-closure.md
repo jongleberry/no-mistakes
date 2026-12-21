@@ -23,6 +23,12 @@ pnpm lockfile edges come from the project document. The env document's `.`
 importer, used for config and package-manager dependencies, is not a workspace root.
 A lockfile that cannot be parsed, or whose leading document is not an env
 lockfile, is reported instead of "no pnpm importers".
+When `lockfile` names `package-lock.json` / `npm-shrinkwrap.json` (v2/v3),
+`yarn.lock` (Berry), or text `bun.lock`, transitive workspace closure follows
+that lockfile's workspace importers and resolved aliases. npm v1, Yarn Classic
+v1 (which lack workspace importers), binary `bun.lockb`, malformed lockfiles,
+and missing workspace importers are reported as findings rather than silently
+skipped.
 
 ## Valid example
 

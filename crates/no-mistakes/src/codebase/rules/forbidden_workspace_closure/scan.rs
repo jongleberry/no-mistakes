@@ -79,8 +79,11 @@ pub(super) fn scan_with_sources(
         let lockfile_base = lockfile::base_root(root, target_roots);
         lockfile_nodes = match lockfile::lockfile_nodes(
             root,
-            lockfile_base,
-            lockfile,
+            lockfile::LockfileTarget {
+                base: lockfile_base,
+                path: lockfile,
+                format: opts.lockfile_format,
+            },
             workspace,
             &manifest_nodes,
             lockfile_importers,

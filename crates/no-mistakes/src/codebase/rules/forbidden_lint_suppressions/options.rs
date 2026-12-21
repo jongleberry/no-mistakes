@@ -118,13 +118,27 @@ impl Options {
     }
     pub(super) fn banned(&self, directive: &str, rule: &str) -> bool {
         // A malformed comma item is not a blanket disable or a matching rule.
-        !rule.chars().any(char::is_whitespace)
-            && (self.rule_ids.iter().any(|id| {
-                id == rule
-                    || (directive == "biome-ignore"
-                        && id
-                            .strip_prefix(rule)
-                            .is_some_and(|rest| rest.starts_with('/')))
-            }) || self.rule_prefixes.iter().any(|v| rule.starts_with(v)))
+        if rule.chars().any(char::is_whitespace) {
+            return false;
+        }
+        self.rule_ids.iter().any(|id| id == rule)
+            || self
+                .rule_prefixes
+                .iter()
+                .any(|prefix| rule.starts_with(prefix))
+            || (directive == "biome-ignore" && self.banned_biome_category(rule))
+    }
+
+    fn banned_biome_category(&self, category: &str) -> bool {
+        (category == "lint" && self.ban_blanket_disable)
+            || self
+                .rule_ids
+                .iter()
+                .chain(&self.rule_prefixes)
+                .any(|protected| {
+                    protected
+                        .strip_prefix(category)
+                        .is_some_and(|rest| rest.starts_with('/'))
+                })
     }
 }

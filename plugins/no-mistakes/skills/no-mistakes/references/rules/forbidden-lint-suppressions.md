@@ -99,7 +99,10 @@ That option does not widen `files` or enable this check by itself.
 Select `biome-ignore` in `directives` and match full categories such as
 `lint/suspicious/noVar` with `ruleIds` or `lint/` with `rulePrefixes`.
 A protected `lint/suspicious/noVar` ID also matches `lint/suspicious` and
-`lint` suppressions. Only complete path segments match.
+`lint` suppressions. The same parent categories cover a
+`rulePrefixes` entry such as `lint/suspicious/no`. Only complete parent
+segments match. Set `banBlanketDisable` to reject bare `lint` even without
+protected rules.
 Select `@ts-nocheck` for leading single-line file directives.
 TypeScript's `@ts-ignore` and `@ts-expect-error` are opt-in. For example, this
 selection checks those two directives instead of the default lint directives:

@@ -217,6 +217,88 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "group-blanket": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "groups/groups.ts",
+          "line": 1,
+          "message": "groups/groups.ts:1: `biome-ignore` disables forbidden rule `lint`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "// biome-ignore-all lint: migration",
+          "target": "lint"
+        },
+        {
+          "file": "groups/groups.ts",
+          "line": 2,
+          "message": "groups/groups.ts:2: `biome-ignore` disables forbidden rule `lint`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "// biome-ignore lint: migration",
+          "target": "lint"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "group-prefix": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "groups/groups.ts",
+          "line": 1,
+          "message": "groups/groups.ts:1: `biome-ignore` disables forbidden rule `lint`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "// biome-ignore-all lint: migration",
+          "target": "lint"
+        },
+        {
+          "file": "groups/groups.ts",
+          "line": 10,
+          "message": "groups/groups.ts:10: `biome-ignore` disables forbidden rule `lint/suspicious`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "// biome-ignore-start lint/suspicious: migration",
+          "target": "lint/suspicious"
+        },
+        {
+          "file": "groups/groups.ts",
+          "line": 12,
+          "message": "groups/groups.ts:12: `biome-ignore` disables forbidden rule `lint/suspicious`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "// biome-ignore-end lint/suspicious: migration",
+          "target": "lint/suspicious"
+        },
+        {
+          "file": "groups/groups.ts",
+          "line": 2,
+          "message": "groups/groups.ts:2: `biome-ignore` disables forbidden rule `lint`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "// biome-ignore lint: migration",
+          "target": "lint"
+        },
+        {
+          "file": "groups/groups.ts",
+          "line": 4,
+          "message": "groups/groups.ts:4: `biome-ignore` disables forbidden rule `lint/suspicious`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "// biome-ignore lint/suspicious: migration",
+          "target": "lint/suspicious"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "groups": {
     "exitCode": 1,
     "report": {
@@ -231,13 +313,37 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "groups/groups.ts:1: `biome-ignore` disables forbidden rule `lint`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
           "rule": "forbidden-lint-suppressions",
+          "sourceLine": "// biome-ignore-all lint: migration",
+          "target": "lint"
+        },
+        {
+          "file": "groups/groups.ts",
+          "line": 10,
+          "message": "groups/groups.ts:10: `biome-ignore` disables forbidden rule `lint/suspicious`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "// biome-ignore-start lint/suspicious: migration",
+          "target": "lint/suspicious"
+        },
+        {
+          "file": "groups/groups.ts",
+          "line": 12,
+          "message": "groups/groups.ts:12: `biome-ignore` disables forbidden rule `lint/suspicious`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "// biome-ignore-end lint/suspicious: migration",
+          "target": "lint/suspicious"
+        },
+        {
+          "file": "groups/groups.ts",
+          "line": 2,
+          "message": "groups/groups.ts:2: `biome-ignore` disables forbidden rule `lint`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
           "sourceLine": "// biome-ignore lint: migration",
           "target": "lint"
         },
         {
           "file": "groups/groups.ts",
-          "line": 3,
-          "message": "groups/groups.ts:3: `biome-ignore` disables forbidden rule `lint/suspicious`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "line": 4,
+          "message": "groups/groups.ts:4: `biome-ignore` disables forbidden rule `lint/suspicious`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
           "rule": "forbidden-lint-suppressions",
           "sourceLine": "// biome-ignore lint/suspicious: migration",
           "target": "lint/suspicious"

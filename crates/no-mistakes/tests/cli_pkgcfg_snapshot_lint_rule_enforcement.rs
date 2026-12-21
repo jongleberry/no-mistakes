@@ -9,6 +9,8 @@ fn lint_rule_enforcement_check_json_snapshot() {
         "legacy",
         "comments",
         "groups",
+        "group-prefix",
+        "group-blanket",
         "ordered",
         "outside",
         "disabled",
@@ -63,7 +65,10 @@ fn lint_rule_enforcement_check_json_snapshot() {
         .as_str()
         .unwrap()
         .contains("lint directives could not be established"));
-    assert_eq!(files("groups"), ["groups/groups.ts", "groups/groups.ts"]);
+    for case in ["groups", "group-prefix"] {
+        assert_eq!(files(case), ["groups/groups.ts"; 5]);
+    }
+    assert_eq!(files("group-blanket"), ["groups/groups.ts"; 2]);
     assert_eq!(files("ordered"), ["samples/off.js"]);
     for case in ["outside", "disabled", "unsupported"] {
         assert_eq!(files(case), ["samples/clean.js"]);

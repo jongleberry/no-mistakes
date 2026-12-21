@@ -57,7 +57,7 @@ fn selected_glob_roots_intersect_the_prepared_file_universe() {
     ]
     .into_iter()
     .collect();
-    let findings = check_rule_application(
+    let (findings, _) = check_rule_application(
         &root,
         &config,
         &config.rules[0],

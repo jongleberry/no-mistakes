@@ -327,6 +327,9 @@ A clone shares the original pool. For example, `(pool).clone().acquire().await?`
 can wait for a second connection while the first is still held.
 A different pool parameter alone gives no evidence of a shared pool.
 The rule recognizes qualified and explicitly imported SQLx pool types, including renamed imports. An awaited return expression runs while the connection is still held.
+File-level type aliases and same-file factories with explicit SQLx pool return types also establish pool identity. A type annotation on the checked-out connection preserves the hold.
+When an awaited acquisition uses a binding from an unresolved explicit import (including a re-export from another crate) or an opaque factory, the rule reports the acquisition as `unanalyzable`.
+Two factory results can refer to the same pool. A second checkout with uncertain pool identity is `unanalyzable`, as is assigning a helper result back to a connection owner passed by value.
 Awaited calls to imported, re-exported, or path-qualified helpers that pass a
 held pool cannot be resolved from a single file and are reported as
 `unanalyzable` through the rule's configured `unanalyzable` policy rather than

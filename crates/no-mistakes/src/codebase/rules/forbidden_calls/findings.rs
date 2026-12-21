@@ -114,9 +114,11 @@ fn module_matches(root: &Path, selector: &super::config::ModuleExportSelector, t
         return false;
     }
     let module = selector.module.as_str();
-    let Some((file, _)) = repository_target else {
-        return specifier == module;
-    };
+    // Keep explicit package selectors working for workspace packages too.
+    if !module.starts_with('.') && module == specifier {
+        return true;
+    }
+    let Some((file, _)) = repository_target else { return false };
     let path = module.strip_suffix("/**").unwrap_or(module);
     file.strip_prefix(root).is_ok_and(|relative| relative.starts_with(path))
 }

@@ -85,6 +85,7 @@ fn parens_balanced_inside(input: &str) -> bool {
 fn split_top_level_keyword<'a>(input: &'a str, keyword: &str) -> Vec<&'a str> {
     let mut parts = Vec::new();
     let bytes = input.as_bytes();
+    let kw_bytes = keyword.as_bytes();
     let mut depth = 0usize;
     let mut quote: Option<char> = None;
     let mut expr_depth = 0usize;
@@ -92,12 +93,16 @@ fn split_top_level_keyword<'a>(input: &'a str, keyword: &str) -> Vec<&'a str> {
     let mut idx = 0usize;
     while idx < bytes.len() {
         if depth == 0 && expr_depth == 0 && quote.is_none() {
-            if let Some(rest) = strip_prefix_ascii(&input[idx..], keyword) {
+            let end = idx + kw_bytes.len();
+            if bytes
+                .get(idx..end)
+                .is_some_and(|slice| slice.eq_ignore_ascii_case(kw_bytes))
+            {
                 let before_ok = idx == 0 || is_word_boundary(bytes[idx - 1]);
-                let after_ok = rest.as_bytes().first().is_none_or(|b| is_word_boundary(*b));
+                let after_ok = bytes.get(end).is_none_or(|b| is_word_boundary(*b));
                 if before_ok && after_ok {
                     parts.push(input[start..idx].trim());
-                    idx += keyword.len();
+                    idx = end;
                     start = idx;
                     continue;
                 }
@@ -116,7 +121,11 @@ fn split_top_level_not_equal(input: &str) -> Option<(&str, &str)> {
     let mut expr_depth = 0usize;
     let mut idx = 0usize;
     while idx < bytes.len() {
-        if depth == 0 && expr_depth == 0 && quote.is_none() && input[idx..].starts_with("!=") {
+        if depth == 0
+            && expr_depth == 0
+            && quote.is_none()
+            && bytes.get(idx..idx + 2) == Some(b"!=")
+        {
             return Some((&input[..idx], &input[idx + 2..]));
         }
         step_scanner(bytes, &mut idx, &mut depth, &mut quote, &mut expr_depth);

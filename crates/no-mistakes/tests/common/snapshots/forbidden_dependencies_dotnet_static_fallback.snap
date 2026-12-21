@@ -127,6 +127,25 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "non_ascii_condition": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "forbidden-dependencies",
+          "file": "src/App/App.csproj",
+          "message": "Skipped MSBuild import `$([MSBuild]::GetPathOfFileAbove('absent.props', '$(MSBuildThisFileDirectory)..'))` because no matching ancestor file was found in the file inventory"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "package_version_only": {
     "exitCode": 0,
     "report": {

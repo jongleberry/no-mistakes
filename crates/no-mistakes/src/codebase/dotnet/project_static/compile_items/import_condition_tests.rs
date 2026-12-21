@@ -112,6 +112,18 @@ fn static_fallback_condition_guard_only_suppresses_proven_optional_missing_impor
         raw
     ));
     assert!(!condition_guards_missing_import("''", raw, raw));
+    assert!(!condition_guards_missing_import("é == é", raw, raw));
+    assert!(!condition_guards_missing_import("é != ü", raw, raw));
+    assert!(condition_guards_missing_import(
+        &format!("é == é And '{raw}' != ''"),
+        raw,
+        raw
+    ));
+    assert!(!condition_guards_missing_import(
+        &format!("é == é Or Exists({raw})"),
+        raw,
+        raw
+    ));
 }
 
 #[test]

@@ -242,6 +242,11 @@ fn forbidden_dependencies_dotnet_static_fallback_json_matches_snapshot() {
                 fixture("dotnet-nuget-literal-getpath-filename"),
                 fixture("dotnet-nuget-literal-getpath-filename").join(".no-mistakes.yml"),
             ),
+            (
+                "non_ascii_condition",
+                fixture("dotnet-nuget-non-ascii-condition"),
+                fixture("dotnet-nuget-non-ascii-condition").join(".no-mistakes.yml"),
+            ),
         ],
         &[("PATH", "")],
     );

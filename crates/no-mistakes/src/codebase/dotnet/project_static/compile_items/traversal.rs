@@ -16,12 +16,14 @@ impl Items<'_> {
         // must change before the property pass records the next SDK import.
         if fresh {
             self.properties.clear();
-            if phase == Phase::Properties {
-                self.props = None;
-                self.targets = None;
-                self.packages = None;
-                self.manage_central_versions = None;
-            }
+        }
+        if phase == Phase::Properties {
+            self.properties.clear();
+            self.props = None;
+            self.targets = None;
+            self.packages = None;
+            self.manage_central_versions = None;
+            self.invalidate_directory_build_paths();
         }
         if phase == Phase::Items {
             self.fallback();
@@ -186,3 +188,7 @@ impl Items<'_> {
         *switch = value.filter(|_| !uncertain || *switch == value);
     }
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+#[path = "traversal_tests.rs"]
+mod tests;

@@ -172,11 +172,23 @@ struct Items<'a> {
 }
 
 impl Items<'_> {
+    pub(super) fn invalidate_directory_build_paths(&mut self) {
+        if matches!(self.props_path, DirectoryBuildPath::Explicit(_)) {
+            self.props_path =
+                DirectoryBuildPath::Unresolved("$(DirectoryBuildPropsPath)".to_string());
+        }
+        if matches!(self.targets_path, DirectoryBuildPath::Explicit(_)) {
+            self.targets_path =
+                DirectoryBuildPath::Unresolved("$(DirectoryBuildTargetsPath)".to_string());
+        }
+    }
+
     pub(super) fn fallback(&mut self) {
         self.props = None;
         self.targets = None;
         self.packages = None;
         self.manage_central_versions = None;
+        self.invalidate_directory_build_paths();
         self.defaults_unproven = true;
         self.possible_widened(super::default_compile_files(self.inventory, self.directory));
     }

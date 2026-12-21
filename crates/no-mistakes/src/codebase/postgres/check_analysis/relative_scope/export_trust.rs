@@ -3,6 +3,7 @@
 //! not parse, refuses.
 
 use super::CheckFileFacts;
+use crate::codebase::postgres::embedded::{ExportedLiterals, ImportKind};
 use crate::codebase::ts_source::{FileIdMap, SourceStore};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -80,6 +81,21 @@ pub(super) fn written_exporters(
             let Some(target) = resolve(&hazard.specifier, path) else {
                 continue;
             };
+            // A trusted local projection may contain both objects and strings.
+            // Only a declared literal string tuple can use the weaker read proof.
+            if hazard.observed
+                && hazard.name.as_ref().is_some_and(|name| {
+                    matches!(
+                        files
+                            .get(&target)
+                            .and_then(|file| file.postgres().importer_evidence.as_ref())
+                            .and_then(|facts| facts.literals.get(name, ImportKind::Query)),
+                        Some(ExportedLiterals::Values(_))
+                    )
+                })
+            {
+                continue;
+            }
             let reached = exporters
                 .get(&target)
                 .is_some_and(|names| hazard.name.as_ref().is_none_or(|name| names.contains(name)));

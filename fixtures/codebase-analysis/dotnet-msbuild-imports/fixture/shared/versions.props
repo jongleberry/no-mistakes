@@ -1,3 +1,5 @@
 <Project>
   <Import Project="base.props" />
+  <Import Project="$(MSBuildThisFileDirectory)this-dir.props" />
+  <Import Project="$(UnknownDir)/unresolved-expr.props" Condition="false" />
 </Project>

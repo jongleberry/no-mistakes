@@ -72,5 +72,6 @@ pub fn calls_free_reset() {
 pub fn macro_calls() {
     assert_eq!(crate::safe_api::run(), ());
     println!("{:?}", crate::risky_api::run());
+    let _ = matches!(crate::safe_api::run(), ());
     custom_macro!(crate::risky_api::run());
 }

@@ -67,7 +67,7 @@ impl WalkCtx<'_> {
         let inner = &raw[1..raw.len() - 1];
         let inner_start = tt.start_byte() + 1;
         let expr_slice = if short_name == "matches" {
-            first_top_level_arg(inner)
+            matches_scrutinee_slice(tt, self.source)
         } else {
             inner
         };
@@ -124,29 +124,12 @@ fn line_at_byte(source: &str, byte: usize) -> u32 {
         + 1
 }
 
-fn first_top_level_arg(input: &str) -> &str {
-    let bytes = input.as_bytes();
-    let (mut depth, mut in_str, mut escape, mut i) = (0usize, false, false, 0usize);
-    while i < bytes.len() {
-        let b = bytes[i];
-        if in_str {
-            if escape {
-                escape = false;
-            } else if b == b'\\' {
-                escape = true;
-            } else if b == b'"' {
-                in_str = false;
-            }
-        } else {
-            match b {
-                b'"' => in_str = true,
-                b'(' | b'[' | b'{' => depth += 1,
-                b')' | b']' | b'}' => depth = depth.saturating_sub(1),
-                b',' if depth == 0 => return &input[..i],
-                _ => {}
-            }
-        }
-        i += 1;
-    }
-    input
+fn matches_scrutinee_slice<'a>(tt: Node<'_>, source: &'a str) -> &'a str {
+    let inner_start = tt.start_byte() + 1;
+    let mut cursor = tt.walk();
+    let end = tt
+        .children(&mut cursor)
+        .find(|c| c.kind() == ",")
+        .map_or(tt.end_byte().saturating_sub(1), |c| c.start_byte());
+    source.get(inner_start..end).unwrap_or("")
 }

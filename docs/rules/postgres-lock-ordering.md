@@ -29,6 +29,6 @@ export function lockRows(ids: string[]) {
 }
 ```
 
-Rust SQLx files selected by `importSpecifier: sqlx` are checked per statement like TypeScript. The rule judges one statement at a time, so acquisition order across awaited helpers is not part of it.
+Rust SQLx files that configuration selects are checked per statement like TypeScript. The rule judges one statement at a time, so acquisition order across awaited helpers is not part of it.
 
 Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-lock-ordering.md).

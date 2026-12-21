@@ -183,6 +183,6 @@ SELECT id FROM refunds WHERE id = $1 FOR UPDATE;
 SELECT pg_advisory_lock(42);
 ```
 
-Rust SQLx files selected by `importSpecifier: sqlx` are checked the same way: a `//` or `/* */` reason comment above or on the locking statement satisfies it.
+Rust SQLx files that configuration selects are checked the same way: a `//` or `/* */` reason comment above or on the locking statement satisfies it.
 
 Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-lock-reason.md).

@@ -27,7 +27,9 @@ fn run_json(args: &[&str]) -> serde_json::Value {
 
 fn plan_vitest(root: &Path, config: Option<&str>, changed: &str) -> serde_json::Value {
     let root_str = root.to_str().unwrap();
-    let mut args = vec!["tests", "plan", "vitest", "--root", root_str, "--format", "json"];
+    let mut args = vec![
+        "tests", "plan", "vitest", "--root", root_str, "--format", "json",
+    ];
     let config_path;
     if let Some(cfg) = config {
         config_path = root.join(cfg).to_string_lossy().into_owned();
@@ -83,7 +85,8 @@ fn warning_messages(report: &serde_json::Value) -> Vec<(&str, &str, &str)> {
 }
 
 #[test]
-fn turbo_task_inputs_plan_and_impacted_checks_handle_global_local_excluded_unrelated_and_disabled() {
+fn turbo_task_inputs_plan_and_impacted_checks_handle_global_local_excluded_unrelated_and_disabled()
+{
     let root = fixture_root("turbo-task-inputs");
 
     // Global dependency invalidates both test targets and the configured generic check.
@@ -98,7 +101,10 @@ fn turbo_task_inputs_plan_and_impacted_checks_handle_global_local_excluded_unrel
         serde_json::json!(["configured-trigger"])
     );
     let global_checks = impacted(&root, None, "shared/global.env");
-    assert_eq!(check_names(&global_checks), vec!["alpha-lint", "vitest", "vitest"]);
+    assert_eq!(
+        check_names(&global_checks),
+        vec!["alpha-lint", "vitest", "vitest"]
+    );
 
     // Excluded globalDependency selects nothing.
     let ignored_global = impacted(&root, None, "shared/ignored.env");
@@ -106,7 +112,10 @@ fn turbo_task_inputs_plan_and_impacted_checks_handle_global_local_excluded_unrel
 
     // $TURBO_ROOT$ input targets only alpha test; shared lint policy targets only alpha-lint.
     let seed_plan = plan_vitest(&root, None, "shared/test-seed.json");
-    assert_eq!(selected_tests(&seed_plan), vec!["apps/alpha/src/alpha.test.ts"]);
+    assert_eq!(
+        selected_tests(&seed_plan),
+        vec!["apps/alpha/src/alpha.test.ts"]
+    );
     let lint_policy = impacted(&root, None, "shared/lint-policy.json");
     assert_eq!(check_names(&lint_policy), vec!["alpha-lint"]);
 
@@ -114,7 +123,10 @@ fn turbo_task_inputs_plan_and_impacted_checks_handle_global_local_excluded_unrel
     let alpha_asset = impacted(&root, None, "apps/alpha/assets/schema.txt");
     assert_eq!(check_names(&alpha_asset), vec!["alpha-lint", "vitest"]);
     let alpha_plan = plan_vitest(&root, None, "apps/alpha/assets/schema.txt");
-    assert_eq!(selected_tests(&alpha_plan), vec!["apps/alpha/src/alpha.test.ts"]);
+    assert_eq!(
+        selected_tests(&alpha_plan),
+        vec!["apps/alpha/src/alpha.test.ts"]
+    );
 
     // Package-level turbo.json with $TURBO_EXTENDS$ adds extra-config.json to alpha-lint.
     let extra_cfg = impacted(&root, None, "apps/alpha/extra-config.json");
@@ -122,7 +134,10 @@ fn turbo_task_inputs_plan_and_impacted_checks_handle_global_local_excluded_unrel
 
     // Package-specific beta#test selects only beta.
     let beta_asset = plan_vitest(&root, None, "apps/beta/assets/data.txt");
-    assert_eq!(selected_tests(&beta_asset), vec!["apps/beta/src/beta.test.ts"]);
+    assert_eq!(
+        selected_tests(&beta_asset),
+        vec!["apps/beta/src/beta.test.ts"]
+    );
     let beta_impacted = impacted(&root, None, "apps/beta/assets/data.txt");
     assert_eq!(check_names(&beta_impacted), vec!["vitest"]);
 
@@ -137,7 +152,12 @@ fn turbo_task_inputs_plan_and_impacted_checks_handle_global_local_excluded_unrel
     assert!(check_names(&impacted(&root, None, "unrelated/readme.txt")).is_empty());
 
     // Disabled counter-fixture keeps existing behavior unchanged.
-    assert!(check_names(&impacted(&root, Some("configs/disabled.yml"), "shared/global.env")).is_empty());
+    assert!(check_names(&impacted(
+        &root,
+        Some("configs/disabled.yml"),
+        "shared/global.env"
+    ))
+    .is_empty());
     assert!(selected_tests(&plan_vitest(
         &root,
         Some("configs/disabled.yml"),
@@ -149,7 +169,11 @@ fn turbo_task_inputs_plan_and_impacted_checks_handle_global_local_excluded_unrel
 #[test]
 fn turbo_task_inputs_report_unanalyzable_configs_and_tokens() {
     let root = fixture_root("turbo-task-inputs");
-    let report = impacted(&root, Some("configs/unanalyzable.yml"), "apps/alpha/assets/schema.txt");
+    let report = impacted(
+        &root,
+        Some("configs/unanalyzable.yml"),
+        "apps/alpha/assets/schema.txt",
+    );
     let warnings = warning_messages(&report);
     assert!(
         warnings
@@ -186,7 +210,8 @@ fn turbo_task_inputs_report_unanalyzable_configs_and_tokens() {
 }
 
 #[test]
-fn nx_task_inputs_plan_and_impacted_checks_handle_named_defaults_project_excluded_unrelated_and_disabled() {
+fn nx_task_inputs_plan_and_impacted_checks_handle_named_defaults_project_excluded_unrelated_and_disabled(
+) {
     let root = fixture_root("nx-task-inputs");
 
     // sharedGlobals via namedInputs invalidates alpha test, beta test, and alpha-lint.
@@ -197,16 +222,25 @@ fn nx_task_inputs_plan_and_impacted_checks_handle_named_defaults_project_exclude
         vec!["apps/alpha/src/alpha.test.ts", "apps/beta/src/beta.test.ts"]
     );
     let global_checks = impacted(&root, None, "shared/global-nx.json");
-    assert_eq!(check_names(&global_checks), vec!["alpha-lint", "vitest", "vitest"]);
+    assert_eq!(
+        check_names(&global_checks),
+        vec!["alpha-lint", "vitest", "vitest"]
+    );
 
     // targetDefaults.test.inputs { "fileset": "{workspaceRoot}/shared/test-defaults.json" }
     // applies to beta (inherits targetDefaults) but NOT alpha (overrides targets.test.inputs).
     let defaults_plan = plan_vitest(&root, None, "shared/test-defaults.json");
-    assert_eq!(selected_tests(&defaults_plan), vec!["apps/beta/src/beta.test.ts"]);
+    assert_eq!(
+        selected_tests(&defaults_plan),
+        vec!["apps/beta/src/beta.test.ts"]
+    );
 
     // Project-local namedInputs (alphaAssets) selects alpha test and alpha-lint, not beta.
     let alpha_asset = plan_vitest(&root, None, "apps/alpha/assets/banner.txt");
-    assert_eq!(selected_tests(&alpha_asset), vec!["apps/alpha/src/alpha.test.ts"]);
+    assert_eq!(
+        selected_tests(&alpha_asset),
+        vec!["apps/alpha/src/alpha.test.ts"]
+    );
     assert_eq!(
         check_names(&impacted(&root, None, "apps/alpha/assets/banner.txt")),
         vec!["alpha-lint", "vitest"]
@@ -214,7 +248,10 @@ fn nx_task_inputs_plan_and_impacted_checks_handle_named_defaults_project_exclude
 
     // Beta infers projectRoot from project.json parent directory.
     let beta_cfg = plan_vitest(&root, None, "apps/beta/config.txt");
-    assert_eq!(selected_tests(&beta_cfg), vec!["apps/beta/src/beta.test.ts"]);
+    assert_eq!(
+        selected_tests(&beta_cfg),
+        vec!["apps/beta/src/beta.test.ts"]
+    );
 
     // Excluded files do not trigger excluded targets.
     assert!(selected_tests(&plan_vitest(&root, None, "apps/alpha/README.md")).is_empty());
@@ -227,7 +264,12 @@ fn nx_task_inputs_plan_and_impacted_checks_handle_named_defaults_project_exclude
     assert!(check_names(&impacted(&root, None, "unrelated/other.txt")).is_empty());
 
     // Disabled counter-fixture keeps existing behavior unchanged.
-    assert!(check_names(&impacted(&root, Some("configs/disabled.yml"), "shared/global-nx.json")).is_empty());
+    assert!(check_names(&impacted(
+        &root,
+        Some("configs/disabled.yml"),
+        "shared/global-nx.json"
+    ))
+    .is_empty());
     assert!(selected_tests(&plan_vitest(
         &root,
         Some("configs/disabled.yml"),
@@ -239,7 +281,11 @@ fn nx_task_inputs_plan_and_impacted_checks_handle_named_defaults_project_exclude
 #[test]
 fn nx_task_inputs_report_unanalyzable_targets_cycles_and_unsupported_entries() {
     let root = fixture_root("nx-task-inputs");
-    let report = impacted(&root, Some("configs/unanalyzable.yml"), "apps/alpha/assets/banner.txt");
+    let report = impacted(
+        &root,
+        Some("configs/unanalyzable.yml"),
+        "apps/alpha/assets/banner.txt",
+    );
     // Valid fileset entry in edge target still matches even alongside unsupported entries.
     assert_eq!(check_names(&report), vec!["edge-nx-lint"]);
     let warnings = warning_messages(&report);
@@ -274,6 +320,37 @@ fn nx_task_inputs_report_unanalyzable_targets_cycles_and_unsupported_entries() {
                 && *file == "nx-edge.json"
                 && msg.contains("env")),
         "expected unsupported env object warning, got: {warnings:?}"
+    );
+}
+
+#[test]
+fn nx_task_inputs_report_non_array_target_inputs_without_silent_fallback() {
+    let root = fixture_root("nx-task-inputs");
+    let report = impacted(
+        &root,
+        Some("configs/invalid-inputs.yml"),
+        "apps/alpha/assets/banner.txt",
+    );
+    assert!(
+        check_names(&report).is_empty(),
+        "invalid inputs should not fall back to targetDefaults or default: {report:?}"
+    );
+    let warnings = warning_messages(&report);
+    assert!(
+        warnings
+            .iter()
+            .any(|(kind, file, msg)| *kind == "task-input-unanalyzable"
+                && *file == "apps/alpha/project-invalid-inputs.json"
+                && msg.contains("expected array for `targets.test.inputs`")),
+        "expected invalid project target inputs warning, got: {warnings:?}"
+    );
+    assert!(
+        warnings
+            .iter()
+            .any(|(kind, file, msg)| *kind == "task-input-unanalyzable"
+                && *file == "nx-invalid-inputs.json"
+                && msg.contains("expected array for `targetDefaults.bad-default.inputs`")),
+        "expected invalid targetDefaults inputs warning, got: {warnings:?}"
     );
 }
 

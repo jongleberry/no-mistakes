@@ -143,6 +143,69 @@ fn nx_task_input_cache_matches_named_inputs_defaults_and_reports_unanalyzable() 
 }
 
 #[test]
+fn nx_non_array_target_inputs_warn_and_do_not_fall_back() {
+    let root = fixture_root("nx-task-inputs");
+    let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&[])));
+    let cache = TaskInputView::new(&root, &sources);
+
+    let bad_project = cache.compile(&[TaskInputRef {
+        turbo: None,
+        nx: Some(NxTaskInputRef {
+            config: Some("nx.json".to_string()),
+            project: Some("apps/alpha/project-invalid-inputs.json".to_string()),
+            target: "test".to_string(),
+            project_root: None,
+        }),
+    }]);
+    assert!(!bad_project.matches("apps/alpha/assets/banner.txt"));
+    assert!(!bad_project.matches("shared/test-defaults.json"));
+    assert_eq!(
+        bad_project.warnings().len(),
+        1,
+        "{:?}",
+        bad_project.warnings()
+    );
+    assert_eq!(bad_project.warnings()[0].r#type, "task-input-unanalyzable");
+    assert_eq!(
+        bad_project.warnings()[0].file,
+        "apps/alpha/project-invalid-inputs.json"
+    );
+    assert!(
+        bad_project.warnings()[0]
+            .message
+            .contains("expected array for `targets.test.inputs`"),
+        "{:?}",
+        bad_project.warnings()
+    );
+
+    let bad_default = cache.compile(&[TaskInputRef {
+        turbo: None,
+        nx: Some(NxTaskInputRef {
+            config: Some("nx-invalid-inputs.json".to_string()),
+            project: None,
+            target: "bad-default".to_string(),
+            project_root: Some("apps/alpha".to_string()),
+        }),
+    }]);
+    assert!(!bad_default.matches("apps/alpha/assets/banner.txt"));
+    assert_eq!(
+        bad_default.warnings().len(),
+        1,
+        "{:?}",
+        bad_default.warnings()
+    );
+    assert_eq!(bad_default.warnings()[0].r#type, "task-input-unanalyzable");
+    assert_eq!(bad_default.warnings()[0].file, "nx-invalid-inputs.json");
+    assert!(
+        bad_default.warnings()[0]
+            .message
+            .contains("expected array for `targetDefaults.bad-default.inputs`"),
+        "{:?}",
+        bad_default.warnings()
+    );
+}
+
+#[test]
 fn single_star_task_globs_stay_within_one_path_segment_for_turbo_and_nx() {
     let turbo_root = fixture_root("turbo-task-inputs");
     let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&[])));

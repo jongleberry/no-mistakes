@@ -42,26 +42,16 @@ pub(super) fn compile_nx(
     };
 
     let project_root = resolve_project_root(spec, project_file.as_deref(), project_json.as_deref());
-    let (raw_inputs, owner_file) = match resolve_target_inputs(
+    let Some((raw_inputs, owner_file)) = resolve_target_inputs(
         &nx_json,
         &nx_file,
         project_json.as_deref(),
         project_file.as_deref(),
         &spec.target,
         &named_inputs,
-    ) {
-        Some(found) => found,
-        None => {
-            let source = project_file.as_deref().unwrap_or(&nx_file);
-            warnings.push(unanalyzable_warning(
-                source,
-                format!(
-                    "Nx target `{}` not found in `{source}` or `{nx_file}`",
-                    spec.target
-                ),
-            ));
-            return Vec::new();
-        }
+        warnings,
+    ) else {
+        return Vec::new();
     };
 
     let mut expanded = Vec::new();
@@ -108,28 +98,42 @@ fn resolve_target_inputs<'a>(
     project_file: Option<&'a str>,
     target: &str,
     named_inputs: &BTreeMap<String, Vec<Value>>,
+    warnings: &mut Vec<Warning>,
 ) -> Option<(Vec<Value>, &'a str)> {
+    let project_owner = project_file.unwrap_or(nx_file);
     let project_target = project_json
         .and_then(|doc| doc.get("targets"))
         .and_then(Value::as_object)
         .and_then(|targets| targets.get(target))
         .and_then(Value::as_object);
-    if let Some(inputs) = project_target
-        .and_then(|obj| obj.get("inputs"))
-        .and_then(Value::as_array)
-    {
-        return Some((inputs.clone(), project_file.unwrap_or(nx_file)));
+    if let Some(raw_inputs) = project_target.and_then(|obj| obj.get("inputs")) {
+        return match raw_inputs.as_array() {
+            Some(inputs) => Some((inputs.clone(), project_owner)),
+            None => {
+                warnings.push(unanalyzable_warning(
+                    project_owner,
+                    format!("expected array for `targets.{target}.inputs` in `{project_owner}`"),
+                ));
+                None
+            }
+        };
     }
     let default_target = nx_json
         .get("targetDefaults")
         .and_then(Value::as_object)
         .and_then(|defaults| defaults.get(target))
         .and_then(Value::as_object);
-    if let Some(inputs) = default_target
-        .and_then(|obj| obj.get("inputs"))
-        .and_then(Value::as_array)
-    {
-        return Some((inputs.clone(), nx_file));
+    if let Some(raw_inputs) = default_target.and_then(|obj| obj.get("inputs")) {
+        return match raw_inputs.as_array() {
+            Some(inputs) => Some((inputs.clone(), nx_file)),
+            None => {
+                warnings.push(unanalyzable_warning(
+                    nx_file,
+                    format!("expected array for `targetDefaults.{target}.inputs` in `{nx_file}`"),
+                ));
+                None
+            }
+        };
     }
     if project_target.is_some() || default_target.is_some() {
         let fallback = if named_inputs.contains_key("default") {
@@ -137,8 +141,12 @@ fn resolve_target_inputs<'a>(
         } else {
             Value::String("{projectRoot}/**/*".to_string())
         };
-        return Some((vec![fallback], project_file.unwrap_or(nx_file)));
+        return Some((vec![fallback], project_owner));
     }
+    warnings.push(unanalyzable_warning(
+        project_owner,
+        format!("Nx target `{target}` not found in `{project_owner}` or `{nx_file}`"),
+    ));
     None
 }
 

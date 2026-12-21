@@ -1,7 +1,8 @@
 use super::collect_xcode_packages;
-use super::tests::fixture_root;
+use super::tests::{fixture_root, plan_args};
 use crate::codebase::ts_source::{discover_files_from_visible, VisiblePathSnapshot};
 use crate::config::v2::schema::{XcodeConfig, XcodeContainerConfig};
+use crate::swift_api;
 
 #[test]
 fn missing_container_test_plan_warns_and_unresolved_container_path_is_not_applied() {
@@ -96,4 +97,70 @@ fn missing_container_test_plan_warns_and_unresolved_container_path_is_not_applie
         beta_pkg.xcode.as_ref().unwrap().bindings[0].is_test_target_disabled("BetaTests"),
         "unresolved containerPath must not enable BetaTests in Beta.xcodeproj"
     );
+}
+
+#[test]
+fn subfolder_test_plan_resolves_container_prefix_for_explicit_and_inferred_plans() {
+    let root = fixture_root("swift-xcode-plan-subfolder");
+    let report = swift_api::analyze_project(&root, None).expect("analyze subfolder plan fixture");
+    assert!(report.warnings().is_empty(), "{:?}", report.warnings());
+    let targets = report.test_targets("ios/Sources/Core.swift");
+    assert_eq!(targets.len(), 1, "{targets:?}");
+    assert_eq!(targets[0].target, "EnabledTests");
+    assert_eq!(
+        targets[0].command,
+        "xcodebuild test -project 'ios/App.xcodeproj' -scheme 'App' -testPlan 'App' '-only-testing:EnabledTests'"
+    );
+
+    let plan = crate::tests::plan::generate_plan(&plan_args(&root, "ios/Sources/Core.swift"))
+        .expect("generate explicit subfolder test plan");
+    assert!(plan.warnings.is_empty(), "{:?}", plan.warnings);
+    assert_eq!(plan.selected_tests.len(), 1, "{plan:?}");
+    assert_eq!(
+        plan.selected_tests[0].test_file,
+        "ios/Tests/EnabledTests.swift"
+    );
+    assert_eq!(
+        plan.execution_targets[0].runner_args,
+        vec![
+            "-project",
+            "ios/App.xcodeproj",
+            "-scheme",
+            "App",
+            "-testPlan",
+            "App",
+            "-only-testing:EnabledTests/EnabledTests",
+        ]
+    );
+
+    let snapshot = VisiblePathSnapshot::new(&root);
+    let visible = snapshot.paths_for(&root);
+    let all_files = discover_files_from_visible(&root, &[], &visible);
+    let inferred = collect_xcode_packages(
+        &root,
+        &all_files,
+        &XcodeConfig {
+            projects: vec![XcodeContainerConfig {
+                path: "ios/App.xcodeproj".into(),
+                scheme: Some("App".into()),
+                test_plan: None,
+            }],
+            workspaces: Vec::new(),
+            test_plans: vec!["ios/TestPlans/App.xctestplan".into()],
+        },
+        None,
+    );
+    assert!(
+        inferred.diagnostics.is_empty(),
+        "inferred subfolder plan must resolve cleanly: {:?}",
+        inferred.diagnostics
+    );
+    let binding = &inferred.packages[0]
+        .xcode
+        .as_ref()
+        .expect("origin")
+        .bindings[0];
+    assert_eq!(binding.test_plan.as_deref(), Some("App"));
+    assert!(!binding.is_test_target_disabled("EnabledTests"));
+    assert!(binding.is_test_target_disabled("DisabledTests"));
 }

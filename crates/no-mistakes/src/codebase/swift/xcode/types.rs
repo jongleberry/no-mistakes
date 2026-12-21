@@ -1,5 +1,6 @@
+use crate::codebase::ts_resolver::normalize_path;
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 /// Structured diagnostic for an Xcode project, workspace, or test plan that
 /// could not be read, parsed, or fully resolved.
@@ -82,10 +83,34 @@ pub(crate) struct ParsedXcodeTestPlan {
 pub(crate) enum TestPlanContainer {
     /// Entry omitted `containerPath`, so it applies to any bound project.
     Absent,
-    /// Entry resolved to a normalized `.xcodeproj` or `.xcworkspace` path.
-    Resolved(PathBuf),
+    /// Entry used `container:<rel>`, resolved relative to the bound project or
+    /// workspace's parent directory.
+    ContainerRelative(String),
+    /// Entry used `group:<rel>` or a bare relative path, resolved relative to
+    /// the `.xctestplan` file's parent directory.
+    PlanRelative(PathBuf),
     /// Entry had an unsupported `containerPath` and must not be applied.
     Unresolved,
+}
+
+impl TestPlanContainer {
+    /// Returns true when this container reference points to `project_path` or
+    /// `container_path` (resolving `container:` against `container_path`'s parent).
+    pub(crate) fn matches_binding(&self, project_path: &Path, container_path: &Path) -> bool {
+        match self {
+            Self::ContainerRelative(rel) => {
+                let base = container_path.parent().unwrap_or(container_path);
+                let resolved = normalize_path(&base.join(rel));
+                resolved == project_path || resolved == container_path
+            }
+            Self::PlanRelative(path) => path == project_path || path == container_path,
+            Self::Absent | Self::Unresolved => false,
+        }
+    }
+
+    pub(crate) fn has_container_ref(&self) -> bool {
+        matches!(self, Self::ContainerRelative(_) | Self::PlanRelative(_))
+    }
 }
 
 /// One `testTargets` entry from an `.xctestplan`.

@@ -4,7 +4,7 @@ use super::types::{
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::SourceStore;
 use serde::Deserialize;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -90,10 +90,7 @@ pub(super) fn parse_test_plan_source(
             let container_path = match entry.target.container_path.as_deref() {
                 None => TestPlanContainer::Absent,
                 Some(raw_path) => {
-                    match resolve_container_path(plan_dir, raw_path, plan_path, diagnostics) {
-                        Some(path) => TestPlanContainer::Resolved(path),
-                        None => TestPlanContainer::Unresolved,
-                    }
+                    resolve_container_path(plan_dir, raw_path, plan_path, diagnostics)
                 }
             };
             Some(XcodeTestPlanTarget {
@@ -114,26 +111,26 @@ pub(super) fn parse_test_plan_source(
 }
 
 fn resolve_container_path(
-    base_dir: &Path,
+    plan_dir: &Path,
     raw: &str,
     plan_path: &Path,
     diagnostics: &mut Vec<SwiftXcodeDiagnostic>,
-) -> Option<PathBuf> {
+) -> TestPlanContainer {
     let trimmed = raw.trim();
     if let Some(rel) = trimmed.strip_prefix("container:") {
-        return Some(normalize_path(&base_dir.join(rel)));
+        return TestPlanContainer::ContainerRelative(rel.to_string());
     }
     if let Some(rel) = trimmed.strip_prefix("group:") {
-        return Some(normalize_path(&base_dir.join(rel)));
+        return TestPlanContainer::PlanRelative(normalize_path(&plan_dir.join(rel)));
     }
     if !trimmed.contains(':') {
-        return Some(normalize_path(&base_dir.join(trimmed)));
+        return TestPlanContainer::PlanRelative(normalize_path(&plan_dir.join(trimmed)));
     }
     diagnostics.push(SwiftXcodeDiagnostic {
         path: plan_path.to_path_buf(),
         message: format!("Unsupported `.xctestplan` containerPath `{trimmed}`"),
     });
-    None
+    TestPlanContainer::Unresolved
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

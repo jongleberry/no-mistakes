@@ -7,7 +7,7 @@ use crate::codebase::swift::SwiftPackageFacts;
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::SourceStore;
 use no_mistakes_invocation::RepoPath;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 pub(super) struct PlanApplyCtx<'a> {
@@ -123,14 +123,10 @@ fn plan_matches_binding(
     project_path: &Path,
     binding: &SwiftXcodeBinding,
 ) -> bool {
-    plan.targets
-        .iter()
-        .any(|target| match &target.container_path {
-            TestPlanContainer::Resolved(path) => {
-                path == project_path || path == &binding.container_path
-            }
-            TestPlanContainer::Absent | TestPlanContainer::Unresolved => false,
-        })
+    plan.targets.iter().any(|t| {
+        t.container_path
+            .matches_binding(project_path, &binding.container_path)
+    })
 }
 
 fn apply_single_test_plan(
@@ -142,13 +138,10 @@ fn apply_single_test_plan(
     binding.has_test_plan = true;
     manifest_paths.push(plan.path.clone());
     for target in &plan.targets {
-        let applies = match &target.container_path {
-            TestPlanContainer::Absent => true,
-            TestPlanContainer::Resolved(path) => {
-                path == project_path || path == &binding.container_path
-            }
-            TestPlanContainer::Unresolved => false,
-        };
+        let applies = matches!(target.container_path, TestPlanContainer::Absent)
+            || target
+                .container_path
+                .matches_binding(project_path, &binding.container_path);
         if !applies {
             continue;
         }
@@ -167,25 +160,27 @@ fn report_unmatched_plan_containers(
     parsed_by_path: &BTreeMap<PathBuf, Option<ParsedXcodeTestPlan>>,
     diagnostics: &mut Vec<SwiftXcodeDiagnostic>,
 ) {
-    let mut known_paths = BTreeSet::new();
-    for package in packages {
-        if let Some(origin) = &package.xcode {
-            known_paths.insert(origin.project_path.clone());
-            for binding in &origin.bindings {
-                known_paths.insert(binding.container_path.clone());
-            }
-        }
-    }
+    let bindings: Vec<(&Path, &Path)> = packages
+        .iter()
+        .filter_map(|pkg| pkg.xcode.as_ref())
+        .flat_map(|origin| {
+            origin
+                .bindings
+                .iter()
+                .map(move |b| (origin.project_path.as_path(), b.container_path.as_path()))
+        })
+        .collect();
     for plan in parsed_by_path.values().flatten() {
-        let has_resolved = plan
+        let has_ref = plan
             .targets
             .iter()
-            .any(|t| matches!(t.container_path, TestPlanContainer::Resolved(_)));
-        let any_matched = plan.targets.iter().any(|t| match &t.container_path {
-            TestPlanContainer::Resolved(path) => known_paths.contains(path),
-            TestPlanContainer::Absent | TestPlanContainer::Unresolved => false,
+            .any(|t| t.container_path.has_container_ref());
+        let any_matched = plan.targets.iter().any(|t| {
+            bindings
+                .iter()
+                .any(|(proj, cont)| t.container_path.matches_binding(proj, cont))
         });
-        if has_resolved && !any_matched {
+        if has_ref && !any_matched {
             diagnostics.push(SwiftXcodeDiagnostic {
                 path: plan.path.clone(),
                 message: "`.xctestplan` `containerPath` values match no configured Xcode project"

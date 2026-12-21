@@ -38,7 +38,7 @@ enum SwiftCommand {
         /// The Swift source file, relative to the root.
         file: String,
     },
-    /// SwiftPM test targets that transitively cover the given Swift file.
+    /// SwiftPM and Xcode test targets that transitively cover the given Swift file.
     TestTargets {
         /// The Swift source file, relative to the root.
         file: String,

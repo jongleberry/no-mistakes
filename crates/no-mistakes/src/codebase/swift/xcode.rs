@@ -181,6 +181,8 @@ struct XcodeContainerMeta {
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod bindings_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod duplicate_container_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod edge_cases_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod plan_resolution_tests;

@@ -8,6 +8,7 @@ const test = globalThis.test ?? nodeTest;
 import {
   archive,
   listCargo,
+  runNextest,
   listingStatus,
   captureCargo,
   command,
@@ -403,4 +404,42 @@ test("listing timeout identifies active binaries without dumping arbitrary argum
   );
   assert.equal(listingStatus(extracting, null), "archive extraction; processes: unavailable");
   assert.equal(listingStatus("", ""), "startup; processes: unavailable");
+});
+
+test("run watchdog reports nested workers once and preserves streams and status", () => {
+  for (const delay of [50, 60_000]) {
+    const result = spawnSync(
+      process.execPath,
+      [
+        "--input-type=module",
+        "-e",
+        `import { runNextest } from "./rust-merge-queue-shards.mts";
+       process.exitCode = await runNextest(["nextest", "run"], process.env, ${delay});`,
+      ],
+      {
+        cwd: import.meta.dirname,
+        encoding: "utf8",
+        timeout: 5000,
+        env: {
+          ...process.env,
+          PATH: `${import.meta.dirname}/fixtures/nextest-run:${process.env.PATH}`,
+        },
+      },
+    );
+    assert.equal(result.status, 7, result.stderr);
+    assert.match(result.stderr, /sample stderr/);
+    assert.match(result.stdout, /sample stdout/);
+    assert.doesNotMatch(result.stdout, /unrelated/);
+    assert.equal(result.stdout.match(/sample backtrace/g)?.length ?? 0, delay === 50 ? 3 : 0);
+    assert.equal(result.stderr.includes("collecting process tree"), delay === 50);
+  }
+});
+
+test("failed diagnostics preserve the test failure", async () => {
+  const env = {
+    ...process.env,
+    PATH: `${import.meta.dirname}/fixtures/nextest-run:${process.env.PATH}`,
+    SAMPLE_TREE_MISSING: "yes",
+  };
+  assert.equal(await runNextest(["nextest", "run"], env, 50), 7);
 });

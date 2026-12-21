@@ -364,3 +364,7 @@ Runs at `max` only. Configuring `effort: low` (rule option, repository `effort`,
   advises on grouping used for deduplication or existence.
 - [`postgres-sql-shape-policy`](postgres-sql-shape-policy.md) flags configured
   anti-pattern SQL shapes.
+
+## Rust SQLx
+
+For Rust at max effort, set `importSpecifier: sqlx`, list the SQLx functions in `executorNames`, and scope Rust paths with include and exclude.

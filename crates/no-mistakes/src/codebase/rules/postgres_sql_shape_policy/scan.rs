@@ -2,7 +2,7 @@ use super::EvaluatePolicy;
 use super::{catalog_predicates::Checks, statement_shapes, CompiledOptions, RULE_ID};
 use crate::codebase::check_facts::SqlFactContext;
 use crate::codebase::dependencies::extract::is_indexable;
-use crate::codebase::postgres::{postgres_sql_paths, statements::SqlFactSite};
+use crate::codebase::postgres::{postgres_sql_paths, prepared::rust_sql, statements::SqlFactSite};
 use crate::codebase::ts_source::relative_slash_path;
 use anyhow::Context;
 use no_mistakes_rule_kernel::source_access::read_language_source;
@@ -26,7 +26,10 @@ pub(super) fn scan(
     let mut dedup = crate::codebase::rules::VariantFindingDedup::for_root(root, sources);
     let mut fragment_findings = fragments::Findings::default();
     let mut fallback_findings = Vec::new();
-    for path in files.iter().filter(|path| is_indexable(path)) {
+    let paths = files.iter().filter(|path| {
+        is_indexable(path) || (!facts.is_low_sql() && rust_sql::supports(path, &opts.embedded))
+    });
+    for path in paths.clone() {
         let file = prepared
             .embedded_sql(path, &opts.embedded)
             .context(format!("{RULE_ID} failed to collect PostgreSQL facts"))?;
@@ -108,12 +111,8 @@ pub(super) fn scan(
         }
     }
     let sql_paths = postgres_sql_paths(root, files, &opts.schema)?;
-    let projections = sql_paths.iter().map(|path| (path, None)).chain(
-        files
-            .iter()
-            .filter(|path| is_indexable(path))
-            .map(|path| (path, Some(&opts.embedded))),
-    );
+    let native = sql_paths.iter().map(|path| (path, None));
+    let projections = native.chain(paths.map(|path| (path, Some(&opts.embedded))));
     for (path, profile) in projections {
         for file in prepared.postgres_statements(path, profile)? {
             super::audit::observe_statements(opts, file);

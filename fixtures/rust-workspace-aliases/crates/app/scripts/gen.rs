@@ -1,0 +1,5 @@
+use gen_alias::emit_table;
+
+fn main() {
+    let _ = emit_table();
+}

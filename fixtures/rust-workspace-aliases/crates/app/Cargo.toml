@@ -1,0 +1,23 @@
+[package]
+name = "app-pkg"
+version = "0.1.0"
+edition.workspace = true
+build = "scripts/gen.rs"
+
+[[bin]]
+name = "app-cli"
+path = "src/cli.rs"
+
+[[example]]
+name = "not-a-dep"
+path = "../no-build/src/lib.rs"
+
+[dependencies]
+alias_core = { package = "core-pkg", workspace = true }
+dup_primary = { package = "dup-primary", workspace = true }
+dup_secondary = { package = "dup-lib", path = "../dup-b" }
+dup_ambig = { package = "dup-ambig", workspace = true }
+unconfigured = { path = "../unconfigured" }
+
+[build-dependencies]
+gen_alias = { package = "codegen-pkg", workspace = true }

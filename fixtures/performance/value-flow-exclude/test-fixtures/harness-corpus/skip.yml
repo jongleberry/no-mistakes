@@ -1,0 +1,6 @@
+version: 1
+projects:
+  include:
+    - src/**
+valueFlowExclude:
+  - src/vendor.min.js

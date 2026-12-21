@@ -501,3 +501,7 @@ and use ordinary location-scoped directives for source exceptions.
 Source text, including standalone SQL, is decoded lossily. The rule skips
 a standalone SQL file that disappeared after selection and propagates
 other standalone SQL read errors.
+
+## Rust SQLx
+
+For Rust at max effort, set `importSpecifier: sqlx`, list the SQLx functions in `executorNames`, and scope Rust paths with include and exclude.

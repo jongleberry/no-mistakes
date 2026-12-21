@@ -109,3 +109,39 @@ test("async check limits SQLx policies to proven statements", { skip: !compiled 
     ["postgres-sql-statement-policy", "src/queries.rs", 2],
   ]);
 });
+
+test("async check scopes prepared SQLx consumers", { skip: !compiled }, async () => {
+  const { check } = require("../index.js");
+  const report = await check({
+    root: join(
+      __dirname,
+      "../../../test-cases/rules/postgres-sql-shape-policy/fixture/rust-sqlx-consumers",
+    ),
+  });
+  assert.deepEqual(
+    report.incomplete
+      .map(({ consumer, file }) => [consumer, file.endsWith("tests/invalid.rs")])
+      .sort(),
+    [
+      ["postgres-grouping-not-aggregation", true],
+      ["postgres-no-duplicate-keyed-lookups", true],
+      ["postgres-no-test-state-mutation", true],
+      ["postgres-sql-shape-policy", true],
+    ],
+  );
+  const locations = (items) => items.map(({ rule, file, line }) => [rule, file, line]).sort();
+  assert.deepEqual(locations(report.rules), [
+    ["postgres-no-duplicate-keyed-lookups", "tests/check.rs", 4],
+    ["postgres-no-test-state-mutation", "helpers/setup.rs", 2],
+    ["postgres-no-test-state-mutation", "tests/check.rs", 2],
+    ["postgres-no-test-state-mutation", "tests/check.rs", 5],
+    ["postgres-sql-shape-policy", "tests/check.rs", 2],
+  ]);
+  assert.deepEqual(locations(report.advisories), [
+    ["postgres-grouping-not-aggregation", "tests/check.rs", 3],
+    ["postgres-no-duplicate-keyed-lookups", "tests/check.rs", 8],
+    ["postgres-no-test-state-mutation", "helpers/setup.rs", 5],
+    ["postgres-no-test-state-mutation", "tests/check.rs", 8],
+    ["postgres-sql-shape-policy", "tests/check.rs", 8],
+  ]);
+});

@@ -199,3 +199,7 @@ LEFT JOIN accounts a2 ON o.account_id = a2.id;
 ```
 
 Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-no-duplicate-keyed-lookups.md).
+
+## Rust SQLx
+
+At max effort, configured Rust SQLx calls use the same prepared statement facts. Dynamic SQL cannot establish a violation.

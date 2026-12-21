@@ -55,7 +55,7 @@ context, option propagation, and safe command execution.
 ## Output and scope contract
 
 - Use `--format json` for parsing when the command accepts it. `no-mistakes playwright`
-  has `--json` only. `no-mistakes tests why` accepts `--format json` and has no `--json`.
+  has `--json` only. For live Rust paths use `tests why <test> --framework cargo --changed <file>`. `no-mistakes tests why` accepts `--format json` and has no `--json`.
   `no-mistakes config resolve` and `no-mistakes ci topology-impact` always print JSON and have no
   format switch. CLI JSON is the authoritative structured result. Inspect
   warnings and fallback fields before assuming an empty or narrow plan is

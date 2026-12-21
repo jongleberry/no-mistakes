@@ -72,10 +72,10 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
         rules::package_json_nested_workspace_coverage::RULE_ID,
         decode::<rules::package_json_nested_workspace_coverage::Options>,
     ),
-    (
-        rules::package_json_registry_only::RULE_ID,
-        decode::<rules::package_json_registry_only::Options>,
-    ),
+    (rules::package_json_registry_only::RULE_ID, |rule, _| {
+        let options: rules::package_json_registry_only::Options = rule.strict_rule_options()?;
+        options.validate()
+    }),
     (
         rules::package_json_required_fields::RULE_ID,
         decode::<rules::package_json_required_fields::Options>,

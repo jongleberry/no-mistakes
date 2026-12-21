@@ -1,0 +1,27 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "components": [
+    {
+      "type": "library",
+      "name": "mixed-empty-obj",
+      "version": "1.0.0",
+      "licenses": [{ "license": { "id": "MIT" } }, {}]
+    },
+    {
+      "type": "library",
+      "name": "mixed-blank-name",
+      "version": "1.1.0",
+      "licenses": [
+        { "license": { "id": "Apache-2.0" } },
+        { "license": { "name": "   " } }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "mixed-denied-and-empty",
+      "version": "1.2.0",
+      "licenses": [{ "license": { "id": "GPL-3.0-only" } }, {}]
+    }
+  ]
+}

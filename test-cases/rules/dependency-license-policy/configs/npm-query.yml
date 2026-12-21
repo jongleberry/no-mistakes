@@ -1,0 +1,14 @@
+version: 2
+rules:
+  - rule: dependency-license-policy
+    scope: repository
+    options:
+      inputPath: licenses.json
+      inputFormat: npm-query
+      deniedLicenseIds:
+        - UNLICENSED
+        - Unknown
+        - ""
+      deniedLicensePrefixes:
+        - GPL
+      unanalyzable: report

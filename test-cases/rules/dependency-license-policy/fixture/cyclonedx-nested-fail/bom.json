@@ -1,0 +1,34 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "components": [
+    {
+      "type": "library",
+      "name": "parent-mit",
+      "version": "1.0.0",
+      "licenses": [{ "license": { "id": "MIT" } }],
+      "components": [
+        {
+          "type": "library",
+          "group": "@acme",
+          "name": "nested-gpl",
+          "version": "1.2.0",
+          "licenses": [{ "license": { "id": "GPL-3.0-only" } }]
+        },
+        {
+          "type": "library",
+          "name": "nested-wrapper",
+          "version": "2.0.0",
+          "licenses": [{ "license": { "id": "MIT" } }],
+          "components": [
+            {
+              "type": "library",
+              "name": "deep-missing-license",
+              "version": "0.1.0"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

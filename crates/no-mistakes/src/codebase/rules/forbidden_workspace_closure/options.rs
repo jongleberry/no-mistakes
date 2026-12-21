@@ -9,7 +9,14 @@ pub(crate) struct Options {
     pub(crate) forbidden: Vec<String>,
     pub(crate) dependency_types: Vec<String>,
     pub(crate) lockfile: Option<PathBuf>,
+    pub(crate) lockfile_format: Option<crate::codebase::lockfile::policy::JsLockfileFormat>,
     pub(super) cargo: Option<super::cargo::Policy>,
+}
+
+impl Options {
+    pub(in crate::codebase::rules) fn has_cargo(&self) -> bool {
+        self.cargo.is_some()
+    }
 }
 
 pub(super) fn dependency_types(opts: &Options) -> std::result::Result<Vec<&str>, String> {

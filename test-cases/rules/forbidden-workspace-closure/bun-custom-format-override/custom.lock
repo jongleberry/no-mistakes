@@ -1,0 +1,13 @@
+{
+  "lockfileVersion": 1,
+  "workspaces": {
+    "": { "name": "@acme/bun-custom" },
+    "packages/app": {
+      "name": "@acme/app",
+      "dependencies": { "@acme/secret": "1.0.0" },
+    },
+  },
+  "packages": {
+    "@acme/secret": ["@acme/secret@1.0.0", "", {}],
+  },
+}

@@ -1,0 +1,6 @@
+# yarn lockfile v1
+
+left-pad@^1.3.0:
+  version "1.3.0"
+  resolved "https://registry.npmjs.org/left-pad/-/left-pad-1.3.0.tgz#abc"
+  integrity sha512-registry

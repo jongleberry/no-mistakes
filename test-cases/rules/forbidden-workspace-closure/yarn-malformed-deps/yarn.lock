@@ -1,0 +1,16 @@
+__metadata:
+  version: 8
+
+"@acme/yarn-malformed-deps@workspace:.":
+  version: 0.0.0-use.local
+  resolution: "@acme/yarn-malformed-deps@workspace:."
+  languageName: unknown
+  linkType: soft
+
+"@acme/app@workspace:packages/app":
+  version: 0.0.0-use.local
+  resolution: "@acme/app@workspace:packages/app"
+  dependencies:
+    "@acme/secret": 100
+  languageName: unknown
+  linkType: soft

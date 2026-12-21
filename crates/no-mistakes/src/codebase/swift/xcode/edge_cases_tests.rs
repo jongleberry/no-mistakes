@@ -59,8 +59,9 @@ fn applies_only_selected_test_plan_and_reports_ambiguous_unnamed_plans() {
         ambiguous.diagnostics
     );
     let origin = ambiguous.packages[0].xcode.as_ref().expect("origin");
-    assert!(!origin.has_test_plan);
-    assert!(origin.disabled_test_targets.is_empty());
+    let binding = &origin.bindings[0];
+    assert!(!binding.has_test_plan);
+    assert!(binding.disabled_test_targets.is_empty());
 
     // When exactly one configured plan references an unnamed container, apply it.
     let single = collect_xcode_packages(
@@ -79,8 +80,9 @@ fn applies_only_selected_test_plan_and_reports_ambiguous_unnamed_plans() {
     );
     assert!(single.diagnostics.is_empty(), "{:?}", single.diagnostics);
     let single_origin = single.packages[0].xcode.as_ref().expect("origin");
-    assert_eq!(single_origin.test_plan.as_deref(), Some("Fast"));
-    assert!(single_origin.disabled_test_targets.contains("SlowTests"));
+    let single_binding = &single_origin.bindings[0];
+    assert_eq!(single_binding.test_plan.as_deref(), Some("Fast"));
+    assert!(single_binding.disabled_test_targets.contains("SlowTests"));
 }
 
 #[test]

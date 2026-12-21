@@ -22,32 +22,30 @@ pub(super) fn build_target_index(
     let mut targets: HashMap<PathBuf, Vec<TargetInfo>> = HashMap::new();
     for package in &facts.packages {
         crate::invocation::check_timeout()?;
-        let (owner_root, xcode_meta) = match &package.xcode {
-            Some(origin) => (
-                origin.container_path.clone(),
-                Some(XcodeCommandMeta {
-                    workspace: origin.is_workspace,
-                    scheme: origin.scheme.clone(),
-                    test_plan: origin.test_plan.clone(),
-                }),
-            ),
-            None => (package.package_root.clone(), None),
-        };
-        for (name, target) in &package.targets {
-            if let Some(origin) = &package.xcode {
-                if target.is_test && origin.is_test_target_disabled(name) {
-                    continue;
+        if let Some(origin) = &package.xcode {
+            for binding in &origin.bindings {
+                let xcode_meta = Some(XcodeCommandMeta {
+                    workspace: binding.is_workspace,
+                    scheme: binding.scheme.clone(),
+                    test_plan: binding.test_plan.clone(),
+                });
+                for (name, target) in &package.targets {
+                    if target.is_test && binding.is_test_target_disabled(name) {
+                        continue;
+                    }
+                    for file in &target.members {
+                        targets.entry(file.clone()).or_default().push(TargetInfo {
+                            target: name.clone(),
+                            is_test: target.is_test,
+                            package_root: binding.container_path.clone(),
+                            xcode: xcode_meta.clone(),
+                        });
+                    }
                 }
-                for file in &target.members {
-                    targets.entry(file.clone()).or_default().push(TargetInfo {
-                        target: name.clone(),
-                        is_test: target.is_test,
-                        package_root: owner_root.clone(),
-                        xcode: xcode_meta.clone(),
-                    });
-                }
-                continue;
             }
+            continue;
+        }
+        for (name, target) in &package.targets {
             // Target names are unique only within a package, and nested packages
             // can share a name, so scope membership to this target's own source
             // roots rather than the (prefix-matching) package root.
@@ -56,7 +54,7 @@ pub(super) fn build_target_index(
                 targets.entry(file.clone()).or_default().push(TargetInfo {
                     target: name.clone(),
                     is_test: target.is_test,
-                    package_root: owner_root.clone(),
+                    package_root: package.package_root.clone(),
                     xcode: None,
                 });
             }

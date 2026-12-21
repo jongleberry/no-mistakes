@@ -10,36 +10,62 @@ pub(crate) struct SwiftXcodeDiagnostic {
 }
 
 /// Xcode-specific metadata attached to a `SwiftPackageFacts` entry produced
-/// from an `.xcodeproj` (directly or via an `.xcworkspace`).
+/// from an `.xcodeproj` (directly or via one or more `.xcworkspace` files).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct SwiftXcodeOrigin {
+    /// The `.xcodeproj` directory itself.
+    pub project_path: PathBuf,
+    /// Per-container bindings (one per configured `.xcworkspace` referencing
+    /// this project, or the direct `.xcodeproj` entry when no workspace does).
+    pub bindings: Vec<SwiftXcodeBinding>,
+}
+
+impl SwiftXcodeOrigin {
+    /// Adds a container binding, letting workspace bindings supersede direct project ones.
+    pub(crate) fn upsert_binding(&mut self, binding: SwiftXcodeBinding) {
+        if binding.is_workspace {
+            self.bindings.retain(|existing| existing.is_workspace);
+        } else if self.bindings.iter().any(|existing| existing.is_workspace) {
+            return;
+        }
+        let duplicate = self.bindings.iter().any(|existing| {
+            existing.container_path == binding.container_path
+                && existing.is_workspace == binding.is_workspace
+                && existing.scheme == binding.scheme
+                && existing.raw_test_plan == binding.raw_test_plan
+        });
+        if !duplicate {
+            self.bindings.push(binding);
+        }
+    }
+}
+
+/// One container binding for an Xcode project.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct SwiftXcodeBinding {
     /// The container passed to `xcodebuild test` (`.xcodeproj` or `.xcworkspace`).
     pub container_path: PathBuf,
     /// True when `container_path` is an `.xcworkspace`, false for `.xcodeproj`.
     pub is_workspace: bool,
-    /// The `.xcodeproj` directory itself.
-    pub project_path: PathBuf,
     /// Scheme name for `xcodebuild test -scheme <scheme>`.
     pub scheme: Option<String>,
     /// Optional test plan name for `xcodebuild test -testPlan <name>`.
     pub test_plan: Option<String>,
+    /// Raw configured `testPlan` value before normalization (may be a path).
+    pub raw_test_plan: Option<String>,
     /// Test targets explicitly disabled (`enabled: false`) by a bound `.xctestplan`.
     pub disabled_test_targets: BTreeSet<String>,
     /// Test targets explicitly enabled by a bound `.xctestplan`.
     pub plan_enabled_test_targets: BTreeSet<String>,
-    /// Whether any target entry in a bound `.xctestplan` applied to this container.
-    pub plan_has_container_targets: bool,
     /// Whether a bound `.xctestplan` was loaded for this container.
     pub has_test_plan: bool,
 }
 
-impl SwiftXcodeOrigin {
+impl SwiftXcodeBinding {
     /// Returns true when the bound `.xctestplan` disables or omits `name`.
     pub(crate) fn is_test_target_disabled(&self, name: &str) -> bool {
         self.disabled_test_targets.contains(name)
-            || (self.has_test_plan
-                && self.plan_has_container_targets
-                && !self.plan_enabled_test_targets.contains(name))
+            || (self.has_test_plan && !self.plan_enabled_test_targets.contains(name))
     }
 }
 
@@ -51,10 +77,21 @@ pub(crate) struct ParsedXcodeTestPlan {
     pub targets: Vec<XcodeTestPlanTarget>,
 }
 
+/// Resolution state of an `.xctestplan` target's `containerPath`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum TestPlanContainer {
+    /// Entry omitted `containerPath`, so it applies to any bound project.
+    Absent,
+    /// Entry resolved to a normalized `.xcodeproj` or `.xcworkspace` path.
+    Resolved(PathBuf),
+    /// Entry had an unsupported `containerPath` and must not be applied.
+    Unresolved,
+}
+
 /// One `testTargets` entry from an `.xctestplan`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct XcodeTestPlanTarget {
-    pub container_path: Option<PathBuf>,
+    pub container_path: TestPlanContainer,
     pub name: String,
     pub identifier: Option<String>,
     pub enabled: bool,

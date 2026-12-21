@@ -1,4 +1,6 @@
-use super::types::{ParsedXcodeTestPlan, SwiftXcodeDiagnostic, XcodeTestPlanTarget};
+use super::types::{
+    ParsedXcodeTestPlan, SwiftXcodeDiagnostic, TestPlanContainer, XcodeTestPlanTarget,
+};
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::SourceStore;
 use serde::Deserialize;
@@ -85,9 +87,15 @@ pub(super) fn parse_test_plan_source(
                 });
                 return None;
             }
-            let container_path = entry.target.container_path.as_deref().and_then(|raw_path| {
-                resolve_container_path(plan_dir, raw_path, plan_path, diagnostics)
-            });
+            let container_path = match entry.target.container_path.as_deref() {
+                None => TestPlanContainer::Absent,
+                Some(raw_path) => {
+                    match resolve_container_path(plan_dir, raw_path, plan_path, diagnostics) {
+                        Some(path) => TestPlanContainer::Resolved(path),
+                        None => TestPlanContainer::Unresolved,
+                    }
+                }
+            };
             Some(XcodeTestPlanTarget {
                 container_path,
                 name: entry.target.name,

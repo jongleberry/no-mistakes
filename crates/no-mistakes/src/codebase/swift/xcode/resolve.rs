@@ -1,8 +1,21 @@
-use super::types::{ParsedXcodeTestPlan, SwiftXcodeDiagnostic, SwiftXcodeOrigin};
+use super::types::SwiftXcodeDiagnostic;
 use crate::codebase::ts_resolver::normalize_path;
 use crate::config::v2::schema::XcodeContainerConfig;
 use no_mistakes_invocation::RepoPath;
 use std::path::{Path, PathBuf};
+
+pub(crate) fn is_xcode_manifest_path(path: &Path) -> bool {
+    let name = path
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or_default();
+    name == "project.pbxproj"
+        || name == "contents.xcworkspacedata"
+        || path
+            .extension()
+            .and_then(|e| e.to_str())
+            .is_some_and(|e| e.eq_ignore_ascii_case("xctestplan"))
+}
 
 pub(super) fn resolve_container(root: &Path, container: &XcodeContainerConfig) -> PathBuf {
     let trimmed = container.path.trim_end_matches(['/', '\\']);
@@ -52,73 +65,6 @@ pub(super) fn resolve_scheme(
         },
     });
     None
-}
-
-pub(super) fn apply_test_plans(
-    origin: &mut SwiftXcodeOrigin,
-    manifest_paths: &mut Vec<PathBuf>,
-    plans: &[ParsedXcodeTestPlan],
-    diagnostics: &mut Vec<SwiftXcodeDiagnostic>,
-) {
-    if let Some(wanted) = origin.test_plan.clone() {
-        for plan in plans.iter().filter(|plan| plan.name == wanted) {
-            apply_single_test_plan(origin, manifest_paths, plan);
-        }
-        return;
-    }
-    let matching: Vec<&ParsedXcodeTestPlan> = plans
-        .iter()
-        .filter(|plan| plan_matches_container(plan, origin))
-        .collect();
-    match matching.as_slice() {
-        [] => {}
-        [plan] => {
-            origin.test_plan = Some(plan.name.clone());
-            apply_single_test_plan(origin, manifest_paths, plan);
-        }
-        many => {
-            let mut names: Vec<&str> = many.iter().map(|plan| plan.name.as_str()).collect();
-            names.sort_unstable();
-            names.dedup();
-            diagnostics.push(SwiftXcodeDiagnostic {
-                path: origin.container_path.clone(),
-                message: format!(
-                    "Multiple configured `.xctestplan` files reference this container ({}); set `testPlan` under `tests.swift.xcode`",
-                    names.join(", ")
-                ),
-            });
-        }
-    }
-}
-
-fn plan_matches_container(plan: &ParsedXcodeTestPlan, origin: &SwiftXcodeOrigin) -> bool {
-    plan.targets.iter().any(|target| {
-        target.container_path.as_deref() == Some(origin.project_path.as_path())
-            || target.container_path.as_deref() == Some(origin.container_path.as_path())
-    })
-}
-
-fn apply_single_test_plan(
-    origin: &mut SwiftXcodeOrigin,
-    manifest_paths: &mut Vec<PathBuf>,
-    plan: &ParsedXcodeTestPlan,
-) {
-    origin.has_test_plan = true;
-    manifest_paths.push(plan.path.clone());
-    for target in &plan.targets {
-        let applies = target.container_path.is_none()
-            || target.container_path.as_deref() == Some(origin.project_path.as_path())
-            || target.container_path.as_deref() == Some(origin.container_path.as_path());
-        if !applies {
-            continue;
-        }
-        origin.plan_has_container_targets = true;
-        if target.enabled {
-            origin.plan_enabled_test_targets.insert(target.name.clone());
-        } else {
-            origin.disabled_test_targets.insert(target.name.clone());
-        }
-    }
 }
 
 pub(super) fn normalize_test_plan_name(raw: &str) -> String {

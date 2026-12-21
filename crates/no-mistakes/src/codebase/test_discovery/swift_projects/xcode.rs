@@ -21,36 +21,38 @@ pub(super) fn extend_xcode_projects(
         let Some(origin) = &pkg.xcode else {
             continue;
         };
-        let container_rel = relative_slash_path(root, &origin.container_path);
-        for target in pkg.targets.values().filter(|target| target.is_test) {
-            if target.members.is_empty() {
-                continue;
+        for binding in &origin.bindings {
+            let container_rel = relative_slash_path(root, &binding.container_path);
+            for target in pkg.targets.values().filter(|target| target.is_test) {
+                if target.members.is_empty() {
+                    continue;
+                }
+                let disabled = binding.is_test_target_disabled(&target.name);
+                let member_globs: Vec<String> = target
+                    .members
+                    .iter()
+                    .map(|file| super::super::literal_path_glob(&relative_slash_path(root, file)))
+                    .collect();
+                let exclude = if disabled {
+                    member_globs.clone()
+                } else {
+                    super::super::filters::swift_exclusions(root, target)
+                };
+                projects.push(ConfigProject {
+                    config: Some(container_rel.clone()),
+                    workspace: binding.is_workspace,
+                    policy_name: Some(target.name.clone()),
+                    runner_project_arg: Some(target.name.clone()),
+                    scope: None,
+                    include: member_globs,
+                    exclude,
+                    directory_fallback: None,
+                    declared_deadlines: Default::default(),
+                    matcher_warnings: Vec::new(),
+                    vitest_concurrent: false,
+                    vitest_setup: Vec::new(),
+                });
             }
-            let disabled = origin.is_test_target_disabled(&target.name);
-            let member_globs: Vec<String> = target
-                .members
-                .iter()
-                .map(|file| super::super::literal_path_glob(&relative_slash_path(root, file)))
-                .collect();
-            let exclude = if disabled {
-                member_globs.clone()
-            } else {
-                super::super::filters::swift_exclusions(root, target)
-            };
-            projects.push(ConfigProject {
-                config: Some(container_rel.clone()),
-                workspace: origin.is_workspace,
-                policy_name: Some(target.name.clone()),
-                runner_project_arg: Some(target.name.clone()),
-                scope: None,
-                include: member_globs,
-                exclude,
-                directory_fallback: None,
-                declared_deadlines: Default::default(),
-                matcher_warnings: Vec::new(),
-                vitest_concurrent: false,
-                vitest_setup: Vec::new(),
-            });
         }
     }
 }
@@ -129,15 +131,21 @@ fn find_xcode_origin(
     normalized_container: &str,
     target_name: Option<&str>,
 ) -> Option<(Option<String>, Option<String>)> {
-    let mut matching = facts.packages.iter().filter_map(|pkg| {
-        let origin = pkg.xcode.as_ref()?;
-        let rel =
-            SwiftConfig::normalize_package_key(&relative_slash_path(root, &origin.container_path));
-        (rel == normalized_container).then_some((pkg, origin))
+    let mut matching = facts.packages.iter().flat_map(|pkg| {
+        pkg.xcode
+            .iter()
+            .flat_map(|origin| origin.bindings.iter())
+            .filter_map(move |binding| {
+                let rel = SwiftConfig::normalize_package_key(&relative_slash_path(
+                    root,
+                    &binding.container_path,
+                ));
+                (rel == normalized_container).then_some((pkg, binding))
+            })
     });
-    let (_, origin) =
+    let (_, binding) =
         matching.find(|(pkg, _)| target_name.is_none_or(|name| pkg.targets.contains_key(name)))?;
-    Some((origin.scheme.clone(), origin.test_plan.clone()))
+    Some((binding.scheme.clone(), binding.test_plan.clone()))
 }
 
 fn single_shared_scheme(root: &Path, container_rel: &str, files: &[PathBuf]) -> Option<String> {

@@ -1,0 +1,18 @@
+{
+  "testTargets": [
+    {
+      "enabled": true,
+      "target": {
+        "containerPath": "container:Alpha.xcodeproj",
+        "name": "AlphaTests"
+      }
+    },
+    {
+      "enabled": true,
+      "target": {
+        "containerPath": "developer:Bad.xcodeproj",
+        "name": "BetaTests"
+      }
+    }
+  ]
+}

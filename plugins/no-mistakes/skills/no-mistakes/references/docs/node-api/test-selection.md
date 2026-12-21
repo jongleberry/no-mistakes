@@ -14,9 +14,13 @@ the generated `--package-path` and `--filter`. Planning does not execute the
 argv. Import `SwiftPackageBaseCommands` for that map instead of indexing a
 target.
 
-`swiftTestTargets(options)` uses `tests.swift.baseCommands` for a declared
-package and `swift test` otherwise. Its `command` keeps the generated
-`--package-path` and anchored `--filter`.
+`swiftImporters(options)` returns `{ importers, warnings }` (`SwiftImportersReport`),
+and `swiftTestTargets(options)` returns `{ testTargets, warnings }`
+(`SwiftTestTargetsReport`). Each entry in `testTargets` uses
+`tests.swift.baseCommands` for a declared package or Xcode container, falling
+back to `swift test` (with `--package-path` and anchored `--filter`) for SwiftPM
+and `xcodebuild test` for configured Xcode containers. `warnings` surfaces any
+non-fatal `swift-xcode-incomplete` diagnostics.
 
 `testsPlan(options)` returns `fallbackTriggered` and `fallbackReason` when a
 `dotnet` or `swift` plan has to fall back from native graph tracing to

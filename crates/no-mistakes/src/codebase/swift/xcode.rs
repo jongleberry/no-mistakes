@@ -2,6 +2,7 @@ mod pbxproj;
 mod pbxproj_groups;
 mod pbxproj_targets;
 mod resolve;
+mod resolve_plans;
 mod test_plan;
 mod types;
 mod workspace;
@@ -12,31 +13,20 @@ use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::schema::XcodeConfig;
 use no_mistakes_invocation::RepoPath;
 use resolve::{
-    apply_test_plans, attach_cross_project_deps, normalize_test_plan_name, resolve_container,
-    resolve_scheme,
+    attach_cross_project_deps, normalize_test_plan_name, resolve_container, resolve_scheme,
 };
-use std::collections::{BTreeMap, BTreeSet};
+use resolve_plans::{apply_all_test_plans, PlanApplyCtx};
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+use types::SwiftXcodeBinding;
 
+pub(crate) use resolve::is_xcode_manifest_path;
 pub(crate) use types::{SwiftXcodeDiagnostic, SwiftXcodeOrigin};
 
 pub(crate) struct XcodeCollectionResult {
     pub packages: Vec<SwiftPackageFacts>,
     pub extra_swift_packages: Vec<PathBuf>,
     pub diagnostics: Vec<SwiftXcodeDiagnostic>,
-}
-
-pub(crate) fn is_xcode_manifest_path(path: &Path) -> bool {
-    let name = path
-        .file_name()
-        .and_then(|n| n.to_str())
-        .unwrap_or_default();
-    name == "project.pbxproj"
-        || name == "contents.xcworkspacedata"
-        || path
-            .extension()
-            .and_then(|e| e.to_str())
-            .is_some_and(|e| e.eq_ignore_ascii_case("xctestplan"))
 }
 
 pub(crate) fn collect_xcode_packages(
@@ -87,16 +77,18 @@ pub(crate) fn collect_xcode_packages(
         }
     }
 
-    let mut test_plans = Vec::new();
-    let mut seen_plan_paths = BTreeSet::new();
+    let mut configured_plans = Vec::new();
+    let mut parsed_by_path = BTreeMap::new();
     for raw_plan in &xcode.test_plans {
         let plan_path = normalize_path(&RepoPath::resolve_os_path(root, raw_plan));
-        if seen_plan_paths.insert(plan_path.clone()) {
-            if let Some(parsed) = test_plan::parse_test_plan(&plan_path, sources, &mut diagnostics)
-            {
-                test_plans.push(parsed);
-            }
+        if parsed_by_path.contains_key(&plan_path) {
+            continue;
         }
+        let parsed = test_plan::parse_test_plan(&plan_path, sources, &mut diagnostics);
+        if let Some(plan) = parsed.clone() {
+            configured_plans.push(plan);
+        }
+        parsed_by_path.insert(plan_path, parsed);
     }
 
     let mut packages: Vec<SwiftPackageFacts> = Vec::new();
@@ -104,20 +96,12 @@ pub(crate) fn collect_xcode_packages(
     let mut cross_deps: Vec<(usize, String, PathBuf, String)> = Vec::new();
 
     for (project_path, meta) in project_bindings {
+        let binding = binding_from_meta(&meta);
         if let Some(&idx) = seen_projects.get(&project_path) {
-            if meta.is_workspace {
-                if let Some(origin) = packages[idx].xcode.as_mut() {
-                    origin.container_path = meta.container_path;
-                    origin.is_workspace = true;
-                    if meta.scheme.is_some() {
-                        origin.scheme = meta.scheme;
-                    }
-                    if let Some(plan) = meta.test_plan.as_deref() {
-                        origin.test_plan = Some(normalize_test_plan_name(plan));
-                    }
-                }
-                packages[idx].manifest_paths.extend(meta.extra_manifests);
+            if let Some(origin) = packages[idx].xcode.as_mut() {
+                origin.upsert_binding(binding);
             }
+            packages[idx].manifest_paths.extend(meta.extra_manifests);
             continue;
         }
         let Some(parsed) =
@@ -138,14 +122,6 @@ pub(crate) fn collect_xcode_packages(
         }
         let mut manifest_paths = vec![parsed.pbxproj_path];
         manifest_paths.extend(meta.extra_manifests);
-        let origin = SwiftXcodeOrigin {
-            container_path: meta.container_path,
-            is_workspace: meta.is_workspace,
-            project_path: parsed.project_path.clone(),
-            scheme: meta.scheme,
-            test_plan: meta.test_plan.as_deref().map(normalize_test_plan_name),
-            ..Default::default()
-        };
         packages.push(SwiftPackageFacts {
             package_root: parsed.project_root,
             manifest_paths,
@@ -153,23 +129,23 @@ pub(crate) fn collect_xcode_packages(
             local_package_bindings: parsed.local_package_bindings,
             products: BTreeMap::new(),
             targets: parsed.targets,
-            xcode: Some(origin),
+            xcode: Some(SwiftXcodeOrigin {
+                project_path: parsed.project_path,
+                bindings: vec![binding],
+            }),
         });
     }
 
-    for package in &mut packages {
-        if let Some(origin) = package.xcode.as_mut() {
-            apply_test_plans(
-                origin,
-                &mut package.manifest_paths,
-                &test_plans,
-                &mut diagnostics,
-            );
-        }
-        package.manifest_paths.sort();
-        package.manifest_paths.dedup();
-    }
-
+    apply_all_test_plans(
+        &mut packages,
+        &mut PlanApplyCtx {
+            root,
+            configured_plans: &configured_plans,
+            parsed_by_path: &mut parsed_by_path,
+            sources,
+            diagnostics: &mut diagnostics,
+        },
+    );
     attach_cross_project_deps(&mut packages, &seen_projects, cross_deps);
 
     diagnostics.sort();
@@ -183,6 +159,17 @@ pub(crate) fn collect_xcode_packages(
     }
 }
 
+fn binding_from_meta(meta: &XcodeContainerMeta) -> SwiftXcodeBinding {
+    SwiftXcodeBinding {
+        container_path: meta.container_path.clone(),
+        is_workspace: meta.is_workspace,
+        scheme: meta.scheme.clone(),
+        test_plan: meta.test_plan.as_deref().map(normalize_test_plan_name),
+        raw_test_plan: meta.test_plan.clone(),
+        ..Default::default()
+    }
+}
+
 struct XcodeContainerMeta {
     container_path: PathBuf,
     is_workspace: bool,
@@ -192,7 +179,11 @@ struct XcodeContainerMeta {
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod bindings_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod edge_cases_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod plan_resolution_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod review_fixes_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

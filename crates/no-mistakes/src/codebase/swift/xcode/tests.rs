@@ -44,11 +44,12 @@ fn parses_xcode_workspace_project_and_test_plan_without_scanning_unconfigured() 
         .find(|pkg| pkg.xcode.is_some())
         .expect("Xcode project parsed");
     let origin = xcode_pkg.xcode.as_ref().expect("origin");
-    assert!(origin.is_workspace);
-    assert_eq!(origin.scheme.as_deref(), Some("Acme"));
-    assert_eq!(origin.test_plan.as_deref(), Some("Acme"));
-    assert!(origin.plan_enabled_test_targets.contains("AcmeAppTests"));
-    assert!(origin.disabled_test_targets.contains("AcmeUITests"));
+    let binding = &origin.bindings[0];
+    assert!(binding.is_workspace);
+    assert_eq!(binding.scheme.as_deref(), Some("Acme"));
+    assert_eq!(binding.test_plan.as_deref(), Some("Acme"));
+    assert!(binding.plan_enabled_test_targets.contains("AcmeAppTests"));
+    assert!(binding.disabled_test_targets.contains("AcmeUITests"));
 
     let app_target = xcode_pkg.targets.get("AcmeApp").expect("AcmeApp target");
     assert!(!app_target.is_test);
@@ -465,7 +466,9 @@ fn covers_missing_files_malformed_structures_and_workspace_project_merge() {
     );
     assert_eq!(merged.packages.len(), 1);
     let origin = merged.packages[0].xcode.as_ref().unwrap();
-    assert!(origin.is_workspace);
-    assert_eq!(origin.scheme.as_deref(), Some("AcmeWS"));
-    assert_eq!(origin.test_plan.as_deref(), Some("Acme"));
+    assert_eq!(origin.bindings.len(), 1);
+    let binding = &origin.bindings[0];
+    assert!(binding.is_workspace);
+    assert_eq!(binding.scheme.as_deref(), Some("AcmeWS"));
+    assert_eq!(binding.test_plan.as_deref(), Some("Acme"));
 }

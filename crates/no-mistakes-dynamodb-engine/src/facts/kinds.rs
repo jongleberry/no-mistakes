@@ -8,6 +8,7 @@ pub enum DynamoLanguage {
     Rust,
     TypeScript,
     Go,
+    Python,
 }
 
 /// Normalized AWS SDK DynamoDB operation kind.

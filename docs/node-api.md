@@ -69,6 +69,7 @@ contains the CLI mapping, runtime exports, call examples and report fields.
 
 The DynamoDB report from `analyzeDynamodb` (CLI `dynamodb analyze`) lists unverified sends in each file’s optional `unresolvedSendLines` array. These lines do not contribute to `operationsCount`.
 Go SDK v2 reads use the same operation fields and carry `language: "go"`. A paginator constructor alone adds no operation.
+Python `boto3` client, session, paginator, and `Table` resource operations carry `language: "python"`.
 
 Configured `entrypoint-effect-barrier` runs through asynchronous `check()`
 and `analyzeProject()` reports with the same findings as CLI `check`. The

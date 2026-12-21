@@ -351,3 +351,14 @@ function and zero-based callback argument. The check follows a local
 `NewClient` into an inline callback. Dynamic task names still produce a finding.
 A literal name on an inline or stable local task identifies the target.
 Move the submission after commit or use a transactional outbox.
+
+## Python Celery
+
+Configure `beginTransactions` with the transaction module and export (for
+example `example.db` / `atomic`, or `django.db.transaction` / `atomic`) and
+`publishers` with `module: celery` and one or more of `delay`, `apply_async`,
+or `send_task`. Optionally list imported task functions by `(module, export)`.
+The check inspects `with` / `async with` blocks and functions decorated with a
+configured transaction boundary. Unreadable or unparseable Python files are
+reported individually under the rule's `unanalyzable` policy. Signatures
+(`.s(...)`), deferred lambdas, and post-commit enqueues stay clean.

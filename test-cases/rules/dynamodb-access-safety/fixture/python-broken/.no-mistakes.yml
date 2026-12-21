@@ -1,0 +1,6 @@
+rules:
+  - rule: dynamodb-access-safety
+    scope: repository
+    options:
+      languages: [python]
+      unanalyzable: advise

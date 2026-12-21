@@ -7,6 +7,7 @@ pub mod facts;
 mod flow_index;
 pub mod go;
 pub mod key_condition;
+pub mod python;
 pub mod rust;
 pub mod schema;
 pub mod ts;
@@ -15,7 +16,7 @@ use facts::DynamoFileFacts;
 use rayon::prelude::*;
 use std::path::Path;
 
-/// Extract static DynamoDB facts from a single source file (`ts`/`tsx`/`js`/`jsx`/`mts`/`cts`/`mjs`/`cjs`/`rs`/`go`).
+/// Extract static DynamoDB facts from a single source file (`ts`/`tsx`/`js`/`jsx`/`mts`/`cts`/`mjs`/`cjs`/`rs`/`go`/`py`).
 pub fn extract_file_facts(
     path: &Path,
     rel_path: &str,
@@ -30,6 +31,9 @@ pub fn extract_file_facts(
             source,
             tree.as_ref().map(tree_sitter::Tree::root_node),
         ))
+    } else if ext == "py" {
+        let module = python::syntax::parse(source);
+        Some(python::extract(rel_path, source, module.as_ref()))
     } else if ext == "rs" {
         Some(rust::extract_rust_file_facts(
             rel_path,

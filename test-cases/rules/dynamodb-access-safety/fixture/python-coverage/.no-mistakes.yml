@@ -1,0 +1,29 @@
+rules:
+  - rule: dynamodb-access-safety
+    scope: repository
+    options:
+      languages: [python]
+      warnings: report
+      maxBatchGetItems: 2
+      maxBatchWriteItems: 2
+      maxTransactItems: 2
+      schema:
+        tables:
+          orders:
+            partitionKey: pk
+            sortKey: sk
+  - rule: queue-no-enqueue-in-transaction
+    scope: repository
+    options:
+      beginTransactions:
+        - module: django.db.transaction
+          export: atomic
+      publishers:
+        - module: celery
+          export: delay
+        - module: celery
+          export: apply_async
+        - module: celery
+          export: send_task
+        - module: example.tasks
+          export: job_fn

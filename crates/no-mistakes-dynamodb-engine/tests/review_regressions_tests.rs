@@ -219,7 +219,7 @@ fn key_condition_and_options_validation_cover_edge_branches() {
     assert!(DynamoSchema::parse_str(Path::new("bad.json"), "{").is_err());
 
     for bad_yaml in [
-        "languages: [python]",
+        "languages: [ruby]",
         "maxBatchGetItems: 0",
         "maxBatchWriteItems: 0",
         "maxTransactItems: 0",

@@ -14,6 +14,7 @@ mod go;
 mod optional;
 mod ports;
 mod positional_yaml;
+mod python;
 mod read;
 mod regular_paths;
 mod roots;
@@ -43,6 +44,7 @@ pub struct SourceStore {
     rust_test_skips: OnceLock<rust_parses::TestSkipSlots>,
     ports: OnceLock<ports::Slots>,
     go: OnceLock<go::Slots>,
+    python: OnceLock<python::Slots>,
     rust_complexity: OnceLock<rust_complexity::Slots>,
     duplication_tokens: OnceLock<duplication::Slots>,
     task_configs: OnceLock<json::TaskConfigSlots>,
@@ -86,6 +88,7 @@ impl SourceStore {
             rust_test_skips: OnceLock::new(),
             ports: OnceLock::new(),
             go: OnceLock::new(),
+            python: OnceLock::new(),
             rust_complexity: OnceLock::new(),
             duplication_tokens: OnceLock::new(),
             task_configs: OnceLock::new(),

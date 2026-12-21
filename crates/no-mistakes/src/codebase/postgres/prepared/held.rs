@@ -24,24 +24,18 @@ pub(crate) struct Site {
 
 use classify::{classify, local_helpers};
 
-fn owned(expr: &Expr) -> Option<String> {
-    let Expr::Path(p) = expr else { return None };
-    p.path.get_ident().map(ToString::to_string)
+fn unparen(mut expr: &Expr) -> &Expr {
+    while let Expr::Paren(p) = expr {
+        expr = &p.expr;
+    }
+    expr
 }
 
-fn dropped_owner(expr: &Expr) -> Option<String> {
-    let Expr::Call(call) = expr else { return None };
-    let Expr::Path(path) = &*call.func else {
+fn owned(expr: &Expr) -> Option<String> {
+    let Expr::Path(p) = unparen(expr) else {
         return None;
     };
-    let parts = path.path.segments.iter().map(|s| s.ident.to_string());
-    if path.path.is_ident("drop")
-        || parts.clone().eq(["mem", "drop"])
-        || parts.eq(["std", "mem", "drop"])
-    {
-        return owned(call.args.first()?);
-    }
-    None
+    p.path.get_ident().map(ToString::to_string)
 }
 
 fn name(expr: &Expr) -> Option<String> {
@@ -55,9 +49,9 @@ fn name(expr: &Expr) -> Option<String> {
 }
 
 fn awaited(expr: &Expr) -> Option<&Expr> {
-    match expr {
+    match unparen(expr) {
         Expr::Try(t) => awaited(&t.expr),
-        Expr::Await(a) => Some(&a.base),
+        Expr::Await(a) => Some(unparen(&a.base)),
         _ => None,
     }
 }
@@ -123,7 +117,7 @@ pub(super) fn collect(file: &syn::File) -> Vec<Site> {
                 }
                 _ => e,
             };
-            if let Some(key) = dropped_owner(e).and_then(|n| handles.remove(&n)) {
+            if let Some(key) = classify::dropped_owner(e).and_then(|n| handles.remove(&n)) {
                 held.remove(&key);
             }
             let receiver = acquire(e);
@@ -170,6 +164,9 @@ pub(super) fn collect(file: &syn::File) -> Vec<Site> {
                                 callee: b.clone(),
                                 kind: SiteKind::UnresolvedOwner,
                             });
+                            // The helper may return the same owner. A later drop still releases it.
+                            handles.insert(b, old);
+                            continue;
                         }
                         held.remove(&old);
                     }

@@ -156,13 +156,28 @@ pub(super) fn local_helpers<'a>(
 }
 
 pub(super) fn takes_owner(expr: &Expr, binding: &str) -> bool {
-    match expr {
-        Expr::Try(t) => takes_owner(&t.expr, binding),
-        Expr::Await(a) => takes_owner(&a.base, binding),
-        Expr::Call(c) => c
-            .args
-            .iter()
-            .any(|arg| super::owned(arg).as_deref() == Some(binding)),
-        _ => false,
+    let args = match super::unparen(expr) {
+        Expr::Try(t) => return takes_owner(&t.expr, binding),
+        Expr::Await(a) => return takes_owner(&a.base, binding),
+        Expr::Call(c) => &c.args,
+        Expr::MethodCall(m) => &m.args,
+        _ => return false,
+    };
+    args.iter()
+        .any(|arg| super::owned(arg).as_deref() == Some(binding))
+}
+
+pub(super) fn dropped_owner(expr: &Expr) -> Option<String> {
+    let Expr::Call(call) = expr else { return None };
+    let Expr::Path(path) = &*call.func else {
+        return None;
+    };
+    let parts = path.path.segments.iter().map(|s| s.ident.to_string());
+    if path.path.is_ident("drop")
+        || parts.clone().eq(["mem", "drop"])
+        || parts.eq(["std", "mem", "drop"])
+    {
+        return super::owned(call.args.first()?);
     }
+    None
 }

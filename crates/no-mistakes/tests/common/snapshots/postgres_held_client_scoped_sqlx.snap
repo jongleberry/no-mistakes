@@ -19,6 +19,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "let second = pool.acquire().await?;",
           "target": "held-pool-query"
+        },
+        {
+          "file": "src/selected.rs",
+          "import": "acquire",
+          "line": 9,
+          "message": "Reuse the held SQLx connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "(pool).clone().acquire().await?;",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/selected.rs",
+          "import": "storage::refresh",
+          "line": 21,
+          "message": "Could not resolve imported helper `storage::refresh` while holding a SQLx connection",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "storage::refresh((pool).clone()).await?;",
+          "target": "unanalyzable"
         }
       ],
       "skills": [

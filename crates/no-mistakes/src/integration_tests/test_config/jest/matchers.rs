@@ -114,13 +114,11 @@ fn regex_matched_files(
 pub(super) fn build_exclude_globs(
     root: &Path,
     effective_root_dir: &Path,
+    effective_roots: &[PathBuf],
     include: &[String],
     ignore_patterns: &[String],
     visible_files: Option<&PathSet>,
 ) -> Result<Vec<String>> {
-    if ignore_patterns.is_empty() {
-        return Ok(Vec::new());
-    }
     let escaped_root_dir = regex::escape(&slash_path(effective_root_dir));
     let regexes = ignore_patterns
         .iter()
@@ -141,6 +139,11 @@ pub(super) fn build_exclude_globs(
             let rel = relative_slash_path(root, path);
             if !include_set.is_match(&rel) {
                 return None;
+            }
+            // Anchored testMatch paths stay relative to rootDir. Jest only
+            // discovers matches inside roots, even when no ignores are set.
+            if !effective_roots.iter().any(|dir| path.starts_with(dir)) {
+                return Some(literal_path_glob(&rel));
             }
             let full = slash_path(path);
             regexes

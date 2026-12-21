@@ -9,7 +9,7 @@ use crate::fx::PathSet;
 use crate::integration_tests::project_config::ConfigProjectInput;
 use crate::integration_tests::types::ConfigProject;
 use anyhow::{Context, Result};
-use globset::Glob;
+use globset::GlobBuilder;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
@@ -132,15 +132,14 @@ fn resolve_glob_project_configs(
         .strip_prefix(&prefix)
         .unwrap_or(expanded)
         .trim_end_matches('/');
-    let matcher = Glob::new(rel_pattern)
+    let matcher = GlobBuilder::new(rel_pattern)
+        .literal_separator(true)
+        .build()
         .with_context(|| format!("invalid Jest projects glob `{raw_entry}`"))?
         .compile_matcher();
     let mut matched_dirs = BTreeSet::new();
     let mut out = Vec::new();
     for file in visible {
-        if matcher.is_match(relative_slash_path(root, file)) {
-            out.push(file.clone());
-        }
         collect_matching_ancestor_dirs(root, file, &matcher, &mut matched_dirs);
     }
     for dir in matched_dirs {

@@ -30,20 +30,7 @@ impl DepGraph {
                 .iter()
                 .flat_map(|project| project.tests.iter().cloned()),
         );
-        let compiled_mappers = self
-            .vitest_setup_projects
-            .iter()
-            .map(|project| {
-                (!project.module_name_mapper.is_empty())
-                    .then(|| {
-                        crate::integration_tests::test_config::jest::mapper::compile_mapper(
-                            &project.module_name_mapper,
-                        )
-                        .ok()
-                    })
-                    .flatten()
-            })
-            .collect::<Vec<_>>();
+        let mut owners = vec![Vec::new(); self.vitest_setup_projects.len()];
         for test in tests {
             let relative = crate::codebase::ts_source::relative_slash_path(&self.root, &test);
             let matched = self
@@ -65,9 +52,19 @@ impl DepGraph {
                         EdgeKind::VitestSetup(*field),
                     )
                 }));
-                if let Some(mapper) = compiled_mappers[project_idx].as_deref() {
-                    self.emit_mapped_imports(&test, project, mapper, &known_files, &mut edges);
+                if !project.module_name_mapper.is_empty() {
+                    owners[project_idx].push(test.clone());
                 }
+            }
+        }
+        for (project, tests) in self.vitest_setup_projects.iter().zip(owners) {
+            if tests.is_empty() {
+                continue;
+            }
+            if let Ok(mapper) = crate::integration_tests::test_config::jest::mapper::compile_mapper(
+                &project.module_name_mapper,
+            ) {
+                self.emit_mapped_imports(&tests, project, &mapper, &known_files, &mut edges);
             }
         }
         edges
@@ -75,7 +72,7 @@ impl DepGraph {
 
     fn emit_mapped_imports(
         &self,
-        test: &Path,
+        tests: &[PathBuf],
         project: &VitestSetupProject,
         mapper: &[crate::integration_tests::test_config::jest::mapper::CompiledModuleNameMapping],
         known_files: &crate::fx::PathSet,
@@ -85,45 +82,77 @@ impl DepGraph {
             apply_compiled_mapper, resolve_path_with_extensions,
         };
 
-        // A shared module may map the same specifier differently for another test.
-        // Project mapped edges onto the owning test, keeping shared sources neutral.
-        let mut pending = vec![test.to_path_buf()];
-        pending.extend(project.setups.iter().map(|(path, _)| path.clone()));
+        // Walk each source once per project. Propagate each mapped target
+        // back to all its importers, including cycles and shared setup chains.
+        let mut pending = tests.to_vec();
+        let mut parents: FxHashMap<PathBuf, Vec<PathBuf>> = fx_map();
+        for (setup, _) in &project.setups {
+            parents
+                .entry(setup.clone())
+                .or_default()
+                .extend_from_slice(tests);
+            pending.push(setup.clone());
+        }
         let mut seen = crate::fx::PathSet::default();
-        let mut mapped_targets = std::collections::BTreeSet::new();
+        let mut mappings = Vec::new();
         while let Some(source) = pending.pop() {
             if !seen.insert(source.clone()) {
                 continue;
             }
+            let mut follow = |path: &PathBuf| {
+                parents
+                    .entry(path.clone())
+                    .or_default()
+                    .push(source.clone());
+                pending.push(path.clone());
+            };
             let Some(targets) = self.import_targets.get(&source) else {
                 continue;
             };
             for (specifier, records) in &targets.records {
-                pending.extend(records.by_kind.values().filter_map(
-                    |record| match &record.target {
-                        ImportTarget::File(path) if record.dependency_eligible => {
-                            Some(path.clone())
-                        }
-                        _ => None,
-                    },
-                ));
+                for record in records.by_kind.values().filter(|r| r.dependency_eligible) {
+                    if let ImportTarget::File(path) = &record.target {
+                        follow(path);
+                    }
+                }
                 for mapped in apply_compiled_mapper(mapper, specifier) {
                     if let Some(resolved) =
                         resolve_path_with_extensions(Path::new(&mapped), |candidate| {
                             known_files.contains(candidate)
                         })
                     {
-                        if mapped_targets.insert(resolved.clone()) {
-                            pending.push(resolved);
-                        }
+                        follow(&resolved);
+                        mappings.push((source.clone(), resolved));
                         break;
                     }
                 }
             }
         }
-        edges.extend(mapped_targets.into_iter().map(|target| {
-            CanonicalEdge::new(NodeId::file(test), NodeId::file(target), EdgeKind::Import)
-        }));
+        let mut reachable: FxHashMap<PathBuf, crate::fx::PathSet> = fx_map();
+        while let Some((source, target)) = mappings.pop() {
+            if reachable
+                .entry(source.clone())
+                .or_default()
+                .insert(target.clone())
+            {
+                mappings.extend(
+                    parents
+                        .get(&source)
+                        .into_iter()
+                        .flatten()
+                        .map(|parent| (parent.clone(), target.clone())),
+                );
+            }
+        }
+        for test in tests {
+            for target in reachable.remove(test).into_iter().flatten() {
+                edges.push(CanonicalEdge::new(
+                    NodeId::file(test),
+                    NodeId::file(target),
+                    EdgeKind::Import,
+                ));
+            }
+        }
     }
 }
 

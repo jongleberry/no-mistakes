@@ -88,6 +88,7 @@ pub(super) fn materialize_project(
     let exclude = build_exclude_globs(
         ctx.root,
         &effective_root_dir,
+        &effective_roots,
         &include,
         &ignore_patterns,
         ctx.visible_files,

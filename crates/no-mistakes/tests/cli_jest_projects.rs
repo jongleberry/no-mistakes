@@ -156,7 +156,7 @@ fn jest_dynamic_setup_warns_and_falls_back_to_owning_project_only() {
         "--root",
         root.to_str().unwrap(),
         "--changed-file",
-        "jest.config.js",
+        "packages/dynamic/setup/dynamic.ts",
         "--json",
     ]);
     assert_eq!(plan["fallback_triggered"], true, "{plan:#}");
@@ -165,7 +165,10 @@ fn jest_dynamic_setup_warns_and_falls_back_to_owning_project_only() {
         .unwrap()
         .iter()
         .any(|warning| warning["type"] == "jest-setup-dynamic"));
-    assert!(selected_files(&plan).contains(&"packages/dynamic/src/dynamic.test.ts".to_string()));
+    assert_eq!(
+        selected_files(&plan),
+        ["packages/dynamic/src/dynamic.test.ts"]
+    );
 }
 
 #[test]
@@ -206,4 +209,37 @@ fn jest_warns_for_each_unresolved_spread_and_terminates_import_cycles() {
         .map(|warning| warning["line"].as_u64().unwrap())
         .collect::<std::collections::BTreeSet<_>>();
     assert_eq!(lines, [8, 9, 10, 11].into_iter().collect(), "{plan}");
+}
+
+#[test]
+fn jest_policy_keeps_shared_aliases_and_directory_globs_respect_roots() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/jest-projects-review");
+    for (changed, expected) in [
+        ("packages/web/spec/nested.ts", vec![]),
+        (
+            "packages/app/value.ts",
+            vec![
+                "packages/app/src/spec/one.test.ts",
+                "packages/app/src/spec/two.test.ts",
+            ],
+        ),
+        (
+            "packages/web/setup.ts",
+            vec!["packages/web/src/spec/inside.test.ts"],
+        ),
+    ] {
+        let plan = run_cli(&[
+            "test",
+            "plan",
+            "jest",
+            "--root",
+            root.to_str().unwrap(),
+            "--changed-file",
+            changed,
+            "--json",
+        ]);
+        assert_eq!(selected_files(&plan), expected, "{plan:#}");
+        assert_eq!(plan["fallback_triggered"], false, "{plan:#}");
+    }
 }

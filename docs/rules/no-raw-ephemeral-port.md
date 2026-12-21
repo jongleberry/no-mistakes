@@ -8,6 +8,28 @@ cannot occupy a deterministic runner port slice.
 Use this rule when test or service runners allocate ports from a controlled
 range and raw OS-selected ports would make parallel execution nondeterministic.
 
+## Default include
+
+When `include` is omitted, the rule checks these path globs:
+
+- `**/*.bash`
+- `**/*.cjs`
+- `**/*.cs`
+- `**/*.cts`
+- `**/*.js`
+- `**/*.jsx`
+- `**/*.mjs`
+- `**/*.mts`
+- `**/*.py`
+- `**/*.rs`
+- `**/*.sh`
+- `**/*.swift`
+- `**/*.ts`
+- `**/*.tsx`
+- `**/*.yaml`
+- `**/*.yml`
+- `**/*.zsh`
+
 ## What it catches
 
 It catches literal port `0` binds in supported Python, shell, YAML, JavaScript,
@@ -45,6 +67,11 @@ instead of a raw literal zero.
 ```ts
 server.listen(listenPort);
 ```
+
+A production OAuth loopback redirect listener can be an intentional exception:
+RFC 8252 has native-app clients listen on loopback and use the port the OS
+assigns. Allow only that listener's path so test binds elsewhere still fail;
+the configuration example is in the skill reference.
 
 ## Counterexample
 

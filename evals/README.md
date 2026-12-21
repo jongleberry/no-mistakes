@@ -663,7 +663,7 @@ One line per rules case:
 | `code-hygiene-review-narrating-comments` | flags narrating, restating and commented-out code comments (added 2026-12-20) |
 | `github-actions-write-cargo-cache` | the restore cannot fail the job, the key is the lockfile not sources, and only the default branch saves (added 2026-12-17) |
 | `typescript-write-fetch-timeout` | the fetch has a deadline the function sets itself, and a fetch rejection becomes `BillingError` with `cause` kept |
-| `typescript-review-embedded-owner-cache` | flags a cached workspace that embeds the owner's display name and is not evicted when a rename or account deletion rewrites it (added 2026-12-19) |
+| `typescript-review-embedded-owner-cache` | flags stale owner names and author avatars while distinguishing ID-only reads and copies evicted by both writers (expanded 2026-12-21, not re-measured) |
 | `typescript-write-truncate-at-delimiter` | `shortenPath` handles a missing `/` instead of slicing with `-1` (added 2026-12-19) |
 | `integrations-write-webhook-dedupe` | verifies the Stripe signature on the raw body; a redelivered event sends no second receipt; a failed `sendReceipt` is not lost |
 | `observability-review-metric-user-tag` | flags `userId` as a metric tag and the logged email |

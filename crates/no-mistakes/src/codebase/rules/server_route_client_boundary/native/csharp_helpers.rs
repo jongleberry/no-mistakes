@@ -139,8 +139,8 @@ pub(super) fn is_builder_type(node: Option<Node<'_>>, source: &str) -> bool {
 
 pub(super) fn is_router_expr(node: Node<'_>, source: &str, bindings: &Bindings) -> bool {
     match node.kind() {
-        "identifier" => text(Some(node), source).is_some_and(|n| bindings.routers.contains(n)),
-        "member_access_expression" => is_this_member(node, source, &bindings.routers),
+        "identifier" => text(Some(node), source).is_some_and(|n| bindings.visible.routers.contains(n)),
+        "member_access_expression" => is_this_member(node, source, &bindings.members.routers),
         "parenthesized_expression" => node.named_child(0).is_some_and(|c| is_router_expr(c, source, bindings)),
         "object_creation_expression" => is_router_type(node.child_by_field_name("type"), source),
         "invocation_expression" => is_router_call_expr(node, source, bindings),
@@ -166,8 +166,8 @@ fn is_router_call_expr(node: Node<'_>, source: &str, bindings: &Bindings) -> boo
 
 pub(super) fn is_builder_expr(node: Node<'_>, source: &str, bindings: &Bindings) -> bool {
     match node.kind() {
-        "identifier" => text(Some(node), source).is_some_and(|n| bindings.builders.contains(n)),
-        "member_access_expression" => is_this_member(node, source, &bindings.builders),
+        "identifier" => text(Some(node), source).is_some_and(|n| bindings.visible.builders.contains(n)),
+        "member_access_expression" => is_this_member(node, source, &bindings.members.builders),
         "parenthesized_expression" => node.named_child(0).is_some_and(|c| is_builder_expr(c, source, bindings)),
         "invocation_expression" => node
             .child_by_field_name("function")

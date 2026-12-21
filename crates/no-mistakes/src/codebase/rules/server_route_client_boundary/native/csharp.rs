@@ -135,8 +135,8 @@ fn is_http_client_call(node: Node<'_>, source: &str, bindings: &Bindings) -> boo
 
 fn is_http_client_receiver(node: Node<'_>, source: &str, bindings: &Bindings) -> bool {
     match node.kind() {
-        "identifier" => text(Some(node), source).is_some_and(|n| bindings.clients.contains(n)),
-        "member_access_expression" => is_this_member(node, source, &bindings.client_members),
+        "identifier" => text(Some(node), source).is_some_and(|n| bindings.visible.clients.contains(n)),
+        "member_access_expression" => is_this_member(node, source, &bindings.members.clients),
         "parenthesized_expression" => node
             .named_child(0)
             .is_some_and(|c| is_http_client_receiver(c, source, bindings)),
@@ -159,7 +159,7 @@ fn collect_minimal_route(node: Node<'_>, source: &str, bindings: &Bindings, stat
     };
     if is_router_expr(recv, source, bindings) {
         state.has_route = true;
-    } else if let Some(name) = text(Some(recv), source).filter(|n| bindings.unresolved_routers.contains(*n)) {
+    } else if let Some(name) = text(Some(recv), source).filter(|n| bindings.visible.unresolved_routers.contains(*n)) {
         state.unresolved_route.get_or_insert_with(|| {
             format!("unresolved C# route receiver '{name}' at line {}", recv.start_position().row + 1)
         });

@@ -7,42 +7,47 @@ use tree_sitter::Node;
 
 #[derive(Default, Clone)]
 pub(super) struct Bindings {
-    pub(super) client_members: HashSet<String>,
+    pub(super) members: Names,
+    pub(super) visible: Names,
+    pub(super) in_aspnet_controller: bool,
+}
+
+#[derive(Default, Clone)]
+pub(super) struct Names {
     pub(super) clients: HashSet<String>,
     pub(super) factories: HashSet<String>,
     pub(super) routers: HashSet<String>,
     pub(super) unresolved_routers: HashSet<String>,
     pub(super) builders: HashSet<String>,
-    pub(super) in_aspnet_controller: bool,
 }
 
 impl Bindings {
     pub(super) fn remove_all(&mut self, name: &str) {
-        self.clients.remove(name);
-        self.factories.remove(name);
-        self.routers.remove(name);
-        self.builders.remove(name);
-        self.unresolved_routers.remove(name);
+        self.visible.clients.remove(name);
+        self.visible.factories.remove(name);
+        self.visible.routers.remove(name);
+        self.visible.builders.remove(name);
+        self.visible.unresolved_routers.remove(name);
     }
 
     pub(super) fn set_client(&mut self, name: &str) {
         self.remove_all(name);
-        self.clients.insert(name.to_string());
+        self.visible.clients.insert(name.to_string());
     }
 
     pub(super) fn set_factory(&mut self, name: &str) {
         self.remove_all(name);
-        self.factories.insert(name.to_string());
+        self.visible.factories.insert(name.to_string());
     }
 
     pub(super) fn set_router(&mut self, name: &str) {
         self.remove_all(name);
-        self.routers.insert(name.to_string());
+        self.visible.routers.insert(name.to_string());
     }
 
     pub(super) fn set_builder(&mut self, name: &str) {
         self.remove_all(name);
-        self.builders.insert(name.to_string());
+        self.visible.builders.insert(name.to_string());
     }
 }
 
@@ -59,7 +64,7 @@ pub(super) fn collect_declared_bindings(node: Node<'_>, source: &str, bindings: 
                 }
             }
             "declaration_list" => {
-                let parameters = std::mem::take(&mut bindings.clients);
+                let parameters = std::mem::take(&mut bindings.visible);
                 for m in child.named_children(&mut inner) {
                     if m.kind() == "field_declaration" {
                         collect_var_decl_bindings(m, source, bindings);
@@ -69,8 +74,11 @@ pub(super) fn collect_declared_bindings(node: Node<'_>, source: &str, bindings: 
                         }
                     }
                 }
-                bindings.client_members.clone_from(&bindings.clients);
-                bindings.clients.extend(parameters);
+                bindings.members.clone_from(&bindings.visible);
+                bindings.visible.clients.extend(parameters.clients);
+                bindings.visible.factories.extend(parameters.factories);
+                bindings.visible.routers.extend(parameters.routers);
+                bindings.visible.builders.extend(parameters.builders);
             }
             _ => {}
         }
@@ -152,7 +160,7 @@ pub(super) fn collect_var_decl_bindings(node: Node<'_>, source: &str, bindings: 
                 })
             {
                 bindings.remove_all(name);
-                bindings.unresolved_routers.insert(name.to_owned());
+                bindings.visible.unresolved_routers.insert(name.to_owned());
             } else {
                 bindings.remove_all(name);
             }
@@ -182,8 +190,8 @@ pub(super) fn is_http_client_init(node: Node<'_>, source: &str, bindings: &Bindi
 
 fn is_http_factory_receiver(node: Node<'_>, source: &str, bindings: &Bindings) -> bool {
     match node.kind() {
-        "identifier" => text(Some(node), source).is_some_and(|n| bindings.factories.contains(n)),
-        "member_access_expression" => is_this_member(node, source, &bindings.factories),
+        "identifier" => text(Some(node), source).is_some_and(|n| bindings.visible.factories.contains(n)),
+        "member_access_expression" => is_this_member(node, source, &bindings.members.factories),
         "parenthesized_expression" => node
             .named_child(0)
             .is_some_and(|c| is_http_factory_receiver(c, source, bindings)),

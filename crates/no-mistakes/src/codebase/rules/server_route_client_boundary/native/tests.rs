@@ -315,7 +315,7 @@ fn explicit_client_members_survive_parameter_shadowing() {
         ("Service.cs", include_str!(concat!(
             env!("CARGO_MANIFEST_DIR"),
             "/../../test-cases/rules/server-route-client-boundary/native-shadow/Service.cs"
-        )), vec![7, 8]),
+        )), vec![8, 9, 10]),
         ("Service.swift", include_str!(concat!(
             env!("CARGO_MANIFEST_DIR"),
             "/../../test-cases/rules/server-route-client-boundary/native-shadow/Service.swift"
@@ -336,4 +336,26 @@ fn qualified_factory_route_reports_unresolved_receiver() {
     let (facts, error) = extract_native(Path::new("Factory.cs"), source);
     assert!(!facts.has_server_route_shape);
     assert_eq!(error.as_deref(), Some("unresolved C# route receiver 'app' at line 2"));
+}
+
+#[test]
+fn explicit_route_members_survive_parameter_shadowing() {
+    for (path, source) in [
+        ("Router.cs", include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../test-cases/rules/server-route-client-boundary/native-shadow/Router.cs"
+        ))),
+        ("Builder.cs", include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../test-cases/rules/server-route-client-boundary/native-shadow/Builder.cs"
+        ))),
+        ("Router.swift", include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../test-cases/rules/server-route-client-boundary/native-shadow/Router.swift"
+        ))),
+    ] {
+        let (facts, error) = extract_native(Path::new(path), source);
+        assert_eq!(error, None, "{path}");
+        assert!(facts.has_server_route_shape, "{path}");
+    }
 }

@@ -1,4 +1,3 @@
-use std::collections::HashSet;
 use tree_sitter::Node;
 
 pub(super) const SERVER_ROUTERS: &[&str] = &[
@@ -36,7 +35,7 @@ pub(super) fn is_server_router_type_name(ty: &str) -> bool {
 pub(super) fn is_url_session_expr(
     node: Node<'_>,
     source: &str,
-    sessions: &super::Sessions,
+    sessions: &super::Bindings,
 ) -> bool {
     match node.kind() {
         "simple_identifier" => text(Some(node), source).is_some_and(|n| sessions.visible.contains(n)),
@@ -61,11 +60,11 @@ pub(super) fn is_url_session_expr(
     }
 }
 
-pub(super) fn is_router_expr(node: Node<'_>, source: &str, routers: &HashSet<String>) -> bool {
+pub(super) fn is_router_expr(node: Node<'_>, source: &str, routers: &super::Bindings) -> bool {
     match node.kind() {
-        "simple_identifier" => text(Some(node), source).is_some_and(|n| routers.contains(n)),
+        "simple_identifier" => text(Some(node), source).is_some_and(|n| routers.visible.contains(n)),
         "navigation_expression" => nav_parts(node, source)
-            .is_some_and(|(recv, member)| recv == "self" && routers.contains(member)),
+            .is_some_and(|(recv, member)| recv == "self" && routers.members.contains(member)),
         "call_expression" => node.named_child(0).is_some_and(|callee| {
             if text(Some(callee), source).is_some_and(is_server_router_type_name) {
                 return true;
@@ -164,7 +163,7 @@ const URL_SESSION_METHODS: &[&str] = &[
 ];
 const ROUTE_VERBS: &[&str] = &["get", "post", "put", "patch", "delete", "head", "on"];
 
-pub(super) fn is_client_call(node: Node<'_>, source: &str, sessions: &super::Sessions) -> bool {
+pub(super) fn is_client_call(node: Node<'_>, source: &str, sessions: &super::Bindings) -> bool {
     let Some(callee) = node.named_child(0).filter(|n| n.kind() == "navigation_expression") else {
         return false;
     };
@@ -181,7 +180,7 @@ pub(super) fn is_client_call(node: Node<'_>, source: &str, sessions: &super::Ses
         && recv_node.is_some_and(|r| is_url_session_expr(r, source, sessions))
 }
 
-pub(super) fn is_dynamic_route_call(node: Node<'_>, source: &str, routers: &HashSet<String>) -> bool {
+pub(super) fn is_dynamic_route_call(node: Node<'_>, source: &str, routers: &super::Bindings) -> bool {
     let Some(callee) = node.named_child(0).filter(|n| n.kind() == "navigation_expression") else {
         return false;
     };

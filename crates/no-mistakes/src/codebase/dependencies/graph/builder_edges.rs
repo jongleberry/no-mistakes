@@ -1,8 +1,5 @@
 /// Collects every configured edge kind and merges each into `forward`/`reverse`.
-/// Independent core kinds collect their edges in parallel; merge order stays
-/// the historical serial sequence so public graph JSON stays byte-identical.
-/// Playwright selector edges still attach after the partial graph in
-/// `builder_core.rs`. `graph.ci` still writes maps in place later.
+/// Independent core kinds collect in parallel and merge in historical order.
 struct EdgeMaps<'a> {
     forward: &'a mut EdgeMap,
     reverse: &'a mut EdgeMap,
@@ -30,7 +27,10 @@ fn collect_and_merge_all_edges(
     parsed_imports: &ParsedImports<'_>,
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
     maps: EdgeMaps<'_>,
-) -> Result<ImportTargetMap> {
+) -> Result<(
+    ImportTargetMap,
+    Vec<crate::codebase::dotnet::DotnetSolutionDiagnostic>,
+)> {
     let EdgeMaps {
         forward,
         reverse,
@@ -87,7 +87,7 @@ fn collect_and_merge_all_edges(
         class_declarations.extend(pass.classes);
     }
     let resolver = resolution.resolver;
-    collect_remaining_edges(
+    let dotnet_diagnostics = collect_remaining_edges(
         edge_inputs,
         playwright_snapshot,
         facts,
@@ -109,7 +109,7 @@ fn collect_and_merge_all_edges(
         },
     )?;
     merge_http_owner_selectors(edge_inputs, facts, resolver, workspace, (forward, reverse), selector_import_sites);
-    Ok(import_targets)
+    Ok((import_targets, dotnet_diagnostics))
 }
 fn collect_import_edges_for_core(
     edge_inputs: &GraphEdgeBuildInputs<'_>,

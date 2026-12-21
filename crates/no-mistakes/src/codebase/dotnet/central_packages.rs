@@ -74,30 +74,22 @@ fn msbuild_import_target(
     visible_files: &FxHashSet<&Path>,
 ) -> Option<PathBuf> {
     let current_dir = current.parent()?;
-    if let Some(file_name) = get_path_of_file_above_name(project) {
-        let start_dir = if project.contains("..") {
-            current_dir.parent()?
-        } else {
-            current_dir
+    if let Some(resolved) =
+        super::msbuild_paths::resolve_get_path_of_file_above(current, project, None, |candidate| {
+            visible_files.contains(candidate)
+        })
+    {
+        return match resolved {
+            super::msbuild_paths::GetPathResolution::Found(target) => Some(target),
+            super::msbuild_paths::GetPathResolution::NotFound
+            | super::msbuild_paths::GetPathResolution::Unresolvable => None,
         };
-        return start_dir
-            .ancestors()
-            .map(|dir| dir.join(file_name))
-            .find(|candidate| candidate != current && visible_files.contains(candidate.as_path()));
     }
     if project.contains("$(") {
         return None;
     }
     let target = super::resolve_msbuild_path(current_dir, project);
     (target != current && visible_files.contains(target.as_path())).then_some(target)
-}
-
-fn get_path_of_file_above_name(project: &str) -> Option<&str> {
-    let (_, after) = project.split_once("GetPathOfFileAbove")?;
-    let after = after.trim_start().strip_prefix('(')?.trim_start();
-    let quote = after.chars().next().filter(|ch| matches!(ch, '\'' | '"'))?;
-    let name = after.strip_prefix(quote)?.split_once(quote)?.0.trim();
-    (!name.is_empty() && !name.contains("$(")).then_some(name)
 }
 
 fn without_xml_ignored_regions(source: &str) -> Option<String> {

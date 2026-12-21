@@ -119,11 +119,14 @@ fn collect_swift_edges_for_plan(
 fn collect_dotnet_edges_for_plan(
     inputs: &GraphEdgeBuildInputs<'_>,
     sources: &crate::codebase::ts_source::SourceStore,
-) -> Vec<Edge> {
+) -> (
+    Vec<Edge>,
+    Vec<crate::codebase::dotnet::DotnetSolutionDiagnostic>,
+) {
     if !inputs.plan.dotnet {
-        return Vec::new();
+        return (Vec::new(), Vec::new());
     }
-    collect_dotnet_edges(
+    collect_dotnet_edges_with_diagnostics(
         inputs.root,
         inputs.graph_files.all(),
         inputs.config_options,

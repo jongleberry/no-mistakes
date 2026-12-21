@@ -1,0 +1,5 @@
+<Project>
+  <PropertyGroup>
+    <ExampleProp>wrong-parent</ExampleProp>
+  </PropertyGroup>
+</Project>

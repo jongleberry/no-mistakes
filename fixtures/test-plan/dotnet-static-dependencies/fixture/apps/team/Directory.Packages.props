@@ -1,0 +1,9 @@
+<Project>
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+  <ItemGroup>
+    <GlobalPackageReference Include="From.CentralGlobal" Version="1.0.0" />
+    <PackageVersion Include="VersionOnly.Ignored" Version="1.0.0" />
+  </ItemGroup>
+</Project>

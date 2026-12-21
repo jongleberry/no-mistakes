@@ -122,6 +122,11 @@ fn no_raw_ephemeral_port_json_matches_snapshot() {
                 empty.clone(),
             ),
             (
+                "native_cutoff",
+                rules_path(RULE, "fixture", "native-cutoff"),
+                empty.clone(),
+            ),
+            (
                 "native_invalid",
                 rules_path(RULE, "fixture", "native-invalid"),
                 empty.clone(),

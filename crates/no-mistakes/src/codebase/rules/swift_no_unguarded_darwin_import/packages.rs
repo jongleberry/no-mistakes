@@ -1,4 +1,9 @@
+use crate::codebase::swift::{
+    is_swift_manifest_file, is_versioned_swift_manifest, select_primary_manifest,
+    SwiftToolchainVersion,
+};
 use crate::codebase::ts_source::SourceStore;
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -34,59 +39,46 @@ enum PackageState {
 }
 
 impl PackageIndex {
-    pub(super) fn from_files(all_files: &[PathBuf], sources: &SourceStore) -> Self {
-        let manifests = all_files
-            .iter()
-            .filter(|path| path.file_name().and_then(|n| n.to_str()) == Some("Package.swift"))
-            .filter_map(|manifest_path| {
-                let root = manifest_path.parent()?.to_path_buf();
-                Some((root, sources.read_source_path(manifest_path).ok()))
-            });
-        let mut index = Self::from_manifests(manifests);
-        let versioned: Vec<PathBuf> = all_files
-            .iter()
-            .filter(|path| is_versioned_manifest(path))
-            .filter_map(|path| path.parent().map(Path::to_path_buf))
-            .collect();
-        for package in &mut index.packages {
-            if versioned.contains(&package.root) {
-                package.state = PackageState::Uncertain(
-                    "cannot statically determine targets with a version-specific Package manifest",
-                );
+    pub(super) fn from_files(
+        all_files: &[PathBuf],
+        sources: &SourceStore,
+        toolchain_version: Option<&str>,
+    ) -> Self {
+        let parsed_version = toolchain_version.and_then(|v| SwiftToolchainVersion::parse(v).ok());
+        let mut by_root: BTreeMap<PathBuf, Vec<PathBuf>> = BTreeMap::new();
+        for path in all_files.iter().filter(|path| is_swift_manifest_file(path)) {
+            if let Some(root) = path.parent() {
+                by_root
+                    .entry(root.to_path_buf())
+                    .or_default()
+                    .push(path.clone());
             }
         }
-        index
+        Self::from_resolved(by_root.into_iter().map(|(root, manifests)| {
+            let resolved = resolve_manifest_source(&root, &manifests, parsed_version, sources);
+            (root, resolved)
+        }))
     }
 
-    pub(super) fn from_manifests(
-        manifests: impl IntoIterator<Item = (PathBuf, Option<Arc<str>>)>,
+    pub(super) fn from_resolved(
+        manifests: impl IntoIterator<Item = (PathBuf, Result<Arc<str>, &'static str>)>,
     ) -> Self {
         let mut packages: Vec<_> = manifests
             .into_iter()
             .map(|(root, source)| {
                 let state = match source {
-                    Some(source) => parse_manifest(&root, &source),
-                    None => {
-                        PackageState::Uncertain("cannot read Package.swift for this Swift file")
-                    }
+                    Ok(source) => parse_manifest(&root, &source),
+                    Err(reason) => PackageState::Uncertain(reason),
                 };
                 PackageInfo { root, state }
             })
             .collect();
-        packages.sort_by(|a, b| {
-            b.root
-                .components()
-                .count()
-                .cmp(&a.root.components().count())
-                .then_with(|| a.root.cmp(&b.root))
-        });
+        sort_packages(&mut packages);
         Self { packages }
     }
 
     pub(super) fn classify(&self, path: &Path) -> FileScope {
-        if path.file_name().and_then(|n| n.to_str()) == Some("Package.swift")
-            || is_versioned_manifest(path)
-        {
+        if is_swift_manifest_file(path) {
             return FileScope::Skip;
         }
         let Some(package) = self.packages.iter().find(|pkg| path.starts_with(&pkg.root)) else {
@@ -118,10 +110,31 @@ impl PackageIndex {
     }
 }
 
-fn is_versioned_manifest(path: &Path) -> bool {
-    path.file_name()
-        .and_then(|n| n.to_str())
-        .is_some_and(|n| n.starts_with("Package@swift-") && n.ends_with(".swift"))
+fn sort_packages(packages: &mut [PackageInfo]) {
+    packages.sort_by(|a, b| {
+        b.root
+            .components()
+            .count()
+            .cmp(&a.root.components().count())
+            .then_with(|| a.root.cmp(&b.root))
+    });
+}
+
+fn resolve_manifest_source(
+    root: &Path,
+    manifests: &[PathBuf],
+    toolchain_version: Option<SwiftToolchainVersion>,
+    sources: &SourceStore,
+) -> Result<Arc<str>, &'static str> {
+    if toolchain_version.is_none() && manifests.iter().any(|p| is_versioned_swift_manifest(p)) {
+        return Err("cannot statically determine targets with a version-specific Package manifest");
+    }
+    let Some(selected) = select_primary_manifest(root, manifests, toolchain_version) else {
+        return Err("no Package manifest matches configured tests.swift.toolchainVersion");
+    };
+    sources
+        .read_source_path(&selected)
+        .map_err(|_| "cannot read Package.swift for this Swift file")
 }
 
 fn parse_manifest(package_root: &Path, source: &str) -> PackageState {

@@ -57,10 +57,11 @@ fn swift_and_dotnet_fact_collectors_reuse_prepared_source_store() {
     let swift_store = SourceStore::new(Arc::new(FileInventory::from_paths(&swift_files)));
     let swift_options =
         graph_config_options(&swift_root).expect("Swift fixture config should parse");
-    let first_swift = crate::codebase::swift::collect_swift_facts_with_sources(
+    let first_swift = crate::codebase::swift::collect_swift_facts_with_toolchain(
         &swift_root,
         &swift_files,
         &swift_options.swift_packages,
+        None,
         Some(&swift_store),
     );
     assert!(!first_swift.files.is_empty());
@@ -69,10 +70,11 @@ fn swift_and_dotnet_fact_collectors_reuse_prepared_source_store() {
         swift_reads > 0,
         "Swift collection must read through SourceStore"
     );
-    let _ = crate::codebase::swift::collect_swift_facts_with_sources(
+    let _ = crate::codebase::swift::collect_swift_facts_with_toolchain(
         &swift_root,
         &swift_files,
         &swift_options.swift_packages,
+        None,
         Some(&swift_store),
     );
     assert_eq!(swift_store.physical_read_count(), swift_reads);

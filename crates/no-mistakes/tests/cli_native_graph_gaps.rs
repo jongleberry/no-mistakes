@@ -273,3 +273,64 @@ fn dotnet_graph_gaps_resolve_slnx_global_usings_build_props_and_packages() {
         "{pkg_json:#}"
     );
 }
+
+#[test]
+fn swift_versioned_manifest_toolchain_version_controls_targets_and_local_deps() {
+    let base = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/swift-versioned-manifests");
+    let root = base.join("fixture");
+    let root_str = root.to_str().unwrap();
+    let default_cfg = base.join("configs/default.yml");
+    let v6_cfg = base.join("configs/swift-6-0.yml");
+
+    let without_tc = run(&[
+        "swift",
+        "test-targets",
+        "Sources/Core/Core.swift",
+        "--root",
+        root_str,
+        "--config",
+        default_cfg.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    assert!(
+        without_tc.status.success(),
+        "{}",
+        String::from_utf8_lossy(&without_tc.stderr)
+    );
+    let default_rows: Vec<Value> = serde_json::from_str(&stdout(&without_tc)).unwrap();
+    let default_targets: Vec<&str> = default_rows
+        .iter()
+        .filter_map(|r| r["target"].as_str())
+        .collect();
+    assert_eq!(default_targets, vec!["CoreTests"], "{default_rows:#?}");
+
+    let with_v6 = run(&[
+        "swift",
+        "test-targets",
+        "Sources/Core/Core.swift",
+        "--root",
+        root_str,
+        "--config",
+        v6_cfg.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    assert!(
+        with_v6.status.success(),
+        "{}",
+        String::from_utf8_lossy(&with_v6.stderr)
+    );
+    let v6_rows: Vec<Value> = serde_json::from_str(&stdout(&with_v6)).unwrap();
+    let mut v6_targets: Vec<&str> = v6_rows
+        .iter()
+        .filter_map(|r| r["target"].as_str())
+        .collect();
+    v6_targets.sort_unstable();
+    assert_eq!(
+        v6_targets,
+        vec!["CoreTests", "V6FeatureTests"],
+        "{v6_rows:#?}"
+    );
+}

@@ -1,9 +1,35 @@
-use super::kafka_csharp_types::{
-    collect_declared_types, csharp_topic_literal, find_arg, has_confluent_kafka_reference,
-    is_regex_topic, receiver_allowed, text,
+use super::kafka_csharp_calls::{
+    call_target, collect_args, collect_subscribe_topics, extract_produce_topic, find_arg,
 };
-use std::collections::HashMap;
+use super::kafka_csharp_scopes::ScopeStack;
+use super::kafka_csharp_types::has_confluent_kafka_reference;
 use tree_sitter::{Node, Parser};
+
+const TYPE_SCOPES: &[&str] = &[
+    "class_declaration",
+    "struct_declaration",
+    "record_declaration",
+    "interface_declaration",
+];
+const CALLABLE_SCOPES: &[&str] = &[
+    "method_declaration",
+    "constructor_declaration",
+    "local_function_statement",
+    "operator_declaration",
+    "conversion_operator_declaration",
+    "accessor_declaration",
+    "lambda_expression",
+    "anonymous_method_expression",
+];
+const LOCAL_SCOPES: &[&str] = &[
+    "block",
+    "for_statement",
+    "using_statement",
+    "fixed_statement",
+    "catch_clause",
+    "switch_section",
+    "switch_expression_arm",
+];
 
 pub(super) fn extract(source: &str) -> (Vec<String>, Vec<String>) {
     let mut parser = Parser::new();
@@ -17,17 +43,10 @@ pub(super) fn extract(source: &str) -> (Vec<String>, Vec<String>) {
     if !has_confluent_kafka_reference(root, source) {
         return (Vec::new(), Vec::new());
     }
-    let types = collect_declared_types(root, source);
+    let mut scopes = ScopeStack::new();
     let mut produces = Vec::new();
     let mut consumes = Vec::new();
-    let mut stack = vec![root];
-    while let Some(node) = stack.pop() {
-        if node.kind() == "invocation_expression" {
-            collect_invocation(node, source, &types, &mut produces, &mut consumes);
-        }
-        let mut cursor = node.walk();
-        stack.extend(node.named_children(&mut cursor));
-    }
+    walk_node(root, source, &mut scopes, &mut produces, &mut consumes);
     produces.sort();
     produces.dedup();
     consumes.sort();
@@ -35,10 +54,85 @@ pub(super) fn extract(source: &str) -> (Vec<String>, Vec<String>) {
     (produces, consumes)
 }
 
+fn walk_node<'a>(
+    node: Node<'a>,
+    source: &'a str,
+    scopes: &mut ScopeStack<'a>,
+    produces: &mut Vec<String>,
+    consumes: &mut Vec<String>,
+) {
+    let kind = node.kind();
+    match kind {
+        "foreach_statement" => return walk_foreach(node, source, scopes, produces, consumes),
+        "variable_declaration" => {
+            walk_children(node, source, scopes, produces, consumes);
+            let is_field = node.parent().is_some_and(|p| {
+                matches!(p.kind(), "field_declaration" | "event_field_declaration")
+            });
+            if !is_field {
+                scopes.bind_var_decl(node, source);
+            }
+            return;
+        }
+        "declaration_expression" | "declaration_pattern" | "catch_declaration" => {
+            scopes.bind_typed_node(node, source);
+        }
+        "invocation_expression" => collect_invocation(node, source, scopes, produces, consumes),
+        _ => {}
+    }
+    let pushed = if TYPE_SCOPES.contains(&kind) {
+        scopes.push_type(node, source);
+        true
+    } else if CALLABLE_SCOPES.contains(&kind) {
+        scopes.push_callable(node, source);
+        true
+    } else if LOCAL_SCOPES.contains(&kind) {
+        scopes.push_local();
+        true
+    } else {
+        false
+    };
+    walk_children(node, source, scopes, produces, consumes);
+    if pushed {
+        scopes.pop();
+    }
+}
+
+fn walk_foreach<'a>(
+    node: Node<'a>,
+    source: &'a str,
+    scopes: &mut ScopeStack<'a>,
+    produces: &mut Vec<String>,
+    consumes: &mut Vec<String>,
+) {
+    if let Some(right) = node.child_by_field_name("right") {
+        walk_node(right, source, scopes, produces, consumes);
+    }
+    scopes.push_local();
+    scopes.bind_foreach(node, source);
+    if let Some(body) = node.child_by_field_name("body") {
+        walk_node(body, source, scopes, produces, consumes);
+    }
+    scopes.pop();
+}
+
+fn walk_children<'a>(
+    node: Node<'a>,
+    source: &'a str,
+    scopes: &mut ScopeStack<'a>,
+    produces: &mut Vec<String>,
+    consumes: &mut Vec<String>,
+) {
+    let mut cursor = node.walk();
+    for child in node.named_children(&mut cursor) {
+        walk_node(child, source, scopes, produces, consumes);
+    }
+}
+
 fn collect_invocation(
     call: Node<'_>,
     source: &str,
-    types: &HashMap<String, Vec<String>>,
+    scopes: &ScopeStack<'_>,
     produces: &mut Vec<String>,
     consumes: &mut Vec<String>,
 ) {
@@ -51,7 +145,7 @@ fn collect_invocation(
     let args = collect_args(args_node, source);
     match method {
         "ProduceAsync" | "Produce"
-            if args.len() >= 2 && receiver_allowed(receiver, source, types, "Producer") =>
+            if args.len() >= 2 && scopes.receiver_allowed(receiver, source, "Producer") =>
         {
             if let Some(expr) = find_arg(&args, &["topic", "topicPartition"], 0) {
                 if let Some(topic) = extract_produce_topic(expr, source) {
@@ -59,111 +153,11 @@ fn collect_invocation(
                 }
             }
         }
-        "Subscribe" if args.len() == 1 && receiver_allowed(receiver, source, types, "Consumer") => {
+        "Subscribe" if args.len() == 1 && scopes.receiver_allowed(receiver, source, "Consumer") => {
             if let Some(expr) = find_arg(&args, &["topic", "topics"], 0) {
                 collect_subscribe_topics(expr, source, consumes);
             }
         }
         _ => {}
-    }
-}
-
-fn call_target<'a>(call: Node<'a>, source: &'a str) -> Option<(Node<'a>, &'a str)> {
-    let func = call.child_by_field_name("function")?;
-    let (receiver, name_node) = match func.kind() {
-        "member_access_expression" => (
-            func.child_by_field_name("expression")?,
-            func.child_by_field_name("name")?,
-        ),
-        "conditional_access_expression" => {
-            let binding = func.named_child(1)?;
-            (func.named_child(0)?, binding.child_by_field_name("name")?)
-        }
-        _ => return None,
-    };
-    let name = text(name_node, source).trim();
-    Some((receiver, name.strip_prefix('@').unwrap_or(name)))
-}
-
-fn collect_args<'a>(args_node: Node<'a>, source: &'a str) -> Vec<(Option<&'a str>, Node<'a>)> {
-    let mut cursor = args_node.walk();
-    args_node
-        .named_children(&mut cursor)
-        .filter(|n| n.kind() == "argument")
-        .filter_map(|arg| {
-            let name_node = arg.child_by_field_name("name").or_else(|| {
-                let mut c = arg.walk();
-                let found = arg
-                    .named_children(&mut c)
-                    .find(|n| n.kind() == "name_colon");
-                found
-            });
-            let name = name_node
-                .map(|n| text(n, source).trim().trim_end_matches(':').trim())
-                .map(|n| n.strip_prefix('@').unwrap_or(n));
-            let mut inner = arg.walk();
-            let value = arg
-                .named_children(&mut inner)
-                .filter(|n| !n.is_extra() && Some(*n) != name_node)
-                .last()?;
-            Some((name, value))
-        })
-        .collect()
-}
-
-fn extract_produce_topic(expr: Node<'_>, source: &str) -> Option<String> {
-    if let Some(topic) = csharp_topic_literal(expr, source) {
-        return Some(topic);
-    }
-    if expr.kind() == "object_creation_expression" {
-        let ty = text(expr.child_by_field_name("type")?, source)
-            .split_whitespace()
-            .collect::<String>();
-        let short = ty.rsplit(['.', ':']).next().unwrap_or("");
-        if short == "TopicPartition" {
-            let args = collect_args(expr.child_by_field_name("arguments")?, source);
-            let topic_expr = find_arg(&args, &["topic"], 0)?;
-            return csharp_topic_literal(topic_expr, source);
-        }
-    }
-    None
-}
-
-fn collect_subscribe_topics(expr: Node<'_>, source: &str, out: &mut Vec<String>) {
-    if let Some(topic) = csharp_topic_literal(expr, source) {
-        if !is_regex_topic(&topic) {
-            out.push(topic);
-        }
-        return;
-    }
-    let container = match expr.kind() {
-        "collection_expression" => Some(expr),
-        "implicit_array_creation_expression"
-        | "array_creation_expression"
-        | "object_creation_expression" => {
-            let mut cursor = expr.walk();
-            let found = expr
-                .named_children(&mut cursor)
-                .find(|c| c.kind() == "initializer_expression");
-            found
-        }
-        _ => None,
-    };
-    let Some(container) = container else {
-        return;
-    };
-    let mut cursor = container.walk();
-    for mut target in container.named_children(&mut cursor) {
-        while matches!(target.kind(), "collection_element" | "expression_element") {
-            let Some(inner) = target.named_child(0) else {
-                break;
-            };
-            target = inner;
-        }
-        if let Some(topic) = csharp_topic_literal(target, source) {
-            if !is_regex_topic(&topic) {
-                out.push(topic);
-            }
-        }
     }
 }

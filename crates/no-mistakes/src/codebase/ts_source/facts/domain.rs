@@ -93,7 +93,8 @@ pub(crate) fn collect_domain_facts(
         QueueFileFacts::default()
     };
     let http_prefixes: Vec<&str> = context.http_prefixes.iter().map(String::as_str).collect();
-    let fused = domain_walk::collect_fused_domain_calls(program, source, plan, &http_prefixes);
+    let fused =
+        domain_walk::collect_fused_domain_calls(program, source, plan, &http_prefixes, scoping);
     let process_spawns = if plan.process_spawns {
         match context.visible_files.as_deref() {
             Some(visible) => extract_spawn_edges_from_program_from_visible(
@@ -114,7 +115,7 @@ pub(crate) fn collect_domain_facts(
         .rsc_environment
         .then(|| classify_rsc_environment(program));
     let trpc_procedures = if plan.trpc_router && context.trpc_router_glob.is_some() {
-        crate::codebase::ts_trpc::router::extract_module(program)
+        crate::codebase::ts_trpc::router::extract_scoped_module(program, scoping)
     } else {
         Default::default()
     };

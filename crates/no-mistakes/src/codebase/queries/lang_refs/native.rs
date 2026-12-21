@@ -27,6 +27,7 @@ pub(super) fn swift_view(corpus: &Corpus, abs_file: &Path) -> Result<View> {
         &corpus.root,
         &corpus.files,
         &corpus.config.tests.swift.packages,
+        corpus.config.tests.swift.toolchain_version.as_deref(),
         &corpus.sources,
     );
     let Some(file) = facts.files.get(abs_file) else {

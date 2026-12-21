@@ -101,7 +101,9 @@ impl BunServeState {
 impl<'a> ServerRouteVisitor<'a> {
     pub(super) fn visit_bun_block<F: FnOnce(&mut Self)>(&mut self, walk_fn: F) {
         self.bun.push_scope(false);
+        self.const_strings.push_scope();
         walk_fn(self);
+        self.const_strings.pop_scope();
         self.bun.pop_scope();
     }
 
@@ -121,32 +123,43 @@ impl<'a> ServerRouteVisitor<'a> {
         if is_decl {
             if let Some(id) = &func.id {
                 self.bun.note_lexical_binding(id.name.as_str());
+                self.const_strings.clear_binding(id.name.as_str());
             }
         }
         self.bun.push_scope(true);
+        self.const_strings.push_scope();
         if !is_decl {
             if let Some(id) = &func.id {
                 self.bun.note_lexical_binding(id.name.as_str());
+                self.const_strings.clear_binding(id.name.as_str());
             }
         }
         self.bun.note_params(&func.params);
+        self.const_strings.clear_params(&func.params);
         walk::walk_function(self, func, flags);
+        self.const_strings.pop_scope();
         self.bun.pop_scope();
     }
 
     pub(super) fn visit_bun_arrow(&mut self, arrow: &ArrowFunctionExpression<'a>) {
         self.bun.push_scope(true);
+        self.const_strings.push_scope();
         self.bun.note_params(&arrow.params);
+        self.const_strings.clear_params(&arrow.params);
         walk::walk_arrow_function_expression(self, arrow);
+        self.const_strings.pop_scope();
         self.bun.pop_scope();
     }
 
     pub(super) fn visit_bun_catch(&mut self, clause: &CatchClause<'a>) {
         self.bun.push_scope(false);
+        self.const_strings.push_scope();
         if let Some(param) = &clause.param {
             self.bun.note_lexical_pattern(&param.pattern);
+            self.const_strings.clear_pattern(&param.pattern);
         }
         walk::walk_catch_clause(self, clause);
+        self.const_strings.pop_scope();
         self.bun.pop_scope();
     }
 
@@ -154,12 +167,14 @@ impl<'a> ServerRouteVisitor<'a> {
         if matches!(class.r#type, ClassType::ClassDeclaration) {
             if let Some(id) = &class.id {
                 self.bun.note_lexical_binding(id.name.as_str());
+                self.const_strings.clear_binding(id.name.as_str());
             }
             walk::walk_class(self, class);
         } else {
             self.visit_bun_block(|this| {
                 if let Some(id) = &class.id {
                     this.bun.note_lexical_binding(id.name.as_str());
+                    this.const_strings.clear_binding(id.name.as_str());
                 }
                 walk::walk_class(this, class);
             });

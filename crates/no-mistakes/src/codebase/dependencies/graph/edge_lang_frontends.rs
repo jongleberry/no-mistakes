@@ -43,6 +43,11 @@ fn collect_language_frontend_edges(
     if !config_is_empty(&config) {
         let facts = session.lang_frontend_facts(root, all_files, &config, sources);
         let correspondence_facts = correspondence.then(|| facts.correspondence(sources));
+        for path in facts.python.pytest.keys() {
+            let Some(file) = facts.python.files.get(path) else { continue };
+            let providers = crate::codebase::lang_frontends::pytest::providers(file, &facts.python);
+            push_file_edges(&mut edges, &file.path, &providers, EdgeKind::PythonReference, interner);
+        }
         emit_lang_edges(
             &facts.python,
             EdgeKind::PythonImport,

@@ -92,7 +92,7 @@ impl<'a, 'sql> Collector<'a, 'sql> {
     fn enter(&mut self, query: &Query) {
         let outer = self
             .bodies
-            .remove(&(query as *const Query))
+            .remove(&std::ptr::from_ref::<Query>(query))
             .or_else(|| self.scopes.last().cloned())
             .unwrap_or_default();
         let mut visible = outer.clone();
@@ -110,7 +110,8 @@ impl<'a, 'sql> Collector<'a, 'sql> {
                 };
                 let mut body = outer.clone();
                 body.extend(earlier.iter().cloned());
-                self.bodies.insert(&*cte.query as *const Query, body);
+                self.bodies
+                    .insert(std::ptr::from_ref::<Query>(&*cte.query), body);
             }
             visible.extend(names);
         }
@@ -125,7 +126,8 @@ impl Visitor for Collector<'_, '_> {
         if let Statement::Declare { stmts, .. } = statement {
             for cursor in stmts {
                 if let Some(query) = cursor.for_query.as_deref() {
-                    self.cursor_queries.insert(query as *const Query);
+                    self.cursor_queries
+                        .insert(std::ptr::from_ref::<Query>(query));
                 }
             }
         }
@@ -156,7 +158,9 @@ impl Visitor for Collector<'_, '_> {
                 probes,
             );
         }
-        let is_cursor = self.cursor_queries.remove(&(query as *const Query));
+        let is_cursor = self
+            .cursor_queries
+            .remove(&std::ptr::from_ref::<Query>(query));
         let is_limited = super::limit::is_limited_at(query, positions) && !empty;
         if is_limited || is_cursor {
             let visible = self.scopes.last().map_or(&[][..], Vec::as_slice);

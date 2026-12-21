@@ -89,7 +89,7 @@ impl Visitor for Guard<'_> {
 
     fn pre_visit_query(&mut self, query: &Query) -> ControlFlow<()> {
         let parent = self.scopes.last();
-        let address = query as *const Query;
+        let address = std::ptr::from_ref::<Query>(query);
         let mut ignored = self.discarded_queries.contains(&address)
             || parent.is_some_and(|scope| scope.ignored || scope.cte_bodies.contains(&address));
         let skip = parent.is_some_and(|scope| scope.skipped_locks.contains(&address));
@@ -124,7 +124,7 @@ impl Visitor for Guard<'_> {
                 .with
                 .iter()
                 .flat_map(|with| &with.cte_tables)
-                .map(|cte| cte.query.as_ref() as *const Query)
+                .map(|cte| std::ptr::from_ref::<Query>(cte.query.as_ref()))
                 .collect(),
             skipped_locks: super::lock_clause::skipped_subqueries(query, skip, &targets),
             wrapped_skip: match query.body.as_ref() {
@@ -161,7 +161,7 @@ impl Visitor for Guard<'_> {
                 && !self
                     .write_targets
                     .iter()
-                    .any(|targets| targets.contains(&(relation as *const TableFactor)))
+                    .any(|targets| targets.contains(&std::ptr::from_ref::<TableFactor>(relation)))
             {
                 return ControlFlow::Break(());
             }

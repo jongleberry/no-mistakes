@@ -1,5 +1,4 @@
-use super::bun_state::BunServeState;
-use super::ServerRouteVisitor;
+use super::{bun_state::BunServeState, const_strings::ConstStringScopes, ServerRouteVisitor};
 use crate::server_routes_extract::model::{Binding, FileFacts, Framework};
 use oxc_ast::ast::{Argument, BindingPattern, Expression, ModuleExportName, ObjectPropertyKind};
 use std::collections::{HashMap, HashSet};
@@ -11,7 +10,7 @@ impl<'a> ServerRouteVisitor<'a> {
             path,
             source,
             facts: FileFacts::default(),
-            const_strings: HashMap::new(),
+            const_strings: ConstStringScopes::default(),
             express_names: HashSet::new(),
             fastify_names: HashSet::new(),
             hono_names: HashSet::new(),

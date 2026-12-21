@@ -66,7 +66,7 @@ pub(super) fn glob_method(name: &str) -> Option<ResourceCallKind> {
     }
 }
 
-pub(super) fn binding_names(pattern: &BindingPattern<'_>) -> Vec<String> {
+pub(crate) fn binding_names(pattern: &BindingPattern<'_>) -> Vec<String> {
     match pattern {
         BindingPattern::BindingIdentifier(id) => vec![id.name.to_string()],
         BindingPattern::ObjectPattern(object) => object

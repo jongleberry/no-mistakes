@@ -1,0 +1,12 @@
+projects:
+  orders:
+    type: server
+    root: .
+    queues:
+      cluster: orders
+      enqueues:
+        - ScopedProducers.cs
+        - RealProducer.cs
+      workers:
+        - ScopedConsumers.cs
+        - RealConsumer.cs

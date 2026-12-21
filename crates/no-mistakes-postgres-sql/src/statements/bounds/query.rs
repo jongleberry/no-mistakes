@@ -162,7 +162,7 @@ fn requires_complete_arms(set: &SetExpr, blocking: &mut BlockingStatuses) -> boo
         SetExpr::Query(query) => requires_complete_arms(&query.body, blocking),
         _ => false,
     };
-    blocking.by_set.insert(set as *const SetExpr, complete);
+    blocking.by_set.insert(std::ptr::from_ref(set), complete);
     complete
 }
 

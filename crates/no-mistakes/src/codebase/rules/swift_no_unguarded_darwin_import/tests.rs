@@ -4,7 +4,7 @@ use super::*;
 use std::sync::Arc;
 
 fn manifest_index(root: &Path, source: &str) -> packages::PackageIndex {
-    packages::PackageIndex::from_manifests([(root.to_path_buf(), Some(Arc::from(source)))])
+    packages::PackageIndex::from_resolved([(root.to_path_buf(), Ok(Arc::from(source)))])
 }
 
 #[test]
@@ -269,7 +269,10 @@ fn package_manifest_classifier_handles_platforms_targets_excludes_and_uncertaint
         FileScope::Uncertain(_)
     ));
 
-    let unreadable = packages::PackageIndex::from_manifests([(root.to_path_buf(), None)]);
+    let unreadable = packages::PackageIndex::from_resolved([(
+        root.to_path_buf(),
+        Err("cannot read Package.swift for this Swift file"),
+    )]);
     assert!(matches!(
         unreadable.classify(&root.join("Tests/Any/A.swift")),
         FileScope::Uncertain(_)
@@ -281,10 +284,10 @@ fn package_manifest_classifier_handles_nested_packages_plugins_and_dynamic_field
     let outer = Path::new("/synthetic/repo");
     let sibling = Path::new("/synthetic/other");
     let inner = Path::new("/synthetic/repo/SubPkg");
-    let nested = packages::PackageIndex::from_manifests([
+    let nested = packages::PackageIndex::from_resolved([
         (
             outer.to_path_buf(),
-            Some(Arc::from(
+            Ok(Arc::from(
                 r#"
                 import PackageDescription
                 let helper = Helper.Package()
@@ -305,11 +308,11 @@ fn package_manifest_classifier_handles_nested_packages_plugins_and_dynamic_field
         ),
         (
             sibling.to_path_buf(),
-            Some(Arc::from(r#"let package = Package(name: "Other")"#)),
+            Ok(Arc::from(r#"let package = Package(name: "Other")"#)),
         ),
         (
             inner.to_path_buf(),
-            Some(Arc::from(
+            Ok(Arc::from(
                 r#"
                 let package = Package(
                     name: "Inner",

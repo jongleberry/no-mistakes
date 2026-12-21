@@ -307,17 +307,23 @@ test("CI cancels superseded PR runs and lets a started main run finish", () => {
 });
 
 test("only Windows native timing breaches are report-only", () => {
-  const workflow = readFileSync(join(repoRoot, ".github", "workflows", "ci.yml"), "utf8");
-  const reports = [
-    ...workflow.matchAll(
-      / {6}- name: Report real N-API test durations\n[\s\S]*?(?=\n {6}- name:)/g,
-    ),
-  ];
-  assert.equal(reports.length, 3);
-  assert.doesNotMatch(reports[0][0], /--report-only|continue-on-error/);
-  for (const report of reports.slice(1)) {
-    assert.match(report[0], /runner\.os == 'Windows' && '--report-only' \|\| ''/);
-    assert.doesNotMatch(report[0], /continue-on-error/);
+  const { jobs } = readWorkflow(join(repoRoot, ".github", "workflows", "ci.yml"));
+  const command =
+    "node .github/scripts/report-native-api-tests.mts target/native-api-tests.json target";
+  const expected = {
+    "linux-api-tests": "--native-cpu",
+    "native-api-tests-macos": "--native-cpu",
+    "native-api-tests": "${{ runner.os == 'Windows' && '--report-only' || '' }}",
+  };
+  const reports = Object.entries(jobs).flatMap(([name, job]) =>
+    (job.steps || [])
+      .filter((step) => step.name === "Report real N-API test durations")
+      .map((step) => [name, step]),
+  );
+  assert.deepEqual(reports.map(([name]) => name).sort(), Object.keys(expected).sort());
+  for (const [name, step] of reports) {
+    assert.equal(step.run, command + " " + expected[name]);
+    assert.equal(step["continue-on-error"], undefined);
   }
 });
 

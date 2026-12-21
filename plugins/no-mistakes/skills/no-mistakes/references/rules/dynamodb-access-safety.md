@@ -8,6 +8,12 @@ calls using inline input literals on local New or NewFromConfig clients.
 If a read is unanalyzable, expose the SDK constructor and input in the same
 function. Go parse failures are reported only for files mentioning the SDK path.
 
+Add `python` to `options.languages` for `boto3` low-level clients, sessions,
+paginators, and `Table` resources. Dynamic `**kwargs` calls, dynamic
+`get_paginator` operation names, and untraced receivers using DynamoDB keyword
+arguments are reported as unanalyzable. Python parse failures are reported
+only for files mentioning `boto3`.
+
 ## Setup
 
 Enable the opt-in rule with `scope: repository` or `projects:`:
@@ -28,7 +34,7 @@ reads on Global Secondary Indexes, and verifies `KeyConditionExpression` keys.
 | --- | --- | --- |
 | `schemaPath` | unset | Path to a JSON/YAML DynamoDB schema declaration (`tables.<name>.partitionKey`, `sortKey`, `gsis`, `lsis`, `ttlAttribute`, `tenantKeyAttribute`). |
 | `schema` | unset | Inline schema object matching the `schemaPath` format. |
-| `languages` | `["rust", "typescript"]` | Subset of languages to scan (`"rust"`, `"typescript"`, `"go"`, `"csharp"`, `"swift"`). |
+| `languages` | `["rust", "typescript"]` | Subset of languages to scan (`"rust"`, `"typescript"`, `"go"`, `"python"`, `"csharp"`, `"swift"`). |
 | `include` | `[]` | Restrict analysis to matching repository-relative globs. |
 | `exclude` | `[]` | Skip matching repository-relative globs. |
 | `allowScans` | `[]` | Scoped `{ file, glob, table, reason }` exceptions for deliberate admin/backfill scans. Unused entries fail under `reportUnusedAllowEntries`. |

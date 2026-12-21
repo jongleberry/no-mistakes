@@ -36,6 +36,7 @@ pub(super) fn collect(
         .collect();
     for batch in batches {
         out.held.extend(batch.held);
+        out.native_held.extend(batch.native_held);
         out.embedded.extend(batch.embedded);
         out.fragments.extend(batch.fragments);
         out.embedded_parse_failures

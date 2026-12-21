@@ -1,0 +1,136 @@
+//! Language-agnostic IR for native held PostgreSQL client analysis.
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) enum NativeLang {
+    Go,
+    CSharp,
+    Swift,
+    Python,
+}
+
+impl NativeLang {
+    pub(crate) fn label(self) -> &'static str {
+        match self {
+            Self::Go => "Go",
+            Self::CSharp => "C#",
+            Self::Swift => "Swift",
+            Self::Python => "Python",
+        }
+    }
+
+    pub(crate) fn driver_name(self) -> &'static str {
+        match self {
+            Self::Go => "pgxpool",
+            Self::CSharp => "Npgsql",
+            Self::Swift => "PostgresNIO",
+            Self::Python => "psycopg/asyncpg",
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum SiteKind {
+    HeldPoolQuery,
+    External {
+        modules: Vec<String>,
+        passes_held_pool: bool,
+    },
+    UnresolvedHelper,
+    UncertainPool,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct Site {
+    pub lang: NativeLang,
+    pub line: usize,
+    pub callee: String,
+    pub kind: SiteKind,
+}
+
+#[derive(Clone, Debug)]
+pub(crate) struct FuncIr {
+    pub name: String,
+    pub pool_params: Vec<(String, usize)>,
+    pub body: Vec<StmtIr>,
+}
+
+#[derive(Clone, Debug)]
+pub(crate) struct CallIr {
+    pub line: usize,
+    pub callee: String,
+    pub local_name: Option<String>,
+    pub external_modules: Vec<String>,
+    pub arg_names: Vec<Option<String>>,
+}
+
+#[derive(Clone, Debug)]
+pub(crate) enum StmtIr {
+    NewPool {
+        binding: String,
+    },
+    OpaquePool {
+        binding: String,
+    },
+    Copy {
+        binding: String,
+        source: String,
+    },
+    Clobber {
+        binding: String,
+    },
+    Acquire {
+        line: usize,
+        callee: String,
+        pool: String,
+        binding: Option<String>,
+        scoped_to_block: bool,
+    },
+    PoolQuery {
+        line: usize,
+        callee: String,
+        pool: String,
+    },
+    Release {
+        handle: String,
+        pool: Option<String>,
+    },
+    DeferRelease {
+        handle: String,
+        pool: Option<String>,
+    },
+    ScopedAcquire {
+        line: usize,
+        callee: String,
+        pool: String,
+        binding: Option<String>,
+        body: Vec<StmtIr>,
+    },
+    Block {
+        body: Vec<StmtIr>,
+        runs_defers: bool,
+    },
+    Call(CallIr),
+    Branch {
+        arms: Vec<Vec<StmtIr>>,
+        exhaustive: bool,
+    },
+    Loop {
+        body: Vec<StmtIr>,
+    },
+    TryFinally {
+        body: Vec<StmtIr>,
+        finally_body: Vec<StmtIr>,
+    },
+    Return,
+}
+
+pub(super) fn push_binding_fallback(target: Option<String>, is_pool: bool, out: &mut Vec<StmtIr>) {
+    if let Some(binding) = target {
+        let stmt = if is_pool {
+            StmtIr::OpaquePool { binding }
+        } else {
+            StmtIr::Clobber { binding }
+        };
+        out.push(stmt);
+    }
+}

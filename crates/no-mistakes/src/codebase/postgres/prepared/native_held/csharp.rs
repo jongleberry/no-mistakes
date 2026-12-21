@@ -1,0 +1,144 @@
+//! C# (NpgsqlDataSource) held-client extractor using tree-sitter-c-sharp.
+use super::model::FuncIr;
+use std::collections::{BTreeMap, BTreeSet};
+use tree_sitter::{Node, Parser};
+
+mod exprs;
+mod stmts;
+
+pub(super) struct CsCtx<'a> {
+    pub(super) src: &'a [u8],
+    pub(super) usings: BTreeSet<String>,
+    pub(super) var_types: BTreeMap<String, String>,
+}
+
+impl<'a> CsCtx<'a> {
+    pub(super) fn text(&self, node: Node<'a>) -> &'a str {
+        node.utf8_text(self.src).unwrap_or("")
+    }
+
+    pub(super) fn is_pool_type(&self, ty: &str) -> bool {
+        let base = ty.trim().trim_end_matches('?');
+        matches!(
+            base,
+            "NpgsqlDataSource" | "Npgsql.NpgsqlDataSource" | "DbDataSource"
+        )
+    }
+
+    pub(super) fn external_modules(&self, recv: &str) -> Vec<String> {
+        let mut out = Vec::new();
+        if let Some(ty) = self.var_types.get(recv) {
+            if !self.is_pool_type(ty) {
+                out.push(ty.clone());
+                if let Some((ns, _)) = ty.split_once('.') {
+                    out.push(ns.to_owned());
+                }
+            }
+        } else if self.usings.contains(recv)
+            || (recv.chars().next().is_some_and(char::is_uppercase)
+                && !matches!(
+                    recv,
+                    "NpgsqlDataSource" | "NpgsqlConnection" | "Task" | "Console"
+                ))
+        {
+            out.push(recv.to_owned());
+        }
+        out
+    }
+}
+
+pub(super) fn extract(source: &str) -> Result<Vec<FuncIr>, String> {
+    let mut parser = Parser::new();
+    parser
+        .set_language(&tree_sitter_c_sharp::LANGUAGE.into())
+        .map_err(|e| format!("Could not initialize C# parser: {e}"))?;
+    let tree = parser
+        .parse(source, None)
+        .ok_or_else(|| "Could not parse C# source".to_owned())?;
+    if tree.root_node().has_error() {
+        return Err("Could not parse C# source".to_owned());
+    }
+    let mut usings = BTreeSet::new();
+    let mut funcs = Vec::new();
+    collect_top(tree.root_node(), source.as_bytes(), &mut usings, &mut funcs);
+    Ok(funcs)
+}
+
+fn collect_top(root: Node<'_>, src: &[u8], usings: &mut BTreeSet<String>, funcs: &mut Vec<FuncIr>) {
+    let mut stack = vec![root];
+    let mut methods = Vec::new();
+    while let Some(node) = stack.pop() {
+        match node.kind() {
+            "using_directive" => {
+                let mut cur = node.walk();
+                for child in node.named_children(&mut cur) {
+                    if matches!(child.kind(), "identifier" | "qualified_name") {
+                        let name = child.utf8_text(src).unwrap_or("");
+                        usings.insert(name.to_owned());
+                        if let Some(last) = name.rsplit('.').next() {
+                            usings.insert(last.to_owned());
+                        }
+                    }
+                }
+            }
+            "method_declaration" => methods.push(node),
+            _ => {
+                let mut cur = node.walk();
+                for child in node.named_children(&mut cur) {
+                    stack.push(child);
+                }
+            }
+        }
+    }
+    methods.sort_by_key(|n| n.start_byte());
+    for method in methods {
+        let mut ctx = CsCtx {
+            src,
+            usings: usings.clone(),
+            var_types: BTreeMap::new(),
+        };
+        if let Some(func) = extract_method(method, &mut ctx) {
+            funcs.push(func);
+        }
+    }
+}
+
+fn extract_method(node: Node<'_>, ctx: &mut CsCtx<'_>) -> Option<FuncIr> {
+    let name = ctx.text(node.child_by_field_name("name")?).to_owned();
+    let params = node.child_by_field_name("parameters")?;
+    let body = node.child_by_field_name("body")?;
+    let mut pool_params = Vec::new();
+    let mut cur = params.walk();
+    for (idx, param) in params
+        .named_children(&mut cur)
+        .filter(|n| n.kind() == "parameter")
+        .enumerate()
+    {
+        let Some(pname) = param
+            .child_by_field_name("name")
+            .map(|n| ctx.text(n).to_owned())
+        else {
+            continue;
+        };
+        if let Some(ty) = param
+            .child_by_field_name("type")
+            .map(|t| ctx.text(t).to_owned())
+        {
+            if ctx.is_pool_type(&ty) {
+                pool_params.push((pname.clone(), idx));
+            }
+            ctx.var_types.insert(pname, ty);
+        }
+    }
+    Some(FuncIr {
+        name,
+        pool_params,
+        body: stmts::extract_block(body, ctx),
+    })
+}
+
+pub(super) fn find_child<'a>(node: Node<'a>, kind: &str) -> Option<Node<'a>> {
+    let mut cur = node.walk();
+    let found = node.named_children(&mut cur).find(|c| c.kind() == kind);
+    found
+}

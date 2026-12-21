@@ -85,6 +85,8 @@ mod cli_postgres_snapshot_generated_column_writes_legacy;
 mod cli_postgres_held_client_bun_redis;
 #[path = "cli_postgres_held_client_imported_calls.rs"]
 mod cli_postgres_held_client_imported_calls;
+#[path = "cli_postgres_held_client_native.rs"]
+mod cli_postgres_held_client_native;
 
 #[path = "cli_postgres_snapshot_sql_statement_policy_manifest.rs"]
 mod cli_postgres_snapshot_sql_statement_policy_manifest;

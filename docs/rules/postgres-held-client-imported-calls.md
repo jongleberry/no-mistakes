@@ -1,3 +1,5 @@
+<!-- cspell:ignore pgxpool Npgsql psycopg asyncpg -->
+
 # `postgres-held-client-imported-calls`
 
 ## Why and when
@@ -336,3 +338,23 @@ A pool may check out a client through `reserve()` or hold it for the duration
 of a `begin` callback. Calling an imported helper that queries that same pool
 can exhaust available connections. Passing the reserved client into the helper
 or calling it after release avoids the second checkout.
+
+## Native pools (Go, C#, Swift, Python)
+
+The rule also tracks held PostgreSQL connections in selected Go
+(`pgxpool.Pool` / `sql.DB`), C# (`NpgsqlDataSource`), Swift (`PostgresClient`
+/ `EventLoopGroupConnectionPool`), and Python (`psycopg_pool.ConnectionPool`,
+`AsyncConnectionPool`, `asyncpg.Pool`) files through a shared checkout- and
+pool-identity flow. Equal connection strings do not establish shared pool
+identity; each pool constructor creates a distinct pool. Querying the held
+connection handle stays quiet, while a second acquisition or query on the same
+pool, a same-file helper or alias that acquires from that pool, or a call to a
+configured external module while the client may still be held is reported.
+One-arm releases, wrong-pool releases, and releases through an ambiguous handle
+never clear a possible hold. Deferred cleanup (`defer conn.Release()` /
+`defer { conn.close() }`) keeps the checkout held until the enclosing function
+or closure exits, while scoped constructs (`await using`, `withConnection`,
+`with pool.connection()`, `try`/`finally`) clear the hold on exit. Unreadable
+or unparseable files, unresolved imported helpers passed a held pool, and
+uncertain pool identities are reported through the rule's `unanalyzable`
+policy.

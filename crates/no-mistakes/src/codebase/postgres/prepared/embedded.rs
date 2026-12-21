@@ -27,7 +27,8 @@ pub(super) fn collect(
     for path in files {
         let typescript = crate::codebase::dependencies::extract::is_indexable(path);
         let extension = path.extension().and_then(|extension| extension.to_str());
-        if !typescript && !matches!(extension, Some("rs" | "py")) {
+        let native_held_lang = extension.and_then(super::native_held::lang_for_extension);
+        if !typescript && !matches!(extension, Some("rs" | "py")) && native_held_lang.is_none() {
             continue;
         }
         let source = std::cell::LazyCell::new(|| sources.read_source_path(path));
@@ -39,6 +40,17 @@ pub(super) fn collect(
                 .any(|scan| scan.includes(path))
         {
             prepare_held(path, source.as_deref(), &rust, out);
+        } else if let Some(lang) = native_held_lang {
+            if plan
+                .postgres_held_scans
+                .iter()
+                .any(|scan| scan.includes(path))
+            {
+                prepare_native_held(path, lang, source.as_deref(), out);
+            }
+        }
+        if !typescript && !matches!(extension, Some("rs" | "py")) {
+            continue;
         }
         let non_ts_calls = NonTsCallCache::new();
         let rel = crate::codebase::ts_source::relative_slash_path(root, path);
@@ -165,4 +177,16 @@ fn prepare_held(
                 .map_err(|error| format!("Could not parse Rust source: {error}"))
         });
     out.held.insert(path.to_owned(), sites);
+}
+
+fn prepare_native_held(
+    path: &Path,
+    lang: super::native_held::NativeLang,
+    source: Result<&str, &Arc<std::io::Error>>,
+    out: &mut PreparedPostgresFacts,
+) {
+    let sites = source
+        .map_err(|error| format!("Could not read {} source: {error}", lang.label()))
+        .and_then(|text| super::native_held::collect_source(lang, text));
+    out.native_held.insert(path.to_owned(), sites);
 }

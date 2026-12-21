@@ -454,3 +454,18 @@ These optional lists extend the defaults. Constructor names apply to pool
 modules. A global pool uses a static root and property. Await the checkout
 and call `release()` on the client. A transaction method holds its receiver
 inside its last inline callback. Raw methods count as pool queries.
+
+## Native pools (Go, C#, Swift, Python)
+
+Include `.go`, `.cs`, `.swift`, or `.py` files in the rule scope and list
+external packages or modules under `externalModules`. Supported pools are
+Go `pgxpool.Pool` / `sql.DB` (`Acquire`/`Release`, `defer`), C#
+`NpgsqlDataSource` (`OpenConnectionAsync`, `using`/`await using`,
+`DisposeAsync`, `try`/`finally`), Swift `PostgresClient` (`withConnection`,
+`withTransaction`, `leaseConnection`/`close`, `defer`), and Python
+`psycopg_pool.ConnectionPool` / `AsyncConnectionPool` / `asyncpg.Pool`
+(`with`/`async with`, `getconn`/`putconn`, `acquire`/`release`,
+`try`/`finally`). Equal connection strings are treated as distinct pools.
+Ambiguous handles, wrong-pool releases, and one-arm releases do not clear a
+hold. Unparseable files, unresolved imported helpers passed a held pool, and
+uncertain pool origins follow the configured `unanalyzable` policy.

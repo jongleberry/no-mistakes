@@ -11,6 +11,7 @@ use std::{
 mod batches;
 mod embedded;
 pub(crate) mod held;
+pub(crate) mod native_held;
 use no_mistakes_postgres_engine::explain_write_rollback;
 mod sql;
 pub(crate) use explain_write_rollback::ExplainWriteRollbackFile;
@@ -24,6 +25,7 @@ pub(crate) struct PreparedPostgresFacts {
     pub(crate) explain_write_rollback: BTreeMap<PathBuf, Entry<ExplainWriteRollbackFile>>,
     pub(crate) ratchet_native_files: BTreeMap<PathBuf, super::ratchet::native::RatchetNativeFile>,
     pub(crate) held: BTreeMap<PathBuf, Result<Vec<held::Site>, String>>,
+    pub(crate) native_held: BTreeMap<PathBuf, Result<Vec<native_held::Site>, String>>,
     pub schema: BTreeMap<PathBuf, Entry<SqlSchemaFileFacts>>,
     pub statements: BTreeMap<PathBuf, Entry<Vec<SqlStatementFileFacts>>>,
     pub embedded: BTreeMap<(PathBuf, EmbeddedSqlOptions), Entry<Vec<SqlStatementFileFacts>>>,

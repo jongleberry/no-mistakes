@@ -1,0 +1,51 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "reasons": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/dynamic.rs",
+          "line": 2,
+          "message": "src/dynamic.rs:2: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "::sqlx::query(&format!(\"SELECT id FROM {table} WHERE id = $1 FOR UPDATE\"))",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/ledger.rs",
+          "line": 12,
+          "message": "src/ledger.rs:12: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "::sqlx::query(\"SELECT id FROM ledgers WHERE id = $1 FOR UPDATE\")",
+          "target": "for-update"
+        },
+        {
+          "file": "src/ledger.rs",
+          "line": 15,
+          "message": "src/ledger.rs:15: PostgreSQL helper lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "lock_ledger_row(db).await?;",
+          "target": "helper"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-reason"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

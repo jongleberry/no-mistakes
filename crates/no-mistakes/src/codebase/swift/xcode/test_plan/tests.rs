@@ -1,9 +1,17 @@
 use super::super::tests::{fixture_root, plan_args};
+use super::parse_test_plan;
 use crate::swift_api;
 
 #[test]
 fn plan_with_only_disabled_targets_excludes_unlisted_test_targets() {
     let root = fixture_root("swift-xcode-disabled-only-plan");
+    let mut diags = Vec::new();
+    let parsed = parse_test_plan(&root.join("ios/DisabledOnly.xctestplan"), None, &mut diags)
+        .expect("parse disabled-only test plan");
+    assert!(diags.is_empty(), "{diags:?}");
+    assert_eq!(parsed.targets.len(), 1);
+    assert!(!parsed.targets[0].enabled);
+
     let report = swift_api::analyze_project(&root, None).expect("analyze disabled-only plan");
     assert!(report.warnings().is_empty(), "{:?}", report.warnings());
     let targets = report.test_targets("ios/Sources/Router.swift");
@@ -24,6 +32,18 @@ fn plan_with_only_disabled_targets_excludes_unlisted_test_targets() {
 #[test]
 fn empty_test_plan_target_name_emits_diagnostic_and_warning() {
     let root = fixture_root("swift-xcode-empty-plan-target");
+    let mut diags = Vec::new();
+    let parsed = parse_test_plan(&root.join("ios/BlankEntry.xctestplan"), None, &mut diags)
+        .expect("parse empty-target test plan");
+    assert_eq!(parsed.targets.len(), 1);
+    assert_eq!(parsed.targets[0].name, "AppTests");
+    assert!(
+        diags
+            .iter()
+            .any(|diag| diag.message.contains("empty target name")),
+        "expected empty target name diagnostic: {diags:?}"
+    );
+
     let report = swift_api::analyze_project(&root, None).expect("analyze empty-target plan");
     assert!(
         report.warnings().iter().any(|w| {

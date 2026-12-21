@@ -199,3 +199,60 @@ fn fixture(scenario: &str, name: &str, extension: &str) -> Vec<u8> {
         "test-cases/keyed-diff/{scenario}/fixture/{name}.{extension}"
     ))
 }
+
+#[test]
+fn nesting_boundaries() {
+    let mut outcomes = BTreeMap::new();
+    for (folder, prefix, format, extension) in [
+        ("stringsdict", "", KeyFormat::Stringsdict, "stringsdict"),
+        ("yarn", "", KeyFormat::Yarn, "lock"),
+        ("yarn", "classic-", KeyFormat::Yarn, "lock"),
+        ("bun", "", KeyFormat::Bun, "lock"),
+    ] {
+        let options = KeyOptions {
+            format,
+            array: None,
+            id_field: None,
+        };
+        for case in ["limit", "deep"] {
+            let name = format!("{prefix}{case}");
+            let input = fixture(folder, &name, extension);
+            let outcome = diff(&options, None, Some(&input))
+                .map(|changes| changes.added.join(","))
+                .unwrap_or_else(|error| format!("{error:#}"));
+            outcomes.insert(format!("{folder}/{name}"), outcome);
+        }
+    }
+    insta::assert_snapshot!(serde_json::to_string_pretty(&outcomes).unwrap());
+}
+
+#[test]
+fn best_effort_preserves_packages_with_excessive_nesting() {
+    use crate::lockfile::{bun, yarn, ResolutionKind};
+
+    for (case, expected) in [
+        ("limit", ResolutionKind::Registry),
+        ("deep", ResolutionKind::Other),
+    ] {
+        let read = |folder, name: &str| String::from_utf8(fixture(folder, name, "lock")).unwrap();
+        for packages in [
+            bun::parse(&read("bun", case)),
+            yarn::parse(&read("yarn", case)),
+            yarn::parse(&read("yarn", &format!("classic-{case}"))),
+        ] {
+            assert_eq!(packages.len(), 1);
+            assert_eq!(packages[0].kind, expected);
+        }
+    }
+}
+
+#[test]
+fn classic_virtual_depth_does_not_affect_a_bare_tarball() {
+    use crate::lockfile::{yarn, ResolutionKind};
+
+    let source = String::from_utf8(fixture("yarn", "classic-protocols", "lock")).unwrap();
+    let packages = yarn::parse(&source);
+    assert_eq!(packages[0].kind, ResolutionKind::Tarball);
+    assert_eq!(packages[1].kind, ResolutionKind::Other);
+    assert!(yarn::parse_checked(&source).is_err());
+}

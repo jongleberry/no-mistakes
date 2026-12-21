@@ -5,7 +5,10 @@
 This opt-in check verifies that required JavaScript and TypeScript lint rules
 are configured at error for every selected file and have no local suppression.
 ESLint proof recognizes ESLint directives. Oxlint proof recognizes both ESLint
-and Oxlint directives.
+and Oxlint directives. Legacy ESLint uses ESLint comments. Biome checks
+explicit rule levels and matching lint suppressions. For example, a Biome
+override that lowers `suspicious/noVar` to a warning fails the check for
+matching files. A string quoting a suppression leaves enforcement intact.
 Use it when an analyzer depends on a language feature being banned by lint.
 
 ## What it requires

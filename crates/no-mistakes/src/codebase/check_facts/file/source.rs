@@ -21,7 +21,7 @@ fn collect_file_facts_from_source(
         });
     }
     if !crate::codebase::dependencies::extract::is_indexable(path)
-        && plan.has_lint_suppression_path(path)
+        && (plan.has_lint_suppression_path(path) || plan.has_native_boundary_path(path))
     {
         let stored_source = should_store_source(plan, path).then(|| Arc::clone(&source));
         return Some(plan.collect_non_ts_lint_suppression_facts(path, source, stored_source));

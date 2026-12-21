@@ -43,10 +43,20 @@ fn ts_fact_context_from_options(
     context
 }
 
+fn has_native_http_routes(options: &GraphConfigOptions) -> bool {
+    !options.rust_packages.is_empty()
+        || !options.dotnet_projects.is_empty()
+        || (!options.swift_packages.is_empty() && options.project_route_globset.is_some())
+}
+
 fn route_ref_facts_configured(options: &GraphConfigOptions) -> bool {
     route_backend_facts_configured(options)
         || !options.route.frontend_root.is_empty()
         || options.project_route_globset.is_some()
+        || (has_native_http_routes(options)
+            && (!options.route.backend_prefixes.is_empty()
+                || !options.route.backend_exact_paths.is_empty()
+                || !options.route.scan_patterns.is_empty()))
 }
 
 fn route_backend_facts_configured(options: &GraphConfigOptions) -> bool {
@@ -62,7 +72,10 @@ fn http_facts_configured(options: &GraphConfigOptions) -> bool {
     let has_prefixes = !resolved_backend_prefixes(options).is_empty();
     let has_valid_glob = pattern.as_deref().and_then(compile_graph_glob).is_some();
     let has_next_route_handlers = !options.route.frontend_root.is_empty();
-    has_prefixes && ((has_register_object && has_valid_glob) || has_next_route_handlers)
+    has_prefixes
+        && ((has_register_object && has_valid_glob)
+            || has_next_route_handlers
+            || has_native_http_routes(options))
 }
 
 fn project_http_calls_configured(plan: GraphBuildPlan, options: &GraphConfigOptions) -> bool {

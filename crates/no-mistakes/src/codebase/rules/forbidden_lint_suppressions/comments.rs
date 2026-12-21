@@ -20,6 +20,17 @@ pub(crate) fn collect_opaque(
 
 pub(crate) fn collect(program: &Program<'_>, source: &str) -> Vec<Suppression> {
     let lines = line_starts(source);
+    let first_code = program
+        .directives
+        .first()
+        .map(|d| d.span.start)
+        .or_else(|| {
+            program
+                .body
+                .first()
+                .map(|s| oxc_span::GetSpan::span(s).start)
+        })
+        .unwrap_or(u32::MAX);
     program
         .comments
         .iter()
@@ -27,6 +38,34 @@ pub(crate) fn collect(program: &Program<'_>, source: &str) -> Vec<Suppression> {
             let span = comment.content_span();
             let raw = source.get(span.start as usize..span.end as usize)?;
             let text = raw.trim_start_matches(syntax::directive_whitespace);
+            // Keep one configured directive for all Biome scopes.
+            if let Some(header) = [
+                "biome-ignore",
+                "biome-ignore-all",
+                "biome-ignore-start",
+                "biome-ignore-end",
+            ]
+            .into_iter()
+            .find(|name| syntax::header(text, name))
+            {
+                let (categories, _) = text[header.len()..].split_once(':')?;
+                let rules: Vec<_> = categories
+                    .split_whitespace()
+                    .filter(|id| *id == "lint" || id.starts_with("lint/"))
+                    .map(str::to_owned)
+                    .collect();
+                if rules.is_empty() {
+                    return None;
+                }
+                return Some(Suppression {
+                    directive: "biome-ignore".into(),
+                    rules,
+                    oxlint_rules: Vec::new(),
+                    line: lines.partition_point(|start| {
+                        *start <= span.start as usize + raw.len() - text.len()
+                    }),
+                });
+            }
             // Leading prose and JSDoc stars are not lint directive headers.
             let inline = ["eslint", "oxlint"]
                 .iter()
@@ -64,9 +103,27 @@ pub(crate) fn collect(program: &Program<'_>, source: &str) -> Vec<Suppression> {
                     return None;
                 }
                 let text = syntax::typescript_text(raw, comment.is_block());
-                let directive = ["@ts-ignore", "@ts-expect-error"]
-                    .into_iter()
-                    .find(|name| text.starts_with(name))?;
+                let directive = if !comment.is_block()
+                    && span.start < first_code
+                    && text
+                        .get(.."@ts-nocheck".len())
+                        .is_some_and(|s| s.eq_ignore_ascii_case("@ts-nocheck"))
+                    && text["@ts-nocheck".len()..]
+                        .chars()
+                        .next()
+                        .is_none_or(|c| c.is_whitespace() || c == ':')
+                {
+                    return Some(Suppression {
+                        directive: "@ts-nocheck".into(),
+                        rules: vec![],
+                        oxlint_rules: vec![],
+                        line: lines.partition_point(|start| *start <= span.start as usize),
+                    });
+                } else {
+                    ["@ts-ignore", "@ts-expect-error"]
+                        .into_iter()
+                        .find(|name| text.starts_with(name))?
+                };
                 (directive, text)
             };
             let at = span.start as usize + raw.len() - text.len();

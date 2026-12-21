@@ -11,14 +11,21 @@ pub(crate) fn extract_http_route_facts(source: &str) -> Vec<NativeRouteFact> {
     let Some(tree) = parse_csharp(source) else {
         return Vec::new();
     };
-    let mut routes = minimal::extract(&tree, source);
-    routes.extend(attributes::extract(&tree, source));
+    extract_http_route_facts_from_tree(&tree, source)
+}
+
+pub(crate) fn extract_http_route_facts_from_tree(
+    tree: &Tree,
+    source: &str,
+) -> Vec<NativeRouteFact> {
+    let mut routes = minimal::extract(tree, source);
+    routes.extend(attributes::extract(tree, source));
     routes.sort();
     routes.dedup();
     routes
 }
 
-pub(super) fn parse_csharp(source: &str) -> Option<Tree> {
+pub(crate) fn parse_csharp(source: &str) -> Option<Tree> {
     let mut parser = Parser::new();
     parser
         .set_language(&tree_sitter_c_sharp::LANGUAGE.into())

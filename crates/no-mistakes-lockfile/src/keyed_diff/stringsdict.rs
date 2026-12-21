@@ -3,6 +3,8 @@ use anyhow::{ensure, Context, Result};
 use roxmltree::{Document, Node, ParsingOptions};
 use std::collections::BTreeMap;
 
+const MAX_CONTAINERS: usize = 16;
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) enum PlistValue {
     Dict(BTreeMap<String, PlistValue>),
@@ -32,7 +34,7 @@ pub(super) fn entries(source: &str) -> Result<BTreeMap<String, PlistValue>> {
         children.len() == 1 && children[0].has_tag_name("dict"),
         "expected a single top-level dict in stringsdict"
     );
-    let dict = parse_dict(children[0])?;
+    let dict = parse_dict(children[0], 1)?;
     for (key, value) in &dict {
         ensure!(
             matches!(value, PlistValue::Dict(_)),
@@ -42,7 +44,7 @@ pub(super) fn entries(source: &str) -> Result<BTreeMap<String, PlistValue>> {
     Ok(dict)
 }
 
-fn parse_dict(node: Node<'_, '_>) -> Result<BTreeMap<String, PlistValue>> {
+fn parse_dict(node: Node<'_, '_>, depth: usize) -> Result<BTreeMap<String, PlistValue>> {
     let children = element_children(node, "dict")?;
     ensure!(
         children.len().is_multiple_of(2),
@@ -56,18 +58,24 @@ fn parse_dict(node: Node<'_, '_>) -> Result<BTreeMap<String, PlistValue>> {
             "expected key element in stringsdict dict"
         );
         let key = text_only(key_node, "key")?;
-        let value = parse_value(val_node)?;
+        let value = parse_value(val_node, depth)?;
         insert_unique(&mut map, key, value)?;
     }
     Ok(map)
 }
 
-fn parse_value(node: Node<'_, '_>) -> Result<PlistValue> {
+fn parse_value(node: Node<'_, '_>, depth: usize) -> Result<PlistValue> {
+    if matches!(node.tag_name().name(), "dict" | "array") {
+        ensure!(
+            depth < MAX_CONTAINERS,
+            "stringsdict exceeds {MAX_CONTAINERS} nested containers"
+        );
+    }
     match node.tag_name().name() {
-        "dict" => parse_dict(node).map(PlistValue::Dict),
+        "dict" => parse_dict(node, depth + 1).map(PlistValue::Dict),
         "array" => element_children(node, "array")?
             .into_iter()
-            .map(parse_value)
+            .map(|child| parse_value(child, depth + 1))
             .collect::<Result<Vec<_>>>()
             .map(PlistValue::Array),
         "string" => text_only(node, "string").map(PlistValue::String),

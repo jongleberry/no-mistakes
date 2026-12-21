@@ -12,7 +12,7 @@ A call is eligible when it is `fetch(literal)` or `<receiver>.<verb>(literal)` f
 
 When `backendPrefixes` is non-empty, those prefixes replace `route-consistency`'s `backendPrefixes` for this match. When it is empty, the `route-consistency` list is used. If the resolved list is empty, no HTTP calls are extracted.
 
-An eligible call still needs a matching route definition from [`http-route-static-paths`](http-route-static-paths.md), from `route-consistency` when those HTTP route fields are empty, or from a Next `route.*` file under `route-consistency`'s `frontendRoot`. No definition means no `http` edge.
+An eligible call still needs a matching route definition from [`http-route-static-paths`](http-route-static-paths.md), from `route-consistency` when those HTTP route fields are empty, from a Next `route.*` file under `route-consistency`'s `frontendRoot`, or from configured Rust (`tests.rust.packages`), C# (`tests.dotnet.projects`), or opt-in Swift (`tests.swift.packages` with `projects.*.routes`) route definitions. No definition means no `http` edge.
 
 ## Valid example
 

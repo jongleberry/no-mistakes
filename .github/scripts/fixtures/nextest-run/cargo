@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
 echo "sample stdout"
 echo "sample stderr" >&2
-sleep 0.3
+read -r _ < "${NEXTEST_SAMPLE_FIFO:?sample FIFO path missing}"
 exit 7

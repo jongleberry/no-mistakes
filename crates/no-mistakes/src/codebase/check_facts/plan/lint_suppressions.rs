@@ -63,19 +63,19 @@ impl CheckFactPlan {
                 None,
             )
         };
-        let parse_error = lint_error.or(boundary_error);
         let ts_source = (self.graph.source || stored_source.is_some()).then_some(source);
         CheckFileFacts {
             ts: Arc::new(TsFileFacts {
-                parse_error: parse_error.clone(),
+                parse_error: lint_error.clone(),
                 source: ts_source,
                 ..TsFileFacts::default()
             }),
             source: stored_source,
             lint_suppressions,
-            parse_error,
+            parse_error: lint_error,
             parsed: true,
             server_route_client_boundary,
+            server_route_client_boundary_error: boundary_error,
             ..CheckFileFacts::default()
         }
     }

@@ -33,6 +33,7 @@ pub async fn send_dynamic(url: &str) {
 #[test]
 fn rust_unrelated_client_without_reqwest_import_is_ignored() {
     let source = r#"
+use reqwest::Client as HttpClient;
 pub struct Client;
 impl Client {
     pub fn new() -> Self { Self }

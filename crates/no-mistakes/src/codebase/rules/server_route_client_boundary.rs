@@ -68,13 +68,15 @@ pub(crate) fn diagnostics_with_facts_for_aggregate_and_session(
         let Some(boundary) = file.server_route_client_boundary.as_ref() else {
             bail!("{} requires boundary facts for {}", RULE_ID, path.display());
         };
+        let parse_error = if is_native {
+            file.server_route_client_boundary_error.as_deref()
+        } else {
+            file.parse_error.as_deref()
+        };
         facts.push(BorrowedFactItem::new(
             path.as_path(),
             boundary,
-            file.ts
-                .operational_error
-                .as_deref()
-                .or(file.parse_error.as_deref()),
+            file.ts.operational_error.as_deref().or(parse_error),
         ));
     }
     check_items(

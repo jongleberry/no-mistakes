@@ -29,8 +29,12 @@ pub(super) fn scan_use_tree(
             mark_use_root(prefix, None, imports_reqwest_client, imports_server_router);
         }
         UseTree::Rename(rename) => {
-            let ident = (rename.ident == rename.rename).then(|| rename.ident.to_string());
-            mark_use_root(prefix, ident.as_deref(), imports_reqwest_client, imports_server_router);
+            let leaf = if rename.ident == rename.rename {
+                rename.ident.to_string()
+            } else {
+                String::new()
+            };
+            mark_use_root(prefix, Some(&leaf), imports_reqwest_client, imports_server_router);
         }
     }
 }

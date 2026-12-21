@@ -75,7 +75,7 @@ fn key(call: &ExprCall) -> Option<&'static str> {
 pub(super) fn outside(body: &[Stmt]) -> Option<Proof> {
     if let Stmt::Return(r) = body.first()? {
         return Some(Proof(
-            r.value.as_deref()?.as_call_expr()?.start().to_u32(),
+            returned_call(r.value.as_deref()?)?.start().to_u32(),
             Path::Return,
         ));
     }
@@ -156,4 +156,20 @@ pub(super) fn inside(
         _ => return None,
     };
     proof(Path::Subset { bounded, delay })
+}
+
+fn returned_call(expr: &Expr) -> Option<&ExprCall> {
+    let (receiver, k) = match expr {
+        Expr::Subscript(sub) => (sub.value.as_ref(), sub.slice.as_ref()),
+        Expr::Call(c) => {
+            let attr = c.func.as_attribute_expr()?;
+            if attr.attr.as_str() != "get" {
+                return Some(c);
+            }
+            (attr.value.as_ref(), c.arguments.args.first()?)
+        }
+        _ => return None,
+    };
+    let call = receiver.as_call_expr()?;
+    (str_literal(k)?.as_str() == key(call)?).then_some(call)
 }

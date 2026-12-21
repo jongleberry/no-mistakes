@@ -44,10 +44,12 @@ fn size(op: &mut DynamoOperationFact, n: Node<'_>, s: &str) -> Option<usize> {
         .sum()
 }
 
-fn attributes(n: Node<'_>, s: &str) -> Option<BTreeMap<String, String>> {
-    entries(n, s)?
+fn attributes(n: Node<'_>, s: &str) -> Option<(BTreeMap<String, String>, bool)> {
+    let fields = entries(n, s)?;
+    let count = fields.len();
+    let map: BTreeMap<_, _> = fields
         .into_iter()
-        .map(|(k, v)| {
+        .filter_map(|(k, v)| {
             let ty = v.named_child(0)?.child_by_field_name("type")?;
             if !text(ty, s).ends_with(".AttributeValueMemberS") {
                 return None;
@@ -57,7 +59,9 @@ fn attributes(n: Node<'_>, s: &str) -> Option<BTreeMap<String, String>> {
                 literal(get(body(v)?, "Value", s)?, s)?.to_owned(),
             ))
         })
-        .collect()
+        .collect();
+    let complete = map.len() == count && count > 0;
+    Some((map, complete))
 }
 
 fn target(n: Node<'_>, s: &str, aws: Option<&str>) -> Option<DynamoTransactionTarget> {
@@ -66,17 +70,18 @@ fn target(n: Node<'_>, s: &str, aws: Option<&str>) -> Option<DynamoTransactionTa
     let mut item = DynamoOperationFact::default();
     super::apply(&mut item, "TableName", get(fields, "TableName", s)?, s, aws);
     let is_item = action == "Put";
-    let attrs = get(fields, if is_item { "Item" } else { "Key" }, s).and_then(|v| attributes(v, s));
+    let (attrs, complete) = get(fields, if is_item { "Item" } else { "Key" }, s)
+        .and_then(|v| attributes(v, s))
+        .unwrap_or_default();
     Some(DynamoTransactionTarget {
         table: item.table,
-        key_fingerprint: attrs
-            .as_ref()
-            .filter(|a| !a.is_empty())
-            .and_then(|a| serde_json::to_string(a).ok())
+        key_fingerprint: complete
+            .then(|| serde_json::to_string(&attrs).ok())
+            .flatten()
             .map(StaticValue::Known)
             .unwrap_or_default(),
         line: n.start_position().row + 1,
-        attributes: attrs.unwrap_or_default(),
+        attributes: attrs,
         is_item,
     })
 }
@@ -103,7 +108,7 @@ pub(super) fn apply(
             if let Some(fields) = entries(v, s) {
                 op.written_attributes =
                     StaticValue::Known(fields.into_iter().map(|p| p.0.to_owned()).collect());
-                op.written_string_attributes = attributes(v, s).unwrap_or_default();
+                op.written_string_attributes = attributes(v, s).unwrap_or_default().0;
             }
         }
     }

@@ -1,5 +1,5 @@
 use super::{
-    arg, batch, selector, stable,
+    arg, batch, children, selector, stable,
     syntax::{call, statements},
     text, DynamoOperationFact, Node,
 };
@@ -20,7 +20,7 @@ pub(super) fn apply(
         std::iter::successors(c.parent(), |n| n.parent()).take_while(|n| *n != function);
     let Some(loop_node) = ancestors.clone().find(|n| n.kind() == "for_statement") else {
         let returned = ancestors.take(2).any(|n| n.kind() == "return_statement");
-        if returned {
+        if returned || forwarded(c, s, key) == Some(true) {
             Path::Return
         } else {
             Path::Discard
@@ -28,6 +28,10 @@ pub(super) fn apply(
         .apply(op);
         return;
     };
+    if children(loop_node).any(|child| child.kind() == "range_clause") {
+        Path::Discard.apply(op);
+        return;
+    }
     let time = packages
         .iter()
         .find(|(id, path)| *path == "time" && stable(function, s, id, None))
@@ -141,4 +145,24 @@ fn prove(
         bounded: bounded(n, s),
         delay,
     })
+}
+
+fn forwarded(c: Node<'_>, s: &str, key: &str) -> Option<bool> {
+    let stmt = c.parent()?.parent()?;
+    if call(stmt) != Some(c) {
+        return None;
+    }
+    let lhs = stmt.child_by_field_name("left")?;
+    let out = text(lhs.named_child(0)?, s);
+    if out == "_" {
+        return None;
+    }
+    let next = stmt.next_named_sibling()?;
+    if next.kind() != "return_statement" {
+        return None;
+    }
+    Some(
+        children(next.named_child(0)?)
+            .any(|v| text(v, s) == out || compact(v, s) == format!("{out}.{key}")),
+    )
 }

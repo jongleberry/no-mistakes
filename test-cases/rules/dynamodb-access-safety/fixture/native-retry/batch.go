@@ -53,7 +53,7 @@ func write(ctx context.Context, cfg aws.Config) {
         {Delete: &types.Delete{TableName: aws.String("samples"), Key: map[string]types.AttributeValue{"id": &types.AttributeValueMemberS{Value: "alpha"}}}},
         {Delete: &types.Delete{TableName: aws.String("samples"), Key: map[string]types.AttributeValue{"id": &types.AttributeValueMemberS{Value: "alpha"}}}},
     }})
-    client.PutItem(ctx, &db.PutItemInput{TableName: aws.String("samples"), Item: map[string]types.AttributeValue{"id": &types.AttributeValueMemberS{Value: "beta"}}})
+    client.PutItem(ctx, &db.PutItemInput{TableName: aws.String("samples"), Item: map[string]types.AttributeValue{"id": &types.AttributeValueMemberS{Value: "beta"}, "expires": &types.AttributeValueMemberN{Value: "42"}}})
     client.BatchWriteItem(ctx, &db.BatchWriteItemInput{RequestItems: map[string][]types.WriteRequest{"samples": {{}, {}}}})
     client.BatchGetItem(ctx, &db.BatchGetItemInput{RequestItems: map[string]types.KeysAndAttributes{"samples": {Keys: []map[string]types.AttributeValue{{}}}}})
 }
@@ -61,4 +61,13 @@ func write(ctx context.Context, cfg aws.Config) {
 func forward(ctx context.Context, cfg aws.Config, pending map[string][]types.WriteRequest) (*db.BatchWriteItemOutput, error) {
     client := db.NewFromConfig(cfg)
     return client.BatchWriteItem(ctx, &db.BatchWriteItemInput{RequestItems: pending})
+}
+
+func split(ctx context.Context, cfg aws.Config, groups []map[string][]types.WriteRequest) (*db.BatchWriteItemOutput, error) {
+    client := db.NewFromConfig(cfg)
+    for _, group := range groups {
+        _, _ = client.BatchWriteItem(ctx, &db.BatchWriteItemInput{RequestItems: group})
+    }
+    out, err := client.BatchWriteItem(ctx, &db.BatchWriteItemInput{RequestItems: groups[0]})
+    return out, err
 }

@@ -45,3 +45,9 @@ def changed(pending, original):
         result = client.batch_get_item(RequestItems=pending)
         pending = result["UnprocessedItems"]
         time.sleep(1)
+
+def pass_keys(pending):
+    return client.batch_get_item(RequestItems=pending)["UnprocessedKeys"]
+
+def pass_writes(pending):
+    return client.batch_write_item(RequestItems=pending).get("UnprocessedItems", {})

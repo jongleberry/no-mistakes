@@ -84,6 +84,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "discarded-unprocessed-items"
         },
         {
+          "file": "batch.go",
+          "line": 69,
+          "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "_, _ = client.BatchWriteItem(ctx, &db.BatchWriteItemInput{RequestItems: group})",
+          "target": "discarded-unprocessed-items"
+        },
+        {
           "file": "batch.py",
           "line": 16,
           "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",

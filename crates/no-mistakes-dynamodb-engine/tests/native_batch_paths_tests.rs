@@ -39,11 +39,15 @@ fn native_batch_paths() {
             assert_eq!(ops[11].batch_size.known(), Some(&2));
             assert_eq!(ops[12].batch_size.known(), Some(&1));
             assert_eq!(ops[13].unprocessed, Batch::ReturnedToCaller);
+            assert_eq!(ops[14].unprocessed, Batch::Discarded);
+            assert_eq!(ops[15].unprocessed, Batch::ReturnedToCaller);
         } else {
             assert_eq!(ops[5].retry, Retry::BoundedImmediate);
             assert_eq!(ops[6].unprocessed, Batch::ReturnedToCaller);
             assert_eq!(ops[7].retry, Retry::Unknown);
             assert_eq!(ops[8].retry, Retry::Unknown);
+            assert_eq!(ops[9].unprocessed, Batch::ReturnedToCaller);
+            assert_eq!(ops[10].unprocessed, Batch::ReturnedToCaller);
         }
     }
 }

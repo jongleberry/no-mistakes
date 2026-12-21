@@ -69,3 +69,48 @@ fn csharp_and_swift_kafka_shapes_and_negatives() {
         assert_eq!(consumer_topics, consumed, "{file}");
     }
 }
+
+#[test]
+fn csharp_kafka_receiver_types_are_scoped_per_block_method_and_class() {
+    let (produced, consumed) = topics("kafka-languages/regressions", "csharp/scoped_receivers.cs");
+    assert_eq!(
+        produced,
+        vec![
+            "cs.scope.method_kafka_pub",
+            "cs.scope.method_kafka_sync",
+            "cs.scope.property_producer",
+        ]
+    );
+    assert_eq!(
+        consumed,
+        vec![
+            "cs.scope.bang_kafka",
+            "cs.scope.block1_kafka",
+            "cs.scope.call_expr_kafka",
+            "cs.scope.dynamic_receiver",
+            "cs.scope.foreach_tuple_shadows_bus",
+            "cs.scope.inherited_ident",
+            "cs.scope.inherited_this",
+            "cs.scope.kafka_param_over_bus_field",
+            "cs.scope.lambda_untyped_multi",
+            "cs.scope.lambda_untyped_single",
+            "cs.scope.later_field_kafka",
+            "cs.scope.method_kafka_sub",
+            "cs.scope.nullable_object",
+            "cs.scope.other_member_kafka",
+            "cs.scope.outer_after_local",
+            "cs.scope.paren_kafka",
+            "cs.scope.primary_ctor_kafka",
+            "cs.scope.switch_expr_kafka",
+            "cs.scope.switch_stmt_kafka",
+            "cs.scope.this_kafka_field",
+            "cs.scope.try_kafka",
+            "cs.scope.var_unknown_shadows_bus",
+        ]
+    );
+
+    let (top_produced, top_consumed) =
+        topics("kafka-languages/regressions", "csharp/scoped_top_level.cs");
+    assert!(top_produced.is_empty());
+    assert_eq!(top_consumed, vec!["cs.toplevel.kafka"]);
+}

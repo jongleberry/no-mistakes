@@ -225,7 +225,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/orders.ts",
           "import": "cache.get",
-          "line": 10,
+          "line": 31,
           "message": "This awaited call runs while a pooled client is checked out. Move it outside the transaction or release the client first.",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "await cache.get(key);",
@@ -233,11 +233,38 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/orders.ts",
+          "import": "constructedCache.get",
+          "line": 34,
+          "message": "This awaited call runs while a pooled client is checked out. Move it outside the transaction or release the client first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await constructedCache.get(key);",
+          "target": "external-call"
+        },
+        {
+          "file": "src/orders.ts",
           "import": "courier.send",
-          "line": 12,
+          "line": 39,
           "message": "This awaited call runs while a pooled client is checked out. Move it outside the transaction or release the client first.",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "await courier.send(key);",
+          "target": "external-call"
+        },
+        {
+          "file": "src/orders.ts",
+          "import": "importedCache.get",
+          "line": 32,
+          "message": "This awaited call runs while a pooled client is checked out. Move it outside the transaction or release the client first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await importedCache.get(key);",
+          "target": "external-call"
+        },
+        {
+          "file": "src/orders.ts",
+          "import": "nsCache.get",
+          "line": 33,
+          "message": "This awaited call runs while a pooled client is checked out. Move it outside the transaction or release the client first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await nsCache.get(key);",
           "target": "external-call"
         }
       ],

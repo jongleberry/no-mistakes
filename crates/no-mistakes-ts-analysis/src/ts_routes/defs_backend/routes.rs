@@ -131,6 +131,7 @@ fn record_var_decl_const_strings(
     use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
     for decl in &var_decl.declarations {
         let BindingPattern::BindingIdentifier(id) = &decl.id else {
+            clear_binding_pattern_names(&decl.id, const_strings);
             continue;
         };
         let value = (var_decl.kind == VariableDeclarationKind::Const)

@@ -23,7 +23,16 @@ fn postgres_held_client_bun_redis_json_matches_snapshot() {
         .iter()
         .map(|finding| finding["import"].as_str().unwrap())
         .collect();
-    assert_eq!(calls, ["cache.get", "courier.send"]);
+    assert_eq!(
+        calls,
+        [
+            "cache.get",
+            "constructedCache.get",
+            "courier.send",
+            "importedCache.get",
+            "nsCache.get",
+        ]
+    );
 
     let main_findings = reports["bun-redis"]["report"]["rules"].as_array().unwrap();
     assert!(

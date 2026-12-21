@@ -703,3 +703,12 @@ names with `testsPlan({ root, framework, changedFiles })`.
 Set `compilerOptions.customConditions` in the importing project's tsconfig
 to activate additional workspace export conditions, for example `["bun"]`.
 Use `dependents` on each target to verify ownership.
+
+### Pytest fixture impact
+
+Set `tests.python.packages` to the package roots that own the tests and
+their `conftest.py` files. Run `no-mistakes tests plan python --root .
+--changed-file studio/conftest.py --format json` to inspect consumers.
+Required parameters follow local and ancestor fixtures, including literal
+`name=` aliases. Check `warnings` for `python-fixture-unanalyzable` and fix
+the indicated read or syntax error before relying on the selection.

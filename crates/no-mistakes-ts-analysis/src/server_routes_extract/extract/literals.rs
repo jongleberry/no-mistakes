@@ -44,7 +44,7 @@ impl ServerRouteVisitor<'_> {
                     .collect::<Vec<_>>()
                     .join(""),
             ),
-            Argument::Identifier(id) => self.const_strings.get(id.name.as_str()).cloned(),
+            Argument::Identifier(id) => self.const_strings.get(id.name.as_str()),
             _ => None,
         }
     }
@@ -82,9 +82,7 @@ impl ServerRouteVisitor<'_> {
                         .join(""),
                 )
             }
-            ArrayExpressionElement::Identifier(id) => {
-                self.const_strings.get(id.name.as_str()).cloned()
-            }
+            ArrayExpressionElement::Identifier(id) => self.const_strings.get(id.name.as_str()),
             _ => None,
         }
     }

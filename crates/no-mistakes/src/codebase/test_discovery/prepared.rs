@@ -87,8 +87,12 @@ fn prepare_projects(
             SwiftOwnership::Plan => swift_projects::collect_plan_facts(
                 root, &discovery_files, config, Some(&sources),
             ),
-            SwiftOwnership::Manifest => crate::codebase::swift::collect_swift_facts_with_sources(
-                root, &discovery_files, &config.tests.swift.packages, Some(&sources),
+            SwiftOwnership::Manifest => crate::codebase::swift::collect_swift_facts_with_toolchain(
+                root,
+                &discovery_files,
+                &config.tests.swift.packages,
+                config.tests.swift.toolchain_version.as_deref(),
+                Some(&sources),
             ),
         });
     let cargo_targets = preparation_plan.contains(TestRunner::Cargo)

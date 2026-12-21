@@ -1,6 +1,5 @@
 use super::{
     commonjs::{commonjs_property_is_framework, is_client_http_module},
-    const_string,
     helpers::binding_names,
     ServerRouteVisitor,
 };
@@ -148,13 +147,9 @@ impl ServerRouteVisitor<'_> {
         let BindingPattern::ObjectPattern(_) = pattern else {
             return;
         };
-        let const_value = const_string(init);
         let is_client = self.client_http_module_from_expr(init) || self.client_http_from_expr(init);
         let binding = self.binding_from_expr(init);
         for name in binding_names(pattern) {
-            if let Some(value) = &const_value {
-                self.const_strings.insert(name.clone(), value.clone());
-            }
             if is_client {
                 self.client_http_names.insert(name.clone());
             }

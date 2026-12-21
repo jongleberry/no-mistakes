@@ -426,6 +426,24 @@ fn extract_file_ignores_locally_shadowed_imported_bun_serve() {
 }
 
 #[test]
+fn extract_file_clears_destructured_rest_and_reassigned_const_route_keys() {
+    let path = fixture("bun-serve-const-key-shadow.ts");
+    let facts = extract_file(&path).unwrap();
+    let route_pairs: Vec<_> = facts
+        .routes
+        .iter()
+        .map(|route| (route.method.as_str(), route.raw_path.as_str()))
+        .collect();
+    assert_eq!(route_pairs, vec![("all", "/api/outer-const")]);
+    assert_eq!(
+        facts.diagnostics.len(),
+        7,
+        "expected 7 unanalyzable Bun.serve route key diagnostics: {:?}",
+        facts.diagnostics
+    );
+}
+
+#[test]
 fn nestjs_query_keys_are_import_checked_and_scoped_to_the_handler() {
     let facts = extract_file(&fixture("nest-query/controller.ts")).unwrap();
     assert_eq!(facts.routes.len(), 2);

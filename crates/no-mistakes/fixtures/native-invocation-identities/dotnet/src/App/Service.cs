@@ -6,8 +6,8 @@ using SafeClient = Demo.Safe.Client;
 using RiskyClient = Demo.Risky.Client;
 using RiskyRunner = Demo.Risky.Runner;
 
-namespace Demo.App;
-
+namespace Demo.App
+{
 public class Service
 {
     private readonly Client _fieldClient = new Client();
@@ -23,6 +23,7 @@ public class Service
         _fieldClient.Send();
         PropClient.Send();
         new Client().Send();
+        var sb = new System.Text.StringBuilder();
         foreach (Client item in items)
         {
             item.Send();
@@ -67,4 +68,5 @@ public class Service
         Action m = client.Send;
         Action r = RiskyRunner.Run;
     }
+}
 }

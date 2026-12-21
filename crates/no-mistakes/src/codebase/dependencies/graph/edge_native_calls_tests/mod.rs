@@ -83,3 +83,38 @@ fn native_call_plan_merges_traversal_widening() {
     });
     assert_eq!(plan.native_call_traversal, Some(CallTraversal::Transitive));
 }
+
+#[test]
+fn native_syntax_gap_relevance_matches_file_range_and_ancestor_scopes() {
+    let file_gap = NativeSyntaxGap {
+        start_byte: 10,
+        end_byte: 20,
+        start_line: 2,
+        end_line: 2,
+        enclosing_scope: None,
+        affects_file_scope: true,
+        message: "broken import".to_string(),
+    };
+    assert!(file_gap.is_relevant_to(Some("healthy"), 100));
+
+    let range_gap = NativeSyntaxGap {
+        start_byte: 50,
+        end_byte: 80,
+        start_line: 5,
+        end_line: 6,
+        enclosing_scope: Some("Outer".to_string()),
+        affects_file_scope: false,
+        message: "error".to_string(),
+    };
+    assert!(range_gap.is_relevant_to(Some("Other"), 60));
+    assert!(range_gap.is_relevant_to(Some("Outer::inner"), 100));
+    assert!(range_gap.is_relevant_to(Some("Outer.inner"), 100));
+    assert!(!range_gap.is_relevant_to(Some("OuterSibling"), 100));
+    assert!(!range_gap.is_relevant_to(None, 100));
+
+    let root_gap = NativeSyntaxGap {
+        enclosing_scope: None,
+        ..range_gap
+    };
+    assert!(root_gap.is_relevant_to(Some("Any"), 200));
+}

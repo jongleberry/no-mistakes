@@ -25,6 +25,14 @@ impl LocalRunner {
 
 pub mod nested {
     use crate::safe_api::{self, Client};
+    pub use crate::safe_api::run as reexported_run;
+
+    pub mod deep {
+        pub fn call_super_super() {
+            super::super::safe_api::run();
+            super::reexported_run();
+        }
+    }
 
     pub fn call_super() {
         super::safe_api::run();

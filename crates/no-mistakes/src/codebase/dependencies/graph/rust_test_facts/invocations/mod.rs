@@ -35,15 +35,6 @@ pub(crate) fn collect_rust_invocations(
     traversal: CallTraversal,
     interner: &PathInterner,
 ) -> RustInvocationOutput {
-    if rust_packages.is_empty() {
-        return RustInvocationOutput {
-            edges: Vec::new(),
-            callable_nodes: Vec::new(),
-            call_sites: Vec::new(),
-            syntax_gaps: fx_map(),
-            parse_errors: HashMap::new(),
-        };
-    }
     let package_roots: Vec<PathBuf> = rust_packages
         .iter()
         .map(|p| {

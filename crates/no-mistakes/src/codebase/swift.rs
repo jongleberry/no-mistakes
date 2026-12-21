@@ -160,6 +160,19 @@ pub(crate) fn collect_projected_swift_facts_with_config(
         }
         facts.files.insert(file.path.clone(), file);
     }
+    for package in &facts.packages {
+        for target in package.targets.values() {
+            for member in &target.members {
+                if facts.files.contains_key(member) {
+                    facts
+                        .files_by_target
+                        .entry(target.name.clone())
+                        .or_default()
+                        .insert(member.clone());
+                }
+            }
+        }
+    }
     source::retain_shadowed_tests(&mut facts);
     facts
 }

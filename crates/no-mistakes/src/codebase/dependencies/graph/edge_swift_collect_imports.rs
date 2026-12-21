@@ -88,20 +88,31 @@ fn swift_allowed_roots(
     facts: &crate::codebase::swift::SwiftFactMap,
     file: &crate::codebase::swift::SwiftFileFacts,
 ) -> Vec<PathBuf> {
-    let Some(package) = swift_owning_package(facts, &file.path) else {
+    let owners = swift_owning_packages(facts, &file.path);
+    if owners.is_empty() {
         return Vec::new();
-    };
-    file.target
-        .as_ref()
-        .and_then(|target| package.targets.get(target))
-        .map(|target| swift_dependency_roots(facts, package, target))
-        // A Swift file can be in a custom or unsupported target layout. Keep
-        // imports within its package causal instead of dropping every edge.
-        .unwrap_or_else(|| {
-            let mut roots = vec![package.package_root.clone()];
+    }
+    let mut roots = Vec::new();
+    for package in owners {
+        let mut matched_target = false;
+        for target in package.targets.values() {
+            if target.members.iter().any(|member| member == &file.path)
+                || (target.members.is_empty() && file.target.as_deref() == Some(&target.name))
+            {
+                matched_target = true;
+                roots.extend(swift_dependency_roots(facts, package, target));
+            }
+        }
+        if !matched_target {
+            // A Swift file can be in a custom or unsupported target layout. Keep
+            // imports within its package causal instead of dropping every edge.
+            roots.push(package.package_root.clone());
             roots.extend(package.targets.values().flat_map(|t| t.roots.iter().cloned()));
-            roots
-        })
+        }
+    }
+    roots.sort();
+    roots.dedup();
+    roots
 }
 
 fn collect_swift_helper_edges(

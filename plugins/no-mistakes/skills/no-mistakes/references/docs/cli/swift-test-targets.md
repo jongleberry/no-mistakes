@@ -8,7 +8,9 @@ given Swift source file, following `swift-import`, `swift-ref`, and
 no-mistakes swift test-targets swift-clients/core/Sources/CoreAPI/Endpoint.swift --json
 ```
 
-Each result has `target`, `package`, and `command`:
+JSON output returns `{ testTargets, warnings }`. Each row in `testTargets` has
+`target`, `package`, and `command`, and `warnings` surfaces any non-fatal
+`swift-xcode-incomplete` diagnostics from configured Xcode inputs:
 
 - **SwiftPM (`tests.swift.packages`)** — `package` is the package directory
   relative to the repo root, and `command` is `swift test --package-path

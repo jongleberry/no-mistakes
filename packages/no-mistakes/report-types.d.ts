@@ -123,6 +123,26 @@ export interface SwiftTestTargetRow {
   command: string;
 }
 
+/** Non-fatal diagnostic recorded while loading configured Swift/Xcode inputs. */
+export interface SwiftWarning {
+  type: "swift-xcode-incomplete";
+  /** Relative path to the project, workspace, test plan, or scheme that could not be fully analyzed. */
+  file: string;
+  message: string;
+}
+
+/** Structured result for `swiftImporters()`. */
+export interface SwiftImportersReport {
+  importers: SwiftImporterRow[];
+  warnings: SwiftWarning[];
+}
+
+/** Structured result for `swiftTestTargets()`. */
+export interface SwiftTestTargetsReport {
+  testTargets: SwiftTestTargetRow[];
+  warnings: SwiftWarning[];
+}
+
 export type ServerRouteFramework =
   | "api-server"
   | "bun"

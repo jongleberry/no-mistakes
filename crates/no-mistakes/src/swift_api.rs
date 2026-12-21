@@ -5,7 +5,6 @@
 //! `test-targets` (reverse traversal restricted to SwiftPM or Xcode test targets).
 
 use anyhow::Result;
-use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
@@ -17,37 +16,23 @@ use crate::config::v2::schema::SwiftConfig;
 
 mod command;
 mod targets;
+mod types;
 use command::{test_command, xcodebuild_test_command};
-use targets::{build_target_index, TargetInfo, XcodeCommandMeta};
+use targets::{build_target_index, record_test_targets, TargetInfo, XcodeCommandMeta};
+use types::collect_warnings;
+pub use types::{
+    ImporterRow, SwiftImportersReport, SwiftTestTargetsReport, SwiftWarning, TestTargetRow,
+};
 
 /// A built Swift graph plus the file→target index used to answer queries.
 pub struct SwiftReport {
     root: PathBuf,
     graph: DepGraph,
-    targets: HashMap<PathBuf, TargetInfo>,
+    targets: HashMap<PathBuf, Vec<TargetInfo>>,
     /// Cloned `tests.swift.baseCommands`. Omitted SwiftPM packages use `swift test`
     /// and omitted Xcode containers use `xcodebuild test`.
     base_commands: BTreeMap<String, Vec<String>>,
-}
-
-/// One Swift file that imports/references the queried file.
-#[derive(Debug, Clone, Serialize, PartialEq, Eq, PartialOrd, Ord)]
-pub struct ImporterRow {
-    /// The importing file, relative to the repo root.
-    pub file: String,
-    /// Traversal depth (1 = direct importer).
-    pub depth: usize,
-}
-
-/// One SwiftPM or Xcode test target that transitively covers the queried file.
-#[derive(Debug, Clone, Serialize, PartialEq, Eq, PartialOrd, Ord)]
-pub struct TestTargetRow {
-    pub target: String,
-    /// SwiftPM package directory or Xcode `.xcodeproj`/`.xcworkspace` path, relative to repo root.
-    pub package: String,
-    /// Command that runs this target (`swift test` for SwiftPM, `xcodebuild test` for Xcode,
-    /// or the declared `tests.swift.baseCommands` argv).
-    pub command: String,
+    warnings: Vec<SwiftWarning>,
 }
 
 /// Build the Swift graph and target index once.
@@ -77,12 +62,10 @@ pub fn analyze_project(root: &Path, config_path: Option<&Path>) -> Result<SwiftR
         &codebase_config,
         &config,
         &visible_paths,
-    );
-    let prepared_graph = prepared_graph?;
-    let all_files = graph_files.all();
+    )?;
     let facts = collect_swift_facts_with_config(
         &root,
-        all_files,
+        graph_files.all(),
         &packages,
         config.tests.swift.toolchain_version.as_deref(),
         &config.tests.swift.xcode,
@@ -97,10 +80,10 @@ pub fn analyze_project(root: &Path, config_path: Option<&Path>) -> Result<SwiftR
         config_path,
         &prepared_graph,
         &facts,
-    );
-    let graph = graph?;
+    )?;
     crate::invocation::check_timeout()?;
     let targets = build_target_index(&facts)?;
+    let warnings = collect_warnings(&root, &facts);
 
     crate::invocation::check_timeout()?;
     Ok(SwiftReport {
@@ -108,10 +91,31 @@ pub fn analyze_project(root: &Path, config_path: Option<&Path>) -> Result<SwiftR
         graph,
         targets,
         base_commands: config.tests.swift.base_commands.clone(),
+        warnings,
     })
 }
 
 impl SwiftReport {
+    /// Non-fatal diagnostics recorded while loading configured Swift/Xcode inputs.
+    pub fn warnings(&self) -> &[SwiftWarning] {
+        &self.warnings
+    }
+
+    /// Swift files that import or reference the given file, paired with any warnings.
+    pub fn importers_report(&self, file: &str) -> SwiftImportersReport {
+        SwiftImportersReport {
+            importers: self.importers(file),
+            warnings: self.warnings.clone(),
+        }
+    }
+
+    /// SwiftPM and Xcode test targets that transitively cover the given file, paired with any warnings.
+    pub fn test_targets_report(&self, file: &str) -> SwiftTestTargetsReport {
+        SwiftTestTargetsReport {
+            test_targets: self.test_targets(file),
+            warnings: self.warnings.clone(),
+        }
+    }
     /// Swift files that import or reference the given file (direct + transitive).
     pub fn importers(&self, file: &str) -> Vec<ImporterRow> {
         let node = NodeId::file(normalize_path(&self.root.join(file)));
@@ -144,11 +148,11 @@ impl SwiftReport {
         let mut seen: BTreeSet<(String, String, Option<XcodeCommandMeta>)> = BTreeSet::new();
         // The queried file's own test target covers it, but `dependents_of` does
         // not return the root node, so seed it explicitly.
-        self.record_test_target(&path, &mut seen);
+        record_test_targets(&self.root, &self.targets, &path, &mut seen);
         let node = NodeId::file(path);
         let entries = self.graph.dependents_of(&[node], None, Some(&allowed));
         for path in entries.iter().filter_map(|entry| entry.node.as_file()) {
-            self.record_test_target(path, &mut seen);
+            record_test_targets(&self.root, &self.targets, path, &mut seen);
         }
         seen.into_iter()
             .map(|(target, package, xcode)| {
@@ -171,22 +175,6 @@ impl SwiftReport {
                 }
             })
             .collect()
-    }
-
-    fn record_test_target(
-        &self,
-        path: &Path,
-        seen: &mut BTreeSet<(String, String, Option<XcodeCommandMeta>)>,
-    ) {
-        if let Some(info) = self.targets.get(path) {
-            if info.is_test {
-                seen.insert((
-                    info.target.clone(),
-                    self.rel(&info.package_root),
-                    info.xcode.clone(),
-                ));
-            }
-        }
     }
 
     fn rel(&self, path: &Path) -> String {

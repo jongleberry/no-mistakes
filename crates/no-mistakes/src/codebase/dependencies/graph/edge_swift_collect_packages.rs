@@ -6,7 +6,7 @@ fn swift_target_members<'a>(
     target: &'a crate::codebase::swift::SwiftTargetFacts,
 ) -> std::collections::BTreeSet<&'a PathBuf> {
     let owned = |path: &&PathBuf| {
-        swift_owning_package(facts, path)
+        swiftpm_owning_package(facts, path)
             .is_some_and(|owner| owner.identity_path() == package.identity_path())
     };
     if package.xcode.is_some() {
@@ -158,22 +158,41 @@ fn swift_dependency_packages<'a>(
         .collect()
 }
 
+fn swiftpm_owning_package<'a>(
+    facts: &'a crate::codebase::swift::SwiftFactMap,
+    path: &Path,
+) -> Option<&'a crate::codebase::swift::SwiftPackageFacts> {
+    facts
+        .packages
+        .iter()
+        .filter(|package| package.xcode.is_none() && path.starts_with(&package.package_root))
+        .max_by_key(|package| package.package_root.components().count())
+}
+
+fn swift_owning_packages<'a>(
+    facts: &'a crate::codebase::swift::SwiftFactMap,
+    path: &Path,
+) -> Vec<&'a crate::codebase::swift::SwiftPackageFacts> {
+    let mut owners: Vec<_> = facts
+        .packages
+        .iter()
+        .filter(|package| {
+            package.xcode.is_some()
+                && package
+                    .targets
+                    .values()
+                    .any(|target| target.members.iter().any(|member| member == path))
+        })
+        .collect();
+    if let Some(swiftpm) = swiftpm_owning_package(facts, path) {
+        owners.push(swiftpm);
+    }
+    owners
+}
+
 fn swift_owning_package<'a>(
     facts: &'a crate::codebase::swift::SwiftFactMap,
     path: &Path,
 ) -> Option<&'a crate::codebase::swift::SwiftPackageFacts> {
-    if let Some(explicit) = facts.packages.iter().find(|package| {
-        package.xcode.is_some()
-            && package
-                .targets
-                .values()
-                .any(|target| target.members.iter().any(|member| member == path))
-    }) {
-        return Some(explicit);
-    }
-    facts
-        .packages
-        .iter()
-        .filter(|package| path.starts_with(&package.package_root))
-        .max_by_key(|package| package.package_root.components().count())
+    swift_owning_packages(facts, path).into_iter().next()
 }

@@ -1,6 +1,6 @@
 use crate::codebase::swift::SwiftFactMap;
-use std::collections::HashMap;
-use std::path::PathBuf;
+use std::collections::{BTreeSet, HashMap};
+use std::path::{Path, PathBuf};
 
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) struct XcodeCommandMeta {
@@ -18,8 +18,8 @@ pub(super) struct TargetInfo {
 
 pub(super) fn build_target_index(
     facts: &SwiftFactMap,
-) -> anyhow::Result<HashMap<PathBuf, TargetInfo>> {
-    let mut targets = HashMap::new();
+) -> anyhow::Result<HashMap<PathBuf, Vec<TargetInfo>>> {
+    let mut targets: HashMap<PathBuf, Vec<TargetInfo>> = HashMap::new();
     for package in &facts.packages {
         crate::invocation::check_timeout()?;
         let (owner_root, xcode_meta) = match &package.xcode {
@@ -43,15 +43,12 @@ pub(super) fn build_target_index(
                     continue;
                 }
                 for file in &target.members {
-                    targets.insert(
-                        file.clone(),
-                        TargetInfo {
-                            target: name.clone(),
-                            is_test: target.is_test,
-                            package_root: owner_root.clone(),
-                            xcode: xcode_meta.clone(),
-                        },
-                    );
+                    targets.entry(file.clone()).or_default().push(TargetInfo {
+                        target: name.clone(),
+                        is_test: target.is_test,
+                        package_root: owner_root.clone(),
+                        xcode: xcode_meta.clone(),
+                    });
                 }
                 continue;
             }
@@ -60,17 +57,29 @@ pub(super) fn build_target_index(
             // roots rather than the (prefix-matching) package root.
             let files = facts.files_by_target.get(name).into_iter().flatten();
             for file in files.filter(|path| target.roots.iter().any(|r| path.starts_with(r))) {
-                targets.insert(
-                    file.clone(),
-                    TargetInfo {
-                        target: name.clone(),
-                        is_test: target.is_test,
-                        package_root: owner_root.clone(),
-                        xcode: None,
-                    },
-                );
+                targets.entry(file.clone()).or_default().push(TargetInfo {
+                    target: name.clone(),
+                    is_test: target.is_test,
+                    package_root: owner_root.clone(),
+                    xcode: None,
+                });
             }
         }
     }
     Ok(targets)
+}
+
+pub(super) fn record_test_targets(
+    root: &Path,
+    targets: &HashMap<PathBuf, Vec<TargetInfo>>,
+    path: &Path,
+    seen: &mut BTreeSet<(String, String, Option<XcodeCommandMeta>)>,
+) {
+    let Some(infos) = targets.get(path) else {
+        return;
+    };
+    for info in infos.iter().filter(|info| info.is_test) {
+        let package = crate::codebase::ts_source::relative_slash_path(root, &info.package_root);
+        seen.insert((info.target.clone(), package, info.xcode.clone()));
+    }
 }

@@ -1,4 +1,5 @@
 use super::super::{CheckFactPlan, PathBuf};
+use super::Site;
 
 fn fixture(name: &str) -> (PathBuf, CheckFactPlan) {
     let root = crate::codebase::ts_resolver::normalize_path(
@@ -36,7 +37,7 @@ fn held_client_only_reads_configured_rust_files_after_plan_merge() {
     let sites = facts.postgres().held[&selected].as_ref().unwrap();
     let calls: Vec<_> = sites
         .iter()
-        .map(|site| (site.line, site.callee.as_str()))
+        .map(|Site { line, callee, .. }| (*line, callee.as_str()))
         .collect();
     assert_eq!(
         calls,

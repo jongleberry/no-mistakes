@@ -71,7 +71,7 @@ impl VisitorMut for StripSchema<'_> {
             .flat_map(|with| &with.cte_tables)
             .map(|cte| {
                 (
-                    cte.query.as_ref() as *const Query as usize,
+                    std::ptr::from_ref::<Query>(cte.query.as_ref()) as usize,
                     ident_key(&cte.alias.name),
                 )
             })
@@ -92,7 +92,7 @@ impl VisitorMut for StripSchema<'_> {
         if let Some(parent) = self.cte_scopes.last_mut() {
             if let Some(name) = parent
                 .definitions
-                .get(&(query as *const Query as usize))
+                .get(&(std::ptr::from_ref::<Query>(query) as usize))
                 .cloned()
             {
                 parent.bindings.insert(name);

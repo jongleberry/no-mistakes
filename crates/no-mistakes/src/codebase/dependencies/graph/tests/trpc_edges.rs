@@ -252,6 +252,15 @@ fn trpc_composed_routes_follow_exports_and_reject_unrelated_hooks() {
         },
     );
     for (client, expected) in [
+        ("alias", vec!["src/router.ts#procedure:health"]),
+        (
+            "alias-chain",
+            vec![
+                "src/branch.ts#procedure:outer.list",
+                "src/router.ts#procedure:health",
+            ],
+        ),
+        ("alias-negative", vec![]),
         (
             "factory",
             vec![

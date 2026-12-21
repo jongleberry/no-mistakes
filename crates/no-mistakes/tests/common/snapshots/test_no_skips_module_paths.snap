@@ -1,0 +1,65 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "default": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "test-no-skips",
+          "file": "tests/cycle.rs",
+          "message": "cannot resolve Rust test attribute through missing module `again`. Repair this file so test-no-skips can check it."
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "tests/aliases.rs",
+          "line": 10,
+          "message": "Rust test `repeated` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "tests/aliases.rs",
+          "line": 6,
+          "message": "Rust test `original` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "tests/orbit.rs",
+          "line": 14,
+          "message": "Rust test `exported` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "tests/orbit.rs",
+          "line": 6,
+          "message": "Rust test `sibling` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-skips"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

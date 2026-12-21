@@ -86,7 +86,10 @@ fn collect_use(
                 .push((path.clone(), exported));
             path.pop();
         }
-        UseTree::Glob(_) => {}
+        UseTree::Glob(_) => bindings
+            .entry("*".into())
+            .or_default()
+            .push((path.clone(), exported)),
     }
 }
 
@@ -104,7 +107,8 @@ pub(super) fn load_external_module(
     load_facts: RustModuleFactsLoader<'_>,
     visited: &mut HashSet<PathBuf>,
 ) -> Result<Option<(PathBuf, Arc<RustFileFacts>)>, String> {
-    for raw_candidate in candidate_paths(current_file, inline_mod_trail, module) {
+    for raw_candidate in candidate_paths(current_file, inline_mod_trail, module, visited.len() == 1)
+    {
         let candidate = normalize_module_path(&raw_candidate);
         if visited.contains(&candidate) {
             return Ok(None);
@@ -130,6 +134,7 @@ fn candidate_paths(
     current_file: &Path,
     inline_mod_trail: &[String],
     module: &ExternalModDecl,
+    root_file: bool,
 ) -> Vec<PathBuf> {
     let Some(dir) = current_file.parent() else {
         return Vec::new();
@@ -138,20 +143,28 @@ fn candidate_paths(
         return vec![push_trail(dir.to_path_buf(), inline_mod_trail).join(explicit)];
     }
     let stem = current_file.file_stem().and_then(|s| s.to_str());
-    let is_dir_root = matches!(stem, Some("mod" | "lib" | "main"));
+    // Cargo treats direct integration tests, examples, benches and binaries as crate roots.
+    let cargo_root = root_file
+        && matches!(
+            dir.file_name().and_then(|s| s.to_str()),
+            Some("tests" | "examples" | "benches" | "bin")
+        );
     let mut bases = Vec::new();
-    if let Some(stem) = stem.filter(|_| !is_dir_root) {
+    if let Some(stem) = stem.filter(|s| !cargo_root && !matches!(*s, "mod" | "lib" | "main")) {
         bases.push(push_trail(dir.join(stem), inline_mod_trail));
     }
     bases.push(push_trail(dir.to_path_buf(), inline_mod_trail));
 
     let name = &module.ident;
-    let mut candidates = Vec::new();
-    for base in bases {
-        candidates.push(base.join(format!("{name}.rs")));
-        candidates.push(base.join(name).join("mod.rs"));
-    }
-    candidates
+    bases
+        .into_iter()
+        .flat_map(|base| {
+            [
+                base.join(format!("{name}.rs")),
+                base.join(name).join("mod.rs"),
+            ]
+        })
+        .collect()
 }
 
 fn push_trail(mut base: PathBuf, trail: &[String]) -> PathBuf {

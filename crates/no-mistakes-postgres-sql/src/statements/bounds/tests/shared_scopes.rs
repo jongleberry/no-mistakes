@@ -25,21 +25,24 @@ fn lexical_frames_share_bounds_and_preserve_shadowed_metadata() {
         };
         let mut outer = Scope::default();
         let mut visible = query::with_scope(&query, &outer, None).into_owned();
-        let original = visible.get("scoped").unwrap() as *const SqlBoundQuery;
+        let original = std::ptr::from_ref::<SqlBoundQuery>(visible.get("scoped").unwrap());
         let snapshot = visible.clone();
         assert!(Rc::ptr_eq(&visible.frame, &snapshot.frame));
         let mut inner = visible.child();
-        assert_eq!(inner.get("scoped").unwrap() as *const _, original);
+        assert_eq!(std::ptr::from_ref(inner.get("scoped").unwrap()), original);
         inner.insert("scoped".into(), query::sized_by_itself((1, 1)));
-        assert_ne!(inner.get("scoped").unwrap() as *const _, original);
+        assert_ne!(std::ptr::from_ref(inner.get("scoped").unwrap()), original);
         assert_eq!(
             inner.column_names("scoped"),
             Some(&Some(BTreeSet::from(["id".into()])))
         );
-        assert_eq!(snapshot.get("scoped").unwrap() as *const _, original);
+        assert_eq!(
+            std::ptr::from_ref(snapshot.get("scoped").unwrap()),
+            original
+        );
         // Mutating a cloned frame retains existing bound nodes, not deep copies.
         visible.insert("other".into(), query::sized_by_itself((1, 1)));
-        assert_eq!(visible.get("scoped").unwrap() as *const _, original);
+        assert_eq!(std::ptr::from_ref(visible.get("scoped").unwrap()), original);
         outer.set_columns("scoped".into(), Some(BTreeSet::from(["old".into()])));
         assert_eq!(inner.names()["scoped"], Some(BTreeSet::from(["id".into()])));
         let bound = query::bound_query(&query, &Scope::default(), None);

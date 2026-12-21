@@ -28,9 +28,12 @@ fn builder_index_reuses_snapshots_and_follows_every_write() {
     ]));
     let snapshot = scope.clone();
     assert!(scope.contains_builders(&ids));
-    let index = scope.0.builders.get().unwrap() as *const _;
+    let index = std::ptr::from_ref(scope.0.builders.get().unwrap());
     assert!(snapshot.contains_builders(&FxHashSet::from_iter([8])));
-    assert_eq!(index, snapshot.0.builders.get().unwrap() as *const _);
+    assert_eq!(
+        index,
+        std::ptr::from_ref(snapshot.0.builders.get().unwrap())
+    );
     assert!(!scope.contains_builders(&FxHashSet::from_iter([9])));
     assert!(scope == snapshot);
     assert_eq!((&scope).into_iter().count(), 3);

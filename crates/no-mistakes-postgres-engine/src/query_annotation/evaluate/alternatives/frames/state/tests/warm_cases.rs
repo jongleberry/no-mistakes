@@ -73,14 +73,14 @@ fn mutations_and_live_auxiliary_edges_keep_the_raw_oracle_state() {
 fn warmed_dense_conversion_preserves_shared_cache_and_moves_unique_slots() {
     let mut state = fixture::saved();
     prime(&state);
-    let before = state.objects[&7].cached_references().unwrap() as *const _;
+    let before = std::ptr::from_ref(state.objects[&7].cached_references().unwrap());
     let shared = state.objects[&7].clone();
     assert!(shared.shared());
     let values: crate::query_annotation::evaluate::value::Values = shared.into();
     assert_eq!(values.len(), 2);
     assert!(values[0] == Value::Arguments(7));
     assert_eq!(
-        state.objects[&7].cached_references().unwrap() as *const _,
+        std::ptr::from_ref(state.objects[&7].cached_references().unwrap()),
         before
     );
     let unique = state.objects.remove(&10).unwrap();

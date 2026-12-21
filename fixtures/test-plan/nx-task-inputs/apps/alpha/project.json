@@ -1,0 +1,19 @@
+{
+  "name": "alpha",
+  "root": "apps/alpha",
+  "namedInputs": {
+    "alphaAssets": ["{projectRoot}/assets/**"]
+  },
+  "targets": {
+    "test": {
+      "inputs": ["production", "alphaAssets"]
+    },
+    "lint": {},
+    "docs-exclude-root-md": {
+      "inputs": ["default", "!{projectRoot}/*.md"]
+    },
+    "docs-only-root-md": {
+      "inputs": ["{projectRoot}/*.md"]
+    }
+  }
+}

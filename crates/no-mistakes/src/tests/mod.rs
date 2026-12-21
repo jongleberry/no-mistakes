@@ -28,6 +28,7 @@ mod reverse_query_impact;
 pub mod swift_manifest_changes;
 pub mod swift_resolved_changes;
 pub mod targets;
+pub(crate) mod task_inputs;
 pub mod why;
 
 mod plan_finish;

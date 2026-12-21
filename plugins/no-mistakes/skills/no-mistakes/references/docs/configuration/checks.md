@@ -28,15 +28,57 @@ checks:
 | `include` | `[]` | File globs (relative to root) that trigger the command directly. |
 | `exclude` | `[]` | File globs that suppress the command. |
 | `entrypoints` | `[]` | Repo-relative file paths or globs whose transitive code/resource dependencies trigger the command (excluding `vitest-setup` and workflow edges). |
+| `taskInputs` | `[]` | Opt-in Turborepo (`turbo.json`) or Nx (`nx.json`, `project.json`) task input references that trigger the command when a changed file matches their resolved inputs. |
 | `command` | `[]` | Command tokens, e.g. `[pnpm, exec, eslint]`. |
 | `fileArgs` | `append` | `append` adds each matched file as a trailing argument; `none` runs the command once regardless of which files matched. |
-| `always` | `false` | Run a whole-project command even with no changed files. It requires `fileArgs: none` and empty `include`, `exclude`, and `entrypoints` lists. |
+| `always` | `false` | Run a whole-project command even with no changed files. It requires `fileArgs: none` and empty `include`, `exclude`, `entrypoints`, and `taskInputs` lists. |
 | `supersedes` | `[]` | Other selected commands covered by this command. Both entries use `fileArgs: none`. |
 
-A command is emitted when at least one changed file matches `include` or
-reaches an `entrypoints` path or glob through the dependency graph and is not
-excluded, unless it sets `always: true`. Always commands receive the
-normalized changed-file list in their result metadata, including an empty list.
+A command is emitted when at least one changed file matches `include`, matches
+a configured `taskInputs` entry, or reaches an `entrypoints` path or glob
+through the dependency graph and is not excluded, unless it sets `always: true`.
+Always commands receive the normalized changed-file list in their result
+metadata, including an empty list.
+
+### Opt-in Turbo and Nx `taskInputs`
+
+`taskInputs` is disabled by default; `no-mistakes` never reads `turbo.json`,
+`nx.json`, or `project.json` unless a command explicitly configures it. Each
+entry specifies either `turbo` or `nx`:
+
+```yaml
+checks:
+  commands:
+    - name: web-lint
+      command: ["pnpm", "--filter", "web", "lint"]
+      fileArgs: none
+      taskInputs:
+        - turbo:
+            config: turbo.json            # optional, default: turbo.json
+            task: lint                    # required: tasks.<task> or <package>#<task>
+            package: web                  # optional: enables <package>#<task> lookup
+            projectRoot: apps/web         # optional: base for project-local inputs and $TURBO_DEFAULT$
+            packageConfig: apps/web/turbo.json # optional: package turbo.json (supports $TURBO_EXTENDS$)
+    - name: api-build
+      command: ["pnpm", "nx", "run", "api:build"]
+      fileArgs: none
+      taskInputs:
+        - nx:
+            config: nx.json               # optional, default: nx.json
+            project: apps/api/project.json # optional: project.json path
+            target: build                 # required: targets.<target> or targetDefaults.<target>
+            projectRoot: apps/api         # optional: defaults to project.json root or parent dir
+```
+
+Turbo resolves `globalDependencies` and `tasks.<task>.inputs` (including
+`$TURBO_DEFAULT$`, `$TURBO_ROOT$/...`, `$TURBO_EXTENDS$`, and `!` exclusions).
+Nx resolves `namedInputs` (merged from `nx.json` and `project.json`),
+`targetDefaults`, and `project.json` `targets.<target>.inputs` (including
+`{workspaceRoot}`, `{projectRoot}`, `{ "fileset": "..." }`, and `!` exclusions).
+Missing or malformed config files, missing tasks/targets, cyclic `namedInputs`,
+and unsupported entries (such as unknown `$TURBO_*$` tokens, `^` cross-project
+inputs, or `env`/`runtime` input objects) emit `task-input-unanalyzable`
+warnings instead of being skipped silently.
 Use `entrypoints` for custom verification shards or non-test runner scripts that
 should run whenever any imported module or tracked resource changes:
 

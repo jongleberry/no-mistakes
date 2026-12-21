@@ -1,0 +1,41 @@
+tests:
+  vitest:
+    configs: vitest.config.mts
+testPlan:
+  vitest:
+    fullSuiteTriggers:
+      - name: missing-task-trigger
+        taskInputs:
+          - turbo:
+              config: turbo.json
+              task: missing-task
+              projectRoot: apps/alpha
+        targets:
+          - alpha
+    environments:
+      pre-push:
+        globalConfigFallback: false
+checks:
+  commands:
+    - name: bad-turbo-json
+      command: ["pnpm", "lint:bad"]
+      fileArgs: none
+      taskInputs:
+        - turbo:
+            config: turbo-bad.json
+            task: lint
+    - name: unknown-token-lint
+      command: ["pnpm", "lint:token"]
+      fileArgs: none
+      taskInputs:
+        - turbo:
+            config: turbo-unknown-token.json
+            task: lint
+            projectRoot: apps/alpha
+    - name: missing-turbo-file
+      command: ["pnpm", "lint:missing"]
+      fileArgs: none
+      taskInputs:
+        - turbo:
+            config: does-not-exist.json
+            task: lint

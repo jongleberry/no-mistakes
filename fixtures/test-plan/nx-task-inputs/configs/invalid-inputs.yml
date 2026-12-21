@@ -1,0 +1,21 @@
+tests:
+  vitest:
+    configs: vitest.config.mts
+checks:
+  commands:
+    - name: bad-project-target-inputs
+      command: ["pnpm", "nx", "run", "alpha:test"]
+      fileArgs: none
+      taskInputs:
+        - nx:
+            config: nx.json
+            project: apps/alpha/project-invalid-inputs.json
+            target: test
+    - name: bad-default-target-inputs
+      command: ["pnpm", "nx", "run", "alpha:bad-default"]
+      fileArgs: none
+      taskInputs:
+        - nx:
+            config: nx-invalid-inputs.json
+            target: bad-default
+            projectRoot: apps/alpha

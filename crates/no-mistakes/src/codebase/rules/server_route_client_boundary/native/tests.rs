@@ -294,3 +294,17 @@ async fn send(client: &Client, url: &str) {
     assert!(facts.has_server_route_shape);
     assert_eq!(facts.client_call_lines, vec![9, 10]);
 }
+
+#[test]
+fn imported_factory_route_reports_unresolved_receiver() {
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/server-route-client-boundary/factory/Routes/Items.cs"
+    ));
+    let (facts, error) = extract_native(Path::new("Items.cs"), source);
+    assert!(!facts.has_server_route_shape);
+    assert_eq!(
+        error.as_deref(),
+        Some("unresolved C# route receiver 'app' at line 4")
+    );
+}

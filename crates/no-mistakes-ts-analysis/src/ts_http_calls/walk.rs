@@ -4,9 +4,9 @@ use crate::ts_routes::refs::normalize_template;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
     Argument, CallExpression, ExportDefaultDeclaration, ExportDefaultDeclarationKind, Expression,
-    ObjectExpression, ObjectPropertyKind, Program,
+    ObjectExpression, Program,
 };
-use oxc_ast_visit::{walk, Visit};
+use oxc_ast_visit::{Visit, walk};
 
 const HTTP_VERBS: &[&str] = &["get", "post", "put", "patch", "delete", "head", "options"];
 
@@ -117,32 +117,16 @@ fn fetch_method_arg(args: &[Argument<'_>]) -> Option<String> {
 }
 
 fn fetch_method_from_object(obj: &ObjectExpression<'_>) -> Option<String> {
-    let mut found: Option<Option<String>> = None;
-    let mut has_spread = false;
-    for prop in &obj.properties {
-        match prop {
-            ObjectPropertyKind::ObjectProperty(p) if !p.key.is_computed() => {
-                if no_mistakes_ts_facts::ast::property_key_name(&p.key).as_deref() == Some("method")
-                {
-                    found =
-                        Some(static_string_expr(&p.value).map(|s| s.trim().to_ascii_uppercase()));
-                }
-            }
-            ObjectPropertyKind::SpreadProperty(_) => {
-                has_spread = true;
-                if found.is_some() {
-                    found = Some(None);
-                }
-            }
-            _ => {}
+    // The last property that can write "method" determines the result.
+    for prop in obj.properties.iter().rev() {
+        let key = no_mistakes_ts_facts::ast::property_key_name(prop.key()?)?;
+        if key == "method" {
+            return static_string_expr(&prop.as_property()?.value)
+                .map(|s| s.trim().to_ascii_uppercase())
+                .filter(|method| !method.is_empty());
         }
     }
-    match found {
-        Some(Some(method)) if !method.is_empty() => Some(method),
-        Some(_) => None,
-        None if has_spread => None,
-        None => Some("GET".to_string()),
-    }
+    Some("GET".to_string())
 }
 
 fn static_string_expr(expr: &Expression<'_>) -> Option<String> {

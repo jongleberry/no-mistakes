@@ -1,0 +1,13 @@
+projects:
+  api:
+    type: server
+    root: .
+    routes: [Routes/**]
+tests:
+  dotnet:
+    projects:
+      api:
+        project: Api.csproj
+rules:
+  - rule: server-route-client-boundary
+    projects: [api]

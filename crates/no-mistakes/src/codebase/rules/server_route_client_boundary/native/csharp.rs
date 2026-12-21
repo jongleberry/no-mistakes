@@ -48,13 +48,14 @@ pub(super) fn extract(source: &str, disabled: bool) -> (FileFacts, Option<String
             client_call_lines: state.client_lines,
             disabled,
         },
-        None,
+        state.unresolved_route,
     )
 }
 
 #[derive(Default)]
 struct State {
     has_route: bool,
+    unresolved_route: Option<String>,
     client_lines: Vec<usize>,
 }
 
@@ -97,9 +98,7 @@ fn walk(
             state.has_route = true;
         }
         "invocation_expression" => {
-            if is_minimal_route_call(node, source, active) {
-                state.has_route = true;
-            }
+            collect_minimal_route(node, source, active, state);
             if is_http_client_call(node, source, active) {
                 state.client_lines.push(node.start_position().row + 1);
             }
@@ -145,15 +144,24 @@ fn is_http_client_receiver(node: Node<'_>, source: &str, bindings: &Bindings) ->
     }
 }
 
-fn is_minimal_route_call(node: Node<'_>, source: &str, bindings: &Bindings) -> bool {
+fn collect_minimal_route(node: Node<'_>, source: &str, bindings: &Bindings, state: &mut State) {
     let Some(func) = node
         .child_by_field_name("function")
         .filter(|f| f.kind() == "member_access_expression")
     else {
-        return false;
+        return;
     };
-    text(func.child_by_field_name("name"), source).is_some_and(|name| MINIMAL_ROUTES.contains(&name))
-        && func
-            .child_by_field_name("expression")
-            .is_some_and(|recv| is_router_expr(recv, source, bindings))
+    if !text(func.child_by_field_name("name"), source).is_some_and(|n| MINIMAL_ROUTES.contains(&n)) {
+        return;
+    }
+    let Some(recv) = func.child_by_field_name("expression") else {
+        return;
+    };
+    if is_router_expr(recv, source, bindings) {
+        state.has_route = true;
+    } else if let Some(name) = text(Some(recv), source).filter(|n| bindings.unresolved_routers.contains(*n)) {
+        state.unresolved_route.get_or_insert_with(|| {
+            format!("unresolved C# route receiver '{name}' at line {}", recv.start_position().row + 1)
+        });
+    }
 }

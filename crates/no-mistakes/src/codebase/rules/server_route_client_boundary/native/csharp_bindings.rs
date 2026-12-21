@@ -10,6 +10,7 @@ pub(super) struct Bindings {
     pub(super) clients: HashSet<String>,
     pub(super) factories: HashSet<String>,
     pub(super) routers: HashSet<String>,
+    pub(super) unresolved_routers: HashSet<String>,
     pub(super) builders: HashSet<String>,
     pub(super) in_aspnet_controller: bool,
 }
@@ -20,6 +21,7 @@ impl Bindings {
         self.factories.remove(name);
         self.routers.remove(name);
         self.builders.remove(name);
+        self.unresolved_routers.remove(name);
     }
 
     pub(super) fn set_client(&mut self, name: &str) {
@@ -137,6 +139,14 @@ pub(super) fn collect_var_decl_bindings(node: Node<'_>, source: &str, bindings: 
                 || init.is_some_and(|c| is_builder_expr(c, source, bindings))
             {
                 bindings.set_builder(name);
+            } else if is_short_type(ty, source, "var")
+                && init.is_some_and(|call| {
+                    call.kind() == "invocation_expression"
+                        && call.child_by_field_name("function").is_some_and(|f| f.kind() == "identifier")
+                })
+            {
+                bindings.remove_all(name);
+                bindings.unresolved_routers.insert(name.to_owned());
             } else {
                 bindings.remove_all(name);
             }

@@ -272,3 +272,16 @@ for (; client.get("/api/for-no-init-test"); client.get("/api/for-no-init-update"
     }
     assert!(!paths.contains(&"/api/default-expression"));
 }
+
+#[test]
+fn computed_fetch_keys_respect_property_order() {
+    let source = fixture_source("computed.ts");
+    let calls = extract_http_calls(&source, API_PREFIXES);
+    assert_eq!(
+        calls
+            .iter()
+            .map(|call| call.method.as_deref())
+            .collect::<Vec<_>>(),
+        [Some("POST"), None, None, Some("PUT"), Some("GET")]
+    );
+}

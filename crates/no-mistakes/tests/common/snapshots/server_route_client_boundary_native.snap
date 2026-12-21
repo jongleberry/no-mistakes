@@ -186,6 +186,42 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "factory": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "server-route-client-boundary",
+          "file": "Routes/Items.cs",
+          "message": "unresolved C# route receiver 'app' at line 4"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Routes/Items.cs",
+          "line": 1,
+          "message": "cannot verify server-route-client-boundary: unresolved C# route receiver 'app' at line 4; repair source syntax so this check can verify the file",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "using static AppFactory;",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "server-route-client-boundary"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "opt_out": {
     "exitCode": 0,
     "report": {

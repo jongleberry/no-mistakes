@@ -168,6 +168,11 @@ fn router_binding(
                 continue;
             }
         }
+        if let Some(target) = module.trpc_procedures.aliases.get(&local) {
+            local = target.clone();
+            exported = false;
+            continue;
+        }
         if module.trpc_procedures.bindings.contains_key(&local)
             || module.trpc_procedures.clients.contains(&local)
         {

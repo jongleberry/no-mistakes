@@ -10,6 +10,7 @@ pub struct TrpcRouterFacts {
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct RouterModule {
+    pub aliases: std::collections::BTreeMap<String, String>,
     pub clients: Vec<String>,
     pub bindings: std::collections::BTreeMap<String, RouterShape>,
     pub roots: Vec<RouterShape>,
@@ -40,6 +41,21 @@ pub fn extract_module(program: &Program<'_>) -> RouterModule {
 }
 
 impl<'a> Visit<'a> for RouterModule {
+    fn visit_variable_declaration(&mut self, decl: &oxc_ast::ast::VariableDeclaration<'a>) {
+        if decl.kind == oxc_ast::ast::VariableDeclarationKind::Const {
+            for item in &decl.declarations {
+                if let (Some(name), Some(Expression::Identifier(target))) = (
+                    item.id.get_identifier_name(),
+                    item.init.as_ref().map(Expression::get_inner_expression),
+                ) {
+                    self.aliases
+                        .insert(name.to_string(), target.name.to_string());
+                }
+            }
+        }
+        walk::walk_variable_declaration(self, decl);
+    }
+
     fn visit_variable_declarator(&mut self, decl: &oxc_ast::ast::VariableDeclarator<'a>) {
         if let (Some(name), Some(value)) = (decl.id.get_identifier_name(), &decl.init) {
             let mut shape = RouterShape::default();

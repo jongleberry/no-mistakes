@@ -38,6 +38,7 @@ pub(super) fn extract_assign(
         extract_call_expr(expr, target, ctx, out);
         return;
     }
+    extract_expr_effects(expr, ctx, out);
     if let Some(binding) = target {
         let stmt = if ty.is_some_and(|t| ctx.is_pool_type(t)) {
             StmtIr::OpaquePool { binding }
@@ -45,6 +46,20 @@ pub(super) fn extract_assign(
             StmtIr::Clobber { binding }
         };
         out.push(stmt);
+    }
+}
+
+pub(super) fn extract_expr_effects(expr: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec<StmtIr>) {
+    if expr.kind() == "call_expression" {
+        extract_call_expr(expr, None, ctx, out);
+        return;
+    }
+    if expr.kind() == "func_literal" {
+        return;
+    }
+    let mut cur = expr.walk();
+    for child in expr.named_children(&mut cur) {
+        extract_expr_effects(child, ctx, out);
     }
 }
 
@@ -65,10 +80,12 @@ pub(super) fn extract_call_expr(
             out.push(StmtIr::Block {
                 body: extract_block(body, ctx),
                 runs_defers: true,
+                propagates_return: false,
             });
         }
         return;
     }
+    lower_arg_effects(expr, ctx, out);
     let line = expr.start_position().row + 1;
     let arg_names = call_arg_names(expr, ctx);
     if let Some((recv, method)) = selector_call(expr, ctx) {
@@ -81,6 +98,7 @@ pub(super) fn extract_call_expr(
                 local_name: None,
                 external_modules: ext,
                 arg_names,
+                kw_args: Vec::new(),
             }));
             if let Some(binding) = target {
                 out.push(StmtIr::Clobber { binding });
@@ -94,10 +112,15 @@ pub(super) fn extract_call_expr(
                 pool: recv,
                 binding: target,
                 scoped_to_block: false,
+                requires_pool_release: false,
             });
             return;
         }
-        if matches!(method.as_str(), "Query" | "QueryRow" | "Exec" | "SendBatch") {
+        if matches!(
+            method.as_str(),
+            "Query" | "QueryRow" | "Exec" | "SendBatch"
+                | "ExecContext" | "QueryContext" | "QueryRowContext"
+        ) {
             out.push(StmtIr::PoolQuery {
                 line,
                 callee,
@@ -108,7 +131,7 @@ pub(super) fn extract_call_expr(
             }
             return;
         }
-        if matches!(method.as_str(), "Release" | "Close") {
+        if matches!(method.as_str(), "Release" | "Close" | "Commit" | "Rollback") {
             out.push(StmtIr::Release {
                 handle: recv,
                 pool: None,
@@ -121,6 +144,7 @@ pub(super) fn extract_call_expr(
             local_name: None,
             external_modules: Vec::new(),
             arg_names,
+            kw_args: Vec::new(),
         }));
     } else if func.kind() == "identifier" {
         let name = ctx.text(func).to_owned();
@@ -130,10 +154,23 @@ pub(super) fn extract_call_expr(
             local_name: Some(name),
             external_modules: Vec::new(),
             arg_names,
+            kw_args: Vec::new(),
         }));
     }
     if let Some(binding) = target {
         out.push(StmtIr::Clobber { binding });
+    }
+}
+
+fn lower_arg_effects(call: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec<StmtIr>) {
+    let Some(args) = call.child_by_field_name("arguments") else {
+        return;
+    };
+    let mut cur = args.walk();
+    for arg in args.named_children(&mut cur) {
+        if arg.kind() != "identifier" {
+            extract_expr_effects(arg, ctx, out);
+        }
     }
 }
 

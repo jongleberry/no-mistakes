@@ -50,7 +50,7 @@ pub(crate) struct Site {
 #[derive(Clone, Debug)]
 pub(crate) struct FuncIr {
     pub name: String,
-    pub pool_params: Vec<(String, usize)>,
+    pub pool_params: Vec<(String, Option<usize>)>,
     pub body: Vec<StmtIr>,
 }
 
@@ -61,6 +61,7 @@ pub(crate) struct CallIr {
     pub local_name: Option<String>,
     pub external_modules: Vec<String>,
     pub arg_names: Vec<Option<String>>,
+    pub kw_args: Vec<(String, Option<String>)>,
 }
 
 #[derive(Clone, Debug)]
@@ -84,6 +85,7 @@ pub(crate) enum StmtIr {
         pool: String,
         binding: Option<String>,
         scoped_to_block: bool,
+        requires_pool_release: bool,
     },
     PoolQuery {
         line: usize,
@@ -104,10 +106,12 @@ pub(crate) enum StmtIr {
         pool: String,
         binding: Option<String>,
         body: Vec<StmtIr>,
+        propagates_return: bool,
     },
     Block {
         body: Vec<StmtIr>,
         runs_defers: bool,
+        propagates_return: bool,
     },
     Call(CallIr),
     Branch {
@@ -117,8 +121,10 @@ pub(crate) enum StmtIr {
     Loop {
         body: Vec<StmtIr>,
     },
-    TryFinally {
+    Try {
         body: Vec<StmtIr>,
+        handlers: Vec<Vec<StmtIr>>,
+        else_body: Vec<StmtIr>,
         finally_body: Vec<StmtIr>,
     },
     Return,

@@ -29,23 +29,74 @@ fn extract_stmt(node: Node<'_>, ctx: &mut SwiftCtx<'_>, out: &mut Vec<StmtIr>) {
             }
         }
         "if_statement" => extract_if(node, ctx, out),
-        "for_statement" | "while_statement" => {
+        "for_statement" => {
+            let mut cur = node.walk();
+            for child in node.named_children(&mut cur) {
+                if !matches!(child.kind(), "statements" | "pattern") {
+                    extract_expr(child, None, None, ctx, out);
+                }
+            }
             if let Some(body) = find_child(node, "statements") {
                 out.push(StmtIr::Loop {
                     body: extract_stmts(body, ctx),
                 });
             }
         }
-        "do_statement" => {
+        "while_statement" => {
+            let mut cond_stmts = Vec::new();
+            let mut cur = node.walk();
+            for child in node.named_children(&mut cur) {
+                if child.kind() != "statements" {
+                    extract_expr(child, None, None, ctx, &mut cond_stmts);
+                }
+            }
+            out.extend(cond_stmts.clone());
             if let Some(body) = find_child(node, "statements") {
-                out.push(StmtIr::Block {
-                    body: extract_stmts(body, ctx),
-                    runs_defers: true,
-                });
+                let mut loop_body = cond_stmts;
+                loop_body.extend(extract_stmts(body, ctx));
+                out.push(StmtIr::Loop { body: loop_body });
             }
         }
-        "control_transfer_statement" => out.push(StmtIr::Return),
+        "do_statement" => extract_do(node, ctx, out),
+        "control_transfer_statement" => {
+            let mut cur = node.walk();
+            for child in node.named_children(&mut cur) {
+                extract_expr(child, None, None, ctx, out);
+            }
+            out.push(StmtIr::Return);
+        }
         _ => extract_expr(node, None, None, ctx, out),
+    }
+}
+
+fn extract_do(node: Node<'_>, ctx: &mut SwiftCtx<'_>, out: &mut Vec<StmtIr>) {
+    let body = find_child(node, "statements")
+        .map(|s| extract_stmts(s, ctx))
+        .unwrap_or_default();
+    let mut handlers = Vec::new();
+    let mut cur = node.walk();
+    for child in node.named_children(&mut cur) {
+        if child.kind() == "catch_block" {
+            let hbody = find_child(child, "statements")
+                .map(|s| extract_stmts(s, ctx))
+                .unwrap_or_default();
+            handlers.push(hbody);
+        }
+    }
+    let do_block = StmtIr::Block {
+        body,
+        runs_defers: true,
+        propagates_return: true,
+    };
+    if handlers.is_empty() {
+        out.push(do_block);
+    } else {
+        out.push(StmtIr::Try {
+            body: vec![do_block],
+            handlers,
+            else_body: Vec::new(),
+            finally_body: Vec::new(),
+        });
     }
 }
 
@@ -86,11 +137,15 @@ fn extract_assignment(node: Node<'_>, ctx: &mut SwiftCtx<'_>, out: &mut Vec<Stmt
 
 fn extract_if(node: Node<'_>, ctx: &mut SwiftCtx<'_>, out: &mut Vec<StmtIr>) {
     let mut arms = Vec::new();
+    let mut blocks = Vec::new();
     let mut cur = node.walk();
-    let blocks: Vec<_> = node
-        .named_children(&mut cur)
-        .filter(|c| matches!(c.kind(), "statements" | "if_statement"))
-        .collect();
+    for child in node.named_children(&mut cur) {
+        if matches!(child.kind(), "statements" | "if_statement") {
+            blocks.push(child);
+        } else {
+            extract_expr(child, None, None, ctx, out);
+        }
+    }
     for b in &blocks {
         if b.kind() == "statements" {
             arms.push(extract_stmts(*b, ctx));

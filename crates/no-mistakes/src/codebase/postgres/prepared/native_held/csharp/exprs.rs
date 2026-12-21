@@ -1,5 +1,6 @@
 //! C# expression and invocation lowering for held-client analysis.
 use super::super::model::{push_binding_fallback, CallIr, StmtIr};
+use super::helpers::{cs_args, member_call, unwrap_await};
 use super::{find_child, CsCtx};
 use tree_sitter::Node;
 
@@ -12,7 +13,7 @@ pub(super) fn extract_acquire_decl(
     let init = find_child(declarator, "equals_value_clause")
         .and_then(|e| e.named_child(0))
         .or_else(|| declarator.named_child(1))?;
-    let call = unwrap_await(init);
+    let call = unwrap_await(init, ctx);
     let (recv, method) = member_call(call, ctx)?;
     matches!(
         method.as_str(),
@@ -36,15 +37,14 @@ pub(super) fn extract_expr(
     ctx: &CsCtx<'_>,
     out: &mut Vec<StmtIr>,
 ) {
-    let expr = unwrap_await(expr);
+    let expr = unwrap_await(expr, ctx);
     if expr.kind() == "assignment_expression" {
         if let (Some(lhs), Some(rhs)) = (
             expr.child_by_field_name("left"),
             expr.child_by_field_name("right"),
         ) {
-            if lhs.kind() == "identifier" {
-                extract_expr(rhs, Some(ctx.text(lhs).to_owned()), false, None, ctx, out);
-            }
+            let lhs_name = (lhs.kind() == "identifier").then(|| ctx.text(lhs).to_owned());
+            extract_expr(rhs, lhs_name, false, None, ctx, out);
         }
         return;
     }
@@ -61,6 +61,10 @@ pub(super) fn extract_expr(
         extract_invocation(expr, target, scoped, ty, ctx, out);
         return;
     }
+    let mut cur = expr.walk();
+    for child in expr.named_children(&mut cur) {
+        extract_expr(child, None, false, None, ctx, out);
+    }
     push_binding_fallback(target, ty.is_some_and(|t| ctx.is_pool_type(t)), out);
 }
 
@@ -72,6 +76,7 @@ fn extract_invocation(
     ctx: &CsCtx<'_>,
     out: &mut Vec<StmtIr>,
 ) {
+    lower_arg_effects(expr, ctx, out);
     let line = expr.start_position().row + 1;
     let arg_names = cs_args(expr, ctx);
     if let Some((recv, method)) = member_call(expr, ctx) {
@@ -92,6 +97,7 @@ fn extract_invocation(
                 pool: recv,
                 binding: target,
                 scoped_to_block: scoped,
+                requires_pool_release: false,
             });
             return;
         }
@@ -121,6 +127,7 @@ fn extract_invocation(
             local_name: None,
             external_modules: ext,
             arg_names,
+            kw_args: Vec::new(),
         }));
     } else if let Some(func) = expr.child_by_field_name("function") {
         if func.kind() == "identifier" {
@@ -131,55 +138,29 @@ fn extract_invocation(
                 local_name: Some(name),
                 external_modules: Vec::new(),
                 arg_names,
+                kw_args: Vec::new(),
             }));
         }
     }
     push_binding_fallback(target, ty.is_some_and(|t| ctx.is_pool_type(t)), out);
 }
 
-fn unwrap_await(mut node: Node<'_>) -> Node<'_> {
-    while node.kind() == "await_expression" {
-        if let Some(inner) = node.named_child(0) {
-            node = inner;
-        } else {
-            break;
-        }
-    }
-    node
-}
-
-fn member_call(call: Node<'_>, ctx: &CsCtx<'_>) -> Option<(String, String)> {
-    let func = call.child_by_field_name("function")?;
-    if func.kind() != "member_access_expression" {
-        return None;
-    }
-    let expr = func.child_by_field_name("expression")?;
-    let name = func.child_by_field_name("name")?;
-    let recv = if expr.kind() == "identifier" {
-        ctx.text(expr).to_owned()
-    } else if expr.kind() == "object_creation_expression"
-        && ctx.text(expr).contains("NpgsqlDataSourceBuilder")
-    {
-        "NpgsqlDataSourceBuilder".to_owned()
-    } else {
-        return None;
-    };
-    Some((recv, ctx.text(name).to_owned()))
-}
-
-fn cs_args(call: Node<'_>, ctx: &CsCtx<'_>) -> Vec<Option<String>> {
+fn lower_arg_effects(call: Node<'_>, ctx: &CsCtx<'_>, out: &mut Vec<StmtIr>) {
     let Some(list) = call.child_by_field_name("arguments") else {
-        return Vec::new();
+        return;
     };
     let mut cur = list.walk();
-    list.named_children(&mut cur)
-        .map(|arg| {
-            let inner = if arg.kind() == "argument" {
-                arg.named_child(0)?
-            } else {
-                arg
+    for arg in list.named_children(&mut cur) {
+        let inner = if arg.kind() == "argument" {
+            let Some(child) = arg.named_child(0) else {
+                continue;
             };
-            (inner.kind() == "identifier").then(|| ctx.text(inner).to_owned())
-        })
-        .collect()
+            child
+        } else {
+            arg
+        };
+        if inner.kind() != "identifier" {
+            extract_expr(inner, None, false, None, ctx, out);
+        }
+    }
 }

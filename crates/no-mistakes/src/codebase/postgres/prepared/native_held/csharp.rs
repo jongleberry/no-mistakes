@@ -4,6 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use tree_sitter::{Node, Parser};
 
 mod exprs;
+mod helpers;
 mod stmts;
 
 pub(super) struct CsCtx<'a> {
@@ -58,10 +59,21 @@ pub(super) fn extract(source: &str) -> Result<Vec<FuncIr>, String> {
     if tree.root_node().has_error() {
         return Err("Could not parse C# source".to_owned());
     }
+    if has_top_level_statement(tree.root_node()) {
+        return Err("Top-level C# statements are not analyzed".to_owned());
+    }
     let mut usings = BTreeSet::new();
     let mut funcs = Vec::new();
     collect_top(tree.root_node(), source.as_bytes(), &mut usings, &mut funcs);
     Ok(funcs)
+}
+
+fn has_top_level_statement(root: Node<'_>) -> bool {
+    let mut cur = root.walk();
+    let found = root
+        .named_children(&mut cur)
+        .any(|child| child.kind() == "global_statement");
+    found
 }
 
 fn collect_top(root: Node<'_>, src: &[u8], usings: &mut BTreeSet<String>, funcs: &mut Vec<FuncIr>) {
@@ -125,7 +137,7 @@ fn extract_method(node: Node<'_>, ctx: &mut CsCtx<'_>) -> Option<FuncIr> {
             .map(|t| ctx.text(t).to_owned())
         {
             if ctx.is_pool_type(&ty) {
-                pool_params.push((pname.clone(), idx));
+                pool_params.push((pname.clone(), Some(idx)));
             }
             ctx.var_types.insert(pname, ty);
         }

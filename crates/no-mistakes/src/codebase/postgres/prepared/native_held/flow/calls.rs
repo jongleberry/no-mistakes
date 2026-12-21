@@ -1,87 +1,24 @@
-//! Helper summaries and call evaluation for native held-client flow.
-use super::super::model::{CallIr, FuncIr, NativeLang, Site, SiteKind, StmtIr};
-use super::state::{HelperSummary, PoolTarget, State};
-use std::collections::BTreeMap;
+//! Call evaluation for native held-client flow.
+use super::super::model::{CallIr, NativeLang, Site, SiteKind};
+use super::state::{pools_overlap, HelperSummary, ParamKey, PoolTarget, State};
 
-pub(super) fn summarize_helpers(funcs: &[FuncIr]) -> BTreeMap<String, HelperSummary> {
-    let mut map: BTreeMap<String, HelperSummary> = BTreeMap::new();
-    for _ in 0..3 {
-        let mut changed = false;
-        for func in funcs {
-            let param_idx: BTreeMap<String, usize> = func.pool_params.iter().cloned().collect();
-            let mut summary = HelperSummary::default();
-            collect_summary(&func.body, &param_idx, &map, &mut summary);
-            if map.get(&func.name) != Some(&summary) {
-                map.insert(func.name.clone(), summary);
-                changed = true;
-            }
-        }
-        if !changed {
-            break;
-        }
-    }
-    map
-}
-
-fn collect_summary(
-    stmts: &[StmtIr],
-    params: &BTreeMap<String, usize>,
-    known: &BTreeMap<String, HelperSummary>,
-    out: &mut HelperSummary,
-) {
-    for stmt in stmts {
-        match stmt {
-            StmtIr::Acquire { pool, .. } | StmtIr::PoolQuery { pool, .. } => {
-                if let Some(idx) = params.get(pool) {
-                    out.pool_params.insert(*idx);
-                }
-            }
-            StmtIr::ScopedAcquire { pool, body, .. } => {
-                if let Some(idx) = params.get(pool) {
-                    out.pool_params.insert(*idx);
-                }
-                collect_summary(body, params, known, out);
-            }
-            StmtIr::Block { body, .. } | StmtIr::Loop { body } => {
-                collect_summary(body, params, known, out);
-            }
-            StmtIr::Branch { arms, .. } => {
-                for arm in arms {
-                    collect_summary(arm, params, known, out);
-                }
-            }
-            StmtIr::TryFinally { body, finally_body } => {
-                collect_summary(body, params, known, out);
-                collect_summary(finally_body, params, known, out);
-            }
-            StmtIr::Call(call) => {
-                for m in &call.external_modules {
-                    if !out.external_modules.contains(m) {
-                        out.external_modules.push(m.clone());
-                    }
-                }
-                if let Some(name) = &call.local_name {
-                    if let Some(callee) = known.get(name) {
-                        for idx in &callee.pool_params {
-                            if let Some(Some(arg)) = call.arg_names.get(*idx) {
-                                if let Some(pidx) = params.get(arg) {
-                                    out.pool_params.insert(*pidx);
-                                }
-                            }
-                        }
-                        for m in &callee.external_modules {
-                            if !out.external_modules.contains(m) {
-                                out.external_modules.push(m.clone());
-                            }
-                        }
-                        out.has_unresolved |= callee.has_unresolved;
-                    } else if call.external_modules.is_empty() {
-                        out.has_unresolved = true;
-                    }
-                }
-            }
-            _ => {}
-        }
+pub(super) fn resolve_call_arg<'a>(call: &'a CallIr, key: &ParamKey) -> Option<&'a str> {
+    match key {
+        ParamKey::Pos(idx, name) => call
+            .arg_names
+            .get(*idx)
+            .and_then(Option::as_deref)
+            .or_else(|| {
+                call.kw_args
+                    .iter()
+                    .find(|(k, _)| k == name)
+                    .and_then(|(_, v)| v.as_deref())
+            }),
+        ParamKey::KwOnly(name) => call
+            .kw_args
+            .iter()
+            .find(|(k, _)| k == name)
+            .and_then(|(_, v)| v.as_deref()),
     }
 }
 
@@ -111,21 +48,30 @@ pub(super) fn record_pool_conflict(
 }
 
 pub(super) fn eval_call(lang: NativeLang, call: &CallIr, st: &State, sites: &mut Vec<Site>) {
+    if let Some(local) = &call.local_name {
+        if let Some(summary) = st.helpers.get(local) {
+            check_aliased_pool_args(lang, call, summary, st, sites);
+        }
+    }
     if st.held.is_empty() {
         return;
     }
-    let passes_held = call.arg_names.iter().flatten().any(|arg| {
-        st.pools
-            .get(arg)
-            .is_some_and(|p| st.pool_conflicts(p) != Some(false))
-    });
+    let passes_held = call
+        .arg_names
+        .iter()
+        .flatten()
+        .chain(call.kw_args.iter().filter_map(|(_, v)| v.as_ref()))
+        .any(|arg| {
+            st.pools
+                .get(arg)
+                .is_some_and(|p| st.pool_conflicts(p) != Some(false))
+        });
     if let Some(local) = &call.local_name {
         if let Some(summary) = st.helpers.get(local) {
-            for idx in &summary.pool_params {
-                if let Some(Some(arg)) = call.arg_names.get(*idx) {
+            for key in &summary.pool_params {
+                if let Some(arg) = resolve_call_arg(call, key) {
                     if let Some(target) = st.pools.get(arg) {
                         record_pool_conflict(lang, call.line, &call.callee, target, st, sites);
-                        return;
                     }
                 }
             }
@@ -139,7 +85,6 @@ pub(super) fn eval_call(lang: NativeLang, call: &CallIr, st: &State, sites: &mut
                         passes_held_pool: passes_held,
                     },
                 });
-                return;
             }
             if summary.has_unresolved && passes_held {
                 sites.push(Site {
@@ -169,5 +114,40 @@ pub(super) fn eval_call(lang: NativeLang, call: &CallIr, st: &State, sites: &mut
             callee: call.callee.clone(),
             kind: SiteKind::UnresolvedHelper,
         });
+    }
+}
+
+fn check_aliased_pool_args(
+    lang: NativeLang,
+    call: &CallIr,
+    summary: &HelperSummary,
+    st: &State,
+    sites: &mut Vec<Site>,
+) {
+    for (k1, k2) in &summary.internal_pool_pairs {
+        if k1 == k2 {
+            continue;
+        }
+        let (Some(a1), Some(a2)) = (resolve_call_arg(call, k1), resolve_call_arg(call, k2)) else {
+            continue;
+        };
+        let (Some(t1), Some(t2)) = (st.pools.get(a1), st.pools.get(a2)) else {
+            continue;
+        };
+        match pools_overlap(t1, t2) {
+            Some(true) => sites.push(Site {
+                lang,
+                line: call.line,
+                callee: call.callee.clone(),
+                kind: SiteKind::HeldPoolQuery,
+            }),
+            None => sites.push(Site {
+                lang,
+                line: call.line,
+                callee: call.callee.clone(),
+                kind: SiteKind::UncertainPool,
+            }),
+            Some(false) => {}
+        }
     }
 }

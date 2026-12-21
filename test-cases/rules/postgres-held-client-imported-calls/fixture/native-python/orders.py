@@ -77,12 +77,12 @@ class OrderRepo:
 
         conn = await pool.acquire()
         if flag:
-            conn.close()
+            await conn.close()
             return
         elif items:
-            conn.close()
+            await conn.close()
         else:
-            conn.close()
+            await conn.close()
         send_direct()
 
         c2 = await pool.acquire()

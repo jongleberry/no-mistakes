@@ -4,6 +4,7 @@ use ruff_python_ast::{Expr, Stmt};
 use std::collections::{BTreeMap, BTreeSet};
 
 mod exprs;
+mod nested;
 mod stmts;
 
 pub(super) struct PyCtx {
@@ -143,14 +144,30 @@ fn collect_funcs(stmts: &[Stmt], ctx: &PyCtx, out: &mut Vec<FuncIr>) {
         match stmt {
             Stmt::FunctionDef(f) => {
                 let mut pool_params = Vec::new();
-                for (idx, param) in f.parameters.args.iter().enumerate() {
+                for (idx, param) in f
+                    .parameters
+                    .posonlyargs
+                    .iter()
+                    .chain(f.parameters.args.iter())
+                    .enumerate()
+                {
                     if param
                         .parameter
                         .annotation
                         .as_deref()
                         .is_some_and(|a| ctx.is_pool_annotation(a))
                     {
-                        pool_params.push((param.parameter.name.to_string(), idx));
+                        pool_params.push((param.parameter.name.to_string(), Some(idx)));
+                    }
+                }
+                for param in &f.parameters.kwonlyargs {
+                    if param
+                        .parameter
+                        .annotation
+                        .as_deref()
+                        .is_some_and(|a| ctx.is_pool_annotation(a))
+                    {
+                        pool_params.push((param.parameter.name.to_string(), None));
                     }
                 }
                 let mut body = Vec::new();

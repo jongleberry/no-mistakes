@@ -7,24 +7,50 @@ pub(super) enum PoolTarget {
     Uncertain,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) struct HeldCheckout {
+    pub(super) pool: PoolTarget,
+    pub(super) requires_pool_release: bool,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum HandleTarget {
     Exact(usize),
     Ambiguous,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub(super) enum ParamKey {
+    Pos(usize, String),
+    KwOnly(String),
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(super) struct HelperSummary {
-    pub(super) pool_params: BTreeSet<usize>,
+    pub(super) pool_params: BTreeSet<ParamKey>,
+    pub(super) internal_pool_pairs: BTreeSet<(ParamKey, ParamKey)>,
     pub(super) external_modules: Vec<String>,
     pub(super) has_unresolved: bool,
+}
+
+impl HelperSummary {
+    pub(super) fn merge_from(&mut self, other: Self) {
+        self.pool_params.extend(other.pool_params);
+        self.internal_pool_pairs.extend(other.internal_pool_pairs);
+        for m in other.external_modules {
+            if !self.external_modules.contains(&m) {
+                self.external_modules.push(m);
+            }
+        }
+        self.has_unresolved |= other.has_unresolved;
+    }
 }
 
 #[derive(Clone, Default)]
 pub(super) struct State {
     pub(super) pools: BTreeMap<String, PoolTarget>,
     pub(super) handles: BTreeMap<String, HandleTarget>,
-    pub(super) held: BTreeMap<usize, PoolTarget>,
+    pub(super) held: BTreeMap<usize, HeldCheckout>,
     pub(super) helpers: BTreeMap<String, HelperSummary>,
     pub(super) deferred: Vec<(String, Option<String>)>,
     next_pool: usize,
@@ -38,10 +64,16 @@ impl State {
         PoolTarget::Pools(BTreeSet::from([id]))
     }
 
-    pub(super) fn alloc_checkout(&mut self, pool: PoolTarget) -> usize {
+    pub(super) fn alloc_checkout(&mut self, pool: PoolTarget, requires_pool_release: bool) -> usize {
         let id = self.next_checkout;
         self.next_checkout += 1;
-        self.held.insert(id, pool);
+        self.held.insert(
+            id,
+            HeldCheckout {
+                pool,
+                requires_pool_release,
+            },
+        );
         id
     }
 
@@ -49,20 +81,18 @@ impl State {
         if self.held.is_empty() {
             return Some(false);
         }
-        match target {
-            PoolTarget::Uncertain => None,
-            PoolTarget::Pools(ids) => {
-                for held in self.held.values() {
-                    match held {
-                        PoolTarget::Uncertain => return None,
-                        PoolTarget::Pools(held_ids) if !held_ids.is_disjoint(ids) => {
-                            return Some(true);
-                        }
-                        PoolTarget::Pools(_) => {}
-                    }
-                }
-                Some(false)
+        let mut uncertain = false;
+        for held in self.held.values() {
+            match pools_overlap(&held.pool, target) {
+                Some(true) => return Some(true),
+                None => uncertain = true,
+                Some(false) => {}
             }
+        }
+        if uncertain {
+            None
+        } else {
+            Some(false)
         }
     }
 
@@ -70,11 +100,17 @@ impl State {
         let Some(HandleTarget::Exact(checkout_id)) = self.handles.get(handle).copied() else {
             return;
         };
+        let Some(held) = self.held.get(&checkout_id) else {
+            return;
+        };
+        if pool.is_none() && held.requires_pool_release {
+            return;
+        }
         if let Some(pool_name) = pool {
             let Some(PoolTarget::Pools(rel_ids)) = self.pools.get(pool_name) else {
                 return;
             };
-            let Some(PoolTarget::Pools(held_ids)) = self.held.get(&checkout_id) else {
+            let PoolTarget::Pools(held_ids) = &held.pool else {
                 return;
             };
             if rel_ids.len() != 1 || held_ids != rel_ids {
@@ -96,7 +132,10 @@ impl State {
         for (id, target) in b.held {
             a.held
                 .entry(id)
-                .and_modify(|cur| *cur = join_pool(cur, &target))
+                .and_modify(|cur| {
+                    cur.pool = join_pool(&cur.pool, &target.pool);
+                    cur.requires_pool_release |= target.requires_pool_release;
+                })
                 .or_insert(target);
         }
         let pool_keys: BTreeSet<_> = a.pools.keys().chain(b.pools.keys()).cloned().collect();
@@ -121,12 +160,15 @@ impl State {
             }
         }
         a.helpers.retain(|k, v| b.helpers.get(k) == Some(v));
-        for def in b.deferred {
-            if !a.deferred.contains(&def) {
-                a.deferred.push(def);
-            }
-        }
+        a.deferred.retain(|def| b.deferred.contains(def));
         a
+    }
+}
+
+pub(super) fn pools_overlap(a: &PoolTarget, b: &PoolTarget) -> Option<bool> {
+    match (a, b) {
+        (PoolTarget::Uncertain, _) | (_, PoolTarget::Uncertain) => None,
+        (PoolTarget::Pools(x), PoolTarget::Pools(y)) => Some(!x.is_disjoint(y)),
     }
 }
 

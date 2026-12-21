@@ -1,5 +1,6 @@
 //! Python expression and call lowering for held-client analysis.
 use super::super::model::{CallIr, StmtIr};
+use super::nested::extract_nested_expr;
 use super::PyCtx;
 use ruff_python_ast::{Expr, ExprCall};
 use ruff_text_size::Ranged;
@@ -31,6 +32,7 @@ pub(super) fn extract_expr(
     ctx: &PyCtx,
     out: &mut Vec<StmtIr>,
 ) {
+    let awaited = matches!(expr, Expr::Await(_));
     let expr = unwrap_await(expr);
     if let Some(src) = ident_name(expr) {
         if let Some(binding) = target {
@@ -42,11 +44,31 @@ pub(super) fn extract_expr(
         return;
     }
     let Expr::Call(call) = expr else {
+        extract_nested_expr(expr, ctx, out);
         emit_fallback(target, pool_hint, out);
         return;
     };
+    for arg in &call.arguments.args {
+        if ident_name(arg).is_none() {
+            extract_expr(arg, None, false, ctx, out);
+        }
+    }
+    for kw in &call.arguments.keywords {
+        if ident_name(&kw.value).is_none() {
+            extract_expr(&kw.value, None, false, ctx, out);
+        }
+    }
     let line = ctx.line(call.range().start().to_usize());
     let arg_names: Vec<_> = call.arguments.args.iter().map(ident_name).collect();
+    let kw_args: Vec<_> = call
+        .arguments
+        .keywords
+        .iter()
+        .filter_map(|kw| {
+            let name = kw.arg.as_ref()?.to_string();
+            Some((name, ident_name(&kw.value)))
+        })
+        .collect();
     if let Some((recv, method)) = attr_call(call) {
         if (ctx.pool_mods.contains(&recv) || matches!(recv.as_str(), "psycopg_pool" | "asyncpg"))
             && matches!(
@@ -68,6 +90,7 @@ pub(super) fn extract_expr(
                 local_name: None,
                 external_modules: ext,
                 arg_names,
+                kw_args,
             }));
         } else if matches!(method.as_str(), "getconn" | "acquire") {
             out.push(StmtIr::Acquire {
@@ -76,21 +99,33 @@ pub(super) fn extract_expr(
                 pool: recv,
                 binding: target,
                 scoped_to_block: false,
+                requires_pool_release: method == "getconn",
             });
             return;
-        } else if matches!(method.as_str(), "putconn" | "release") {
-            if let Some(Some(handle)) = arg_names.first() {
+        } else if method == "putconn" || (method == "release" && awaited) {
+            let handle = arg_names
+                .first()
+                .and_then(Option::as_deref)
+                .or_else(|| {
+                    kw_args
+                        .iter()
+                        .find(|(k, _)| matches!(k.as_str(), "conn" | "connection"))
+                        .and_then(|(_, v)| v.as_deref())
+                });
+            if let Some(handle) = handle {
                 out.push(StmtIr::Release {
-                    handle: handle.clone(),
+                    handle: handle.to_owned(),
                     pool: Some(recv),
                 });
             }
             return;
         } else if method == "close" {
-            out.push(StmtIr::Release {
-                handle: recv,
-                pool: None,
-            });
+            if awaited {
+                out.push(StmtIr::Release {
+                    handle: recv,
+                    pool: None,
+                });
+            }
             return;
         } else if matches!(
             method.as_str(),
@@ -108,6 +143,7 @@ pub(super) fn extract_expr(
                 local_name: None,
                 external_modules: Vec::new(),
                 arg_names,
+                kw_args,
             }));
         }
     } else if let Some(name) = ident_name(&call.func) {
@@ -129,6 +165,7 @@ pub(super) fn extract_expr(
             local_name: ext.is_empty().then_some(name),
             external_modules: ext,
             arg_names,
+            kw_args,
         }));
     }
     emit_fallback(target, pool_hint, out);

@@ -113,7 +113,7 @@ fn extract_func(node: Node<'_>, ctx: &mut SwiftCtx<'_>) -> Option<FuncIr> {
             .map(|t| ctx.text(t).to_owned());
         if let (Some(pname), Some(ty)) = (pname, ty) {
             if ctx.is_pool_type(&ty) {
-                pool_params.push((pname.clone(), idx));
+                pool_params.push((pname.clone(), Some(idx)));
             }
             ctx.var_types.insert(pname, ty);
         }

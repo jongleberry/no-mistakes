@@ -2,9 +2,15 @@
 use super::model::{FuncIr, NativeLang, Site, StmtIr};
 
 mod calls;
+mod control;
+mod scoped;
 mod state;
-use calls::{eval_call, record_pool_conflict, summarize_helpers};
+mod summary;
+use calls::{eval_call, record_pool_conflict};
+use control::{eval_branch, eval_loop, eval_try, finish_scope, FlowOut};
+use scoped::eval_scoped_acquire;
 use state::{HandleTarget, PoolTarget, State};
+use summary::summarize_helpers;
 
 pub(super) fn analyze(lang: NativeLang, funcs: &[FuncIr]) -> Vec<Site> {
     let summaries = summarize_helpers(funcs);
@@ -18,7 +24,17 @@ pub(super) fn analyze(lang: NativeLang, funcs: &[FuncIr]) -> Vec<Site> {
         }
         let _ = eval_block(lang, &func.body, &mut st, &mut sites, false);
     }
-    sites
+    dedup_sites(sites)
+}
+
+fn dedup_sites(sites: Vec<Site>) -> Vec<Site> {
+    let mut out = Vec::with_capacity(sites.len());
+    for site in sites {
+        if !out.contains(&site) {
+            out.push(site);
+        }
+    }
+    out
 }
 
 fn eval_block(
@@ -27,26 +43,39 @@ fn eval_block(
     st: &mut State,
     sites: &mut Vec<Site>,
     runs_defers: bool,
-) -> bool {
+) -> FlowOut {
     let mut scoped_checkouts = Vec::new();
     let saved_deferred = runs_defers.then(|| std::mem::take(&mut st.deferred));
-    let mut returned = false;
+    let mut out = FlowOut::normal();
     for stmt in stmts {
-        if eval_stmt(lang, stmt, st, sites, &mut scoped_checkouts) {
-            returned = true;
+        let step = eval_stmt(lang, stmt, st, sites, &mut scoped_checkouts);
+        out.merge_returns(step.returns);
+        if !step.fell_through {
+            out.fell_through = false;
             break;
         }
     }
+    cleanup_scope(st, &scoped_checkouts, saved_deferred.as_ref());
+    if let Some(ret) = &mut out.returns {
+        cleanup_scope(ret, &scoped_checkouts, saved_deferred.as_ref());
+    }
+    out
+}
+
+fn cleanup_scope(
+    st: &mut State,
+    scoped_checkouts: &[usize],
+    saved_deferred: Option<&Vec<(String, Option<String>)>>,
+) {
     for id in scoped_checkouts {
-        st.held.remove(&id);
+        st.held.remove(id);
     }
     if let Some(prev) = saved_deferred {
-        let local_defers = std::mem::replace(&mut st.deferred, prev);
+        let local_defers = std::mem::replace(&mut st.deferred, prev.clone());
         for (handle, pool) in local_defers.into_iter().rev() {
             st.release(&handle, pool.as_deref());
         }
     }
-    returned
 }
 
 fn eval_stmt(
@@ -55,7 +84,7 @@ fn eval_stmt(
     st: &mut State,
     sites: &mut Vec<Site>,
     scoped_checkouts: &mut Vec<usize>,
-) -> bool {
+) -> FlowOut {
     match stmt {
         StmtIr::NewPool { binding } => {
             st.clear_binding(binding);
@@ -88,11 +117,12 @@ fn eval_stmt(
             pool,
             binding,
             scoped_to_block,
+            requires_pool_release,
         } => {
             if let Some(target) = st.pools.get(pool).cloned() {
                 record_pool_conflict(lang, *line, callee, &target, st, sites);
                 if let Some(name) = binding {
-                    let id = st.alloc_checkout(target);
+                    let id = st.alloc_checkout(target, *requires_pool_release);
                     st.clear_binding(name);
                     st.handles.insert(name.clone(), HandleTarget::Exact(id));
                     if *scoped_to_block {
@@ -110,83 +140,27 @@ fn eval_stmt(
         StmtIr::DeferRelease { handle, pool } => {
             st.deferred.push((handle.clone(), pool.clone()));
         }
-        StmtIr::ScopedAcquire {
-            line,
-            callee,
-            pool,
-            binding,
+        StmtIr::ScopedAcquire { .. } => return eval_scoped_acquire(lang, stmt, st, sites),
+        StmtIr::Block {
             body,
+            runs_defers,
+            propagates_return,
         } => {
-            if let Some(target) = st.pools.get(pool).cloned() {
-                record_pool_conflict(lang, *line, callee, &target, st, sites);
-                let id = st.alloc_checkout(target);
-                let prev = binding.as_ref().and_then(|n| st.handles.remove(n));
-                if let Some(name) = binding {
-                    st.handles.insert(name.clone(), HandleTarget::Exact(id));
-                }
-                let _ = eval_block(lang, body, st, sites, true);
-                st.held.remove(&id);
-                if let Some(name) = binding {
-                    st.handles.remove(name);
-                    if let Some(old) = prev {
-                        st.handles.insert(name.clone(), old);
-                    }
-                }
-            } else {
-                let _ = eval_block(lang, body, st, sites, true);
-            }
-        }
-        StmtIr::Block { body, runs_defers } => {
-            let _ = eval_block(lang, body, st, sites, *runs_defers);
+            let out = eval_block(lang, body, st, sites, *runs_defers);
+            return finish_scope(out, *propagates_return, st);
         }
         StmtIr::Call(call) => eval_call(lang, call, st, sites),
         StmtIr::Branch { arms, exhaustive } => {
             return eval_branch(lang, arms, *exhaustive, st, sites);
         }
-        StmtIr::Loop { body } => {
-            let base = st.clone();
-            let mut iter = base.clone();
-            let _ = eval_block(lang, body, &mut iter, sites, false);
-            *st = State::join(base, iter);
-        }
-        StmtIr::TryFinally { body, finally_body } => {
-            let body_ret = eval_block(lang, body, st, sites, false);
-            let fin_ret = eval_block(lang, finally_body, st, sites, false);
-            return body_ret || fin_ret;
-        }
-        StmtIr::Return => return true,
-    }
-    false
-}
-
-fn eval_branch(
-    lang: NativeLang,
-    arms: &[Vec<StmtIr>],
-    exhaustive: bool,
-    st: &mut State,
-    sites: &mut Vec<Site>,
-) -> bool {
-    let base = st.clone();
-    let mut joined: Option<State> = None;
-    for arm in arms {
-        let mut branch = base.clone();
-        if !eval_block(lang, arm, &mut branch, sites, false) {
-            joined = Some(match joined {
-                None => branch,
-                Some(acc) => State::join(acc, branch),
-            });
+        StmtIr::Loop { body } => return eval_loop(lang, body, st, sites),
+        StmtIr::Try { .. } => return eval_try(lang, stmt, st, sites),
+        StmtIr::Return => {
+            return FlowOut {
+                fell_through: false,
+                returns: Some(st.clone()),
+            };
         }
     }
-    if !exhaustive {
-        joined = Some(match joined {
-            None => base,
-            Some(acc) => State::join(acc, base),
-        });
-    }
-    if let Some(next) = joined {
-        *st = next;
-        false
-    } else {
-        true
-    }
+    FlowOut::normal()
 }

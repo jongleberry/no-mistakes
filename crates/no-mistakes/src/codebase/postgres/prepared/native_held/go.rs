@@ -125,7 +125,7 @@ fn extract_func(node: Node<'_>, ctx: &GoCtx<'_>) -> Option<FuncIr> {
             .collect();
         for pname in names {
             if is_pool {
-                pool_params.push((pname, idx));
+                pool_params.push((pname, Some(idx)));
             }
             idx += 1;
         }

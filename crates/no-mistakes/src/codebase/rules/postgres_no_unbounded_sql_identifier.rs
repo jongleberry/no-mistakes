@@ -157,4 +157,6 @@ mod fragments_tests;
 
 mod partial;
 mod rust;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod rust_tests;
 pub(crate) use rust::record_input_failures;

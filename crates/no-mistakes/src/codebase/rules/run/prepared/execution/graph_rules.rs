@@ -193,9 +193,3 @@ pub(super) fn collect_diagnostics_rule(
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod prerequisite_tests;
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod correspondence_baseline_tests;

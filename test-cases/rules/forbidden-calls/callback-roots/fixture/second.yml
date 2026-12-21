@@ -1,0 +1,10 @@
+rules:
+  - rule: forbidden-calls
+    scope: repository
+    options:
+      roots:
+        - callbackOf: { global: schedule, argument: 1 }
+          files: web/**
+        - module: helpers.ts
+      unknownCalls: ignore
+      targets: [{ global: fetch }]

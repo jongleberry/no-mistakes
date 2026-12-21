@@ -19,6 +19,21 @@ pub(crate) enum Root {
     Vitest(CatalogRoot),
     Playwright(PlaywrightRoot),
     Glob(GlobRoot),
+    Callback(CallbackRoot),
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(crate) struct CallbackRoot {
+    pub(crate) files: StringOrList,
+    pub(crate) callback_of: CallbackSelector,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct CallbackSelector {
+    pub(crate) global: String,
+    pub(crate) argument: usize,
 }
 
 #[derive(Debug, Deserialize)]
@@ -77,6 +92,9 @@ pub(crate) fn validate_root_options(
     exclude_roots: Option<&StringOrList>,
 ) -> Result<()> {
     validate_roots_non_empty(roots)?;
+    if roots.iter().any(|r| matches!(r, Root::Callback(_))) {
+        bail!("callbackOf is only supported by forbidden-calls");
+    }
     validate_roots(roots)?;
     validate_exclude_roots(exclude_roots)
 }
@@ -116,6 +134,12 @@ pub(crate) fn validate_roots(roots: &[Root]) -> Result<()> {
                 playwright: CatalogSelector::Projects(names),
             }) if names.is_empty() => {
                 bail!("{RULE_ID}: playwright root project list must not be empty")
+            }
+            Root::Callback(selector) => {
+                validate_glob(&selector.files)?;
+                if selector.callback_of.global.trim().is_empty() {
+                    bail!("{RULE_ID}: callbackOf requires a non-empty global");
+                }
             }
             Root::Glob(GlobRoot { glob }) => validate_glob(glob)?,
             _ => {}

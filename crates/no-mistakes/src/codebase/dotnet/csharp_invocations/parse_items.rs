@@ -1,5 +1,7 @@
 use super::parse::WalkCtx;
-use super::parse_helpers::{callable_ident_name, clean_ident, qualified_type_name, record_parameters};
+use super::parse_helpers::{
+    callable_ident_name, clean_ident, qualified_type_name, record_parameters,
+};
 use super::parse_receiver::extract_receiver;
 use super::types::{
     CSharpCallKind, CSharpCallableDecl, CSharpInvocation, CSharpLocalBinding, CSharpLocalKind,

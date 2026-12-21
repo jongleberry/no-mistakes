@@ -26,9 +26,7 @@ pub(crate) fn resolve_dotnet_invocations(
     let mut types_by_fq: FxHashMap<String, Vec<PathBuf>> = fx_map();
     for (path, file) in &facts.files {
         for decl in &file.invocations.decls {
-            let entry = decls_by_fq
-                .entry(decl.canonical_scope.clone())
-                .or_default();
+            let entry = decls_by_fq.entry(decl.canonical_scope.clone()).or_default();
             let pair = (path.clone(), decl.canonical_scope.clone());
             if !entry.contains(&pair) {
                 entry.push(pair);

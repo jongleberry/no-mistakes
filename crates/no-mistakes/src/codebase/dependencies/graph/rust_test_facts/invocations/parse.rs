@@ -42,8 +42,7 @@ pub(super) struct WalkCtx<'a> {
 
 impl WalkCtx<'_> {
     fn push_block(&mut self) -> usize {
-        let prev = self.block_id;
-        let next = self.out.block_parents.len();
+        let (prev, next) = (self.block_id, self.out.block_parents.len());
         self.out.block_parents.push(Some(prev));
         self.block_id = next;
         prev
@@ -175,12 +174,16 @@ impl WalkCtx<'_> {
                 declared_at: node.start_byte(),
             });
         }
+        let owner_type = self
+            .impl_type
+            .clone()
+            .filter(|_| self.caller_scope.is_none());
         let return_type = node
             .child_by_field_name("return_type")
             .and_then(|t| extract_type_path(t, self.source));
         self.out.decls.push(RustCallableDecl {
             mod_path: self.mod_path.clone(),
-            owner_type: self.caller_scope.is_none().then(|| self.impl_type.clone()).flatten(),
+            owner_type,
             name,
             canonical_scope: scope.clone(),
             return_type,

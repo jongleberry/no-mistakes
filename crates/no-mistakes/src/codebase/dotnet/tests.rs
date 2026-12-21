@@ -397,7 +397,9 @@ fn parse_project_falls_back_to_static_defaults_and_file_discovery() {
         test: false,
     };
 
-    let (facts, warnings) = parse_project(&root, std::slice::from_ref(&source_file), &config, None);
+    let all_files = vec![source_file.clone()];
+    let inventory_set = all_files.iter().map(PathBuf::as_path).collect();
+    let (facts, warnings) = parse_project(&root, &all_files, &inventory_set, &config, None);
     let facts = facts.expect("fixture project should parse");
 
     assert_eq!(facts.assembly_name, "Fallback");
@@ -426,7 +428,8 @@ fn parse_project_reads_configured_project_through_prepared_source_store() {
         crate::codebase::ts_source::FileInventory::from_paths(&[project_path]),
     ));
 
-    let (facts, _) = parse_project(&root, &[], &config, Some(&sources));
+    let inventory_set = crate::fx::FxHashSet::default();
+    let (facts, _) = parse_project(&root, &[], &inventory_set, &config, Some(&sources));
 
     assert!(facts.is_some());
     assert_eq!(sources.physical_read_count(), 1);

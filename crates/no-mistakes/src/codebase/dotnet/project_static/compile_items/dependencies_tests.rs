@@ -95,6 +95,13 @@ fn static_fallback_reports_missing_and_unresolvable_get_path_above_imports() {
         .skipped_imports
         .iter()
         .any(|msg| msg.contains("GetPathOfFileAbove") && msg.contains("could not be resolved")));
+
+    let optional_missing = parse_project_static(
+        &root.join("App.csproj"),
+        r#"<Project><Import Project="$([MSBuild]::GetPathOfFileAbove('absent.props', '$(MSBuildThisFileDirectory)..'))" Condition="false" /></Project>"#,
+        &[],
+    );
+    assert!(optional_missing.skipped_imports.is_empty());
 }
 
 #[test]
@@ -149,6 +156,11 @@ fn static_fallback_handles_wildcards_sdk_imports_and_unresolvable_paths() {
           </Project>"#,
         &[],
     );
+    assert!(facts.skipped_imports.iter().any(|msg| {
+        msg.contains("Other.props")
+            && msg.contains("Custom.Sdk")
+            && msg.contains("cannot be inspected statically")
+    }));
     assert!(facts
         .skipped_imports
         .iter()
@@ -162,3 +174,6 @@ fn static_fallback_handles_wildcards_sdk_imports_and_unresolvable_paths() {
         Some(root.join("Core/Core.csproj"))
     );
 }
+
+#[path = "dependencies_tests_replay.rs"]
+mod replay;

@@ -160,6 +160,21 @@ fn forbidden_dependencies_dotnet_static_fallback_json_matches_snapshot() {
                 fixture("dotnet-nuget-unresolvable-import"),
                 fixture("dotnet-nuget-unresolvable-import").join(".no-mistakes.yml"),
             ),
+            (
+                "reassigned_import_property",
+                fixture("dotnet-nuget-reassigned-import-property"),
+                fixture("dotnet-nuget-reassigned-import-property").join(".no-mistakes.yml"),
+            ),
+            (
+                "reassigned_get_path_above",
+                fixture("dotnet-nuget-reassigned-get-path-above"),
+                fixture("dotnet-nuget-reassigned-get-path-above").join(".no-mistakes.yml"),
+            ),
+            (
+                "explicit_sdk_import",
+                fixture("dotnet-nuget-explicit-sdk-import"),
+                fixture("dotnet-nuget-explicit-sdk-import").join(".no-mistakes.yml"),
+            ),
         ],
         &[("PATH", "")],
     );

@@ -50,21 +50,32 @@ fn attribute<'a>(item: Node<'a, '_>, name: &str) -> Option<&'a str> {
         .map(|attr| attr.value())
 }
 
-pub(super) fn apply(
+#[derive(Clone)]
+enum ResolvedImport {
+    File(PathBuf),
+    Skipped { path: PathBuf, reason: &'static str },
+    OptionalMissing,
+}
+
+pub(super) struct Inventory<'a> {
+    pub(super) files: &'a [PathBuf],
+    pub(super) set: &'a crate::fx::FxHashSet<&'a Path>,
+}
+
+pub(super) fn apply<'a>(
     xml: &str,
     project_path: &Path,
-    directory: &Path,
-    inventory: &[PathBuf],
-    sources: Option<&SourceStore>,
-    files: &mut BTreeSet<PathBuf>,
-    metadata: &mut Metadata,
+    directory: &'a Path,
+    inventory: Inventory<'a>,
+    sources: Option<&'a SourceStore>,
+    files: &'a mut BTreeSet<PathBuf>,
+    metadata: &'a mut Metadata,
 ) {
-    let inventory_set = inventory.iter().map(PathBuf::as_path).collect();
     let mut items = Items {
         metadata,
         directory,
-        inventory,
-        inventory_set,
+        inventory: inventory.files,
+        inventory_set: inventory.set,
         sources,
         defaults: std::mem::take(files),
         files,
@@ -72,6 +83,8 @@ pub(super) fn apply(
         properties: BTreeMap::new(),
         import_switches: Vec::new(),
         import_switch_at: 0,
+        import_targets: Vec::new(),
+        import_target_at: 0,
         props: Some(true),
         targets: Some(true),
         packages: Some(true),
@@ -137,7 +150,7 @@ struct Items<'a> {
     metadata: &'a mut Metadata,
     directory: &'a Path,
     inventory: &'a [PathBuf],
-    inventory_set: crate::fx::FxHashSet<&'a Path>,
+    inventory_set: &'a crate::fx::FxHashSet<&'a Path>,
     sources: Option<&'a SourceStore>,
     files: &'a mut BTreeSet<PathBuf>,
     defaults: BTreeSet<PathBuf>,
@@ -145,6 +158,8 @@ struct Items<'a> {
     properties: BTreeMap<String, String>,
     import_switches: Vec<Option<bool>>,
     import_switch_at: usize,
+    import_targets: Vec<ResolvedImport>,
+    import_target_at: usize,
     // Unknown switches allow inherited additions but cannot prove removals.
     props: Option<bool>,
     targets: Option<bool>,

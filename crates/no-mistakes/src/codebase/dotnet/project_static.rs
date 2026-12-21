@@ -18,13 +18,15 @@ pub(in crate::codebase::dotnet) fn parse_project_static(
     source: &str,
     all_files: &[PathBuf],
 ) -> DotnetProjectFacts {
-    parse_with_sources(project_path, source, all_files, None)
+    let inventory_set = all_files.iter().map(PathBuf::as_path).collect();
+    parse_with_sources(project_path, source, all_files, &inventory_set, None)
 }
 
 pub(super) fn parse_with_sources(
     project_path: &Path,
     source: &str,
     all_files: &[PathBuf],
+    inventory_set: &crate::fx::FxHashSet<&Path>,
     sources: Option<&crate::codebase::ts_source::SourceStore>,
 ) -> DotnetProjectFacts {
     let xml = source;
@@ -45,7 +47,10 @@ pub(super) fn parse_with_sources(
         project_dir,
         xml,
         source,
-        all_files,
+        compile_items::Inventory {
+            files: all_files,
+            set: inventory_set,
+        },
         sources,
         &mut metadata,
     );
@@ -84,12 +89,12 @@ fn static_compile_files(
     project_dir: &Path,
     xml: &str,
     source: &str,
-    all_files: &[PathBuf],
+    inventory: compile_items::Inventory<'_>,
     sources: Option<&crate::codebase::ts_source::SourceStore>,
     metadata: &mut compile_items::Metadata,
 ) -> BTreeSet<PathBuf> {
     let mut files = if default_compile_items_enabled(source) {
-        default_compile_files(all_files, project_dir)
+        default_compile_files(inventory.files, project_dir)
     } else {
         BTreeSet::new()
     };
@@ -97,7 +102,7 @@ fn static_compile_files(
         xml,
         project_path,
         project_dir,
-        all_files,
+        inventory,
         sources,
         &mut files,
         metadata,

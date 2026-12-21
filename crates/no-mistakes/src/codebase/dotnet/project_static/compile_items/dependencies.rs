@@ -3,7 +3,7 @@ use super::super::super::msbuild_paths::{
     GetPathResolution,
 };
 use super::scope::sdk_path;
-use super::{attribute, Items, Node, Path, PathBuf, Phase};
+use super::{attribute, Items, Node, Path, PathBuf, Phase, ResolvedImport};
 
 impl Items<'_> {
     pub(super) fn package_reference(&mut self, item: Node<'_, '_>, uncertainty: u8) {
@@ -82,14 +82,51 @@ impl Items<'_> {
         let Some(value) = attribute(item, "Project") else {
             return;
         };
-        if attribute(item, "Sdk").is_some() {
+        if let Some(sdk) = attribute(item, "Sdk") {
             match sdk_path(value).as_str() {
                 "sdk.props" => self.sdk_props(uncertainty, phase),
                 "sdk.targets" => self.sdk_targets(uncertainty, phase),
-                _ => {}
+                _ => {
+                    let reason = format!(
+                        "SDK `{}` import contents cannot be inspected statically",
+                        sdk.trim()
+                    );
+                    self.note_skipped_import(Path::new(value), &reason, phase);
+                }
             }
             return;
         }
+        let resolved = match phase {
+            Phase::Properties => {
+                let outcome = self.compute_import_target(item, current, base, value);
+                self.import_targets.push(outcome.clone());
+                outcome
+            }
+            Phase::Items => {
+                let index = self.import_target_at;
+                self.import_target_at += 1;
+                self.import_targets
+                    .get(index)
+                    .cloned()
+                    .unwrap_or(ResolvedImport::OptionalMissing)
+            }
+        };
+        match resolved {
+            ResolvedImport::File(target) => self.import(target, uncertainty, phase),
+            ResolvedImport::Skipped { path, reason } => {
+                self.note_skipped_import(&path, reason, phase);
+            }
+            ResolvedImport::OptionalMissing => {}
+        }
+    }
+
+    fn compute_import_target(
+        &self,
+        item: Node<'_, '_>,
+        current: &Path,
+        base: &Path,
+        value: &str,
+    ) -> ResolvedImport {
         let expanded = super::properties::attribute_list(item, "Project", &self.properties)
             .unwrap_or_else(|| value.to_string());
         if let Some(resolved) =
@@ -97,34 +134,27 @@ impl Items<'_> {
                 self.inventory_set.contains(path)
             })
         {
-            match resolved {
-                GetPathResolution::Found(target) => self.import(target, uncertainty, phase),
-                GetPathResolution::NotFound => {
-                    if attribute(item, "Condition").is_none() {
-                        self.note_skipped_import(
-                            Path::new(&expanded),
-                            "no matching ancestor file was found in the file inventory",
-                            phase,
-                        );
+            return match resolved {
+                GetPathResolution::Found(target) => ResolvedImport::File(target),
+                GetPathResolution::NotFound if attribute(item, "Condition").is_none() => {
+                    ResolvedImport::Skipped {
+                        path: PathBuf::from(expanded),
+                        reason: "no matching ancestor file was found in the file inventory",
                     }
                 }
-                GetPathResolution::Unresolvable => {
-                    self.note_skipped_import(
-                        Path::new(&expanded),
-                        "its GetPathOfFileAbove expression could not be resolved statically",
-                        phase,
-                    );
-                }
-            }
-            return;
+                GetPathResolution::NotFound => ResolvedImport::OptionalMissing,
+                GetPathResolution::Unresolvable => ResolvedImport::Skipped {
+                    path: PathBuf::from(expanded),
+                    reason: "its GetPathOfFileAbove expression could not be resolved statically",
+                },
+            };
         }
         match resolve_msbuild_dir_expression(base, Some(self.directory), &expanded) {
-            Some(target) => self.import(target, uncertainty, phase),
-            None => self.note_skipped_import(
-                Path::new(&expanded),
-                "its MSBuild path expression could not be resolved statically",
-                phase,
-            ),
+            Some(target) => ResolvedImport::File(target),
+            None => ResolvedImport::Skipped {
+                path: PathBuf::from(expanded),
+                reason: "its MSBuild path expression could not be resolved statically",
+            },
         }
     }
 }

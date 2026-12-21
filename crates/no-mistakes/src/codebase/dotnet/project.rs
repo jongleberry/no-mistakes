@@ -11,9 +11,20 @@ use super::{
 use crate::codebase::ts_source::SourceStore;
 use std::process::Command;
 
+pub(super) fn build_inventory_set<'a>(
+    root: &Path,
+    all_files: &'a [PathBuf],
+) -> crate::fx::FxHashSet<&'a Path> {
+    #[cfg(any(test, feature = "test-instrumentation"))]
+    super::inventory_counter::record(root);
+    let _ = root;
+    all_files.iter().map(PathBuf::as_path).collect()
+}
+
 pub(in crate::codebase::dotnet) fn parse_project(
     root: &Path,
     all_files: &[PathBuf],
+    inventory_set: &crate::fx::FxHashSet<&Path>,
     config: &DotnetConfigProject,
     sources: Option<&SourceStore>,
 ) -> (Option<DotnetProjectFacts>, Vec<String>) {
@@ -35,8 +46,9 @@ pub(in crate::codebase::dotnet) fn parse_project(
     let evaluated = evaluate_project_with_msbuild(&project_path, &config.name)
         .map_err(|warning| warnings.push(warning))
         .ok();
-    let mut facts =
-        evaluated.unwrap_or_else(|| parse_with_sources(&project_path, &source, all_files, sources));
+    let mut facts = evaluated.unwrap_or_else(|| {
+        parse_with_sources(&project_path, &source, all_files, inventory_set, sources)
+    });
     finalize_project_facts(
         &mut facts,
         &root,

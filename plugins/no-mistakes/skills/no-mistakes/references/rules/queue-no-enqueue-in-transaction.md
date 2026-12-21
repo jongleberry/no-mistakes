@@ -394,4 +394,3 @@ submit before commit. Framework settings can defer work automatically.
 
 These adapters cover callbacks only. Kafka targets use `broker:topic`.
 Aliases of producers, wrapper summaries and dynamic topics are outside scope.
->>>>>>> origin/main

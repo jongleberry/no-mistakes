@@ -35,6 +35,8 @@ pub fn extract(file: &str, source: &str, module: Option<&ModModule>) -> DynamoFi
         facts: &mut facts,
         handled_paginates: HashSet::new(),
         tainted_page_iters: HashSet::new(),
+        module_scope: blocks::collect_module_scope(&module.body),
+        in_function: false,
         loop_state: LoopState::None,
     };
     walker.stmts(&module.body, &mut Scope::new());
@@ -49,6 +51,8 @@ pub(super) struct Walker<'a> {
     pub(super) facts: &'a mut DynamoFileFacts,
     pub(super) handled_paginates: HashSet<u32>,
     pub(super) tainted_page_iters: HashSet<usize>,
+    pub(super) module_scope: Scope,
+    pub(super) in_function: bool,
     pub(super) loop_state: LoopState,
 }
 
@@ -89,7 +93,7 @@ impl Walker<'_> {
             Stmt::Assign(node) => {
                 let bound = self.resolve_assigned(&node.value, scope);
                 for target in &node.targets {
-                    self.assign_target(target, bound.clone(), scope);
+                    blocks::assign_binding(target, bound.clone(), scope);
                 }
             }
             Stmt::AnnAssign(node) => {
@@ -97,7 +101,7 @@ impl Walker<'_> {
                     .value
                     .as_ref()
                     .and_then(|val| self.resolve_assigned(val, scope));
-                self.assign_target(&node.target, bound, scope);
+                blocks::assign_binding(&node.target, bound, scope);
             }
             Stmt::AugAssign(node) => {
                 self.expr(&node.value, scope);
@@ -116,20 +120,6 @@ impl Walker<'_> {
         self.loop_state = state;
         f(self);
         self.loop_state = prev;
-    }
-
-    pub(super) fn assign_target(
-        &mut self,
-        target: &Expr,
-        bound: Option<Binding>,
-        scope: &mut Scope,
-    ) {
-        match (target, bound) {
-            (Expr::Name(name), Some(binding)) => {
-                scope.insert(name.id.to_string(), binding);
-            }
-            _ => bindings::hide_target(target, scope),
-        }
     }
 
     fn resolve_assigned(&mut self, val: &Expr, scope: &Scope) -> Option<Binding> {

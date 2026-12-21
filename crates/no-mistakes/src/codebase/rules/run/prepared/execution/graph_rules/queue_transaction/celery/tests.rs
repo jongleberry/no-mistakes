@@ -36,50 +36,57 @@ fn celery_input_failures_leave_valid_sources_available() {
 #[test]
 fn celery_external_policy_routes_report_advise_ignore() {
     let fixture = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases/rules/dynamodb-access-safety/fixture/python-review-fixes");
-    let source = std::fs::read_to_string(fixture.join("celery_external_matrix.py")).unwrap();
-    let module = no_mistakes_dynamodb_engine::python::syntax::parse(&source).unwrap();
-    let options: Options = serde_yaml::from_str(
-        "beginTransactions:\n  - { module: django.db.transaction, export: atomic }\n\
-         publishers:\n  - { module: celery, export: delay }\n  - { module: celery, export: apply_async }\n\
-         \x20 - { module: celery, export: send_task }\n  - { module: example.tasks, export: notify_order }\n",
-    )
-    .unwrap();
-    let targets = options.targets().unwrap();
-    let violations = walk::violations(&module, &source, &targets);
-    let definite = violations
-        .iter()
-        .filter(|(_, _, k)| matches!(k, calls::FindingKind::Definite(_)))
-        .count();
-    let unanalyzable = violations
-        .iter()
-        .filter(|(_, _, k)| matches!(k, calls::FindingKind::Unanalyzable))
-        .count();
-    assert_eq!(definite, 1);
-    assert_eq!(unanalyzable, 21);
-    for (policy, exp_findings, exp_advisories) in [
-        (Unanalyzable::Report, definite + unanalyzable, 0),
-        (Unanalyzable::Advise, definite, unanalyzable),
-        (Unanalyzable::Ignore, definite, 0),
-    ] {
+        .join("../../test-cases/rules/queue-no-enqueue-in-transaction/python-policy");
+    let copy = crate::test_support::materialize_saved_fixture(&fixture);
+    let root = copy.path();
+    let files = [root.join("worker.py")];
+    let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&files)));
+    let shared = crate::codebase::check_facts::CheckFactMap::default();
+    let cases = [
+        (
+            "report.yml",
+            vec!["send_receipt", "unanalyzable"],
+            Vec::new(),
+        ),
+        ("advise.yml", vec!["send_receipt"], vec!["unanalyzable"]),
+        ("ignore.yml", vec!["send_receipt"], Vec::new()),
+    ];
+    for (cfg_name, expected_findings, expected_advisories) in cases {
+        let cfg_path = root.join(cfg_name);
+        let config = crate::config::v2::load_v2_config(root, Some(&cfg_path)).unwrap();
+        let request = GraphRuleRequest {
+            root,
+            config: &config,
+            config_path: Some(&cfg_path),
+            shared: &shared,
+            prepared_graph: None,
+            dependency_graph: None,
+            inferred_roots: None,
+            sources: Some(&sources),
+            tsconfig_catalog: None,
+            prepared_vitest_projects: None,
+            prepared_playwright_projects: None,
+        };
         let mut output = AnalysisDiagnostics::default();
-        for (line, method, kind) in &violations {
-            let finding = RuleFinding {
-                rule: RULE_ID.into(),
-                file: "celery_external_matrix.py".into(),
-                line: *line,
-                message: "msg".into(),
-                import: Some((*method).into()),
-                target: Some("unanalyzable".into()),
-                causes: Vec::new(),
-                uncovered_lines: Vec::new(),
-            };
-            match kind {
-                calls::FindingKind::Definite(_) => output.findings.push(finding),
-                calls::FindingKind::Unanalyzable => output.unanalyzable(policy, finding),
-            }
+        collect(&request, &mut output).unwrap();
+        let finding_targets: Vec<_> = output
+            .findings
+            .iter()
+            .map(|f| f.target.as_deref().unwrap())
+            .collect();
+        let advisory_targets: Vec<_> = output
+            .advisories
+            .iter()
+            .map(|f| f.target.as_deref().unwrap())
+            .collect();
+        assert_eq!(finding_targets, expected_findings, "{cfg_name} findings");
+        assert_eq!(
+            advisory_targets, expected_advisories,
+            "{cfg_name} advisories"
+        );
+        for item in output.findings.iter().chain(&output.advisories) {
+            assert_eq!(item.file, "worker.py");
+            assert_eq!(item.import.as_deref(), Some("delay"));
         }
-        assert_eq!(output.findings.len(), exp_findings);
-        assert_eq!(output.advisories.len(), exp_advisories);
     }
 }

@@ -346,6 +346,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "per-row-read"
         },
         {
+          "file": "comprehension_shadowing.py",
+          "line": 17,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "for client in client.query(",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "comprehension_shadowing.py",
+          "line": 23,
+          "message": "DynamoDB read (GetItem/Query) executed inside a loop; consider BatchGetItem or a single range Query.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "_ = [table.get_item(Key={\"pk\": k}) for k in keys]",
+          "target": "per-row-read"
+        },
+        {
+          "file": "comprehension_shadowing.py",
+          "line": 24,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "client.scan(TableName=\"orders\")",
+          "target": "scan"
+        },
+        {
           "file": "filter_attr.py",
           "line": 14,
           "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
@@ -424,6 +448,100 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "dynamodb-access-safety",
           "sourceLine": "for page in pager.paginate(",
           "target": "unbounded-paginator"
+        },
+        {
+          "file": "forward_bindings.py",
+          "import": "delay",
+          "line": 3,
+          "message": "Celery task `late_receipt` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "late_receipt.delay()",
+          "target": "late_receipt"
+        },
+        {
+          "file": "forward_bindings.py",
+          "import": "delay",
+          "line": 5,
+          "message": "Celery task `late_app_task` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "late_app_task.delay()",
+          "target": "late_app_task"
+        },
+        {
+          "file": "forward_bindings.py",
+          "import": "delay",
+          "line": 6,
+          "message": "Cannot verify Celery `.delay(...)` inside transaction because its receiver comes from outside this module. Bind the task or Celery app locally, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "late_ext_task.delay()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "forward_bindings.py",
+          "import": "delay",
+          "line": 67,
+          "message": "Celery task `late_receipt` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "late_receipt.delay()",
+          "target": "late_receipt"
+        },
+        {
+          "file": "forward_bindings.py",
+          "import": "delay",
+          "line": 71,
+          "message": "Celery task `late_app_task` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "late_app_task.delay()",
+          "target": "late_app_task"
+        },
+        {
+          "file": "forward_bindings.py",
+          "import": "send_task",
+          "line": 4,
+          "message": "Celery task `audit.log` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "late_app.send_task(\"audit.log\")",
+          "target": "audit.log"
+        },
+        {
+          "file": "forward_bindings.py",
+          "line": 29,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "late_client.scan(TableName=\"orders\")",
+          "target": "scan"
+        },
+        {
+          "file": "forward_bindings.py",
+          "line": 30,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "late_table.scan()",
+          "target": "scan"
+        },
+        {
+          "file": "forward_bindings.py",
+          "line": 31,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "late_ann_table.scan()",
+          "target": "scan"
+        },
+        {
+          "file": "forward_bindings.py",
+          "line": 52,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "late_client.scan(TableName=\"orders\")",
+          "target": "scan"
+        },
+        {
+          "file": "forward_bindings.py",
+          "line": 53,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "late_table.scan()",
+          "target": "scan"
         },
         {
           "file": "paginator_bounds.py",

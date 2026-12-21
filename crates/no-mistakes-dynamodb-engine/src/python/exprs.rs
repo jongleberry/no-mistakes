@@ -56,19 +56,21 @@ impl ExprWalker<'_, '_> {
         elts: impl IntoIterator<Item = &'a Expr>,
     ) {
         let prev = self.walker.loop_state;
+        let mut inner = self.scope.clone();
         for (idx, gen) in generators.iter().enumerate() {
             if idx > 0 {
                 self.walker.loop_state = LoopState::For;
             }
-            self.visit_expr(&gen.iter);
+            walk_expr(self.walker, &gen.iter, &inner);
+            bindings::hide_target(&gen.target, &mut inner);
             self.walker.loop_state = LoopState::For;
             for cond in &gen.ifs {
-                self.visit_expr(cond);
+                walk_expr(self.walker, cond, &inner);
             }
         }
         self.walker.loop_state = LoopState::For;
         for elt in elts {
-            self.visit_expr(elt);
+            walk_expr(self.walker, elt, &inner);
         }
         self.walker.loop_state = prev;
     }

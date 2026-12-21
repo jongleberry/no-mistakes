@@ -1,5 +1,6 @@
 mod bindings;
 mod calls;
+mod scope;
 #[cfg(test)]
 mod tests;
 mod walk;

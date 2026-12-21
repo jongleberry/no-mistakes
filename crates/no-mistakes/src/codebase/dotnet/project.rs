@@ -109,7 +109,7 @@ pub(in crate::codebase::dotnet) fn msbuild_command(project_path: &Path, program:
         .args(["msbuild", "-nodeReuse:false"])
         .arg(project_path)
         .arg("-getProperty:AssemblyName,RootNamespace,IsTestProject,TargetFramework,TargetFrameworks,DefineConstants,ImplicitUsings,ImportDirectoryBuildProps,ImportDirectoryBuildTargets")
-        .arg("-getItem:Compile,ProjectReference,PackageReference,Using")
+        .arg("-getItem:Compile,ProjectReference,PackageReference,GlobalPackageReference,Using")
         .env("MSBUILDDISABLENODEREUSE", "1")
         .current_dir(project_path.parent().unwrap_or(Path::new(".")));
     command
@@ -156,7 +156,7 @@ pub(in crate::codebase::dotnet) fn parse_msbuild_json(
     facts.defines = symbols::evaluated(properties);
     facts.compile_files = item_paths(items, "Compile", project_dir);
     facts.project_references = item_paths(items, "ProjectReference", project_dir);
-    facts.package_references = item_names(items, "PackageReference");
+    facts.package_references = usings::evaluated_package_references(items);
     facts.usings = usings::evaluated_usings(items);
     usings::apply_import_flags(properties, &mut facts);
     Some(facts)
@@ -182,19 +182,6 @@ fn item_paths(
                 .or_else(|| value.get("identity"))
                 .and_then(|value| value.as_str())?;
             Some(resolve_msbuild_path(project_dir, raw))
-        })
-        .collect()
-}
-
-fn item_names(items: Option<&serde_json::Value>, item_name: &str) -> BTreeSet<String> {
-    item_values(items, item_name)
-        .into_iter()
-        .filter_map(|value| {
-            value
-                .get("Identity")
-                .or_else(|| value.get("identity"))
-                .and_then(|value| value.as_str())
-                .map(str::to_string)
         })
         .collect()
 }

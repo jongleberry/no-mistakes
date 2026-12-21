@@ -1,0 +1,3 @@
+<Project>
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('versions.props', '$(UnknownDir)/shared'))" />
+</Project>

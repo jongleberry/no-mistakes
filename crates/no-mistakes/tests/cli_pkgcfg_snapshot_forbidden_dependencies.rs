@@ -1,4 +1,4 @@
-use super::check_json_snapshot::{assert_saved_fixture, rules_path};
+use super::check_json_snapshot::{assert_saved_fixture, assert_saved_fixture_with_env, rules_path};
 use std::path::PathBuf;
 
 fn cfg(name: &str) -> PathBuf {
@@ -121,5 +121,46 @@ fn forbidden_dependencies_json_matches_snapshot() {
                     .join(".no-mistakes.yml"),
             ),
         ],
+    );
+}
+
+#[test]
+fn forbidden_dependencies_dotnet_static_fallback_json_matches_snapshot() {
+    let fixture = |name| rules_path("forbidden-dependencies", "fixture", name);
+    assert_saved_fixture_with_env(
+        "forbidden_dependencies_dotnet_static_fallback",
+        &[
+            (
+                "directory_build_props",
+                fixture("dotnet-nuget-directory-build-props"),
+                fixture("dotnet-nuget-directory-build-props").join(".no-mistakes.yml"),
+            ),
+            (
+                "directory_packages_props",
+                fixture("dotnet-nuget-directory-packages-props"),
+                fixture("dotnet-nuget-directory-packages-props").join(".no-mistakes.yml"),
+            ),
+            (
+                "package_version_only",
+                fixture("dotnet-nuget-package-version-only"),
+                fixture("dotnet-nuget-package-version-only").join(".no-mistakes.yml"),
+            ),
+            (
+                "packages_props_disabled",
+                fixture("dotnet-nuget-packages-props-disabled"),
+                fixture("dotnet-nuget-packages-props-disabled").join(".no-mistakes.yml"),
+            ),
+            (
+                "unresolved_property",
+                fixture("dotnet-nuget-unresolved-property"),
+                fixture("dotnet-nuget-unresolved-property").join(".no-mistakes.yml"),
+            ),
+            (
+                "unresolvable_import",
+                fixture("dotnet-nuget-unresolvable-import"),
+                fixture("dotnet-nuget-unresolvable-import").join(".no-mistakes.yml"),
+            ),
+        ],
+        &[("PATH", "")],
     );
 }

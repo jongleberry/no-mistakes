@@ -12,14 +12,15 @@ fn dotnet_only_edge_plan_omits_http_calls() {
         }],
         ..Default::default()
     };
-    let edges = collect_dotnet_edges(
+    let edges = collect_dotnet_edges_with_diagnostics(
         &root,
         &files,
         Some(&options),
         None,
         None,
         &PathInterner::default(),
-    );
+    )
+    .0;
     assert!(edges.iter().all(|(_, _, kind)| *kind != EdgeKind::HttpCall));
 }
 

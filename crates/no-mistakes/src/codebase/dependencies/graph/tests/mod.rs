@@ -216,3 +216,4 @@ mod resolution_alias_boundaries;
 
 mod import_target_recording;
 mod namespace_import_boundaries;
+include!("dotnet_edges_diagnostics.rs");

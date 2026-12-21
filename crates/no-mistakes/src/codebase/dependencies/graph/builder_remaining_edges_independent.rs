@@ -2,6 +2,7 @@ struct IndependentRemainingEdges {
     markdown: Vec<Edge>,
     terraform: Vec<Edge>,
     dotnet: Vec<Edge>,
+    dotnet_diagnostics: Vec<crate::codebase::dotnet::DotnetSolutionDiagnostic>,
     swift: Vec<Edge>,
 }
 
@@ -15,7 +16,7 @@ fn collect_independent_remaining_edges(
 ) -> IndependentRemainingEdges {
     let observer = session.observer().cloned();
     let timing_kind = crate::diagnostics::TimingKind::Parallel;
-    let (markdown, (terraform, (dotnet, swift))) = rayon::join(
+    let (markdown, (terraform, ((dotnet, dotnet_diagnostics), swift))) = rayon::join(
         || {
             with_observer_and_timing(observer.clone(), timing_kind, || {
                 collect_unless_timed_out(|| {
@@ -83,6 +84,7 @@ fn collect_independent_remaining_edges(
         markdown,
         terraform,
         dotnet,
+        dotnet_diagnostics,
         swift,
     }
 }
@@ -91,9 +93,10 @@ fn merge_independent_remaining_edges(
     forward: &mut EdgeMap,
     reverse: &mut EdgeMap,
     edges: IndependentRemainingEdges,
-) {
+) -> Vec<crate::codebase::dotnet::DotnetSolutionDiagnostic> {
     merge_edges(forward, reverse, edges.markdown);
     merge_seeded_edges(forward, reverse, edges.terraform);
     merge_seeded_edges(forward, reverse, edges.dotnet);
     merge_seeded_edges(forward, reverse, edges.swift);
+    edges.dotnet_diagnostics
 }

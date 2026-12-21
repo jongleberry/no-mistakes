@@ -89,10 +89,16 @@
                 )
             })
             .collect();
-        let dotnet_solution_errors = config_options
+        let mut dotnet_solution_errors = config_options
             .filter(|_| plan.dotnet)
             .map(|options| options.dotnet_solution_errors.clone())
             .unwrap_or_default();
+        if plan.dotnet {
+            dotnet_solution_errors.extend(dotnet_diagnostics);
+            dotnet_solution_errors
+                .sort_by(|left, right| (&left.path, &left.message).cmp(&(&right.path, &right.message)));
+            dotnet_solution_errors.dedup();
+        }
         let mut graph = Self {
             root: root.to_path_buf(),
             rust_test_facts,

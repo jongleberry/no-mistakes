@@ -8,6 +8,7 @@ mod csharp_member_refs;
 mod csharp_namespaces;
 mod dependency_diff;
 mod dependency_fingerprint;
+mod msbuild_paths;
 mod project;
 mod project_index;
 mod project_items;

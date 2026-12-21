@@ -173,6 +173,26 @@ trailing banner
 }
 
 #[test]
+fn msbuild_json_parser_collects_global_package_references() {
+    let project_path = fixture().join("dotnet-clients/src/App/App.csproj");
+    let json = r#"{
+      "Properties": {
+        "AssemblyName": "App",
+        "RootNamespace": "Company.App"
+      },
+      "Items": {
+        "PackageReference": [{ "Identity": "Safe.Http" }],
+        "GlobalPackageReference": [{ "Identity": "Legacy.Json" }]
+      }
+    }"#;
+    let facts = parse_msbuild_json(&project_path, json).expect("json should parse");
+    assert_eq!(
+        facts.package_references,
+        BTreeSet::from(["Legacy.Json".to_string(), "Safe.Http".to_string()])
+    );
+}
+
+#[test]
 fn msbuild_json_parser_handles_missing_items_and_lowercase_identity() {
     let project_path = fixture().join("dotnet-clients/src/App/App.csproj");
     assert!(parse_msbuild_json(&project_path, "not json").is_none());

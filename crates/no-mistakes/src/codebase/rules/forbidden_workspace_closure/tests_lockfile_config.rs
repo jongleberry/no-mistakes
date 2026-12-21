@@ -8,14 +8,31 @@ fn unsupported_lockfile_emits_config_finding() {
 
     let findings = check_with_files(
         &root,
-        &config("packages: [\"@acme/app\"]\nforbidden: [\"@acme/secret\"]\nlockfile: package-lock.json\n"),
+        &config("packages: [\"@acme/app\"]\nforbidden: [\"@acme/secret\"]\nlockfile: Cargo.lock\n"),
         &files,
     )
     .unwrap();
 
     assert_eq!(findings.len(), 1);
     assert_eq!(findings[0].file, ".no-mistakes.yml");
-    assert!(findings[0].message.contains("pnpm-lock.yaml only"));
+    assert!(findings[0].message.contains("is unsupported"));
+}
+
+#[test]
+fn binary_bun_lockfile_emits_config_finding() {
+    let root = fixture_root("bun-lockb-binary");
+    let files = package_files(&root, &["package.json", "packages/app/package.json"]);
+
+    let findings = check_with_files(
+        &root,
+        &config("packages: [\"@acme/app\"]\nforbidden: [\"@acme/secret\"]\nlockfile: bun.lockb\n"),
+        &files,
+    )
+    .unwrap();
+
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0].file, ".no-mistakes.yml");
+    assert!(findings[0].message.contains("binary bun.lockb"));
 }
 
 #[test]
@@ -104,4 +121,34 @@ fn absolute_lockfile_path_is_supported() {
 
     assert_eq!(findings.len(), 1);
     assert_eq!(findings[0].file, "packages/app/package.json");
+}
+
+#[test]
+fn lockfile_format_requires_lockfile_and_rejects_cargo() {
+    let missing_lockfile =
+        config("packages: [\"@acme/app\"]\nforbidden: [\"@acme/secret\"]\nlockfileFormat: npm\n");
+    assert!(
+        crate::codebase::rules::forbidden_dependencies::validate::workspace_closure(
+            &missing_lockfile.rules[0]
+        )
+        .is_err()
+    );
+    let with_cargo = config(
+        "packages: [\"app\"]\nforbidden: [\"secret\"]\nlockfile: bun.lock\nlockfileFormat: bun\ncargo:\n  manifest: Cargo.toml\n",
+    );
+    assert!(
+        crate::codebase::rules::forbidden_dependencies::validate::workspace_closure(
+            &with_cargo.rules[0]
+        )
+        .is_err()
+    );
+    let valid = config(
+        "packages: [\"@acme/app\"]\nforbidden: [\"@acme/secret\"]\nlockfile: custom.lock\nlockfileFormat: bun\n",
+    );
+    assert!(
+        crate::codebase::rules::forbidden_dependencies::validate::workspace_closure(
+            &valid.rules[0]
+        )
+        .is_ok()
+    );
 }

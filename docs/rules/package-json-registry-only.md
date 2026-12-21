@@ -10,8 +10,10 @@ instead of Git, local paths, or unapproved URLs.
 It reports `package.json` dependency fields (`dependencies`, `devDependencies`,
 `peerDependencies`, `optionalDependencies`), Bun `package.json` catalog maps
 (`catalog`, `catalogs`, `workspaces.catalog`, `workspaces.catalogs`), and
-configured `pnpm-lock.yaml` lockfile sources that do not match the configured
-registry policy (`options.lockfile` parses `pnpm-lock.yaml` only).
+configured lockfile sources (`pnpm-lock.yaml`, `package-lock.json`,
+`npm-shrinkwrap.json`, `yarn.lock` Berry or Classic, and text `bun.lock`) that
+do not match the configured registry policy. Binary `bun.lockb` and unsupported
+or malformed lockfiles are reported as `unanalyzable` instead of passing.
 
 ## Valid example
 

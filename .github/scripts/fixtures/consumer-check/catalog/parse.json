@@ -1,0 +1,20 @@
+{
+  "rules": [],
+  "warnings": [],
+  "sqlVerdicts": [
+    {
+      "file": "sprout.mts",
+      "span": [
+        19,
+        87
+      ],
+      "rule": "postgres-catalog-counts",
+      "subcheck": "sql-counts",
+      "status": "abstain",
+      "advisory": true,
+      "residualReasons": [
+        "executed SQL could not be parsed completely, so configured SQL count shapes may be missing"
+      ]
+    }
+  ]
+}

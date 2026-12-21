@@ -140,5 +140,38 @@ pub fn check_resolutions(
     findings
 }
 
+pub fn check_non_registry_entries(
+    file: String,
+    mut entries: Vec<(String, &'static str)>,
+) -> Vec<RuleFinding> {
+    if entries.is_empty() {
+        return Vec::new();
+    }
+    entries.sort_by(|(a_pkg, a_reason), (b_pkg, b_reason)| {
+        a_pkg.cmp(b_pkg).then(a_reason.cmp(b_reason))
+    });
+    let mut findings = Vec::new();
+    let mut seen = BTreeSet::new();
+    for (pkg_name, reason) in entries {
+        if !seen.insert((pkg_name.clone(), reason)) {
+            continue;
+        }
+        findings.push(RuleFinding {
+            causes: Vec::new(),
+            rule: RULE_ID.to_string(),
+            file: file.clone(),
+            line: 1,
+            message: format!(
+                "{file}: package \"{pkg_name}\" has a non-registry \
+                resolution ({reason}) \u{2014} only npm registry packages are permitted"
+            ),
+            import: None,
+            target: None,
+            uncovered_lines: Vec::new(),
+        });
+    }
+    findings
+}
+
 #[cfg(test)]
 mod tests;

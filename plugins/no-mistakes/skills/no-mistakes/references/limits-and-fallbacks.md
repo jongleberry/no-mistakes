@@ -242,7 +242,7 @@ across workflows, composite actions, and configured Dockerfiles. Unlisted
 follow `options.unanalyzable`.
 
 Use [`dependency-license-policy`](rules/dependency-license-policy.md)
-to audit local `pnpm licenses list --json` output at `options.inputPath` against
+to audit local dependency license reports at `options.inputPath` (`options.inputFormat`: `pnpm`, `npm-query`, `yarn-table`, or `cyclonedx`) against
 denied SPDX IDs/prefixes, `options.licenseAliases`, and reasoned
 `options.exceptions` with no network lookups. Missing or malformed JSON input
 follows `options.unanalyzable`.

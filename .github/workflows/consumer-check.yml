@@ -274,6 +274,14 @@ jobs:
           echo "consumer: $CONSUMER_REPO@$(git -C consumer rev-parse HEAD)"
           chmod +x "$RUNNER_TEMP/cli/no-mistakes"
           "$RUNNER_TEMP/cli/no-mistakes" --version
+      - name: Check out catalog comparison script
+        if: ${{ matrix.repo == 'vouchington/vouchington' }}
+        timeout-minutes: 3
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: tools
+          sparse-checkout: .github/scripts
+          persist-credentials: false
       # vouchington/vouchington#7305 generates the catalog from the migrated schema.
       - name: Set up Vouchington catalog tooling
         if: ${{ matrix.repo == 'vouchington/vouchington' }}
@@ -308,15 +316,20 @@ jobs:
           DATABASE_URL: postgres://postgres@localhost:${{ job.services.postgres.ports['5432'] }}/postgres
         run: pnpm run db:no-mistakes-catalog
       - name: Run no-mistakes check
+        env:
+          SQL_BASELINE: ${{ matrix.repo == 'vouchington/vouchington' && 'static-code-analysis/postgres-service-sql.json' || '' }}
         timeout-minutes: 15
         shell: bash
         run: |
           set -euo pipefail
           cd consumer
           report=$(mktemp)
-          trap 'rm -f "$report"' EXIT
+          pinned=$(mktemp)
+          trap 'rm -f "$report" "$pinned"' EXIT
           status=0
-          "$RUNNER_TEMP/cli/no-mistakes" --timeout 0 --lock-timeout 0 check --root . --format json > "$report" || status=$?
+          extra=""
+          if [[ -n "${SQL_BASELINE:-}" ]]; then extra=--include-sql-verdicts; fi
+          "$RUNNER_TEMP/cli/no-mistakes" --timeout 0 --lock-timeout 0 check --root . --format json ${extra:+"$extra"} > "$report" || status=$?
           cat "$report"
           if [[ $status != 1 ]]; then exit "$status"; fi
 
@@ -343,11 +356,18 @@ jobs:
             length == 1 and (.[0] |
               .react == [] and .queues == [] and .integration == [] and .codebase == [] and
               .warnings == [] and (has("incomplete") | not) and
-              (.rules | type == "array" and all(.[]; shrink)) and
+              (.rules | type == "array" and all(.[]; shrink or .rule == "postgres-catalog-counts")) and
               ((has("baselineRatchet") | not) or (.baselineRatchet | no_shared_regression)) and
               ((.rules | length) > 0 or (.baselineRatchet.stale | length) > 0))
           ' "$report" >/dev/null; then
-            notice="Consumer baseline shrank. Refresh it after upgrading no-mistakes. See the check log for removed entries."
+            if jq -e 'any(.rules[]; .rule == "postgres-catalog-counts")' "$report" >/dev/null; then
+              [[ -n "${SQL_BASELINE:-}" ]]
+              node_modules/.bin/no-mistakes --timeout 0 --lock-timeout 0 check --root . --format json --include-sql-verdicts > "$pinned" || { cat "$pinned"; exit 1; }
+              node ../tools/.github/scripts/consumer-catalog.mts "$report" "$pinned" "$SQL_BASELINE"
+              notice="Catalog growth newly resolved by main; refresh the baseline after upgrading no-mistakes."
+            else
+              notice="Consumer baseline shrank. Refresh it after upgrading no-mistakes. See the check log for removed entries."
+            fi
             echo "::notice::$notice"
             echo "**Notice** $notice" >> "$GITHUB_STEP_SUMMARY"
           else

@@ -294,6 +294,75 @@ fn forbidden_workspace_closure_lockfile_json_matches_snapshot() {
 }
 
 #[test]
+fn forbidden_workspace_closure_managers_json_matches_snapshot() {
+    let npm = cfg("npm-lock.yml");
+    let yarn = cfg("yarn-lock.yml");
+    let bun = cfg("bun-lock.yml");
+    assert_saved_fixture(
+        "forbidden_workspace_closure_managers",
+        &[
+            (
+                "npm_transitive_fail",
+                root("npm-transitive-fail"),
+                npm.clone(),
+            ),
+            ("npm_clean", root("npm-clean"), npm.clone()),
+            (
+                "npm_dev_included",
+                root("npm-clean"),
+                cfg("npm-lock-dev.yml"),
+            ),
+            (
+                "npm_v1_unsupported",
+                root("npm-v1-unsupported"),
+                npm.clone(),
+            ),
+            (
+                "npm_missing_importer",
+                root("npm-missing-importer"),
+                npm.clone(),
+            ),
+            ("npm_malformed", root("npm-malformed"), npm),
+            (
+                "yarn_berry_transitive_fail",
+                root("yarn-berry-transitive-fail"),
+                yarn.clone(),
+            ),
+            ("yarn_berry_clean", root("yarn-berry-clean"), yarn.clone()),
+            (
+                "yarn_classic_unsupported",
+                root("yarn-classic-unsupported"),
+                yarn.clone(),
+            ),
+            ("yarn_malformed", root("yarn-malformed"), yarn.clone()),
+            ("yarn_malformed_deps", root("yarn-malformed-deps"), yarn),
+            (
+                "bun_transitive_fail",
+                root("bun-transitive-fail"),
+                bun.clone(),
+            ),
+            ("bun_clean", root("bun-clean"), bun.clone()),
+            (
+                "bun_lockb_binary",
+                root("bun-lockb-binary"),
+                cfg("bun-lockb.yml"),
+            ),
+            (
+                "bun_missing_workspaces",
+                root("bun-missing-workspaces"),
+                bun.clone(),
+            ),
+            ("bun_malformed", root("bun-malformed"), bun),
+            (
+                "bun_custom_format_override",
+                root("bun-custom-format-override"),
+                cfg("bun-custom-lock.yml"),
+            ),
+        ],
+    );
+}
+
+#[test]
 fn forbidden_workspace_closure_cargo() {
     let cases = [
         "transitive",

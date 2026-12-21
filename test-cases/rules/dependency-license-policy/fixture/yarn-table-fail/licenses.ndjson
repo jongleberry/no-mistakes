@@ -1,0 +1,2 @@
+{"type":"info","data":"Listing licenses"}
+{"type":"table","data":{"head":["name","license"],"body":[["safe-mit@1.0.0","MIT"],["gpl-dep@2.0.0","GPL-3.0-only"],["@acme/mystery@1.1.0","Unknown"],["blank-dep@1.2.0",""]]}}

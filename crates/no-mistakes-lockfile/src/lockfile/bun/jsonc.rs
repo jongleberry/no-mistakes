@@ -1,7 +1,7 @@
 use super::BunValidationError;
 use serde_json::Value;
 
-pub(super) fn parse_document(content: &str) -> Result<Value, BunValidationError> {
+pub(in crate::lockfile) fn parse_document(content: &str) -> Result<Value, BunValidationError> {
     validate_token_boundaries(content)?;
     let options = jsonc_parser::ParseOptions {
         allow_comments: true,

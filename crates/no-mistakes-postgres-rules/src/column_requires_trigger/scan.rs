@@ -116,15 +116,18 @@ fn findings_for(
             ),
         )];
     }
+    let label = requirement_label(requirement);
+    let expected = match requirement.when_by_table.get(&table.name) {
+        Some(expr) => format!("{label} WHEN ({expr})"),
+        None => label,
+    };
     vec![catalog.schema_finding(
         RULE_ID,
         catalog_path,
         &object,
         &format!(
             "table has column {} but no {} trigger executing {}()",
-            requirement.column,
-            requirement_label(requirement, &table.name),
-            requirement.function
+            requirement.column, expected, requirement.function
         ),
     )]
 }
@@ -164,7 +167,7 @@ fn same_function(trigger: &CatalogTrigger, requirement: &Requirement) -> bool {
     trigger.function == requirement.function
 }
 
-fn requirement_label(requirement: &Requirement, table: &str) -> String {
+fn requirement_label(requirement: &Requirement) -> String {
     let timing = match requirement.timing {
         TriggerTiming::Before => "BEFORE",
         TriggerTiming::After => "AFTER",
@@ -186,9 +189,5 @@ fn requirement_label(requirement: &Requirement, table: &str) -> String {
     } else {
         "FOR EACH STATEMENT"
     };
-    let label = format!("{timing} {events} {each}");
-    match requirement.when_by_table.get(table) {
-        Some(expr) => format!("{label} WHEN ({expr})"),
-        None => label,
-    }
+    format!("{timing} {events} {each}")
 }

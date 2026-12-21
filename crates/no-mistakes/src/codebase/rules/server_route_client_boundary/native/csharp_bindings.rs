@@ -7,6 +7,7 @@ use tree_sitter::Node;
 
 #[derive(Default, Clone)]
 pub(super) struct Bindings {
+    pub(super) client_members: HashSet<String>,
     pub(super) clients: HashSet<String>,
     pub(super) factories: HashSet<String>,
     pub(super) routers: HashSet<String>,
@@ -58,6 +59,7 @@ pub(super) fn collect_declared_bindings(node: Node<'_>, source: &str, bindings: 
                 }
             }
             "declaration_list" => {
+                let parameters = std::mem::take(&mut bindings.clients);
                 for m in child.named_children(&mut inner) {
                     if m.kind() == "field_declaration" {
                         collect_var_decl_bindings(m, source, bindings);
@@ -67,6 +69,8 @@ pub(super) fn collect_declared_bindings(node: Node<'_>, source: &str, bindings: 
                         }
                     }
                 }
+                bindings.client_members.clone_from(&bindings.clients);
+                bindings.clients.extend(parameters);
             }
             _ => {}
         }
@@ -142,7 +146,9 @@ pub(super) fn collect_var_decl_bindings(node: Node<'_>, source: &str, bindings: 
             } else if is_short_type(ty, source, "var")
                 && init.is_some_and(|call| {
                     call.kind() == "invocation_expression"
-                        && call.child_by_field_name("function").is_some_and(|f| f.kind() == "identifier")
+                        && call.child_by_field_name("function").is_some_and(|f| {
+                            matches!(f.kind(), "identifier" | "member_access_expression")
+                        })
                 })
             {
                 bindings.remove_all(name);

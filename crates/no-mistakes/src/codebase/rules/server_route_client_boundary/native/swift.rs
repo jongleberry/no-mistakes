@@ -10,6 +10,12 @@ use helpers::{
     unwrap_type_name,
 };
 
+#[derive(Clone, Default)]
+struct Sessions {
+    visible: HashSet<String>,
+    members: HashSet<String>,
+}
+
 pub(super) fn extract(source: &str, disabled: bool) -> (FileFacts, Option<String>) {
     let mut parser = Parser::new();
     parser
@@ -29,7 +35,7 @@ pub(super) fn extract(source: &str, disabled: bool) -> (FileFacts, Option<String
     }
     let has_static = !crate::codebase::swift::extract_routes_from_tree(&tree, source).is_empty();
     let mut state = State::default();
-    let mut sessions = HashSet::new();
+    let mut sessions = Sessions::default();
     let mut routers = HashSet::new();
     walk(tree.root_node(), source, &mut sessions, &mut routers, &mut state);
     state.client_lines.sort_unstable();
@@ -53,7 +59,7 @@ struct State {
 fn walk(
     node: Node<'_>,
     source: &str,
-    sessions: &mut HashSet<String>,
+    sessions: &mut Sessions,
     routers: &mut HashSet<String>,
     state: &mut State,
 ) {
@@ -99,7 +105,7 @@ fn walk(
 fn collect_scope_bindings(
     node: Node<'_>,
     source: &str,
-    sessions: &mut HashSet<String>,
+    sessions: &mut Sessions,
     routers: &mut HashSet<String>,
 ) {
     let mut bc = node.walk();
@@ -119,6 +125,7 @@ fn collect_scope_bindings(
         match child.kind() {
             "parameter" => record_param_binding(child, source, sessions, routers),
             "class_body" => {
+                sessions.visible.clear();
                 let mut cc = child.walk();
                 for member in child
                     .named_children(&mut cc)
@@ -126,6 +133,7 @@ fn collect_scope_bindings(
                 {
                     record_property_binding(member, source, sessions, routers);
                 }
+                sessions.members.clone_from(&sessions.visible);
             }
             _ => {}
         }
@@ -135,7 +143,7 @@ fn collect_scope_bindings(
 fn record_param_binding(
     param: Node<'_>,
     source: &str,
-    sessions: &mut HashSet<String>,
+    sessions: &mut Sessions,
     routers: &mut HashSet<String>,
 ) {
     let (mut name, mut ty) = (None, None);
@@ -150,22 +158,13 @@ fn record_param_binding(
     let Some(name) = name else {
         return;
     };
-    if ty.is_some_and(is_url_session_type_name) {
-        sessions.insert(name.to_string());
-        routers.remove(name);
-    } else if ty.is_some_and(is_server_router_type_name) {
-        routers.insert(name.to_string());
-        sessions.remove(name);
-    } else {
-        sessions.remove(name);
-        routers.remove(name);
-    }
+    apply_binding(name, ty, None, source, sessions, routers);
 }
 
 fn record_property_binding(
     node: Node<'_>,
     source: &str,
-    sessions: &mut HashSet<String>,
+    sessions: &mut Sessions,
     routers: &mut HashSet<String>,
 ) {
     let Some(name) = prop_name(node, source) else {
@@ -180,21 +179,21 @@ fn apply_binding(
     ty: Option<&str>,
     init: Option<Node<'_>>,
     source: &str,
-    sessions: &mut HashSet<String>,
+    sessions: &mut Sessions,
     routers: &mut HashSet<String>,
 ) {
     if ty.is_some_and(is_url_session_type_name)
         || init.is_some_and(|expr| is_url_session_expr(expr, source, sessions))
     {
-        sessions.insert(name.to_string());
+        sessions.visible.insert(name.to_string());
         routers.remove(name);
     } else if ty.is_some_and(is_server_router_type_name)
         || init.is_some_and(|expr| is_router_expr(expr, source, routers))
     {
         routers.insert(name.to_string());
-        sessions.remove(name);
+        sessions.visible.remove(name);
     } else {
-        sessions.remove(name);
+        sessions.visible.remove(name);
         routers.remove(name);
     }
 }

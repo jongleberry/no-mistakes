@@ -136,7 +136,7 @@ fn is_http_client_call(node: Node<'_>, source: &str, bindings: &Bindings) -> boo
 fn is_http_client_receiver(node: Node<'_>, source: &str, bindings: &Bindings) -> bool {
     match node.kind() {
         "identifier" => text(Some(node), source).is_some_and(|n| bindings.clients.contains(n)),
-        "member_access_expression" => is_this_member(node, source, &bindings.clients),
+        "member_access_expression" => is_this_member(node, source, &bindings.client_members),
         "parenthesized_expression" => node
             .named_child(0)
             .is_some_and(|c| is_http_client_receiver(c, source, bindings)),

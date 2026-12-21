@@ -36,16 +36,16 @@ pub(super) fn is_server_router_type_name(ty: &str) -> bool {
 pub(super) fn is_url_session_expr(
     node: Node<'_>,
     source: &str,
-    sessions: &HashSet<String>,
+    sessions: &super::Sessions,
 ) -> bool {
     match node.kind() {
-        "simple_identifier" => text(Some(node), source).is_some_and(|n| sessions.contains(n)),
+        "simple_identifier" => text(Some(node), source).is_some_and(|n| sessions.visible.contains(n)),
         "navigation_expression" => {
             let Some((recv, member)) = nav_parts(node, source) else {
                 return false;
             };
             (member == "shared" && matches!(recv, "URLSession" | "Foundation.URLSession"))
-                || (recv == "self" && sessions.contains(member))
+                || (recv == "self" && sessions.members.contains(member))
         }
         "call_expression" => node.named_child(0).is_some_and(|callee| {
             matches!(
@@ -164,7 +164,7 @@ const URL_SESSION_METHODS: &[&str] = &[
 ];
 const ROUTE_VERBS: &[&str] = &["get", "post", "put", "patch", "delete", "head", "on"];
 
-pub(super) fn is_client_call(node: Node<'_>, source: &str, sessions: &HashSet<String>) -> bool {
+pub(super) fn is_client_call(node: Node<'_>, source: &str, sessions: &super::Sessions) -> bool {
     let Some(callee) = node.named_child(0).filter(|n| n.kind() == "navigation_expression") else {
         return false;
     };

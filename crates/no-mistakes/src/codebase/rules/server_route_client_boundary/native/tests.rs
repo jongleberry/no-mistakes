@@ -219,7 +219,7 @@ final class Service {
 import Foundation
 import Vapor
 
-func setup(app: Application?, session: URLSession?, path: String, url: URL) async throws {
+func setup(app: Application, session: URLSession, path: String, url: URL) async throws {
     let group = app.grouped("v2")
     let localApp = Application()
     let copy = session
@@ -307,4 +307,33 @@ fn imported_factory_route_reports_unresolved_receiver() {
         error.as_deref(),
         Some("unresolved C# route receiver 'app' at line 4")
     );
+}
+
+#[test]
+fn explicit_client_members_survive_parameter_shadowing() {
+    for (path, source, expected) in [
+        ("Service.cs", include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../test-cases/rules/server-route-client-boundary/native-shadow/Service.cs"
+        )), vec![7, 8]),
+        ("Service.swift", include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../test-cases/rules/server-route-client-boundary/native-shadow/Service.swift"
+        )), vec![7]),
+    ] {
+        let (facts, error) = extract_native(Path::new(path), source);
+        assert_eq!(error, None, "{path}");
+        assert_eq!(facts.client_call_lines, expected, "{path}");
+    }
+}
+
+#[test]
+fn qualified_factory_route_reports_unresolved_receiver() {
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/server-route-client-boundary/native-shadow/Factory.cs"
+    ));
+    let (facts, error) = extract_native(Path::new("Factory.cs"), source);
+    assert!(!facts.has_server_route_shape);
+    assert_eq!(error.as_deref(), Some("unresolved C# route receiver 'app' at line 2"));
 }

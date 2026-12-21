@@ -43,6 +43,15 @@ impl Projector<'_, '_> {
                 let mut values = Vec::with_capacity(array.elements.len());
                 for element in &array.elements {
                     let Some(expression) = element.as_expression() else {
+                        // Preserve fixed positions before a variadic tail. No later
+                        // element has a reliable index once a spread is reached.
+                        if matches!(
+                            element,
+                            oxc_ast::ast::ArrayExpressionElement::SpreadElement(_)
+                        ) {
+                            values.push(ArgumentValue::Unknown);
+                            break;
+                        }
                         return ArgumentValue::Unknown;
                     };
                     values.push(self.value(expression, depth + 1));

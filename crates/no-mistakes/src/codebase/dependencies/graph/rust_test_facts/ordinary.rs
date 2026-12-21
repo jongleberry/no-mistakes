@@ -8,7 +8,7 @@ pub(crate) struct RustProjection(pub(super) syntax::Parsed);
 pub(crate) struct OrdinaryRustLinks {
     pub(crate) imports: Vec<String>,
     pub(crate) mods: Vec<String>,
-    pub(crate) external_paths: Vec<(Vec<String>, bool)>,
+    pub(crate) external_paths: ExternalPaths,
 }
 
 pub(crate) fn ordinary_links(
@@ -96,11 +96,15 @@ pub(crate) fn ordinary_links(
             }
         }
     }
+    let modules = Some(parsed.modules.clone());
     sources.save_rust_projection(source, Some(RustProjection(parsed)));
     OrdinaryRustLinks {
         imports: imports.into_iter().collect(),
         mods: mods.into_iter().collect(),
-        external_paths: external_paths.into_iter().collect(),
+        external_paths: ExternalPaths {
+            paths: external_paths.into_iter().collect(),
+            modules,
+        },
     }
 }
 
@@ -135,4 +139,60 @@ fn expand_external_binding(
         is_abs |= binding.path.absolute;
     }
     (segments, is_abs)
+}
+
+#[derive(Default)]
+pub(crate) struct ExternalPaths {
+    pub(crate) paths: Vec<(Vec<String>, bool)>,
+    modules: Option<Vec<syntax::Module>>,
+}
+
+pub(crate) fn target_files(
+    workspace: &super::OrdinaryWorkspace,
+    files: &[(std::path::PathBuf, ExternalPaths)],
+    unread: &mut BTreeSet<std::path::PathBuf>,
+) -> (crate::fx::PathSet, crate::fx::PathSet) {
+    use crate::fx::{FxHashMap, FxHashSet, PathSet};
+    let inventory: PathSet = files.iter().map(|(path, _)| path.clone()).collect();
+    let declarations: FxHashMap<_, _> = files
+        .iter()
+        .map(|(path, links)| (path.as_path(), &links.modules))
+        .collect();
+    let mut builds = PathSet::default();
+    let mut ordinary = PathSet::default();
+    let mut visited = FxHashSet::default();
+    let mut pending: Vec<_> = workspace
+        .packages
+        .values()
+        .filter_map(|pkg| pkg.build_script.as_deref())
+        .map(|path| (path, true, true))
+        .collect();
+    if pending.is_empty() {
+        return (builds, ordinary);
+    }
+    let roots = workspace.target_roots.iter();
+    pending.extend(roots.map(|path| (path.as_path(), true, false)));
+    while let Some((file, directory_owned, build)) = pending.pop() {
+        if !visited.insert((file, directory_owned, build)) {
+            continue;
+        }
+        let reached = if build { &mut builds } else { &mut ordinary };
+        reached.insert(file.to_owned());
+        let Some(Some(modules)) = declarations.get(file) else {
+            if build {
+                unread.insert(file.to_owned());
+            }
+            continue;
+        };
+        for module in modules {
+            if let Some(child) =
+                super::modules::declared_file(file, module, &inventory, directory_owned)
+            {
+                if workspace.owner_dir(child) == workspace.owner_dir(file) {
+                    pending.push((child, module.path.is_some(), build));
+                }
+            }
+        }
+    }
+    (builds, ordinary)
 }

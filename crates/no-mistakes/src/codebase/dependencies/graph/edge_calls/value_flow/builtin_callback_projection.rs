@@ -46,7 +46,7 @@ pub(in super::super) fn project_builtin_callbacks(
     for (path, owner) in &prepared {
         owner_indexes.files.insert(path.clone(), owner.clone());
     }
-    let resolved: Vec<_> = prepared.par_iter().map(|(path, owner)| {
+    let target_files: Vec<_> = prepared.par_iter().map(|(path, owner)| {
         let resolution = CallSiteResolution {
             edge_inputs: inputs,
             facts,
@@ -65,7 +65,7 @@ pub(in super::super) fn project_builtin_callbacks(
         (sites, resolution.call_prerequisites.take(), resolution.opaque_external_members.take())
     }).collect();
     let mut sites = Vec::new();
-    for ((path, _), (file_sites, prerequisites, opaque)) in prepared.iter().zip(resolved) {
+    for ((path, _), (file_sites, prerequisites, opaque)) in prepared.iter().zip(target_files) {
         sites.extend(file_sites);
         for (offset, sources) in prerequisites {
             pass.call_prerequisites

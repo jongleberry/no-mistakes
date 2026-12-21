@@ -127,14 +127,14 @@ fn domain_survives_table_cascade(
         {
             return false;
         }
-        let Some(base) = state.domain_bases.get(&current) else {
+        let Some(underlying_type) = state.domain_bases.get(&current) else {
             return true;
         };
-        if state.domains.contains_key(base) {
-            current = base.clone();
+        if state.domains.contains_key(underlying_type) {
+            current = underlying_type.clone();
             continue;
         }
-        return !targets.contains(base) && state.enums.contains_key(base);
+        return !targets.contains(underlying_type) && state.enums.contains_key(underlying_type);
     }
     false
 }

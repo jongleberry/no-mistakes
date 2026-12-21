@@ -88,12 +88,12 @@ fn intern_normalize_dot_dotdot_and_trailing_slash_share_arc() {
     ];
     let expected = interner.intern_path(cases[0]);
     for raw in cases {
-        let interned = interner.intern_path(raw);
+        let path_id = interner.intern_path(raw);
         assert!(
-            Arc::ptr_eq(&expected, &interned),
+            Arc::ptr_eq(&expected, &path_id),
             "normalize {raw} should share interned Arc"
         );
-        assert_eq!(interned.as_os_str(), Path::new("src/a.ts").as_os_str());
+        assert_eq!(path_id.as_os_str(), Path::new("src/a.ts").as_os_str());
     }
 }
 

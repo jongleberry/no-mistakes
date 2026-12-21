@@ -98,16 +98,16 @@ fn temporary_cursor_retains_configured_extras_and_retires_dropped_permanent_name
     let tracked = tracked_columns(&live, &opts);
     let columns = column_index(&live);
     for (idx, expected) in [(0usize, 1usize), (1usize, 0usize)] {
-        let use_ = uses[idx];
-        cursor.advance_before((use_.line, use_.position_column));
+        let usage = uses[idx];
+        cursor.advance_before((usage.line, usage.position_column));
         let checked = column_checks_active(
             "schema.sql",
-            std::slice::from_ref(use_),
+            std::slice::from_ref(usage),
             &opts,
             &tracked,
             &columns,
             cursor.active_catalog(),
-            schema.search_path_before((use_.line, use_.position_column)),
+            schema.search_path_before((usage.line, usage.position_column)),
         );
         assert_eq!(
             checked.findings.len(),

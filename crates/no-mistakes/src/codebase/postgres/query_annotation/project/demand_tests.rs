@@ -101,15 +101,15 @@ fn canonical_workspace_alias_without_exact_inventory_identity_has_no_evaluator_e
     let root = root().with_file_name("helper-tracing-resolved-external-alias");
     let config = load_tsconfig(&root.join("tsconfig.json")).unwrap();
     let resolver = ImportResolver::new(&config);
-    let resolved = resolver
+    let target_path = resolver
         .resolve("@workspace/shared", &root.join("entry.mts"))
         .unwrap();
     assert_eq!(
-        resolved,
+        target_path,
         root.with_file_name("helper-tracing-resolved-external-workspace")
             .join("shared.mts")
     );
-    assert_eq!(root.join("linked.mts").canonicalize().unwrap(), resolved);
+    assert_eq!(root.join("linked.mts").canonicalize().unwrap(), target_path);
     let (output, diagnostics) = crate::benchmark_support::check_json_observed(&root, true).unwrap();
     let report: serde_json::Value = serde_json::from_str(&output).unwrap();
     assert_eq!(report["warnings"], serde_json::json!([]));

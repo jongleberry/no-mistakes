@@ -127,14 +127,14 @@ fn vitest_literal_setup_resolution_preserves_aliases_absolute_paths_and_missing_
         ),
         ("@setup/start.ts".to_string(), "aliases/start.ts"),
     ] {
-        let (resolved, candidates) = resolve_setup_specifier(&specifier, &source, &resolver);
-        assert_eq!(resolved, Some(root.join(expected)), "{specifier}");
+        let (target_path, candidates) = resolve_setup_specifier(&specifier, &source, &resolver);
+        assert_eq!(target_path, Some(root.join(expected)), "{specifier}");
         assert!(
             candidates.contains(&root.join(expected)),
             "{specifier}: {candidates:?}"
         );
     }
-    let (resolved, candidates) = resolve_setup_specifier("setup/deleted.ts", &source, &resolver);
-    assert!(resolved.is_none());
+    let (target_path, candidates) = resolve_setup_specifier("setup/deleted.ts", &source, &resolver);
+    assert!(target_path.is_none());
     assert!(candidates.contains(&root.join("web/setup/deleted.ts")));
 }

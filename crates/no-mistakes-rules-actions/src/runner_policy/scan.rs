@@ -141,7 +141,8 @@ fn scan_jobs(
     let mut seen = BTreeSet::new();
     for &[key, value] in jobs.as_chunks::<2>().0 {
         diagnostic_budget.retain_new(&mut out.diagnostics);
-        let Some(job_id) = doc.scalar_or_primitive(key).filter(|name| !name.is_empty()) else {
+        let Some(workflow_job_id) = doc.scalar_or_primitive(key).filter(|name| !name.is_empty())
+        else {
             out.report_workflow(
                 rel,
                 doc.nodes[key].line,
@@ -153,15 +154,16 @@ fn scan_jobs(
         if doc.is_merge_key(key) {
             continue;
         }
-        if !seen.insert(job_id) {
+        if !seen.insert(workflow_job_id) {
             out.report_workflow(rel, doc.nodes[key].line, "a job key is repeated.", policy);
             continue;
         }
-        let runs_on_line = locations.runs_on_line(job_id);
-        out.job_lines.insert(job_id.to_string(), runs_on_line);
+        let runs_on_line = locations.runs_on_line(workflow_job_id);
+        out.job_lines
+            .insert(workflow_job_id.to_string(), runs_on_line);
         let input = JobInput {
             rel,
-            job_id,
+            job_id: workflow_job_id,
             doc,
             job: value,
             locations: &locations,

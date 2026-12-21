@@ -48,15 +48,15 @@ pub(crate) fn expand_explicit_config_values(
         if is_glob(pattern) {
             if let Ok(glob) = Glob::new(pattern) {
                 let matcher = glob.compile_matcher();
-                let mut matches = Vec::new();
+                let mut matching_entries = Vec::new();
                 for file in visible_files {
                     let rel = relative_slash_path(root, file);
                     if matcher.is_match(&rel) {
-                        matches.push(rel);
+                        matching_entries.push(rel);
                     }
                 }
-                matches.sort();
-                push_unique(&mut values, &mut seen, matches);
+                matching_entries.sort();
+                push_unique(&mut values, &mut seen, matching_entries);
             }
         } else {
             push_unique(&mut values, &mut seen, [pattern.clone()]);

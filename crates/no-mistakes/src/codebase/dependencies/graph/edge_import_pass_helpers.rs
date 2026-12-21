@@ -1,7 +1,7 @@
 fn import_target_for(
     resolved: Option<&Path>,
     classification: &crate::codebase::ts_resolver::ImportClassification,
-    resolver: &dyn ImportResolution,
+    import_lookup: &dyn ImportResolution,
     importer: &Path,
     specifier: &str,
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
@@ -21,7 +21,7 @@ fn import_target_for(
     if let Some(asset) = existing_relative_asset(importer, specifier) {
         return ImportTarget::File(asset);
     }
-    if specifier_is_project(resolver, importer, specifier, classification, workspace) {
+    if specifier_is_project(import_lookup, importer, specifier, classification, workspace) {
         ImportTarget::Unresolved
     } else {
         ImportTarget::External

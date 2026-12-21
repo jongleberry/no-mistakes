@@ -44,7 +44,7 @@ pub fn resolve_repeated_scoped_imports(
         &fixture.catalog,
         &fixture.visible,
     );
-    let resolved = (0..requests)
+    let successes = (0..requests)
         .filter(|request| {
             let specifier = if request % 2 == 0 {
                 "@runtime/value"
@@ -55,7 +55,7 @@ pub fn resolve_repeated_scoped_imports(
         })
         .count();
     ScopedResolverSelectionSummary {
-        resolved,
+        resolved: successes,
         selection_builds: resolver.importer_selection_build_count(),
     }
 }

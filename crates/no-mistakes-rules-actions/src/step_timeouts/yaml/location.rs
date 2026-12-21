@@ -35,12 +35,12 @@ impl<'a> StepLocations<'a> {
         if self.collapses_to_declaration(doc, jobs_val, jobs_decl) {
             return Some(fallback(jobs_decl, count));
         }
-        let (job_key, job_val) = doc.last_field_pair_merged(jobs_val, job_id)?;
-        let job_decl = self.declaration_line(doc, job_key, job_val);
-        if self.collapses_to_declaration(doc, job_val, job_decl) {
-            return Some(fallback(job_decl, count));
+        let (field_key, definition) = doc.last_field_pair_merged(jobs_val, job_id)?;
+        let source_line = self.declaration_line(doc, field_key, definition);
+        if self.collapses_to_declaration(doc, definition, source_line) {
+            return Some(fallback(source_line, count));
         }
-        let (steps_key, steps_val) = doc.last_field_pair_merged(job_val, "steps")?;
+        let (steps_key, steps_val) = doc.last_field_pair_merged(definition, "steps")?;
         let steps_decl = self.declaration_line(doc, steps_key, steps_val);
         Some(self.sequence_locations(doc, steps_decl, steps_val, count))
     }

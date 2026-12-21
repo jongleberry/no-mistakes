@@ -139,7 +139,7 @@ fn root_package_imports_and_self_referencing_exports() {
         "packages/app/src/index.ts"
     );
 
-    let (ma_code, ma_report) = run_json(&[
+    let (exit_status, analysis_result) = run_json(&[
         "resolve-check",
         "--root",
         mono_s,
@@ -147,10 +147,10 @@ fn root_package_imports_and_self_referencing_exports() {
         "--format",
         "json",
     ]);
-    assert_eq!(ma_code, 0);
-    assert_eq!(find_import(&ma_report, "#root")["status"], "external");
+    assert_eq!(exit_status, 0);
+    assert_eq!(find_import(&analysis_result, "#root")["status"], "external");
     assert_eq!(
-        find_import(&ma_report, "mono-root/root")["status"],
+        find_import(&analysis_result, "mono-root/root")["status"],
         "external"
     );
 }

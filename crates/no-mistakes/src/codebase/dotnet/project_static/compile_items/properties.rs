@@ -34,7 +34,7 @@ pub(super) fn expand_known(value: &str, properties: &BTreeMap<String, String>) -
     let mut current = value.to_string();
     let mut cursor = 0;
     let mut substitutions = 0;
-    while substitutions < 8 {
+    loop {
         let Some(relative) = current[cursor..].find("$(") else {
             return Some(current);
         };
@@ -54,6 +54,9 @@ pub(super) fn expand_known(value: &str, properties: &BTreeMap<String, String>) -
             cursor = start + 2 + end + 1;
             continue;
         };
+        if substitutions >= 8 {
+            return None;
+        }
         let mut next = String::with_capacity(current.len() + replacement.len());
         next.push_str(&current[..start]);
         next.push_str(replacement);
@@ -62,7 +65,6 @@ pub(super) fn expand_known(value: &str, properties: &BTreeMap<String, String>) -
         cursor = start;
         substitutions += 1;
     }
-    None
 }
 
 fn has_expression(value: &str) -> bool {
@@ -70,92 +72,5 @@ fn has_expression(value: &str) -> bool {
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-mod tests {
-    use super::*;
-
-    fn element(xml: &str) -> roxmltree::Document<'_> {
-        roxmltree::Document::parse(xml).unwrap()
-    }
-
-    #[test]
-    fn literal_property_expands_before_the_caller_splits() {
-        let document = element(r#"<Compile Include="../linked/$(OptionalSources)" />"#);
-        let properties = BTreeMap::from([(
-            "optionalsources".to_string(),
-            "First.cs;../other/SecondTests.cs".to_string(),
-        )]);
-        assert_eq!(
-            attribute_list(document.root_element(), "Include", &properties).as_deref(),
-            Some("../linked/First.cs;../other/SecondTests.cs")
-        );
-    }
-
-    #[test]
-    fn unknown_or_item_expressions_stay_unexpanded() {
-        let document = element(r#"<Compile Include="../linked/$(OptionalSources)" />"#);
-        assert_eq!(
-            attribute_list(document.root_element(), "Include", &BTreeMap::new()).as_deref(),
-            Some("../linked/$(OptionalSources)")
-        );
-        let items = element(r#"<Compile Include="@(Extra)" />"#);
-        assert_eq!(
-            attribute_list(items.root_element(), "Include", &BTreeMap::new()).as_deref(),
-            Some("@(Extra)")
-        );
-        let metadata = element(r#"<Compile Include="%(Filename)" />"#);
-        assert_eq!(
-            attribute_list(metadata.root_element(), "Include", &BTreeMap::new()).as_deref(),
-            Some("%(Filename)")
-        );
-        let open = element(r#"<Compile Include="$(OptionalSources" />"#);
-        assert_eq!(
-            attribute_list(open.root_element(), "Include", &BTreeMap::new()).as_deref(),
-            Some("$(OptionalSources")
-        );
-    }
-
-    #[test]
-    fn uncertain_or_looping_values_are_not_credited() {
-        let document = element("<OptionalSources>First.cs</OptionalSources>");
-        let mut properties = BTreeMap::new();
-        record(&mut properties, document.root_element(), true);
-        assert!(properties.is_empty());
-        let expression = element("<OptionalSources>$(Other)</OptionalSources>");
-        properties.insert("optionalsources".to_string(), "old".to_string());
-        record(&mut properties, expression.root_element(), false);
-        assert!(properties.is_empty());
-        properties.insert("a".to_string(), "$(A)".to_string());
-        assert_eq!(expand_known("$(A)", &properties), None);
-    }
-
-    #[test]
-    fn known_list_keeps_an_unknown_sibling_property() {
-        let document =
-            element(r#"<Compile Include="../linked/$(OptionalSources);$(GeneratedSources)" />"#);
-        let properties = BTreeMap::from([(
-            "optionalsources".to_string(),
-            "First.cs;../other/SecondTests.cs".to_string(),
-        )]);
-        assert_eq!(
-            attribute_list(document.root_element(), "Include", &properties).as_deref(),
-            Some("../linked/First.cs;../other/SecondTests.cs;$(GeneratedSources)")
-        );
-    }
-
-    #[test]
-    fn expands_nested_properties_inside_get_path_of_file_above() {
-        let document = element(
-            r#"<Import Project="$([MSBuild]::GetPathOfFileAbove('$(PropsFile)', '$(MSBuildThisFileDirectory)$(StartDir)'))" />"#,
-        );
-        let properties = BTreeMap::from([
-            ("propsfile".to_string(), "first.props".to_string()),
-            ("startdir".to_string(), "..".to_string()),
-        ]);
-        assert_eq!(
-            attribute_list(document.root_element(), "Project", &properties).as_deref(),
-            Some(
-                "$([MSBuild]::GetPathOfFileAbove('first.props', '$(MSBuildThisFileDirectory)..'))"
-            )
-        );
-    }
-}
+#[path = "properties_tests.rs"]
+mod tests;

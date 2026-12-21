@@ -1,6 +1,7 @@
 use super::compile_patterns;
 mod dependencies;
 mod directory_build;
+mod import_condition;
 mod imports;
 mod membership;
 mod prefix;
@@ -44,7 +45,7 @@ enum Phase {
 #[derive(Clone, Copy)]
 struct Visit {
     uncertainty: u8,
-    compile_operations: usize,
+    item_operations: usize,
     setting_operations: usize,
     items_applied: bool,
 }
@@ -97,8 +98,12 @@ pub(super) fn apply<'a>(
         packages: Some(true),
         manage_central_versions: None,
         defaults_unproven: false,
-        compile_operations: 0,
+        item_operations: 0,
         setting_operations: 0,
+        package_references: BTreeSet::new(),
+        global_package_references: BTreeSet::new(),
+        unresolved_package_references: BTreeSet::new(),
+        unresolved_global_package_references: BTreeSet::new(),
     };
     let recovered;
     let project = match Document::parse(xml) {
@@ -134,6 +139,7 @@ pub(super) fn apply<'a>(
         }
     }
     items.files.append(&mut items.defaults);
+    items.finalize_dependencies();
 }
 
 struct Items<'a> {
@@ -157,6 +163,33 @@ struct Items<'a> {
     packages: Option<bool>,
     manage_central_versions: Option<bool>,
     defaults_unproven: bool,
-    compile_operations: usize,
+    item_operations: usize,
     setting_operations: usize,
+    package_references: BTreeSet<String>,
+    global_package_references: BTreeSet<String>,
+    unresolved_package_references: BTreeSet<String>,
+    unresolved_global_package_references: BTreeSet<String>,
+}
+
+impl Items<'_> {
+    pub(super) fn invalidate_directory_build_paths(&mut self) {
+        if matches!(self.props_path, DirectoryBuildPath::Explicit(_)) {
+            self.props_path =
+                DirectoryBuildPath::Unresolved("$(DirectoryBuildPropsPath)".to_string());
+        }
+        if matches!(self.targets_path, DirectoryBuildPath::Explicit(_)) {
+            self.targets_path =
+                DirectoryBuildPath::Unresolved("$(DirectoryBuildTargetsPath)".to_string());
+        }
+    }
+
+    pub(super) fn fallback(&mut self) {
+        self.props = None;
+        self.targets = None;
+        self.packages = None;
+        self.manage_central_versions = None;
+        self.invalidate_directory_build_paths();
+        self.defaults_unproven = true;
+        self.possible_widened(super::default_compile_files(self.inventory, self.directory));
+    }
 }

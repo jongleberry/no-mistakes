@@ -24,7 +24,7 @@ pub(super) fn resolve_msbuild_dir_expression(
         return resolve_base_and_rest(current_dir, rest);
     }
     if let Some(rest) = strip_prefix_ignore_ascii_case(trimmed, "$(MSBuildProjectDirectory)") {
-        return resolve_base_and_rest(project_dir?, rest);
+        return resolve_project_dir_rest(project_dir?, rest);
     }
     if has_msbuild_expression(trimmed) {
         return None;
@@ -44,6 +44,35 @@ fn resolve_base_and_rest(base: &Path, rest: &str) -> Option<PathBuf> {
     }
 }
 
+fn resolve_project_dir_rest(base: &Path, rest: &str) -> Option<PathBuf> {
+    if has_msbuild_expression(rest) {
+        return None;
+    }
+    if rest.is_empty() || rest.starts_with(['/', '\\']) {
+        return resolve_base_and_rest(base, rest);
+    }
+    let normalized = super::normalize_path(base);
+    let mut name = normalized.file_name()?.to_os_string();
+    let (suffix, tail) = rest.find(['/', '\\']).map_or((rest, None), |i| {
+        (&rest[..i], Some(rest[i..].trim_start_matches(['/', '\\'])))
+    });
+    name.push(suffix);
+    let concat = normalized
+        .parent()
+        .map_or_else(|| PathBuf::from(&name), |p| p.join(&name));
+    match tail.filter(|t| !t.is_empty()) {
+        Some(tail) => Some(super::resolve_msbuild_path(&concat, tail)),
+        None => Some(super::normalize_path(&concat)),
+    }
+}
+
+fn is_get_path_of_file_above_expression(trimmed: &str) -> bool {
+    trimmed.contains("$(") && {
+        let lower = trimmed.to_ascii_lowercase();
+        lower.contains("[msbuild]::getpathoffileabove") || lower.contains("::getpathoffileabove(")
+    }
+}
+
 pub(super) fn resolve_get_path_of_file_above(
     current: &Path,
     expr: &str,
@@ -51,18 +80,15 @@ pub(super) fn resolve_get_path_of_file_above(
     is_visible: impl Fn(&Path) -> bool,
 ) -> Option<GetPathResolution> {
     let trimmed = expr.trim();
-    if !trimmed.to_ascii_lowercase().contains("getpathoffileabove") {
+    if !is_get_path_of_file_above_expression(trimmed) {
         return None;
     }
     let Some(args_str) = extract_get_path_call_args(trimmed) else {
         return Some(GetPathResolution::Unresolvable);
     };
-    let Some(args) = split_msbuild_args(args_str) else {
+    let Some(args) = split_msbuild_args(args_str).filter(|a| (1..=2).contains(&a.len())) else {
         return Some(GetPathResolution::Unresolvable);
     };
-    if args.is_empty() || args.len() > 2 {
-        return Some(GetPathResolution::Unresolvable);
-    }
     let file_name = unquote_arg(args[0]);
     if file_name.is_empty() || has_msbuild_expression(file_name) {
         return Some(GetPathResolution::Unresolvable);
@@ -70,24 +96,17 @@ pub(super) fn resolve_get_path_of_file_above(
     let Some(current_dir) = current.parent() else {
         return Some(GetPathResolution::Unresolvable);
     };
-    let start_dir = if let Some(raw_start) = args.get(1) {
-        let Some(resolved) =
-            resolve_msbuild_dir_expression(current_dir, project_dir, unquote_arg(raw_start))
-        else {
-            return Some(GetPathResolution::Unresolvable);
-        };
-        resolved
-    } else {
-        super::normalize_path(current_dir)
+    let Some(start_dir) = (match args.get(1) {
+        Some(raw) => resolve_msbuild_dir_expression(current_dir, project_dir, unquote_arg(raw)),
+        None => Some(super::normalize_path(current_dir)),
+    }) else {
+        return Some(GetPathResolution::Unresolvable);
     };
     let found = start_dir
         .ancestors()
         .map(|dir| super::resolve_msbuild_path(dir, file_name))
         .find(|candidate| candidate != current && is_visible(candidate.as_path()));
-    Some(match found {
-        Some(path) => GetPathResolution::Found(path),
-        None => GetPathResolution::NotFound,
-    })
+    Some(found.map_or(GetPathResolution::NotFound, GetPathResolution::Found))
 }
 
 fn extract_get_path_call_args(expr: &str) -> Option<&str> {

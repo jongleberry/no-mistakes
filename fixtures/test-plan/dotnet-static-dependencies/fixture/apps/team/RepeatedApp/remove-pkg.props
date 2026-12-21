@@ -1,0 +1,5 @@
+<Project>
+  <ItemGroup>
+    <PackageReference Remove="Kept.Pkg" />
+  </ItemGroup>
+</Project>

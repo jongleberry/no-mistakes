@@ -1,21 +1,21 @@
 use super::{allow_audit::MissingFiles};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::dependencies::graph::{DepGraph, GraphBuildPlan, NodeId};
-use crate::codebase::dependencies::{relationship_filter, EdgeKind};
+use crate::codebase::dependencies::relationship_filter;
 use crate::codebase::rules::config_diagnostic::ConfigAnchor;
-use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
 use helpers::{edge_kind_str, repro_command};
-use std::collections::HashSet;
 use std::path::Path;
 
 mod config_check;
 mod helpers;
 mod shared;
 pub use config_check::check_with_config;
-pub use shared::eligible_partial_graph_plan;
-pub use shared::{check_with_prepared_facts_and_graph, PreparedConfig};
+pub use shared::{
+    check_with_prepared_facts_and_graph, eligible_partial_graph_plan, PreparedConfig,
+};
+use shared::{union_allowed_set, ApplicationScope};
 
 pub const RULE_ID: &str = "forbidden-dependencies";
 
@@ -66,40 +66,6 @@ pub fn try_graph_plan(config: &NoMistakesConfig) -> Result<Option<GraphBuildPlan
     Ok(Some(GraphBuildPlan::from_allowed(union_allowed.as_ref())))
 }
 
-fn union_allowed_set(opts_list: &[Options]) -> Option<HashSet<EdgeKind>> {
-    let mut any_all = false;
-    let mut union: HashSet<EdgeKind> = HashSet::new();
-    for opts in opts_list {
-        match relationship_filter(&opts.relationships) {
-            Some(set) => union.extend(set),
-            None => any_all = true,
-        }
-    }
-    if any_all || union.is_empty() {
-        None
-    } else {
-        Some(union)
-    }
-}
-
-struct ApplicationScope<'a> {
-    inferred_roots: Option<&'a crate::codebase::config::InferredRoots>,
-    file_universe: Option<&'a crate::fx::PathSet>,
-    sources: Option<&'a SourceStore>,
-}
-
-fn application_scope<'a>(
-    inferred_roots: Option<&'a crate::codebase::config::InferredRoots>,
-    file_universe: Option<&'a crate::fx::PathSet>,
-    sources: Option<&'a SourceStore>,
-) -> ApplicationScope<'a> {
-    ApplicationScope {
-        inferred_roots,
-        file_universe,
-        sources,
-    }
-}
-
 fn check_rule_application(
     root: &Path,
     config: &NoMistakesConfig,
@@ -107,28 +73,32 @@ fn check_rule_application(
     opts: &Options,
     graph: &DepGraph,
     scope: ApplicationScope<'_>,
-) -> Result<Vec<RuleFinding>> {
+) -> Result<(
+    Vec<RuleFinding>,
+    Vec<crate::codebase::dotnet::DotnetSolutionDiagnostic>,
+)> {
     let anchor = ConfigAnchor::resolve(root, config, scope.sources, rule);
     let (module_matcher, file_matcher) = match helpers::config_matchers(&anchor, opts) {
         Ok(matchers) => matchers,
-        Err(findings) => return Ok(findings),
+        Err(findings) => return Ok((findings, Vec::new())),
     };
     let selectors = match selectors::Selectors::new(root, &anchor, opts) {
         Ok(selectors) => selectors,
-        Err(finding) => return Ok(vec![*finding]),
+        Err(finding) => return Ok((vec![*finding], Vec::new())),
     };
     let allowed = relationship_filter(&opts.relationships);
     let mut inferred = scope.inferred_roots.cloned().unwrap_or_default();
     let source_filter =
-        super::path_filter::RulePathFilter::new_with_inferred(root, config, rule, &mut inferred);
-    let source_filter = source_filter?;
+        super::path_filter::RulePathFilter::new_with_inferred(root, config, rule, &mut inferred)?;
     let mut findings = Vec::new();
     let mut checked = Vec::new();
+    let mut reached_files = crate::fx::fx_set();
     for (resolved_path, root_str) in selectors.select(graph, scope.file_universe) {
         if !source_filter.is_match(&resolved_path) {
             continue;
         }
         checked.push(resolved_path.clone());
+        reached_files.insert(resolved_path.clone());
         let file = no_mistakes_invocation::RepoPath::slash_portable_display(
             resolved_path.strip_prefix(root).unwrap_or(&resolved_path),
         );
@@ -140,6 +110,9 @@ fn check_rule_application(
             None => graph.deps_of(&[root_node], None, allowed.as_ref()),
         };
         for entry in &entries {
+            if let Some(path) = entry.node.as_file() {
+                reached_files.insert(path.to_path_buf());
+            }
             let matched_via = match &entry.node {
                 NodeId::Module(spec) => module_matcher
                     .as_ref()
@@ -181,6 +154,8 @@ fn check_rule_application(
             });
         }
     }
+    let app_dotnet_diags =
+        shared::application_dotnet_diagnostics(graph, &reached_files, allowed.as_ref());
     let missing = MissingFiles::new_with_inferred(root, config, rule, scope.sources, &inferred);
     findings.extend(selectors.audit(
         (&anchor, config, rule),
@@ -188,9 +163,9 @@ fn check_rule_application(
         graph,
         scope.sources,
         scope.file_universe,
-        (&checked, missing.as_ref()),
+        (&checked, missing.as_ref(), !app_dotnet_diags.is_empty()),
     ));
-    Ok(findings)
+    Ok((findings, app_dotnet_diags))
 }
 
 #[cfg(test)]

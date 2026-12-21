@@ -48,10 +48,10 @@ pub(super) fn eval_summary_try(
     };
     let entry = st.clone();
     let mut body_st = entry.clone();
-    let body_ft = eval_summary_block(body, &mut body_st, false, known, out);
+    let fell_through = eval_summary_block(body, &mut body_st, false, known, out);
     let catch_entry = SummaryState::join(entry, body_st.clone());
     let mut joined = None;
-    if body_ft
+    if fell_through
         && (else_body.is_empty() || eval_summary_block(else_body, &mut body_st, false, known, out))
     {
         merge_opt(&mut joined, body_st);

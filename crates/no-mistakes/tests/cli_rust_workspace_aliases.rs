@@ -228,6 +228,8 @@ fn rust_workspace_aliases_agree_across_dependents_and_tests_impact() {
 fn build_aliases_follow_declarations_only() {
     let root = fixture("rust-workspace-aliases");
     for file in [
+        "crates/app/scripts/fragment.rs",
+        "crates/app/scripts/leaf.rs",
         "crates/app/scripts/helper.rs",
         "crates/app/scripts/helper/nested.rs",
     ] {
@@ -279,6 +281,8 @@ fn broken_build_module_reports_partial_analysis() {
     );
     assert_eq!(report["partial"], true);
     assert_eq!(report["incompleteFiles"][0]["file"], "seed/broken.rs");
+    assert_eq!(report["incompleteFiles"][1]["file"], "seed/build.rs");
+    assert_eq!(report["incompleteFiles"][2]["file"], "seed/missing.rs");
 }
 
 #[test]

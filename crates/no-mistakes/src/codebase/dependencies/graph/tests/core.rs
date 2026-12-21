@@ -82,8 +82,6 @@ fn node_display_and_normalization_cover_file_and_queue_nodes() {
     assert!(matches!(nodes[2], NodeId::QueueJob { .. }));
 }
 
-mod react_render;
-
 #[test]
 fn bfs_linear_chain() {
     let mut fwd: EdgeMap = EdgeMap::default();

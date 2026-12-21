@@ -92,6 +92,9 @@ test(
         "../../../test-cases/rules/postgres-lock-written-rows-only/fixture/rust-sqlx-transactions",
       ),
     });
+    const ruleNames = new Set(report.rules.map(({ rule }) => rule));
+    assert.ok(ruleNames.has("postgres-lock-written-rows-only"));
+    assert.ok(ruleNames.has("postgres-require-query-annotation"));
     const text = JSON.stringify(report);
     assert.equal(text.includes("driver.py"), false);
     assert.equal(text.includes("shadow_rows"), false);

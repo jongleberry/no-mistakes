@@ -16,6 +16,11 @@ impl Origins {
             };
             let Pat::Ident(id) = &*arg.pat else { continue };
             let name = id.ident.to_string();
+            if self.pool_type(&arg.ty) == Origin::Unknown {
+                scoped.unknown_values.insert(name.clone());
+            } else {
+                scoped.unknown_values.remove(&name);
+            }
             scoped.factories.remove(&name);
             if let Type::FnPtr(callback) = &*arg.ty {
                 if let ReturnType::Type(_, result) = &callback.output {

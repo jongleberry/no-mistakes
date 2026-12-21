@@ -106,7 +106,6 @@ pub(super) fn collect(file: &syn::File) -> Vec<Site> {
     for f in functions {
         let mut origins = origins.scoped(f);
         let mut params = pools(f, &origins.pools);
-        let mut unknown = origins.unknown_params(f);
         let mut aliases = helpers.clone();
         let mut handles = BTreeMap::new();
         let mut held = BTreeMap::new();
@@ -128,7 +127,10 @@ pub(super) fn collect(file: &syn::File) -> Vec<Site> {
                 held.remove(&key);
             }
             let receiver = acquire(e);
-            if let Some(p) = receiver.as_ref().filter(|p| unknown.contains(*p)) {
+            if let Some(p) = receiver
+                .as_ref()
+                .filter(|p| origins.unknown_values.contains(*p))
+            {
                 sites.push(Site {
                     line: e.span().start().line,
                     callee: p.clone(),
@@ -157,14 +159,7 @@ pub(super) fn collect(file: &syn::File) -> Vec<Site> {
                 let source = name(e);
                 let moved = owned(e).and_then(|n| handles.remove(&n));
                 let helper = source.as_ref().and_then(|n| aliases.get(n)).copied();
-                origins.rebind(
-                    &b,
-                    stmt,
-                    e,
-                    f.sig.inputs.len() + id,
-                    &mut params,
-                    &mut unknown,
-                );
+                origins.rebind(&b, stmt, e, f.sig.inputs.len() + id, &mut params);
                 aliases.remove(&b);
                 // Assignment drops the old value after evaluating the RHS. Shadowing keeps it alive.
                 if let Some(old) = handles.remove(&b) {

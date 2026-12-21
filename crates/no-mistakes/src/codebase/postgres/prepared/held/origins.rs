@@ -11,6 +11,7 @@ pub(super) enum Origin {
 #[derive(Default, Clone)]
 pub(super) struct Origins {
     pub pools: BTreeSet<String>,
+    pub(super) unknown_values: BTreeSet<String>,
     opaque: BTreeSet<String>,
     factories: BTreeMap<String, (Origin, Origin)>,
 }
@@ -60,10 +61,11 @@ impl Origins {
                 Item::Mod(module) => {
                     index.opaque.insert(module.ident.to_string());
                 }
-                Item::Use(import) => imported_names(&import.tree, &mut index.opaque),
+                Item::Use(import) => imported_names(&import.tree, &mut index.unknown_values),
                 _ => {}
             }
         }
+        index.opaque.extend(index.unknown_values.iter().cloned());
         // Resolve chains independent of declaration order. Cycles stop at a fixed point.
         loop {
             let mut changed = false;
@@ -91,23 +93,6 @@ impl Origins {
         index
     }
 
-    pub fn unknown_params(&self, f: &syn::ItemFn) -> BTreeSet<String> {
-        f.sig
-            .inputs
-            .iter()
-            .filter_map(|arg| {
-                let syn::FnArg::Typed(arg) = arg else {
-                    return None;
-                };
-                let Pat::Ident(id) = &*arg.pat else {
-                    return None;
-                };
-                (self.pool_type(super::imports::deref(&arg.ty)) == Origin::Unknown)
-                    .then(|| id.ident.to_string())
-            })
-            .collect()
-    }
-
     pub fn rebind(
         &mut self,
         binding: &str,
@@ -115,13 +100,12 @@ impl Origins {
         expr: &Expr,
         fresh: usize,
         params: &mut BTreeMap<String, usize>,
-        unknown: &mut BTreeSet<String>,
     ) {
         let source = super::name(expr);
         let previous = source.as_ref().and_then(|n| params.get(n)).copied();
-        let unresolved = source.is_some_and(|n| unknown.contains(&n));
+        let unresolved = source.is_some_and(|n| self.unknown_values.contains(&n));
         params.remove(binding);
-        unknown.remove(binding);
+        self.unknown_values.remove(binding);
         let origin = self.binding(stmt, expr);
         self.factories.remove(binding);
         match origin {
@@ -129,10 +113,10 @@ impl Origins {
                 params.insert(binding.into(), previous.unwrap_or(fresh));
             }
             Origin::Unknown => {
-                unknown.insert(binding.into());
+                self.unknown_values.insert(binding.into());
             }
             Origin::Other if unresolved => {
-                unknown.insert(binding.into());
+                self.unknown_values.insert(binding.into());
             }
             Origin::Other => {
                 if let Some(id) = previous {

@@ -57,6 +57,7 @@ test(
         ["postgres-no-offset", "src/FactoryEvidence.cs", 22],
         ["postgres-no-offset", "src/FactoryEvidence.cs", 24],
         ["postgres-no-offset", "src/FactoryEvidence.cs", 30],
+        ["postgres-no-offset", "src/FactoryEvidence.cs", 33],
         ["postgres-no-offset", "src/Queries.cs", 41],
         ["postgres-no-offset", "src/Queries.cs", 47],
         ["postgres-no-offset", "src/Queries.cs", 50],

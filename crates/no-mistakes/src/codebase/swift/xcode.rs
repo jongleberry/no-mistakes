@@ -186,6 +186,6 @@ struct XcodeContainerMeta {
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod tests;
+mod edge_cases_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod tests_edge_cases;
+mod tests;

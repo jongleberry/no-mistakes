@@ -8,7 +8,7 @@ use crate::config::v2::load_v2_config_from_visible;
 use crate::swift_api;
 use std::path::PathBuf;
 
-fn fixture_root(name: &str) -> PathBuf {
+pub(super) fn fixture_root(name: &str) -> PathBuf {
     normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../test-cases/codebase-analysis")
@@ -145,7 +145,7 @@ fn broken_xcode_files_report_structured_diagnostics_instead_of_silent_skip() {
     );
 }
 
-fn plan_args(root: &std::path::Path, changed: &str) -> crate::tests::PlanArgs {
+pub(super) fn plan_args(root: &std::path::Path, changed: &str) -> crate::tests::PlanArgs {
     crate::tests::PlanArgs {
         framework: Some(crate::tests::TestFramework::Swift),
         root: root.to_path_buf(),

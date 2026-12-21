@@ -1,51 +1,9 @@
+use super::tests::{fixture_root, plan_args};
 use crate::codebase::swift::collect_swift_facts_with_xcode;
-use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::{discover_files_from_visible, VisiblePathSnapshot};
 use crate::config::v2::load_v2_config_from_visible;
 use crate::config::v2::schema::{XcodeConfig, XcodeContainerConfig};
 use crate::swift_api;
-use std::path::PathBuf;
-
-fn fixture_root(name: &str) -> PathBuf {
-    normalize_path(
-        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../../test-cases/codebase-analysis")
-            .join(name)
-            .join("fixture"),
-    )
-}
-
-fn plan_args(root: &std::path::Path, changed: &str) -> crate::tests::PlanArgs {
-    crate::tests::PlanArgs {
-        framework: Some(crate::tests::TestFramework::Swift),
-        root: root.to_path_buf(),
-        config: None,
-        tsconfig: None,
-        base: None,
-        head: None,
-        from_git_diff: None,
-        changed_file: vec![root.join(changed)],
-        changed_files: None,
-        changes: None,
-        diff: None,
-        diff_stdin: false,
-        diff_command: None,
-        entrypoints: Vec::new(),
-        entrypoint_symbols: Vec::new(),
-        include_symbols: false,
-        diff_content: None,
-        environment: "pre-push".to_string(),
-        limit_percent: None,
-        limit_files: None,
-        global_config_fallback: Some(false),
-        unresolved_config: None,
-        direct_test_owner: false,
-        format: None,
-        json: false,
-        include_comment: false,
-        include_glob: Vec::new(),
-    }
-}
 
 #[test]
 fn applies_only_selected_test_plan_and_reports_ambiguous_unnamed_plans() {

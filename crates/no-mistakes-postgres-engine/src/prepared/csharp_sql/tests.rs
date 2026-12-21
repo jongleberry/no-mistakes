@@ -155,3 +155,16 @@ fn reports_csharp_syntax_errors() {
     let err = extract("using Npgsql; class Broken { void F( { }").unwrap_err();
     assert!(err.contains("C# syntax"));
 }
+
+#[test]
+fn npgsql_slots_and_aliases() {
+    let calls = extract(include_str!(
+        "../../../../../test-cases/csharp-npgsql/Bindings.cs"
+    ))
+    .unwrap();
+    let sql: Vec<_> = calls
+        .iter()
+        .filter_map(|call| call.sql_text.as_deref())
+        .collect();
+    assert_eq!(sql, ["SELECT 1 OFFSET 1", "SELECT 3"]);
+}

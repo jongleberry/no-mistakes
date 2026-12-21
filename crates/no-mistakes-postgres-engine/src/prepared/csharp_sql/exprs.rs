@@ -94,6 +94,7 @@ fn resolve_object_creation(
         NpgsqlType::Transaction => None,
         NpgsqlType::Command => {
             let mut state = CommandState {
+                creation: node.start_byte(),
                 sql: None,
                 has_connection: false,
                 transaction_valid: true,
@@ -149,6 +150,7 @@ fn resolve_invocation_binding(
         (Binding::DataSource, "CreateCommand") => {
             let sql = first_argument(node).and_then(|arg| extract_literal(arg, source));
             Some(Binding::Command(CommandState {
+                creation: node.start_byte(),
                 sql,
                 has_connection: true,
                 transaction_valid: true,
@@ -158,6 +160,7 @@ fn resolve_invocation_binding(
             Some(Binding::Transaction)
         }
         (Binding::Connection, "CreateCommand") => Some(Binding::Command(CommandState {
+            creation: node.start_byte(),
             sql: None,
             has_connection: true,
             transaction_valid: true,

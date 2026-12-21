@@ -11,10 +11,10 @@ pub(super) fn apply_command_args(
     scope: &Scope,
 ) {
     let mut cursor = args.walk();
-    let mut positional = 0usize;
-    for arg in args
+    for (position, arg) in args
         .named_children(&mut cursor)
         .filter(|child| child.kind() == "argument")
+        .enumerate()
     {
         let label = arg
             .child_by_field_name("name")
@@ -28,11 +28,7 @@ pub(super) fn apply_command_args(
             Some("connection") => Some(1),
             Some("transaction") => Some(2),
             Some(_) => None,
-            None => {
-                let current = positional;
-                positional += 1;
-                Some(current)
-            }
+            None => Some(position),
         };
         match slot {
             Some(0) => state.sql = extract_literal(expr, source),

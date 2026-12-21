@@ -122,7 +122,15 @@ impl Collector<'_> {
                 };
                 apply_command_property(&mut state, prop, right, self.state.source, usings, scope);
                 let stamp = self.next_stamp();
-                scope.insert(recv_name.to_owned(), (Binding::Command(state), stamp));
+                // Update aliases together while keeping branch snapshots independent.
+                for (binding, version) in scope.values_mut() {
+                    if let Binding::Command(other) = binding {
+                        if other.creation == state.creation {
+                            other.clone_from(&state);
+                            *version = stamp;
+                        }
+                    }
+                }
             }
             _ => {}
         }

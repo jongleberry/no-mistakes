@@ -140,10 +140,13 @@ pub fn find_generated_column_writes(
     }
     let sql = super::super::parse::expand_chr_encoded_sql(sql).unwrap_or_else(|| sql.to_string());
     let sql = sql.as_str();
-    if !extract_dml_write_targets(sql)
-        .iter()
-        .any(|table| catalog.contains_table(table))
-    {
+    if !extract_dml_write_targets(sql).iter().any(|table| {
+        if table.contains('.') {
+            catalog.contains_table(&crate::idents::relation_part_key(table))
+        } else {
+            catalog.contains_table(table)
+        }
+    }) {
         return Vec::new();
     }
     let statements = parse_postgres_sql_lenient(sql);

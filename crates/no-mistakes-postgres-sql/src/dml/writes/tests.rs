@@ -308,3 +308,32 @@ fn qualified_writes_never_fall_back_to_unqualified_or_other_schema_tables() {
     assert!(qualified.contains_table("public.items"));
     assert!(qualified.contains_table("items"));
 }
+
+#[test]
+fn write_prefilter_preserves_quoted_dotted_and_folded_identifiers() {
+    let mut tables = GeneratedTableColumns::default();
+    tables.insert_table(GeneratedTable {
+        name: "\"audit.log\"".to_string(),
+        generated: ["created_at".to_string()].into_iter().collect(),
+        column_order: None,
+    });
+    tables.insert_table(GeneratedTable {
+        name: "items".to_string(),
+        generated: ["created_at".to_string()].into_iter().collect(),
+        column_order: None,
+    });
+    assert_eq!(
+        find_generated_column_writes("UPDATE \"audit.log\" SET created_at = now()", &tables).len(),
+        1
+    );
+    assert!(find_generated_column_writes(
+        "UPDATE public.\"audit.log\" SET created_at = now()",
+        &tables
+    )
+    .is_empty());
+    assert!(!tables.contains_table("audit.log"));
+    assert_eq!(
+        find_generated_column_writes("UPDATE Items SET created_at = now()", &tables).len(),
+        1
+    );
+}

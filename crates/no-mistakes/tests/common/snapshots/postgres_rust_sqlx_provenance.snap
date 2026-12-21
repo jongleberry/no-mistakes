@@ -1,0 +1,113 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "low": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "postgres-json-relation-ids: requested effort low; effective effort max because this rule has no low implementation",
+        "postgres-no-generated-column-writes: requested effort low; effective effort max because this rule has no low implementation"
+      ]
+    }
+  },
+  "max": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/queries.rs",
+          "line": 13,
+          "message": "src/queries.rs:13: key \"accountId\" written into orders.details has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "::sqlx::query(\"UPDATE orders AS o SET details = jsonb_build_object('accountId', $1)\").execute(db).await?;",
+          "target": "column:orders.details"
+        },
+        {
+          "file": "src/queries.rs",
+          "line": 15,
+          "message": "src/queries.rs:15: key \"accountId\" written into missing.orders.details has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "::sqlx::query(\"UPDATE missing.orders AS o SET account_id = $1, details = jsonb_build_object('accountId', $1)\").execute(db).await?;",
+          "target": "column:missing.orders.details"
+        },
+        {
+          "file": "src/queries.rs",
+          "line": 16,
+          "message": "src/queries.rs:16: key \"accountId\" written into positional column 3 of missing.orders has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "::sqlx::query(\"INSERT INTO missing.orders VALUES ($1, $2, '{\\\"accountId\\\":\\\"a1\\\"}'::jsonb)\").execute(db).await?;",
+          "target": "table:missing.orders"
+        },
+        {
+          "file": "src/queries.rs",
+          "line": 18,
+          "message": "src/queries.rs:18: key \"accountId\" written into missing.orders.extra has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "::sqlx::query(\"UPDATE missing.orders AS o SET extra = jsonb_build_object('accountId', $1)\").execute(db).await?;",
+          "target": "column:missing.orders.extra"
+        }
+      ],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-json-relation-ids",
+          "file": "src/invalid.rs",
+          "message": "could not analyze Rust SQL: cannot parse string into token stream"
+        },
+        {
+          "consumer": "postgres-no-generated-column-writes",
+          "file": "src/invalid.rs",
+          "message": "could not analyze Rust SQL: cannot parse string into token stream"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/queries.rs",
+          "import": "items.created_at",
+          "line": 2,
+          "message": "src/queries.rs:2: do not write generated column `items.created_at`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "::sqlx::query(\"UPDATE items SET created_at = now()\").execute(db).await?;",
+          "target": "created_at"
+        },
+        {
+          "file": "src/queries.rs",
+          "import": "scoped_items.computed_at",
+          "line": 4,
+          "message": "src/queries.rs:4: do not write generated column `scoped_items.computed_at`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "::sqlx::query(\"UPDATE public.scoped_items SET computed_at = now()\").execute(db).await?;",
+          "target": "computed_at"
+        },
+        {
+          "file": "src/queries.rs",
+          "line": 8,
+          "message": "src/queries.rs:8: executed SQL is not statically recoverable, so a write to a generated or trigger-maintained column cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "::sqlx::query(dynamic).execute(db).await?;",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-json-relation-ids",
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

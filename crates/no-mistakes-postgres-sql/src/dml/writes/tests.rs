@@ -265,3 +265,46 @@ fn merging_catalog_entries_keeps_schema_order() {
         )
     );
 }
+
+#[test]
+fn qualified_writes_never_fall_back_to_unqualified_or_other_schema_tables() {
+    let bare = catalog();
+    assert_eq!(
+        find_generated_column_writes("UPDATE items SET created_at = now()", &bare).len(),
+        1
+    );
+    assert!(
+        find_generated_column_writes("UPDATE missing.items SET created_at = now()", &bare)
+            .is_empty()
+    );
+    assert!(
+        find_generated_column_writes("UPDATE public.items SET created_at = now()", &bare)
+            .is_empty()
+    );
+    assert!(!bare.contains_table("missing.items"));
+    assert!(!bare.contains_table("public.items"));
+
+    let mut qualified = GeneratedTableColumns::default();
+    qualified.insert_table(GeneratedTable {
+        name: "public.items".to_string(),
+        generated: ["created_at".to_string()].into_iter().collect(),
+        column_order: Some(vec!["id".to_string(), "created_at".to_string()]),
+    });
+    assert_eq!(
+        find_generated_column_writes("UPDATE public.items SET created_at = now()", &qualified)
+            .len(),
+        1
+    );
+    assert_eq!(
+        find_generated_column_writes("UPDATE items SET created_at = now()", &qualified).len(),
+        1
+    );
+    assert!(find_generated_column_writes(
+        "UPDATE missing.items SET created_at = now()",
+        &qualified
+    )
+    .is_empty());
+    assert!(!qualified.contains_table("missing.items"));
+    assert!(qualified.contains_table("public.items"));
+    assert!(qualified.contains_table("items"));
+}

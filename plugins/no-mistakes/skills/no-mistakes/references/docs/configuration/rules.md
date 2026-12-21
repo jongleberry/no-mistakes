@@ -1102,7 +1102,7 @@ name and a required `reason`.
 Rust SQLx is supported by `postgres-bounded-statements`, `postgres-explicit-columns`,
 `postgres-no-offset`, and `postgres-no-transformed-uuid-predicates`.
 The same SQLx configuration enables `postgres-sql-statement-policy`,
-`postgres-required-predicates`, `postgres-sql-shape-policy`, `postgres-grouping-not-aggregation`, `postgres-no-duplicate-keyed-lookups`, `postgres-no-test-state-mutation`, `postgres-conflict-ordering`, `postgres-idempotent-insert`.
+`postgres-required-predicates`, `postgres-sql-shape-policy`, `postgres-grouping-not-aggregation`, `postgres-no-duplicate-keyed-lookups`, `postgres-no-test-state-mutation`, `postgres-conflict-ordering`, `postgres-idempotent-insert`, `postgres-no-generated-column-writes`, `postgres-json-relation-ids`.
 
 For Rust 2018 and later, configure `importSpecifier: sqlx`, the executor names
 to check, and an `include` matching the Rust sources. For example, use

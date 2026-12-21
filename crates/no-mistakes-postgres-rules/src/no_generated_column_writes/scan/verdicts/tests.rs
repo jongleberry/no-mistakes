@@ -240,3 +240,58 @@ fn only_optional_table_lookup_can_leave_the_column_order_unknown() {
         assert!(!snapshot.uncertain_write_target(&snapshot.combined, &statement.writes[0]));
     }
 }
+
+#[test]
+fn qualified_missing_schema_does_not_inherit_unqualified_generated_columns() {
+    use super::super::{extend_writes, positional};
+    use no_mistakes_postgres_engine::extract_sql_statement_facts;
+    let mut columns = GeneratedTableColumns::default();
+    columns.insert_table(GeneratedTable {
+        name: "items".to_string(),
+        generated: ["created_at".to_string()].into_iter().collect(),
+        column_order: Some(vec![
+            "id".to_string(),
+            "created_at".to_string(),
+            "note".to_string(),
+        ]),
+    });
+    let mut known_tables = BTreeMap::new();
+    known_tables.insert("items".to_string(), true);
+    let snapshot = Catalogs {
+        base: std::sync::Arc::new(super::super::history::catalogs::CatalogBase {
+            catalog: columns.clone(),
+            combined: columns,
+            known_tables,
+            ..Default::default()
+        }),
+        search_path: None,
+    };
+    let missing = extract_sql_statement_facts("UPDATE missing.items SET created_at = now()");
+    let mut findings = Vec::new();
+    extend_writes(
+        "input.rs",
+        std::slice::from_ref(&missing),
+        &mut |_, _, _, f| findings.push(f),
+        &|_, _| &snapshot,
+        &positional::WriteScan {
+            source: None,
+            anchors: &[],
+            uncertainty: &positional::PositionalUncertainty::Report,
+        },
+    );
+    assert!(findings.is_empty(), "{findings:?}");
+    let verdict = judge("generated-write", &missing, &|_, _| &snapshot);
+    assert_eq!(verdict.status, SqlVerdictStatus::Abstain);
+    assert_eq!(verdict.reason, Some("unknown-relation-or-write-width"));
+
+    let bare_hit = extract_sql_statement_facts("UPDATE items SET created_at = now()");
+    assert_eq!(
+        judge("generated-write", &bare_hit, &|_, _| &snapshot).status,
+        SqlVerdictStatus::Violation
+    );
+    let bare_clear = extract_sql_statement_facts("UPDATE items SET note = $1");
+    assert_eq!(
+        judge("generated-write", &bare_clear, &|_, _| &snapshot).status,
+        SqlVerdictStatus::ProvenClear
+    );
+}

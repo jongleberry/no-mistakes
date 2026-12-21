@@ -1,5 +1,7 @@
 # `postgres-no-generated-column-writes`
 
+For Rust at max effort, set `importSpecifier: sqlx`, list SQLx functions in `executorNames`, and select Rust paths with `include` and `exclude`.
+
 After `ALTER TABLE public.items SET SCHEMA archive`, a write to the generated
 `archive.items.created_at` can newly report. Omit the assignment and update
 the source column to let PostgreSQL compute the value.

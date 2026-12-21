@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 pub(super) struct GroupResolution {
     pub file_paths: BTreeMap<String, PathBuf>,
     pub sync_roots: BTreeMap<String, PathBuf>,
+    pub variant_groups: BTreeMap<String, Vec<PathBuf>>,
 }
 
 struct GroupWalker<'a> {
@@ -57,9 +58,23 @@ impl GroupWalker<'_> {
             "PBXFileSystemSynchronizedRootGroup" => {
                 self.resolution.sync_roots.insert(id.to_string(), next_dir);
             }
-            "PBXGroup" | "PBXVariantGroup" => {
+            "PBXGroup" => {
                 for child_id in str_array_field(obj, "children") {
                     self.walk(child_id, &next_dir);
+                }
+            }
+            "PBXVariantGroup" => {
+                let mut variants = Vec::new();
+                for child_id in str_array_field(obj, "children") {
+                    self.walk(child_id, &next_dir);
+                    if let Some(path) = self.resolution.file_paths.get(child_id) {
+                        variants.push(path.clone());
+                    }
+                }
+                if !variants.is_empty() {
+                    self.resolution
+                        .variant_groups
+                        .insert(id.to_string(), variants);
                 }
             }
             _ => {}

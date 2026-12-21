@@ -328,6 +328,7 @@ fn parsers_handle_edge_cases_and_unsupported_schemes() {
     diags.clear();
     let scheme = resolve::resolve_scheme(
         &proj,
+        &[],
         &XcodeContainerConfig {
             path: "ios/App.xcodeproj".into(),
             scheme: None,
@@ -353,6 +354,7 @@ fn parsers_handle_edge_cases_and_unsupported_schemes() {
     diags.clear();
     assert!(resolve::resolve_scheme(
         &proj,
+        &[],
         &XcodeContainerConfig {
             path: "ios/App.xcodeproj".into(),
             scheme: None,

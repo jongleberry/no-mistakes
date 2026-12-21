@@ -79,7 +79,9 @@ pub(super) fn parse_pbxproj_source(
     let visible_set: BTreeSet<&PathBuf> = all_files.iter().collect();
     let ctx = TargetBuildContext {
         objects,
+        pbxproj_path: &pbxproj_path,
         file_paths: &groups.file_paths,
+        variant_groups: &groups.variant_groups,
         sync_roots: &groups.sync_roots,
         local_pkg_by_id: &local_pkg_by_id,
         visible_set: &visible_set,
@@ -96,7 +98,14 @@ pub(super) fn parse_pbxproj_source(
         let Some(name) = str_field(target_obj, "name").filter(|n| !n.is_empty()) else {
             continue;
         };
-        let target = build_target(&ctx, name, target_obj, &mut cross_project_deps);
+        let target = build_target(
+            &ctx,
+            target_id,
+            name,
+            target_obj,
+            &mut cross_project_deps,
+            diagnostics,
+        );
         targets.insert(name.to_string(), target);
     }
     Some(ParsedPbxProject {

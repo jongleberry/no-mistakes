@@ -1,8 +1,10 @@
 use super::pbxproj_groups::{dict_entry, str_array_field, str_field};
+use super::pbxproj_sync::collect_sync_memberships;
+use super::types::SwiftXcodeDiagnostic;
 use crate::codebase::swift::SwiftTargetFacts;
 use apple_plist::Dictionary;
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 const TEST_PRODUCT_TYPES: &[&str] = &[
     "com.apple.product-type.bundle.unit-test",
@@ -11,7 +13,9 @@ const TEST_PRODUCT_TYPES: &[&str] = &[
 
 pub(super) struct TargetBuildContext<'a> {
     pub objects: &'a Dictionary,
+    pub pbxproj_path: &'a Path,
     pub file_paths: &'a BTreeMap<String, PathBuf>,
+    pub variant_groups: &'a BTreeMap<String, Vec<PathBuf>>,
     pub sync_roots: &'a BTreeMap<String, PathBuf>,
     pub local_pkg_by_id: &'a BTreeMap<String, String>,
     pub visible_set: &'a BTreeSet<&'a PathBuf>,
@@ -19,14 +23,28 @@ pub(super) struct TargetBuildContext<'a> {
 
 pub(super) fn build_target(
     ctx: &TargetBuildContext<'_>,
+    target_id: &str,
     name: &str,
     target_obj: &Dictionary,
     cross_project_deps: &mut Vec<(String, PathBuf, String)>,
+    diagnostics: &mut Vec<SwiftXcodeDiagnostic>,
 ) -> SwiftTargetFacts {
     let product_type = str_field(target_obj, "productType").unwrap_or_default();
     let is_test = TEST_PRODUCT_TYPES.contains(&product_type);
-    let members = collect_source_members(ctx, target_obj);
-    let (roots, root_excludes) = collect_sync_roots(ctx, name, target_obj);
+    let (source_phase_ids, other_phase_ids) = partition_build_phases(ctx.objects, target_obj);
+    let mut members = collect_source_members(ctx, name, &source_phase_ids, diagnostics);
+    let sync = collect_sync_memberships(
+        ctx,
+        target_id,
+        name,
+        target_obj,
+        &source_phase_ids,
+        &other_phase_ids,
+        diagnostics,
+    );
+    members.extend(sync.added_members);
+    members.sort();
+    members.dedup();
     let (dependencies, local_dependencies, product_packages) =
         collect_dependencies(ctx, name, target_obj, cross_project_deps);
     SwiftTargetFacts {
@@ -36,23 +54,44 @@ pub(super) fn build_target(
         local_dependencies,
         product_packages,
         guessed_root: false,
-        roots,
+        roots: sync.roots,
         sources: None,
         exclude: Vec::new(),
-        root_excludes,
+        root_excludes: sync.root_excludes,
         members,
     }
 }
 
-fn collect_source_members(ctx: &TargetBuildContext<'_>, target_obj: &Dictionary) -> Vec<PathBuf> {
-    let mut members = Vec::new();
+fn partition_build_phases<'a>(
+    objects: &'a Dictionary,
+    target_obj: &'a Dictionary,
+) -> (BTreeSet<&'a str>, BTreeSet<&'a str>) {
+    let mut sources = BTreeSet::new();
+    let mut others = BTreeSet::new();
     for phase_id in str_array_field(target_obj, "buildPhases") {
+        let Some(phase) = dict_entry(objects, phase_id) else {
+            continue;
+        };
+        if str_field(phase, "isa") == Some("PBXSourcesBuildPhase") {
+            sources.insert(phase_id);
+        } else {
+            others.insert(phase_id);
+        }
+    }
+    (sources, others)
+}
+
+fn collect_source_members(
+    ctx: &TargetBuildContext<'_>,
+    name: &str,
+    source_phase_ids: &BTreeSet<&str>,
+    diagnostics: &mut Vec<SwiftXcodeDiagnostic>,
+) -> Vec<PathBuf> {
+    let mut members = Vec::new();
+    for phase_id in source_phase_ids {
         let Some(phase) = dict_entry(ctx.objects, phase_id) else {
             continue;
         };
-        if str_field(phase, "isa") != Some("PBXSourcesBuildPhase") {
-            continue;
-        }
         for build_file_id in str_array_field(phase, "files") {
             let Some(file_ref_id) =
                 dict_entry(ctx.objects, build_file_id).and_then(|bf| str_field(bf, "fileRef"))
@@ -65,48 +104,30 @@ fn collect_source_members(ctx: &TargetBuildContext<'_>, target_obj: &Dictionary)
                 {
                     members.push(path.clone());
                 }
-            }
-        }
-    }
-    members.sort();
-    members.dedup();
-    members
-}
-
-fn collect_sync_roots(
-    ctx: &TargetBuildContext<'_>,
-    name: &str,
-    target_obj: &Dictionary,
-) -> (Vec<PathBuf>, BTreeMap<PathBuf, Vec<PathBuf>>) {
-    let mut roots = Vec::new();
-    let mut root_excludes: BTreeMap<PathBuf, Vec<PathBuf>> = BTreeMap::new();
-    for sync_id in str_array_field(target_obj, "fileSystemSynchronizedGroups") {
-        let Some(root_dir) = ctx.sync_roots.get(sync_id) else {
-            continue;
-        };
-        roots.push(root_dir.clone());
-        let Some(sync_obj) = dict_entry(ctx.objects, sync_id) else {
-            continue;
-        };
-        for exc_id in str_array_field(sync_obj, "exceptions") {
-            let Some(exc) = dict_entry(ctx.objects, exc_id) else {
-                continue;
-            };
-            if str_field(exc, "isa") != Some("PBXFileSystemSynchronizedBuildFileExceptionSet") {
-                continue;
-            }
-            let exc_target = str_field(exc, "target")
-                .and_then(|tid| dict_entry(ctx.objects, tid))
-                .and_then(|t| str_field(t, "name"));
-            if exc_target == Some(name) {
-                let entry = root_excludes.entry(root_dir.clone()).or_default();
-                for rel in str_array_field(exc, "membershipExceptions") {
-                    entry.push(PathBuf::from(rel));
+            } else if let Some(variants) = ctx.variant_groups.get(file_ref_id) {
+                for path in variants {
+                    if path.extension().and_then(|e| e.to_str()) == Some("swift")
+                        && ctx.visible_set.contains(path)
+                    {
+                        members.push(path.clone());
+                    }
+                }
+            } else if let Some(obj) = dict_entry(ctx.objects, file_ref_id) {
+                if str_field(obj, "isa") == Some("PBXReferenceProxy") {
+                    let label = str_field(obj, "path")
+                        .or_else(|| str_field(obj, "name"))
+                        .unwrap_or(file_ref_id);
+                    diagnostics.push(SwiftXcodeDiagnostic {
+                        path: ctx.pbxproj_path.to_path_buf(),
+                        message: format!(
+                            "PBXSourcesBuildPhase in target `{name}` references cross-project `PBXReferenceProxy` `{label}` which cannot be statically resolved to a local Swift source"
+                        ),
+                    });
                 }
             }
         }
     }
-    (roots, root_excludes)
+    members
 }
 
 fn collect_dependencies(

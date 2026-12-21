@@ -1,8 +1,10 @@
 mod pbxproj;
 mod pbxproj_groups;
+mod pbxproj_sync;
 mod pbxproj_targets;
 mod resolve;
 mod resolve_plans;
+mod resolve_schemes;
 mod test_plan;
 mod types;
 mod workspace;
@@ -14,6 +16,7 @@ use crate::config::v2::schema::XcodeConfig;
 use no_mistakes_invocation::RepoPath;
 use resolve::{
     attach_cross_project_deps, normalize_test_plan_name, resolve_container, resolve_scheme,
+    warn_unconfigured_scheme_test_plans,
 };
 use resolve_plans::{apply_all_test_plans, PlanApplyCtx};
 use std::collections::BTreeMap;
@@ -38,10 +41,9 @@ pub(crate) fn collect_xcode_packages(
     let mut diagnostics = Vec::new();
     let mut extra_swift_packages = Vec::new();
     let mut project_bindings: Vec<(PathBuf, XcodeContainerMeta)> = Vec::new();
-
     for container in &xcode.projects {
         let project_path = resolve_container(root, container);
-        let scheme = resolve_scheme(&project_path, container, all_files, &mut diagnostics);
+        let scheme = resolve_scheme(&project_path, &[], container, all_files, &mut diagnostics);
         project_bindings.push((
             project_path.clone(),
             XcodeContainerMeta {
@@ -53,7 +55,6 @@ pub(crate) fn collect_xcode_packages(
             },
         ));
     }
-
     for container in &xcode.workspaces {
         let workspace_path = resolve_container(root, container);
         let Some(ws) =
@@ -61,7 +62,13 @@ pub(crate) fn collect_xcode_packages(
         else {
             continue;
         };
-        let scheme = resolve_scheme(&workspace_path, container, all_files, &mut diagnostics);
+        let scheme = resolve_scheme(
+            &workspace_path,
+            &ws.xcode_projects,
+            container,
+            all_files,
+            &mut diagnostics,
+        );
         extra_swift_packages.extend(ws.swift_packages);
         for proj in ws.xcode_projects {
             project_bindings.push((
@@ -146,6 +153,7 @@ pub(crate) fn collect_xcode_packages(
             diagnostics: &mut diagnostics,
         },
     );
+    warn_unconfigured_scheme_test_plans(&packages, all_files, sources, &mut diagnostics);
     attach_cross_project_deps(&mut packages, &seen_projects, cross_deps);
 
     diagnostics.sort();
@@ -158,7 +166,6 @@ pub(crate) fn collect_xcode_packages(
         diagnostics,
     }
 }
-
 fn binding_from_meta(meta: &XcodeContainerMeta) -> SwiftXcodeBinding {
     SwiftXcodeBinding {
         container_path: meta.container_path.clone(),
@@ -169,7 +176,6 @@ fn binding_from_meta(meta: &XcodeContainerMeta) -> SwiftXcodeBinding {
         ..Default::default()
     }
 }
-
 struct XcodeContainerMeta {
     container_path: PathBuf,
     is_workspace: bool,
@@ -177,7 +183,6 @@ struct XcodeContainerMeta {
     test_plan: Option<String>,
     extra_manifests: Vec<PathBuf>,
 }
-
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod bindings_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
@@ -188,5 +193,7 @@ mod edge_cases_tests;
 mod plan_resolution_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod review_fixes_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod sync_and_schemes_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;

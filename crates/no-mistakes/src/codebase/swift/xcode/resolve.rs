@@ -1,8 +1,9 @@
-use super::types::SwiftXcodeDiagnostic;
 use crate::codebase::ts_resolver::normalize_path;
 use crate::config::v2::schema::XcodeContainerConfig;
 use no_mistakes_invocation::RepoPath;
 use std::path::{Path, PathBuf};
+
+pub(super) use super::resolve_schemes::{resolve_scheme, warn_unconfigured_scheme_test_plans};
 
 pub(crate) fn is_xcode_manifest_path(path: &Path) -> bool {
     let name = path
@@ -20,51 +21,6 @@ pub(crate) fn is_xcode_manifest_path(path: &Path) -> bool {
 pub(super) fn resolve_container(root: &Path, container: &XcodeContainerConfig) -> PathBuf {
     let trimmed = container.path.trim_end_matches(['/', '\\']);
     normalize_path(&RepoPath::resolve_os_path(root, trimmed))
-}
-
-pub(super) fn resolve_scheme(
-    container_path: &Path,
-    container: &XcodeContainerConfig,
-    all_files: &[PathBuf],
-    diagnostics: &mut Vec<SwiftXcodeDiagnostic>,
-) -> Option<String> {
-    if let Some(scheme) = &container.scheme {
-        return Some(scheme.trim().to_string());
-    }
-    let schemes_dir = container_path.join("xcshareddata").join("xcschemes");
-    let mut found: Vec<String> = all_files
-        .iter()
-        .filter(|path| {
-            path.parent() == Some(schemes_dir.as_path())
-                && path
-                    .extension()
-                    .and_then(|e| e.to_str())
-                    .is_some_and(|e| e.eq_ignore_ascii_case("xcscheme"))
-        })
-        .filter_map(|path| {
-            path.file_stem()
-                .and_then(|s| s.to_str())
-                .map(str::to_string)
-        })
-        .collect();
-    found.sort();
-    found.dedup();
-    if found.len() == 1 {
-        return found.pop();
-    }
-    diagnostics.push(SwiftXcodeDiagnostic {
-        path: container_path.to_path_buf(),
-        message: if found.is_empty() {
-            "No `scheme` configured and no shared `.xcscheme` found; set `scheme` under `tests.swift.xcode`"
-                .to_string()
-        } else {
-            format!(
-                "Multiple shared schemes found ({}); set `scheme` under `tests.swift.xcode`",
-                found.join(", ")
-            )
-        },
-    });
-    None
 }
 
 pub(super) fn normalize_test_plan_name(raw: &str) -> String {

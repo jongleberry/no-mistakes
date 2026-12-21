@@ -52,18 +52,22 @@ def metadata(url, token, deadline, progress=None):
         try:
             result = subprocess.run([
                 "curl", "--config", "-", "--fail", "--silent", "--show-error",
-                "--ssl-revoke-best-effort", "--connect-timeout", "10", "--max-time", "10", url,
+                "--ssl-revoke-best-effort", "--connect-timeout", "10", "--max-time", "10",
+                "--write-out", "\n%{http_code}", url,
             ], input=f"header = {json.dumps('Authorization: Bearer ' + token)}\n"
                'header = "Accept: application/vnd.github+json"\n'
                'header = "X-GitHub-Api-Version: 2022-11-28"\n',
                text=True, stdout=subprocess.PIPE, check=True, timeout=deadline.remaining())
-            return json.loads(result.stdout)
+            # The status follows the body on its own line; --fail leaves only the status on HTTP errors.
+            return json.loads(result.stdout.rpartition("\n")[0])
         except subprocess.CalledProcessError as error:
+            error.stdout = (error.stdout or "").strip()
             if attempt + 1 == DOWNLOAD_ATTEMPTS or not is_transient_transfer_error(error):
                 raise
             remaining = deadline.remaining()
             print(f"native runtime download retrying metadata (attempt {attempt + 1}/"
-                  f"{DOWNLOAD_ATTEMPTS} curl exit {error.returncode})", file=sys.stderr)
+                  f"{DOWNLOAD_ATTEMPTS} curl exit {error.returncode}"
+                  f"{' HTTP ' + error.stdout if error.stdout else ''})", file=sys.stderr)
             time.sleep(min(2 ** attempt, remaining))
 
 
@@ -100,7 +104,7 @@ def download_command(url, archive, resume):
 def is_transient_transfer_error(error):
     return error.returncode in TRANSIENT_CURL_EXITS or (
         error.returncode == HTTP_ERROR
-        and re.fullmatch(r"5[0-9]{2}", error.stdout or "") is not None
+        and re.fullmatch(r"429|5[0-9]{2}", error.stdout or "") is not None
     )
 
 

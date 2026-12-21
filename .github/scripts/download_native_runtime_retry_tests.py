@@ -316,7 +316,7 @@ class RetryTimeoutTestMixin:
         self.assertNotIn("--continue-at", processes[1].argv)
         self.assertEqual(archive.read_bytes(), b"short")
 
-    def metadata_transport(self, exits):
+    def metadata_transport(self, exits, http_status=None):
         pending = list(exits)
 
         def transport(argv, **kwargs):
@@ -324,7 +324,9 @@ class RetryTimeoutTestMixin:
                 self.calls.append((argv, kwargs))
                 code = pending.pop(0)
                 if code:
-                    raise subprocess.CalledProcessError(code, argv)
+                    status = http_status if code == 22 else None
+                    raise subprocess.CalledProcessError(
+                        code, argv, output=f"\n{status}" if status else None)
             return self.transport(argv, **kwargs)
 
         return transport
@@ -355,6 +357,22 @@ class RetryTimeoutTestMixin:
             "name": "native-runtime-test-target", "stage": "metadata", "attempts": 3, "bytes": 0})
         self.assertEqual([entry.args for entry in sleep.call_args_list], [(1,), (2,)])
         self.assertIn("failed during metadata", errors)
+
+    def test_metadata_http_5xx_and_429_retry_then_succeed(self):
+        download = self.download
+        for status in (503, 429):
+            with self.subTest(status=status):
+                self.calls.clear()
+                with (
+                    self.patch_curl(self.metadata_transport([22], status)),
+                    patch.object(download.time, "sleep") as sleep,
+                ):
+                    code, report, errors = self.run_main()
+                self.assertEqual(code, 0, errors)
+                self.assertTrue(report["success"])
+                self.assertEqual(self.calls[0][0], self.calls[1][0])
+                sleep.assert_called_once_with(1)
+                self.assertIn(f"retrying metadata (attempt 1/3 curl exit 22 HTTP {status})", errors)
 
     def test_metadata_http_error_is_not_retried(self):
         download = self.download

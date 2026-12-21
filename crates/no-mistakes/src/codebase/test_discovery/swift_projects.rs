@@ -1,7 +1,8 @@
+use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::relative_slash_path;
 mod override_files;
 pub(super) mod xcode;
-use crate::config::v2::schema::{NoMistakesConfig, TestProjectPolicy};
+use crate::config::v2::schema::{NoMistakesConfig, SwiftConfig, TestProjectPolicy};
 use crate::integration_tests::project_config::prefix_globs;
 use crate::integration_tests::types::ConfigProject;
 pub(super) use override_files::{collect_plan_facts, traversal_projects};
@@ -51,31 +52,35 @@ fn from_packages(
     packages: &[crate::codebase::swift::SwiftPackageFacts],
 ) -> Vec<ConfigProject> {
     let mut projects = Vec::new();
-    let mut package_keys: Vec<String> = config
+    let mut package_entries: Vec<(String, PathBuf, bool)> = config
         .tests
         .swift
         .packages
         .iter()
-        .map(|package| crate::config::v2::schema::SwiftConfig::normalize_package_key(package))
+        .map(|package| {
+            let slash = SwiftConfig::normalize_package_key(package);
+            let pkg_root = normalize_path(&no_mistakes_invocation::RepoPath::resolve_os_path(
+                root, &slash,
+            ));
+            (slash, pkg_root, true)
+        })
         .collect();
-    for pkg in packages.iter().filter(|pkg| pkg.xcode.is_none()) {
-        let rel = crate::config::v2::schema::SwiftConfig::normalize_package_key(
-            &relative_slash_path(root, &pkg.package_root),
-        );
-        if !package_keys.contains(&rel) {
-            package_keys.push(rel);
+    for pkg in packages
+        .iter()
+        .filter(|pkg| pkg.xcode.is_none() && pkg.targets.values().any(|t| t.is_test))
+    {
+        let pkg_root = normalize_path(&pkg.package_root);
+        if !package_entries.iter().any(|(_, seen, _)| seen == &pkg_root) {
+            let slash = SwiftConfig::normalize_package_key(&relative_slash_path(root, &pkg_root));
+            package_entries.push((slash, pkg_root, false));
         }
     }
-    for package_slash in &package_keys {
-        let package_root = crate::codebase::ts_resolver::normalize_path(
-            &no_mistakes_invocation::RepoPath::resolve_os_path(root, package_slash),
-        );
+    for (package_slash, package_root, explicit) in &package_entries {
         let package_projects = packages
             .iter()
             .find(|candidate| {
                 candidate.xcode.is_none()
-                    && crate::codebase::ts_resolver::normalize_path(&candidate.package_root)
-                        == package_root
+                    && normalize_path(&candidate.package_root) == *package_root
             })
             .map(|pkg| {
                 let complete = !pkg.targets.values().any(|t| t.is_test && t.guessed_root);
@@ -114,7 +119,7 @@ fn from_packages(
                 override_files::configure(root, config, facts, pkg, entries)
             })
             .unwrap_or_default();
-        if package_projects.is_empty() {
+        if package_projects.is_empty() && *explicit {
             projects.push(ConfigProject {
                 config: Some(package_slash.to_string()),
                 workspace: false,

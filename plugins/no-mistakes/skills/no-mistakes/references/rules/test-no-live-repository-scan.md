@@ -1223,13 +1223,15 @@ These wrappers unwrap repeatedly, including one wrapper around another:
 - `npx` and `bunx`, after leading `-y`, `--yes`, `--no-install`, `-p`, or
   `--package`, then one optional `--`. `-p` and `--package` consume the next
   literal token. `--package=name` is one flag.
-- `yarn <command>`, `yarn run <command>`, and `yarn dlx <command>`, after a
-  leading `--cwd <dir>` or `--cwd=<dir>`, with one optional `--` after `run`
+- `yarn <command>`, `yarn run <command>`, `yarn exec <command>`, and `yarn dlx <command>`, after a
+  leading `--cwd <dir>` or `--cwd=<dir>`, with one optional `--` after `run`, `exec`
   or `dlx`. That `--cwd` directory is the scan root, the same way a shell
   `cd` is.
 
-A `spawn`, `spawnSync`, `Bun.spawn`, or `Bun.spawnSync` launch whose
-executable cannot be statically resolved does not pass silently, because a
+Each supported launch checks every shell command and up to four wrapper
+levels. For example, `execFile(tool, args)` and `spawn("pnpm", ["exec", ...args])`
+report when the executable is unknown. A dynamic argument after a known
+unrelated executable stays quiet. An unknown executable matters because a
 configured analyzer may be the command it launches. The diagnostic has target
 `unanalyzable` and follows `options.unanalyzable` (`report` by default,
 `advise`, or `ignore`). A literal executable that cannot be the configured

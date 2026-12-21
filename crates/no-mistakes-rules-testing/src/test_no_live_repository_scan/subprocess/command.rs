@@ -104,10 +104,31 @@ fn token(value: &ArgumentValue) -> Token {
 
 /// The configured command this launch runs, when the executable and leading arguments match.
 pub fn matched(invocation: &Invocation, analyzers: &[AnalyzerCommand]) -> Option<String> {
-    let Token::Known(executable) = &invocation.executable else {
-        return None;
-    };
-    let mut lines = vec![command_line(executable, &invocation.argv)];
+    let lines = command_lines(invocation);
+    analyzers.iter().find_map(|analyzer| {
+        lines
+            .iter()
+            .any(|line| prefix(line, &analyzer.command, &analyzer.args))
+            .then(|| display(analyzer))
+    })
+}
+
+pub fn wrapper_dir(invocation: &Invocation) -> Option<String> {
+    wrappers::scan_dir(&invocation.executable, &invocation.argv)
+}
+
+pub fn unresolved(invocation: &Invocation) -> bool {
+    matches!(invocation.executable, Token::Unknown)
+        || (invocation.argv.contains(&Token::Unknown)
+            && command_lines(invocation)
+                .iter()
+                .any(|line| matches!(line.first(), Some(Token::Unknown))))
+}
+
+fn command_lines(invocation: &Invocation) -> Vec<Vec<Token>> {
+    let mut line = vec![invocation.executable.clone()];
+    line.extend(invocation.argv.iter().cloned());
+    let mut lines = vec![line];
     for _ in 0..4 {
         let current = lines.last().expect("wrapper walk keeps a command line");
         let Some(Token::Known(program)) = current.first() else {
@@ -121,22 +142,7 @@ pub fn matched(invocation: &Invocation, analyzers: &[AnalyzerCommand]) -> Option
         }
         lines.push(inner);
     }
-    analyzers.iter().find_map(|analyzer| {
-        lines
-            .iter()
-            .any(|line| prefix(line, &analyzer.command, &analyzer.args))
-            .then(|| display(analyzer))
-    })
-}
-
-pub fn wrapper_dir(invocation: &Invocation) -> Option<String> {
-    wrappers::scan_dir(&invocation.executable, &invocation.argv)
-}
-
-fn command_line(executable: &str, argv: &[Token]) -> Vec<Token> {
-    let mut line = vec![Token::Known(executable.to_string())];
-    line.extend(argv.iter().cloned());
-    line
+    lines
 }
 
 fn display(analyzer: &AnalyzerCommand) -> String {

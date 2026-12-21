@@ -1,0 +1,12 @@
+rules:
+  - name: spread-policy
+    rule: forbidden-calls
+    scope: repository
+    options:
+      roots: [{ file: spread.mjs }]
+      traversal: file
+      unknownArguments: ignore
+      targets:
+        - exact: call
+          whenArguments:
+            all: [{ position: 0, arrayIncludes: banned }]

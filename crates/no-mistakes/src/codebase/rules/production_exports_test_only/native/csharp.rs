@@ -16,14 +16,14 @@ pub(super) fn check(ctx: &NativeContext<'_>) -> Result<AnalysisDiagnostics> {
     let projects = discover_projects(ctx);
     let facts = collect_dotnet_facts_with_sources(ctx.root, ctx.files, &projects, Some(ctx.sources));
 
-    let mut broken_projects = BTreeSet::new();
+    let mut uncertain_csproj = BTreeSet::new();
     for (proj_path, proj) in &facts.projects {
         if let Some(err) = &proj.xml_error {
             diagnostics.unanalyzable(
                 ctx.policy,
                 native_uncertain(ctx, proj_path, 1, &format!("failed to parse .csproj: {err}")),
             );
-            broken_projects.insert(proj_path.clone());
+            uncertain_csproj.insert(proj_path.clone());
         }
         if !proj.unresolved_compile_includes.is_empty() {
             diagnostics.unanalyzable(
@@ -35,7 +35,7 @@ pub(super) fn check(ctx: &NativeContext<'_>) -> Result<AnalysisDiagnostics> {
                     "unresolved <Compile Include> in .csproj prevents static proof of C# consumers",
                 ),
             );
-            broken_projects.insert(proj_path.clone());
+            uncertain_csproj.insert(proj_path.clone());
         }
         if !proj.skipped_imports.is_empty() {
             diagnostics.unanalyzable(
@@ -47,9 +47,10 @@ pub(super) fn check(ctx: &NativeContext<'_>) -> Result<AnalysisDiagnostics> {
                     "skipped MSBuild <Import> in .csproj prevents static proof of C# build membership",
                 ),
             );
-            broken_projects.insert(proj_path.clone());
+            uncertain_csproj.insert(proj_path.clone());
         }
     }
+    let mut broken_projects = uncertain_csproj.clone();
 
     let mut parsed_files = BTreeMap::new();
     for file in ctx.files {
@@ -114,7 +115,7 @@ pub(super) fn check(ctx: &NativeContext<'_>) -> Result<AnalysisDiagnostics> {
                         "missing .csproj manifest; cannot establish C# project boundary",
                     ),
                 );
-            } else if owners.iter().any(|p| broken_projects.contains(*p)) {
+            } else if owners.iter().any(|p| uncertain_csproj.contains(*p)) {
                 diagnostics.unanalyzable(
                     ctx.policy,
                     native_uncertain(

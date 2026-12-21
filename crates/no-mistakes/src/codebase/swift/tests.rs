@@ -266,9 +266,14 @@ fn versioned_manifest_selection_matches_swiftpm_toolchain_precedence() {
     assert!(v601.packages[0].targets.contains_key("PatchFeatureTests"));
 
     // 6.1 -> Package@swift-6.swift (major fallback)
-    let v61 = collect_swift_facts_with_toolchain(&root, &all_files, &packages, Some("6.1"), None);
-    assert!(v61.packages[0].targets.contains_key("MajorFeature"));
-    assert!(v61.packages[0].targets.contains_key("MajorFeatureTests"));
+    let swift_six_one =
+        collect_swift_facts_with_toolchain(&root, &all_files, &packages, Some("6.1"), None);
+    assert!(swift_six_one.packages[0]
+        .targets
+        .contains_key("MajorFeature"));
+    assert!(swift_six_one.packages[0]
+        .targets
+        .contains_key("MajorFeatureTests"));
 
     // 5.10 -> Package.swift fallback
     let v510 = collect_swift_facts_with_toolchain(&root, &all_files, &packages, Some("5.10"), None);

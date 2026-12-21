@@ -59,9 +59,7 @@ pub(super) fn record_override(
 ) {
     let trimmed = raw.trim();
     if trimmed.is_empty() {
-        if !uncertain {
-            *slot = DirectoryBuildPath::Auto;
-        }
+        apply_empty_override(slot, trimmed, uncertain);
         return;
     }
     let with_builtins = expand_builtin_props(trimmed, base, project_dir);
@@ -71,9 +69,7 @@ pub(super) fn record_override(
     };
     let expanded = expanded.trim();
     if expanded.is_empty() {
-        if !uncertain {
-            *slot = DirectoryBuildPath::Auto;
-        }
+        apply_empty_override(slot, trimmed, uncertain);
         return;
     }
     if expanded.contains("$(") || expanded.contains("@(") || expanded.contains("%(") {
@@ -87,6 +83,15 @@ pub(super) fn record_override(
         }
     } else {
         *slot = DirectoryBuildPath::Explicit(resolved);
+    }
+}
+
+fn apply_empty_override(slot: &mut DirectoryBuildPath, raw: &str, uncertain: bool) {
+    if !uncertain {
+        *slot = DirectoryBuildPath::Auto;
+    } else if matches!(slot, DirectoryBuildPath::Explicit(_)) {
+        let label = if raw.is_empty() { "<empty>" } else { raw };
+        *slot = DirectoryBuildPath::Unresolved(label.to_string());
     }
 }
 

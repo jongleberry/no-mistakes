@@ -90,14 +90,14 @@ impl WorkflowLocations {
         document: &Document,
         job_id: usize,
         steps_id: usize,
-        step_id: usize,
+        step_index: usize,
     ) -> usize {
-        [job_id, steps_id, step_id]
+        [job_id, steps_id, step_index]
             .into_iter()
             .find(|&id| document.is_alias(id))
             .map(|id| document.nodes[id].line)
-            .or_else(|| document.field_line(step_id, "uses"))
-            .or_else(|| document.node_line(step_id))
+            .or_else(|| document.field_line(step_index, "uses"))
+            .or_else(|| document.node_line(step_index))
             .unwrap_or(1)
     }
 }

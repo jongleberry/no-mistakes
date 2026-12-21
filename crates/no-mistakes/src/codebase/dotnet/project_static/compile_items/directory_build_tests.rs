@@ -67,6 +67,17 @@ fn record_override_marks_conditional_and_unknown_values_unresolved() {
         true,
     );
     assert_eq!(same, P::Explicit(norm("/repo/shared/Custom.targets")));
+    let ex = P::Explicit(norm("/a.targets"));
+    let props = BTreeMap::from([("emptyvar".into(), "".into())]);
+    for (mut s, raw, want) in [
+        (ex.clone(), "", P::Unresolved("<empty>".into())),
+        (ex, "$(EmptyVar)", P::Unresolved("$(EmptyVar)".into())),
+        (P::Auto, "", P::Auto),
+        (P::Auto, "$(EmptyVar)", P::Auto),
+    ] {
+        record_override(&mut s, raw, &base, &base, &props, true);
+        assert_eq!(s, want);
+    }
 }
 
 #[test]

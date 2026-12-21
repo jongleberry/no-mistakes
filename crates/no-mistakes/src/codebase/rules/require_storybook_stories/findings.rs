@@ -28,13 +28,13 @@ pub(super) fn namespace_import_findings(
             if !import.namespace {
                 continue;
             }
-            let Some(resolved) = resolver
+            let Some(target_path) = resolver
                 .resolve(&import.source, file)
                 .map(|p| normalize_path(&p))
             else {
                 continue;
             };
-            if !resolved.starts_with(project_root) {
+            if !target_path.starts_with(project_root) {
                 continue;
             }
             findings.push(RuleFinding { causes: Vec::new(),
@@ -86,11 +86,11 @@ pub(super) fn stale_or_blank_allow_findings(
         }
         let matcher = GlobMatcher::new(std::iter::once(pattern))
             .expect("allow_files patterns are validated before stale allow checks");
-        let matched = shared.files().iter().any(|path| {
+        let found = shared.files().iter().any(|path| {
             path.starts_with(project_root)
                 && matcher.is_match(&relative_slash_path(project_root, path))
         });
-        if !matched
+        if !found
             && audit.is_none_or(|(scope, _, catalog)| {
                 !catalog.failed()
                     && scope.glob(&relative_slash_path(

@@ -25,13 +25,13 @@ pub fn classify<C: Copy>(
             has_unconfigured = true;
         }
     }
-    let matched = targets
+    let matching_target = targets
         .iter()
         .enumerate()
         .filter_map(|(index, target)| matched_flags[index].then_some(target))
         .collect();
     SiteTargetClassification {
-        matched,
+        matched: matching_target,
         has_unconfigured,
     }
 }

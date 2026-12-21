@@ -110,7 +110,7 @@ pub fn check_source(
             };
             emit_inherited_workflow_env(&env_ctx, env_out, job, &mut diagnostics);
         }
-        let job_node = jobs_node.and_then(|id| document.field(id, job_id));
+        let definition = jobs_node.and_then(|id| document.field(id, job_id));
         let ctx = JobScanCtx {
             rel,
             document: &document,
@@ -119,7 +119,7 @@ pub fn check_source(
             policy,
             load_action,
         };
-        check_job(&ctx, job_id, job_value, job_node, &mut diagnostics);
+        check_job(&ctx, job_id, job_value, definition, &mut diagnostics);
     }
     diagnostics
 }

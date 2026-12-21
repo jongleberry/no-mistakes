@@ -182,6 +182,7 @@ impl ScopeVisitor<'_> {
         domains.filtered = filtered::values(program, &vals, &unsafe_names, source)
             .into_iter()
             .collect();
+        domains.collect_loop_joins(program, source);
         domains.values = vals;
     }
 }

@@ -85,10 +85,10 @@ impl JoinedPieces {
 
     pub(super) fn capped_helper(fragments: &[CallSqlFragment]) -> Self {
         let starts = piece_start_lines(fragments);
-        let stars = super::piece_narrowing::narrowed_alone(fragments, &starts);
+        let narrowed = super::piece_narrowing::narrowed_alone(fragments, &starts);
         Self {
             starts,
-            survivors: RefCell::new(stars),
+            survivors: RefCell::new(narrowed),
             narrowing_assumed: true,
             ..Self::standalone()
         }

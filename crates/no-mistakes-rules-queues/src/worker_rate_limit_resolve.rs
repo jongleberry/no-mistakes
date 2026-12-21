@@ -45,7 +45,7 @@ pub(crate) fn resolve<R: ImportResolverFacade>(
     let mut updates: Vec<(PathBuf, usize, Option<WorkerRateLimitTarget>)> = Vec::new();
     for (path, file) in facts.iter() {
         for (index, site) in file.worker_rate_limits.iter().enumerate() {
-            let resolved = match &site.target {
+            let target_path = match &site.target {
                 WorkerRateLimitTarget::Imported { local } => {
                     ctx.resolve_imported(path, file, local, ResolveMode::Instance, site.mutated)
                 }
@@ -75,12 +75,12 @@ pub(crate) fn resolve<R: ImportResolverFacade>(
                 ),
                 _ => continue,
             };
-            updates.push((path.clone(), index, resolved));
+            updates.push((path.clone(), index, target_path));
         }
     }
-    for (path, index, resolved) in updates.into_iter().rev() {
+    for (path, index, target_path) in updates.into_iter().rev() {
         let file = facts.get_mut(&path).expect("path came from facts");
-        match resolved {
+        match target_path {
             Some(target) => file.worker_rate_limits[index].target = target,
             None => {
                 file.worker_rate_limits.remove(index);

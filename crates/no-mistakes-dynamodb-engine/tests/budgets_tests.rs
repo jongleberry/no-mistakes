@@ -176,9 +176,9 @@ fn yaml_metrics_and_invalid_budget_thresholds_are_handled() {
     let bad_rcu: DynamodbAccessBudgetsOptions =
         serde_yaml::from_str("defaultBudget:\n  maxReadCapacityUnits: -1.0\n").unwrap();
     assert!(bad_rcu.validate().is_err());
-    let bad_wcu: DynamodbAccessBudgetsOptions =
+    let invalid_write_budget: DynamodbAccessBudgetsOptions =
         serde_yaml::from_str("defaultBudget:\n  maxWriteCapacityUnits: -1.0\n").unwrap();
-    assert!(bad_wcu.validate().is_err());
+    assert!(invalid_write_budget.validate().is_err());
 }
 
 #[test]

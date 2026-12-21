@@ -8,6 +8,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(in crate::embedded::walk) struct Find {
+    predicates: Vec<super::filters::Predicate>,
     field: String,
     keys: Option<Vec<String>>,
     after: u32,
@@ -24,6 +25,13 @@ impl Find {
         let mut matches = Vec::new();
         for row in rows {
             let value = row.get(&self.field)?;
+            if !self
+                .predicates
+                .iter()
+                .all(|predicate| predicate.matches(value))
+            {
+                continue;
+            }
             if self.keys.as_ref().is_none_or(|keys| keys.contains(value)) && seen.insert(value) {
                 matches.push(row);
             }
@@ -59,17 +67,25 @@ impl ScopeVisitor<'_> {
         keys: Option<Vec<String>>,
         after: u32,
     ) {
-        if !self.domains().import_names.contains(name)
-            || self.domain_scope(name).is_some_and(|scope| scope != 0)
+        if self.domain_scope(name).is_some_and(|scope| scope != 0) {
+            return;
+        }
+        // Only scalar finds can consume a filtered string list. Resolve the
+        // original import so the project-wide mutation checks still apply.
+        let filtered = self.domains().deferred.filtered.get(name);
+        let source = filtered.map_or(name, |list| list.name.as_str());
+        if !self.domains().import_names.contains(source)
+            || (filtered.is_some() && !field.is_empty())
         {
             return;
         }
         let list = List {
-            name: name.to_owned(),
+            name: source.to_owned(),
             kind: ImportKind::Find,
             guards: vec![],
             predicates: vec![],
             find: Some(Find {
+                predicates: filtered.map_or_else(Vec::new, |list| list.predicates.clone()),
                 field: field.to_owned(),
                 keys,
                 after,

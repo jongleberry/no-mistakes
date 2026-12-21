@@ -1,0 +1,1 @@
+{ "name": "@acme/yarn-clean", "private": true, "workspaces": ["packages/*"] }

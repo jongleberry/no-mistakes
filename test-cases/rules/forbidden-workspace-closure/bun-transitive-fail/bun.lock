@@ -1,0 +1,18 @@
+{
+  "lockfileVersion": 1,
+  "workspaces": {
+    "": { "name": "@acme/bun-ws" },
+    "packages/app": {
+      "name": "@acme/app",
+      "dependencies": { "@acme/domain": "workspace:*" },
+    },
+    "packages/domain": {
+      "name": "@acme/domain",
+      "dependencies": { "secret-alias": "npm:@acme/secret@^1.0.0" },
+    },
+  },
+  "packages": {
+    "@acme/domain": ["@acme/domain@workspace:packages/domain"],
+    "secret-alias": ["@acme/secret@1.0.0", "", {}],
+  },
+}

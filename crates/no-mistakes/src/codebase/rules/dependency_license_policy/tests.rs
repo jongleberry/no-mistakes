@@ -65,9 +65,21 @@ fn options_validation_accepts_valid_and_rejects_invalid_inputs() {
     })))
     .is_ok());
 
+    for valid_format in ["pnpm", "npm-query", "yarn-table", "cyclonedx"] {
+        assert!(
+            validate_rule(&rule_def(serde_json::json!({
+                "inputPath": "licenses.json",
+                "inputFormat": valid_format
+            })))
+            .is_ok(),
+            "{valid_format}"
+        );
+    }
+
     for invalid in [
         serde_json::json!({}),
         serde_json::json!({ "inputPath": "   " }),
+        serde_json::json!({ "inputPath": "licenses.json", "inputFormat": "lockfile" }),
         serde_json::json!({ "inputPath": "licenses.json", "deniedLicensePrefixes": [""] }),
         serde_json::json!({ "inputPath": "licenses.json", "licenseAliases": { "A": "" } }),
         serde_json::json!({ "inputPath": "licenses.json", "licenseAliases": { "A": "NOT-A-VALID-SPDX ((" } }),
@@ -104,6 +116,7 @@ fn options_validation_accepts_valid_and_rejects_invalid_inputs() {
 fn spdx_or_and_prefix_and_id_evaluation() {
     let opts = compile(Options {
         input_path: "licenses.json".to_owned(),
+        input_format: options::LicenseInputFormat::Pnpm,
         denied_license_ids: vec!["UNLICENSED".to_owned(), "CC-BY-NC-4.0".to_owned()],
         denied_license_prefixes: vec!["GPL".to_owned(), "MPL".to_owned()],
         license_aliases: BTreeMap::from([("Apache 2.0".to_owned(), "Apache-2.0".to_owned())]),
@@ -176,6 +189,7 @@ fn spdx_or_and_prefix_and_id_evaluation() {
 fn whole_expression_and_global_exceptions_and_stale_toggle() {
     let opts = compile(Options {
         input_path: "licenses.json".to_owned(),
+        input_format: options::LicenseInputFormat::Pnpm,
         denied_license_ids: vec!["UNLICENSED".to_owned()],
         denied_license_prefixes: vec!["GPL".to_owned()],
         license_aliases: BTreeMap::new(),

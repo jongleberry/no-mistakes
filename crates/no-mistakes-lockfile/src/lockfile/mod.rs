@@ -9,6 +9,7 @@ pub mod npm;
 pub mod pnpm;
 #[doc(hidden)]
 pub mod pnpm_alias;
+pub mod policy;
 mod revisions;
 pub mod validate;
 pub mod yarn;

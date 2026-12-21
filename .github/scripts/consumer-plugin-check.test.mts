@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, mkdtempSync, rmSync } from "node:fs";
+import { cpSync, symlinkSync, existsSync, mkdirSync, readFileSync, mkdtempSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
@@ -315,4 +315,36 @@ test("the consumer leg passes only clean checks and proven baseline shrinkage", 
     results[name] = { status: result.status, summary: existsSync(summary) ? readFileSync(summary, "utf8") : "" };
   }
   assert.deepEqual(results, JSON.parse(readFileSync(path.join(import.meta.dirname, "fixtures/consumer-check/expected.json"), "utf8")));
+});
+
+test("catalog growth requires pinned abstentions for every new statement", (t) => {
+  const step = workflow.jobs.check.steps.find(({ name }) => name === "Run no-mistakes check");
+  const root = path.join(import.meta.dirname, "fixtures/consumer-check");
+  const cwd = mkdtempSync(path.join(os.tmpdir(), "consumer-catalog-"));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  const consumer = path.join(cwd, "consumer");
+  cpSync(path.join(root, "catalog"), consumer, { recursive: true });
+  symlinkSync(path.resolve(import.meta.dirname, "../.."), path.join(cwd, "tools"));
+  mkdirSync(path.join(consumer, "node_modules/.bin"), { recursive: true });
+  symlinkSync(path.join(root, "cli/pinned"), path.join(consumer, "node_modules/.bin/no-mistakes"));
+  for (const name of ["main", "earlier", "shared", "missing", "opaque", "parse"]) {
+    const summary = path.join(cwd, name);
+    const result = spawnSync("bash", ["-c", step.run], {
+      cwd,
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        RUNNER_TEMP: root,
+        GITHUB_STEP_SUMMARY: summary,
+        SQL_BASELINE: "baseline.json",
+        CHECK_STATUS: "1",
+        PINNED: name === "missing" ? "main.json" : name === "parse" ? "parse.json" : "pinned.json",
+        REPORT: readFileSync(path.join(consumer, ["missing", "parse"].includes(name) ? "main.json" : name + ".json"), "utf8"),
+      },
+    });
+    const accepted = name === "main" || name === "earlier";
+    assert.equal(result.status, accepted ? 0 : 1, name + result.stderr);
+    if (accepted) assert.match(readFileSync(summary, "utf8"), /newly resolved by main/);
+    else assert.equal(existsSync(summary), false);
+  }
 });

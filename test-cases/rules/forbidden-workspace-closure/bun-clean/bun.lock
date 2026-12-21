@@ -1,0 +1,16 @@
+{
+  "lockfileVersion": 1,
+  "workspaces": {
+    "": { "name": "@acme/bun-clean" },
+    "packages/app": {
+      "name": "@acme/app",
+      "dependencies": { "@acme/ui": "workspace:*" },
+      "devDependencies": { "@acme/secret": "1.0.0" },
+    },
+    "packages/ui": { "name": "@acme/ui" },
+  },
+  "packages": {
+    "@acme/ui": ["@acme/ui@workspace:packages/ui"],
+    "@acme/secret": ["@acme/secret@1.0.0", "", {}],
+  },
+}

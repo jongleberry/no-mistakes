@@ -1,0 +1,10 @@
+# yarn lockfile v1
+
+git-dep@git+https://example.com/acme/git-dep.git#abcdef:
+  version "1.0.0"
+  resolved "git+https://example.com/acme/git-dep.git#abcdef"
+
+tar-dep@^2.0.0:
+  version "2.0.0"
+  resolved "https://example.com/tar-dep.tgz"
+  integrity sha512-tar

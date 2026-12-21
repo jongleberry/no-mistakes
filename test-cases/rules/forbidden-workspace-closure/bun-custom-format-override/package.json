@@ -1,0 +1,1 @@
+{ "name": "@acme/bun-custom", "private": true, "workspaces": ["packages/*"] }

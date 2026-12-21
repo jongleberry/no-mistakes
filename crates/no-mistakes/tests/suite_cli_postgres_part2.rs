@@ -303,3 +303,15 @@ fn module_timing_check_json_snapshot() {
         &[("timing", root.clone(), root.join("timing.yml"))],
     );
 }
+
+#[test]
+fn postgres_issue_8249_check_json_snapshot() {
+    let root =
+        check_json_snapshot::rules_path("postgres-sql-statement-policy", "issue-8249", "fixture");
+    check_json_snapshot::assert_saved_fixture_with_env_and_args(
+        "postgres_issue_8249",
+        &[("join", root.clone(), root.join("config.yml"))],
+        &[],
+        &["--include-sql-verdicts"],
+    );
+}

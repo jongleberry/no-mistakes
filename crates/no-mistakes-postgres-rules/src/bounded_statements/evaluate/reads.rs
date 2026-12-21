@@ -104,6 +104,7 @@ pub(super) fn relation_offender(
     let table = catalog.bounded_relation(name)?;
     Some(Offender {
         complete_set_input: false,
+        staged_key: false,
         table: table.name.clone(),
         object: CatalogObjectRef::Table(table.name.clone()),
         line,
@@ -135,6 +136,7 @@ mod tests;
 fn view_offender(name: &str, line: usize, column: usize) -> Offender {
     Offender {
         complete_set_input: false,
+        staged_key: false,
         table: name.to_string(),
         object: CatalogObjectRef::View(name.to_string()),
         line,

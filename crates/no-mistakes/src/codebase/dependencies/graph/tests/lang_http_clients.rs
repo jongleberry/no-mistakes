@@ -106,3 +106,54 @@ fn dotnet_project_diagnostics_report_xml_skipped_and_unresolved_references() {
         .iter()
         .any(|m| m.contains("ProjectReference Include `$(DynamicProj)`")));
 }
+
+#[test]
+fn cross_language_http_and_route_consistency_edges_connect_native_and_ts() {
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/codebase-analysis/native-http-route-edges"),
+    );
+    let graph = DepGraph::build_with_plan(&root, &TsConfig::default(), GraphBuildPlan::all())
+        .expect("build cross-language graph");
+    let ts_client = root.join("ts-frontend/client.ts");
+    let ts_nav = root.join("ts-frontend/nav.tsx");
+    let ts_backend = root.join("ts-backend/routes.ts");
+    let rust_routes = root.join("rust-service/src/routes.rs");
+    let rust_client = root.join("rust-service/src/client.rs");
+    let dotnet_routes = root.join("dotnet-service/Routes/Orders.cs");
+    let dotnet_client = root.join("dotnet-service/Client.cs");
+    let swift_routes = root.join("swift-service/Sources/Api/Routes/Items.swift");
+
+    let has_edge = |from: &Path, to: &Path, kind: EdgeKind| {
+        graph
+            .dependencies_of_node(&NodeId::file(from))
+            .is_some_and(|edges| {
+                edges
+                    .iter()
+                    .any(|(target, edge_kind)| target.as_file() == Some(to) && *edge_kind == kind)
+            })
+    };
+
+    assert!(has_edge(&ts_client, &rust_routes, EdgeKind::HttpCall));
+    assert!(has_edge(&ts_client, &dotnet_routes, EdgeKind::HttpCall));
+    assert!(has_edge(&ts_client, &swift_routes, EdgeKind::HttpCall));
+    assert!(has_edge(&rust_client, &ts_backend, EdgeKind::HttpCall));
+    assert!(has_edge(&dotnet_client, &ts_backend, EdgeKind::HttpCall));
+    assert!(has_edge(&ts_nav, &rust_routes, EdgeKind::RouteRef));
+    assert!(has_edge(&ts_nav, &dotnet_routes, EdgeKind::RouteRef));
+
+    let native_only_opts = GraphConfigOptions {
+        rust_packages: vec!["rust-service".into()],
+        route: crate::codebase::config::RouteOptions {
+            backend_prefixes: vec!["/api/".into()],
+            ..Default::default()
+        },
+        http_call: crate::codebase::config::HttpCallOptions {
+            backend_prefixes: vec!["/api/".into()],
+        },
+        ..Default::default()
+    };
+    assert!(has_native_http_routes(&native_only_opts));
+    assert!(route_ref_facts_configured(&native_only_opts));
+    assert!(http_facts_configured(&native_only_opts));
+}

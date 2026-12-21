@@ -94,7 +94,7 @@ pub(crate) use kotlin::collect_kotlin_facts;
 pub(crate) use php::collect_php_facts;
 pub(crate) use python::collect_python_facts;
 pub(crate) use ruby::collect_ruby_facts;
-pub(crate) use rustlang::collect_rust_facts;
+pub(crate) use rustlang::{collect_rust_facts, extract_rust_routes_from_file};
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
 pub(crate) struct LangFrontendConfig {

@@ -3,6 +3,8 @@ struct RouteGraphResolution<'a> {
     tsconfig_catalog: Option<&'a crate::codebase::ts_resolver::TsConfigCatalog>,
     session: &'a crate::codebase::analysis_session::AnalysisSession,
     plan: GraphBuildPlan,
+    dotnet_facts: Option<&'a crate::codebase::dotnet::DotnetFactMap>,
+    swift_facts: Option<&'a crate::codebase::swift::SwiftFactMap>,
 }
 
 fn collect_route_edges_with_graph_files(
@@ -27,6 +29,10 @@ fn collect_route_edges_with_graph_files(
     if !has_project_routes
         && (opts.backend_pattern.is_empty() || opts.backend_register_object.is_empty())
         && opts.frontend_root.is_empty()
+        && !(has_native_http_routes(config_options)
+            && (!opts.backend_prefixes.is_empty()
+                || !opts.backend_exact_paths.is_empty()
+                || !opts.scan_patterns.is_empty()))
     {
         return vec![];
     }
@@ -87,19 +93,16 @@ fn collect_route_edges_with_graph_files(
             Vec::new()
         };
     all_defs.extend(backend_defs);
+    all_defs.extend(collect_native_route_defs(
+        root, graph_files, config_options, resolution.dotnet_facts, resolution.swift_facts, resolution.session,
+    ));
     if !opts.frontend_root.is_empty() {
-        let frontend_abs =
-            no_mistakes_invocation::RepoPath::resolve_os_path(root, &opts.frontend_root);
-        all_defs.extend(defs_frontend::collect_frontend_routes_from_files(
-            &frontend_abs,
-            graph_files.all(),
-        ));
+        let frontend_abs = no_mistakes_invocation::RepoPath::resolve_os_path(root, &opts.frontend_root);
+        all_defs.extend(defs_frontend::collect_frontend_routes_from_files(&frontend_abs, graph_files.all()));
     }
     all_defs.sort();
     all_defs.dedup();
-    let virtual_defs =
-        crate::routes::rewrites::expand_rewrites_as_tuples(&config_options.rewrites, &all_defs);
-    all_defs.extend(virtual_defs);
+    all_defs.extend(crate::routes::rewrites::expand_rewrites_as_tuples(&config_options.rewrites, &all_defs));
     all_defs.sort();
     all_defs.dedup();
     if all_defs.is_empty() {
@@ -108,10 +111,7 @@ fn collect_route_edges_with_graph_files(
 
     let mut pattern_to_files: HashMap<String, Vec<PathBuf>> = HashMap::new();
     for (file, pattern) in &all_defs {
-        pattern_to_files
-            .entry(pattern.clone())
-            .or_default()
-            .push(file.clone());
+        pattern_to_files.entry(pattern.clone()).or_default().push(file.clone());
     }
     let mut all_patterns: Vec<String> = pattern_to_files.keys().cloned().collect();
     all_patterns.sort();
@@ -120,11 +120,7 @@ fn collect_route_edges_with_graph_files(
     let has_backend_filter = !backend_prefixes.is_empty() || !backend_exact.is_empty();
 
     let scan_globs: Vec<String> = if opts.scan_patterns.is_empty() {
-        vec![
-            "**/*.tsx".to_string(),
-            "**/*.ts".to_string(),
-            "**/*.mts".to_string(),
-        ]
+        vec!["**/*.tsx".into(), "**/*.ts".into(), "**/*.mts".into()]
     } else {
         opts.scan_patterns.clone()
     };

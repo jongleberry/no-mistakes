@@ -141,6 +141,19 @@ fn server_route_client_boundary_json_matches_snapshot() {
 }
 
 #[test]
+fn server_route_client_boundary_native_json_matches_snapshot() {
+    let native = "rules/server-route-client-boundary/native";
+    assert_saved_fixture(
+        "server_route_client_boundary_native",
+        &[
+            c("default", native, "default.yml"),
+            c("opt_out", native, "opt-out.yml"),
+            c("broken", native, "broken.yml"),
+        ],
+    );
+}
+
+#[test]
 fn nextjs_fact_eligibility_json_matches_snapshot() {
     let base = "codebase-analysis/nextjs-fact-eligibility/fixture";
     assert_saved_fixture(

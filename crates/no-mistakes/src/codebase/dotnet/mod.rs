@@ -3,7 +3,7 @@ mod config;
 mod csharp;
 mod csharp_attributes;
 mod csharp_declarations;
-mod csharp_http;
+pub(crate) mod csharp_http;
 mod csharp_member_refs;
 mod csharp_namespaces;
 mod dependency_diff;
@@ -32,6 +32,7 @@ pub(crate) use dependency_diff::{
     dependency_only_project_change, DotnetDependencyDiagnostic,
 };
 use project::parse_project;
+pub(crate) use project_index::configured_source_files;
 use project_index::project_index;
 pub(crate) use types::{
     DotnetConfigProject, DotnetConfiguredProjects, DotnetFactMap, DotnetFileFacts,

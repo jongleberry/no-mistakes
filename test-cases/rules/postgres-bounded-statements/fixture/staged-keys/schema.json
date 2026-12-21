@@ -1,0 +1,78 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "registry": {
+      "relationKind": "table",
+      "columns": {
+        "id": {
+          "dataType": "uuid",
+          "nullable": false,
+          "ordinalPosition": 1
+        },
+        "active": {
+          "dataType": "boolean",
+          "nullable": false,
+          "ordinalPosition": 2
+        },
+        "zone": {
+          "dataType": "uuid",
+          "nullable": false,
+          "ordinalPosition": 3
+        }
+      },
+      "primaryKey": {
+        "columns": [
+          "id"
+        ]
+      }
+    },
+    "unkeyed": {
+      "relationKind": "table",
+      "columns": {
+        "id": {
+          "dataType": "uuid",
+          "nullable": false,
+          "ordinalPosition": 1
+        },
+        "active": {
+          "dataType": "boolean",
+          "nullable": false,
+          "ordinalPosition": 2
+        },
+        "zone": {
+          "dataType": "uuid",
+          "nullable": false,
+          "ordinalPosition": 3
+        }
+      }
+    },
+    "scoped": {
+      "relationKind": "table",
+      "columns": {
+        "id": {
+          "dataType": "uuid",
+          "nullable": false,
+          "ordinalPosition": 1
+        },
+        "active": {
+          "dataType": "boolean",
+          "nullable": false,
+          "ordinalPosition": 2
+        },
+        "zone": {
+          "dataType": "uuid",
+          "nullable": false,
+          "ordinalPosition": 3
+        }
+      },
+      "primaryKey": {
+        "columns": [
+          "zone",
+          "id"
+        ]
+      }
+    }
+  }
+}

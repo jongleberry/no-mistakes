@@ -2,7 +2,9 @@ use anyhow::{bail, ensure, Context, Result};
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
 
+mod additional;
 mod flat;
+pub(super) use additional::supported_rules;
 mod load;
 pub(super) use load::load;
 
@@ -11,7 +13,7 @@ type Object = Map<String, Value>;
 #[derive(Default)]
 pub(super) struct StaticConfig {
     levels: Vec<Layer>,
-    flat: bool,
+    kind: Option<super::Linter>,
 }
 
 struct Layer {
@@ -62,7 +64,7 @@ pub(super) fn canonical_rule(id: &str) -> &str {
 
 impl StaticConfig {
     pub(super) fn rule_identity<'a>(&self, rule: &'a str) -> &'a str {
-        if self.flat {
+        if self.kind.is_some() {
             rule
         } else {
             canonical_rule(rule)
@@ -70,7 +72,10 @@ impl StaticConfig {
     }
 
     pub(super) fn uses_eslint_directives(&self) -> bool {
-        self.flat
+        matches!(
+            self.kind,
+            Some(super::Linter::Legacy | super::Linter::Eslint)
+        )
     }
 
     pub(super) fn enforces(&self, file: &str, rule: &str) -> bool {
@@ -81,10 +86,10 @@ impl StaticConfig {
             return false;
         }
         let rule = self.rule_identity(rule);
-        if !SUPPORTED_RULES.contains(&rule) {
+        if !supported_rules(self.kind.unwrap_or(super::Linter::Oxlint)).contains(&rule) {
             return false;
         }
-        if self.flat
+        if matches!(self.kind, Some(super::Linter::Eslint))
             && !file.ends_with(".js")
             && !file.ends_with(".mjs")
             && !file.ends_with(".cjs")

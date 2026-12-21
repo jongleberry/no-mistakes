@@ -30,13 +30,17 @@ pub(in crate::codebase::rules::lint_rule_enforcement) fn load(
             )?;
             Ok(config)
         }
+        kind @ (Linter::Legacy | Linter::Biome) => {
+            let path = within(&root, &path)?;
+            super::additional::parse(&root, &path, &sources.read_path(&path)?, kind)
+        }
         Linter::Eslint => {
             let path = within(&root, &path)?;
             let text = sources.read_path(&path)?;
             let layers = flat::parse(&path, &text)?;
             Ok(StaticConfig {
                 levels: layers,
-                flat: true,
+                kind: Some(Linter::Eslint),
             })
         }
     }

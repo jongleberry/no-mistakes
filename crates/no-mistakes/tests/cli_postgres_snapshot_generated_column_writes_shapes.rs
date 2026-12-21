@@ -192,7 +192,7 @@ fn postgres_no_generated_column_writes_guarded_readd_after_drop_snapshot() {
 #[test]
 fn postgres_no_generated_column_writes_qualified_write_unqualified_ddl_snapshot() {
     let rule = "postgres-no-generated-column-writes";
-    let root = rules_path(rule, "fixture", "qualified-write-unqualified-ddl");
+    let root = rules_path(rule, "unit-fixture", "qualified-write-unqualified-ddl");
     let cases = [
         ("report", root.clone(), root.join(".no-mistakes.yml")),
         ("advise", root.clone(), root.join("advise.yml")),

@@ -162,7 +162,12 @@ pub(super) fn collect(file: &syn::File) -> Vec<Site> {
                     &mut unknown,
                 );
                 aliases.remove(&b);
-                handles.remove(&b);
+                // Assignment drops the old value after evaluating the RHS. Shadowing keeps it alive.
+                if let Some(old) = handles.remove(&b) {
+                    if matches!(stmt, Stmt::Expr(Expr::Assign(_), _)) {
+                        held.remove(&old);
+                    }
+                }
                 if let Some(pool) = pool {
                     held.insert(id, pool);
                     handles.insert(b, id);

@@ -41,7 +41,7 @@ impl Origins {
         let awaited = super::super::awaited(inner);
         let call = match awaited.unwrap_or(inner) {
             Expr::Call(call) => call,
-            Expr::MethodCall(_) if awaited.is_some() => return Origin::Unknown,
+            Expr::MethodCall(_) if super::super::name(expr).is_none() => return Origin::Unknown,
             _ => return Origin::Other,
         };
         let Some((direct, success)) =

@@ -57,3 +57,27 @@ fn held_client_preserves_read_failure_after_inventory() {
         .as_ref()
         .is_err_and(|error| error.contains("Could not read Rust source")));
 }
+
+#[test]
+fn held_client_method_factory_and_reassignment() {
+    use super::SiteKind;
+
+    let (root, _) = fixture("scoped-sqlx");
+    let source = std::fs::read_to_string(root.join("src/bindings.rs")).unwrap();
+    let sites = super::collect(&syn::parse_file(&source).unwrap());
+    assert_eq!(
+        sites,
+        [
+            Site {
+                line: 3,
+                callee: "pool".into(),
+                kind: SiteKind::UnresolvedPool,
+            },
+            Site {
+                line: 20,
+                callee: "acquire".into(),
+                kind: SiteKind::HeldPoolQuery,
+            },
+        ]
+    );
+}

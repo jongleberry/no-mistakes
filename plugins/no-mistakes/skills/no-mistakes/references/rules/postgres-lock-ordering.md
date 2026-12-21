@@ -275,3 +275,14 @@ executor SQL. See [suppression hygiene](../docs/configuration/suppressions.md).
 
 The rule reads SQL from executor calls in application source. Source text
 is decoded lossily, so a stray byte alone does not drop a file.
+
+## Rust SQLx files
+
+With `importSpecifier: sqlx`, `.rs` files that `include` selects are checked per
+statement. The safe directive must be a `/* deadlock-safe: reason */` block
+comment before the call (as in TypeScript); `//` comments are not directives.
+Dynamic SQL is an `unanalyzable` finding; a parse error or unprepared facts
+(`effort: low`) reports the file as unanalyzable. The configured
+`unanalyzableSql` policy applies to Rust SQLx files as to any other: `fail`
+(default) reports it, `advise` makes it an advisory and `ignore` suppresses it. Ordering across awaited
+helper calls is not judged: each statement stands alone.

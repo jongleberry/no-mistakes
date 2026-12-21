@@ -1,7 +1,7 @@
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use super::config::{Options, Target, UnknownArguments, UnknownCalls};
 use super::RULE_ID;
-use crate::codebase::dependencies::graph::{KnownCallTargetRef, ResolvedCallSite};
+use crate::codebase::dependencies::graph::{DepGraph, KnownCallTargetRef, ResolvedCallSite};
 use crate::codebase::ts_source::relative_slash_path;
 use crate::config::v2::schema::RuleDef;
 use std::collections::BTreeMap;
@@ -14,7 +14,7 @@ pub(super) fn finding_for_site_with_arguments(
     options: &Options,
     site: &ResolvedCallSite,
     arguments: Option<&crate::codebase::ts_source::module_facts::arguments::ArgumentValues>,
-    opaque_external_member: bool,
+    graph: Option<&DepGraph>,
 ) -> Option<RuleFinding> {
     let target = target_label(
         root,
@@ -23,7 +23,7 @@ pub(super) fn finding_for_site_with_arguments(
         &options.unknown_calls,
         &options.unknown_arguments,
         arguments,
-        opaque_external_member,
+        graph,
     )?;
     Some(render(root, application, application_label, site, target))
 }
@@ -54,10 +54,10 @@ fn target_label(
     unknown_calls: &UnknownCalls,
     unknown_arguments: &UnknownArguments,
     arguments: Option<&crate::codebase::ts_source::module_facts::arguments::ArgumentValues>,
-    opaque_external_member: bool,
+    graph: Option<&DepGraph>,
 ) -> Option<String> {
     for target in targets {
-        if !target_matches(root, target, site) {
+        if !target_matches(root, target, site, graph) {
             continue;
         }
         let Some(conditions) = target.arguments() else {
@@ -71,11 +71,11 @@ fn target_label(
             _ => {}
         }
     }
-    ((site.has_unknown_target() || opaque_external_member)
+    ((site.has_unknown_target() || graph.is_some_and(|g| g.opaque_external_member_call(site) || unresolved_import(g, site, targets)))
         && unknown_calls == &UnknownCalls::Finding)
         .then(|| "unknown call".to_string())
 }
-fn target_matches(root: &Path, selector: &Target, site: &ResolvedCallSite) -> bool {
+fn target_matches(root: &Path, selector: &Target, site: &ResolvedCallSite, graph: Option<&DepGraph>) -> bool {
     if let Target::Exact(selector) = selector {
         return site.source_callee == selector.exact;
     }
@@ -94,9 +94,7 @@ fn target_matches(root: &Path, selector: &Target, site: &ResolvedCallSite) -> bo
             KnownCallTargetRef::Global { name } if name == selector.global),
         Target::Exact(_) => false,
         Target::Terminal(selector) => terminal_name(candidate.target) == selector.terminal,
-        Target::ModuleExport(selector) => matches!(candidate.target,
-            KnownCallTargetRef::ModuleExport { specifier, export_path, .. }
-                if specifier == selector.module_export.module && export_path == selector.module_export.export),
+        Target::ModuleExport(selector) => module_matches(root, &selector.module_export, candidate.target, graph, &site.file),
         Target::Function(selector) => {
             let expected_file = crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(root, Path::new(&selector.function.file)));
             match candidate.target {
@@ -108,6 +106,43 @@ fn target_matches(root: &Path, selector: &Target, site: &ResolvedCallSite) -> bo
         }
     })
 }
+fn module_matches(root: &Path, selector: &super::config::ModuleExportSelector, target: KnownCallTargetRef<'_>, graph: Option<&DepGraph>, importer: &Path) -> bool {
+    let KnownCallTargetRef::ModuleExport { specifier, export_path, repository_target, .. } = target else {
+        return false;
+    };
+    if selector.export != "*" && selector.export != export_path {
+        return false;
+    }
+    let module = selector.module.as_str();
+    if module == specifier {
+        return true;
+    }
+    let file = repository_target.map(|(file, _)| file)
+        .or_else(|| {
+            let graph = graph?;
+            let module = graph.call_module_in(importer, specifier)?;
+            // The prepared export table retains value origins without a callable scope.
+            Some(graph.resolve_exported_value_binding(module, export_path)
+                .map_or(module, |(file, _)| file))
+        });
+    let Some(relative) = file.and_then(|file| file.strip_prefix(root).ok()) else {
+        return false;
+    };
+    match module.strip_suffix("/**") {
+        Some(directory) => relative.starts_with(directory),
+        None => relative.extension().is_some() && relative == Path::new(module),
+    }
+}
+
+// Factory-built exports retain their module even without a callable scope.
+fn unresolved_import(graph: &DepGraph, site: &ResolvedCallSite, targets: &[Target]) -> bool {
+    targets.iter().any(|target| matches!(target, Target::ModuleExport(_)))
+        && site.targets().any(|candidate| matches!(candidate.target,
+            KnownCallTargetRef::ModuleExport { specifier, repository_target: None, .. }
+                if (specifier.starts_with("./") || specifier.starts_with("../"))
+                    && graph.call_module_in(&site.file, specifier).is_none()))
+}
+
 fn terminal_name(target: KnownCallTargetRef<'_>) -> &str {
     match target {
         KnownCallTargetRef::Global { name } => name.rsplit('.').next().unwrap_or(name),

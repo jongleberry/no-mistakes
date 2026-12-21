@@ -6,23 +6,28 @@ pub(super) fn pools(f: &ItemFn, imports: &BTreeSet<String>) -> BTreeMap<String, 
     for (i, arg) in f.sig.inputs.iter().enumerate() {
         let FnArg::Typed(arg) = arg else { continue };
         let Pat::Ident(id) = &*arg.pat else { continue };
-        let ty = match &*arg.ty {
-            Type::Reference(r) => &*r.elem,
-            ty => ty,
-        };
-        if let Type::Path(p) = ty {
-            let parts = p.path.segments.iter().map(|s| s.ident.to_string());
-            if parts.clone().eq(["sqlx", "PgPool"])
-                || parts.eq(["sqlx", "postgres", "PgPool"])
-                || p.path
-                    .get_ident()
-                    .is_some_and(|id| imports.contains(&id.to_string()))
-            {
-                result.insert(id.ident.to_string(), i);
-            }
+        if is_pool(deref(&arg.ty), imports) {
+            result.insert(id.ident.to_string(), i);
         }
     }
     result
+}
+
+pub(super) fn deref(ty: &Type) -> &Type {
+    match ty {
+        Type::Reference(r) => &r.elem,
+        ty => ty,
+    }
+}
+
+pub(super) fn is_pool(ty: &Type, imports: &BTreeSet<String>) -> bool {
+    let Type::Path(p) = ty else { return false };
+    let parts = p.path.segments.iter().map(|s| s.ident.to_string());
+    parts.clone().eq(["sqlx", "PgPool"])
+        || parts.eq(["sqlx", "postgres", "PgPool"])
+        || p.path
+            .get_ident()
+            .is_some_and(|id| imports.contains(&id.to_string()))
 }
 
 pub(super) fn pool_names(file: &syn::File) -> BTreeSet<String> {

@@ -83,11 +83,16 @@ pub(super) fn collect(
                     passes_held_pool: true,
                     ..
                 }
-                | SiteKind::UnresolvedHelper => {
-                    let body = format!(
-                        "Could not resolve imported helper `{}` while holding a SQLx connection",
-                        site.callee
-                    );
+                | SiteKind::UnresolvedHelper
+                | SiteKind::UnresolvedPool => {
+                    let body = if site.kind == SiteKind::UnresolvedPool {
+                        format!("Could not determine whether `{}` is a SQLx pool at acquire(). Annotate the binding with its concrete type", site.callee)
+                    } else {
+                        format!(
+                            "Could not resolve imported helper `{}` while holding a SQLx connection",
+                            site.callee
+                        )
+                    };
                     diagnostics.unanalyzable(
                         policy,
                         finding(

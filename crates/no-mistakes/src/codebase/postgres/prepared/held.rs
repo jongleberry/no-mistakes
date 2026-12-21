@@ -10,6 +10,7 @@ pub(crate) enum SiteKind {
         passes_held_pool: bool,
     },
     UnresolvedHelper,
+    UnresolvedPool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -19,7 +20,7 @@ pub(crate) struct Site {
     pub kind: SiteKind,
 }
 
-use classify::{classify, is_safe_local_helper, LocalHelper};
+use classify::{classify, local_helpers};
 
 fn owned(expr: &Expr) -> Option<String> {
     let Expr::Path(p) = expr else { return None };
@@ -69,13 +70,18 @@ fn acquire(expr: &Expr) -> Option<String> {
 }
 
 mod imports;
+mod origins;
 use imports::pools;
 
 fn statement(stmt: &Stmt) -> Option<(Option<String>, &Expr)> {
     match stmt {
         Stmt::Expr(expr, _) => Some((None, expr)),
         Stmt::Local(local) => {
-            let binding = match &local.pat {
+            let pat = match &local.pat {
+                Pat::Type(p) => &*p.pat,
+                other => other,
+            };
+            let binding = match pat {
                 Pat::Ident(id) => Some(id.ident.to_string()),
                 _ => None,
             };
@@ -86,30 +92,16 @@ fn statement(stmt: &Stmt) -> Option<(Option<String>, &Expr)> {
 }
 
 pub(super) fn collect(file: &syn::File) -> Vec<Site> {
-    let imports = imports::pool_names(file);
+    let origins = origins::Origins::new(file);
     let functions = file.items.iter().filter_map(|item| match item {
         Item::Fn(f) => Some(f),
         _ => None,
     });
-    let mut helpers = BTreeMap::new();
-    for f in functions.clone() {
-        let params = pools(f, &imports);
-        if let Some(index) = f
-            .block
-            .stmts
-            .first()
-            .and_then(statement)
-            .and_then(|(_, e)| acquire(e))
-            .and_then(|p| params.get(&p))
-        {
-            helpers.insert(f.sig.ident.to_string(), LocalHelper::Acquires(*index));
-        } else if is_safe_local_helper(f) {
-            helpers.insert(f.sig.ident.to_string(), LocalHelper::Safe);
-        }
-    }
+    let helpers = local_helpers(functions.clone(), &origins);
     let mut sites = Vec::new();
     for f in functions {
-        let mut params = pools(f, &imports);
+        let mut params = pools(f, &origins.pools);
+        let mut unknown = origins.unknown_params(f);
         let mut aliases = helpers.clone();
         let mut handles = BTreeMap::new();
         let mut held = BTreeMap::new();
@@ -130,7 +122,15 @@ pub(super) fn collect(file: &syn::File) -> Vec<Site> {
             if let Some(key) = dropped_owner(e).and_then(|n| handles.remove(&n)) {
                 held.remove(&key);
             }
-            let pool = acquire(e).and_then(|p| params.get(&p).copied());
+            let receiver = acquire(e);
+            if let Some(p) = receiver.as_ref().filter(|p| unknown.contains(*p)) {
+                sites.push(Site {
+                    line: e.span().start().line,
+                    callee: p.clone(),
+                    kind: SiteKind::UnresolvedPool,
+                });
+            }
+            let pool = receiver.and_then(|p| params.get(&p).copied());
             if !held.is_empty() {
                 if let Some(base) = awaited(e) {
                     if let Some(site) = classify(
@@ -151,7 +151,14 @@ pub(super) fn collect(file: &syn::File) -> Vec<Site> {
                 let source = name(e);
                 let moved = owned(e).and_then(|n| handles.remove(&n));
                 let helper = source.as_ref().and_then(|n| aliases.get(n)).copied();
-                params.remove(&b);
+                origins.rebind(
+                    &b,
+                    stmt,
+                    e,
+                    f.sig.inputs.len() + id,
+                    &mut params,
+                    &mut unknown,
+                );
                 aliases.remove(&b);
                 handles.remove(&b);
                 if let Some(pool) = pool {

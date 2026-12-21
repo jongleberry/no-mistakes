@@ -432,6 +432,7 @@ a held pool are reported as `unanalyzable` through the rule's `unanalyzable`
 policy instead of being skipped silently. Nested control flow remains outside
 this projection.
 
+For an unresolved pool acquisition, annotate the pool binding or factory return with a concrete pool type. File-level type aliases are followed. Imported helpers that receive the held pool remain unanalyzable until their behavior can be resolved.
 Use `sqlx::PgPool`, `sqlx::postgres::PgPool` or an explicit file-level
 import of either type, including an alias. Release the owner with
 `drop(client)`, `mem::drop(client)` or `std::mem::drop(client)` before

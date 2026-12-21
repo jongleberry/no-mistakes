@@ -119,3 +119,28 @@ pub(super) fn classify(
         _ => None,
     }
 }
+
+use super::{acquire, origins, pools, statement};
+
+pub(super) fn local_helpers<'a>(
+    functions: impl Iterator<Item = &'a ItemFn>,
+    origins: &origins::Origins,
+) -> BTreeMap<String, LocalHelper> {
+    let mut helpers = BTreeMap::new();
+    for f in functions {
+        let params = pools(f, &origins.pools);
+        if let Some(index) = f
+            .block
+            .stmts
+            .first()
+            .and_then(statement)
+            .and_then(|(_, e)| acquire(e))
+            .and_then(|p| params.get(&p))
+        {
+            helpers.insert(f.sig.ident.to_string(), LocalHelper::Acquires(*index));
+        } else if is_safe_local_helper(f) {
+            helpers.insert(f.sig.ident.to_string(), LocalHelper::Safe);
+        }
+    }
+    helpers
+}
